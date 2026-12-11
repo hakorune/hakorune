@@ -1,0 +1,11 @@
+static box Main {
+  main(): i64 {
+    local entry = %{"value" => 8}
+    local committed = new ArrayBox()
+    committed.push(entry)
+    local pending = new ArrayBox()
+    pending.push(entry)
+    print(entry.get("value"))
+    return 0
+  }
+}

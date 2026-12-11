@@ -55,6 +55,14 @@ pub enum CountedBoxInvokeOperation {
 }
 
 impl CountedBoxInvokeOperation {
+    pub(crate) fn release_share(object: CountedBoxTargetV1, value: ValueId, nullable: bool) -> Self {
+        let end = match object {
+            CountedBoxTargetV1::Object(_) => Box::new([ObjectEndStepV1::ReleaseOuter]) as Box<[_]>,
+            CountedBoxTargetV1::Map => Box::new([]),
+        };
+        Self::Release { object, value, nullable, end }
+    }
+
     pub fn target(&self) -> CountedBoxTargetV1 {
         match self {
             Self::Retain { object, .. } | Self::Release { object, .. } => *object,

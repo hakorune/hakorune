@@ -55,6 +55,7 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     text_copy: bool,
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
+    map_binding: Option<super::BindingRefV1>,
 }
 impl NamedArrayAppendSourceV1 {
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -105,6 +106,21 @@ pub(crate) struct NamedArrayAppendOnlySourceV1 {
     returned_values: Box<[SourceExprSiteV1]>,
 }
 impl NamedArrayAppendOnlySourceV1 {
+    /// One counted slot class covers the entire holder.
+    pub(in crate::mir) fn has_counted_map_appends(
+        ledger: &CallableSemanticSourceLedgerView<'_>,
+        binding: super::BindingRefV1,
+        lends_map: impl Fn(&SourceExprSiteV1, &VerifiedResolvedMethodCallSourceV1) -> bool,
+    ) -> bool {
+        let mut pushes = ledger.method_calls().filter(|(_, call)| {
+            call.receiver()
+                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
+                && named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)
+        });
+        pushes.next().is_some_and(|(site, call)| lends_map(site, call))
+            && pushes.all(|(site, call)| lends_map(site, call))
+    }
+
     pub(crate) fn construction(&self) -> &NamedArrayConstructionSourceV1 {
         &self.construction
     }
@@ -133,6 +149,14 @@ impl NamedArrayAppendOnlySourceV1 {
 
     pub(crate) fn carrier_producer_v1(&self, call: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
         self.appends.iter().find(|row| row.call() == call)?.carrier_producer.as_ref()
+    }
+
+    pub(crate) fn is_counted_map_append_v1(&self) -> bool {
+        self.has_appends() && self.appends.iter().all(|append| append.map_binding.is_some())
+    }
+
+    pub(crate) fn append_map_binding_v1(&self, site: &SourceExprSiteV1) -> Option<super::BindingRefV1> {
+        self.appends.iter().find(|append| append.call() == site)?.map_binding
     }
 
     pub(crate) fn is_value_append(&self) -> bool {
@@ -240,11 +264,6 @@ impl NamedArrayAppendOnlySourceV1 {
         if ledger.declaration_binding(initializer.declaration_site()) != Some(binding) {
             return Err(E::Declaration);
         }
-        let [SourcePathSegmentV1::Body(construction_order), SourcePathSegmentV1::Initializer(_)] =
-            construction.construction().node().segments()
-        else {
-            return Err(E::SourceOrder);
-        };
         let direct_calls = || ledger.method_calls().filter(|(_, call)| {
             call.receiver()
                 == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
@@ -256,6 +275,14 @@ impl NamedArrayAppendOnlySourceV1 {
             let proof = ledger.value_source_at(call.arguments().first()?.site(), core_result, result_sources)?;
             Some((site, proof))
         }).collect();
+        let map_holder = Self::has_counted_map_appends(ledger, binding, |site, _| {
+            original_values.get(site).is_some_and(|source| source.builtin_map_lender(ledger).is_some())
+        });
+        let construction_order = match construction.construction().node().segments() {
+            [SourcePathSegmentV1::Body(order), SourcePathSegmentV1::Initializer(_)] => Some(*order),
+            _ if map_holder => None,
+            _ => return Err(E::SourceOrder),
+        };
         let value_holder = original_values.values().any(|proof| proof.is_text() || proof.is_plain_carrier())
             || direct_calls().any(|(site, _)| {
                 text_requirement(site).is_some_and(|proof| proof.binding() == binding)
@@ -311,10 +338,11 @@ impl NamedArrayAppendOnlySourceV1 {
                 (enclosing_loop_orders.len() == 1)
                     .then(|| *enclosing_loop_orders.iter().next().expect("one loop order"))
             });
-            let Some(order) = order else {
-                return Err(E::SourceOrder);
-            };
-            if order <= *construction_order {
+            if map_holder {
+                if !ledger.read_reaches_initializer_v1(call.receiver_site(), binding, construction.construction()) {
+                    return Err(E::SourceOrder);
+                }
+            } else if !matches!((order, construction_order), (Some(order), Some(new)) if order > new) {
                 return Err(E::SourceOrder);
             }
             let op = op.ok_or(E::UnsupportedUse)?;
@@ -346,8 +374,13 @@ impl NamedArrayAppendOnlySourceV1 {
                     let text_copy = has_text_marker || proof.is_some_and(|proof| proof.is_text());
                     let carrier_producer = proof.filter(|proof| proof.is_plain_carrier())
                         .map(|proof| proof.producer.clone());
+                    let map_binding = if map_holder {
+                        proof.and_then(|proof| proof.builtin_map_lender(ledger))
+                    } else {
+                        None
+                    };
                     let null_candidate =
-                        match (text_copy || carrier_producer.is_some(), direct_null, ledger.method_call(argument.site())) {
+                        match (text_copy || carrier_producer.is_some() || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
                             (true, _, _) => false,
                             (false, true, None) => true,
                             (false, false, Some(child)) if child.receiver() != call.receiver() => {
@@ -368,13 +401,14 @@ impl NamedArrayAppendOnlySourceV1 {
                         text_copy,
                         has_text_marker,
                         carrier_producer,
+                        map_binding,
                     });
                 }
                 CoreMethodOp::ArrayGet => {
                     let argument = argument.ok_or(E::Argument)?;
                     // A typed slot read remains a borrowed, direct-argument use.
                     // A plain value read acquires its own result.
-                    if !value_holder && (segments.len() < 2
+                    if !map_holder && !value_holder && (segments.len() < 2
                         || (!segments[1..]
                             .iter()
                             .all(|segment| matches!(segment, SourcePathSegmentV1::Argument(_)))
@@ -432,7 +466,7 @@ impl NamedArrayAppendOnlySourceV1 {
             usage,
         };
         let mut allowed_uses = receivers;
-        if value_holder {
+        if value_holder || map_holder {
             if let Some(site) = returned_values.first() {
                 return Err(escape(site, NamedArrayHolderUseV1::Return));
             }

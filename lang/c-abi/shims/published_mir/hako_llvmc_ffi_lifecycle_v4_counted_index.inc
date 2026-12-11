@@ -7,7 +7,8 @@ static int lv4_counted_class(const hako_lv4_value* value, uint32_t object, int n
 static int lv4_counted_mark(hako_lv4_function_index* fn, hako_lv4_value* value,
     uint32_t object, int nullable, int map) {
   if (value->kind == LV4_COUNTED) return lv4_counted_class(value, object, nullable, map);
-  if (value->kind != LV4_HANDLE || fn->block_count + (size_t)(value - fn->values) > INT_MAX) return 0;
+  if ((value->kind != LV4_HANDLE && !(map && value->kind == LV4_SLOT_BORROW)) ||
+      fn->block_count + (size_t)(value - fn->values) > INT_MAX) return 0;
   value->kind = LV4_COUNTED;
   value->origin = (int)(fn->block_count + (size_t)(value - fn->values));
   value->counted_map = map;

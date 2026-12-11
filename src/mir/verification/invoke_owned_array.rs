@@ -4,7 +4,8 @@
 //! existing source/root cleanup correspondence must still prove complete End.
 use super::FunctionVerificationGeometry;
 use crate::mir::instruction::{
-    ArrayElementWriteValueV1 as WriteValue, DynamicCarrierArrayInvokeOperation as CarrierArray,
+    ArrayElementWriteValueV1 as WriteValue, CountedBoxInvokeOperation, CountedBoxTargetV1,
+    DynamicCarrierArrayInvokeOperation as CarrierArray,
     InvokeCallResultKind, InvokeNormalResultKind, InvokeOperation, OwnedArrayInvokeOperation as Op,
     OwnedArraySlotDescriptorV1 as Descriptor,
 };
@@ -32,6 +33,7 @@ struct Inventory<'f, 'g> {
     plain_arrays: BTreeSet<ValueId>,
     append_borrows: BTreeSet<ValueId>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
+    retained_map_shares: BTreeSet<ValueId>,
     results: BTreeMap<BasicBlockId, ValueId>,
 }
 impl<'f, 'g> Inventory<'f, 'g> {
@@ -43,7 +45,9 @@ impl<'f, 'g> Inventory<'f, 'g> {
         {
             return root;
         }
-        trace_value_origin_with(value, None, |value| self.definition(value)).0
+        trace_value_origin_with(value, None, |value| {
+            if self.retained_map_shares.contains(&value) { None } else { self.definition(value) }
+        }).0
     }
     fn definition(&self, value: ValueId) -> Option<&'f MirInstruction> {
         let (block, index, row) = self.function.definition(value)?;
@@ -125,6 +129,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             plain_arrays: BTreeSet::new(),
             append_borrows: BTreeSet::new(),
             borrows: BTreeMap::new(),
+            retained_map_shares: BTreeSet::new(),
             results: BTreeMap::new(),
         };
         for block in function.blocks.values() {
@@ -185,6 +190,12 @@ impl<'f, 'g> Inventory<'f, 'g> {
             row.record_claimed_array(array)?;
             row.carrier_arrays.insert(array);
         }
+        row.retained_map_shares.extend(invocations.clone().filter_map(|(_, operation)| {
+            let InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain {
+                object: CountedBoxTargetV1::Map, value, ..
+            }) = operation else { return None; };
+            Some(*value)
+        }));
         for (id, op) in invocations {
             let InvokeOperation::OwnedArray(operation) = op else { continue; };
             let array = row.intrinsic_array_source(
@@ -218,6 +229,15 @@ impl<'f, 'g> Inventory<'f, 'g> {
                     descriptor,
                     ..
                 } => {
+                    if descriptor.target() == CountedBoxTargetV1::Map {
+                        // Counted ownership consumes an exact share, not the
+                        // Copy origin used by the indexed object contract.
+                        if !row.retained_map_shares.contains(candidate) {
+                            return Err("owned-array-counted-candidate-producer");
+                        }
+                        continue;
+                    }
+                    let object = descriptor.target().object().ok_or("owned-array-candidate-descriptor-drift")?;
                     let candidate = row.origin(*candidate);
                     if row.null(candidate) {
                         if !descriptor.nullable() {
@@ -225,8 +245,8 @@ impl<'f, 'g> Inventory<'f, 'g> {
                         }
                     } else {
                         match row.producer(candidate) {
-                            Some(InvokeOperation::NewBox { object })
-                                if *object == descriptor.object() => {}
+                            Some(InvokeOperation::NewBox { object: emitted })
+                                if *emitted == object => {}
                             Some(InvokeOperation::Call {
                                 result: InvokeCallResultKind::Handle,
                                 ..
@@ -239,8 +259,8 @@ impl<'f, 'g> Inventory<'f, 'g> {
                         }
                         if row
                             .candidate_objects
-                            .insert(candidate, descriptor.object())
-                            .is_some_and(|object| object != descriptor.object())
+                            .insert(candidate, object)
+                            .is_some_and(|previous| previous != object)
                         {
                             return Err("owned-array-candidate-descriptor-drift");
                         }
@@ -470,9 +490,11 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                         if state.holders.get(&array) != Some(&descriptor) {
                             return Err("owned-array-descriptor-or-holder-drift");
                         }
-                        let candidate = row.origin(*candidate);
-                        if !row.null(candidate) && !normal.candidates.remove(&candidate) {
-                            return Err("owned-array-candidate-not-live");
+                        if descriptor.target() != CountedBoxTargetV1::Map {
+                            let candidate = row.origin(*candidate);
+                            if !row.null(candidate) && !normal.candidates.remove(&candidate) {
+                                return Err("owned-array-candidate-not-live");
+                            }
                         }
                     }
                     Op::Get { .. } => {

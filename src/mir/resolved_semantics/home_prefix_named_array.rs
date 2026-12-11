@@ -41,15 +41,25 @@ impl PrefixLocalFlow<'_> {
         true
     }
 
-    pub(in crate::mir::resolved_semantics) fn named_array_read_source_v1(
+    pub(in crate::mir::resolved_semantics) fn local_aggregate_read_source_v1(
         &self,
         plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         site: &OwnedExprSiteV1,
         homes: &[super::super::LiveHomeV1],
     ) -> Option<crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1> {
+        use crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1;
         let call = self.input.function().method_call_source_v1(site.site())?;
+        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(call.receiver_site())? else {
+            return None;
+        };
+        if !homes.iter().any(|home| home.is_stable_binding(binding)) {
+            return None;
+        }
+        if self.is_counted_slot_map_v1(binding) {
+            return ExpressionCoreSourceLoanV1::for_counted_map_read_v1(self.input, plan, site, call, binding);
+        }
         let holder = self.available_named_array_holder(call.receiver_site())?;
-        if !homes.iter().any(|home| home.is_stable_binding(holder.binding())) {
+        if holder.binding() != binding {
             return None;
         }
         let dynamic_index = call.arguments().first().is_some_and(|index|
@@ -57,6 +67,32 @@ impl PrefixLocalFlow<'_> {
         crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1::for_named_array_read_v1(
             self.input, plan, site, call, holder, dynamic_index,
         )
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_counted_map_share_v1(
+        &self,
+        binding: BindingRefV1,
+        homes: &HomesV1,
+        maps: &mut [MapHomeObservation],
+    ) -> Option<LiveHomeV1> {
+        let origin = self.map_origin(binding)?;
+        let flow = maps.iter_mut().find_map(|row| match row {
+            MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
+            _ => None,
+        })?;
+        let home = homes.iter().find(|home| home.binding() == binding)?.clone();
+        if !flow.supports_counted_shares() {
+            return None;
+        }
+        flow.require_counted_placement();
+        Some(home)
+    }
+
+    pub(super) fn counted_array_map_read_v1(&self, site: &OwnedExprSiteV1) -> Option<super::super::CountedArrayMapReadV1> {
+        let call = self.input.function().method_call_source_v1(site.site())?;
+        let holder = self.available_named_array_holder(call.receiver_site())?;
+        let index = holder.counted_map_read_index_v1(call)?;
+        Some(super::super::CountedArrayMapReadV1 { holder, receiver: call.receiver_site().clone(), index })
     }
 
     /// Direct live owner only. A Handle/alias never lends the root's transfer.

@@ -35,7 +35,7 @@ def c_literal_patterns() -> list[tuple[str, str]]:
 
 RUST_NUMBER = re.compile(r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?const\s+(\w+)\s*:\s*\w+\s*=\s*(\d+)\b")
 C_NUMBER = re.compile(r"(?m)^\s*#\s*define\s+(\w+)\s+\(?\s*(\d+)(?:[uUlL]*)\b")
-OWNED_NAME = re.compile(r"FAULT_REASON|DYNAMIC_TAG|(?:PROCESS|FAULT)_.*EXIT|EXIT_.*(?:PROCESS|FAULT)", re.I)
+OWNED_NAME = re.compile(r"FAULT_REASON|DYNAMIC_TAG|ARRAY_OWNED_PROFILE|(?:PROCESS|FAULT)_.*EXIT|EXIT_.*(?:PROCESS|FAULT)", re.I)
 
 
 def without_comments(text: str) -> str:
@@ -68,7 +68,7 @@ def owners() -> list[str]:
         if path == MANIFEST:
             continue
         with path.open("rb") as source:
-            overlap = tomllib.load(source).keys() & {"fault_reasons", "dynamic_tags"}
+            overlap = tomllib.load(source).keys() & {"fault_reasons", "dynamic_tags", "array_owned_profiles"}
         if overlap:
             findings.append(f"{path.relative_to(ROOT)}: second ABI value table: {sorted(overlap)}")
     reason_values = set(abi_values()["fault_reasons"].values())

@@ -119,5 +119,5 @@ pub(in crate::mir::builder) fn emit(
         committed,
         &mut bindings,
     )?;
-    ledger.record_map_local_store_v1(map_site, bindings)
+    ledger.record_map_local_store_v1(map_site, store, bindings)
 }

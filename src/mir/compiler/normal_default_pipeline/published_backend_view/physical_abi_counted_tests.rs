@@ -3,6 +3,7 @@ use super::super::super::super::lifecycle_admission::admit_lifecycle;
 use crate::mir::function::PublishedMirBackendView;
 use crate::mir::instruction::{
     CountedBoxInvokeOperation as Counted, InvokeOperation, ObjectEndStepV1,
+    OwnedArrayInvokeOperation as Array,
 };
 use crate::mir::{
     BasicBlock, BasicBlockId, ConstValue, MirCompiler, MirFunction, MirInstruction, MirModule,
@@ -497,4 +498,174 @@ pub(super) fn counted_map_rejects_invalid_slots_independently_of_source_emission
             Ok(())
         },
     ).unwrap();
+}
+
+const FAULT_PENDING_SHARE: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"), "/apps/tests/corpus/counted-array-map/fault-pending-share.hako",
+));
+const REPEATED_SLOT: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"), "/apps/tests/corpus/counted-array-map/repeated-slot.hako",
+));
+
+fn with_counted_array_program(text: &str, check: impl FnOnce(&PublishedMirBackendView<'_>)) {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+            text, Default::default(),
+        ).unwrap();
+        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
+            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
+        else { panic!("source"); };
+        MirCompiler::with_options(false).compile_normal_with_published(
+            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
+            |view, verification| -> Result<(), String> {
+                assert!(verification.is_ok(), "{verification:?}");
+                check(view);
+                Ok(())
+            },
+        ).unwrap();
+    });
+}
+
+fn array_appends(function: &MirFunction) -> Vec<(BasicBlockId, ValueId)> {
+    function.blocks.values().filter_map(|block| match block.terminator.as_ref()? {
+        MirInstruction::Invoke {
+            operation: InvokeOperation::OwnedArray(Array::Append { candidate, .. }), ..
+        } => Some((block.id, *candidate)),
+        _ => None,
+    }).collect()
+}
+
+#[test]
+fn counted_array_ownership_ssa_rejects_double_transfer_and_unacquired_release() {
+    use crate::mir::ownership_ssa::{
+        verify_published_object_homes_v1, OwnershipSsaErrorV1, PublishedHomeVerdictV1,
+    };
+    use std::collections::BTreeMap;
+
+    with_counted_array_program(FAULT_PENDING_SHARE, |view| {
+        let module = view.module();
+        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner();
+        let verify = |module: &MirModule| verify_published_object_homes_v1(
+            &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
+        );
+        assert_eq!(verify(module), Ok(PublishedHomeVerdictV1::Verified));
+
+        let original = &module.functions["main"];
+        let [(_, transferred), (second_append, _)] = array_appends(original).try_into().unwrap();
+        let mut reused = module.clone();
+        let function = reused.functions.get_mut("main").unwrap();
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::OwnedArray(Array::Append { candidate, .. }), ..
+        }) = function.blocks.get_mut(&second_append).unwrap().terminator.as_mut()
+        else { panic!("second Append"); };
+        *candidate = transferred;
+        assert_eq!(verify(&reused), Err(OwnershipSsaErrorV1::OwnedUseAfterConsume {
+            block: second_append, value: transferred,
+        }));
+
+        let (pending, retain_fault) = original.blocks.values().find_map(|block| {
+            match block.terminator.as_ref()? {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::CountedBox(Counted::Retain { value, .. }),
+                    fault_landing, ..
+                } => Some((*value, *fault_landing)),
+                _ => None,
+            }
+        }).expect("first Retain");
+        let mut cleanup = next_invoke(original, retain_fault);
+        for _ in 0..original.blocks.len() {
+            match original.blocks[&cleanup].terminator.as_ref().unwrap() {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::CountedBox(Counted::Release { .. }), ..
+                } => break,
+                MirInstruction::Invoke { normal_landing, .. } => {
+                    cleanup = next_invoke(original, *normal_landing);
+                }
+                other => panic!("expected cleanup Invoke, got {other:?}"),
+            }
+        }
+        let mut released = module.clone();
+        let function = released.functions.get_mut("main").unwrap();
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::CountedBox(Counted::Release { value, .. }), ..
+        }) = function.blocks.get_mut(&cleanup).unwrap().terminator.as_mut()
+        else { panic!("Retain Fault cleanup must reach Map Release"); };
+        *value = pending;
+        assert_eq!(verify(&released), Err(OwnershipSsaErrorV1::InvalidCountedSlot {
+            block: cleanup, value: pending,
+        }));
+    });
+}
+
+fn assert_holder_rejected(module: &MirModule, reason: &str) {
+    let errors = crate::mir::MirVerifier::new_strict().verify_module(module)
+        .expect_err("forged holder must be rejected");
+    let expected = format!("[freeze:contract][mir/invoke/{reason}]");
+    assert!(errors.iter().any(|error| matches!(error,
+        crate::mir::VerificationError::ControlFlowError { reason, .. } if reason == &expected
+    )), "expected {expected}, got {errors:?}");
+}
+
+#[test]
+fn counted_array_invoke_verifier_rejects_descriptor_drift_and_expired_borrow() {
+    with_counted_array_program(FAULT_PENDING_SHARE, |view| {
+        let module = view.module();
+        assert_eq!(crate::mir::MirVerifier::new_strict().verify_module(module), Ok(()));
+        let mut drifted = module.clone();
+        let function = drifted.functions.get_mut("main").unwrap();
+        let (first_append, _) = array_appends(function)[0];
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::OwnedArray(Array::Append { descriptor, .. }), ..
+        }) = function.blocks.get_mut(&first_append).unwrap().terminator.as_mut()
+        else { panic!("first Append"); };
+        assert!(!descriptor.nullable());
+        *descriptor = descriptor.with_nullable(true);
+        assert_holder_rejected(&drifted, "owned-array-descriptor-or-holder-drift");
+    });
+
+    with_counted_array_program(REPEATED_SLOT, |view| {
+        let module = view.module();
+        assert_eq!(crate::mir::MirVerifier::new_strict().verify_module(module), Ok(()));
+        let mut expired = module.clone();
+        let function = expired.functions.get_mut("main").unwrap();
+        let (array, descriptor, borrowed, get_fault, frame) =
+            function.blocks.values().find_map(|block| match block.terminator.as_ref()? {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::OwnedArray(Array::Get { array, descriptor, .. }),
+                    normal_landing, fault_landing, fault_frame,
+                } => Some((*array, *descriptor, *normal_landing, *fault_landing, *fault_frame)),
+                _ => None,
+            }).expect("first borrowed Get");
+
+        // Split Retain off the Get landing so the borrowed result is defined before End.
+        let next = function.blocks.keys().map(|block| block.0).max().unwrap() + 1;
+        let [retaining, cleanup, cleanup_normal, cleanup_fault, exit] =
+            std::array::from_fn(|offset| BasicBlockId::new(next + offset as u32));
+        let landing = function.blocks.get_mut(&borrowed).unwrap();
+        let copy = landing.instructions.pop().expect("retained slot Copy");
+        landing.instruction_spans.pop().expect("Copy span");
+        assert!(matches!(copy, MirInstruction::Copy { .. }));
+        let retain = landing.terminator.take().expect("Retain terminator");
+        assert!(matches!(retain, MirInstruction::Invoke {
+            operation: InvokeOperation::CountedBox(Counted::Retain { .. }), ..
+        }));
+        landing.set_terminator(invoke(
+            InvokeOperation::OwnedArray(Array::End { array, descriptor }), frame, retaining, cleanup,
+        ));
+        put(function, retaining, vec![copy], retain);
+
+        // End consumes the holder on both edges. Its Fault cleanup still owes Map End.
+        let get_cleanup = next_invoke(function, get_fault);
+        let Some(MirInstruction::Invoke {
+            operation: release @ InvokeOperation::CountedBox(Counted::Release { .. }), ..
+        }) = function.blocks[&get_cleanup].terminator.as_ref()
+        else { panic!("Get Fault cleanup must begin with Map Release"); };
+        put(function, cleanup, vec![], invoke(release.clone(), frame, cleanup_normal, cleanup_fault));
+        put(function, cleanup_normal, vec![], jump(exit));
+        put(function, cleanup_fault, vec![], jump(exit));
+        put(function, exit, vec![], MirInstruction::ReturnFault { fault_frame: frame });
+        function.update_cfg();
+        assert_holder_rejected(&expired, "owned-array-borrow-not-live");
+    });
 }

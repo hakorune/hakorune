@@ -94,6 +94,7 @@ pub(crate) fn issue_source_core_method_calls_with_named_arrays_and_dynamic_calls
             Some(constructors),
             key.owner(),
             crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                builtin_map_shape: Some(body_shape),
                 dynamic: dynamic_calls,
                 static_result: Some(&static_result),
                     completed_static: None,

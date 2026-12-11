@@ -252,6 +252,27 @@ impl NamedArrayHolderSourceLoanV1 {
             && self.append_only.as_ref().is_some_and(|source| source.is_value_append())
     }
 
+    pub(crate) fn owns_counted_maps_v1(&self) -> bool {
+        self.append_only.as_ref().is_some_and(|source| source.is_counted_map_append_v1())
+    }
+
+    pub(crate) fn counted_map_read_index_v1(&self, call: &VerifiedResolvedMethodCallSourceV1) -> Option<i64> {
+        if !self.owns_counted_maps_v1() || call.owner() != self.binding().owner() {
+            return None;
+        }
+        self.append_only.as_ref()?.reads().iter().find(|read|
+            std::ptr::eq(read.source().as_ref(), call))?.integer()
+    }
+
+    pub(crate) fn append_map_binding_v1(&self, call: &OwnedExprSiteV1) -> Option<BindingRefV1> {
+        (call.owner() == self.binding().owner()).then_some(())?;
+        self.append_only.as_ref()?.append_map_binding_v1(call.site())
+    }
+
+    pub(crate) fn has_complete_use_inventory_v1(&self) -> bool {
+        self.has_element_contract() || self.owns_plain_values_v1() || self.owns_counted_maps_v1()
+    }
+
     pub(crate) fn has_text_marker_v1(&self, call: &OwnedExprSiteV1) -> bool {
         call.owner() == self.binding().owner()
             && self.append_only.as_ref().is_some_and(|source| source.has_text_marker_v1(call.site()))

@@ -12,7 +12,8 @@ use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSem
 use crate::mir::resolved_semantics::{
     detect_field_residence_claim, resolve_birth_provider, seal_field_residence_requirement,
     verify_field_residence_relations, CallableSemanticSourceLedgerView,
-    CoreMethodInstanceTargetIssuerV1, NamedArrayConstructionRequirementV1,
+    CoreMethodInstanceTargetIssuerV1, NamedArrayAppendOnlySourceV1, NamedArrayConstructionRequirementV1,
+    NamedArrayConstructionSourceV1,
     NamedArrayFieldResidenceIssueV1, NamedArrayFieldResidenceObjectV1,
     NamedArrayRequirementIssueV1, NamedArrayRequirementV1, NamedArrayResultDemandV1,
     ResolvedLoopPlacementV1, ResolverCoreMethodCallableContractIssuerV1, SourceExprSiteV1,
@@ -117,11 +118,21 @@ pub(crate) fn issue_source_bound_core_method_calls_with_named_arrays_v1(
             read.receiver() == call.receiver()
                 && lookup_core_method_result_row_v2("ArrayBox", read.selector(), read.arity())
                     .is_some_and(|row| row.op == CoreMethodOp::ArrayGet)
-                && crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue(
+                && NamedArrayAppendOnlySourceV1::issue(
                     ledger, read, ordinary, brands,
                 ).is_ok_and(|holder| holder.appends().iter().any(|append|
                     append.call() == site && append.receiver() == call.receiver_site()
                         && matches!(call.arguments(), [argument] if argument.site() == append.candidate())))
+        }) {
+            continue;
+        }
+        // Let the holder recipe prove the uses and live shares of a counted cohort.
+        if NamedArrayConstructionSourceV1::issue(ledger, call, ordinary, brands).is_ok_and(|holder| {
+            NamedArrayAppendOnlySourceV1::has_counted_map_appends(ledger, holder.binding(), |_, push| {
+                push.arguments().first().and_then(|argument| {
+                    ledger.value_source_at(argument.site(), &|_| None, result_sources)
+                }).is_some_and(|source| source.builtin_map_lender(ledger).is_some())
+            })
         }) {
             continue;
         }

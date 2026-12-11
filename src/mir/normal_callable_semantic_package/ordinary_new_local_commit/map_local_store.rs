@@ -19,9 +19,20 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         };
         let mut found = None;
-        for map in flow.maps().iter().filter_map(MapHomeObservation::complete) {
-            for store in map.stores().iter().filter(|store| store.call() == site) {
-                if found.replace((store.clone(), map.site().clone())).is_some() {
+        use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+        for observation in flow.maps() {
+            let (stores, acquisition) = match observation {
+                MapHomeObservation::Complete(map) => (map.stores(), map.site()),
+                MapHomeObservation::SlotMapStore(store) if store.call() == site => {
+                    let LiveHomeV1::Acquired { site, .. } = store.support() else {
+                        return Err(freeze("map-store-slot-acquisition"));
+                    };
+                    (std::slice::from_ref(store), site)
+                }
+                _ => continue,
+            };
+            for store in stores.iter().filter(|store| store.call() == site) {
+                if found.replace((store.clone(), acquisition.clone())).is_some() {
                     return Err(freeze("map-store-duplicate"));
                 }
             }
@@ -34,28 +45,40 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         store: &MapLocalStoreV1,
     ) -> Result<ValueId, String> {
-        let rows = self.local_commits.borrow();
-        let row = installed_source_home(&rows, store.support())
-            .map_err(|_| freeze("map-store-map-not-emitted"))?;
-        map_receiver_value(row, store.support().binding())
+        self.map_value_at_home_v1(store.support())
             .ok_or_else(|| freeze("map-store-map-not-emitted"))
+    }
+
+    pub(crate) fn map_value_at_home_v1(
+        &self, home: &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1,
+    ) -> Option<ValueId> {
+        let rows = self.local_commits.borrow();
+        map_receiver_value(installed_source_home(&rows, home).ok()?, home.binding())
     }
 
     pub(crate) fn record_map_local_store_v1(
         &self,
         map_site: &OwnedExprSiteV1,
+        store: &MapLocalStoreV1,
         blocks: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
         let mut rows = self.local_commits.borrow_mut();
-        let Some(LocalCommitV1::Map(row)) = rows.get_mut(map_site) else {
-            return Err(freeze("map-store-record-without-map"));
-        };
-        match &mut row.progress {
-            MapProgress::Emitted { bindings, .. } if !blocks.is_empty() => {
-                bindings.extend(blocks);
+        match rows.get_mut(map_site) {
+            Some(LocalCommitV1::Map(row)) => match &mut row.progress {
+                MapProgress::Emitted { bindings, .. } if !blocks.is_empty() => {
+                    bindings.extend(blocks);
+                    Ok(())
+                }
+                _ => Err(freeze("map-store-record-state")),
+            },
+            Some(LocalCommitV1::Counted(row)) if row.effect.nullable && !blocks.is_empty() => {
+                if !row.map_store_sites.insert(store.call().clone()) {
+                    return Err(freeze("map-store-duplicate"));
+                }
+                row.bindings.extend(blocks);
                 Ok(())
             }
-            _ => Err(freeze("map-store-record-state")),
+            _ => Err(freeze("map-store-record-without-map")),
         }
     }
 

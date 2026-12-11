@@ -1,23 +1,42 @@
 //! Physical owned-slot operations. Source admission and transfer permission
 //! remain on the retained holder Recipe; these operands cannot issue either.
-use super::InvokeNormalResultKind;
+use super::{CountedBoxTargetV1, InvokeNormalResultKind};
 use crate::mir::{Effect, EffectMask, ValueId};
 use hakorune_mir_defs::CanonicalObjectIdV1;
 
 /// All operations on one holder use this same immutable descriptor. The final
 /// ABI resolves its canonical layout to a runtime type and complete End thunk;
 /// neither the handle's bits nor a numeric Array contract may supply them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct OwnedArraySlotDescriptorV1 {
-    object: CanonicalObjectIdV1,
+    target: CountedBoxTargetV1,
     nullable: bool,
 }
+impl std::fmt::Debug for OwnedArraySlotDescriptorV1 {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut fields = formatter.debug_struct("OwnedArraySlotDescriptorV1");
+        match self.target {
+            CountedBoxTargetV1::Object(object) => fields.field("object", &object),
+            CountedBoxTargetV1::Map => fields.field("target", &self.target),
+        };
+        fields.field("nullable", &self.nullable).finish()
+    }
+}
+
 impl OwnedArraySlotDescriptorV1 {
     pub(crate) fn new(object: CanonicalObjectIdV1, nullable: bool) -> Self {
-        Self { object, nullable }
+        Self { target: object.into(), nullable }
     }
-    pub fn object(self) -> CanonicalObjectIdV1 { self.object }
+    pub(crate) fn counted_map(nullable: bool) -> Self {
+        Self { target: CountedBoxTargetV1::Map, nullable }
+    }
+    pub fn target(self) -> CountedBoxTargetV1 { self.target }
     pub fn nullable(self) -> bool { self.nullable }
+
+    #[cfg(test)]
+    pub(crate) fn with_nullable(self, nullable: bool) -> Self {
+        Self { nullable, ..self }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

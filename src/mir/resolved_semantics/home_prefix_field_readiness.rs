@@ -19,8 +19,7 @@ impl PrefixLocalFlow<'_> {
             // whole-holder contract can retain its exact source across it.
             for value in self.locals.values_mut() {
                 if matches!(value, StoredLocal::NamedArrayHolder(source)
-                    if !source.has_element_contract()
-                        && !source.owns_plain_values_v1())
+                    if !source.has_complete_use_inventory_v1())
                 {
                     // Keep its Home in unwind; only the local source capability is lost.
                     *value = StoredLocal::BoundValue;
@@ -93,8 +92,7 @@ impl PrefixLocalFlow<'_> {
         for (root, value) in &mut self.locals {
             if exposed.contains(root)
                 && matches!(value, StoredLocal::NamedArrayHolder(source)
-                    if !source.has_element_contract()
-                        && !source.owns_plain_values_v1())
+                    if !source.has_complete_use_inventory_v1())
             {
                 *value = StoredLocal::BoundValue;
             }

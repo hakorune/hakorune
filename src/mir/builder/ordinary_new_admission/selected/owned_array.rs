@@ -15,7 +15,7 @@ pub(in crate::mir::builder) fn emit_construction(
     }
     let text_copy = source.plain_value_source_v1().is_some();
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
-    let descriptor = source.has_typed_recipe().then(|| source.descriptor());
+    let descriptor = source.uses_owned_slots_v1().then(|| source.descriptor());
     ledger.begin_owned_array_construction(source)?;
     let frame = state.borrow_fault_frame(builder)?;
     let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
@@ -255,11 +255,34 @@ pub(in crate::mir::builder) fn emit_append(
             source.holder(),
         )
         .map_err(|issue| issue.to_string())?;
-    if source.null_candidate() == candidate_row.is_some() {
+    if (source.null_candidate() || source.counted_support_v1().is_some()) == candidate_row.is_some() {
         return Err(freeze("array-append/candidate-source-kind"));
     }
     let mut bindings = Vec::new();
-    let (candidate, value, cancellation) = if source.null_candidate() {
+    let (candidate, value, cancellation) = if let Some(support) = source.counted_support_v1() {
+        use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
+        let read = state.take_exact_lexical_read(
+            source.site().owner(), source.candidate().site().node(), support.binding(),
+        ).map_err(|issue| issue.to_string())?;
+        let raw = read.value_for(source.site().owner(), source.candidate().site().node(), support.binding())
+            .map_err(|issue| issue.to_string())?;
+        if ledger.map_value_at_home_v1(support) != Some(raw) {
+            return Err(freeze("array-append/share-source-drift"));
+        }
+        let frame = state.borrow_fault_frame(builder)?;
+        bindings.push(fault_frame_binding(builder, state, frame)?);
+        let fault = fault_landing_for(
+            builder, frame, &FaultCleanupPlanV1::unwind(ledger.owned_array_append_unwind_v1(&source)?),
+            &mut bindings,
+        )?;
+        let (value, copy, retain) = super::initializer_expression::emit_share_retain_v1(
+            builder, frame, fault, raw, CountedBoxTargetV1::Map, false, &mut bindings,
+        )?;
+        let release = InvokeOperation::CountedBox(CountedBoxInvokeOperation::release_share(
+            CountedBoxTargetV1::Map, value, false,
+        ));
+        (Candidate::RetainedMap { read, copy, retain }, value, vec![release.into()])
+    } else if source.null_candidate() {
         let block = builder
             .function_state
             .current_block

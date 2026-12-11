@@ -763,7 +763,7 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
   lv4_invocation_declarations(f);
   lv4_map_declarations(f, in);
   lv4_map_storage_globals(f, in);
-  lv4_owned_array_globals(f, in);
+  lv4_owned_array_globals(f, in, abi);
   lv4_shared_globals(f, in);
   lv4_carrier_array_globals(f, in);
   lv4_object_layout_globals(f, in);

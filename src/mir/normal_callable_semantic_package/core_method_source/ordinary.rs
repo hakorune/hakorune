@@ -245,6 +245,19 @@ impl PartialEq for ExpressionCoreSourceLoanV1 {
 }
 impl Eq for ExpressionCoreSourceLoanV1 {}
 impl ExpressionCoreSourceLoanV1 {
+    pub(in crate::mir) fn for_counted_map_read_v1(
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        site: &OwnedExprSiteV1,
+        method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
+        binding: crate::mir::resolved_semantics::BindingRefV1,
+    ) -> Option<Self> {
+        let node = plan.nodes().iter().position(|node| node.site() == site.site())?;
+        let operands = ClosedOriginalCoreSourceV1::for_counted_map_read_v1(input, std::sync::Arc::clone(method), binding)?;
+        let original = issue_ordinary_core_source_v1(input, &operands).ok()?;
+        Self::lend(input, plan, node, &original).ok()
+    }
+
     pub(in crate::mir) fn for_named_array_read_v1(
         input: ResolvedFunctionLoweringInputV1<'_>,
         plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,

@@ -53,14 +53,7 @@ pub(super) fn encode_invoke(
                 "value": operation.value().0,
                 "nullable": operation.nullable(),
             });
-            match operation.target() {
-                crate::mir::instruction::CountedBoxTargetV1::Object(object) => {
-                    wire["object_id"] = json!(object.declaration_index());
-                }
-                crate::mir::instruction::CountedBoxTargetV1::Map => {
-                    wire["builtin_target"] = json!("map");
-                }
-            }
+            encode_ownership_target(&mut wire, operation.target());
             if let Op::Release { end, .. } = operation {
                 wire["end"] = json!(encode_end(end));
             }
@@ -76,7 +69,8 @@ pub(super) fn encode_invoke(
                 Op::End { .. } => "array_owned_end",
             };
             let mut encoded = json!({"kind":kind, "array":value(&operation.array()),
-                "object_id":descriptor.object().declaration_index(), "nullable":descriptor.nullable()});
+                "nullable":descriptor.nullable()});
+            encode_ownership_target(&mut encoded, descriptor.target());
             match operation {
                 Op::Append { candidate, .. } => { encoded["value"] = value(candidate).into(); }
                 Op::Get { index, .. } => { encoded["index"] = value(index).into(); }
@@ -512,4 +506,16 @@ fn encode_end(end: &[crate::mir::instruction::ObjectEndStepV1]) -> Vec<Value> {
         }),
         Step::ReleaseOuter => json!({"kind":"release_outer"}),
     }).collect()
+}
+
+fn encode_ownership_target(wire: &mut serde_json::Value, target: crate::mir::instruction::CountedBoxTargetV1) {
+    use crate::mir::instruction::CountedBoxTargetV1;
+    match target {
+        CountedBoxTargetV1::Object(object) => {
+            wire["object_id"] = json!(object.declaration_index());
+        }
+        CountedBoxTargetV1::Map => {
+            wire["builtin_target"] = json!("map");
+        }
+    }
 }

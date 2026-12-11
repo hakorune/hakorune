@@ -1,0 +1,13 @@
+static box Main {
+  main(): i64 {
+    local slots = new ArrayBox()
+    local entry = %{"value" => 3}
+    slots.push(entry)
+    slots.push(entry)
+    local first = slots.get(0)
+    first.set("value", 17)
+    local second = slots.get(1)
+    print(second.get("value"))
+    return 0
+  }
+}

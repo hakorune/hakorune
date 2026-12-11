@@ -17,6 +17,7 @@ GROUPS = {
     "dynamic_tags": ("DYNAMIC_TAG", "u32", "u"),
     "dynamic_invocation_operands": ("DYNAMIC_INVOCATION", "u32", "u"),
     "string_operands": ("STRING", "u32", "u"),
+    "array_owned_profiles": ("ARRAY_OWNED_PROFILE", "u32", "u"),
     "status": ("FAULT", "u32", ""),
     "process": ("PROCESS", "i32", ""),
 }

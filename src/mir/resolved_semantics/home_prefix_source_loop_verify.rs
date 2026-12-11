@@ -193,6 +193,7 @@ impl ports::SourceLoopScanSummaryV1 {
                             call,
                             candidate,
                             value_evaluation,
+                            counted_support,
                             availability,
                             prior_homes,
                             ..
@@ -217,7 +218,9 @@ impl ports::SourceLoopScanSummaryV1 {
                                 != Some(Some(crate::mir::resolved_semantics::ResolvedLoopPlacementV1::Body)) {
                             return Err("source Loop append identity");
                         }
-                        if value_evaluation.is_some() != source.owns_plain_values_v1()
+                        if counted_support.as_ref().map(|home| home.binding()) != source.append_map_binding_v1(call)
+                            || counted_support.as_ref().is_some_and(|home| !prior_homes.contains(home))
+                            || value_evaluation.is_some() != source.owns_plain_values_v1()
                             || value_evaluation.as_ref().is_some_and(|evaluation| {
                                 !matches!(evaluation.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                                     statement, call: checked, ordinal: 0,

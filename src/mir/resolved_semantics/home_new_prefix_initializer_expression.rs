@@ -128,7 +128,7 @@ pub(super) fn observe<E>(
                 &source,
                 call_site,
                 homes,
-                locals.named_array_read_source_v1(&source, call_site, homes),
+                locals.local_aggregate_read_source_v1(&source, call_site, homes),
                 &mut |binding| locals.field_alias_call_path(binding),
                 &mut |site, request| {
                     let request = match request {

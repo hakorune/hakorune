@@ -559,7 +559,7 @@ fn install_source<E>(
                 return Ok(static_operand.take().map(ExpressionCallSourceV1::Ordinary));
             }
             match local_call_flow::issue_source_expression_call_v1(
-                input, &source, site, homes, locals.named_array_read_source_v1(&source, site, homes),
+                input, &source, site, homes, locals.local_aggregate_read_source_v1(&source, site, homes),
                 &mut |binding| locals.field_alias_call_path(binding), actuals,
             )? {
                 Some(ExpressionCallSourceV1::Core(core)) if core.local_array_v1().is_some() => {

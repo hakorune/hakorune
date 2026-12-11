@@ -88,7 +88,16 @@ pub(crate) struct AcquireBoxShareV1 {
     pub(crate) site: OwnedExprSiteV1,
     pub(crate) statement: crate::mir::resolved_semantics::SourceStmtSiteV1,
     pub(crate) object: crate::mir::instruction::CountedBoxTargetV1,
+    pub(crate) array_read: Option<CountedArrayMapReadV1>,
+    pub(crate) nullable: bool,
     pub(crate) displaced: Option<LiveHomeV1>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CountedArrayMapReadV1 {
+    pub(crate) holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
+    pub(crate) receiver: crate::mir::resolved_semantics::SourceExprSiteV1,
+    pub(crate) index: i64,
 }
 
 impl ExpressionOwnershipV1 {

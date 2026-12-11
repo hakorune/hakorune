@@ -4,6 +4,7 @@
 //! equality is deliberately deferred to the lifecycle invocation owner.
 
 use crate::mir::PublishedLifecycleRuntimeRequirementsV1;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -77,6 +78,7 @@ pub(crate) struct LifecycleRuntimeSessionV1 {
     archive_reader: Arc<Mutex<RuntimeArchive>>,
     descriptor: RuntimeAbiDescriptorV2,
     field_descriptor: Option<ObjectFieldAbiDescriptorV1>,
+    counted_map_array_profile: bool,
 }
 
 impl LifecycleRuntimeSessionV1 {
@@ -98,6 +100,7 @@ impl LifecycleRuntimeSessionV1 {
             archive_reader: Arc::new(Mutex::new(archive_reader)),
             descriptor,
             field_descriptor,
+            counted_map_array_profile: matches!(records.owned_array_profiles.as_slice(), [true]),
         })
     }
 
@@ -136,6 +139,17 @@ impl LifecycleRuntimeSessionV1 {
                 let mut archive = self.archive_reader.lock().expect("runtime archive reader poisoned");
                 validate_native_array_symbols(&mut archive, &self.runtime_archive)
             }
+        }
+    }
+
+    pub(super) fn require_counted_map_array(&self) -> Result<(), String> {
+        if self.counted_map_array_profile {
+            Ok(())
+        } else {
+            Err(format!(
+                "[freeze:contract][lifecycle-runtime/counted-map-array-profile] archive {} does not advertise the required profile",
+                self.runtime_archive.display()
+            ))
         }
     }
 
@@ -220,14 +234,23 @@ struct ArchiveRecords {
     descriptors: Vec<Result<(Option<RuntimeAbiDescriptorV2>, Option<ObjectFieldAbiDescriptorV1>), String>>,
     /// Per entry ABI record: whether it equals the supported one.
     entries: Vec<bool>,
+    /// Whether each owned Array capability record matches the generated profile.
+    owned_array_profiles: Vec<bool>,
 }
 
 impl ArchiveRecords {
     fn read(archive: &mut RuntimeArchive) -> Result<Self, String> {
-        let mut records = Self { descriptors: Vec::new(), entries: Vec::new() };
+        let mut records = Self {
+            descriptors: Vec::new(),
+            entries: Vec::new(),
+            owned_array_profiles: Vec::new(),
+        };
         archive.visit_member_sections(
-            [SECTION_NAME.as_bytes(), b".nyash.object_field_abi.v1", b".nyash.entry_abi.v1"],
-            |[descriptor, field, entry]| {
+            [
+                SECTION_NAME.as_bytes(), b".nyash.object_field_abi.v1",
+                b".nyash.entry_abi.v1", b".nyash.array_owned_profile.v1",
+            ],
+            |[descriptor, field, entry, owned_array]| {
                 let descriptor = descriptor?;
                 let member = (|| {
                     let descriptor = descriptor.as_deref().map(decode_descriptor).transpose()?;
@@ -237,6 +260,13 @@ impl ArchiveRecords {
                 if !matches!(member, Ok((None, None))) { records.descriptors.push(member); }
                 if let Some(record) = entry? {
                     records.entries.push(record == b"NYENTRY1\x01\x00\x00\x00\x01\x00\x00\x00");
+                }
+                match owned_array {
+                    Ok(None) => {},
+                    Ok(Some(record)) => records.owned_array_profiles.push(
+                        record == NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1.to_le_bytes(),
+                    ),
+                    Err(_) => records.owned_array_profiles.push(false),
                 }
                 Ok(())
             },

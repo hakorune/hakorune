@@ -11,6 +11,7 @@ type Binding = (BasicBlockId, MirInstruction);
 #[derive(Debug)]
 pub(crate) enum OwnedArrayAppendCandidateV1 {
     Null(Binding),
+    RetainedMap { read: ExactLexicalReadV1, copy: Binding, retain: Binding },
     Call(Rc<EmittedLexicalCallProjectionV1>),
     ValueExpression(
         Box<
@@ -62,6 +63,7 @@ impl EmittedOwnedArrayAppendV1 {
     pub(crate) fn candidate_entry_binding(&self) -> &Binding {
         match &self.candidate {
             OwnedArrayAppendCandidateV1::Null(binding) => binding,
+            OwnedArrayAppendCandidateV1::RetainedMap { copy, .. } => copy,
             OwnedArrayAppendCandidateV1::Call(packet) => packet.invoke_binding(),
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
                 packet.entry.as_ref().expect("checked Text append entry")
@@ -351,6 +353,39 @@ impl EmittedOwnedArrayAppendV1 {
                 )?;
                 Vec::new()
             }
+            OwnedArrayAppendCandidateV1::RetainedMap { read, copy, retain } => {
+                use crate::mir::instruction::{CountedBoxInvokeOperation as Counted, CountedBoxTargetV1};
+                let support = source.counted_support_v1().ok_or_else(|| freeze("array-append/share-source"))?;
+                let read_value = read.value_for(owner, source.candidate().site().node(), support.binding())
+                    .map_err(|issue| issue.to_string())?;
+                if !matches!(copy.1, MirInstruction::Copy { src, .. } if src == read_value) {
+                    return Err(freeze("array-append/share-copy-drift"));
+                }
+                let copy = map(copy)?;
+                let retain = map(retain)?;
+                let MirInstruction::Invoke {
+                    operation: InvokeOperation::CountedBox(Counted::Retain {
+                        object: CountedBoxTargetV1::Map, value, nullable: false,
+                    }),
+                    fault_frame: retain_frame, normal_landing: retain_normal, fault_landing: retain_fault,
+                } = retain.1 else {
+                    return Err(freeze("array-append/share-retain-drift"));
+                };
+                if ledger.map_value_at_home_v1(support) != Some(read_value) || value != candidate
+                    || retain_frame != *fault_frame || retain_normal != invoke.0
+                    || !matches!(copy.1, MirInstruction::Copy { dst, .. } if dst == value)
+                {
+                    return Err(freeze("array-append/share-transfer-drift"));
+                }
+                require_before(function, &copy, &retain, allow_unreachable_source_order.then_some(self.original.as_slice()))?;
+                super::super::root_cleanup_graph::ordered_paths::pending_operations(
+                    function, retain_fault, &homes, Some(retain_frame),
+                    &ledger.planned_text_array_releases(owner),
+                )?;
+                vec![InvokeOperation::CountedBox(Counted::release_share(
+                    CountedBoxTargetV1::Map, candidate, false,
+                )).into()]
+            }
             OwnedArrayAppendCandidateV1::Call(packet) => {
                 let row = packet.original_row()?;
                 source.check_candidate_v1(row)?;
@@ -505,7 +540,7 @@ impl EmittedOwnedArrayAppendV1 {
         visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match &self.candidate {
-            OwnedArrayAppendCandidateV1::Null(_) => Ok(()),
+            OwnedArrayAppendCandidateV1::Null(_) | OwnedArrayAppendCandidateV1::RetainedMap { .. } => Ok(()),
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
                 packet.expression().visit_i64_origins_v1(visit)
             }

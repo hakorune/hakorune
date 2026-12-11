@@ -60,7 +60,8 @@ static int lv4_carrier_array_step(hako_lv4_function_index* fn, yyjson_val* op,
 }
 
 static int lv4_owned_descriptor_equal(yyjson_val* a, yyjson_val* b) {
-  return lv4_u(a, "object_id") == lv4_u(b, "object_id") &&
+  return hako_physical_counted_map_target(a) == hako_physical_counted_map_target(b) &&
+      lv4_u(a, "object_id") == lv4_u(b, "object_id") &&
       yyjson_get_bool(yyjson_obj_get(a, "nullable")) ==
           yyjson_get_bool(yyjson_obj_get(b, "nullable"));
 }
@@ -151,7 +152,8 @@ static int lv4_owned_array_step(const hako_lv4_input* in,
     hako_lv4_state* state, hako_lv4_state* normal, size_t bi) {
   hako_lv4_value* holder = lv4_owned_array_root(fn, lv4_u(op, "array"));
   yyjson_val* claim = holder ? lv4_owned_array_claim(fn, holder) : NULL;
-  if (!holder || !claim || !lv4_layout(in, lv4_u(op, "object_id")) ||
+  int map = hako_physical_counted_map_target(op);
+  if (!holder || !claim || (map ? !in->counted_map : !lv4_layout(in, lv4_u(op, "object_id"))) ||
       !lv4_owned_descriptor_equal(op, claim)) return 0;
   int end = lv4_is(op, "kind", "array_owned_end");
   if (faulted && !end) return 0;
@@ -163,6 +165,14 @@ static int lv4_owned_array_step(const hako_lv4_input* in,
   if (state[holder->origin] != LV4_OWNED_ARRAY_LIVE) return 0;
   if (lv4_is(op, "kind", "array_owned_append")) {
     hako_lv4_value* candidate = lv4_index_value(fn, lv4_u(op, "value"));
+    if (map) {
+      if (!candidate || candidate->kind != LV4_COUNTED || !candidate->counted_map ||
+          (candidate->counted_nullable && !yyjson_is_true(yyjson_obj_get(op, "nullable"))) ||
+          !lv4_is(candidate->instruction, "op", "copy") || candidate->origin < 0 ||
+          state[candidate->origin] != LV4_LIVE) return 0;
+      normal[candidate->origin] = 0;
+      return 1;
+    }
     hako_lv4_value* root = lv4_value_alias_root(fn, candidate);
     if (!root || root->kind != LV4_HANDLE) return 0;
     if (lv4_is(root->instruction, "op", "const_null"))
@@ -189,7 +199,8 @@ static int lv4_owned_array_step(const hako_lv4_input* in,
     yyjson_val* append = yyjson_obj_get(lv4_term(fn->blocks[i].block), "operation");
     if (!lv4_is(append, "kind", "array_owned_append") ||
         lv4_owned_array_root(fn, lv4_u(append, "array")) != holder) continue;
-    hako_lv4_value* candidate = lv4_value_alias_root(fn, lv4_index_value(fn, lv4_u(append, "value")));
+    hako_lv4_value* candidate = lv4_index_value(fn, lv4_u(append, "value"));
+    if (!map) candidate = lv4_value_alias_root(fn, candidate);
     if (candidate && candidate->origin >= 0 && state[candidate->origin] == LV4_LIVE) return 0;
   }
   normal[holder->origin] = state[holder->origin] = 0;

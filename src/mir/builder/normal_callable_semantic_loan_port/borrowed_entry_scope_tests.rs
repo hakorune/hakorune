@@ -461,7 +461,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             let claim_block = function.blocks.iter().find_map(|(b, block)| block.all_instructions().any(|i| matches!(i, MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Claim { .. }), .. })).then_some(*b)).unwrap();
             let instruction = function.blocks.get_mut(&claim_block).unwrap().terminator.as_mut().unwrap();
             let MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Claim { descriptor, .. }), .. } = instruction else { panic!("Claim") };
-            *descriptor = crate::mir::instruction::OwnedArraySlotDescriptorV1::new(descriptor.object(), !slot_nullable);
+            *descriptor = descriptor.with_nullable(!slot_nullable);
             assert!(ledger.validate_new_emissions(source.owner(), function, None).is_err());
             *function = healthy.clone();
             let cleanup = function.blocks.values_mut().find_map(|block| block.instructions.iter_mut().find(|i| matches!(i, MirInstruction::ArrayResidenceRelease { .. }))).unwrap();
@@ -490,7 +490,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
                 let block = packet.invoke_binding().0;
                 let MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Append { descriptor, .. }), .. } =
                     function.blocks.get_mut(&block).unwrap().terminator.as_mut().unwrap() else { panic!("Append") };
-                *descriptor = crate::mir::instruction::OwnedArraySlotDescriptorV1::new(descriptor.object(), !slot_nullable);
+                *descriptor = descriptor.with_nullable(!slot_nullable);
                 assert!(packet.check_raw_v1(&ledger, function).is_err());
                 *function = healthy;
             }
@@ -513,7 +513,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             let get = function.blocks.values_mut().find_map(|block| block.terminator.as_mut().filter(|row|
                 matches!(row, MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get { .. }), .. }))).unwrap();
             let MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get { descriptor, .. }), .. } = get else { panic!("Get") };
-            *descriptor = crate::mir::instruction::OwnedArraySlotDescriptorV1::new(descriptor.object(), !slot_nullable);
+            *descriptor = descriptor.with_nullable(!slot_nullable);
             assert!(read.check_raw_v1(function, &ledger).is_err());
             *function = healthy.clone();
             let index = function.blocks.values_mut().flat_map(|block| block.instructions.iter_mut())
@@ -575,7 +575,7 @@ fn full_owned_array_compiler_probe(text: &str) {
                         matches!(row, crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::OwnedArray(crate::mir::instruction::OwnedArrayInvokeOperation::Get { .. }), .. }))).unwrap();
                     let crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::OwnedArray(crate::mir::instruction::OwnedArrayInvokeOperation::Get { descriptor, index, .. }), .. } = get else { unreachable!() };
                     if mutation == 0 {
-                        *descriptor = crate::mir::instruction::OwnedArraySlotDescriptorV1::new(descriptor.object(), !descriptor.nullable());
+                        *descriptor = descriptor.with_nullable(!descriptor.nullable());
                     } else { *index = ValueId::new(index.0 + 10000); }
                 } else {
                     let (block, end) = function.blocks.iter().find_map(|(id, block)| block.terminator.as_ref().filter(|row|

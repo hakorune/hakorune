@@ -49,13 +49,18 @@ impl CallableLoopSourceCallCoverageV1 {
             if !expected.insert(call.site()) {
                 return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate { call_site: call.site().clone() });
             }
-            if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { source, candidate, value_evaluation, .. } = observation {
+            if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
+                source, candidate, value_evaluation, counted_support, ..
+            } = observation {
                 if let Some(evaluation) = value_evaluation {
                     for node in evaluation.source().nodes() {
                         if matches!(node.source(), ExpressionNodeSourceV1::MethodCall) {
                             expected.insert(node.site());
                         }
                     }
+                    continue;
+                }
+                if counted_support.is_some() {
                     continue;
                 }
                 match source.append_candidate_is_null_v1(call) {

@@ -89,7 +89,9 @@ pub(super) fn referenced_objects(
                                 }
                             }
                             InvokeOperation::OwnedArray(operation) => {
-                                ids.insert(operation.descriptor().object().declaration_index());
+                                if let Some(object) = operation.descriptor().target().object() {
+                                    ids.insert(object.declaration_index());
+                                }
                             }
                             InvokeOperation::Birth(_)
                             | InvokeOperation::Call { .. }

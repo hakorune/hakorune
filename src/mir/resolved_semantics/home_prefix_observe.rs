@@ -81,6 +81,7 @@ impl<'source> PrefixLocalFlow<'source> {
             StoredLocal::Home { .. }
             | StoredLocal::ReceivedHandle { .. }
             | StoredLocal::Map { .. }
+            | StoredLocal::CountedSlotMap { .. }
             | StoredLocal::BorrowedMap => Some(OrdinaryObservation::Handle(binding)),
             // A nullable result is a produced value, never a handle root —
             // the `Void` sentinel arm keeps every Handle-classified use
@@ -190,7 +191,11 @@ impl<'source> PrefixLocalFlow<'source> {
     /// `root` is a live map-installed local — the entry borrows it by
     /// reference; the local stays the owner and still issues its own End.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_map_local(&self, root: BindingRefV1) -> bool {
-        matches!(self.locals.get(&root), Some(StoredLocal::Map { .. }))
+        matches!(self.locals.get(&root), Some(StoredLocal::Map { .. } | StoredLocal::CountedSlotMap { .. }))
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_counted_slot_map_v1(&self, binding: BindingRefV1) -> bool {
+        matches!(self.locals.get(&binding), Some(StoredLocal::CountedSlotMap { .. }))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn map_origin(&self, binding: BindingRefV1) -> Option<&OwnedExprSiteV1> {

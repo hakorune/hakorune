@@ -27,6 +27,9 @@ impl<'module, 'session> LifecycleInvocationInputV1<'module, 'session> {
             physical.runtime_requirements(),
             physical.fault_abi_version(),
         )?;
+        if physical.requires_counted_map_array_profile() {
+            session.require_counted_map_array()?;
+        }
         Ok(Self {
             physical: PhysicalInput::Published(physical),
             session,

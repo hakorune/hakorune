@@ -65,7 +65,7 @@ pub(crate) use evaluation::{
     attach_expression_entry_facts_v1, expression_entry_facts_at_v1, CheckedExpressionEvaluationV1,
     CheckedExpressionReferenceV1, CheckedScalarReferenceV1, ComparisonExecutionKindV1,
     ComparisonExecutionPlanV1, ExpressionCallEntryFactsV1, ExpressionOwnershipStateV1,
-    AcquireBoxShareV1, ExpressionOwnershipV1,
+    AcquireBoxShareV1, CountedArrayMapReadV1, ExpressionOwnershipV1,
 };
 pub(super) use evaluation::{prepare_value_evaluation_v1, qualify_text_evaluation_v1};
 #[path = "home_print_expression.rs"]
@@ -233,8 +233,12 @@ impl HomeExpressionPlanV1 {
             || source.owner() != effect.site.owner()
             || source.root().statement() != &effect.statement
             || node.site() != effect.site.site()
-            || !matches!(node.source(), ExpressionNodeSourceV1::Reference(
-                crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == effect.support)
+            || match &effect.array_read {
+                Some(read) => !matches!(node.source(), ExpressionNodeSourceV1::MethodCall)
+                    || read.holder.binding() != effect.support || !effect.nullable,
+                None => !matches!(node.source(), ExpressionNodeSourceV1::Reference(
+                    crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == effect.support),
+            }
         {
             return None;
         }

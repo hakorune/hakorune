@@ -1,0 +1,18 @@
+static box Main {
+  main(): i64 {
+    local entry = %{"value" => 1}
+    local right = new ArrayBox()
+    right.push(entry)
+    if entry.get("value") > 0 {
+      local left = new ArrayBox()
+      left.push(entry)
+      local left_entry = left.get(0)
+      left_entry.set("value", 12)
+      local right_entry = right.get(0)
+      print(right_entry.get("value"))
+    }
+    local remaining = right.get(0)
+    print(remaining.get("value"))
+    return 0
+  }
+}

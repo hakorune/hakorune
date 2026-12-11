@@ -38,5 +38,6 @@ counted_box_retain_writers	1
 counted_box_release_writers	1
 counted_map_placement_writers	1
 checked_map_end_writers	1
+owned_array_append_writers	1
 storage_mode_name_owners	1
 plugin_fallback_policy_owners	0

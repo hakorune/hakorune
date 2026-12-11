@@ -1,0 +1,14 @@
+static box Main {
+  main(): i64 {
+    local entry = %{"value" => 6}
+    local slots = new ArrayBox()
+    local i = 0
+    loop(i < 2) {
+      slots.push(entry)
+      i = i + 1
+    }
+    local second = slots.get(1)
+    print(second.get("value"))
+    return 0
+  }
+}

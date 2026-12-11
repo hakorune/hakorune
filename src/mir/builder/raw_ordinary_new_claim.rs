@@ -261,6 +261,7 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         }
         let candidate = if append.null_candidate()
             || append.value_evaluation_v1().is_some()
+            || append.counted_support_v1().is_some()
         {
             None
         } else {
