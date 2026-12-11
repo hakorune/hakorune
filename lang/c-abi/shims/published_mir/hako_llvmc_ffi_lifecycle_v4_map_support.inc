@@ -115,7 +115,7 @@ static int lv4_map_install_apply(hako_lv4_function_index* fn, size_t bi,
   uint32_t parent = lv4_u(op, "map"), key_id = lv4_u(op, "key");
   hako_lv4_value* map = lv4_index_value(fn, parent);
   int counted = map && map->kind == LV4_COUNTED && map->counted_map;
-  int residence = lv4_is(op, "kind", "map_install_residence");
+  int residence = lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1);
   if (!(counted ? (residence || (lv4_is(op, "kind", "map_install_value") &&
             lv4_u(op, "value_kind") != NYRT_MAP_VALUE_BORROWED_HANDLE)) &&
             lv4_indexed_map_readable(fn, parent, state)

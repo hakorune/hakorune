@@ -313,7 +313,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       yyjson_val* op = yyjson_obj_get(lv4_term(block), "operation");
       if (value->kind == LV4_KEY && (!(lv4_is(op, "kind", "map_install_indexed") ||
           lv4_is(op, "kind", "map_install_value") || lv4_is(op, "kind", "map_install_text") ||
-          lv4_is(op, "kind", "map_install_empty_array") || lv4_is(op, "kind", "map_install_residence") ||
+          lv4_is(op, "kind", "map_install_empty_array") || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1) ||
           lv4_is(op, "kind", "map_install_borrowed_array")) ||
           lv4_u(op, "key") != value->id)) return 0;
       if (value->kind == LV4_OUTCOME && (!lv4_is(op, "kind", "map_end_outcome") ||

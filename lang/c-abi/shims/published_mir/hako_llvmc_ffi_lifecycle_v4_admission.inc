@@ -509,7 +509,7 @@ static int lv4_admit(yyjson_val* root, hako_lv4_input* out, char** error) {
     for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
       yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
       if (hako_physical_counted_map_new(op)) out->counted_map = 1;
-      if (lv4_is(op, "kind", "map_borrow_residence") || lv4_is(op, "kind", "map_install_residence"))
+      if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1) || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1))
         out->counted_map_residence = 1;
     }
   }

@@ -153,6 +153,9 @@ pub(super) fn encode_invoke(
         )?,
         InvokeOperation::Map(operation) => {
             use crate::mir::instruction::MapInvokeOperation as Map;
+            use hakorune_runtime::abi::fault_abi_v1::{
+                NYRT_MAP_COUNTED_INSTALL_OPERATION_V1, NYRT_MAP_COUNTED_READ_OPERATION_V1,
+            };
             let encoded = match operation {
                 Map::New { placement } => match placement {
                     crate::mir::instruction::MapPlacementV1::Local => json!({"kind": "map_new"}),
@@ -187,11 +190,11 @@ pub(super) fn encode_invoke(
                     "object_id": object.declaration_index(), "value": value(stored),
                 }),
                 Map::InstallCounted { map, key, value: stored } if abi_input.is_some() => json!({
-                    "kind": "map_install_residence", "map": value(map), "key": value(key),
+                    "kind": NYRT_MAP_COUNTED_INSTALL_OPERATION_V1, "map": value(map), "key": value(key),
                     "value": value(stored),
                 }),
                 Map::BorrowCounted { map, utf8 } if abi_input.is_some() => json!({
-                    "kind": "map_borrow_residence", "map": value(map), "utf8": utf8,
+                    "kind": NYRT_MAP_COUNTED_READ_OPERATION_V1, "map": value(map), "utf8": utf8,
                 }),
                 Map::InstallCounted { .. } | Map::BorrowCounted { .. } =>
                     return Err(fault("map-residence-input-missing")),

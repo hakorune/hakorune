@@ -27,10 +27,16 @@ def load_manifest() -> tuple[list[list[tuple[str, int, str, str]]], dict[str, st
     with (ROOT / SPEC).open("rb") as source:
         manifest = tomllib.load(source)
     residence = manifest.pop("map_counted_residence", None)
-    if (not isinstance(residence, dict)
-            or residence.keys() != {"INSTALL_SYMBOL", "READ_SYMBOL", "ARCHIVE_SECTION"}
-            or any(not isinstance(value, str) or not re.fullmatch(r"\.?nyash\.[a-z0-9_.]+", value)
-                   for value in residence.values())):
+    formats = {
+        "INSTALL_SYMBOL": r"nyash\.[a-z0-9_.]+",
+        "READ_SYMBOL": r"nyash\.[a-z0-9_.]+",
+        "ARCHIVE_SECTION": r"\.nyash\.[a-z0-9_.]+",
+        "INSTALL_OPERATION": r"map_[a-z0-9_]+",
+        "READ_OPERATION": r"map_[a-z0-9_]+",
+    }
+    if (not isinstance(residence, dict) or residence.keys() != formats.keys()
+            or any(not isinstance(value, str) or not re.fullmatch(formats[field], value)
+                   for field, value in residence.items())):
         raise SystemExit(f"{SPEC}: invalid Map counted residence capability")
     if manifest.pop("schema_version", None) != 1 or manifest.keys() != GROUPS.keys():
         raise SystemExit(f"{SPEC}: invalid Fault ABI schema")
@@ -71,10 +77,13 @@ def main() -> int:
     )
     for field, value in residence.items():
         name = f"NYRT_MAP_COUNTED_{field}_V1"
-        macro = name.lower()
-        rust += (f'\n\n#[macro_export]\nmacro_rules! {macro} {{\n'
-                 f'    () => {{ "{value}" }};\n}}\n'
-                 f'pub const {name}: &str = {macro}!();')
+        if field.endswith("_OPERATION"):
+            rust += f'\npub const {name}: &str = "{value}";'
+        else:
+            macro = name.lower()
+            rust += (f'\n\n#[macro_export]\nmacro_rules! {macro} {{\n'
+                     f'    () => {{ "{value}" }};\n}}\n'
+                     f'pub const {name}: &str = {macro}!();')
         c += f'\n#define {name} "{value}"'
     outputs = {
         RUST_OUT: f"//! {notice}\n\n{rust}\n",

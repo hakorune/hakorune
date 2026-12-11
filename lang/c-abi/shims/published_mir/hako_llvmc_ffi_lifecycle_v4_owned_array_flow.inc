@@ -125,7 +125,7 @@ static int lv4_slot_borrow_readable(const hako_lv4_input* in,
       !lv4_is(term, "op", "invoke") || lv4_u(term, "normal") != lv4_u(value->definition_block, "id") ||
       lv4_pred_count(fn, lv4_u(term, "normal")) != 1) return 0;
   if (lv4_is(op, "kind", "array_owned_get")) return lv4_owned_array_borrow_live(fn, value, state);
-  if (lv4_is(op, "kind", "map_borrow_residence")) {
+  if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) {
     yyjson_val* landing = value->definition_block;
     yyjson_val* rows = yyjson_obj_get(landing, "instructions");
     yyjson_val* next = yyjson_obj_get(lv4_term(landing), "operation");

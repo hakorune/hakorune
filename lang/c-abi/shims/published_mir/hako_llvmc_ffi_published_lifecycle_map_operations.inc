@@ -20,8 +20,8 @@ static int hako_physical_map_kind(const char* kind) {
   return kind && (!strcmp(kind, "map_field_keys") || !strcmp(kind, "map_field_has") || !strcmp(kind, "map_field_get_indexed") || !strcmp(kind, "map_field_install_indexed") || !strcmp(kind, "map_field_delete_indexed") || !strcmp(kind, "map_new") || !strcmp(kind, "map_prepare_key") ||
       (!strcmp(kind, "map_install_indexed") || !strcmp(kind, "map_install_value")) ||
       !strcmp(kind, "map_install_text") || !strcmp(kind, "map_install_empty_array") ||
-      !strcmp(kind, "map_install_borrowed_array") || !strcmp(kind, "map_install_residence") ||
-      !strcmp(kind, "map_checked_get") || !strcmp(kind, "map_borrow_residence") || !strcmp(kind, "map_array_length") ||
+      !strcmp(kind, "map_install_borrowed_array") || !strcmp(kind, NYRT_MAP_COUNTED_INSTALL_OPERATION_V1) ||
+      !strcmp(kind, "map_checked_get") || !strcmp(kind, NYRT_MAP_COUNTED_READ_OPERATION_V1) || !strcmp(kind, "map_array_length") ||
       !strcmp(kind, "map_array_index_map") ||
       !strcmp(kind, "map_get_text") || !strcmp(kind, "map_end_outcome") ||
       !strcmp(kind, "map_end"));
@@ -87,7 +87,7 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
       !hako_physical_value_available_at(function, value, block, index)) return 0;
   if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_end"))
     return hako_physical_exact_keys(op, end_keys, 3);
-  if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_borrow_residence") ||
+  if (hako_physical_string(yyjson_obj_get(op, "kind"), NYRT_MAP_COUNTED_READ_OPERATION_V1) ||
       hako_physical_string(yyjson_obj_get(op, "kind"), "map_checked_get") ||
       hako_physical_string(yyjson_obj_get(op, "kind"), "map_array_length") ||
       hako_physical_string(yyjson_obj_get(op, "kind"), "map_get_text"))
@@ -127,7 +127,7 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
     }
     return 1;
   }
-  if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_install_residence"))
+  if (hako_physical_string(yyjson_obj_get(op, "kind"), NYRT_MAP_COUNTED_INSTALL_OPERATION_V1))
     return hako_physical_exact_keys(op, residence_keys, 5) &&
         hako_physical_u32(yyjson_obj_get(op, "key"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&

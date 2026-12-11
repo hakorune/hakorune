@@ -362,7 +362,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         else if (kind == LV4_SLOT_BORROW)
           fprintf(f, "  %%v%u = load i64, ptr %%%s%u, align 8\n", dst,
               (lv4_is(producer_op, "kind", "map_field_get_indexed") ||
-               lv4_is(producer_op, "kind", "map_borrow_residence")) ? "get_out" :
+               lv4_is(producer_op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) ? "get_out" :
               lv4_is(producer_op, "kind", "object_field_borrow") ? "field_read" : "owned_get", lv4_u(ins, "invoke_block"));
         else if (storage) fprintf(f, "  %%v%u = getelementptr i8, ptr %%%s%u, i64 0\n", dst, storage, lv4_u(ins, "invoke_block"));
         else if ((kind == LV4_HANDLE && lv4_is(producer_op, "kind", "map_field_keys")) ||

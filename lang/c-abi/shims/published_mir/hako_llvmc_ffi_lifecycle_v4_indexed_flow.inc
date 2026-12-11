@@ -703,12 +703,12 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       normal[value->origin] = state[value->origin] = 0;
     } else if (lv4_is(op, "kind", "map_install_text") ||
         lv4_is(op, "kind", "map_install_empty_array") ||
-        lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", "map_install_residence") ||
+        lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1) ||
         lv4_is(op, "kind", "map_install_indexed") || lv4_is(op, "kind", "map_install_value")) {
       if ((fi && !ordinary) || faulted || state[bi] ||
           in->profile != LV4_INDEXED_SAFE_MUTEX ||
           !lv4_map_install_apply(fn, bi, block, op, state, normal)) return 0;
-    } else if (lv4_is(op, "kind", "map_borrow_residence")) {
+    } else if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) {
       if ((fi && !ordinary) || faulted || state[bi] || !in->counted_map ||
           in->profile != LV4_INDEXED_SAFE_MUTEX ||
           !lv4_indexed_map_readable(fn, lv4_u(op, "map"), state)) return 0;

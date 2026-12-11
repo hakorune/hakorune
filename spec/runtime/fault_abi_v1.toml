@@ -67,3 +67,5 @@ FAULT_EXIT = 70
 INSTALL_SYMBOL = "nyash.map.checked_install_residence_v2"
 READ_SYMBOL = "nyash.map.checked_borrow_indexed_v1"
 ARCHIVE_SECTION = ".nyash.map_counted_residence.v1"
+INSTALL_OPERATION = "map_install_residence"
+READ_OPERATION = "map_borrow_residence"

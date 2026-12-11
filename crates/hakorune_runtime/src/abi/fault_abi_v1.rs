@@ -73,3 +73,5 @@ macro_rules! nyrt_map_counted_archive_section_v1 {
     () => { ".nyash.map_counted_residence.v1" };
 }
 pub const NYRT_MAP_COUNTED_ARCHIVE_SECTION_V1: &str = nyrt_map_counted_archive_section_v1!();
+pub const NYRT_MAP_COUNTED_INSTALL_OPERATION_V1: &str = "map_install_residence";
+pub const NYRT_MAP_COUNTED_READ_OPERATION_V1: &str = "map_borrow_residence";
