@@ -108,27 +108,14 @@ pub(super) fn invoke_plugin_lifecycle(
 mod tests {
     use super::*;
 
-    unsafe extern "C" fn shim(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        17
-    }
-
     #[test]
-    fn executable_invoke_plan_rejects_shim_when_disallowed() {
+    fn executable_invoke_plan_rejects_missing_per_box_invoke() {
         let plan = PluginInvokeExecutionPlan {
             invoke_box_fn: None,
-            invoke_shim_fn: shim,
-            allow_compat_shim: false,
+            invoke_shim_fn: super::super::super::nyash_plugin_invoke_v2_shim,
         };
 
-        let got = invoke_plugin_lifecycle(plan, 42, 1, 0, &[]);
+        let got = invoke_plugin_lifecycle(plan, 1, 0, &[]);
 
         assert_eq!(got.0, -5);
     }

@@ -187,8 +187,7 @@ plugin::invoke::tests::invoke_f64_invalid_receiver_returns_zero
 plugin::invoke::tests::invoke_i64_invalid_receiver_returns_zero
 plugin::invoke::tests::invoke_name_dispatch_invalid_inputs_return_zero
 plugin::invoke::tests::invoke_tagged_invalid_receiver_returns_zero
-plugin::invoke_core::tests::resolve_invoke_route_allows_compat_when_enabled
-plugin::invoke_core::tests::resolve_invoke_route_blocks_compat_when_fallback_off
+plugin::invoke_core::tests::resolve_invoke_route_rejects_unknown_type
 plugin::map::tests::capacity_raw_alias_keeps_observer_contract
 plugin::map::tests::clear_raw_alias_keeps_contract
 plugin::map::tests::delete_raw_alias_keeps_contract
@@ -318,7 +317,7 @@ tests::filebox::filebox_read_h_returns_zero_for_invalid_receiver
 tests::filebox::filebox_read_h_returns_zero_when_not_opened
 tests::filebox::instancebox_by_name_get_field_is_retired
 tests::filebox::instancebox_by_name_set_field_is_retired
-tests::future_spawn_instance_disable_rust_fallback_when_policy_is_off
+tests::future_spawn_instance_without_hook_rejects_unresolved_receiver
 tests::handle_abi_borrowed_owned_conformance
 tests::handle_abi_borrowed_owned_invalid_handles_are_noop
 tests::handle_abi_borrowed_owned_multi_escape_conformance

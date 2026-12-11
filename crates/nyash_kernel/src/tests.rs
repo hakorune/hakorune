@@ -131,16 +131,10 @@ mod mimalloc_parallel_stress;
 mod string;
 
 #[test]
-fn future_spawn_instance_disable_rust_fallback_when_policy_is_off() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "0", || {
-        crate::hako_forward_bridge::with_test_reset(|| {
-            let result_handle = nyash_future_spawn_instance3_i64(1, 2, 3, 4);
-            assert!(result_handle > 0);
-            let result_text =
-                decode_string_like_handle(result_handle).expect("hook-miss freeze string");
-            assert!(result_text.contains("[freeze:contract][hako_forward/hook_miss]"));
-            assert!(result_text.contains("route=future.spawn_instance3"));
-        });
+fn future_spawn_instance_without_hook_rejects_unresolved_receiver() {
+    crate::hako_forward_bridge::with_test_reset(|| {
+        let method = string_handle("missing");
+        assert_eq!(nyash_future_spawn_instance3_i64(i64::MAX, method, 0, 1), 0);
     });
 }
 

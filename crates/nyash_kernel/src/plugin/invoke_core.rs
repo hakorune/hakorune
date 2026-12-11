@@ -254,39 +254,9 @@ pub fn invoke_receiver_to_f64(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hakorune_runtime::test_support::with_env_vars;
-
-    unsafe extern "C" fn fallback_stub(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        0
-    }
 
     #[test]
-    fn resolve_invoke_route_allows_compat_when_enabled() {
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
-            || {
-                let route = resolve_invoke_route_for_type(u32::MAX, fallback_stub);
-                assert!(route.is_some());
-            },
-        );
-    }
-
-    #[test]
-    fn resolve_invoke_route_blocks_compat_when_fallback_off() {
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
-            || {
-                let route = resolve_invoke_route_for_type(u32::MAX, fallback_stub);
-                assert!(route.is_none());
-            },
-        );
+    fn resolve_invoke_route_rejects_unknown_type() {
+        assert!(resolve_invoke_route_for_type(u32::MAX).is_none());
     }
 }

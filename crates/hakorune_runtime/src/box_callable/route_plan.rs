@@ -170,7 +170,6 @@ mod tests {
         InvokeRoutePlan::PluginV2 {
             type_id: 42,
             invoke_box_available: true,
-            allow_compat_shim: false,
         }
     }
 

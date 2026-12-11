@@ -58,39 +58,9 @@ pub fn invoke_alloc_with_route(
 mod tests {
     use super::*;
 
-    use crate::test_support::with_env_vars;
-
-    unsafe extern "C" fn compat_shim(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        17
-    }
-
     #[test]
-    fn invoke_alloc_with_route_rejects_compat_shim_when_route_disallows_it() {
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
-            || {
-                let got = invoke_alloc_with_route(None, compat_shim, false, 42, 7, 1, &[]);
-                assert_eq!(got.0, -5);
-            },
-        );
-    }
-
-    #[test]
-    fn invoke_alloc_with_route_uses_compat_shim_when_explicitly_allowed() {
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("1")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
-            || {
-                let got = invoke_alloc_with_route(None, compat_shim, true, 42, 7, 1, &[]);
-                assert_eq!(got.0, 17);
-            },
-        );
+    fn invoke_alloc_with_route_rejects_missing_per_box_invoke() {
+        let got = invoke_alloc_with_route(None, 7, 1, &[]);
+        assert_eq!(got, (-5, 0, Vec::new()));
     }
 }

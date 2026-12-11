@@ -1,5 +1,4 @@
 use super::super::*;
-use hakorune_runtime::test_support::with_env_var;
 use hakorune_runtime::{
     box_trait::{IntegerBox, NyashBox, StringBox},
     boxes::array::ArrayBox,
@@ -91,6 +90,5 @@ fn runtime_data_dispatch_array_positive_immediate_index_contract() {
     assert_eq!(nyash_runtime_data_get_hh(array_handle, key_one_handle), -20);
 
     // Inserting a live handle in the registry must not disturb existing positive immediate lookups.
-    let _guard = with_env_var("NYASH_VM_USE_FALLBACK", "1", || ());
     assert_eq!(nyash_runtime_data_get_hh(array_handle, 1), -20);
 }

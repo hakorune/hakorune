@@ -101,27 +101,13 @@ pub(super) fn invoke_plugin_method(
 mod tests {
     use super::*;
 
-    unsafe extern "C" fn shim(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        17
-    }
-
     #[test]
-    fn executable_method_plan_rejects_shim_when_disallowed() {
+    fn executable_method_plan_rejects_missing_per_box_invoke() {
         let plan = PluginMethodExecutionPlan {
             type_id: 42,
             method_id: 7,
             returns_result: false,
             invoke_box_fn: None,
-            invoke_shim_fn: shim,
-            allow_compat_shim: false,
         };
 
         let got = invoke_plugin_method(plan, 1, &[]);
