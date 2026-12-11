@@ -400,6 +400,18 @@ pub(super) fn direct_counted_publication_and_mutations() {
     );
 }
 
+fn next_invoke(function: &MirFunction, mut block: BasicBlockId) -> BasicBlockId {
+    let mut seen = std::collections::BTreeSet::new();
+    while seen.insert(block) {
+        match function.blocks[&block].terminator.as_ref() {
+            Some(MirInstruction::Invoke { .. }) => return block,
+            Some(MirInstruction::Jump { target, .. }) => block = *target,
+            other => panic!("expected a cleanup Invoke after jumps, found {other:?}"),
+        }
+    }
+    panic!("cycle before cleanup Invoke");
+}
+
 pub(super) fn counted_map_rejects_invalid_slots_independently_of_source_emission() {
     use crate::mir::instruction::{CountedBoxTargetV1, MapInvokeOperation as Map};
     use crate::mir::ownership_ssa::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
@@ -448,17 +460,20 @@ pub(super) fn counted_map_rejects_invalid_slots_independently_of_source_emission
             } = original.blocks[&read].terminator.as_ref().unwrap()
             else { panic!("checked read"); };
             assert_eq!(*map, alias);
+            let end_alias = next_invoke(original, *end_alias);
             let MirInstruction::Invoke {
                 operation: release_alias @ InvokeOperation::CountedBox(Counted::Release { value, .. }),
                 normal_landing: end_original, ..
-            } = original.blocks[end_alias].terminator.as_ref().unwrap()
+            } = original.blocks[&end_alias].terminator.as_ref().unwrap()
             else { panic!("release alias"); };
             assert_eq!(*value, alias);
+            let end_original = next_invoke(original, *end_original);
+            let fault_cleanup = next_invoke(original, retain_fault);
             let fresh = BasicBlockId::new(original.blocks.keys().map(|id| id.0).max().unwrap() + 1);
             for (case, block, expected) in [
-                ("double release", *end_original, "InvalidCountedSlot"),
+                ("double release", end_original, "InvalidCountedSlot"),
                 ("expired read", retaining, "OwnedUseAfterConsume"),
-                ("unacquired slot on Fault", retain_fault, "InvalidCountedSlot"),
+                ("unacquired slot on Fault", fault_cleanup, "InvalidCountedSlot"),
             ] {
                 let mut changed = module.clone();
                 let f = changed.functions.get_mut("main").unwrap();
