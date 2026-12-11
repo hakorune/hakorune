@@ -33,20 +33,35 @@ pub(in crate::mir::ownership_ssa) fn counted_array_get(operation: &InvokeOperati
     }) if descriptor.target() == CountedBoxTargetV1::Map)
 }
 
-pub(super) fn counted_array_append(operation: &InvokeOperation) -> Option<(ValueId, bool)> {
-    let InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Append {
-        descriptor, candidate, ..
-    }) = operation else { return None; };
-    (descriptor.target() == CountedBoxTargetV1::Map).then_some((*candidate, descriptor.nullable()))
+pub(in crate::mir::ownership_ssa) fn borrowed_counted_map(operation: &InvokeOperation) -> Option<bool> {
+    if counted_array_get(operation) {
+        Some(true)
+    } else if matches!(operation, InvokeOperation::Map(MapInvokeOperation::BorrowCounted { .. })) {
+        Some(false)
+    } else {
+        None
+    }
 }
 
-fn borrowed_map_get(geometry: &FunctionVerificationGeometry<'_>, value: ValueId) -> bool {
-    let Some((_, _, MirInstruction::InvokeNormalResult { invoke_block, .. })) = geometry.definition(value)
-        else { return false; };
-    matches!(
-        geometry.as_function().blocks.get(invoke_block).and_then(|block| block.terminator.as_ref()),
-        Some(MirInstruction::Invoke { operation, .. }) if counted_array_get(operation)
-    )
+pub(super) fn counted_slot_transfer(operation: &InvokeOperation) -> Option<(ValueId, bool)> {
+    match operation {
+        InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Append { descriptor, candidate, .. })
+            if descriptor.target() == CountedBoxTargetV1::Map =>
+                Some((*candidate, descriptor.nullable())),
+        InvokeOperation::Map(MapInvokeOperation::InstallCounted { value, .. }) =>
+            Some((*value, false)),
+        _ => None,
+    }
+}
+
+fn borrowed_map_get(geometry: &FunctionVerificationGeometry<'_>, use_block: BasicBlockId, value: ValueId) -> Option<bool> {
+    let (definition, _, MirInstruction::InvokeNormalResult { invoke_block, .. }) = geometry.definition(value)?
+        else { return None; };
+    let MirInstruction::Invoke { operation, normal_landing, .. } =
+        geometry.as_function().blocks.get(invoke_block)?.terminator.as_ref()?
+        else { return None; };
+    let nullable = borrowed_counted_map(operation)?;
+    (nullable || (definition == use_block && *normal_landing == use_block)).then_some(nullable)
 }
 
 pub(super) fn slots(
@@ -60,7 +75,7 @@ pub(super) fn slots(
         &block.terminator, Some(MirInstruction::Invoke { operation, .. }) if is_counted_map_new(operation)
     ));
     let map_get = function.blocks.values().any(|block| matches!(
-        &block.terminator, Some(MirInstruction::Invoke { operation, .. }) if counted_array_get(operation)
+        &block.terminator, Some(MirInstruction::Invoke { operation, .. }) if borrowed_counted_map(operation).is_some()
     ));
     if operations.is_empty() && !map_new && !map_get {
         return Ok(None);
@@ -169,11 +184,9 @@ pub(super) fn copy_support(
         {
             Ok((*object, *stage == ObjectStage::Retained { nullable: true }))
         }
-        _ if borrowed_map_get(geometry, source) => Ok((CountedBoxTargetV1::Map, true)),
-        _ => Err(OwnershipSsaErrorV1::InvalidCountedSlot {
-            block,
-            value: source,
-        }),
+        _ => borrowed_map_get(geometry, block, source)
+            .map(|nullable| (CountedBoxTargetV1::Map, nullable))
+            .ok_or(OwnershipSsaErrorV1::InvalidCountedSlot { block, value: source }),
     }
 }
 

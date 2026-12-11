@@ -186,6 +186,15 @@ pub(super) fn encode_invoke(
                     "kind": "map_install_indexed", "map": value(map), "key": value(key),
                     "object_id": object.declaration_index(), "value": value(stored),
                 }),
+                Map::InstallCounted { map, key, value: stored } if abi_input.is_some() => json!({
+                    "kind": "map_install_residence", "map": value(map), "key": value(key),
+                    "value": value(stored),
+                }),
+                Map::BorrowCounted { map, utf8 } if abi_input.is_some() => json!({
+                    "kind": "map_borrow_residence", "map": value(map), "utf8": utf8,
+                }),
+                Map::InstallCounted { .. } | Map::BorrowCounted { .. } =>
+                    return Err(fault("map-residence-input-missing")),
                 Map::InstallValue {
                     map,
                     key,

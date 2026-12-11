@@ -577,7 +577,7 @@ pub(super) fn verify(
                     };
             }
             if let Some(MirInstruction::Invoke { operation, normal_landing, .. }) = &block.terminator {
-                if let Some((candidate, slot_nullable)) = counted::counted_array_append(operation) {
+                if let Some((candidate, slot_nullable)) = counted::counted_slot_transfer(operation) {
                     if successor == *normal_landing {
                         let state = edge_objects.remove(&candidate);
                         if !before_phi.remove(&candidate) || !matches!(state,

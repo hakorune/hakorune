@@ -20,8 +20,8 @@ static int hako_physical_map_kind(const char* kind) {
   return kind && (!strcmp(kind, "map_field_keys") || !strcmp(kind, "map_field_has") || !strcmp(kind, "map_field_get_indexed") || !strcmp(kind, "map_field_install_indexed") || !strcmp(kind, "map_field_delete_indexed") || !strcmp(kind, "map_new") || !strcmp(kind, "map_prepare_key") ||
       (!strcmp(kind, "map_install_indexed") || !strcmp(kind, "map_install_value")) ||
       !strcmp(kind, "map_install_text") || !strcmp(kind, "map_install_empty_array") ||
-      !strcmp(kind, "map_install_borrowed_array") ||
-      !strcmp(kind, "map_checked_get") || !strcmp(kind, "map_array_length") ||
+      !strcmp(kind, "map_install_borrowed_array") || !strcmp(kind, "map_install_residence") ||
+      !strcmp(kind, "map_checked_get") || !strcmp(kind, "map_borrow_residence") || !strcmp(kind, "map_array_length") ||
       !strcmp(kind, "map_array_index_map") ||
       !strcmp(kind, "map_get_text") || !strcmp(kind, "map_end_outcome") ||
       !strcmp(kind, "map_end"));
@@ -32,6 +32,7 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
   static const char* const new_keys[] = {"kind", "site"};
   static const char* const key_keys[] = {"kind", "site", "utf8"};
   static const char* const install_keys[] = {"kind", "site", "map", "key", "object_id", "value"};
+  static const char* const residence_keys[] = {"kind", "site", "map", "key", "value"};
   static const char* const value_keys[] = {"kind", "site", "map", "key", "value_kind", "value"};
   static const char* const text_keys[] = {"kind", "site", "map", "key", "utf8"};
   static const char* const empty_array_keys[] = {"kind", "site", "map", "key"};
@@ -86,7 +87,8 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
       !hako_physical_value_available_at(function, value, block, index)) return 0;
   if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_end"))
     return hako_physical_exact_keys(op, end_keys, 3);
-  if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_checked_get") ||
+  if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_borrow_residence") ||
+      hako_physical_string(yyjson_obj_get(op, "kind"), "map_checked_get") ||
       hako_physical_string(yyjson_obj_get(op, "kind"), "map_array_length") ||
       hako_physical_string(yyjson_obj_get(op, "kind"), "map_get_text"))
     return hako_physical_exact_keys(op, get_keys, 4) &&
@@ -125,6 +127,12 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
     }
     return 1;
   }
+  if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_install_residence"))
+    return hako_physical_exact_keys(op, residence_keys, 5) &&
+        hako_physical_u32(yyjson_obj_get(op, "key"), &value) &&
+        hako_physical_value_available_at(function, value, block, index) &&
+        hako_physical_u32(yyjson_obj_get(op, "value"), &value) &&
+        hako_physical_value_available_at(function, value, block, index);
   return hako_physical_exact_keys(op, install_keys, 6) &&
       hako_physical_u32(yyjson_obj_get(op, "key"), &value) &&
       hako_physical_value_available_at(function, value, block, index) &&

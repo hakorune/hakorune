@@ -74,6 +74,12 @@ pub(super) fn check(
     }
     let mut results = Results::new();
     let mut direct_maps = BTreeSet::new();
+    let mut counted_borrows = BTreeMap::new();
+    let has_counted_store = function.blocks.values().any(|block| match block.terminator.as_ref() {
+        Some(MirInstruction::Invoke { operation: InvokeOperation::Map(operation), .. }) =>
+            matches!(operation, Map::InstallCounted { .. }),
+        _ => false,
+    });
     for block in function.blocks.values() {
         for instruction in &block.instructions {
             let MirInstruction::InvokeNormalResult { invoke_block, dst } = instruction else {
@@ -86,6 +92,11 @@ pub(super) fn check(
             else {
                 continue;
             };
+            if matches!(operation, InvokeOperation::Map(Map::BorrowCounted { .. })) {
+                counted_borrows.insert(*dst, (block.id, *invoke_block));
+                direct_maps.insert(*dst);
+                continue;
+            }
             if matches!(operation, InvokeOperation::Map(Map::New { placement: MapPlacementV1::DirectCounted }))
                 || matches!(operation, InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Get {
                     descriptor, ..
@@ -112,6 +123,38 @@ pub(super) fn check(
             }
         }
     }
+    // This loan is consumed within its exclusive Normal landing. No effect
+    // or incoming edge can intervene between reading the slot and using it.
+    for (&value, &(landing, producer)) in &counted_borrows {
+        let block = &function.blocks[&landing];
+        let mut rows = block.instructions.iter();
+        let Some(MirInstruction::InvokeNormalResult { dst, invoke_block }) = rows.next() else {
+            return Err("map-counted-borrow-not-immediate");
+        };
+        let immediate = match (rows.next(), &block.terminator) {
+            (None, Some(MirInstruction::Invoke {
+                operation: InvokeOperation::Map(Map::CheckedGetI64 { map, .. }), ..
+            })) => *map == value,
+            (Some(MirInstruction::Copy { dst: copied, src }), Some(MirInstruction::Invoke {
+                operation: InvokeOperation::CountedBox(
+                    crate::mir::instruction::CountedBoxInvokeOperation::Retain {
+                        object: CountedBoxTargetV1::Map, value: retained, nullable: false,
+                    }
+                ), ..
+            })) => *src == value && copied == retained && rows.next().is_none(),
+            _ => false,
+        };
+        if !immediate || *dst != value || *invoke_block != producer
+            || !matches!(function.blocks[&producer].terminator,
+                Some(MirInstruction::Invoke { normal_landing, fault_landing, .. })
+                    if normal_landing == landing && fault_landing != landing)
+            || function.blocks.values().any(|source| source.id != producer
+                && source.successors_from_terminator().contains(&landing))
+            || landing == function.entry_block
+        {
+            return Err("map-counted-borrow-not-immediate");
+        }
+    }
     // Derive operand roles from producers. The ownership walker checks the
     // individual slot, even where several slots carry the same Map pointer.
     while !direct_maps.is_empty() {
@@ -130,6 +173,7 @@ pub(super) fn check(
         }
     }
     let has_kind = |value: &ValueId, kind| results.get(value).is_some_and(|r| r.0 == kind);
+    let mut borrow_uses = BTreeMap::<ValueId, usize>::new();
     let mut uses = BTreeMap::<ValueId, usize>::new();
     for block in function.blocks.values() {
         for instruction in block.all_instructions() {
@@ -148,6 +192,12 @@ pub(super) fn check(
                     Map::InstallIndexed { map, key, value, .. } =>
                         has_kind(map, Kind::Map) && has_kind(key, Kind::MapKey)
                             && !results.contains_key(value),
+                    Map::InstallCounted { map, key, value } =>
+                        (has_kind(map, Kind::Map) || direct_maps.contains(map))
+                            && has_kind(key, Kind::MapKey) && direct_maps.contains(value)
+                            && map != value,
+                    Map::BorrowCounted { map, .. } =>
+                        has_kind(map, Kind::Map) || direct_maps.contains(map),
                     Map::InstallValue { map, key, value, kind } =>
                         (has_kind(map, Kind::Map) || (direct_maps.contains(map)
                             && *kind != crate::mir::instruction::MapValueKind::BorrowedHandle))
@@ -179,6 +229,12 @@ pub(super) fn check(
                 }
             }
             for value in instruction.used_values().into_iter().filter(|v| direct_maps.contains(v)) {
+                if let Some((landing, _)) = counted_borrows.get(&value) {
+                    if *landing != block.id {
+                        return Err("map-counted-borrow-escape");
+                    }
+                    *borrow_uses.entry(value).or_default() += 1;
+                }
                 let allowed = match instruction {
                     MirInstruction::Copy { src, .. } => value == *src,
                     MirInstruction::Phi { .. } => true,
@@ -187,8 +243,10 @@ pub(super) fn check(
                             operation.target() == CountedBoxTargetV1::Map && value == operation.value(),
                         InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Append { descriptor, candidate, .. }) =>
                             descriptor.target() == CountedBoxTargetV1::Map && value == *candidate,
-                        InvokeOperation::Map(Map::InstallValue { map, .. } | Map::CheckedGetI64 { map, .. }) =>
+                        InvokeOperation::Map(Map::InstallValue { map, .. } | Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. }) =>
                             value == *map,
+                        InvokeOperation::Map(Map::InstallCounted { map, value: candidate, .. }) =>
+                            value == *map || value == *candidate,
                         _ => false,
                     },
                     _ => false,
@@ -203,7 +261,7 @@ pub(super) fn check(
                 .filter(|v| results.contains_key(v))
             {
                 let allowed = matches!(instruction,
-                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallIndexed { map, key, .. } | Map::InstallValue { map, key, .. } | Map::InstallText { map, key, .. } | Map::InstallEmptyArray { map, key }), .. }
+                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallIndexed { map, key, .. } | Map::InstallCounted { map, key, .. } | Map::InstallValue { map, key, .. } | Map::InstallText { map, key, .. } | Map::InstallEmptyArray { map, key }), .. }
                         if value == *map || value == *key)
                     // Structural role only. The module gate independently
                     // requires the same retained construction-source store.
@@ -218,7 +276,7 @@ pub(super) fn check(
                     || matches!(instruction,
                     MirInstruction::Invoke { operation: InvokeOperation::Map(Map::End { map }), .. } if value == *map)
                     || matches!(instruction,
-                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::CheckedGetI64 { map, .. } | Map::ArrayLength { map, .. }), .. } if value == *map)
+                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. } | Map::ArrayLength { map, .. }), .. } if value == *map)
                     || matches!(instruction,
                     MirInstruction::Invoke { operation: InvokeOperation::Map(Map::ArrayIndexMap { map, .. } | Map::MapGetText { map, .. }), .. } if value == *map)
                     || matches!(instruction,
@@ -258,6 +316,9 @@ pub(super) fn check(
             return Err("map-opaque-escape");
         }
     }
+    if counted_borrows.keys().any(|value| borrow_uses.get(value) != Some(&1)) {
+        return Err("map-counted-borrow-escape");
+    }
     // These temporaries have one immediate consumer in this source cohort.
     // Fresh/nested child evaluation and its cancellation edges are not admitted.
     for (value, (kind, producer)) in &results {
@@ -274,7 +335,7 @@ pub(super) fn check(
             .get(normal_landing)
             .ok_or("map-normal-missing")?;
         let immediate = matches!(normal.terminator.as_ref(),
-            Some(MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallIndexed { key, .. } | Map::InstallValue { key, .. } | Map::InstallText { key, .. } | Map::InstallEmptyArray { key, .. } | Map::InstallBorrowedArray { key, .. }), .. })
+            Some(MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallIndexed { key, .. } | Map::InstallCounted { key, .. } | Map::InstallValue { key, .. } | Map::InstallText { key, .. } | Map::InstallEmptyArray { key, .. } | Map::InstallBorrowedArray { key, .. }), .. })
                 if *kind == Kind::MapKey && key == value)
             || matches!(normal.terminator.as_ref(),
             Some(MirInstruction::Invoke { operation: InvokeOperation::Map(Map::EndOutcome { outcome }), .. })
@@ -298,6 +359,7 @@ pub(super) fn check(
         BTreeSet::new(),
         &results,
         &direct_maps,
+        has_counted_store,
         &mut BTreeMap::new(),
         &mut BTreeSet::new(),
     )
@@ -309,6 +371,7 @@ fn visit(
     live: BTreeSet<ValueId>,
     results: &Results,
     direct_maps: &BTreeSet<ValueId>,
+    has_counted_store: bool,
     seen: &mut BTreeMap<BasicBlockId, BTreeSet<ValueId>>,
     active: &mut BTreeSet<BasicBlockId>,
 ) -> Result<(), &'static str> {
@@ -319,7 +382,9 @@ fn visit(
             active.remove(&id);
             continue;
         }
-        if active.contains(&id) && (direct_maps.is_empty() || !live.is_empty()) {
+        if active.contains(&id) && (direct_maps.is_empty() || !live.is_empty())
+            && !(has_counted_store && live.iter().all(|value| results[value].0 == Kind::Map))
+        {
             return Err("map-lifetime-cycle");
         }
         if let Some(previous) = seen.get(&id) {
@@ -357,7 +422,7 @@ fn visit(
         {
             match operation {
                 Map::End { map } if !live.remove(map) => return Err("map-end-not-live"),
-                Map::CheckedGetI64 { map, .. } | Map::ArrayLength { map, .. }
+                Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. } | Map::ArrayLength { map, .. }
                     if !live.contains(map) && !is_map_param(function, map) && !direct_maps.contains(map) =>
                 {
                     return Err("map-get-not-live")
@@ -371,6 +436,7 @@ fn visit(
                     return Err("map-text-view-not-live")
                 }
                 Map::InstallIndexed { map, .. }
+                | Map::InstallCounted { map, .. }
                 | Map::InstallValue { map, .. }
                 | Map::InstallText { map, .. }
                 | Map::InstallEmptyArray { map, .. }

@@ -340,6 +340,7 @@ fn bound_pair_input_checks_runtime_before_serialization_and_ignores_array_symbol
                     descriptor,
                     field_descriptor: None,
                     counted_map_array_profile: false,
+                    counted_map_residence: false,
                 };
                 let expected = crate::mir::emit_lifecycle_physical_abi_json(&physical)?;
                 let bound = LifecycleInvocationInputV1::bind(physical.clone(), &session)?;
@@ -412,6 +413,7 @@ fn assert_script_input_binding(archive: &Path, available: bool) {
                             descriptor,
                             field_descriptor: None,
                             counted_map_array_profile: false,
+                            counted_map_residence: false,
                         };
                         let bound = LifecycleInvocationInputV1::bind(physical.clone(), &session);
                         assert_eq!(bound.is_ok(), available);

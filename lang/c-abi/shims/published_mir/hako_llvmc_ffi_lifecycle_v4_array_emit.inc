@@ -57,6 +57,9 @@ static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in,
         hako_lv4_function_index* fn = &in->index[fi];
         for (size_t bi = 0; bi < fn->block_count; bi++) {
           yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
+          if (map && !nullable && lv4_is(op, "kind", "map_install_residence")) {
+            needed = 1; break;
+          }
           if (lv4_owned_array_kind(op) && hako_physical_counted_map_target(op) == map &&
               (map || lv4_u(op, "object_id") == object) &&
               (unsigned)yyjson_get_bool(yyjson_obj_get(op, "nullable")) == nullable) {

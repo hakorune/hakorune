@@ -26,7 +26,8 @@ static void lv4_map_emit_view(FILE* f, const hako_lv4_input* in,
     const hako_llvmc_lifecycle_target_session_v2* session,
     size_t fi, uint32_t id, const char* name, char operand[64]) {
   const hako_lv4_value* value = in->native ? NULL : lv4_index_value(&in->index[fi], id);
-  if (value && value->kind == LV4_COUNTED && value->counted_map) {
+  if (value && value->counted_map && (value->kind == LV4_COUNTED ||
+      (value->kind == LV4_SLOT_BORROW && !value->counted_nullable))) {
     fprintf(f,
         "  %%%s_header = inttoptr i64 %%v%u to ptr\n"
         "  %%%s = getelementptr i8, ptr %%%s_header, i64 %llu\n",
@@ -61,8 +62,10 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
   int text = lv4_is(op, "kind", "map_install_text");
   int empty = lv4_is(op, "kind", "map_install_empty_array");
   int borrowed = lv4_is(op, "kind", "map_install_borrowed_array");
-  int install = field_install || scalar || text || empty || borrowed || lv4_is(op, "kind", "map_install_indexed");
-  int get = lv4_is(op, "kind", "map_checked_get");
+  int residence = lv4_is(op, "kind", "map_install_residence");
+  int install = residence || field_install || scalar || text || empty || borrowed || lv4_is(op, "kind", "map_install_indexed");
+  int get_residence = lv4_is(op, "kind", "map_borrow_residence");
+  int get = get_residence || lv4_is(op, "kind", "map_checked_get");
   int array_length = lv4_is(op, "kind", "map_array_length");
   int array_index = lv4_is(op, "kind", "map_array_index_map");
   int get_text = lv4_is(op, "kind", "map_get_text");
@@ -80,7 +83,7 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     return;
   }
   char map_operand[64];
-  if (get || scalar) {
+  if (get || scalar || residence) {
     char name[32];
     snprintf(name, sizeof(name), "map_payload%u", b);
     lv4_map_emit_view(f, in, session, fi, lv4_u(op, "map"), name, map_operand);
@@ -120,6 +123,11 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     if (field_get) fprintf(f, "i64 %llu, ", (unsigned long long)yyjson_get_uint(yyjson_obj_get(
         lv4_layout(in, lv4_u(op, "payload_object_id")), "runtime_type_id")));
     fprintf(f, "ptr %%get_out%u)\n", b);
+  } else if (get_residence) {
+    size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
+    uint64_t type_id = (uint64_t)session->map_size << 32 | session->map_align;
+    fprintf(f, "@\"" NYRT_MAP_COUNTED_READ_SYMBOL_V1 "\"(ptr %%frame, i32 %u, i64 %llu, ptr %s, ptr @map_get_%zu_%u, i64 %zu, i64 %llu, ptr %%get_out%u)\n",
+        NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, site, map_operand, fi, b, len, (unsigned long long)type_id, b);
   } else if (get) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     /* Inline sealed key; kernel writes the i64 only on Normal. */
@@ -144,6 +152,9 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     fprintf(f, "@\"nyash.map.key_prepare_utf8_v1\"(ptr %%frame, i64 %llu, ptr %%key%u, ptr @map_key_%zu_%u, i64 %zu)\n",
         site, b, fi, b, len);
+  } else if (residence) {
+    fprintf(f, "@\"" NYRT_MAP_COUNTED_INSTALL_SYMBOL_V1 "\"(ptr %%frame, i32 %u, i64 %llu, ptr %s, ptr %%v%u, i64 %%v%u, ptr @hako_array_owned_map_0, ptr %%outcome%u)\n",
+        in->profile, site, map_operand, lv4_u(op, "key"), lv4_u(op, "value"), b);
   } else if (scalar) {
     fprintf(f, "@\"nyash.map.checked_install_value_v1\"(ptr %%frame, i32 %u, i64 %llu, ptr %s, ptr %%v%u, i32 %u, i64 %%v%u, ptr %%outcome%u)\n",
         in->profile, site, map_operand, lv4_u(op, "key"), lv4_u(op, "value_kind"),
@@ -211,14 +222,14 @@ static void lv4_map_alloca(FILE* f, yyjson_val* op, uint32_t b,
   }
   else if (lv4_is(op, "kind", "map_field_install_indexed") || lv4_is(op, "kind", "map_field_delete_indexed") || lv4_is(op, "kind", "map_install_indexed") || lv4_is(op, "kind", "map_install_value") ||
       lv4_is(op, "kind", "map_install_text") || lv4_is(op, "kind", "map_install_empty_array") ||
-      lv4_is(op, "kind", "map_install_borrowed_array")) { name = "outcome"; size = abi->outcome_size; align = abi->outcome_align; }
+      lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", "map_install_residence")) { name = "outcome"; size = abi->outcome_size; align = abi->outcome_align; }
   if (name) fprintf(f, "  %%%s%u = alloca [%u x i8], align %u\n", name, b, size, align);
   if (lv4_is(op, "kind", "map_install_borrowed_array")) {
     yyjson_val* elements = yyjson_obj_get(op, "elements");
     fprintf(f, "  %%borrowed_elements%u = alloca [%zu x ptr], align 8\n", b, yyjson_arr_size(elements));
   }
   if (lv4_is(op, "kind", "map_field_keys") || hako_physical_map_field_text_read(op) || lv4_is(op, "kind", "map_checked_get") ||
-      lv4_is(op, "kind", "map_array_length")) {
+      lv4_is(op, "kind", "map_array_length") || lv4_is(op, "kind", "map_borrow_residence")) {
     /* The kernel writes the slot only on Normal; a Fault read leaves the
      * sentinel so a stray consumer observes -1, never uninitialized stack. */
     fprintf(f, "  %%get_out%u = alloca i64, align 8\n", b);
@@ -288,13 +299,16 @@ static void lv4_map_declarations(FILE* f, const hako_lv4_input* in) {
       "declare i32 @\"nyash.map.storage_move_v1\"(ptr, ptr)\n"
       "declare i32 @\"nyash.map.key_dispose_v1\"(ptr)\n"
       "declare i32 @\"nyash.map.outcome_dispose_v1\"(ptr)\n");
+  if (in->counted_map_residence) fprintf(f,
+      "declare i32 @\"" NYRT_MAP_COUNTED_INSTALL_SYMBOL_V1 "\"(ptr, i32, i64, ptr, ptr, i64, ptr, ptr)\n"
+      "declare i32 @\"" NYRT_MAP_COUNTED_READ_SYMBOL_V1 "\"(ptr, i32, i64, ptr, ptr, i64, i64, ptr)\n");
   for (size_t fi = 0; fi < in->index_count; fi++) {
     hako_lv4_function_index* fn = &in->index[fi];
     for (size_t bi = 0; bi < fn->block_count; bi++) {
       yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
       int key = lv4_is(op, "kind", "map_prepare_key");
       int text_install = lv4_is(op, "kind", "map_install_text");
-      int get = lv4_is(op, "kind", "map_checked_get");
+      int get = lv4_is(op, "kind", "map_checked_get") || lv4_is(op, "kind", "map_borrow_residence");
       int array_length = lv4_is(op, "kind", "map_array_length");
       int array_index = lv4_is(op, "kind", "map_array_index_map");
       int text_get = lv4_is(op, "kind", "map_get_text");

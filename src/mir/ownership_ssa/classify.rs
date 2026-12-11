@@ -59,12 +59,12 @@ pub(super) fn classify(
                         Some(MirInstruction::Invoke { operation, normal_landing, .. })
                             if counted_slots.is_some() && abi.owner().is_source()
                             && (matches!(operation, crate::mir::instruction::InvokeOperation::IntrinsicArrayNew)
-                                || super::verify::counted::counted_array_get(operation)) =>
+                                || super::verify::counted::borrowed_counted_map(operation).is_some()) =>
                         {
                             if *normal_landing != block.id {
                                 return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
                             }
-                            // Parent Array and its Get loan are checked by the owned-array walker.
+                            // The Array and Map verifiers check their own Get loans.
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
                         }
                         Some(MirInstruction::Invoke { operation, .. })

@@ -115,8 +115,9 @@ static int lv4_map_install_apply(hako_lv4_function_index* fn, size_t bi,
   uint32_t parent = lv4_u(op, "map"), key_id = lv4_u(op, "key");
   hako_lv4_value* map = lv4_index_value(fn, parent);
   int counted = map && map->kind == LV4_COUNTED && map->counted_map;
-  if (!(counted ? lv4_is(op, "kind", "map_install_value") &&
-            lv4_u(op, "value_kind") != NYRT_MAP_VALUE_BORROWED_HANDLE &&
+  int residence = lv4_is(op, "kind", "map_install_residence");
+  if (!(counted ? (residence || (lv4_is(op, "kind", "map_install_value") &&
+            lv4_u(op, "value_kind") != NYRT_MAP_VALUE_BORROWED_HANDLE)) &&
             lv4_indexed_map_readable(fn, parent, state)
         : lv4_indexed_live(fn, parent, LV4_MAP, state, 0, 0)) ||
       !lv4_indexed_live(fn, key_id, LV4_KEY, state, 0, 0)) return 0;
@@ -130,6 +131,12 @@ static int lv4_map_install_apply(hako_lv4_function_index* fn, size_t bi,
           !lv4_indexed_map_readable(fn, (uint32_t)yyjson_get_uint(element), state) ||
           lv4_index_value(fn, (uint32_t)yyjson_get_uint(element))->kind != LV4_MAP) return 0;
     }
+  } else if (residence) {
+    hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));
+    if (!value || value == map || value->kind != LV4_COUNTED || !value->counted_map ||
+        value->counted_nullable || !lv4_is(value->instruction, "op", "copy") ||
+        value->origin < 0 || state[value->origin] != LV4_LIVE) return 0;
+    normal[value->origin] = 0;
   } else if (lv4_is(op, "kind", "map_install_value")) {
     hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));
     uint32_t kind = lv4_u(op, "value_kind");

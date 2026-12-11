@@ -125,6 +125,22 @@ static int lv4_slot_borrow_readable(const hako_lv4_input* in,
       !lv4_is(term, "op", "invoke") || lv4_u(term, "normal") != lv4_u(value->definition_block, "id") ||
       lv4_pred_count(fn, lv4_u(term, "normal")) != 1) return 0;
   if (lv4_is(op, "kind", "array_owned_get")) return lv4_owned_array_borrow_live(fn, value, state);
+  if (lv4_is(op, "kind", "map_borrow_residence")) {
+    yyjson_val* landing = value->definition_block;
+    yyjson_val* rows = yyjson_obj_get(landing, "instructions");
+    yyjson_val* next = yyjson_obj_get(lv4_term(landing), "operation");
+    if (use != lv4_u(landing, "id") || lv4_u(term, "fault") == use ||
+        !value->counted_map || value->counted_nullable ||
+        !lv4_indexed_map_readable(fn, lv4_u(op, "map"), state) ||
+        yyjson_obj_get(yyjson_arr_get(rows, 0), "instruction") != value->instruction) return 0;
+    size_t count = yyjson_arr_size(rows);
+    if (count == 1) return lv4_is(next, "kind", "map_checked_get") &&
+        lv4_u(next, "map") == value->id;
+    yyjson_val* copy = yyjson_obj_get(yyjson_arr_get(rows, 1), "instruction");
+    return count == 2 && lv4_is(copy, "op", "copy") && lv4_u(copy, "src") == value->id &&
+        lv4_is(next, "kind", "counted_box_retain") && hako_physical_counted_map_target(next) &&
+        !yyjson_get_bool(yyjson_obj_get(next, "nullable")) && lv4_u(next, "value") == lv4_u(copy, "dst");
+  }
   int object_borrow = lv4_is(op, "kind", "object_field_borrow");
   if ((!object_borrow && !lv4_is(op, "kind", "map_field_get_indexed")) || (!object_borrow && in->profile != LV4_INDEXED_SAFE_MUTEX) ||
       !value->object_id_set || value->object_id != lv4_u(op, object_borrow ? "expected_object_id" : "payload_object_id") ||

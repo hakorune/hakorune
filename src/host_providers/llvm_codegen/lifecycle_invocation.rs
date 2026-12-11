@@ -30,6 +30,9 @@ impl<'module, 'session> LifecycleInvocationInputV1<'module, 'session> {
         if physical.requires_counted_map_array_profile() {
             session.require_counted_map_array()?;
         }
+        if physical.requires_counted_map_residence() {
+            session.require_counted_map_residence()?;
+        }
         Ok(Self {
             physical: PhysicalInput::Published(physical),
             session,

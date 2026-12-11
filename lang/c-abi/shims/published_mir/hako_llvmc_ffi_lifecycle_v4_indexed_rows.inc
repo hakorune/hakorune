@@ -57,7 +57,8 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       } else if (value->kind == LV4_SLOT_BORROW) {
         /* A transparent Phi over one slot borrow only renames it: every consumer
            re-proves the borrow readable at its own use. */
-        if (!lv4_value_alias_root(fn, value)) return 0;
+        hako_lv4_value* root = lv4_value_alias_root(fn, value);
+        if (!root || (root->counted_map && !root->counted_nullable)) return 0;
       } else if (value->kind != LV4_I64 && value->kind != LV4_BOOL) return 0;
       continue;
     }
@@ -312,7 +313,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       yyjson_val* op = yyjson_obj_get(lv4_term(block), "operation");
       if (value->kind == LV4_KEY && (!(lv4_is(op, "kind", "map_install_indexed") ||
           lv4_is(op, "kind", "map_install_value") || lv4_is(op, "kind", "map_install_text") ||
-          lv4_is(op, "kind", "map_install_empty_array") ||
+          lv4_is(op, "kind", "map_install_empty_array") || lv4_is(op, "kind", "map_install_residence") ||
           lv4_is(op, "kind", "map_install_borrowed_array")) ||
           lv4_u(op, "key") != value->id)) return 0;
       if (value->kind == LV4_OUTCOME && (!lv4_is(op, "kind", "map_end_outcome") ||
