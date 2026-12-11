@@ -7,11 +7,22 @@ use hakorune_mir_defs::CanonicalObjectIdV1;
 /// All operations on one holder use this same immutable descriptor. The final
 /// ABI resolves its canonical layout to a runtime type and complete End thunk;
 /// neither the handle's bits nor a numeric Array contract may supply them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct OwnedArraySlotDescriptorV1 {
     target: CountedBoxTargetV1,
     nullable: bool,
 }
+impl std::fmt::Debug for OwnedArraySlotDescriptorV1 {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut fields = formatter.debug_struct("OwnedArraySlotDescriptorV1");
+        match self.target {
+            CountedBoxTargetV1::Object(object) => fields.field("object", &object),
+            CountedBoxTargetV1::Map => fields.field("target", &self.target),
+        };
+        fields.field("nullable", &self.nullable).finish()
+    }
+}
+
 impl OwnedArraySlotDescriptorV1 {
     pub(crate) fn new(object: CanonicalObjectIdV1, nullable: bool) -> Self {
         Self { target: object.into(), nullable }

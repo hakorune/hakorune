@@ -69,8 +69,10 @@ impl CountedBindingLocalV1 {
                     None => Err(freeze(what)),
                 }
             };
-            let mut ops = self.bindings.iter().filter(|(_, instruction)| matches!(instruction,
-                MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get { .. }), .. }));
+            let mut ops = self.bindings.iter().filter(|(_, instruction)| {
+                let MirInstruction::Invoke { operation, .. } = instruction else { return false; };
+                operation.normal_result_kind() == Some(crate::mir::instruction::InvokeNormalResultKind::BorrowedNullableHandle)
+            });
             let original = ops.next().ok_or_else(|| freeze("counted-binding/array-read-missing"))?;
             let MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get {
                 array, descriptor, index,
