@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from published_lifecycle_v4_counted_test import jump, operation, set_terminator
+from published_lifecycle_v4_counted_test import add_row, jump, operation, set_terminator
 from published_lifecycle_v4_test_support import checked, compile_driver, env, run
 
 
@@ -70,6 +70,14 @@ def borrow_across_replacement(blocks):
     later["instructions"][1]["instruction"]["src"] = projection["dst"]
 
 
+def keep_expired_borrow(blocks):
+    first_get, _ = operations(blocks, "map_borrow_residence")
+    _, replacement = operations(blocks, "map_install_residence")
+    borrowed = blocks[term(first_get)["normal"]]["instructions"][0]["instruction"]["dst"]
+    detached = blocks[term(replacement)["normal"]]
+    add_row(blocks[term(detached)["normal"]], {"op": "keep_alive", "values": [borrowed]})
+
+
 def borrow_on_fault(blocks):
     get, _ = operations(blocks, "map_borrow_residence")
     invocation = term(get)
@@ -82,7 +90,7 @@ def verify(original, output):
     checked([driver, original, output / "original.o", "--opt-level", "0"], env=env())
     program = json.loads(original.read_text())
     for mutate in (twice, without_retain, release_on_retain_fault, missing_outcome_end,
-                   borrow_across_replacement, borrow_on_fault):
+                   borrow_across_replacement, keep_expired_borrow, borrow_on_fault):
         changed = copy.deepcopy(program)
         function = next(fn for fn in changed["functions"] if fn["name"] == "main")
         blocks = {block["id"]: block for block in function["blocks"]}
