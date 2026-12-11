@@ -1,5 +1,5 @@
 use crate::boxes::file::core_ro::CoreRoFileIo;
-use crate::boxes::file::provider::{FileCaps, FileIo};
+use crate::boxes::file::provider::FileIo;
 use crate::providers::ring1::file::nofs_fileio::NoFsFileIo;
 use crate::providers::ring1::file::ring0_fs_fileio::Ring0FsFileIo;
 use crate::runtime::get_global_ring0;
@@ -17,12 +17,6 @@ pub fn set_filebox_provider(provider: Arc<dyn FileIo>) -> Result<(), String> {
 /// Get the global FileBox provider
 pub fn get_filebox_provider() -> Option<&'static Arc<dyn FileIo>> {
     FILEBOX_PROVIDER.get()
-}
-
-/// Convenience: fetch current FileBox provider capabilities (if initialized).
-/// Returns None when no provider is registered yet.
-pub fn get_filebox_caps() -> Option<FileCaps> {
-    get_filebox_provider().map(|p| p.caps())
 }
 
 /// Create a fresh FileIo instance using the provider-lock SSOT path.

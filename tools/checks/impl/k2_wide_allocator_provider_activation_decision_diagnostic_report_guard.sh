@@ -11,7 +11,7 @@ OWNER_SSOT="docs/development/current/main/design/allocator-provider-activation-d
 FIXTURE="docs/development/current/main/design/allocator-provider-activation-decision-v0.toml"
 SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs"
 INACTIVE_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 CARD="docs/development/current/main/phases/phase-293x/293x-142-M89-ALLOCATOR-PROVIDER-ACTIVATION-DECISION-DIAGNOSTIC-REPORT.md"
 INDEX="docs/tools/check-scripts-index.md"
 DECISION_FAMILY="tools/checks/allocator/families/provider/activation_decision.steps"
@@ -53,8 +53,8 @@ require_text "$SSOT" "validate_allocator_provider_activation_decision_from_text"
 require_text "$SSOT" "ReadyBlocked"
 require_text "$SSOT" "activation_decision_allowed = false"
 require_text "$SSOT" "would_prepare_rollback = false"
-require_text "$OWNER_SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs"
-require_text "$FIXTURE" 'decision_surface_owner = "crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs"'
+require_text "$OWNER_SSOT" "src/runtime/allocator_provider_activation_decision.rs"
+require_text "$FIXTURE" 'decision_surface_owner = "src/runtime/allocator_provider_activation_decision.rs"'
 require_text "$SOURCE" "Diagnostic-only allocator provider activation decision reports"
 require_text "$SOURCE" "AllocatorProviderActivationDecisionFacts"
 require_text "$SOURCE" "AllocatorProviderActivationDecisionReport"
@@ -88,7 +88,7 @@ require_text "$CARD" "293x-142 M89 Allocator Provider Activation Decision Diagno
 require_text "$INDEX" "tools/checks/k2_wide_allocator_provider_activation_decision_diagnostic_report_guard.sh"
 require_text "$DECISION_FAMILY" "tools/checks/k2_wide_allocator_provider_activation_decision_diagnostic_report_guard.sh"
 
-cargo test -q activation_decision -- --nocapture
+cargo test -q -p hakorune-runtime --lib activation_decision -- --nocapture
 
 if rg -n 'must not add activation decision runtime or CLI code|no_runtime_decision_parser' "$M86_GUARD" "$M87_GUARD" >/tmp/"$TAG".past_guard_pin 2>&1; then
   cat /tmp/"$TAG".past_guard_pin >&2

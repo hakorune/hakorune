@@ -209,18 +209,3 @@ fn text_payload_identity_has_no_fini_owner() {
         drop_handle(raw);
     });
 }
-
-#[test]
-fn host_handle_identity_report_fields_are_explicit() {
-    let fields = host_handle_identity_report_fields();
-
-    assert!(fields.contains(&("external_host_abi_changed", "0")));
-    assert!(fields.contains(&("object_handle_contract_used_by_host_handles", "1")));
-    assert!(fields.contains(&(
-        "dynamic_v2_lease_identity_generation",
-        "slot_monotonic_nonwrapping"
-    )));
-    assert!(fields.contains(&("borrowed_access_preserved", "1")));
-    assert!(fields.contains(&("host_handle_backing_arc_replaced", "0")));
-    assert!(fields.contains(&("host_handle_text_payload_arc_replaced", "1")));
-}

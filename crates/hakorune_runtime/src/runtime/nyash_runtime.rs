@@ -49,19 +49,6 @@ impl NyashRuntimeBuilder {
         }
     }
 
-    /// Inject a BoxFactory implementation directly into a private registry
-    pub fn with_factory(mut self, factory: Arc<dyn BoxFactory>) -> Self {
-        let registry = self
-            .box_registry
-            .take()
-            .unwrap_or_else(|| create_default_registry());
-        if let Ok(mut reg) = registry.lock() {
-            reg.register(factory);
-        }
-        self.box_registry = Some(registry);
-        self
-    }
-
     /// Inject a prebuilt Box registry for diagnostic/minimal startup paths.
     pub fn with_box_registry(mut self, registry: Arc<Mutex<UnifiedBoxRegistry>>) -> Self {
         self.box_registry = Some(registry);
@@ -108,36 +95,4 @@ impl NyashRuntimeBuilder {
         self
     }
 
-    /// Convenience: use CountingGc for development metrics
-    pub fn with_counting_gc(mut self) -> Self {
-        let mode = match crate::config::env::gc_mode_typed() {
-            Ok(mode) => mode,
-            Err(err) => {
-                eprintln!("{}", err.freeze_message());
-                std::process::exit(1);
-            }
-        };
-        if mode == crate::runtime::gc_mode::GcMode::Off {
-            // Respect GC_MODE=off: keep NullGc
-            self.gc = Some(Arc::new(crate::runtime::gc::NullGc));
-            return self;
-        }
-        let gc = Arc::new(crate::runtime::gc::CountingGc::new_with_mode(mode));
-        self.gc = Some(gc);
-        self
-    }
-
-    /// Inject a custom scheduler implementation
-    pub fn with_scheduler(mut self, sched: Arc<dyn crate::runtime::scheduler::Scheduler>) -> Self {
-        self.scheduler = Some(sched);
-        self
-    }
-
-    /// Convenience: use SingleThreadScheduler
-    pub fn with_single_thread_scheduler(mut self) -> Self {
-        self.scheduler = Some(Arc::new(
-            crate::runtime::scheduler::SingleThreadScheduler::new(),
-        ));
-        self
-    }
 }

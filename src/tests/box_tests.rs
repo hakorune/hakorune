@@ -1,8 +1,6 @@
 //! Tests for NyashBox trait implementations
 use hakorune_runtime::box_trait::{BoxCore, IntegerBox, NyashBox, StringBox};
-use hakorune_runtime::boxes::{
-    ArrayBox, BufferBox, JSONBox, NyashFutureBox, NyashResultBox, NyashStreamBox,
-};
+use hakorune_runtime::boxes::{ArrayBox, BufferBox, NyashFutureBox, NyashResultBox};
 
 #[cfg(test)]
 mod tests {
@@ -46,26 +44,6 @@ mod tests {
         // Test equality
         let other_buffer = BufferBox::from_vec(vec![1, 2, 3, 4, 5]);
         assert!(buffer.equals(&other_buffer).value);
-    }
-
-    #[test]
-    fn test_json_box_nyash_trait() {
-        let json_str = r#"{"name": "test", "value": 42}"#;
-        let json_box = JSONBox::from_str(json_str).expect("Valid JSON");
-
-        assert_eq!(json_box.type_name(), "JSONBox");
-
-        let string_repr = json_box.to_string_box();
-        assert!(string_repr.value.contains("test"));
-        assert!(string_repr.value.contains("42"));
-
-        // Test cloning
-        let cloned = json_box.clone_box();
-        assert_eq!(cloned.type_name(), "JSONBox");
-
-        // Test equality
-        let other_json = JSONBox::from_str(json_str).expect("Valid JSON");
-        assert!(json_box.equals(&other_json).value);
     }
 
     #[test]
@@ -132,27 +110,6 @@ mod tests {
 
         assert!(future.ready());
         assert_eq!(future.get().to_string_box().value, "first");
-    }
-
-    #[test]
-    fn test_stream_box_nyash_trait() {
-        let stream = NyashStreamBox::from_data(vec![72, 101, 108, 108, 111]); // "Hello"
-
-        assert_eq!(stream.type_name(), "NyashStreamBox");
-        assert_eq!(stream.len(), 5);
-
-        let string_repr = stream.to_string_box();
-        assert!(string_repr.value.contains("NyashStreamBox(5 bytes"));
-
-        // Test reading
-        let mut buffer = [0u8; 3];
-        let bytes_read = stream.read(&mut buffer).expect("Read should succeed");
-        assert_eq!(bytes_read, 3);
-        assert_eq!(&buffer, &[72, 101, 108]); // "Hel"
-
-        // Test writing
-        stream.write(&[33, 33]).expect("Write should succeed"); // "!!"
-        assert_eq!(stream.len(), 7);
     }
 
     #[test]

@@ -7,7 +7,7 @@ cd "$ROOT_DIR"
 source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 
 HELPER="crates/hakorune_runtime/src/runtime/allocator_provider_toml_helpers.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 REGISTRY="crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
 REGISTRY_SNAPSHOT="crates/hakorune_runtime/src/runtime/allocator_provider_registry_snapshot.rs"
 SELECTION_DECISION="crates/hakorune_runtime/src/runtime/allocator_provider_selection_decision.rs"
@@ -69,7 +69,7 @@ require_text "$ACTIVATION_SAFETY" "[DiagnosticFactCheck; 24]"
 require_text "$ACTIVATION_DECISION" "allocator_provider_toml_helpers"
 require_text "$ACTIVATION_DECISION" "Vec<DiagnosticFactCheck>"
 require_text "$SSOT" "Allocator Provider Diagnostic Helper Cleanup (SSOT)"
-require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_toml_helpers.rs"
+require_text "$SSOT" "src/runtime/allocator_provider_toml_helpers.rs"
 require_text "$SSOT" "DiagnosticFactCheck"
 require_text "$SSOT" "RegistrySnapshotFactCheck"
 require_text "$SSOT" "ActivationDecisionFactCheck"
@@ -97,9 +97,9 @@ if rg -n '^struct (RegistrySnapshotFactCheck|SelectionDecisionFactCheck|Activati
 fi
 rm -f /tmp/"$TAG".fact_checks
 
-cargo test -q allocator_provider_toml_helpers -- --nocapture
-cargo test -q activation_decision -- --nocapture
-cargo test -q selection_decision -- --nocapture
+cargo test -q -p hakorune-runtime --lib allocator_provider_toml_helpers -- --nocapture
+cargo test -q -p hakorune-runtime --lib activation_decision -- --nocapture
+cargo test -q -p hakorune-runtime --lib selection_decision -- --nocapture
 
 allocator_provider_forbid_activation_gate_open "$TAG"
 

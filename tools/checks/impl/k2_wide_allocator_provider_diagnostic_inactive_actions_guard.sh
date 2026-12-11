@@ -13,12 +13,12 @@ REGISTRY_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry
 REGISTRY_SNAPSHOT_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry_snapshot.rs"
 ACTIVATION_SAFETY_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_activation_safety.rs"
 DECISION_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
-M83_GUARD="tools/checks/k2_wide_allocator_provider_activation_safety_diagnostic_report_guard.sh"
-M85_GUARD="tools/checks/k2_wide_allocator_provider_activation_safety_closeout_guard.sh"
-M89_GUARD="tools/checks/k2_wide_allocator_provider_activation_decision_diagnostic_report_guard.sh"
-M91_GUARD="tools/checks/k2_wide_allocator_provider_activation_decision_closeout_guard.sh"
-M93_GUARD="tools/checks/k2_wide_allocator_provider_registry_snapshot_diagnostic_report_guard.sh"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
+M83_GUARD="tools/checks/impl/k2_wide_allocator_provider_activation_safety_diagnostic_report_guard.sh"
+M85_GUARD="tools/checks/impl/k2_wide_allocator_provider_activation_safety_closeout_guard.sh"
+M89_GUARD="tools/checks/impl/k2_wide_allocator_provider_activation_decision_diagnostic_report_guard.sh"
+M91_GUARD="tools/checks/impl/k2_wide_allocator_provider_activation_decision_closeout_guard.sh"
+M93_GUARD="tools/checks/impl/k2_wide_allocator_provider_registry_snapshot_diagnostic_report_guard.sh"
 INDEX="docs/tools/check-scripts-index.md"
 DEV_GATE="tools/checks/dev_gate.sh"
 ALLOCATOR_GROUP_STEPS="tools/checks/allocator/families/provider/diagnostics.steps"
@@ -59,7 +59,7 @@ require_file "$DEV_GATE"
 require_file "$ALLOCATOR_GROUP_STEPS"
 
 require_text "$SSOT" "Allocator Provider Diagnostic Inactive Actions (SSOT)"
-require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
+require_text "$SSOT" "src/runtime/allocator_provider_diagnostic_inactive.rs"
 require_text "$SSOT" "DIAGNOSTIC_INACTIVE_ACTIONS"
 require_text "$SSOT" "REGISTRY_SNAPSHOT_INACTIVE_ACTIONS"
 require_text "$SSOT" "SAFETY_GATE_INACTIVE_ACTIONS"
@@ -107,10 +107,10 @@ require_text "$INDEX" "tools/checks/k2_wide_allocator_provider_diagnostic_inacti
 require_text "$DEV_GATE" "tools/checks/k2_wide_allocator_provider_diagnostic_inactive_actions_guard.sh"
 require_text "$ALLOCATOR_GROUP_STEPS" "tools/checks/k2_wide_allocator_provider_diagnostic_inactive_actions_guard.sh"
 
-cargo test -q allocator_provider_inactive -- --nocapture
-cargo test -q activation_safety -- --nocapture
-cargo test -q activation_decision -- --nocapture
-cargo test -q registry_snapshot -- --nocapture
+cargo test -q -p hakorune-runtime --lib allocator_provider_inactive -- --nocapture
+cargo test -q -p hakorune-runtime --lib activation_safety -- --nocapture
+cargo test -q -p hakorune-runtime --lib activation_decision -- --nocapture
+cargo test -q -p hakorune-runtime --lib registry_snapshot -- --nocapture
 
 allocator_provider_forbid_activation_gate_open "$TAG"
 allocator_provider_forbid_selection "$TAG"

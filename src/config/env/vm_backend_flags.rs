@@ -61,48 +61,12 @@ fn hako_llvm_opt_level_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_LLVM_OPT_LEVEL")
 }
 
-/// LLVM opt level (primary: NYASH_LLVM_OPT_LEVEL; alias: HAKO_LLVM_OPT_LEVEL)
-/// Returns string level (e.g., "0", "1", ...). Default: "1" when unset.
-pub fn llvm_opt_level() -> String {
-    if let Some(v) = nyash_llvm_opt_level_env().ok() {
-        return v;
-    }
-    if let Some(v) = hako_llvm_opt_level_env().ok() {
-        warn_alias_once("HAKO_LLVM_OPT_LEVEL", "NYASH_LLVM_OPT_LEVEL");
-        return v;
-    }
-    DEFAULT_LLVM_OPT_LEVEL.to_string()
-}
-
-/// Raw opt level env (if set via NYASH_LLVM_OPT_LEVEL or HAKO_LLVM_OPT_LEVEL).
-pub fn llvm_opt_level_env() -> Option<String> {
-    nyash_llvm_opt_level_env()
-        .ok()
-        .or_else(|| hako_llvm_opt_level_env().ok())
-}
-
 /// Raw opt level envs (HAKO first, NYASH second) for diagnostics.
 pub fn llvm_opt_level_envs() -> (Option<String>, Option<String>) {
     (
         hako_llvm_opt_level_env().ok(),
         nyash_llvm_opt_level_env().ok(),
     )
-}
-
-/// Force the runner-side compat fallback interpreter lane.
-///
-/// This is the route-orchestrator switch for `vm-compat-fallback`.
-/// It is intentionally distinct from the kernel-side
-/// `vm_compat_fallback_allowed()` policy below.
-#[inline(always)]
-pub fn vm_force_compat_fallback_interpreter() -> bool {
-    env_bool("NYASH_VM_USE_FALLBACK")
-}
-
-/// Legacy alias kept for older callers that still say "use fallback".
-#[inline(always)]
-pub fn vm_use_fallback() -> bool {
-    vm_force_compat_fallback_interpreter()
 }
 
 pub fn phi_verify_enabled() -> bool {

@@ -15,7 +15,7 @@ REGISTRY_SNAPSHOT="crates/hakorune_runtime/src/runtime/allocator_provider_regist
 SELECTION_DECISION="crates/hakorune_runtime/src/runtime/allocator_provider_selection_decision.rs"
 PROOF_BUNDLE="crates/hakorune_runtime/src/runtime/allocator_provider_proof_bundle_consumption.rs"
 ACTIVATION_SAFETY="crates/hakorune_runtime/src/runtime/allocator_provider_activation_safety.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 INDEX="docs/tools/check-scripts-index.md"
 DEV_GATE="tools/checks/dev_gate.sh"
@@ -95,7 +95,7 @@ require_text "$REGISTRY_SNAPSHOT" "validate_allocator_provider_registry_snapshot
 require_text "$SELECTION_DECISION" "validate_allocator_provider_selection_decision_from_text"
 require_text "$PROOF_BUNDLE" "validate_allocator_provider_proof_bundle_consumption_from_text"
 require_text "$ACTIVATION_SAFETY" "validate_allocator_provider_activation_safety_gate_from_text"
-require_text "$COMMON" 'OWNER_PATH: &str = "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"'
+require_text "$COMMON" 'OWNER_PATH: &str = "src/runtime/allocator_provider_registry.rs"'
 require_text "$COMMON" "EXPECTED_PROVIDER_IDS"
 require_text "$FACADE_TESTS" "registry_snapshot_malformed_text_reports_parse_error_without_building_registry"
 require_text "$FACADE_TESTS" "selection_decision_malformed_text_reports_parse_error_without_selection"
@@ -107,10 +107,10 @@ require_text "$INDEX" "tools/checks/k2_wide_allocator_provider_runtime_diagnosti
 require_text "$DEV_GATE" "tools/checks/k2_wide_allocator_provider_runtime_diagnostic_module_boundaries_guard.sh"
 require_text "$ALLOCATOR_GROUP_STEPS" "tools/checks/k2_wide_allocator_provider_runtime_diagnostic_module_boundaries_guard.sh"
 
-cargo test -q registry_snapshot -- --nocapture
-cargo test -q selection_decision -- --nocapture
-cargo test -q proof_bundle_consumption -- --nocapture
-cargo test -q activation_safety -- --nocapture
+cargo test -q -p hakorune-runtime --lib registry_snapshot -- --nocapture
+cargo test -q -p hakorune-runtime --lib selection_decision -- --nocapture
+cargo test -q -p hakorune-runtime --lib proof_bundle_consumption -- --nocapture
+cargo test -q -p hakorune-runtime --lib activation_safety -- --nocapture
 
 allocator_provider_forbid_activation_gate_open "$TAG"
 allocator_provider_forbid_selection "$TAG"

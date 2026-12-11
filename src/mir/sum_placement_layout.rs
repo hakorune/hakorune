@@ -9,7 +9,7 @@
 use super::{
     sum_placement_selection::{SumPlacementPath, SumPlacementSelection},
     thin_entry::ThinEntrySurface,
-    BasicBlockId, MirFunction, MirInstruction, MirModule, MirType, ValueId,
+    BasicBlockId, MirFunction, MirInstruction, MirType, ValueId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,12 +64,6 @@ impl SumPlacementLayout {
             source_suffix,
             self.reason
         )
-    }
-}
-
-pub fn refresh_module_sum_placement_layouts(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_sum_placement_layouts(function);
     }
 }
 

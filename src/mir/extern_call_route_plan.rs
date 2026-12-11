@@ -21,8 +21,7 @@ pub use outcome_contract::{
 };
 pub use route::{ExternCallRoute, ExternCallRouteSite};
 pub use route_spec::{
-    classify_extern_call_route, extern_call_route_specs, is_hostbridge_extern_invoke_symbol,
-    normalize_extern_symbol, ExternCallRouteKind, ExternCallRouteSpec,
+    classify_extern_call_route, normalize_extern_symbol, ExternCallRouteKind, ExternCallRouteSpec,
 };
 
 use super::{MirFunction, MirModule};

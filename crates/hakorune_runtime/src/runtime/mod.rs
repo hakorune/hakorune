@@ -17,8 +17,6 @@ mod allocator_provider_registry_facade_tests;
 pub mod allocator_provider_registry_snapshot;
 pub mod allocator_provider_selection_decision;
 pub(crate) mod allocator_provider_toml_helpers;
-pub mod arc_retirement;
-pub mod box_object_model;
 pub mod box_registry;
 pub mod core_box_ids; // Phase 87: CoreBoxId/CoreMethodId 型安全enum
 pub mod core_method_aliases; // Phase 29ab: Core method alias SSOT
@@ -52,19 +50,16 @@ pub mod ring0; // Phase 88: Ring0Context - OS API 抽象化レイヤー
 pub mod rss_observe;
 pub mod runtime_profile; // Phase 109: RuntimeProfile enum (Default/NoFs)
 pub mod scheduler;
-pub mod scheduler_route;
 pub mod semantics;
 // The source-bound producer is an intentional caller-zero canary until the
 // common-V2 production edge is opened; keep its parked surface warning-free.
 pub(crate) mod source_bound_v9_runtime;
-pub mod sync_box;
 // The source-bound scope is a caller-zero lifecycle canary until TextEq V10
 // opens; keep its parked API warning-free without making it a production arm.
 pub(crate) mod text_eq_residence_scope;
 pub mod text_formal_abi;
 pub(crate) mod text_formal_call_lease;
 pub mod text_formal_residence;
-pub mod thread_capability;
 pub mod thread_registry;
 pub mod type_box_abi; // Phase 12: Nyash ABI (vtable) 雛形
 pub mod type_registry; // Versioned generation-checked callable Text formal lane
@@ -79,62 +74,27 @@ pub mod weak_ref_value;
 #[cfg(test)]
 mod tests;
 
-pub use arc_retirement::{
-    arc_retirement_report_fields, atomic_retain_release_contract, family_retirement_gate,
-    first_family_arc_retirement_scaffold, first_family_candidate, refcount_storage_prototype,
-    ArcRetirementFamily, ArcRetirementScope, AtomicRetainReleaseContract,
-    FamilyRetirementCandidate, FamilyRetirementGate, FirstFamilyArcRetirementScaffold,
-    RefcountStoragePrototype, RefcountStorageStrategy,
-};
-pub use box_object_model::{
-    box_object_model_replacement_map, box_object_model_report_fields, BoxDispatchSurface,
-    BoxObjectModelReplacementMap, CloneShareSemantics, PluginLifecycleOwner, VMBoxRefCarrier,
-    VMBoxRefCarrierMigrationPlan,
-};
 pub use box_registry::{get_global_registry, BoxFactoryRegistry, BoxProvider};
 pub use core_box_ids::{CoreBoxCategory, CoreBoxId, CoreMethodId}; // Phase 87: 型安全enum
 pub use plugin_config::PluginConfig;
 pub use plugin_host::CoreInitError; // Phase 92: CoreServices 初期化エラー
 pub use plugin_loader_unified::{
-    get_global_plugin_host, init_global_plugin_host, MethodHandle, PluginBoxType, PluginHost,
-    PluginLibraryHandle,
+    get_global_plugin_host, init_global_plugin_host, MethodHandle, PluginHost,
 };
 pub use plugin_loader_v2::{get_global_loader_v2, init_global_loader_v2, PluginLoaderV2};
 pub use ring0::{get_global_ring0, init_global_ring0, Ring0Context}; // Phase 88: Ring0 公開 API
 pub use runtime_profile::RuntimeProfile; // Phase 109: RuntimeProfile enum
 pub mod cache_versions;
-pub mod channel_queue;
-pub mod channel_route;
 pub mod context_snapshot;
-pub use channel_queue::{
-    channel_queue_reference_report_fields, ChannelQueue, ChannelQueueError, ChannelQueueSendError,
-};
-pub use channel_route::{
-    channel_route_activation_report_fields, channel_route_descriptors, channel_route_report_fields,
-    channel_route_source_shape_report_fields, ChannelRouteDescriptor, HakoChannelRoute,
-};
-pub use context_snapshot::{
-    context_snapshot_report_fields, ContextBindingSnapshot, ContextSnapshot,
-};
+pub use context_snapshot::{ContextBindingSnapshot, ContextSnapshot};
 pub use gc::{BarrierKind, GcHooks};
-pub use host_handles::host_handle_identity_report_fields;
 pub use nyash_runtime::{NyashRuntime, NyashRuntimeBuilder};
 pub use object_identity::{
-    object_identity_contract_report_fields, BoxIdentity, BuiltinIdentity, FiniOwner,
+    BoxIdentity, FiniOwner,
     ObjectGeneration, ObjectHandle, ObjectIdentityDescriptor, ObjectIdentityKind,
-    PluginInstanceIdentity, RootVisibility, WeakObjectHandle,
+    RootVisibility, WeakObjectHandle,
 };
 pub use scheduler::{Scheduler, SingleThreadScheduler, WorkerPoolScheduler};
-pub use scheduler_route::{
-    scheduler_route_activation_report_fields, scheduler_route_descriptors,
-    scheduler_route_report_fields, HakoSchedulerRoute, SchedulerRouteDescriptor,
-};
-pub use sync_box::{sync_box_reference_report_fields, SyncBoxError, SyncState};
-pub use thread_capability::{
-    thread_capability_descriptors, thread_capability_enforcement_report_fields,
-    thread_capability_inventory_report_fields, thread_capability_report_fields,
-    HakoThreadCapability, ThreadCapabilityDescriptor,
-};
 pub use thread_registry::{
     global_thread_registry, ThreadRegistration, ThreadRegistry, ThreadRegistryRole,
     ThreadRegistrySnapshot, WorkerId,
@@ -149,13 +109,6 @@ pub fn init_core_plugin_host(host: plugin_host::PluginHost) {
     GLOBAL_CORE_PLUGIN_HOST
         .set(Arc::new(host))
         .expect("[Phase 95] CorePluginHost already initialized");
-}
-
-pub fn get_core_plugin_host() -> Arc<plugin_host::PluginHost> {
-    GLOBAL_CORE_PLUGIN_HOST
-        .get()
-        .expect("[Phase 95] CorePluginHost not initialized")
-        .clone()
 }
 
 /// Phase 98: Safe accessor that returns None if not initialized
@@ -178,57 +131,6 @@ macro_rules! console_println {
             eprintln!($($arg)*);
         }
     };
-}
-
-/// Runtime 初期化（Phase 112: Ring0Registry-aware initialization）
-///
-/// Phase 94: フォールバック削除 - 常に実際の Box を使用
-/// Phase 95: global に登録して get_core_plugin_host() でアクセス可能に
-/// Phase 109: RuntimeProfile に基づく条件付き初期化
-/// Phase 112: Ring0Registry による profile-aware Ring0Context 構築
-///
-/// # Responsibility Separation (Phase 112)
-///
-/// - **initialize_runtime**: 環境変数から profile を読む（唯一の env reader）、Ring0Registry.build() 呼び出し
-/// - **Ring0Registry**: profile に応じた Ring0Context 実装選択
-/// - **PluginHost**: profile を引数として受け取り、provider 初期化を実行（initialization hub）
-///
-/// # Profile behavior
-///
-/// - **Default**: FileBox provider 必須（Fail-Fast）、全 core services 有効、StdFs 使用
-/// - **NoFs**: FileBox provider optional（NoFsFileIo stub）、core services のみ有効、NoFsApi 使用
-///
-/// # Ring0 initialization flow (Phase 112)
-///
-/// 1. RuntimeProfile::from_env() で profile 読み込み（env 読み込み唯一の場所）
-/// 2. Ring0Registry::build(profile) で Ring0Context 構築
-/// 3. init_global_ring0() で GLOBAL_RING0 に登録
-/// 4. PluginHost 初期化時に get_global_ring0() で取得
-pub fn initialize_runtime(ring0: std::sync::Arc<Ring0Context>) -> Result<(), CoreInitError> {
-    use crate::box_factory::builtin::BuiltinBoxFactory;
-    use crate::box_factory::UnifiedBoxRegistry;
-
-    // Phase 109/112: Read RuntimeProfile from environment (this layer only)
-    let profile = RuntimeProfile::from_env();
-
-    let mut registry = UnifiedBoxRegistry::with_env_policy();
-
-    // Phase 94: BuiltinBoxFactory を登録して core_required Boxes を提供
-    registry.register(std::sync::Arc::new(BuiltinBoxFactory::new()));
-
-    // Phase 109: PluginHost acts as initialization hub (handles FileBox provider)
-    let plugin_host = plugin_host::PluginHost::with_core_from_registry_optional(
-        ring0,
-        &registry,
-        plugin_host::CoreServicesConfig::all_enabled(),
-        &profile,
-    )?;
-    plugin_host.ensure_core_initialized();
-
-    // Phase 95: global に登録
-    init_core_plugin_host(plugin_host);
-
-    Ok(())
 }
 
 pub mod provider_diagnostics;

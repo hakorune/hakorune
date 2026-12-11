@@ -45,42 +45,5 @@ pub fn rewrite_future() -> bool {
 }
 
 // ---- Operator Boxes adopt defaults ----
-/// CompareOperator.apply adopt: default OFF（観測のみ; 意味論はVM側をSSOTにする）
-pub fn operator_box_compare_adopt() -> bool {
-    match std::env::var("NYASH_OPERATOR_BOX_COMPARE_ADOPT")
-        .ok()
-        .as_deref()
-        .map(|v| v.to_ascii_lowercase())
-    {
-        Some(ref s) if s == "0" || s == "false" || s == "off" => false,
-        Some(ref s) if s == "1" || s == "true" || s == "on" => true,
-        _ => false, // default OFF
-    }
-}
-
-/// AddOperator.apply adopt: default OFF（順次昇格のため）
-pub fn operator_box_add_adopt() -> bool {
-    match std::env::var("NYASH_OPERATOR_BOX_ADD_ADOPT")
-        .ok()
-        .as_deref()
-        .map(|v| v.to_ascii_lowercase())
-    {
-        Some(ref s) if s == "0" || s == "false" || s == "off" => false,
-        _ => true, // default ON (promoted after validation)
-    }
-}
 
 // ---- Null/Missing Boxes (dev-only observe → adopt) ----
-/// Enable NullBox/MissingBox observation path (no behavior change by default).
-/// Default: OFF. Turn ON with `NYASH_NULL_MISSING_BOX=1`. May be auto-enabled in --dev later.
-pub fn null_missing_box_enabled() -> bool {
-    std::env::var("NYASH_NULL_MISSING_BOX").ok().as_deref() == Some("1")
-}
-
-/// Get await maximum milliseconds, centralized here for consistency.
-pub fn await_max_ms() -> u64 {
-    std::env::var("NYASH_AWAIT_MAX_MS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(5000)
-}

@@ -21,13 +21,6 @@ impl BoolBox {
         }
     }
 
-    pub fn true_box() -> Self {
-        Self::new(true)
-    }
-
-    pub fn false_box() -> Self {
-        Self::new(false)
-    }
 }
 
 impl BoxCore for BoolBox {

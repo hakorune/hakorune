@@ -10,7 +10,7 @@ use super::thin_entry::{
     ThinEntryCandidate, ThinEntryCurrentCarrier, ThinEntryDemand, ThinEntryPreferredEntry,
     ThinEntrySurface, ThinEntryValueClass,
 };
-use super::{BasicBlockId, MirFunction, MirModule, ValueId};
+use super::{BasicBlockId, MirFunction, ValueId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThinEntrySelectionState {
@@ -162,12 +162,6 @@ const MANIFEST_ROWS: &[ThinEntryManifestRow] = &[
             "variant.project keeps payload projection on the thin local route while compat carriers remain runtime fallback",
     },
 ];
-
-pub fn refresh_module_thin_entry_selections(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_thin_entry_selections(function);
-    }
-}
 
 pub fn refresh_function_thin_entry_selections(function: &mut MirFunction) {
     let candidates = function.metadata.thin_entry_candidates.clone();

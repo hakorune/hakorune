@@ -31,12 +31,6 @@ impl MacroCtx {
         crate::macro_log!("[macro][{}] {}", level, message);
     }
 
-    pub fn get_env(&self, key: &str) -> Option<String> {
-        if !self.caps.env {
-            return None;
-        }
-        std::env::var(key).ok()
-    }
 }
 
 static GENSYM_COUNTER: AtomicUsize = AtomicUsize::new(0);

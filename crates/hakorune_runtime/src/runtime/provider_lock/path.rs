@@ -33,11 +33,3 @@ pub fn get_pathbox_provider_instance() -> Result<Arc<dyn PathService>, String> {
     })?;
     Ok(registered.clone())
 }
-
-/// Compatibility alias.
-///
-/// Kept temporarily so existing docs/scripts do not break while callers
-/// migrate to `get_pathbox_provider_instance`.
-pub fn new_pathbox_provider_instance() -> Result<Arc<dyn PathService>, String> {
-    get_pathbox_provider_instance()
-}

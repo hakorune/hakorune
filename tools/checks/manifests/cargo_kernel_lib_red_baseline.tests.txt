@@ -207,9 +207,6 @@ plugin::map_compat::tests::map_invalid_handle_fail_safe_contract
 plugin::map_compat::tests::map_set_h_compat_completion_code_and_mutation_roundtrip
 plugin::map_compat::tests::map_set_hh_compat_completion_code_and_mutation_roundtrip
 plugin::map_compat::tests::map_size_h_compat_alias_reads_entry_count
-plugin::map_key_domain::tests::canonical_text_keeps_expected_alias_examples
-plugin::map_key_domain::tests::i64_and_canonical_text_share_domain
-plugin::map_key_domain::tests::noncanonical_numeric_text_stays_text
 plugin::map_literal::tests::exported_symbols_compose_length_aware_key_with_store
 plugin::map_literal::tests::float_payload_preserves_negative_zero_and_nan_bits
 plugin::map_literal::tests::invalid_contract_does_not_replace_or_insert

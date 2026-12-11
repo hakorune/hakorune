@@ -172,36 +172,6 @@ impl InstanceBox {
         }
     }
 
-    /// 🔄 レガシー互換性 - 高度なfiniシステムを簡素化して対応
-    pub fn new_with_box_info(
-        class_name: String,
-        fields: Vec<String>,
-        methods: HashMap<String, InstanceMethod>,
-        init_field_order: Vec<String>,
-        weak_fields: Vec<String>,
-    ) -> Self {
-        let weak_set = weak_fields
-            .iter()
-            .cloned()
-            .collect::<std::collections::HashSet<_>>();
-        let mut instance = Self::from_typed_declaration(
-            class_name.clone(),
-            fields
-                .into_iter()
-                .map(|field| {
-                    let is_weak = weak_set.contains(&field);
-                    (field, is_weak)
-                })
-                .collect(),
-            format!("runtime-legacy-weak:{class_name}"),
-            methods,
-        );
-        // レガシー互換：init順序とweak fieldsを設定
-        instance.init_field_order = init_field_order;
-        instance.weak_fields_union = weak_fields.into_iter().collect();
-        instance
-    }
-
     pub fn declared_weak_fields(&self) -> &Arc<crate::runtime::weak_field::DeclaredWeakFieldStore> {
         &self.declared_weak_fields
     }
@@ -277,18 +247,6 @@ impl InstanceBox {
         self.fields_ng.lock().unwrap().insert(field_name, value);
         self.invalidate_field_lookup_cache();
         Ok(())
-    }
-
-    /// 動的フィールド追加（GlobalBox用）
-    pub fn set_field_dynamic(&self, field_name: String, value: NyashValue) {
-        if let Some(&idx) = self.declared_field_index.get(field_name.as_str()) {
-            if let Some(slot) = self.declared_field_values.lock().unwrap().get_mut(idx) {
-                *slot = value.clone();
-            }
-        }
-        self.box_fields.lock().unwrap().remove(&field_name);
-        self.fields_ng.lock().unwrap().insert(field_name, value);
-        self.invalidate_field_lookup_cache();
     }
 
     /// メソッド定義を取得
@@ -592,11 +550,9 @@ mod tests {
             vec!["declared".to_string()],
             HashMap::new(),
         );
-        let refcell: SharedNyashBox = Arc::from(Box::new(
-            crate::boxes::ref_cell_box::RefCellBox::new(Box::new(IntegerBox::new(9))),
-        ) as Box<dyn NyashBox>);
+        let payload: SharedNyashBox = Arc::new(IntegerBox::new(9));
         instance
-            .set_field("payload", refcell)
+            .set_field("payload", payload)
             .expect("box field set");
 
         assert_eq!(

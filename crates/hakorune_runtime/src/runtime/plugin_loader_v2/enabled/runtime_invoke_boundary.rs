@@ -23,18 +23,8 @@ pub(super) fn resolve(loader: &PluginLoaderV2, type_id: u32) -> RuntimeInvokeBou
     RuntimeInvokeBoundary {
         invoke_box_fn: loader.box_invoke_fn_for_type_id(type_id),
         invoke_shim_fn: super::super::nyash_plugin_invoke_v2_shim,
-        allow_compat_shim: compat_route_fallback_enabled(),
+        allow_compat_shim: crate::config::env::plugin_compat_fallback_enabled(),
     }
-}
-
-#[inline]
-fn compat_fallback_allowed() -> bool {
-    crate::config::env::vm_compat_fallback_allowed()
-}
-
-#[inline]
-fn compat_route_fallback_enabled() -> bool {
-    !crate::config::env::fail_fast() && compat_fallback_allowed()
 }
 
 #[cfg(test)]

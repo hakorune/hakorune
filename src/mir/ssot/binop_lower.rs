@@ -1,20 +1,5 @@
 use crate::mir::{BasicBlockId, BinaryOp, MirFunction, MirInstruction, ValueId};
 
-/// Emit a MIR BinOp into the current block and return the destination ValueId
-pub fn emit_binop_func(
-    f: &mut MirFunction,
-    cur_bb: BasicBlockId,
-    op: BinaryOp,
-    lhs: ValueId,
-    rhs: ValueId,
-) -> ValueId {
-    let dst = f.next_value_id();
-    if let Some(bb) = f.get_block_mut(cur_bb) {
-        bb.add_instruction(MirInstruction::BinOp { dst, op, lhs, rhs });
-    }
-    dst
-}
-
 /// Observe the same append without changing placement or allocation policy.
 /// An absent target block retains the existing no-append behavior. This
 /// observation is not source evidence or permission to use an operand.

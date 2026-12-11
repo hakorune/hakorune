@@ -29,7 +29,6 @@ pub mod map;
 mod map_aliases;
 pub(crate) mod map_compat;
 mod map_key_codec;
-mod map_key_domain;
 mod map_literal;
 mod map_probe;
 mod map_runtime_data;

@@ -6,14 +6,13 @@ TAG="k2-wide-allocator-hook-runtime-dry-run-code"
 cd "$ROOT_DIR"
 
 RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
-RUNTIME_MOD="src/runtime/mod.rs"
+RUNTIME_MOD="crates/hakorune_runtime/src/runtime/mod.rs"
 OWNER_SSOT="docs/development/current/main/design/allocator-hook-runtime-owner-ssot.md"
 TASKBOARD="docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-109-M57-ALLOCATOR-HOOK-RUNTIME-DRY-RUN-CODE.md"
 CURRENT_STATE="docs/development/current/main/CURRENT_STATE.toml"
 INDEX="docs/tools/check-scripts-index.md"
-DEV_GATE="tools/checks/dev_gate.sh"
-ALLOCATOR_GROUP="tools/checks/k2_wide_allocator_gate.sh"
+ALLOCATOR_GROUP="tools/checks/allocator/families/hooks.steps"
 
 echo "[$TAG] checking M57 allocator hook runtime dry-run code"
 
@@ -40,7 +39,6 @@ require_file "$TASKBOARD"
 require_file "$CARD"
 require_file "$CURRENT_STATE"
 require_file "$INDEX"
-require_file "$DEV_GATE"
 require_file "$ALLOCATOR_GROUP"
 
 require_text "$RUNTIME_MOD" "pub mod allocator_hook_dry_run;"
@@ -49,14 +47,13 @@ require_text "$RUNTIME_FILE" "DIAG_DRY_RUN_MISSING_PLAN"
 require_text "$RUNTIME_FILE" "DIAG_ACTIVATION_PROOF_MISSING"
 require_text "$RUNTIME_FILE" "would_install: false"
 require_text "$RUNTIME_FILE" "dry_run_ready_is_still_diagnostic_only"
-require_text "$OWNER_SSOT" "crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
+require_text "$OWNER_SSOT" "src/runtime/allocator_hook_dry_run.rs"
 require_text "$TASKBOARD" '| `M57 allocator hook runtime dry-run code` | `live-narrow` |'
 require_text "$TASKBOARD" '80. `M57 allocator hook runtime dry-run code`'
 require_text "$INDEX" "tools/checks/k2_wide_allocator_hook_runtime_dry_run_code_guard.sh"
-require_text "$DEV_GATE" "tools/checks/k2_wide_allocator_hook_runtime_dry_run_code_guard.sh"
 require_text "$ALLOCATOR_GROUP" "tools/checks/k2_wide_allocator_hook_runtime_dry_run_code_guard.sh"
 
-cargo test -q allocator_hook_dry_run
+cargo test -q -p hakorune-runtime --lib allocator_hook_dry_run
 
 if rg -n 'std::env|var_os|std::alloc|GlobalAlloc|#\[global_allocator\]|malloc|realloc|free\(' \
   "$RUNTIME_FILE" >/tmp/"$TAG".forbidden_runtime 2>&1; then

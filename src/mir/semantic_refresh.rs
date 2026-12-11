@@ -51,9 +51,6 @@ use super::{
     refresh_function_sum_placement_layouts, refresh_function_sum_placement_selections,
     refresh_function_thin_entry_candidates, refresh_function_thin_entry_selections,
     refresh_function_value_consumer_facts, refresh_module_string_kernel_plans,
-    refresh_module_sum_placement_facts, refresh_module_sum_placement_layouts,
-    refresh_module_sum_placement_selections, refresh_module_thin_entry_candidates,
-    refresh_module_thin_entry_selections, refresh_module_value_consumer_facts,
     route_decision::{
         refresh_function_route_decisions, refresh_module_hotcore_route_decisions,
         refresh_module_typed_object_exact_slot_route_decisions,

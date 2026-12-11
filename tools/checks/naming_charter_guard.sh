@@ -832,7 +832,6 @@ fi
 require_fixed "parser syntax-3 gate" "$PARSER_FLAGS_RS"
 require_fixed 'compatibility tokens `stage3`/`parser-stage3`' "$PARSER_FLAGS_RS"
 require_fixed "syntax-3 is standard syntax" "$PARSER_FLAGS_RS"
-require_fixed "syntax-3 gate is on" "$PARSER_FLAGS_RS"
 if rg -n 'parser Stage-3 gate|Stage-3 is standard syntax|Stage.3 gate is on|allow Stage-3 surface' "$PARSER_FLAGS_RS" "$SELFHOST_FLAGS_RS"; then
   guard_fail "$TAG" "Rust env comments must describe syntax-3 while keeping stage3 compatibility tokens"
 fi

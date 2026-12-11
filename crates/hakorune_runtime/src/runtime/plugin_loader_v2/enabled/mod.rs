@@ -18,7 +18,7 @@ mod runtime_invoke_boundary;
 mod types;
 
 pub use box_callable_exports::PluginCallableExport;
-pub use globals::{get_global_loader_v2, init_global_loader_v2, shutdown_plugins_v2};
+pub use globals::{get_global_loader_v2, init_global_loader_v2};
 pub use loader::PluginLoaderV2;
 pub use types::{
     construct_plugin_box, make_plugin_box_v2, NyashTypeBoxFfi, PluginBoxMetadata, PluginBoxV2,

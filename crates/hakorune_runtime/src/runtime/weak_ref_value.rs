@@ -3,8 +3,6 @@
 use crate::box_trait::NyashBox;
 use std::sync::{Arc, Weak};
 
-pub const WEAKREF_LOAD_INVALID_INPUT_TAG: &str = "[type/weakref_load_invalid_input]";
-
 /// Weak allocation identity remains comparable after the strong target drops.
 pub fn target_token_eq<T: ?Sized>(left: &Weak<T>, right: &Weak<T>) -> bool {
     Weak::ptr_eq(left, right)

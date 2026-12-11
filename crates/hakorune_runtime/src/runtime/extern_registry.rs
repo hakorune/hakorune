@@ -187,41 +187,7 @@ pub fn resolve(iface: &str, method: &str) -> Option<ExternSpec> {
         .find(|e| e.iface == iface && e.method == method)
 }
 
-pub fn known_for_iface(iface: &str) -> Vec<&'static str> {
-    let mut v: Vec<&'static str> = EXTERNS
-        .iter()
-        .filter(|e| e.iface == iface)
-        .map(|e| e.method)
-        .collect();
-    v.sort();
-    v.dedup();
-    v
-}
-
-pub fn all_ifaces() -> Vec<&'static str> {
-    let mut v: Vec<&'static str> = EXTERNS.iter().map(|e| e.iface).collect();
-    v.sort();
-    v.dedup();
-    v
-}
-
 /// Resolve slot id for an extern call (if assigned)
 pub fn resolve_slot(iface: &str, method: &str) -> Option<u16> {
     resolve(iface, method).and_then(|s| s.slot)
-}
-
-/// Check arity against registry; returns Ok or an explanatory error string
-pub fn check_arity(iface: &str, method: &str, argc: usize) -> Result<(), String> {
-    if let Some(s) = resolve(iface, method) {
-        if argc as u8 >= s.min_arity && argc as u8 <= s.max_arity {
-            Ok(())
-        } else {
-            Err(format!(
-                "arity {} out of range {}..{}",
-                argc, s.min_arity, s.max_arity
-            ))
-        }
-    } else {
-        Err("unknown extern".to_string())
-    }
 }

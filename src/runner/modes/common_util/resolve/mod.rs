@@ -29,21 +29,20 @@ pub mod strip;
 pub mod using_resolution;
 
 // 📦 箱化モジュールの公開にゃ！
-pub use using_resolution::{UsingConfig, UsingResolutionBox, UsingTarget};
+pub use using_resolution::{UsingConfig, UsingResolutionBox};
 
 pub use prelude_manager::{MergeResult, MergeStrategy, PreludeManagerBox};
 
 
 // 🔧 Legacy functions (preserved for compatibility)
 pub use strip::{
-    collect_using_and_strip, merge_normal_prelude_text_with_imports, merge_prelude_asts_with_main,
-    merge_prelude_text, merge_prelude_text_with_imports, parse_preludes_to_asts,
-    preexpand_at_local, resolve_normal_prelude_paths_profiled, resolve_prelude_paths_profiled,
+    collect_using_and_strip, preexpand_at_local, resolve_normal_prelude_paths_profiled,
+    resolve_prelude_paths_profiled,
 };
 pub(crate) use strip::{merge_prelude_text_with_imports_and_lineage, MergedSourceLineageV1};
 
 // Expose context helpers for enhanced diagnostics
 pub use context::{
-    clone_last_merged_preludes, map_merged_line_to_origin, set_last_merged_preludes,
+    map_merged_line_to_origin, set_last_merged_preludes,
     set_last_text_merge_line_spans, LineSpan,
 };

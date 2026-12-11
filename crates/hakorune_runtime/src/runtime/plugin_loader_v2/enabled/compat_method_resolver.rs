@@ -1,9 +1,5 @@
 use crate::bid::{BidError, BidResult};
 
-fn compat_method_fallback_enabled() -> bool {
-    !crate::config::env::fail_fast() && crate::config::env::vm_compat_fallback_allowed()
-}
-
 pub(super) fn resolve_method_id_from_file(box_type: &str, method_name: &str) -> BidResult<u32> {
     match (box_type, method_name) {
         ("StringBox", "concat") => Ok(102),
@@ -18,7 +14,7 @@ pub(super) fn resolve_method_id_with_compat_policy(
     box_type: &str,
     method_name: &str,
 ) -> BidResult<u32> {
-    if !compat_method_fallback_enabled() {
+    if !crate::config::env::plugin_compat_fallback_enabled() {
         if crate::config::env::dev_provider_trace() {
             let ring0 = crate::runtime::get_global_ring0();
             let reason = if crate::config::env::fail_fast() {

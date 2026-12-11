@@ -103,14 +103,6 @@ impl BoxBase {
         }
     }
 
-    /// ビルトインBox継承用コンストラクタ
-    #[inline(always)]
-    pub fn with_parent_type(parent_type_id: std::any::TypeId) -> Self {
-        Self {
-            id: next_box_id(),
-            parent_type_id: Some(parent_type_id),
-        }
-    }
 }
 
 /// 🎯 BoxCore - Box型共通メソッドの統一インターフェース
@@ -225,9 +217,7 @@ pub use crate::boxes::array::ArrayBox;
 // and re-exported from src/boxes/mod.rs as both NyashFutureBox and FutureBox
 
 // Re-export operation boxes from the dedicated operations module
-pub use crate::box_arithmetic::{
-    AddBox, CompareBox, DivideBox, ModuloBox, MultiplyBox, SubtractBox,
-};
+pub use crate::box_arithmetic::AddBox;
 
 #[cfg(test)]
 mod tests {

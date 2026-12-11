@@ -11,7 +11,6 @@ mod file;
 mod map;
 mod path;
 
-use crate::config::env;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use array::{get_arraybox_provider, new_arraybox_provider_instance, set_arraybox_provider};
@@ -19,11 +18,11 @@ pub use console::{
     get_consolebox_provider, new_consolebox_provider_instance, set_consolebox_provider,
 };
 pub use file::{
-    get_filebox_caps, get_filebox_provider, new_filebox_provider_instance, set_filebox_provider,
+    get_filebox_provider, new_filebox_provider_instance, set_filebox_provider,
 };
 pub use map::{get_mapbox_provider, new_mapbox_provider_instance, set_mapbox_provider};
 pub use path::{
-    get_pathbox_provider, get_pathbox_provider_instance, new_pathbox_provider_instance,
+    get_pathbox_provider, get_pathbox_provider_instance,
     set_pathbox_provider, PathService,
 };
 
@@ -37,20 +36,4 @@ pub fn is_locked() -> bool {
 /// Lock providers (idempotent)
 pub fn lock_providers() {
     LOCKED.store(true, Ordering::Relaxed);
-}
-
-/// Guard called before creating a new box instance.
-/// Default: no-op. When NYASH_PROVIDER_LOCK_STRICT=1, returns Err if not locked.
-pub fn guard_before_new_box(box_type: &str) -> Result<(), String> {
-    if is_locked() {
-        return Ok(());
-    }
-    let strict = env::env_bool("NYASH_PROVIDER_LOCK_STRICT");
-    if strict {
-        return Err(format!(
-            "E_PROVIDER_NOT_LOCKED: attempted to create '{}' before Provider Lock",
-            box_type
-        ));
-    }
-    Ok(())
 }

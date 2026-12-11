@@ -7,12 +7,10 @@
 // FileBox 実装内では生の環境変数や静的状態を見ない設計。
 
 // SSOT provider design (ring‑0/1) — modules are currently placeholders
-pub mod box_shim; // Thin delegating shim
-pub mod builtin_factory;
 pub mod core_ro; // Core read‑only provider
 pub mod errors; // Phase 110.5: Shared error messages
 pub mod handle_box; // Phase 110: FileHandleBox (handle-based multiple-access I/O)
-pub mod provider; // trait FileIo / FileCaps / FileError // Builtin FileBox ProviderFactory
+pub mod provider; // trait FileIo / FileCaps / FileError
 
 // Re-export FileHandleBox for easier access
 pub use handle_box::FileHandleBox;
@@ -185,11 +183,6 @@ impl FileBox {
     /// Nyash VM helper: read file bytes from the currently opened file.
     pub fn ny_read_bytes(&self) -> Result<Vec<u8>, String> {
         self.read_bytes()
-    }
-
-    /// Nyash VM helper: write file bytes to the currently opened file.
-    pub fn ny_write_bytes(&self, data: &[u8]) -> Result<(), String> {
-        self.write_bytes(data)
     }
 
     /// Nyash VM helper: close the currently opened file.

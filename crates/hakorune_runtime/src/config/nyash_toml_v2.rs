@@ -103,11 +103,6 @@ fn default_abi_version() -> u32 {
 }
 
 impl NyashConfigV2 {
-    /// Parse nyash.toml file
-    pub fn from_file(path: &str) -> Result<Self, Box<dyn std::error::Error>> {
-        let content = std::fs::read_to_string(path)?;
-        Self::from_str(&content)
-    }
 
     /// Parse nyash.toml content from string (test/helper)
     pub fn from_str(content: &str) -> Result<Self, Box<dyn std::error::Error>> {

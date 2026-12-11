@@ -41,17 +41,3 @@ pub fn strip_local_decl(s: &str) -> String {
     }
     out
 }
-
-/// Policy toggle: fail fast when Hako-like code enters Nyash VM path
-/// Default: ON (true)
-pub fn fail_fast_on_hako() -> bool {
-    // Default: OFF（仕様不変＝拡張子だけで拒否しない）。
-    // 明示時のみ ON（bring-up やデバッグ用途）。
-    match std::env::var("HAKO_FAIL_FAST_ON_HAKO_IN_NYASH_VM")
-        .ok()
-        .as_deref()
-    {
-        Some("1") | Some("true") | Some("on") => true,
-        _ => false,
-    }
-}

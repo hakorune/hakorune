@@ -102,24 +102,6 @@ impl CoreMethodId {
             .map(|spec| spec.id)
     }
 
-    /// メソッド名とアリティから CoreMethodId を解決
-    pub fn resolve_by_name_and_arity(
-        method_name: &str,
-        arg_len: usize,
-    ) -> Result<CoreMethodId, Vec<usize>> {
-        let canonical = crate::runtime::core_method_aliases::canonical_method_name(method_name);
-        let mut expected = Vec::new();
-        for spec in specs::iter_all_specs().filter(|spec| spec.name == canonical) {
-            expected.push(spec.arity);
-            if spec.arity == arg_len {
-                return Ok(spec.id);
-            }
-        }
-        expected.sort_unstable();
-        expected.dedup();
-        Err(expected)
-    }
-
     /// Phase 224-B: Pure function (no side effects, deterministic)
     ///
     /// Pure functions can be safely:

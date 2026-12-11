@@ -471,7 +471,7 @@ Boolean context means:
 
 Conditions accept any value; truthiness is applied. A Bool-only restriction is not part of the language.
 
-Runtime rule (SSOT) is implemented by `to_bool_vm` (`src/backend/abi_util.rs`):
+The truthiness rules apply to these values.
 
 - `Bool` → itself
 - `Integer` → `0` is false; non-zero is true
@@ -558,7 +558,7 @@ keep their separate checked contracts in [dynamic-operators.md](dynamic-operator
 
 ### 4.3 `==` / `!=`
 
-Equality is implemented as `eq_vm` (`src/backend/abi_util.rs`) and used by comparisons:
+Equality follows these rules.
 
 - Same-kind equality for primitives: `Integer/Float/Bool/String/Void`.
 - `String == String` is exact Unicode scalar-value sequence equality: the

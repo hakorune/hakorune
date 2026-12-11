@@ -5,10 +5,9 @@
  * Kept separate to thin vm.rs and allow reuse across helpers.
  */
 
-use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
+use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
 use hakorune_runtime::boxes::null_box::NullBox;
 use crate::mir::ConstValue;
-use hakorune_runtime::runtime::VMBoxRefCarrierMigrationPlan;
 use std::sync::{Arc, Weak};
 
 /// Type mismatch while interpreting a shared runtime value.
@@ -112,38 +111,6 @@ impl PartialEq for VMValue {
 }
 
 impl VMValue {
-    /// Current VM object carrier migration plan for Arc retirement.
-    ///
-    /// This is reportable contract data only. `VMValue::BoxRef` still carries
-    /// `Arc<dyn NyashBox>` until a later ARC-RETIRE family gate allows changing
-    /// the runtime carrier.
-    pub const fn boxref_carrier_migration_plan() -> VMBoxRefCarrierMigrationPlan {
-        VMBoxRefCarrierMigrationPlan::CURRENT_TO_OBJECT_HANDLE
-    }
-
-    /// Convert to NyashBox for output
-    pub fn to_nyash_box(&self) -> Box<dyn NyashBox> {
-        match self {
-            VMValue::Integer(i) => Box::new(IntegerBox::new(*i)),
-            VMValue::ExactNumeric(value) => match i64::try_from(value.value) {
-                Ok(i) => Box::new(IntegerBox::new(i)),
-                Err(_) => Box::new(StringBox::new(&value.value.to_string())),
-            },
-            VMValue::Float(f) => Box::new(hakorune_runtime::boxes::FloatBox::new(*f)),
-            VMValue::Bool(b) => Box::new(BoolBox::new(*b)),
-            VMValue::String(s) => Box::new(StringBox::new(s)),
-            VMValue::Future(f) => Box::new(f.clone()),
-            VMValue::Void => Box::new(VoidBox::new()),
-            VMValue::BoxRef(arc_box) => arc_box.share_box(),
-            VMValue::WeakBox(weak) => {
-                if let Some(arc) = hakorune_runtime::runtime::weak_ref_value::upgrade_usable_target(weak) {
-                    arc.share_box()
-                } else {
-                    Box::new(VoidBox::new())
-                }
-            }
-        }
-    }
 
     /// Get string representation for printing
     pub fn to_string(&self) -> String {
@@ -263,21 +230,5 @@ impl From<&ConstValue> for VMValue {
             ConstValue::Null => VMValue::Void,
             ConstValue::Void => VMValue::Void,
         }
-    }
-}
-
-#[cfg(test)]
-mod boxref_carrier_tests {
-    use super::VMValue;
-    use hakorune_runtime::runtime::VMBoxRefCarrier;
-
-    #[test]
-    fn vmvalue_boxref_reports_arc_to_object_handle_migration_plan() {
-        let plan = VMValue::boxref_carrier_migration_plan();
-
-        assert_eq!(plan.current_strong, VMBoxRefCarrier::ArcDynNyashBox);
-        assert_eq!(plan.future_strong, VMBoxRefCarrier::ObjectHandle);
-        assert_eq!(plan.current_weak, VMBoxRefCarrier::WeakDynNyashBox);
-        assert_eq!(plan.future_weak, VMBoxRefCarrier::WeakObjectHandle);
     }
 }

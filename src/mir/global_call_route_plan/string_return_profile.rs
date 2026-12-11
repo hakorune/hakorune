@@ -6,7 +6,7 @@ use super::{
     GlobalCallTargetShape, GlobalCallTargetShapeReason,
 };
 use crate::mir::extern_call_route_plan::{
-    classify_extern_call_route, is_hostbridge_extern_invoke_symbol, ExternCallRouteKind,
+    classify_extern_call_route, ExternCallRouteKind,
 };
 use crate::mir::same_module_body_shape::supported_backend_global;
 use crate::mir::string_corridor::StringCorridorOp;

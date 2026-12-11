@@ -192,10 +192,6 @@ pub fn builder_static_method_trace() -> bool {
     env_bool("NYASH_STATIC_METHOD_TRACE")
 }
 
-pub fn builder_conservative_phi_trace() -> bool {
-    env_bool("NYASH_CONSERVATIVE_PHI_TRACE")
-}
-
 pub fn builder_type_registry_trace() -> bool {
     env_bool("NYASH_TYPE_REGISTRY_TRACE")
 }
@@ -348,14 +344,6 @@ pub fn builder_capture_debug() -> bool {
 
 pub fn builder_safepoint_entry() -> bool {
     env_bool("NYASH_BUILDER_SAFEPOINT_ENTRY")
-}
-
-/// Raw source binding needs to distinguish an absent value from a present but
-/// malformed one.  Keep the raw spelling in the centralized env vocabulary;
-/// the Raw ingress owns strict validation and never reads the process env
-/// after token issuance.
-pub fn builder_safepoint_entry_raw_value() -> Option<String> {
-    env_string("NYASH_BUILDER_SAFEPOINT_ENTRY")
 }
 
 #[cfg(test)]

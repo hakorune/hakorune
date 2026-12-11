@@ -65,10 +65,6 @@ pub(super) fn parse_method_symbol(name: &str) -> Option<(&str, &str, usize)> {
     Some((box_name, method, arity))
 }
 
-pub(super) fn method_target_symbol(box_name: &str, method: &str, arity: usize) -> String {
-    format!("{box_name}.{method}/{arity}")
-}
-
 fn infer_user_box_method_result_box_name(function: &MirFunction) -> Option<String> {
     let def_map = build_value_def_map(function);
     let mut result = None;

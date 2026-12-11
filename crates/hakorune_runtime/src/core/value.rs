@@ -54,10 +54,6 @@ impl NyashValue {
         NyashValue::String(value)
     }
 
-    pub fn new_array() -> Self {
-        NyashValue::Array(Arc::new(Mutex::new(Vec::new())))
-    }
-
     pub fn new_map() -> Self {
         NyashValue::Map(Arc::new(Mutex::new(HashMap::new())))
     }
@@ -183,12 +179,6 @@ impl NyashValue {
         matches!(self, NyashValue::Integer(_) | NyashValue::Float(_))
     }
 
-    /// Check if this value is falsy
-    pub fn is_falsy(&self) -> bool {
-        matches!(self, NyashValue::Null | NyashValue::Void)
-            || self.to_bool().unwrap_or(false) == false
-    }
-
     /// 🔗 Weak Reference System - Core functionality
 
     /// Upgrade a weak reference to a strong reference
@@ -300,46 +290,6 @@ impl Debug for NyashValue {
 
 /// Legacy Box compatibility - convert from existing Box types
 impl NyashValue {
-    /// Convert from a legacy NyashBox to NyashValue
-    pub fn from_box(nyash_box: Arc<Mutex<dyn NyashBox>>) -> Self {
-        // Try to extract primitive values for better performance
-        if let Ok(guard) = nyash_box.try_lock() {
-            let type_name = guard.type_name();
-            let string_rep = guard.to_string_box().value;
-
-            // Convert common types to direct values
-            match type_name {
-                "IntegerBox" => {
-                    if let Ok(value) = string_rep.parse::<i64>() {
-                        return NyashValue::Integer(value);
-                    }
-                }
-                "FloatBox" => {
-                    if let Ok(value) = string_rep.parse::<f64>() {
-                        return NyashValue::Float(value);
-                    }
-                }
-                "BoolBox" => {
-                    if let Ok(value) = string_rep.parse::<bool>() {
-                        return NyashValue::Bool(value);
-                    }
-                }
-                "StringBox" => {
-                    return NyashValue::String(string_rep);
-                }
-                "NullBox" => {
-                    return NyashValue::Null;
-                }
-                "VoidBox" => {
-                    return NyashValue::Void;
-                }
-                _ => {}
-            }
-        }
-
-        // Fallback to Box wrapper
-        NyashValue::Box(nyash_box)
-    }
 
     /// Convert back to a legacy NyashBox for compatibility
     pub fn to_box(&self) -> Result<Arc<Mutex<dyn NyashBox>>, String> {

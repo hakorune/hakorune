@@ -38,11 +38,3 @@ pub fn stageb_dev_verify_enabled() -> bool {
     }
     env_flag("NYASH_STAGEB_DEV_VERIFY").unwrap_or(true)
 }
-
-/// Bridge lowering: use Result-style try/throw lowering instead of MIR Catch/Throw
-/// When on, try/catch is lowered using structured blocks and direct jumps,
-/// without emitting MIR Throw/Catch. The thrown value is routed to catch via
-/// block parameters (PHI-off uses edge-copy).
-pub fn try_result_mode() -> bool {
-    std::env::var("NYASH_TRY_RESULT_MODE").ok().as_deref() == Some("1")
-}

@@ -12,24 +12,6 @@ use crate::config::nyash_toml_v2::NyashConfigV2;
 use crate::runtime::get_global_ring0;
 use crate::runtime::plugin_loader_v2::PluginLoaderV2;
 
-fn compat_loader_fallback_enabled() -> bool {
-    !crate::config::env::fail_fast() && crate::config::env::vm_compat_fallback_allowed()
-}
-
-/// Opaque library handle (by name for now)
-#[derive(Clone, Debug)]
-pub struct PluginLibraryHandle {
-    pub name: String,
-}
-
-/// Box type descriptor
-#[derive(Clone, Debug)]
-pub struct PluginBoxType {
-    pub lib: String,
-    pub name: String,
-    pub type_id: u32,
-}
-
 /// Resolved method handle
 #[derive(Clone, Debug)]
 pub struct MethodHandle {
@@ -193,7 +175,7 @@ impl PluginHost {
                 } else {
                     // No implicit resolver fallback in fail-fast mode.
                     // Keep legacy fallback only when explicitly relaxed.
-                    if !compat_loader_fallback_enabled() {
+                    if !crate::config::env::plugin_compat_fallback_enabled() {
                         return Err(BidError::InvalidMethod);
                     }
                     let l = self.loader_read();
@@ -248,7 +230,7 @@ impl PluginHost {
         }
 
         // Fallback: delegate to loader (TypeBox, file-based, etc.)
-        if !compat_loader_fallback_enabled() {
+        if !crate::config::env::plugin_compat_fallback_enabled() {
             return Err(BidError::InvalidMethod);
         }
         let l = self.loader_read();

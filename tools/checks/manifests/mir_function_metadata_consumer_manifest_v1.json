@@ -392,7 +392,6 @@
      "src/mir/builder/ops/logical_shortcircuit.rs",
      "src/mir/builder/ops/unary.rs",
      "src/mir/builder/ordinary_new_admission.rs",
-     "src/mir/builder/origin/infer.rs",
      "src/mir/builder/phi_completion/connection.rs",
      "src/mir/builder/phi_completion/mod.rs",
      "src/mir/builder/phi_type_publication/commit.rs",
@@ -455,7 +454,7 @@
      "src/mir/array_receiver_proof.rs:111:value_types",
      "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 92
+    "count": 91
    },
    "backend_consumer": {
     "role": "selected_observed",
@@ -566,7 +565,7 @@
     ],
     "anchors": [
      "src/mir/string_direct_set_window_plan.rs:422:value_consumer_facts",
-     "src/mir/value_consumer.rs:204:value_consumer_facts"
+     "src/mir/value_consumer.rs:203:value_consumer_facts"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -578,7 +577,7 @@
     ],
     "anchors": [
      "src/mir/string_direct_set_window_plan.rs:276:value_consumer_facts",
-     "src/mir/value_consumer.rs:204:value_consumer_facts"
+     "src/mir/value_consumer.rs:203:value_consumer_facts"
     ],
     "count": 2
    },
@@ -2343,7 +2342,7 @@
     ],
     "anchors": [
      "src/mir/thin_entry.rs:175:thin_entry_candidates",
-     "src/mir/thin_entry_selection.rs:173:thin_entry_candidates"
+     "src/mir/thin_entry_selection.rs:167:thin_entry_candidates"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -2399,7 +2398,7 @@
      "src/mir/thin_entry_selection.rs"
     ],
     "anchors": [
-     "src/mir/sum_placement.rs:145:thin_entry_selections"
+     "src/mir/sum_placement.rs:139:thin_entry_selections"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -2458,8 +2457,8 @@
      "src/mir/sum_placement_selection.rs"
     ],
     "anchors": [
-     "src/mir/sum_placement.rs:162:sum_placement_facts",
-     "src/mir/sum_placement_selection.rs:129:sum_placement_facts"
+     "src/mir/sum_placement.rs:156:sum_placement_facts",
+     "src/mir/sum_placement_selection.rs:123:sum_placement_facts"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -2514,7 +2513,7 @@
      "src/mir/sum_placement_layout.rs"
     ],
     "anchors": [
-     "src/mir/sum_placement_layout.rs:77:sum_placement_selections"
+     "src/mir/sum_placement_layout.rs:71:sum_placement_selections"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2572,7 +2571,7 @@
     ],
     "anchors": [
      "src/mir/agg_local_scalarization.rs:199:sum_placement_layouts",
-     "src/mir/sum_placement_layout.rs:89:sum_placement_layouts"
+     "src/mir/sum_placement_layout.rs:83:sum_placement_layouts"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -3149,7 +3148,7 @@
     ],
     "anchors": [
      "src/mir/decoded_utf8_byte_len_backend_capability.rs:15:extern_call_routes",
-     "src/mir/extern_call_route_plan.rs:40:extern_call_routes"
+     "src/mir/extern_call_route_plan.rs:39:extern_call_routes"
     ],
     "count": 3
    },

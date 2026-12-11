@@ -75,18 +75,6 @@ pub fn env_bool_with_alias(primary: &str, alias: &str) -> bool {
     false
 }
 
-/// Boolean env parser with a deprecated alias and default when both are unset.
-pub fn env_bool_default_with_alias(primary: &str, alias: &str, default: bool) -> bool {
-    if let Some(value) = env_flag(primary) {
-        return value;
-    }
-    if let Some(value) = env_flag(alias) {
-        warn_alias_once(alias, primary);
-        return value;
-    }
-    default
-}
-
 /// Generic env presence check: returns true when the key is set (any value).
 pub fn env_present(key: &str) -> bool {
     std::env::var(key).is_ok()

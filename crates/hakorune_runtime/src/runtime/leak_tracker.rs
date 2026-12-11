@@ -103,21 +103,6 @@ pub fn reset_observed_roots() {
     OBSERVED_HEAP_FIELDS_MAX.store(NO_OBSERVED_VALUE, Ordering::Relaxed);
 }
 
-/// Backward compatibility alias (X14 call sites).
-pub fn reset_observed_temps() {
-    reset_observed_roots();
-}
-
-/// Observe strong temp roots (VM regs etc.) and keep the per-run maximum.
-pub fn observe_temps(count: usize) {
-    update_observed_max(&OBSERVED_TEMPS_MAX, count);
-}
-
-/// Observe strong heap field roots and keep the per-run maximum.
-pub fn observe_heap_fields(count: usize) {
-    update_observed_max(&OBSERVED_HEAP_FIELDS_MAX, count);
-}
-
 /// Phase 29y.1/29x-X16: Collect root summary from available sources
 ///
 /// Phase 1 limitation: Exit-time source is Rust-side global registries.

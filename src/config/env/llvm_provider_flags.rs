@@ -1,38 +1,6 @@
 //! LLVM provider / AOT emission environment flags (SSOT)
 
-use hakorune_runtime::config::env::{env_bool, warn_alias_once};
-
-/// Path to ny-llvmc compiler (NYASH_NY_LLVM_COMPILER).
-pub fn ny_llvm_compiler_path() -> Option<String> {
-    std::env::var("NYASH_NY_LLVM_COMPILER")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-}
-
-/// Enable LLVM C-API provider (NYASH_LLVM_USE_CAPI=1).
-pub fn llvm_use_capi() -> bool {
-    llvm_use_capi_env()
-        .ok()
-        .as_deref()
-        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
-}
-
-/// Enable external provider C-ABI (HAKO_V1_EXTERN_PROVIDER_C_ABI=1).
-pub fn extern_provider_c_abi() -> bool {
-    extern_provider_c_abi_env()
-        .ok()
-        .as_deref()
-        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
-}
-
-/// Provider selector for MIR→obj compat keeps (HAKO_LLVM_EMIT_PROVIDER=llvmlite|ny-llvmc).
-pub fn llvm_emit_provider() -> Option<String> {
-    std::env::var("HAKO_LLVM_EMIT_PROVIDER")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-}
+use hakorune_runtime::config::env::warn_alias_once;
 
 /// AOT FFI library path (HAKO_AOT_FFI_LIB).
 pub fn aot_ffi_lib_path() -> Option<String> {
@@ -40,11 +8,6 @@ pub fn aot_ffi_lib_path() -> Option<String> {
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-}
-
-/// AOT FFI enable env snapshot (HAKO_AOT_USE_FFI).
-pub fn aot_use_ffi_env() -> Option<String> {
-    std::env::var("HAKO_AOT_USE_FFI").ok()
 }
 
 pub fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
@@ -236,11 +199,6 @@ pub fn opt_tool_env() -> Result<String, std::env::VarError> {
 
 pub fn llc_flags_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_NY_LLVM_LLC_FLAGS")
-}
-
-/// C-ABI trace (HAKO_CABI_TRACE=1).
-pub fn cabi_trace() -> bool {
-    env_bool("HAKO_CABI_TRACE")
 }
 
 #[cfg(test)]
