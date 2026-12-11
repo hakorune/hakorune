@@ -14,6 +14,9 @@ static int lv4_received_field_readable(const hako_lv4_input* in,
   if (base->kind == LV4_SHARED_BORROW)
     return lv4_is(op, "kind", "field_get") && base->object_id_set && base->object_id == object &&
         lv4_shared_borrow_support(in, fn, base, state) != NULL;
+  if (base->kind == LV4_COUNTED)
+    return lv4_is(op, "kind", "field_get") &&
+        lv4_readable_object(in, fn, base->id, state, use, object, 1);
   if (base->kind == LV4_BORROWED_OBJECT)
     return (lv4_is(op, "kind", "field_get") &&
         lv4_declared_read_object(in, fn, base, state, use, position, object, ordinal)) ||

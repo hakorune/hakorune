@@ -133,6 +133,18 @@ pub(super) fn copy_support(
     }
 }
 
+/// The field declaration and the live ownership slot must name the same object.
+pub(super) fn readable_object(
+    objects: &ObjectStates,
+    live: &LiveSet,
+    value: ValueId,
+    expected: hakorune_mir_defs::CanonicalObjectIdV1,
+) -> bool {
+    live.contains(&value)
+        && matches!(objects.get(&value),
+            Some((object, ObjectStage::Published | ObjectStage::Retained)) if *object == expected)
+}
+
 pub(super) fn invoke(
     block: BasicBlockId,
     operation: &Counted,
@@ -145,10 +157,13 @@ pub(super) fn invoke(
     let invalid = || OwnershipSsaErrorV1::InvalidCountedSlot { block, value };
     match operation {
         Counted::Retain { object, .. } => {
-            let Some((_, _, MirInstruction::Copy { src, .. })) = geometry.definition(value) else {
+            let Some((definition, _, MirInstruction::Copy { src, .. })) = geometry.definition(value) else {
                 return Err(invalid());
             };
-            if live.contains(&value) || copy_support(block, *src, abi, live, objects)? != *object {
+            if definition != block
+                || live.contains(&value)
+                || copy_support(block, *src, abi, live, objects)? != *object
+            {
                 return Err(invalid());
             }
             Ok(Some(value))

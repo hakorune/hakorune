@@ -162,7 +162,7 @@ pub(super) fn verify(
                 let value = *abi.aliases().get(base).unwrap_or(base);
                 let valid = match kinds.get(&value) {
                     Some(MirOwnershipKindV1::Owned) => {
-                        objects.get(&value) == Some(&(field.object(), ObjectStage::Published))
+                        counted::readable_object(&objects, &live, value, field.object())
                     }
                     Some(MirOwnershipKindV1::Borrowed) => true,
                     Some(MirOwnershipKindV1::None) if module.is_some() => {
@@ -352,9 +352,7 @@ pub(super) fn verify(
                                         value,
                                     });
                                 }
-                            } else if objects.get(&value)
-                                != Some(&(field.object(), ObjectStage::Published))
-                            {
+                            } else if !counted::readable_object(&objects, &live, value, field.object()) {
                                 return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
                                     block: block_id,
                                     value,
