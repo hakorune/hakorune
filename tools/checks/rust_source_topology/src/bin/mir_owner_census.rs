@@ -317,12 +317,12 @@ fn test_file(path: &Path) -> bool {
         || name.ends_with("_tests.rs")
         || name.ends_with("_test_support.rs")
 }
-fn files(path: &Path, output: &mut Vec<PathBuf>) -> Result<(), String> {
+fn files(path: &Path, output: &mut Vec<PathBuf>, include_tests: bool) -> Result<(), String> {
     for entry in std::fs::read_dir(path).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
         if path.is_dir() {
-            files(&path, output)?;
-        } else if path.extension().is_some_and(|x| x == "rs") && !test_file(&path) {
+            files(&path, output, include_tests)?;
+        } else if path.extension().is_some_and(|x| x == "rs") && (include_tests || !test_file(&path)) {
             output.push(path);
         }
     }
@@ -858,11 +858,11 @@ fn wire_symbols(root: &Path) -> Result<(), String> {
         })
         .collect();
     let mut paths = Vec::new();
-    files(&root.join("src"), &mut paths)?;
+    files(&root.join("src"), &mut paths, false)?;
     for entry in std::fs::read_dir(root.join("crates")).map_err(|e| e.to_string())? {
         let src = entry.map_err(|e| e.to_string())?.path().join("src");
         if src.is_dir() {
-            files(&src, &mut paths)?;
+            files(&src, &mut paths, false)?;
         }
     }
     let mut owner_count = 0;
@@ -901,6 +901,38 @@ fn wire_symbols(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn runtime_reexport_aliases(root: &Path) -> Result<usize, String> {
+    fn imports_runtime(tree: &syn::UseTree) -> bool {
+        match tree {
+            syn::UseTree::Path(path) => path.ident == "hakorune_runtime",
+            syn::UseTree::Name(name) => name.ident == "hakorune_runtime",
+            syn::UseTree::Rename(rename) => rename.ident == "hakorune_runtime",
+            syn::UseTree::Group(group) => group.items.iter().any(imports_runtime),
+            syn::UseTree::Glob(_) => false,
+        }
+    }
+    #[derive(Default)]
+    struct RuntimeReexports(usize);
+    impl<'ast> Visit<'ast> for RuntimeReexports {
+        fn visit_item_use(&mut self, item: &'ast syn::ItemUse) {
+            if !matches!(item.vis, syn::Visibility::Inherited) && imports_runtime(&item.tree) {
+                self.0 += 1;
+            }
+        }
+    }
+
+    let mut paths = Vec::new();
+    files(&root.join("src"), &mut paths, true)?;
+    paths.sort();
+    let mut scan = RuntimeReexports::default();
+    for path in paths {
+        let source = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let file = syn::parse_file(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+        scan.visit_file(&file);
+    }
+    Ok(scan.0)
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("[mir-owner-count] {error}");
@@ -919,7 +951,7 @@ fn run() -> Result<(), String> {
     }
     let details = mode.as_deref() == Some("--details");
     let mut paths = Vec::new();
-    files(&root.join("src/mir"), &mut paths)?;
+    files(&root.join("src/mir"), &mut paths, false)?;
     paths.sort();
     let mut totals: BTreeMap<_, usize> = PATTERNS.iter().map(|(key, _)| (*key, 0)).collect();
     let mut aliases = Aliases::default();
@@ -949,6 +981,10 @@ fn run() -> Result<(), String> {
             }
         }
     }
+    println!(
+        "runtime_reexport_aliases\t{}\tvisible use declarations re-exporting hakorune_runtime from src",
+        runtime_reexport_aliases(&root)?,
+    );
     for (key, pattern) in PATTERNS {
         println!("{key}\t{}\t{pattern}", totals[key]);
     }

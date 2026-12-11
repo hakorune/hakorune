@@ -29,3 +29,4 @@ builder_branch_terminator_writers	1
 static_incoming_source_entries	1
 branch_binding_join_entries	1
 function_binding_ssa_constructors	1
+runtime_reexport_aliases	0
