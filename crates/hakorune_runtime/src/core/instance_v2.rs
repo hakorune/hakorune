@@ -172,11 +172,6 @@ impl InstanceBox {
         }
     }
 
-    /// 🔄 レガシー互換性メソッド - 段階移行用
-    pub fn new(class_name: String, fields: Vec<String>, methods: HashMap<String, InstanceMethod>) -> Self {
-        Self::from_declaration(class_name, fields, methods)
-    }
-
     /// 🔄 レガシー互換性 - 高度なfiniシステムを簡素化して対応
     pub fn new_with_box_info(
         class_name: String,

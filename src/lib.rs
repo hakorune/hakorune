@@ -21,7 +21,6 @@ pub mod array_receiver_representation_source;
 pub mod boxes;
 #[path = "core/channel_box.rs"]
 pub mod channel_box;
-pub mod core; // core models shared by backends
 #[path = "core/environment.rs"]
 pub mod environment;
 #[path = "core/exception_box.rs"]
