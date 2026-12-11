@@ -372,8 +372,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | # | やる事 | 状態 |
 |---|---|---|
 | G-1(12 月) | 「この形を見つけたら赤」の guard を 1 つずつ足す(GLM の助言 2026-12-10)。① production の code が app・file・test の入力の名前で分岐する(許す一覧つき)② 形だけを見る分岐(文の数・形全体の slice パターン)の数の ratchet ③ N の各回で 1 にした意味を `mir_owner_count_baseline.tsv` の行に足す。RULES.md §8 の「ハードコードを足さない」を guard の名前で指す | 済(sonnet `98c4439ff6`、統合 `fd75a7db00`): `input_name_branch_guard.py`(名前の分岐、基準 1・許す一覧 1)と、`mir_owner_census` の形の ratchet 4 つ(`len()==N` 256・`match len()` 3・slice 250・`matches!` 104)。わざと足すと赤 |
-| N-4(12 月) | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 予定 |
-| RT-0 | runtime の中の compiler の古い道をきれいに消す(ユーザー 2026-12-11、互換の箱は残さない): `BuildBox`→Rust helper の置き換えの決まり、名前で compiler を呼ぶ枝、loader の compat codegen、公開の `nyash.stage1.emit_program_json_v0_h`、`.hako` の delegate。sonnet の調べで成功 → 拒否 0(140 本) | 予定(N-4b の後) |
+| N-4(12 月) | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 済(`b525bd571b`、N-4・4b、束 24 で統合予定): 合流値の持ち主 3→1、if・短絡の入口 2→1、関数 SSA の作業場 2→1、root の全体 PHI 修復 2→1。両腕が return する合流は前駆にしない(sealed SSA が実の辺から決める)。1,171 本で止まる差 0。`src` 本体 −279 |
+| RT-0 | runtime の中の compiler の古い道をきれいに消す(ユーザー 2026-12-11、互換の箱は残さない): `BuildBox`→Rust helper の置き換えの決まり、名前で compiler を呼ぶ枝、loader の compat codegen、公開の `nyash.stage1.emit_program_json_v0_h`、`.hako` の delegate。sonnet の調べで成功 → 拒否 0(140 本) | 実行中(`n-4b` の上) |
 | RT-1 | runtime の archive から compiler を外す(ユーザー OK 2026-12-11、crate の地図 §27): `crates/nyash_kernel` の `nyash-rust` への依存を切り、kernel が使う box・runtime の部品を compiler と分けた crate へ。振る舞いは同じ。archive 560MB → 小さく | RT-0 の後(軽い runtime の箱 1 種類) |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。kernel の既知の失敗(concat の結果を substring すると空、DL-7 で記録)も直す。出力が変わる入力は一覧にしてユーザーへ | 予定 |
