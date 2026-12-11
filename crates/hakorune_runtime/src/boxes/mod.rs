@@ -58,7 +58,6 @@ pub mod basic;
 
 // 🎯 Phase 4リファクタリング: 算術Box実装を分離したモジュール
 pub mod arithmetic;
-pub mod operators;
 
 pub mod integer_box;
 pub mod math_box;
@@ -71,7 +70,6 @@ pub mod console_box;
 pub mod map_box;
 pub mod map_key_domain;
 pub mod map_surface_catalog;
-pub mod ref_cell_box;
 pub mod task_group_box;
 
 // Web専用Box群（ブラウザ環境でのみ利用可能）
@@ -113,10 +111,8 @@ pub mod buffer;
 pub mod file;
 pub mod future;
 pub mod http;
-pub mod json;
 pub mod regex;
 pub mod result;
-pub mod stream;
 
 // P2P通信Box群 (NEW! - Completely rewritten)
 
@@ -130,9 +126,7 @@ pub use buffer::BufferBox;
 pub use file::FileBox;
 pub use future::{FutureBox, FutureWeak, NyashFutureBox};
 pub use http::HttpClientBox;
-pub use json::JSONBox;
 pub use regex::RegexBox;
 pub use result::{NyashResultBox, ResultBox};
-pub use stream::{NyashStreamBox, StreamBox};
 
 // P2P通信Boxの再エクスポート

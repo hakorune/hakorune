@@ -19,17 +19,9 @@ pub mod aggregate_storage_plan;
 pub mod analysis;
 pub mod array_receiver_representation_source;
 pub mod boxes;
-#[path = "core/channel_box.rs"]
-pub mod channel_box;
-#[path = "core/environment.rs"]
-pub mod environment;
-#[path = "core/exception_box.rs"]
-pub mod exception_box;
 pub(crate) mod frontend_env;
 pub mod frontend_host;
 pub(crate) mod frontend_log;
-#[path = "core/method_box.rs"]
-pub mod method_box;
 pub mod object_storage_plan;
 pub mod parser; // using historical parser.rs
 pub mod rune_profile_registry;
@@ -88,9 +80,6 @@ pub mod tests;
 
 // Re-export main types for easy access
 pub use ast::{ASTNode, BinaryOperator, LiteralValue};
-pub use channel_box::{ChannelBox, MessageBox};
-pub use environment::{Environment, PythonCompatEnvironment};
-pub use method_box::{BoxType, EphemeralInstance, FunctionDefinition, MethodBox};
 pub use parser::{NyashParser, ParseError};
 pub use tokenizer::{NyashTokenizer, Token, TokenType};
 

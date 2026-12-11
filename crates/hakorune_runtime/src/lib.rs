@@ -15,9 +15,6 @@ pub mod box_arithmetic {
 }
 pub mod box_callable;
 pub mod box_factory;
-pub mod box_operators {
-    pub use crate::boxes::operators::*;
-}
 #[path = "boxes/box_trait.rs"]
 pub mod box_trait;
 pub mod boxes;
@@ -28,8 +25,6 @@ pub mod finalization;
 #[path = "core/instance_v2.rs"]
 pub mod instance_v2;
 pub mod numeric_contract;
-#[path = "boxes/operator_traits.rs"]
-pub mod operator_traits;
 pub mod providers;
 pub mod runtime;
 pub mod test_support;
