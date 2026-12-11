@@ -227,10 +227,6 @@ pub(crate) fn call_trace_enabled() -> bool {
     std::env::var("HAKO_CALL_TRACE").as_deref() == Ok("1")
 }
 
-pub(crate) fn compat_capi_link_enabled() -> bool {
-    llvm_use_capi_env().as_deref() == Ok("1") && extern_provider_c_abi_env().as_deref() == Ok("1")
-}
-
 pub(crate) fn llvm_pyvm_env() -> Result<String, std::env::VarError> {
     std::env::var("SMOKES_USE_PYVM")
 }

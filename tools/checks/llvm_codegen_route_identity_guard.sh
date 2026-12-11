@@ -8,8 +8,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TAG="llvm-codegen-route-identity-guard"
 CARD="$ROOT/docs/development/current/main/investigations/llvm-native-library-llvmlite-graduation-task-2026-07-22.md"
 INDEX="$ROOT/docs/tools/check-scripts-index.md"
-ROUTE_ENTRY="$ROOT/src/host_providers/llvm_codegen/mir_json_text_object.rs"
-ROUTE="$ROOT/src/host_providers/llvm_codegen/route.rs"
 BOUNDARY_FFI="$ROOT/crates/nyash-llvm-compiler/src/boundary_driver_ffi.rs"
 BOUNDARY_DEFAULTS="$ROOT/crates/nyash-llvm-compiler/src/boundary_driver_defaults.rs"
 RUNNER_EXEC="$ROOT/src/runner/modes/common_util/exec.rs"
@@ -19,8 +17,6 @@ FALLBACK_EXECUTOR="$ROOT/src/runner/product/llvm/fallback_executor.rs"
 LLVM_VM_FLAGS="$ROOT/src/config/env/vm_backend_flags.rs"
 SELECTED_BUNDLE="$ROOT/src/runner/modes/common_util/selected_dynamic_artifact_bundle.rs"
 CAPI="$ROOT/src/host_providers/llvm_codegen/capi_transport.rs"
-PROVIDER="$ROOT/src/host_providers/llvm_codegen/provider_keep.rs"
-PLUGIN="$ROOT/src/runtime/plugin_loader_v2/enabled/compat_codegen_receiver.rs"
 AOT="$ROOT/lang/c-abi/shims/hako_aot_shared_impl.inc"
 AOT_GENERIC="$ROOT/lang/c-abi/shims/hako_aot_generic_ffi_compile.inc"
 AOT_CHILD="$ROOT/lang/c-abi/shims/hako_aot_child_process.inc"
@@ -57,7 +53,7 @@ need_fixed() {
   rg -Fq -- "$pattern" "$file" || fail "$label (${file#$ROOT/})"
 }
 
-for file in "$CARD" "$INDEX" "$ROUTE_ENTRY" "$ROUTE" "$CAPI" "$PROVIDER" "$PLUGIN" "$AOT" \
+for file in "$CARD" "$INDEX" "$CAPI" "$AOT" \
   "$RUNNER_EXEC" "$LLVM_RUNNER" "$HARNESS_EXECUTOR" "$FALLBACK_EXECUTOR" "$LLVM_VM_FLAGS" "$C_COMMON" "$CAPI_ROUTE" \
   "$CAPI_INVOCATION" "$PUBLISHED_ROWS" "$LEGACY_EMITTER" "$CAPI_CAPTURE_TEST" "$HARNESS_LOG" \
   "$FAST_CAPTURE_TEST" \
@@ -75,29 +71,6 @@ need_file "$STAGE1_CONTRACT"
 need_file "$SELFHOST_README"
 need_file "$ENV_REFERENCE"
 
-# The source-derived route owner must remain one ordered chokepoint.
-need_fixed "$ROUTE_ENTRY" 'route::try_compile_via_capi_keep' "CAPI route entry missing"
-need_fixed "$ROUTE_ENTRY" 'route::try_compile_via_explicit_provider_keep' "provider route entry missing"
-need_fixed "$ROUTE_ENTRY" 'route::try_compile_via_boundary_default' "Boundary route entry missing"
-
-capi_line="$(rg -n 'route::try_compile_via_capi_keep' "$ROUTE_ENTRY" | head -n1 | cut -d: -f1)"
-provider_line="$(rg -n 'route::try_compile_via_explicit_provider_keep' "$ROUTE_ENTRY" | head -n1 | cut -d: -f1)"
-boundary_line="$(rg -n 'route::try_compile_via_boundary_default' "$ROUTE_ENTRY" | head -n1 | cut -d: -f1)"
-[[ "$capi_line" -lt "$provider_line" && "$provider_line" -lt "$boundary_line" ]] || \
-  fail "route precedence drifted: expected CAPI -> explicit provider -> Boundary"
-
-# Pin the typed request boundary, not descriptive names or ambient provider
-# labels. The caller-zero ny-llvmc provider helper must not re-enter here.
-need_fixed "$ROUTE" 'CodegenRouteRequestV1::ExplicitHarnessCompat =>' \
-  "explicit llvmlite request arm missing"
-need_fixed "$ROUTE" 'mir_json_to_object_llvmlite(mir_json, opts).map(Some)' \
-  "explicit llvmlite request route missing"
-need_fixed "$ROUTE" 'CodegenRouteRequestV1::BoundaryPureFirst => Ok(None)' \
-  "Boundary request must not enter the explicit provider keep"
-if rg -n 'mir_json_to_object_ny_llvmc|Some\("ny-llvmc"\) =>' "$ROUTE" "$PROVIDER"; then
-  fail "caller-zero Rust ny-llvmc provider selector is still present"
-fi
-need_fixed "$PROVIDER" 'tools/llvmlite_harness.py' "Python harness owner missing"
 need_fixed "$AOT" '--driver harness' "generic C -> hako_aot harness selector missing"
 
 # OBSERVE0-R0 keeps route selection and actual child evidence on separate
@@ -182,8 +155,6 @@ done
 if rg -n 'compile_symbol|std::env::(set_var|remove_var)' "$CAPI"; then
   fail "caller-zero Rust CAPI symbol/env branch is still present"
 fi
-need_fixed "$CAPI" 'compile_via_capi_with_options' \
-  "explicit Rust CAPI options transport missing"
 need_fixed "$BOUNDARY_FFI" 'OwnedPhysicalCompileContract' \
   "Boundary invocation-owned options contract missing"
 need_fixed "$BOUNDARY_FFI" 'hako_llvmc_compile_json_with_options_v1' \
@@ -332,33 +303,6 @@ need_fixed "$ENV_REFERENCE" 'Stage1 buildでは環境変数だけでは受理せ
 if rg -Fq -- 'export HAKO_BACKEND_COMPAT_REPLAY="${HAKO_BACKEND_COMPAT_REPLAY:-none}"' "$STAGE1_BUILD"; then
   fail "Stage1 build still accepts inherited replay as an implicit admission"
 fi
-if rg -Fq -- 'Err(_e) => Ok(None)' "$PLUGIN"; then
-  fail "codegen plugin still converts backend failure to None"
-fi
-need_fixed "$PLUGIN" 'fn codegen_result_to_bid' \
-  "codegen plugin typed-result adapter missing"
-need_fixed "$PLUGIN" 'BidError::PluginError' \
-  "codegen plugin typed failure mapping missing"
-need_fixed "$PLUGIN" 'll_text_to_object' "compile_ll_text owner disappeared"
-need_fixed "$PLUGIN" '"emit_object_compat_harness"' \
-  "named env.codegen compatibility admission missing"
-need_fixed "$PLUGIN" 'CodegenRouteRequestV1::BoundaryPureFirst' \
-  "ordinary env.codegen Boundary admission missing"
-need_fixed "$PLUGIN" 'CodegenRouteRequestV1::ExplicitHarnessCompat' \
-  "named harness admission missing"
-need_fixed "$PLUGIN" 'validate_ordinary_ambient_replay' \
-  "ordinary ambient replay gate missing"
-need_fixed "$PLUGIN" 'HAKO_LLVM_CHILD_OBSERVATION_CASE' \
-  "separate child observation case selector missing"
-need_fixed "$PLUGIN" '[env.codegen/ordinary] rejects ambient compat replay' \
-  "ordinary ambient replay error contract missing"
-need_fixed "$ROUTE" 'if opts.route_request == CodegenRouteRequestV1::ExplicitHarnessCompat' \
-  "named harness route must bypass generic C-ABI probing"
-need_fixed "$ROUTE" 'CodegenRouteRequestV1::ExplicitHarnessCompat => {' \
-  "named harness route must select its explicit provider"
-need_fixed "$ROUTE" 'Boundary route rejects compat replay inheritance' \
-  "ordinary inherited replay failure missing"
-
 # The task card and check index are the tracked documentation owners.
 need_fixed "$CARD" 'LLVMLITE-ROUTE0-CENSUS0-IDENTITY-GUARD-S0' "identity guard task missing"
 need_fixed "$CARD" 'LLVMLITE-AUTO0-HAKO-AOT-FFI-ADMISSION-F0' "hako_aot FFI admission receipt missing"
@@ -374,44 +318,5 @@ need_fixed "$FAST_SMOKE" 'name: boundary-and-explicit-compat-smoke' "fast-smoke 
 need_fixed "$FAST_SMOKE" 'explicit compatibility replay' "fast-smoke replay label missing"
 need_fixed "$CABI_README" 'C ABI 自体は LLVM driver/provider の selector ではない' "C ABI selector boundary missing"
 need_fixed "$ENV_INVENTORY" 'Top-level LLVM compatibility-runner hint; not a direct `ny-llvmc` driver selector' "env selector classification drifted"
-
-# Optional process-level evidence. Static route checks stay cheap by default;
-# G0 closeout can opt in to three isolated test processes and prove that only
-# the named compat case reaches a Python child.
-if [[ "${LLVM_ROUTE_IDENTITY_CHILD_OBSERVATION:-0}" == "1" ]]; then
-  command -v strace >/dev/null 2>&1 || fail "strace is required for child observation"
-  test_name='runtime::plugin_loader_v2::enabled::compat_codegen_receiver::tests::child_observation_probe_is_opt_in_only'
-  for case_name in ordinary compat replay; do
-    trace_file="$(mktemp)"
-    case_replay=none
-    expected=0
-    if [[ "$case_name" == "compat" ]]; then
-      expected=1
-    elif [[ "$case_name" == "replay" ]]; then
-      case_replay=harness
-    fi
-    if HAKO_LLVM_CHILD_OBSERVATION=1 \
-      HAKO_LLVM_CHILD_OBSERVATION_CASE="$case_name" \
-      HAKO_BACKEND_COMPAT_REPLAY="$case_replay" \
-      NYASH_LLVM_USE_CAPI=0 \
-      HAKO_V1_EXTERN_PROVIDER_C_ABI=0 \
-      HAKO_ROOT="$ROOT" \
-      strace -f -e trace=process,execve -o "$trace_file" \
-      cargo test -q "$test_name" --lib -- --exact --nocapture >/dev/null 2>&1; then
-      status=0
-    else
-      status=$?
-    fi
-    [[ "$status" == "0" ]] || fail "child observation test failed: case=$case_name status=$status"
-    child_count="$(rg -c 'execve\("[^"]*/python(3)?"' "$trace_file" || true)"
-    child_count="${child_count:-0}"
-    if [[ "$case_name" == "compat" ]]; then
-      [[ "$child_count" -ge 1 ]] || fail "named compat child count is $child_count, expected >=1"
-    else
-      [[ "$child_count" == "0" ]] || fail "$case_name child count is $child_count, expected 0"
-    fi
-    echo "[$TAG] child-observation case=$case_name python_child=$child_count"
-  done
-fi
 
 echo "[$TAG] ok (selectors, precedence, known hazards, and route matrix are source-backed)"

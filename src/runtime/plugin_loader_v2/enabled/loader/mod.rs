@@ -83,15 +83,6 @@ impl PluginLoaderV2 {
         specs::ingest_box_specs_from_nyash_box(self, lib_name, box_names, nyash_box_toml_path);
     }
 
-    pub fn extern_call(
-        &self,
-        iface_name: &str,
-        method_name: &str,
-        args: &[Box<dyn NyashBox>],
-    ) -> BidResult<Option<Box<dyn NyashBox>>> {
-        super::extern_functions::extern_call(iface_name, method_name, args)
-    }
-
     pub fn export_box_callables(&self) -> BidResult<Vec<super::PluginCallableExport>> {
         super::route_resolver::export_box_callable_contracts(self)
     }

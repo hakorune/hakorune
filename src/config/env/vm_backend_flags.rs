@@ -85,12 +85,6 @@ pub fn llvm_opt_level_env() -> Option<String> {
         .or_else(|| hako_llvm_opt_level_env().ok())
 }
 
-pub(crate) fn llvm_compat_opt_level_env() -> Option<String> {
-    hako_llvm_opt_level_env()
-        .ok()
-        .or_else(|| nyash_llvm_opt_level_env().ok())
-}
-
 /// Raw opt level envs (HAKO first, NYASH second) for diagnostics.
 pub fn llvm_opt_level_envs() -> (Option<String>, Option<String>) {
     (

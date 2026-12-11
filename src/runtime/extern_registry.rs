@@ -169,27 +169,6 @@ static EXTERNS: Lazy<Vec<ExternSpec>> = Lazy::new(|| {
             max_arity: 1,
             slot: Some(61),
         },
-        ExternSpec {
-            iface: "env.codegen",
-            method: "emit_object",
-            min_arity: 1,
-            max_arity: 2,
-            slot: Some(71),
-        },
-        ExternSpec {
-            iface: "env.codegen",
-            method: "emit_object_compat_harness",
-            min_arity: 1,
-            max_arity: 2,
-            slot: Some(72),
-        },
-        ExternSpec {
-            iface: "env.codegen",
-            method: "compile_ll_text",
-            min_arity: 1,
-            max_arity: 2,
-            slot: Some(73),
-        },
         // hostbridge trampoline (dev/testing)
         ExternSpec {
             iface: "hostbridge",

@@ -34,21 +34,18 @@ pub struct GlobalCallRoute {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GlobalCallLoweringOverride {
     BuiltinPrint,
-    Stage1EmitProgramJson,
 }
 
 impl GlobalCallLoweringOverride {
     fn route_kind(self) -> &'static str {
         match self {
             Self::BuiltinPrint => "global.print",
-            Self::Stage1EmitProgramJson => "stage1.emit_program_json_v0",
         }
     }
 
     fn target_symbol(self) -> &'static str {
         match self {
             Self::BuiltinPrint => "print",
-            Self::Stage1EmitProgramJson => "nyash.stage1.emit_program_json_v0_h",
         }
     }
 
@@ -63,21 +60,18 @@ impl GlobalCallLoweringOverride {
     fn proof(self) -> GlobalCallProof {
         match self {
             Self::BuiltinPrint => GlobalCallProof::VoidSideEffect,
-            Self::Stage1EmitProgramJson => GlobalCallProof::Stage1EmitProgramJson,
         }
     }
 
     fn return_contract(self) -> GlobalCallReturnContract {
         match self {
             Self::BuiltinPrint => GlobalCallReturnContract::VoidSentinelI64Zero,
-            Self::Stage1EmitProgramJson => GlobalCallReturnContract::StringHandle,
         }
     }
 
     fn effect_tags(self) -> &'static [&'static str] {
         match self {
             Self::BuiltinPrint => &["print"],
-            Self::Stage1EmitProgramJson => &["stage1.emit_program_json"],
         }
     }
 }

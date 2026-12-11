@@ -88,8 +88,6 @@
       if (needs.hako_worker_current_id_i64 ||
           (definition_plan->same_module_count > 0))
         fprintf(f, "declare i64 @\"hako_worker_current_id_i64\"(i64)\n");
-      if (needs.stage1_emit_program_json || (definition_plan->same_module_count > 0))
-        fprintf(f, "declare i64 @\"nyash.stage1.emit_program_json_v0_h\"(i64)\n");
       /* Selected operations own their declaration needs; old origin metadata
        * need not recognize runtime String projections. Observation only. */
       if (invocation->static_v2.frame) {

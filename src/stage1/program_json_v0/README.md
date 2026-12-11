@@ -8,13 +8,10 @@ Public route-family SSOT: `docs/development/current/main/design/json-v0-route-ma
 
 - `src/stage1/program_json_v0.rs`
   - façade entry
-  - public authority / compat / build-surrogate API surface
   - delegates current source authority to `authority.rs`
   - keeps future-retire bridge error-prefix wrapping as a tiny crate-local facade leaf
 - `src/stage1/program_json_v0/routing.rs`
   - source-shape SSOT
-  - build-surrogate route selection SSOT
-  - build-surrogate emission helper
 - `src/stage1/program_json_v0/authority.rs`
   - current strict source authority owner
   - strict/relaxed source parse orchestration
@@ -44,13 +41,6 @@ Public route-family SSOT: `docs/development/current/main/design/json-v0-route-ma
 - current authority source route should prefer `emit_program_json_v0_for_strict_authority_source(...)`
 - the real source-authority owner is `authority.rs`; `program_json_v0.rs` is no longer the owner of the parse/lower chain itself
 - future-retire bridge error-prefix wrapping is no longer mixed into `authority.rs`; it stays as a tiny facade leaf in `program_json_v0.rs`
-- build-box surrogate callers use `emit_program_json_v0_for_current_stage1_build_box_mode(...)`
-- build-box / launcher handoff regression coverage lives in this cluster's tests, not in `module_string_dispatch/build_surrogate.rs`
-- current-mode build surrogate follows `crate::config::env::stage1::emit_program_json()` as env SSOT
-- build-route selection (`select_program_json_v0_build_route(...)`) stays routing-local inside `routing.rs`
-- build-route enum (`ProgramJsonV0BuildRoute`) stays routing-local; cross-crate callers do not read route state directly
-- build-box route emission also stays routing-local; the façade only freeze-wraps owner-local `emit_program_json_v0_for_stage1_build_box(...)`
-- build payload text is the only cross-crate build-surrogate result; route trace stays owner-local
 - source-shape enum/info stay crate-local; cross-crate authority callers use `emit_program_json_v0_for_strict_authority_source(...)` instead of reading source-shape objects directly
 - cross-crate callers use owner-1 helpers for fail-fast only; route trace stays inside `program_json_v0`
 - source-shape / build-route policy lives in `routing.rs`, not in callers
@@ -66,13 +56,11 @@ Public route-family SSOT: `docs/development/current/main/design/json-v0-route-ma
 ## Allowed Cross-Crate Surface
 
 - `emit_program_json_v0_for_strict_authority_source(...)`
-- `emit_program_json_v0_for_current_stage1_build_box_mode(...)`
 
 ## Operation Card
 
 - authority source caller => `emit_program_json_v0_for_strict_authority_source(...)`
 - explicit compat keep => owner-local `source_to_program_json_v0_relaxed(...)` only; do not cross crate boundary
-- build surrogate caller => `emit_program_json_v0_for_current_stage1_build_box_mode(...)`
 - anything else => keep owner-local; do not add a new cross-crate entrypoint
 
 ## Forbidden Cross-Crate Calls
@@ -80,8 +68,6 @@ Public route-family SSOT: `docs/development/current/main/design/json-v0-route-ma
 - `source_to_program_json_v0_relaxed(...)` across crate boundaries
 - `source_to_program_json_v0_strict(...)` across crate boundaries
 - direct `source_to_program_json_v0_strict(...)` calls from `src/runner/stage1_bridge/**`
-- owner-local `emit_program_json_v0_for_stage1_build_box(...)`
-- routing-local build-box emission helpers
 - owner-local build-emission read model (`trace_summary()` / `into_program_json()`)
 - `select_program_json_v0_build_route(...)`
 - `ProgramJsonV0BuildRoute`

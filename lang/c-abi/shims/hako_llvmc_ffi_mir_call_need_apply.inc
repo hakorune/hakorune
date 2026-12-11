@@ -139,9 +139,6 @@
           case HAKO_LLVMC_MIR_CALL_NEED_HOSTBRIDGE_EXTERN_INVOKE_TRAP:
             needs->hostbridge_extern_invoke_trap = 1;
             break;
-          case HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_PROGRAM_JSON:
-            needs->stage1_emit_program_json = 1;
-            break;
           case HAKO_LLVMC_MIR_CALL_NEED_PRINTF:
             needs->printf = 1;
             break;

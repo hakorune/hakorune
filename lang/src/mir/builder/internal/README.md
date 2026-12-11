@@ -8,13 +8,11 @@ MirBuilder Internals — Toggle Aggregation
 - Use `unsupported_tail_box.hako` (`hako.mir.builder.internal.unsupported_tail`) as the dedicated owner for ternary detect, unsupported-reason selection, and fail-tag handoff.
 - Use `registry_authority_box.hako` (`hako.mir.builder.internal.registry_authority`) as the dedicated owner for the normal registry-first `Program(JSON v0) -> MIR(JSON)` authority block.
 - Use `fallback_authority_box.hako` (`hako.mir.builder.internal.fallback_authority`) as the dedicated owner for the non-registry/internal fallback chain that still belongs to `.hako` authority.
-- Use `delegate_provider_box.hako` (`hako.mir.builder.internal.delegate_provider`) as the dedicated owner for the selfhost builder delegate gate and provider emit call.
-- Use `delegate_finalize_box.hako` (`hako.mir.builder.internal.delegate_finalize`) as the dedicated owner for delegate-side `user_box_decls` MIR finalize and its handoff into the shared outer normalization chain.
 - Use `finalize_chain_box.hako` (`hako.mir.builder.internal.finalize_chain`) as the dedicated owner for the shared outer finalize order (`inject funcs -> methodize -> normalize`) and its stable fail tags.
 - Use `finalize_chain_box.hako` (`hako.mir.builder.internal.finalize_chain`) as the dedicated owner for canonical selfhost-first MIR promotion checks after shared finalize work.
 - Do not call `env.get` directly in lowers; prefer helper methods like:
   - `trace_enabled()`, `debug_enabled()`
-  - `internal_on()`, `delegate_on()`, `selfhost_no_delegate_on()`, `registry_on()`, `funcs_on()`, `registry_only()`
+  - `internal_on()`, `registry_on()`, `funcs_on()`, `registry_only()`
   - `loop_jsonfrag_on()`, `jsonfrag_normalize_on()`, `skip_loops_on()`
   - `loop_adapter_return_mode()` → `string` (default) or `map`
 
@@ -30,8 +28,6 @@ Notes
 - If the non-registry/internal fallback chain needs to grow, extend `fallback_authority_box.hako` before widening the outer box again.
 - Dedicated cleanup fallback shapes stay in their own lowerer files; do not let generic `Print/Return` lowers consume `Try(cleanup)` bodies.
 - Dedicated multi-local print fallback shapes stay in their own lowerer files; keep the generic `Print/Return` lowerer narrow.
-- If the delegate/provider compat lane needs to grow, extend `delegate_provider_box.hako` before widening the outer box again.
-- If the delegate-side local finalize needs to grow, extend `delegate_finalize_box.hako` before widening the outer box again.
 - If the shared outer finalize chain needs to grow, extend `finalize_chain_box.hako` before widening the outer box again.
 - If the promoted MIR contract needs to grow, extend `finalize_chain_box.hako` before widening the outer box again.
 - If the func-def pre-lowering gate needs to grow, extend `func_defs_gate_box.hako` before widening the outer box again.

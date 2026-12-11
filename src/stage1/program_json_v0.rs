@@ -1,15 +1,14 @@
 //! Phase-1 compatibility Program(JSON v0) façade.
 //!
 //! Layout SSOT:
-//! - `routing.rs`: source-shape and build-route policy
+//! - `routing.rs`: source-shape policy
 //! - `authority.rs`: strict source authority
 //! - `extract.rs`: source observation / helper extraction
 //! - `record_payload.rs`: shared enum compat payload boxification helpers
 //! - `lowering.rs`: AST subset -> Program(JSON v0) lowering
 //!
 //! Cross-crate surface:
-//! - allowed: `emit_program_json_v0_for_strict_authority_source(...)`,
-//!   `emit_program_json_v0_for_current_stage1_build_box_mode(...)`
+//! - allowed: `emit_program_json_v0_for_strict_authority_source(...)`
 //! - forbidden: route/source-shape internals, parse/lower orchestration
 
 #[path = "program_json_v0/authority.rs"]
@@ -43,20 +42,14 @@ fn trace_enabled() -> bool {
         == Some("1")
 }
 
-const STAGE1_PROGRAM_JSON_V0_FREEZE_TAG: &str = "[freeze:contract][stage1_program_json_v0]";
-
-fn current_stage1_build_box_strict_authority_mode() -> bool {
-    crate::config::env::stage1::emit_program_json()
-}
-
 // Public entry surface
 
-/// Explicit compatibility keep for launcher/dev-local alias sugar.
+#[cfg(test)]
 fn source_to_program_json_v0_relaxed(source_text: &str) -> Result<String, String> {
     authority::source_to_program_json_v0_relaxed(source_text)
 }
 
-/// Explicit strict parse entry kept owner-local to this cluster.
+#[cfg(test)]
 fn source_to_program_json_v0_strict(source_text: &str) -> Result<String, String> {
     authority::source_to_program_json_v0_strict(source_text)
 }
@@ -76,30 +69,6 @@ pub(crate) fn emit_program_json_v0_for_stage1_bridge_emit_program_json(
 ) -> Result<String, String> {
     authority::source_to_program_json_v0_strict(source_text)
         .map_err(|error_text| format!("emit-program-json-v0: {}", error_text))
-}
-
-fn format_stage1_program_json_v0_freeze(error_text: String) -> String {
-    format!("{STAGE1_PROGRAM_JSON_V0_FREEZE_TAG} {}", error_text)
-}
-
-/// Owner-local explicit build-box helper.
-fn emit_program_json_v0_for_stage1_build_box(
-    source_text: &str,
-    strict_authority_mode: bool,
-) -> Result<String, String> {
-    routing::emit_stage1_build_box_program_json(source_text, strict_authority_mode)
-        .map(|emission| emission.into_program_json())
-        .map_err(format_stage1_program_json_v0_freeze)
-}
-
-/// Cross-crate build-box helper that follows the current phase-1 compatibility mode contract.
-pub fn emit_program_json_v0_for_current_stage1_build_box_mode(
-    source_text: &str,
-) -> Result<String, String> {
-    emit_program_json_v0_for_stage1_build_box(
-        source_text,
-        current_stage1_build_box_strict_authority_mode(),
-    )
 }
 
 #[cfg(test)]

@@ -106,62 +106,6 @@ def parse_global_call_proof_map(text: str) -> dict[str, str]:
     return proof_map
 
 
-def parse_global_call_return_contracts() -> dict[str, dict[str, str]]:
-    text = RUST_MODEL.read_text()
-    variants = parse_enum_variants(text, "GlobalCallReturnContract")
-    impl_body = find_rust_impl_body(text, "GlobalCallReturnContract")
-    shape_map = parse_self_string_match(find_rust_fn_body(impl_body, "as_json_name"))
-    value_demand_map = parse_self_string_match(find_rust_fn_body(impl_body, "value_demand"))
-    validate_complete_mapping("GlobalCallReturnContract::as_json_name", variants, shape_map)
-    validate_complete_mapping("GlobalCallReturnContract::value_demand", variants, value_demand_map)
-    return {
-        variant: {
-            "return_shape": shape_map[variant],
-            "value_demand": value_demand_map[variant],
-        }
-        for variant in variants
-    }
-
-
-def parse_global_call_runtime_routes() -> list[dict[str, str]]:
-    text = RUST_ROUTE.read_text()
-    variants = parse_enum_variants(text, "GlobalCallLoweringOverride")
-    route_kind_map = parse_self_string_match(find_rust_fn_body(text, "route_kind"))
-    symbol_map = parse_self_string_match(find_rust_fn_body(text, "target_symbol"))
-    proof_variant_map = parse_self_enum_match(
-        find_rust_fn_body(text, "proof"),
-        "GlobalCallProof",
-    )
-    contract_variant_map = parse_self_enum_match(
-        find_rust_fn_body(text, "return_contract"),
-        "GlobalCallReturnContract",
-    )
-    validate_complete_mapping("GlobalCallLoweringOverride::route_kind", variants, route_kind_map)
-    validate_complete_mapping("GlobalCallLoweringOverride::target_symbol", variants, symbol_map)
-    validate_complete_mapping("GlobalCallLoweringOverride::proof", variants, proof_variant_map)
-    validate_complete_mapping(
-        "GlobalCallLoweringOverride::return_contract",
-        variants,
-        contract_variant_map,
-    )
-    proof_map = parse_global_call_proof_map(RUST_MODEL.read_text())
-    contract_map = parse_global_call_return_contracts()
-    routes: list[dict[str, str]] = []
-    for variant in variants:
-        contract = contract_map[contract_variant_map[variant]]
-        routes.append(
-            {
-                "variant": variant,
-                "route_kind": route_kind_map[variant],
-                "symbol": symbol_map[variant],
-                "proof": proof_map[proof_variant_map[variant]],
-                "return_shape": contract["return_shape"],
-                "value_demand": contract["value_demand"],
-            }
-        )
-    return routes
-
-
 def parse_global_call_direct_contract() -> dict[str, str]:
     text = RUST_ROUTE.read_text()
     impl_body = find_rust_impl_body(text, "GlobalCallRoute")
@@ -310,7 +254,6 @@ def cq(value: str) -> str:
 
 def render_c(
     proof_rows: list[dict[str, str]],
-    runtime_routes: list[dict[str, str]],
     direct_contract: dict[str, str],
 ) -> str:
     lines = [
@@ -324,15 +267,6 @@ def render_c(
         "        const char* result_origin;",
         "        int origin_kind;",
         "        const char* definition_owner;",
-        "      };",
-        "",
-        "      struct HakoLlvmcGlobalCallRuntimeRouteRegistryRow {",
-        "        const char* route_kind;",
-        "        const char* proof;",
-        "        const char* symbol;",
-        "        const char* return_shape;",
-        "        const char* value_demand;",
-        "        const char* emit_kind;",
         "      };",
         "",
         "      struct HakoLlvmcGlobalCallDirectContractRow {",
@@ -425,76 +359,6 @@ def render_c(
             "               !strcmp(row->emit_kind, emit_kind);",
             "      }",
             "",
-            "      static const struct HakoLlvmcGlobalCallRuntimeRouteRegistryRow",
-            "          hako_llvmc_global_call_runtime_route_registry_rows[] = {",
-        ]
-    )
-    for route in runtime_routes:
-        lines.extend(
-            [
-                "              {",
-                f"                  {cq(route['route_kind'])},",
-                f"                  {cq(route['proof'])},",
-                f"                  {cq(route['symbol'])},",
-                f"                  {cq(route['return_shape'])},",
-                f"                  {cq(route['value_demand'])},",
-                "                  \"runtime_call\",",
-                "              },",
-            ]
-        )
-    lines.extend(
-        [
-            "          };",
-            "",
-            "      auto const struct HakoLlvmcGlobalCallRuntimeRouteRegistryRow*",
-            "      hako_llvmc_global_call_runtime_route_registry_find(",
-            "          const char* route_kind,",
-            "          const char* proof,",
-            "          const char* symbol,",
-            "          const char* return_shape,",
-            "          const char* value_demand,",
-            "          const char* emit_kind) {",
-            "        size_t i = 0;",
-            "        for (i = 0;",
-            "             i < sizeof(hako_llvmc_global_call_runtime_route_registry_rows) /",
-            "                     sizeof(hako_llvmc_global_call_runtime_route_registry_rows[0]);",
-            "             i++) {",
-            "          const struct HakoLlvmcGlobalCallRuntimeRouteRegistryRow* row =",
-            "              &hako_llvmc_global_call_runtime_route_registry_rows[i];",
-            "          if (row->route_kind && row->proof && row->symbol &&",
-            "              row->return_shape && row->value_demand && row->emit_kind &&",
-            "              route_kind && proof && symbol && return_shape && value_demand && emit_kind &&",
-            "              !strcmp(row->route_kind, route_kind) &&",
-            "              !strcmp(row->proof, proof) &&",
-            "              !strcmp(row->symbol, symbol) &&",
-            "              !strcmp(row->return_shape, return_shape) &&",
-            "              !strcmp(row->value_demand, value_demand) &&",
-            "              !strcmp(row->emit_kind, emit_kind)) {",
-            "            return row;",
-            "          }",
-            "        }",
-            "        return NULL;",
-            "      }",
-            "",
-            "      auto int hako_llvmc_global_call_runtime_route_registry_matches_stage1_emit_program_json(",
-            "          const char* route_kind,",
-            "          const char* proof,",
-            "          const char* symbol,",
-            "          const char* return_shape,",
-            "          const char* value_demand,",
-            "          const char* emit_kind) {",
-            "        const struct HakoLlvmcGlobalCallRuntimeRouteRegistryRow* row =",
-            "            hako_llvmc_global_call_runtime_route_registry_find(",
-            "                route_kind,",
-            "                proof,",
-            "                symbol,",
-            "                return_shape,",
-            "                value_demand,",
-            "                emit_kind);",
-            "        return row && row->route_kind &&",
-            "               !strcmp(row->route_kind, \"stage1.emit_program_json_v0\");",
-            "      }",
-            "",
             "#endif /* HAKO_LLVMC_GLOBAL_CALL_ROUTE_REGISTRY_INC */",
             "",
         ]
@@ -529,7 +393,6 @@ def main() -> None:
         C_OUT,
         render_c(
             parse_global_call_proof_rows(),
-            parse_global_call_runtime_routes(),
             parse_global_call_direct_contract(),
         ),
         args.check,

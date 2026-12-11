@@ -75,14 +75,6 @@ impl PluginLoaderV2 {
     pub fn create_box(&self, _t: &str, _a: &[Box<dyn NyashBox>]) -> BidResult<Box<dyn NyashBox>> {
         Err(BidError::PluginError)
     }
-    pub fn extern_call(
-        &self,
-        _iface_name: &str,
-        _method_name: &str,
-        _args: &[Box<dyn NyashBox>],
-    ) -> BidResult<Option<Box<dyn NyashBox>>> {
-        Err(BidError::PluginError)
-    }
     pub fn invoke_instance_method(
         &self,
         _box_type: &str,

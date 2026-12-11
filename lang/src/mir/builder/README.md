@@ -34,29 +34,23 @@ Responsibility
 Interface (stable)
   - `emit_from_program_json_v0(program_json: String, opts: Map|Null) -> String|Null`
   - Returns canonical MIR(JSON v0) on success; returns null and prints a tagged diagnostic on failure.
-  - delegate branch now finalizes returned MIR locally by injecting `user_box_decls` before normalization; this is the first `.hako`-side ownership move inside the Program(JSON)->MIR path.
-  - gate decisions (`internal_on`, `delegate_on`, `selfhost_no_delegate_on`, `methodize_on`, `jsonfrag_normalize_on`) are centralized in `hako.mir.builder.internal.builder_config`, so this file is the owner of route sequencing, not raw env reads.
+  - gate decisions (`internal_on`, `methodize_on`, `jsonfrag_normalize_on`) are centralized in `hako.mir.builder.internal.builder_config`, so this file is the owner of route sequencing, not raw env reads.
   - outer Program(JSON) input validation/coercion now lives in `hako.mir.builder.internal.program_json_input_contract`, so this file no longer keeps null/header checks inline.
   - root Program(JSON) shape/body extraction now also lives on `hako.mir.builder.internal.program_json_input_contract`, so registry/fallback lowers no longer scan full root text with `defs` mixed in.
   - dev-only loop-force routing now lives in `hako.mir.builder.internal.loop_force_route`, so this file no longer keeps minimal loop MIR assembly or its gate inline.
   - the normal registry-first Program(JSON)->MIR authority block now lives in `hako.mir.builder.internal.registry_authority`
   - the non-registry/internal fallback chain now lives in `hako.mir.builder.internal.fallback_authority`
-  - the delegate/provider compat gate now lives in `hako.mir.builder.internal.delegate_provider`
-  - the delegate-side `user_box_decls` finalize plus handoff into shared normalize now also live in `hako.mir.builder.internal.delegate_finalize`
   - the shared outer finalize chain now also lives in `hako.mir.builder.internal.finalize_chain`
   - promoted selfhost-first MIR canonicality now also lives on the shared finalize owner (`hako.mir.builder.internal.finalize_chain`), so collapsed payload reject no longer depends on shell wrappers
   - this file keeps route sequencing and only the remaining outer compat tails around those internal owners
   - outer Program(JSON) entry validation now stays on the internal owner `BuilderProgramJsonInputContractBox`, while `_emit_mir_from_program_json_text_checked(...)` keeps route dispatch only
   - Program(JSON) fail-fast tiny leaves now stay on that internal input-contract owner instead of widening `MirBuilderBox.hako`
-  - route sequencing is owner-local via `BuilderFuncDefsGateBox.lower_if_enabled(...)`, `_emit_internal_program_json(...)`, and `_emit_delegate_program_json(...)`; raw env/hostbridge branching does not stay duplicated inline
-  - delegate compat gate/provider call is now internal via `BuilderDelegateProviderBox.try_emit(...)`, and delegate-side finalize is now internal via `BuilderDelegateFinalizeBox.finalize_mir(...)`, so the delegate lane reads as internal gate/provider -> internal finalize -> shared normalize
   - shared finalize chain is now internal via `BuilderFinalizeChainBox.apply(...)` and `BuilderFinalizeChainBox.log_fail(...)`, so route leaves no longer carry inject/methodize/normalize/fail-tag logic inline
   - the remaining source-entry compat tail stays owner-local via `_emit_program_json_from_source_raw(...)`, while the func-def pre-lowering gate now lives in `hako.mir.builder.internal.func_defs_gate`; those tiny leaves no longer mix inline with checked handoff
   - internal route leaves are owner-local via `BuilderLoopForceRouteBox.try_emit(...)`, `_try_emit_registry_program_json(...)`, `_try_emit_fallback_program_json(...)`, and `BuilderUnsupportedTailBox.fail(...)`, so `_emit_internal_program_json(...)` only shows loop-force / registry / fallback / fail-fast route order
   - full Program(JSON) inputs are now split as `root body fragment + defs lane`; fragment lowers only inspect extracted `Program.body`, while defs stay on the func-def gate
   - generic unsupported/no-match decision now lives in `hako.mir.builder.internal.unsupported_tail`, so this file no longer keeps ternary detect or fail-reason selection inline
   - mini internal lowers are allowed to keep tiny owner-local stringify helpers such as `_coerce_text_compat(...)` when their only legacy `"" + x` usage is the Program(JSON) entry coercion
-  - `builder_config` and `delegate_finalize` now also centralize env/program-json text coercion through owner-local `_coerce_text_compat(...)`, so route/config owners no longer repeat raw `"" + x` on their remaining compat seams
   - current phase reading treats this file as a near-thin-floor route-sequencing owner; further local extraction is no longer the default next move unless a brand-new exact disappearing leaf appears
 - `emit_from_source_v0(source_text: String, opts: Map|Null) -> String|Null`
   - The outer source-MIR authority route currently uses this source handoff.
@@ -84,14 +78,10 @@ Tags (Fail‑Fast, stable)
 - `[builder/selfhost-first:unsupported:promote_boxed_residue]` — promoted selfhost-first MIR に boxed textual residue が残ったため中止
 - `[builder/funcs:unsupported:loopform]` — Loop を含むが LoopForm 制約に当てはまらないか、selfhost builder ではまだ扱えない Loop 構造のため中止
 - `[builder/funcs:fail:no-main]` — inject_funcs が main を含まない MIR に defs を差し込もうとしたため拒否（`HAKO_MIR_BUILDER_REQUIRE_MAIN=1` 時）
-- `[mirbuilder/delegate]` — Hako delegate path selected
-- `[mirbuilder/delegate/missing]` — delegate/provider not wired yet
 
 Toggles
 - `HAKO_MIR_BUILDER_INTERNAL=0/1` — internal lowers gate（既定=1）
 - `HAKO_MIR_BUILDER_REGISTRY=0/1` — pattern registry gate（既定=1）
-- `HAKO_MIR_BUILDER_DELEGATE=1` — Hako の delegate を選択する互換トグル。Rust の `env.mirbuilder.emit` provider は退役済み
-- `HAKO_SELFHOST_NO_DELEGATE=1` — selfhost-first 時に delegate 経路を完全無効化し、internal lowers のみで成否を判定する
 - `HAKO_MIR_BUILDER_FUNCS=1` — enable defs lowering via `FuncLoweringBox.lower_func_defs`
 - `HAKO_MIR_BUILDER_METHODIZE=0/1` — call→mir_call(Method) rewrite。既定ON（未設定または"1"）、"0" のときのみ無効化。
 - `HAKO_MIR_BUILDER_JSONFRAG_NORMALIZE=1` — apply JsonFrag normalizer to selfhost/provider output

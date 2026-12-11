@@ -50,7 +50,6 @@ pub enum ExternCallRouteKind {
     HakoAnalysisStrictJsonTreeU64FitsI64V0,
     HakoAnalysisStrictJsonTreeU64AsI64V0,
     HostBridgeExternInvoke,
-    Stage1EmitProgramJson,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -670,20 +669,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle_or_null",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["hostbridge.extern"],
-        accepts_void_result: false,
-    },
-    ExternCallRouteSpec {
-        kind: ExternCallRouteKind::Stage1EmitProgramJson,
-        route_id: "extern.stage1.emit_program_json_v0",
-        core_op: "Stage1EmitProgramJson",
-        symbol: "nyash.stage1.emit_program_json_v0_h",
-        aliases: &[],
-        arity: 1,
-        value_arg_index: None,
-        proof: EXTERN_REGISTRY_PROOF,
-        return_shape: "string_handle",
-        value_demand: "runtime_i64_or_handle",
-        effect_tags: &["stage1.emit_program_json"],
         accepts_void_result: false,
     },
 ];

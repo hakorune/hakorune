@@ -24,3 +24,9 @@ merge_modified_vars
 merge_modified_vars_multi
 define_phi_final_fn
 define_phi_final_fn_with_type_hint_and_tag
+
+# RT-0 dedicated Program(JSON) runtime-call override
+Stage1EmitProgramJson
+collect_const_null_sentinels
+emit_program_json_v0_for_current_stage1_build_box_mode
+compat_codegen_receiver

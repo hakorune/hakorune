@@ -55,7 +55,6 @@
         int hako_tls_cache_slot_set_i64;
         int hako_worker_current_id_i64;
         int hostbridge_extern_invoke_trap;
-        int stage1_emit_program_json;
         int printf;
         int typed_object;
       };
@@ -105,7 +104,6 @@
         HAKO_LLVMC_MIR_CALL_NEED_HAKO_TLS_CACHE_SLOT_SET_I64,
         HAKO_LLVMC_MIR_CALL_NEED_HAKO_WORKER_CURRENT_ID_I64,
         HAKO_LLVMC_MIR_CALL_NEED_HOSTBRIDGE_EXTERN_INVOKE_TRAP,
-        HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_PROGRAM_JSON,
         HAKO_LLVMC_MIR_CALL_NEED_PRINTF,
       };
 

@@ -13,10 +13,8 @@
 //   the MIR root shape for daily backend callers.
 //
 // Toggles
-// - HAKO_MIR_BUILDER_DELEGATE=1 — delegate to Runner (--program-json-to-mir)
 // - HAKO_MIR_BUILDER_INTERNAL=0/1 — internal lowers gate（既定=1）
 // - HAKO_MIR_BUILDER_REGISTRY=0/1 — pattern registry gate（既定=1）
-// - HAKO_SELFHOST_NO_DELEGATE=1 — selfhost-first internal 専用プロファイル（delegate を完全に無効化）
 //
 // Phase 22.0: Hako‑first（registry）を既定ONにする。必要なら 0 を明示して無効化する。
 
@@ -28,8 +26,6 @@ using "hako.mir.builder.internal.loop_force_route" as BuilderLoopForceRouteBox
 using "hako.mir.builder.internal.unsupported_tail" as BuilderUnsupportedTailBox
 using "hako.mir.builder.internal.registry_authority" as BuilderRegistryAuthorityBox
 using "hako.mir.builder.internal.fallback_authority" as BuilderFallbackAuthorityBox
-using "hako.mir.builder.internal.delegate_provider" as BuilderDelegateProviderBox
-using "hako.mir.builder.internal.delegate_finalize" as BuilderDelegateFinalizeBox
 using "hako.mir.builder.internal.finalize_chain" as BuilderFinalizeChainBox
 using selfhost.shared.mir.root_hydrator as MirRootHydratorBox
 
@@ -119,16 +115,6 @@ static box MirBuilderBox {
     return me._finalize_internal_candidate(out_fallback, func_defs_mir)
   }
 
-  method _emit_delegate_program_json(program_json, func_defs_mir) {
-    local ret = BuilderDelegateProviderBox.try_emit(program_json)
-    if ret == null { return null }
-    return BuilderDelegateFinalizeBox.finalize_mir(program_json, ret, func_defs_mir)
-  }
-
-  is_available() {
-    return BuilderConfigBox.delegate_on()
-  }
-
   method emit_from_program_json_v0(program_json, opts) {
     return me._emit_mir_from_program_json_checked(program_json, opts)
   }
@@ -161,7 +147,7 @@ static box MirBuilderBox {
     if BuilderConfigBox.internal_on() == 1 {
       return me._emit_internal_program_json(program_json, program_body_json, func_defs_mir)
     }
-    return me._emit_delegate_program_json(program_json, func_defs_mir)
+    return null
   }
 
   method emit_from_source_v0(source_text, opts) {

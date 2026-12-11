@@ -50,19 +50,10 @@ fn instancebox_handle_with_field(field_name: &str, value: NyashValue) -> i64 {
     handles::to_handle_arc(Arc::new(instance)) as i64
 }
 
-fn dispatch_stage1_module(receiver_name: &str, method: &str, source_text: &str) -> i64 {
-    let receiver_handle =
-        handles::to_handle_arc(Arc::new(StringBox::new(receiver_name.to_string()))) as i64;
-    let source_handle =
-        handles::to_handle_arc(Arc::new(StringBox::new(source_text.to_string()))) as i64;
-    crate::plugin::module_string_dispatch::try_dispatch(
-        receiver_handle,
-        method,
-        1,
-        source_handle,
-        0,
-    )
-    .expect("stage1 direct dispatch")
+fn dispatch_stage1_module(receiver_name: &str, method: &str) -> i64 {
+    let receiver_handle = string_handle(receiver_name);
+    crate::plugin::module_string_dispatch::try_dispatch(receiver_handle, method, 1)
+        .expect("using resolver direct dispatch")
 }
 
 unsafe extern "C" fn fake_i32(

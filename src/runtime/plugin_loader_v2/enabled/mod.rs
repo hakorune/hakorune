@@ -1,12 +1,10 @@
 mod box_callable_exports;
 mod box_callable_registry;
 pub mod checked;
-pub(crate) mod compat_codegen_receiver;
 mod compat_ffi_bridge;
 mod compat_host_bridge;
 mod compat_method_resolver;
 mod errors;
-mod extern_functions;
 mod ffi_bridge;
 mod globals;
 mod host_bridge;
@@ -20,7 +18,6 @@ mod runtime_invoke_boundary;
 mod types;
 
 pub use box_callable_exports::PluginCallableExport;
-pub use extern_functions::handle_box_introspect;
 pub use globals::{get_global_loader_v2, init_global_loader_v2, shutdown_plugins_v2};
 pub use loader::PluginLoaderV2;
 pub use types::{

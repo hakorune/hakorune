@@ -330,62 +330,6 @@ impl PluginHost {
         l.method_returns_result(box_type, method_name)
     }
 
-    pub fn extern_call(
-        &self,
-        iface_name: &str,
-        method_name: &str,
-        args: &[Box<dyn crate::box_trait::NyashBox>],
-    ) -> BidResult<Option<Box<dyn crate::box_trait::NyashBox>>> {
-        // Special-case env.future.await to avoid holding loader RwLock while polling scheduler
-        if iface_name == "env.future" && method_name == "await" {
-            use crate::boxes::result::NyashResultBox;
-            if let Some(arg0) = args.get(0) {
-                if let Some(fut) = arg0
-                    .as_any()
-                    .downcast_ref::<crate::boxes::future::FutureBox>()
-                {
-                    let max_ms: u64 = crate::config::env::await_max_ms();
-                    // Phase 90-C/D: time/thread 系移行
-                    let ring0 = crate::runtime::ring0::get_global_ring0();
-                    let start = ring0
-                        .time
-                        .monotonic_now()
-                        .map_err(|_e| crate::bid::error::BidError::PluginError)?;
-                    let mut spins = 0usize;
-                    while !fut.ready() {
-                        crate::runtime::global_hooks::safepoint_and_poll();
-                        ring0.thread.yield_now();
-                        spins += 1;
-                        if spins % 1024 == 0 {
-                            ring0.thread.sleep(std::time::Duration::from_millis(1));
-                        }
-                        if ring0.time.elapsed(start) >= std::time::Duration::from_millis(max_ms) {
-                            let err = crate::box_trait::StringBox::new("Timeout");
-                            return Ok(Some(Box::new(NyashResultBox::new_err(Box::new(err)))));
-                        }
-                    }
-                    return Ok(Some(match fut.wait_terminal() {
-                        crate::boxes::future::FutureTerminal::Ready(v) => {
-                            Box::new(NyashResultBox::new_ok(v))
-                                as Box<dyn crate::box_trait::NyashBox>
-                        }
-                        crate::boxes::future::FutureTerminal::Failed(error)
-                        | crate::boxes::future::FutureTerminal::Cancelled(error) => {
-                            Box::new(NyashResultBox::new_err(error))
-                                as Box<dyn crate::box_trait::NyashBox>
-                        }
-                    }));
-                } else {
-                    return Ok(Some(Box::new(NyashResultBox::new_ok(arg0.clone_box()))));
-                }
-            }
-            return Ok(Some(Box::new(NyashResultBox::new_err(Box::new(
-                crate::box_trait::StringBox::new("InvalidArgs"),
-            )))));
-        }
-        let l = self.loader_read();
-        l.extern_call(iface_name, method_name, args)
-    }
 }
 
 /// Best-effort extraction of box names from a nyash_box.toml file.

@@ -58,7 +58,7 @@ pub extern "C" fn nyash_plugin_invoke_by_name_i64(
 
     // Probe compiled-stage1 dispatch before the main host/plugin route.
     if let Some(result) =
-        crate::plugin::module_string_dispatch::try_dispatch(recv_handle, method_str, argc, a1, a2)
+        crate::plugin::module_string_dispatch::try_dispatch(recv_handle, method_str, argc)
     {
         if trace {
             eprintln!(

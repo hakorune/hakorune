@@ -90,7 +90,6 @@ Bootstrap closure note (2026-03-17):
 - success on that lane is defined by emitted payload/file materialization on the bootstrap route
   - the reduced `stage1-cli` artifact is treated as runnable bootstrap output
   - accepted proof is `HAKORUNE_BOOTSTRAP_OUT=<tmp>` (or build output path) becoming non-empty with the expected payload shape on the stage0/bootstrap route
-- current compile-safe `launcher-exe` keep routes MIR(JSON)->object/exe through the module-string backend surrogate `"selfhost.shared.backend.llvm_backend".{compile_obj,link_exe}`; it does not rely on direct `HostFacadeBox.call(...)` / `env.codegen.*` inside compiled launcher helper defs
 - compiled launcher helper defs still contain file-I/O helpers, so the native lowering keep remains a narrow llvm-py by-name fallback for `FileBox.{open,read,readBytes,write,writeBytes,close}` only
 - the current proven alternating closure is:
   - `stage3 launcher -> stage4 stage1-cli -> stage5 launcher -> stage6 stage1-cli -> stage7 launcher`
