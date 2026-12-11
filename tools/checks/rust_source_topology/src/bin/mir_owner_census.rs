@@ -11,6 +11,7 @@ use syn::{Attribute, Expr, Meta, Token};
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
+    ("owned_array_append_writers", "OwnedArrayInvokeOperation::Append expression constructors"),
     ("counted_box_retain_writers", "CountedBoxInvokeOperation::Retain expression constructors"),
     ("counted_box_release_writers", "CountedBoxInvokeOperation::Release expression constructors"),
     ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
@@ -633,7 +634,11 @@ impl<'a> Visit<'a> for Census<'_> {
             } else {
                 owner.ident.to_string()
             };
-            if self.expand(&parent).contains("CountedBoxInvokeOperation") {
+            let owners = self.expand(&parent);
+            if symbol.ident == "Append" && owners.contains("OwnedArrayInvokeOperation") {
+                self.hit("owned_array_append_writers", symbol.ident.span());
+            }
+            if owners.contains("CountedBoxInvokeOperation") {
                 BTreeSet::from([symbol.ident.to_string()])
             } else {
                 BTreeSet::new()
