@@ -292,7 +292,7 @@ impl super::super::macro_box::MacroBox for NyChildMacroBox {
         // Preserve a source rejection reported by the child rather than retrying
         // expansion with its original input.
         if let Some(diagnostic) = err.lines().find(|line| line.contains("[decl/function-outside-box]")) {
-            crate::runtime::get_global_ring0().log.error(diagnostic);
+            hakorune_runtime::runtime::get_global_ring0().log.error(diagnostic);
             std::process::exit(1);
         }
         // Parse output JSON

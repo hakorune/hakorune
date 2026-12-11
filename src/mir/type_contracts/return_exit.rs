@@ -1,9 +1,10 @@
 use crate::mir::function::{
     ReturnExitContract, ReturnExitContractKind, ReturnExitContractOwner, ReturnExitVoidPolicy,
 };
-use crate::mir::numeric_substrate::{
-    exact_numeric_mir_type_from_declared_name, ExactNumericMirType, NumericTarget,
+use hakorune_runtime::numeric_contract::exact_values::{
+    exact_numeric_mir_type_from_declared_name, ExactNumericMirType,
 };
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 use crate::mir::type_contracts::guarantee_matrix::exact_numeric_return_exit_contract_is_active;
 use crate::mir::MirFunction;
 

@@ -346,7 +346,7 @@ mod tests {
     /// Lower the if-nested (resolver-cataloged but unarmed) loop of the mixed
     /// fixture through the raw invocation child port.
     fn lower_unarmed_nested_loop() -> Result<(), String> {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let function = crate::tests::helpers::parser::parse_fixture_method(
             r#"
 static box Fixture {

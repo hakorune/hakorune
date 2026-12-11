@@ -25,22 +25,22 @@ pub(super) fn is_core_box(box_name: &str) -> bool {
 #[inline]
 fn is_stringbox_unified_value_path(method: &str, arity: usize) -> bool {
     matches!(
-        crate::boxes::basic::StringMethodId::from_name_and_arity(method, arity),
+        hakorune_runtime::boxes::basic::StringMethodId::from_name_and_arity(method, arity),
         Some(
-            crate::boxes::basic::StringMethodId::Length
-                | crate::boxes::basic::StringMethodId::SubstringFrom
-                | crate::boxes::basic::StringMethodId::Substring
-                | crate::boxes::basic::StringMethodId::Concat
-                | crate::boxes::basic::StringMethodId::Trim
-                | crate::boxes::basic::StringMethodId::Upper
-                | crate::boxes::basic::StringMethodId::Lower
-                | crate::boxes::basic::StringMethodId::Contains
-                | crate::boxes::basic::StringMethodId::StartsWith
-                | crate::boxes::basic::StringMethodId::LastIndexOf
-                | crate::boxes::basic::StringMethodId::LastIndexOfFrom
-                | crate::boxes::basic::StringMethodId::Replace
-                | crate::boxes::basic::StringMethodId::IndexOf
-                | crate::boxes::basic::StringMethodId::IndexOfFrom
+            hakorune_runtime::boxes::basic::StringMethodId::Length
+                | hakorune_runtime::boxes::basic::StringMethodId::SubstringFrom
+                | hakorune_runtime::boxes::basic::StringMethodId::Substring
+                | hakorune_runtime::boxes::basic::StringMethodId::Concat
+                | hakorune_runtime::boxes::basic::StringMethodId::Trim
+                | hakorune_runtime::boxes::basic::StringMethodId::Upper
+                | hakorune_runtime::boxes::basic::StringMethodId::Lower
+                | hakorune_runtime::boxes::basic::StringMethodId::Contains
+                | hakorune_runtime::boxes::basic::StringMethodId::StartsWith
+                | hakorune_runtime::boxes::basic::StringMethodId::LastIndexOf
+                | hakorune_runtime::boxes::basic::StringMethodId::LastIndexOfFrom
+                | hakorune_runtime::boxes::basic::StringMethodId::Replace
+                | hakorune_runtime::boxes::basic::StringMethodId::IndexOf
+                | hakorune_runtime::boxes::basic::StringMethodId::IndexOfFrom
         )
     )
 }
@@ -48,22 +48,22 @@ fn is_stringbox_unified_value_path(method: &str, arity: usize) -> bool {
 #[inline]
 fn is_arraybox_unified_value_path(method: &str, arity: usize) -> bool {
     matches!(
-        crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity),
+        hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, arity),
         Some(
-            crate::boxes::array::ArrayMethodId::Length
-                | crate::boxes::array::ArrayMethodId::Push
-                | crate::boxes::array::ArrayMethodId::Slice
-                | crate::boxes::array::ArrayMethodId::Get
-                | crate::boxes::array::ArrayMethodId::Pop
-                | crate::boxes::array::ArrayMethodId::Clear
-                | crate::boxes::array::ArrayMethodId::Contains
-                | crate::boxes::array::ArrayMethodId::IndexOf
-                | crate::boxes::array::ArrayMethodId::Join
-                | crate::boxes::array::ArrayMethodId::Sort
-                | crate::boxes::array::ArrayMethodId::Reverse
-                | crate::boxes::array::ArrayMethodId::Set
-                | crate::boxes::array::ArrayMethodId::Remove
-                | crate::boxes::array::ArrayMethodId::Insert
+            hakorune_runtime::boxes::array::ArrayMethodId::Length
+                | hakorune_runtime::boxes::array::ArrayMethodId::Push
+                | hakorune_runtime::boxes::array::ArrayMethodId::Slice
+                | hakorune_runtime::boxes::array::ArrayMethodId::Get
+                | hakorune_runtime::boxes::array::ArrayMethodId::Pop
+                | hakorune_runtime::boxes::array::ArrayMethodId::Clear
+                | hakorune_runtime::boxes::array::ArrayMethodId::Contains
+                | hakorune_runtime::boxes::array::ArrayMethodId::IndexOf
+                | hakorune_runtime::boxes::array::ArrayMethodId::Join
+                | hakorune_runtime::boxes::array::ArrayMethodId::Sort
+                | hakorune_runtime::boxes::array::ArrayMethodId::Reverse
+                | hakorune_runtime::boxes::array::ArrayMethodId::Set
+                | hakorune_runtime::boxes::array::ArrayMethodId::Remove
+                | hakorune_runtime::boxes::array::ArrayMethodId::Insert
         )
     )
 }
@@ -71,17 +71,17 @@ fn is_arraybox_unified_value_path(method: &str, arity: usize) -> bool {
 #[inline]
 fn is_mapbox_unified_value_path(method: &str, arity: usize) -> bool {
     matches!(
-        crate::boxes::MapMethodId::from_name_and_arity(method, arity),
+        hakorune_runtime::boxes::MapMethodId::from_name_and_arity(method, arity),
         Some(
-            crate::boxes::MapMethodId::Size
-                | crate::boxes::MapMethodId::Len
-                | crate::boxes::MapMethodId::Has
-                | crate::boxes::MapMethodId::Get
-                | crate::boxes::MapMethodId::Set
-                | crate::boxes::MapMethodId::Delete
-                | crate::boxes::MapMethodId::Keys
-                | crate::boxes::MapMethodId::Values
-                | crate::boxes::MapMethodId::Clear
+            hakorune_runtime::boxes::MapMethodId::Size
+                | hakorune_runtime::boxes::MapMethodId::Len
+                | hakorune_runtime::boxes::MapMethodId::Has
+                | hakorune_runtime::boxes::MapMethodId::Get
+                | hakorune_runtime::boxes::MapMethodId::Set
+                | hakorune_runtime::boxes::MapMethodId::Delete
+                | hakorune_runtime::boxes::MapMethodId::Keys
+                | hakorune_runtime::boxes::MapMethodId::Values
+                | hakorune_runtime::boxes::MapMethodId::Clear
         )
     )
 }

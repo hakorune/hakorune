@@ -1,6 +1,8 @@
 //! Tests for NyashBox trait implementations
-use crate::box_trait::{BoxCore, IntegerBox, NyashBox, StringBox};
-use crate::boxes::{ArrayBox, BufferBox, JSONBox, NyashFutureBox, NyashResultBox, NyashStreamBox};
+use hakorune_runtime::box_trait::{BoxCore, IntegerBox, NyashBox, StringBox};
+use hakorune_runtime::boxes::{
+    ArrayBox, BufferBox, JSONBox, NyashFutureBox, NyashResultBox, NyashStreamBox,
+};
 
 #[cfg(test)]
 mod tests {
@@ -88,7 +90,7 @@ mod tests {
     #[test]
     fn test_future_box_failed_terminal_state() {
         let future = NyashFutureBox::new();
-        future.set_failed(Box::new(crate::boxes::basic::ErrorBox::new(
+        future.set_failed(Box::new(hakorune_runtime::boxes::basic::ErrorBox::new(
             "TaskError",
             "boom",
         )));

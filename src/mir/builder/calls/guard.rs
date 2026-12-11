@@ -14,7 +14,7 @@
 
 use crate::mir::definitions::call_unified::CalleeBoxKind;
 use crate::mir::{Callee, MirType, ValueId};
-use crate::runtime::core_method_aliases::canonical_method_name;
+use hakorune_runtime::runtime::core_method_aliases::canonical_method_name;
 use std::collections::BTreeMap;
 
 /// 構造ガード専用箱
@@ -68,7 +68,7 @@ impl<'a> CalleeGuardBox<'a> {
                     // Let it through for static method lowering (don't normalize)
                     if receiver_box == box_name {
                         if trace_enabled {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.debug("[static-runtime-guard] ME-CALL detected:");
                             ring0.log.debug(&format!(
                                 "  {}.{} with receiver type: {} (same as box_name)",
@@ -82,7 +82,7 @@ impl<'a> CalleeGuardBox<'a> {
                     // Otherwise, this is a true mix-up: runtime box with static box name
                     // Normalize to the runtime box type
                     if trace_enabled {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug("[static-runtime-guard] CORRECTING mix-up:");
                         ring0.log.debug(&format!(
                             "  Original: {}.{} (box_kind=StaticCompiler)",
@@ -126,7 +126,7 @@ impl<'a> CalleeGuardBox<'a> {
 
                     if is_string_method {
                         if trace_enabled {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.debug("[static-runtime-guard] StaticCompiler string method normalization:");
                             ring0.log.debug(&format!(
                                 "  {}.{} receiver %{} has no type info",
@@ -155,7 +155,7 @@ impl<'a> CalleeGuardBox<'a> {
                         // Previously this converted to Global("JsonParserBox.parse") which failed
                         // because the function table expected "JsonParserBox.parse/1" with arity.
                         if trace_enabled {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0
                                 .log
                                 .debug("[static-runtime-guard] StaticCompiler trusting methodize:");

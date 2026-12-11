@@ -2,15 +2,15 @@ use crate::ast::ASTNode;
 use crate::mir::{ArrayElementWriteKind, Callee, MirCompiler, MirInstruction, MirModule, MirType};
 use crate::parser::NyashParser;
 
-fn unified_stage3_config() -> crate::test_support::ScopedTestConfig {
-    crate::test_support::ScopedTestConfig::apply(&[
+fn unified_stage3_config() -> hakorune_runtime::test_support::ScopedTestConfig {
+    hakorune_runtime::test_support::ScopedTestConfig::apply(&[
         ("NYASH_FEATURES", Some("stage3")),
         ("NYASH_MIR_UNIFIED_CALL", Some("1")),
     ])
 }
 
 fn compile_src(src: &str) -> MirModule {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast: ASTNode = NyashParser::parse_from_string(src).expect("parse ok");
     let mut compiler = MirCompiler::with_options(false);
     compiler.compile(ast).expect("compile ok").module

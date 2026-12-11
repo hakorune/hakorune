@@ -2,7 +2,7 @@ use crate::mir::{MirCompiler, MirInstruction, MirModule};
 use crate::parser::NyashParser;
 
 fn compile_src(src: &str) -> MirModule {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(src).expect("parse ok");
     let mut compiler = MirCompiler::with_options(false);
     compiler.compile(ast).expect("compile ok").module
@@ -81,7 +81,7 @@ static box Main {
 "#,
     )
     .expect("parse ok");
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let mut compiler = MirCompiler::with_options(false);
     let err = compiler
         .compile(ast)

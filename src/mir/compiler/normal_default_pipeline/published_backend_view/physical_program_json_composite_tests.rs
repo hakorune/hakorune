@@ -1,7 +1,7 @@
 #[test]
 fn map_result_local_call_publishes_ordinary_map_callee_and_map_edge() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = r#"static box Main {
             main() { local m = make_map() return 30 }
             make_map() { return %{"a" => 1} }
@@ -249,8 +249,8 @@ fn map_array_length_publishes_typed_i64_operation() {
 /// never an unconditional release on a maybe-null handle.
 #[test]
 fn nullable_receiver_call_serializes_nullable_handle_and_checked_release() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         compiler
             .compile_normal_with_published(
@@ -388,8 +388,8 @@ fn checked_string_transport_preserves_bytes_operand_roles_and_sites() {
         json!({"op":"string_index_of", "dst":11, "value":{"kind":"owned_string", "value":9}, "needle":{"kind":"static_text", "utf8":"界"}}));
     // Cross the original-source boundary as well as the wire projection:
     // declared and inferred Text both borrow, materialize and transfer once.
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for formal in ["name", "name: StringBox"] {
             for actual in ["\"猫\"", "\"猫\" + 7", "name"] {
                 let caller = if actual == "name" {
@@ -460,8 +460,8 @@ fn owned_array_transport_preserves_descriptor_and_borrowed_result_role() {
 /// from the public MIR and the declaration alone.
 #[test]
 fn declared_text_slot_fields_publish_dynamic_text_and_refuse_other_tags() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for field in ["name", "name: String", "name: StringBox", "name: String?"] {
             let source = format!(
                 "box Label {{ {field} birth(name) {{ me.name = name }} }} \

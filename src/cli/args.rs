@@ -77,9 +77,9 @@ pub fn build_command() -> Command {
         .arg(
             Arg::new("gc")
                 .long("gc")
-                .value_name(crate::runtime::gc_mode::GC_MODE_CLI_VALUE_NAME)
+                .value_name(hakorune_runtime::runtime::gc_mode::GC_MODE_CLI_VALUE_NAME)
                 .value_parser(clap::builder::PossibleValuesParser::new(
-                    crate::runtime::gc_mode::GC_MODE_ALLOWED_VALUES,
+                    hakorune_runtime::runtime::gc_mode::GC_MODE_ALLOWED_VALUES,
                 ))
                 .help("Select GC mode (default: rc+cycle)"),
         )
@@ -446,7 +446,7 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
         }
     }
     if cfg.emit_program_json_v0.is_some() {
-        crate::runtime::deprecations::warn_emit_program_json_v0_cli_once();
+        hakorune_runtime::runtime::deprecations::warn_emit_program_json_v0_cli_once();
     }
     if let Some(gc) = &cfg.gc_mode {
         std::env::set_var("NYASH_GC_MODE", gc);

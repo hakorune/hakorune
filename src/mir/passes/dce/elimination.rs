@@ -6,7 +6,7 @@ use super::local_fields::{
 };
 use super::{is_removable_no_dst_pure_instruction, propagate_used_values, LiveValueSet};
 use crate::mir::MirFunction;
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 
 pub(super) fn eliminate_dead_code_in_function(function: &mut MirFunction) -> usize {
     eliminate_dead_code_with_required_roots(function, std::iter::empty())

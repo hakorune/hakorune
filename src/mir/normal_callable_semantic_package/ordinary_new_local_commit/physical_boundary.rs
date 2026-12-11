@@ -516,7 +516,7 @@ impl PhysicalBoundary {
                     continue;
                 } else {
                     if crate::config::env::builder_mir_compile_trace() {
-                        crate::runtime::get_global_ring0().log.debug(&format!(
+                        hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                             "[physical-boundary/sequence] function={} block={:?} expected={:?} actual={:?} pure={} used={} recorded={} single={}",
                             function.signature.name, id, expected, remaining.peek(),
                             expected.effects().is_pure(),
@@ -537,7 +537,7 @@ impl PhysicalBoundary {
                     same_finished_instruction(found, &projection.instruction(terminal.clone())))
             {
                 if crate::config::env::builder_mir_compile_trace() {
-                    crate::runtime::get_global_ring0().log.debug(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                         "[physical-boundary/sequence-tail] function={} block={:?} expected={:?} actual={:?}",
                         function.signature.name, id, projection.instruction(terminal.clone()), actual
                     ));

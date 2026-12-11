@@ -10,7 +10,7 @@ fn native_input_requires_retained_identity_and_exact_carrier_coverage() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
         materialize_normal_callable_program_v1(
             "local a: Array<i8> = [7]\nlocal b: Array<u8> = []\nreturn 30",

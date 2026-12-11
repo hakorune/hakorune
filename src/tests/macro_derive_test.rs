@@ -1,7 +1,7 @@
 use nyash_rust::{parser::NyashParser, ASTNode};
 
 fn expanded_box_method_names(code: &str, box_name: &str, derive_all: Option<&str>) -> Vec<String> {
-    let expanded = crate::test_support::with_env_vars(
+    let expanded = hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_ENABLE", Some("1")),
             ("NYASH_MACRO_TRACE", Some("0")),

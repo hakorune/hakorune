@@ -65,7 +65,7 @@ impl FinalizedScriptArrayV1 {
         Item = (
             ValueId,
             &str,
-            crate::typed_array_contract_spec::ArrayElementContractSpec,
+            hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
         ),
     > {
         self.emissions.rows.values().map(|row| {

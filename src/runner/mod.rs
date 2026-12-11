@@ -41,7 +41,7 @@ mod trace;
 
 // v2 plugin system imports
 use nyash_rust::runner_plugin_init;
-use nyash_rust::runtime;
+use hakorune_runtime::runtime;
 // use std::path::PathBuf; // not used in current runner
 
 /// Resolve a using target according to priority: modules > relative > using-paths
@@ -117,7 +117,7 @@ impl NyashRunner {
             let backend = &groups.backend.backend;
             let file = groups.input.file.as_deref().unwrap_or("<none>");
             let args = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[cli] mode={} file={} args={}",
                 backend, file, args
@@ -147,7 +147,7 @@ impl NyashRunner {
         // This path bypasses artifact-family classification and goes straight to the core owner.
         if let Some(path) = groups.parser.mir_json_file.as_ref() {
             // Phase 90-A: fs 系移行
-            let ring0 = crate::runtime::ring0::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             let read_start = std::time::Instant::now();
             match ring0.fs.read_to_string(std::path::Path::new(path)) {
                 Ok(text) => {
@@ -250,13 +250,13 @@ impl NyashRunner {
         }
         // Apply pending modules (from context) to registry as StringBox
         for (ns, path) in using_ctx.pending_modules.iter() {
-            let sb = crate::box_trait::StringBox::new(path.clone());
-            crate::runtime::modules_registry::set(ns.clone(), Box::new(sb));
+            let sb = hakorune_runtime::box_trait::StringBox::new(path.clone());
+            hakorune_runtime::runtime::modules_registry::set(ns.clone(), Box::new(sb));
         }
         // Optional dependency tree bridge (log-only)
         if let Some(dep_path) = crate::config::env::deps_json_path() {
             // Phase 90-A: fs 系移行
-            let ring0 = crate::runtime::ring0::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             match ring0.fs.read_to_string(std::path::Path::new(&dep_path)) {
                 Ok(s) => {
                     let bytes = s.as_bytes().len();
@@ -307,12 +307,12 @@ impl NyashRunner {
                 }
                 // Re-apply pending modules in case env added more (idempotent)
                 for (ns, path) in using_ctx.pending_modules.iter() {
-                    let sb = nyash_rust::box_trait::StringBox::new(path.clone());
-                    nyash_rust::runtime::modules_registry::set(ns.clone(), Box::new(sb));
+                    let sb = hakorune_runtime::box_trait::StringBox::new(path.clone());
+                    hakorune_runtime::runtime::modules_registry::set(ns.clone(), Box::new(sb));
                 }
                 // Resolve CLI --using entries against context and register values (with aliasing)
                 let strict = crate::config::env::using_strict();
-                let verbose = crate::config::env::cli_verbose();
+                let verbose = hakorune_runtime::config::env::cli_verbose();
                 let ctx = std::path::Path::new(filename).parent();
                 for (ns, alias) in pending_using.iter() {
                     let value = match resolve_using_target(
@@ -337,11 +337,11 @@ impl NyashRunner {
                             std::process::exit(1);
                         }
                     };
-                    let sb = nyash_rust::box_trait::StringBox::new(value.clone());
-                    nyash_rust::runtime::modules_registry::set(ns.clone(), Box::new(sb));
+                    let sb = hakorune_runtime::box_trait::StringBox::new(value.clone());
+                    hakorune_runtime::runtime::modules_registry::set(ns.clone(), Box::new(sb));
                     if let Some(a) = alias {
-                        let sb2 = nyash_rust::box_trait::StringBox::new(value);
-                        nyash_rust::runtime::modules_registry::set(a.clone(), Box::new(sb2));
+                        let sb2 = hakorune_runtime::box_trait::StringBox::new(value);
+                        hakorune_runtime::runtime::modules_registry::set(a.clone(), Box::new(sb2));
                     }
                 }
             }
@@ -357,7 +357,7 @@ impl NyashRunner {
         if let Some(ref m) = groups.gc_mode {
             crate::config::env::set_gc_mode(m);
         }
-        crate::runtime::gc_mode::GcMode::validate_env_or_exit();
+        hakorune_runtime::runtime::gc_mode::GcMode::validate_env_or_exit();
     }
 
     // init_runtime_and_plugins moved to runner/plugins.rs

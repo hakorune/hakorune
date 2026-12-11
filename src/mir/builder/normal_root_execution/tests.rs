@@ -11,7 +11,7 @@ fn source_backed(source: &str) -> VerifiedFinalCallableProgramSourceV1 {
         ParserBuildConfig::default(),
     )
     .expect("normal callable source");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("exact source-backed transform")
     });
@@ -60,7 +60,7 @@ fn non_static_main_rejects_with_source_policy_before_projection() {
         ParserBuildConfig::default(),
     )
     .expect("complete non-static Main source");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("exact source-backed transform")
     });

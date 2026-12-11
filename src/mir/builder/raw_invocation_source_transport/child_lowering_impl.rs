@@ -48,8 +48,8 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         let Some(node) = self.current_source_site_v1() else { return Ok(None) };
         let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node));
         let recipe = ledger.field_array_read_recipe_v1(owner, &site)?;
-        if recipe.as_ref().is_some_and(|recipe| crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
-            != Some(if recipe.is_count() { crate::boxes::array::ArrayMethodId::Length } else { crate::boxes::array::ArrayMethodId::Get })) {
+        if recipe.as_ref().is_some_and(|recipe| hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
+            != Some(if recipe.is_count() { hakorune_runtime::boxes::array::ArrayMethodId::Length } else { hakorune_runtime::boxes::array::ArrayMethodId::Get })) {
             return Err("[freeze:contract][named-array/read-call-shape]".into());
         }
         Ok(recipe)
@@ -65,7 +65,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         let Some(node) = self.current_source_site_v1() else { return Ok(None) };
         let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node));
         let Some(recipe) = ledger.field_keys_count_recipe_v1(owner, &site)? else { return Ok(None) };
-        if crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity) != Some(crate::boxes::array::ArrayMethodId::Length) {
+        if hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, arity) != Some(hakorune_runtime::boxes::array::ArrayMethodId::Length) {
             return Err("[freeze:contract][named-array/read-call-shape]".into());
         }
         let state = self.source_ledger.callable().cloned().ok_or_else(|| "[freeze:contract][named-array/read-state-missing]".to_owned())?;

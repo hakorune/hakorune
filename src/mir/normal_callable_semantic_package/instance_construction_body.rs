@@ -511,7 +511,7 @@ pub(super) fn qualified_field_demands_v1(
                 } => {
                     crate::mir::declared_type_storage::declared_object_field_matches_v1(Some(name), Some(class))
                         && object.is_some()
-                            == (crate::runtime::CoreBoxId::from_name(name).is_none())
+                            == (hakorune_runtime::runtime::CoreBoxId::from_name(name).is_none())
                 }
                 // Caller-provided object store: birth formals are
                 // unannotated, so the declared field class is the sole
@@ -521,7 +521,7 @@ pub(super) fn qualified_field_demands_v1(
                 // type. The disposition bound matches the release op's
                 // child admission exactly.
                 ConstructionStoreRhsV1::Parameter { .. } => {
-                    if crate::runtime::CoreBoxId::from_name(name).is_some() {
+                    if hakorune_runtime::runtime::CoreBoxId::from_name(name).is_some() {
                         false
                     } else {
                         let nominal = crate::mir::declared_type_storage::declared_object_field_type_v1(name)

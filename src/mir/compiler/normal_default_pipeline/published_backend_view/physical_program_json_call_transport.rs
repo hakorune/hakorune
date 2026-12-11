@@ -1,7 +1,8 @@
 //! Closed parameter and Call transport. Source proofs stay with their existing
 //! owners; this encoder never infers an opaque formal from payload bits.
-use crate::abi::fault_abi_v1::{
-    NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1, NYRT_DYNAMIC_TAG_NULL_V1,
+use hakorune_runtime::abi::fault_abi_v1::{
+    NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::CheckedStaticArgumentTransportV1 as StaticTransport;
 use super::*;

@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn scalar_input_comparison_keeps_its_numeric_protocol_through_return() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"static box Main {
   sign(value) {
     if value < 0 { return 3 }
@@ -11,7 +11,7 @@ fn scalar_input_comparison_keeps_its_numeric_protocol_through_return() {
   }
   main() { return Main.sign(-5) }
 }"#;
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let compiled = MirCompiler::with_options(false)
             .compile_normal_with_published(request(source), |view, verification| {
                 require_artifact_verification(verification);
@@ -33,7 +33,7 @@ fn scalar_input_comparison_keeps_its_numeric_protocol_through_return() {
 fn static_input_general_cohort_rejects_forged_call_arguments() {
     use crate::mir::{instruction::InvokeOperation, MirInstruction, MirVerifier, ValueId};
 
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/lang/src/hako_alloc/memory/size_class_box.hako"
@@ -57,7 +57,7 @@ fn static_input_general_cohort_rejects_forged_call_arguments() {
             })
             .unwrap_or_else(|| panic!("call to {callee}"))
     }
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             let compiled = MirCompiler::with_options(optimize)
                 .compile_normal(request(text))

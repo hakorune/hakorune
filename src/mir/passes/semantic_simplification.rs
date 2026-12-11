@@ -175,14 +175,14 @@ mod tests {
         let mut preserved = module.clone();
         let roots = std::collections::BTreeMap::from([("main".to_owned(),
             std::collections::BTreeSet::from([ValueId(4)]))]);
-        let protected_stats = crate::test_support::with_env_var("NYASH_LLVM_FAST_INT", "1", ||
+        let protected_stats = hakorune_runtime::test_support::with_env_var("NYASH_LLVM_FAST_INT", "1", ||
             apply_with_required_roots(&mut preserved, &roots));
         assert_eq!(protected_stats.cse_eliminated, 0);
         assert!(preserved.functions["main"].blocks.values().flat_map(|b| b.all_instructions())
             .any(|row| matches!(row, MirInstruction::BinOp { dst: ValueId(4), .. })));
 
         let stats =
-            crate::test_support::with_env_var("NYASH_LLVM_FAST_INT", "1", || apply(&mut module));
+            hakorune_runtime::test_support::with_env_var("NYASH_LLVM_FAST_INT", "1", || apply(&mut module));
         assert_eq!(stats.cse_eliminated, 1);
     }
 

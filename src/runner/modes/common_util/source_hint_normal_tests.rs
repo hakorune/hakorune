@@ -6,8 +6,8 @@ use crate::runner::modes::common_util::normal_callable::{
 
 #[test]
 fn normal_preparation_preserves_local_with_and_without_prelude() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_ALLOW_USING_FILE", Some("1")),
             ("NYASH_ENABLE_USING", Some("1")),

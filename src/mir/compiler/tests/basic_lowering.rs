@@ -17,7 +17,7 @@ fn test_mir_dump() {
         span: crate::ast::Span::unknown(),
     };
 
-    let result = crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         compiler.compile(ast)
     }).unwrap();
     let mir_dump = crate::mir::printer::MirPrinter::new().print_module(&result.module);
@@ -39,7 +39,7 @@ fn assert_print_lowers_typeop(expression: ASTNode, expectation: &str) {
     };
 
     let mut compiler = MirCompiler::new();
-    let result = crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         compiler.compile(ast)
     })
     .expect("compile should succeed");
@@ -119,7 +119,7 @@ fn test_lowering_boxcall_array_push() {
     };
 
     let mut compiler = MirCompiler::new();
-    let result = crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         compiler.compile(ast)
     }).expect("compile should succeed");
     let dump = MirPrinter::new().print_module(&result.module);

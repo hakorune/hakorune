@@ -5,7 +5,7 @@ pub fn run_macro_child(macro_file: &str) {
     use std::io::Read;
     let mut input = String::new();
     if let Err(_) = std::io::stdin().read_to_string(&mut input) {
-        crate::runtime::get_global_ring0()
+        hakorune_runtime::runtime::get_global_ring0()
             .log
             .error("[macro-child] failed to read AST JSON from stdin");
         std::process::exit(3);
@@ -13,7 +13,7 @@ pub fn run_macro_child(macro_file: &str) {
     let value: serde_json::Value = match serde_json::from_str(&input) {
         Ok(v) => v,
         Err(_) => {
-            crate::runtime::get_global_ring0()
+            hakorune_runtime::runtime::get_global_ring0()
                 .log
                 .error("[macro-child] invalid AST JSON v0");
             std::process::exit(3);
@@ -22,7 +22,7 @@ pub fn run_macro_child(macro_file: &str) {
     let ast: nyash_rust::ASTNode = match crate::r#macro::ast_json::json_to_ast(&value) {
         Some(a) => a,
         None => {
-            crate::runtime::get_global_ring0()
+            hakorune_runtime::runtime::get_global_ring0()
                 .log
                 .error("[macro-child] unsupported AST JSON v0");
             std::process::exit(4);

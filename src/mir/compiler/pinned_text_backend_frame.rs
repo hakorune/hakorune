@@ -7,7 +7,7 @@
 
 use crate::mir::normal_callable_semantic_package::ResolvedCallablePhysicalSignatureLoanV1;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
-use crate::runtime::text_formal_residence::ResidenceAbiLayoutV1;
+use hakorune_runtime::runtime::text_formal_residence::ResidenceAbiLayoutV1;
 
 use super::target_capability::PinnedTextCompileTargetCapabilityV1;
 use crate::mir::normal_callable_semantic_package::{

@@ -21,7 +21,7 @@ pub fn resolve_using_target_common(
     // 1) modules mapping (exact match)
     if let Some((_, p)) = modules.iter().find(|(n, _)| n == tgt) {
         if verbose {
-            crate::runtime::get_global_ring0()
+            hakorune_runtime::runtime::get_global_ring0()
                 .log
                 .debug(&format!("[using/resolve] modules '{}' -> '{}'", tgt, p));
         }
@@ -49,7 +49,7 @@ pub fn resolve_using_target_common(
             PackageKind::Dylib => {
                 let out = format!("dylib:{}", pkg.path);
                 if verbose {
-                    crate::runtime::get_global_ring0()
+                    hakorune_runtime::runtime::get_global_ring0()
                         .log
                         .debug(&format!("[using/resolve] dylib '{}' -> '{}'", tgt, out));
                 }
@@ -85,7 +85,7 @@ pub fn resolve_using_target_common(
                     }
                 };
                 if verbose {
-                    crate::runtime::get_global_ring0()
+                    hakorune_runtime::runtime::get_global_ring0()
                         .log
                         .debug(&format!("[using/resolve] package '{}' -> '{}'", tgt, out));
                 }
@@ -120,7 +120,7 @@ pub fn resolve_using_target_common(
     }
     if cand.is_empty() {
         if verbose {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[using] unresolved '{}' (searched: rel+paths)",
                 tgt
             ));
@@ -135,7 +135,7 @@ pub fn resolve_using_target_common(
     }
     let out = cand.remove(0);
     if verbose {
-        crate::runtime::get_global_ring0()
+        hakorune_runtime::runtime::get_global_ring0()
             .log
             .debug(&format!("[using/resolve] '{}' -> '{}'", tgt, out));
     }
@@ -201,7 +201,7 @@ fn resolve_via_module_roots(
     };
 
     if verbose {
-        crate::runtime::get_global_ring0().log.debug(&format!(
+        hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
             "[using/resolve] module_roots '{}' -> '{}' (prefix='{}')",
             tgt, path, prefix
         ));

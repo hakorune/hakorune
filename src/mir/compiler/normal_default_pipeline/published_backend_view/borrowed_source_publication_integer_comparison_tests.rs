@@ -6,7 +6,7 @@ fn borrowed_integer_comparison_rejects_forged_final_mir() {
     use crate::mir::verification::borrowed_integer_comparison::verified_sites;
     use crate::mir::{BasicBlockId, MirInstruction, MirVerifier};
 
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/apps/tests/corpus/dynamic-compare/run-integer.hako"
@@ -19,7 +19,7 @@ fn borrowed_integer_comparison_rejects_forged_final_mir() {
         env!("CARGO_MANIFEST_DIR"),
         "/apps/tests/corpus/compare-normalize-fix/probes/matrix-mixed-lt-local.hako"
     ));
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (source, mutations) in [
             (
                 text,

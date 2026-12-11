@@ -3,7 +3,7 @@
 //! This module groups all JoinIR feature flags and environment variable controls.
 //! Use this for IDE autocomplete to discover JoinIR flags easily.
 
-use super::{env_bool, warn_alias_once};
+use hakorune_runtime::config::env::{env_bool, warn_alias_once};
 
 // ---- Phase 29/30 JoinIR toggles ----
 /// Phase 33-8: JoinIR debug log level (0-3)

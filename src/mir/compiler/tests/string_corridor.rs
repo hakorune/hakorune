@@ -18,7 +18,7 @@ fn test_compile_attaches_string_corridor_fact_for_string_length() {
     };
 
     let mut compiler = MirCompiler::new();
-    let result = crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         compiler.compile(ast)
     })
     .expect("compile should succeed");
@@ -53,7 +53,7 @@ fn test_compile_attaches_string_corridor_candidate_for_string_length() {
     };
 
     let mut compiler = MirCompiler::new();
-    let result = crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         compiler.compile(ast)
     })
     .expect("compile should succeed");

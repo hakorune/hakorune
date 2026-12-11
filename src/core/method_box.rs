@@ -6,8 +6,8 @@
  */
 
 use crate::ast::ASTNode;
-use crate::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
-use crate::instance_v2::InstanceBox;
+use hakorune_runtime::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
+use hakorune_runtime::instance_v2::InstanceBox;
 use once_cell::sync::OnceCell;
 use std::any::Any;
 use std::fmt::{Debug, Display};

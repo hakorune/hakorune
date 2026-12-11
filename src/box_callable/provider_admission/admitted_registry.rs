@@ -1,6 +1,6 @@
 //! Immutable selected rows issued by the provider-admission seal.
 
-use crate::abi::text_scan_aot_export_facts::TextScanAotEntryIdV1;
+use hakorune_runtime::abi::text_scan_aot_export_facts::TextScanAotEntryIdV1;
 use crate::mir::module_invocation_identity::ModuleInvocationBrandV1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

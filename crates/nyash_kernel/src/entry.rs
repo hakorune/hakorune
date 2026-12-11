@@ -160,9 +160,9 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
                     hakorune_runtime::box_factory::FactoryPolicy::StrictPluginFirst,
                 ),
             ));
-            NyashRuntimeBuilder::<()>::new().with_box_registry(registry)
+            NyashRuntimeBuilder::new().with_box_registry(registry)
         } else {
-            NyashRuntimeBuilder::<()>::new()
+            NyashRuntimeBuilder::new()
         };
         let gc_mode = hakorune_runtime::runtime::gc_mode::GcMode::from_env();
         let controller = std::sync::Arc::new(

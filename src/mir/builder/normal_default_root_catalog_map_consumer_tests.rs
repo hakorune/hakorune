@@ -7,7 +7,7 @@ fn source_backed_map_consumer_child_receives_and_releases_its_lease() {
     // The retained direct-call compatibility protocol owns this Map lease.
     // The non-AppMain callee consumes its sealed loan, installs the received
     // lease and releases it on the checked exit chain.
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"static box Main {
             main() { local r = use_map(10) return 30 }
@@ -151,7 +151,7 @@ fn source_backed_map_consumer_fault_suffix_still_releases_pending_homes() {
     // fallible construction drains live homes on its fault paths, and the
     // exit keeps LIFO releases (the received lease ends last on the clean
     // chain and again on the pending chain).
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"static box Main {
             main() { return use_map(10) }
@@ -283,7 +283,7 @@ fn source_backed_map_consumer_fault_suffix_still_releases_pending_homes() {
 fn source_backed_map_consumer_release_drift_rejects_at_artifact_validation() {
     // Missing/moved lifecycle evidence rejects at the artifact boundary,
     // not at process exit.
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = || {
         callable_source(
             r#"static box Main {

@@ -9,14 +9,14 @@
 pub mod unified_dispatch;
 pub mod vtable_codegen;
 
-use crate::box_trait::{NyashBox, StringBox};
-use crate::boxes::ConsoleBox;
+use hakorune_runtime::box_trait::{NyashBox, StringBox};
+use hakorune_runtime::boxes::ConsoleBox;
 
 /// WASM v2エントリポイント: 統一vtableディスパッチの最小テスト
 pub fn compile_and_execute_v2(
     module: &crate::mir::MirModule,
     _temp_name: &str,
-) -> Result<Box<dyn crate::box_trait::NyashBox>, String> {
+) -> Result<Box<dyn hakorune_runtime::box_trait::NyashBox>, String> {
     crate::mir::backend_capability::enforce_mir_backend_supported(module, "wasm-v2")?;
 
     // 1) ConsoleBoxを生成（WASM環境ではブラウザコンソールに委譲）

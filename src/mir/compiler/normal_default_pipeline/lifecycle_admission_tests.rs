@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 fn scalar_local_then_terminal_call_reaches_published_lifecycle() {
     use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
     use crate::mir::MirInstruction;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for source in [
             "static box Main { main() { local first = me.helper(10) return me.helper(20) }
              helper(value: i64): i64 { return value } }",
@@ -93,8 +93,8 @@ fn scalar_local_then_terminal_call_reaches_published_lifecycle() {
 
 #[test]
 fn scalar_local_then_plain_return_preserves_ordinary_call_through_publication() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             // This checks the retained Plain direct-call protocol, including
             // its absence of a Fault successor.
@@ -146,8 +146,8 @@ fn scalar_local_then_plain_return_preserves_ordinary_call_through_publication() 
 
 #[test]
 fn lifecycle_admission_preserves_foreign_return_only_and_birth_call_rejections() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(
                 published_request(include_str!(
@@ -241,8 +241,8 @@ fn lifecycle_admission_preserves_foreign_return_only_and_birth_call_rejections()
 #[test]
 fn lifecycle_admission_collects_call_edges_module_wide() {
     use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(
                 published_request(

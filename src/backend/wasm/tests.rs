@@ -21,7 +21,7 @@ fn test_empty_module_compilation() {
 
 #[test]
 fn test_compile_to_wasm_skips_unreachable_branch_helper_contract() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let mut module = MirModule::new("test".to_string());
 
     let main_entry = BasicBlockId::new(0);
@@ -114,7 +114,7 @@ fn test_compile_to_wasm_skips_unreachable_branch_helper_contract() {
 
 #[test]
 fn test_wat_to_wasm_ascii_guard_fails_fast() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let backend = WasmBackend::new();
     let err = backend
         .convert_wat_to_wasm("(module (func (export \"main\") (result i32) i32.const 0 ;; あ))")
@@ -125,7 +125,7 @@ fn test_wat_to_wasm_ascii_guard_fails_fast() {
 
 #[test]
 fn test_wat_to_wasm_invalid_wat_fails_fast() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let backend = WasmBackend::new();
     let err = backend
         .convert_wat_to_wasm("(module (func")

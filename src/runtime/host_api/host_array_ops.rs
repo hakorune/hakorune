@@ -1,15 +1,15 @@
 use crate::backend::VMValue;
-use crate::box_trait::{NyashBox, VoidBox};
+use hakorune_runtime::box_trait::{NyashBox, VoidBox};
 use std::sync::Arc;
 
 use super::common::{encode_out, tlv_encode_one};
 
 fn vmvalue_to_box(value: VMValue) -> Box<dyn NyashBox> {
     match value {
-        VMValue::Integer(i) => Box::new(crate::box_trait::IntegerBox::new(i)),
-        VMValue::Float(f) => Box::new(crate::boxes::math_box::FloatBox::new(f)),
-        VMValue::Bool(b) => Box::new(crate::box_trait::BoolBox::new(b)),
-        VMValue::String(s) => Box::new(crate::box_trait::StringBox::new(s)),
+        VMValue::Integer(i) => Box::new(hakorune_runtime::box_trait::IntegerBox::new(i)),
+        VMValue::Float(f) => Box::new(hakorune_runtime::boxes::math_box::FloatBox::new(f)),
+        VMValue::Bool(b) => Box::new(hakorune_runtime::box_trait::BoolBox::new(b)),
+        VMValue::String(s) => Box::new(hakorune_runtime::box_trait::StringBox::new(s)),
         VMValue::BoxRef(b) => b.share_box(),
         _ => Box::new(VoidBox::new()),
     }
@@ -31,7 +31,7 @@ pub(super) fn dispatch_call_name(
 ) -> Option<i32> {
     let arr = recv_arc
         .as_any()
-        .downcast_ref::<crate::boxes::array::ArrayBox>()?;
+        .downcast_ref::<hakorune_runtime::boxes::array::ArrayBox>()?;
 
     match method {
         "get" if !argv.is_empty() => {
@@ -66,7 +66,7 @@ pub(super) fn dispatch_call_slot(
 
     let arr = recv_arc
         .as_any()
-        .downcast_ref::<crate::boxes::array::ArrayBox>()?;
+        .downcast_ref::<hakorune_runtime::boxes::array::ArrayBox>()?;
 
     let code = match selector_id {
         100 if !argv.is_empty() => {

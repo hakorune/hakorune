@@ -2,7 +2,7 @@ use super::*;
 use crate::mir::{MirCompiler, NormalCompileRequestV1};
 
 fn enabled<R>(run: impl FnOnce() -> R) -> R {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
@@ -17,7 +17,7 @@ fn enabled<R>(run: impl FnOnce() -> R) -> R {
 
 #[test]
 fn default_pair_source_publishes_both_generated_methods_with_parameter_coverage() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     enabled(|| {
         let source = materialize_normal_callable_program_v1(
             include_str!("../../../../apps/typed-object-birth-min/main.hako"),
@@ -96,7 +96,7 @@ fn early_derive_snapshot_does_not_read_later_settings_or_change_ast_only_parser(
             .unwrap();
         (parsed, policy)
     });
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let result = transform_normal_callable_program_with_policy_v1(parsed, policy).unwrap();
         let NormalCallableTransformOutcomeV1::SourceBacked(source) = result else {
             panic!("source")
@@ -136,7 +136,7 @@ fn default_derive_explicit_method_precedence_and_static_omission() {
 
 #[test]
 fn default_derive_disabled_normal_policy_keeps_no_generated_methods() {
-    crate::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1"))], || {
+    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1"))], || {
         let result =
             materialize_normal_callable_program_v1("box Plain {}", ParserBuildConfig::default())
                 .unwrap();

@@ -40,11 +40,11 @@ impl MapWriteObservationDescriptorV1 {
             .strip_prefix(std::slice::from_ref(receiver))
             .unwrap_or(args)
             .len();
-        let method_id = crate::boxes::MapMethodId::from_name_and_arity(method, user_arg_count)?;
+        let method_id = hakorune_runtime::boxes::MapMethodId::from_name_and_arity(method, user_arg_count)?;
         let operation = match method_id {
-            crate::boxes::MapMethodId::Set => MapWriteOperationV1::Set,
-            crate::boxes::MapMethodId::Delete => MapWriteOperationV1::Delete,
-            crate::boxes::MapMethodId::Clear => MapWriteOperationV1::Clear,
+            hakorune_runtime::boxes::MapMethodId::Set => MapWriteOperationV1::Set,
+            hakorune_runtime::boxes::MapMethodId::Delete => MapWriteOperationV1::Delete,
+            hakorune_runtime::boxes::MapMethodId::Clear => MapWriteOperationV1::Clear,
             _ => return None,
         };
 

@@ -17,7 +17,7 @@ pub fn spawn_with_timeout(mut cmd: Command, timeout_ms: u64) -> std::io::Result<
     let ch_stdout = child.stdout.take();
     let ch_stderr = child.stderr.take();
     // Phase 90-C: time 系移行
-    let ring0 = crate::runtime::ring0::get_global_ring0();
+    let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
     let start = ring0
         .time
         .monotonic_now()

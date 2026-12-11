@@ -317,7 +317,7 @@ fn constructing_a_static_shadow_rejects_before_argument_resolution() {
     use crate::mir::{MirCompiler, NormalCompileRequestV1};
     use crate::parser::NyashParser;
 
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = "static box MapBox {}
                  static box Main { main() { return new MapBox(unknown_argument()) } }";
     let parsed = NyashParser::parse_normal_callable_program_with_build_config(
@@ -325,7 +325,7 @@ fn constructing_a_static_shadow_rejects_before_argument_resolution() {
         crate::parser::ParserBuildConfig::default(),
     )
     .expect("static construction is valid syntax");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
     })
     .expect("exact source transform");

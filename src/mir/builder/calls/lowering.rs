@@ -118,7 +118,7 @@ impl MirBuilder {
         box_name: Option<&str>,
     ) {
         if crate::config::env::joinir_dev::debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             let detail = box_name.map_or_else(
                 || format!("function='{function_name}'"),
                 |box_name| format!("function='{function_name}' box={box_name}"),
@@ -128,17 +128,17 @@ impl MirBuilder {
                 body.len()
             ));
         }
-        let strict_or_dev = crate::config::env::joinir_dev::strict_enabled()
+        let strict_or_dev = hakorune_runtime::config::env::joinir_dev::strict_enabled()
             || crate::config::env::joinir_dev_enabled();
         let planner_required =
             strict_or_dev && crate::config::env::joinir_dev::planner_required_enabled();
         if planner_required && !has_any_loop(body) {
             let message = format!("[joinir/no_plan reason=no_loop] func={function_name}");
             if crate::config::env::joinir_dev::strict_planner_required_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 let _ = ring0.io.stderr_write(format!("{message}\n").as_bytes());
             } else if crate::config::env::joinir_dev::debug_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&message);
             }
         }

@@ -69,8 +69,8 @@ fn ordinary_calls_follow_sorted_block_order() {
 
 #[test]
 fn repeated_physical_compiles_retain_function_and_diagnostic_order() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = r#"
 static box Main {
   main() {

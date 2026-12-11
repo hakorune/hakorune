@@ -572,7 +572,7 @@ pub(super) fn issue_construction_source_v1(
                             .is_none()
                             && declared != "ArrayBox"
                             && canonical.text_slot(ordinal).is_none()
-                            && !crate::box_trait::is_builtin_box(declared) =>
+                            && !hakorune_runtime::box_trait::is_builtin_box(declared) =>
                     {
                         let nominal = crate::mir::declared_type_storage::declared_object_field_type_v1(declared)
                             .ok_or(U::FieldContractUnsupported)?;

@@ -122,7 +122,7 @@ fn edges(terminal: &MirInstruction) -> Result<Vec<(usize, BasicBlockId)>, String
             normal_landing,
             fault_landing,
             ..
-        } if call.declaration.role == crate::box_callable::BoxCallableRole::Fini =>
+        } if call.declaration.role == hakorune_runtime::box_callable::BoxCallableRole::Fini =>
             Ok(vec![(0, *normal_landing), (1, *fault_landing)]),
         MirInstruction::Return { .. } | MirInstruction::ReturnFault { .. } => Ok(Vec::new()),
         _ => Err(fault("terminal-vocabulary")),

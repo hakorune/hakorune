@@ -4,7 +4,7 @@ use super::tests::request;
 use crate::mir::compiler::normal_default_pipeline::MirCompiler;
 
 fn compile(annotation: &str, body: &str) -> Result<(), String> {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = format!(
         "static box P {{\n  t(s){annotation} {{ {body} }}\n}}\n\
          box R {{\n  n: i64\n  birth() {{ me.n = 0 }}\n  run(line) {{\n    local b = P.t(line)\n    \
@@ -15,8 +15,8 @@ fn compile(annotation: &str, body: &str) -> Result<(), String> {
 }
 
 fn compile_source(source: &str) -> Result<(), String> {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(request(source), |view, _| {
                 view.issue_lifecycle_physical_abi_input().map(|_| ())

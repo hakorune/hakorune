@@ -95,7 +95,7 @@ pub fn finalize_args(builder: &mut MirBuilder, args: &mut Vec<ValueId>) -> Resul
                             })
                             .unwrap_or(("<unknown>", &[][..], None));
                         let params_list = super::format_value_ids(params);
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!(
                             "[local-ssa/arg-context] fn={} bb={:?} kind=Arg v=%{} args={} params={} entry={:?}",
                             fn_name,
@@ -126,7 +126,7 @@ pub fn finalize_branch_cond(
     *condition_v = super::try_cond(builder, *condition_v)?;
     if crate::config::env::builder_local_ssa_trace() {
         if let Some(bb) = builder.function_state.current_block {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[local-ssa] finalize-branch bb={:?} cond=%{}",
                 bb, condition_v.0
@@ -162,7 +162,7 @@ pub(in crate::mir::builder) fn finalize_compare_with_carriers(
     }
     if crate::config::env::builder_local_ssa_trace() {
         if let Some(bb) = builder.function_state.current_block {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[local-ssa] finalize-compare bb={:?} lhs=%{} rhs=%{}",
                 bb, lhs.0, rhs.0

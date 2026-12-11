@@ -61,7 +61,7 @@ impl CopyTypePropagator {
             // 無限ループ防止（理論上は不要だが安全策）
             if total_propagated > 10000 {
                 if std::env::var("NYASH_COPY_PROP_DEBUG").is_ok() {
-                    crate::runtime::get_global_ring0()
+                    hakorune_runtime::runtime::get_global_ring0()
                         .log
                         .warn("[copy_prop] warning: exceeded 10000 propagations, stopping");
                 }
@@ -70,7 +70,7 @@ impl CopyTypePropagator {
         }
 
         if std::env::var("NYASH_COPY_PROP_DEBUG").is_ok() && total_propagated > 0 {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[copy_prop] {} total types propagated for function {}",
                 total_propagated, function.signature.name
             ));
@@ -96,7 +96,7 @@ impl CopyTypePropagator {
                             propagated += 1;
 
                             if std::env::var("NYASH_COPY_PROP_TRACE").is_ok() {
-                                crate::runtime::get_global_ring0().log.debug(&format!(
+                                hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                                     "[copy_prop] {:?} <- {:?} : {:?}",
                                     dst, src, src_type
                                 ));

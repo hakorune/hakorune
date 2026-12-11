@@ -378,7 +378,7 @@ where
         }
         loop_node @ ASTNode::Loop { .. } => {
             if crate::config::env::builder_loopform_debug() {
-                crate::runtime::get_global_ring0()
+                hakorune_runtime::runtime::get_global_ring0()
                     .log
                     .debug("[exprs.rs] statement surface Loop route matched");
             }

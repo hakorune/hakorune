@@ -17,7 +17,7 @@ pub(in crate::mir) struct LoopFactsPolicyFrameV1 {
 
 impl LoopFactsPolicyFrameV1 {
     pub(in crate::mir) fn from_environment() -> Self {
-        let strict = crate::config::env::joinir_dev::strict_enabled();
+        let strict = hakorune_runtime::config::env::joinir_dev::strict_enabled();
         let strict_or_dev = strict || crate::config::env::joinir_dev_enabled();
         let debug_enabled = crate::config::env::joinir_dev::debug_enabled();
         let planner_required_flag = crate::config::env::joinir_dev::planner_required_enabled();

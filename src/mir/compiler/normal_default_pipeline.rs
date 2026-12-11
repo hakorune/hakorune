@@ -578,7 +578,7 @@ impl MirCompiler {
             request,
             |completed| Ok(completed.into_artifact_parts()),
             |mut result, session, retained_root| {
-                let profile_name = crate::config::env::typed_object_store_env();
+                let profile_name = hakorune_runtime::config::env::typed_object_store_env();
                 let direct_requested = profile_name.as_deref().is_some_and(|name| name.starts_with("direct_v0"));
                 let view = if selected_normal_admission {
                     published_backend_view::PublishedMirBackendView::try_new_selected_normal(

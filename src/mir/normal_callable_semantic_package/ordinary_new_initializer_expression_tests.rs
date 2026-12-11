@@ -6,7 +6,7 @@ use super::*;
 mod scalar_tests;
 
 fn compile_initializer_source(text: &str) -> Result<crate::mir::MirModule, String> {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
         text,
         crate::parser::ParserBuildConfig::default(),
@@ -248,7 +248,7 @@ fn text_initializer_frame_requires_original_text_signed_source_and_current_prefi
 
 #[test]
 fn owned_text_initializer_publishes_the_same_physical_packet_and_home() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (methods, prefix, initializer, suffix, selected) in [
         ("", "", "\"hello\"", "", 0),
         ("", "", "\"he\" + \"llo\"", "", 1),

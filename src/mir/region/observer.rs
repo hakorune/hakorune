@@ -7,7 +7,7 @@
 
 use crate::mir::builder::MirBuilder;
 use crate::mir::region::{Region, RegionId, RegionKind};
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 static NEXT_REGION_ID: AtomicU32 = AtomicU32::new(0);

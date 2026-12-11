@@ -48,8 +48,8 @@ impl MirCompilerBox {
             Self::compile_with(outcome, filename, imports, options, |compiler, request| {
                 compiler.compile_normal(request)
             })?;
-        crate::console_println!("📊 MIR Module compiled successfully!");
-        crate::console_println!("📊 Functions: {}", result.module.functions.len());
+        hakorune_runtime::console_println!("📊 MIR Module compiled successfully!");
+        hakorune_runtime::console_println!("📊 Functions: {}", result.module.functions.len());
         Ok(result)
     }
 

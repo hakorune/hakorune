@@ -5,7 +5,7 @@ use crate::mir::function::{
     TypedArrayContractSource, TypedArrayElementContract,
 };
 use crate::mir::{MirFunction, MirInstruction, ValueId};
-use crate::typed_array_contract_spec::parse_annotation;
+use hakorune_runtime::typed_array_contract_spec::parse_annotation;
 
 pub(crate) const CARRIER_MISSING_TAG: &str = "[type/typed_array_contract_carrier_missing]";
 pub(crate) const STALE_CARRIER_TAG: &str = "[type/typed_array_contract_stale_carrier]";
@@ -46,7 +46,7 @@ pub(crate) fn register_source_with_id(
     boundary: TypedArrayContractBoundary,
     source_identity: crate::mir::function::TypedArrayContractSourceIdentity,
     value: ValueId,
-    element_spec: crate::typed_array_contract_spec::ArrayElementContractSpec,
+    element_spec: hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
 ) {
     function
         .metadata
@@ -63,7 +63,7 @@ pub(crate) fn register_source_with_id(
 pub(crate) fn local_slot_spec(
     function: &MirFunction,
     slot: crate::mir::LocalSlotId,
-) -> Option<crate::typed_array_contract_spec::ArrayElementContractSpec> {
+) -> Option<hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec> {
     function
         .metadata
         .typed_array_contract_sources

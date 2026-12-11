@@ -46,7 +46,7 @@ impl NyashRunner {
 
         // 🔍 Debug: Check if aliases are loaded
         if crate::config::env::debug_using() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[DEBUG/using] populate_from_toml result: {:?}",
                 toml_result
@@ -73,7 +73,7 @@ impl NyashRunner {
         // Debug-only: keep TOML parse failures observable without spamming release/gates.
         if let Err(e) = &toml_result {
             if crate::config::env::debug_using() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[using/workspace] failed to load toml modules: {e}"
                 ));
@@ -451,7 +451,7 @@ mod tests {
 
     #[test]
     fn plugin_meta_requires_prefix_even_when_relaxed() {
-        let _env = crate::test_support::ScopedTestConfig::apply(&[]);
+        let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[]);
         let dir = tempdir().expect("tempdir");
         let old = std::env::current_dir().expect("cwd");
         std::env::set_current_dir(dir.path()).expect("chdir");

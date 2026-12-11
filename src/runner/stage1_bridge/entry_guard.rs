@@ -5,20 +5,19 @@
  * trace/debug logging so `mod.rs` stays focused on dispatch.
  */
 
-use crate::config;
 use crate::config::env::stage1;
 
 pub(super) fn should_engage() -> bool {
-    if config::env::cli_verbose_level() == 2 {
-        let ring0 = crate::runtime::get_global_ring0();
+    if hakorune_runtime::config::env::cli_verbose_level() == 2 {
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!(
             "[stage1-bridge/trace] maybe_run_stage1_cli_stub invoked"
         ));
     }
 
     if stage1::child_invocation() {
-        if config::env::cli_verbose_level() == 2 {
-            let ring0 = crate::runtime::get_global_ring0();
+        if hakorune_runtime::config::env::cli_verbose_level() == 2 {
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[stage1-bridge/trace] skip: NYASH_STAGE1_CLI_CHILD=1"
             ));
@@ -27,8 +26,8 @@ pub(super) fn should_engage() -> bool {
     }
 
     if !stage1::enabled() {
-        if config::env::cli_verbose_level() == 2 {
-            let ring0 = crate::runtime::get_global_ring0();
+        if hakorune_runtime::config::env::cli_verbose_level() == 2 {
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[stage1-bridge/trace] skip: NYASH_USE_STAGE1_CLI!=1"
             ));
@@ -36,8 +35,8 @@ pub(super) fn should_engage() -> bool {
         return false;
     }
 
-    if config::env::cli_verbose() || config::env::cli_verbose_level() == 2 {
-        let ring0 = crate::runtime::get_global_ring0();
+    if hakorune_runtime::config::env::cli_verbose() || hakorune_runtime::config::env::cli_verbose_level() == 2 {
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!(
             "[stage1-bridge/debug] NYASH_USE_STAGE1_CLI=1 detected"
         ));
@@ -49,7 +48,7 @@ pub(super) fn should_engage() -> bool {
 #[cfg(test)]
 mod tests {
     use super::should_engage;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     #[test]
     fn should_engage_returns_false_for_child_invocation() {

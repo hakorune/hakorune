@@ -34,7 +34,7 @@ impl MirBuilder {
             ASTNode::This { .. } => {
                 if let Some(box_name) = self.comp_ctx.current_static_box.clone() {
                     if crate::config::env::builder_trace_normalize() {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!(
                             "[trace:normalize] this receiver classified as static {}",
                             box_name

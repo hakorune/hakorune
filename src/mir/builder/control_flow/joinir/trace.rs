@@ -109,7 +109,7 @@ impl JoinLoopTrace {
     /// - `msg`: Human-readable debug message
     pub fn debug(&self, tag: &str, msg: &str) {
         if self.is_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!("[trace:debug] {}: {}", tag, msg));
         }
     }
@@ -120,7 +120,7 @@ impl JoinLoopTrace {
     /// instead of scattering ad-hoc `eprintln!`.
     pub fn emit_if(&self, channel: &str, tag: &str, msg: &str, enabled: bool) {
         if enabled {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0
                 .log
                 .debug(&format!("[trace:{}] {}: {}", channel, tag, msg));
@@ -133,7 +133,7 @@ impl JoinLoopTrace {
     /// call sites into this tracer.
     pub fn stderr_if(&self, msg: &str, enabled: bool) {
         if enabled {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!("{}", msg));
         }
     }

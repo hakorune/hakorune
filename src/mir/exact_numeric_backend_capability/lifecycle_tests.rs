@@ -3,8 +3,8 @@ use crate::mir::{BasicBlockId, MirCompiler, NormalCompileRequestV1, ValueId};
 
 #[test]
 fn issued_pair_covers_exact_contracts_without_opening_generic_obj() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             include_str!("../../../apps/typed-object-birth-min/main.hako"),
             crate::parser::ParserBuildConfig::default(),

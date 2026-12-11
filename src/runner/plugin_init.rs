@@ -5,15 +5,15 @@
  * Behavior: Quiet by default; use NYASH_CLI_VERBOSE=1 or NYASH_DEBUG_PLUGIN=1 for logs
  */
 
-use crate::box_callable::providers::plugin_declarations::resolve_plugin_toml;
-use crate::runtime::get_global_ring0;
-use crate::runtime::{
+use hakorune_runtime::box_callable::providers::plugin_declarations::resolve_plugin_toml;
+use hakorune_runtime::runtime::get_global_ring0;
+use hakorune_runtime::runtime::{
     get_global_plugin_host, get_global_registry, init_global_plugin_host, PluginConfig,
 };
 
 pub fn init_bid_plugins() {
-    let cli_verbose = crate::config::env::cli_verbose_enabled();
-    let plugin_debug = crate::config::env::debug_plugin();
+    let cli_verbose = hakorune_runtime::config::env::cli_verbose_enabled();
+    let plugin_debug = hakorune_runtime::config::env::debug_plugin();
     if plugin_debug {
         get_global_ring0()
             .log
@@ -24,8 +24,8 @@ pub fn init_bid_plugins() {
     match init_global_plugin_host(&cfg_path) {
         Ok(()) => {
             if plugin_debug || cli_verbose {
-                let plugin_exec_mode = crate::config::env::plugin_exec_mode();
-                let box_factory_policy = crate::config::env::box_factory_policy()
+                let plugin_exec_mode = hakorune_runtime::config::env::plugin_exec_mode();
+                let box_factory_policy = hakorune_runtime::config::env::box_factory_policy()
                     .unwrap_or_else(|| "builtin_first(default)".to_string());
                 get_global_ring0().log.info(&format!(
                     "[plugin/init] plugin host initialized from {}",
@@ -33,11 +33,11 @@ pub fn init_bid_plugins() {
                 ));
                 get_global_ring0().log.info(&format!(
                     "[plugin-loader] backend={}",
-                    crate::runtime::plugin_loader_v2::backend_kind()
+                    hakorune_runtime::runtime::plugin_loader_v2::backend_kind()
                 ));
                 get_global_ring0().log.info(&format!(
                     "[runtime/exec-path] plugin_loader_backend={} plugin_exec_mode={:?} box_factory_policy={}",
-                    crate::runtime::plugin_loader_v2::backend_kind(),
+                    hakorune_runtime::runtime::plugin_loader_v2::backend_kind(),
                     plugin_exec_mode,
                     box_factory_policy
                 ));
@@ -67,7 +67,7 @@ pub fn init_bid_plugins() {
             }
 
             // Optional autoload for [using.*] kind="dylib" packages
-            if crate::config::env::using_dylib_autoload() && !crate::config::env::disable_plugins()
+            if crate::config::env::using_dylib_autoload() && !hakorune_runtime::config::env::disable_plugins()
             {
                 if plugin_debug || cli_verbose {
                     get_global_ring0()

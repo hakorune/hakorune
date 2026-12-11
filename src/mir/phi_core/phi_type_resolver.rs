@@ -67,7 +67,7 @@ impl<'f> PhiTypeResolver<'f> {
             // 安全装置: 探索上限チェック
             if visited.len() > max_visits {
                 if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-                    crate::runtime::get_global_ring0().log.warn(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.warn(&format!(
                         "[phi_resolver] warning: exceeded max visits {}, stopping",
                         max_visits
                     ));
@@ -80,7 +80,7 @@ impl<'f> PhiTypeResolver<'f> {
                 Some(DefKind::Copy { src }) => {
                     // Copy → src へ進む
                     if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-                        crate::runtime::get_global_ring0()
+                        hakorune_runtime::runtime::get_global_ring0()
                             .log
                             .debug(&format!("[phi_resolver] {:?} -> Copy from {:?}", v, src));
                     }
@@ -89,7 +89,7 @@ impl<'f> PhiTypeResolver<'f> {
                 Some(DefKind::Phi { inputs }) => {
                     // Phi → 各 incoming ValueId へ進む
                     if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-                        crate::runtime::get_global_ring0().log.debug(&format!(
+                        hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                             "[phi_resolver] {:?} -> Phi with {} inputs",
                             v,
                             inputs.len()
@@ -107,7 +107,7 @@ impl<'f> PhiTypeResolver<'f> {
                             // 重複を避けて追加（eq で比較）
                             if !base_types.iter().any(|t| t == ty) {
                                 if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-                                    crate::runtime::get_global_ring0().log.debug(&format!(
+                                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                                         "[phi_resolver] {:?} -> Base type {:?}",
                                         v, ty
                                     ));
@@ -116,7 +116,7 @@ impl<'f> PhiTypeResolver<'f> {
                             }
                         }
                     } else if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-                        crate::runtime::get_global_ring0()
+                        hakorune_runtime::runtime::get_global_ring0()
                             .log
                             .debug(&format!("[phi_resolver] {:?} -> No type in value_types", v));
                     }
@@ -128,7 +128,7 @@ impl<'f> PhiTypeResolver<'f> {
         if base_types.len() == 1 {
             let ty = base_types.into_iter().next().unwrap();
             if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-                crate::runtime::get_global_ring0().log.debug(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                     "[phi_resolver] resolved {:?} -> {:?} (visited {})",
                     root,
                     ty,
@@ -139,7 +139,7 @@ impl<'f> PhiTypeResolver<'f> {
         }
 
         if std::env::var("NYASH_PHI_RESOLVER_DEBUG").is_ok() {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[phi_resolver] failed for {:?}: base_types = {:?}",
                 root, base_types
             ));

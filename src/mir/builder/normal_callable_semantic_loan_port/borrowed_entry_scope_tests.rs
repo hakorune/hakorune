@@ -34,7 +34,7 @@ fn installed_source(
         ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
@@ -532,14 +532,14 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
 }
 
 fn full_owned_array_compiler_probe(text: &str) {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let parsed = NyashParser::parse_normal_callable_program_with_build_config(
         text,
         ParserBuildConfig::default(),
     )
     .unwrap();
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             crate::r#macro::transform_normal_callable_program_v1(parsed)
         })
         .unwrap()

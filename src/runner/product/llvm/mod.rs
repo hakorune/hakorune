@@ -378,7 +378,7 @@ mod tests {
             (None, Some("1")),
         ];
         for (primary, alias) in cases {
-            let policy = crate::test_support::with_env_vars(
+            let policy = hakorune_runtime::test_support::with_env_vars(
                 &[
                     ("NYASH_LLVM_USE_HARNESS", primary),
                     ("HAKO_LLVM_USE_HARNESS", alias),

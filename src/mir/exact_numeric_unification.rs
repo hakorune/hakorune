@@ -1,4 +1,4 @@
-use crate::mir::numeric_substrate::ExactNumericMirType;
+use hakorune_runtime::numeric_contract::exact_values::ExactNumericMirType;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExactNumericMergeSite {
@@ -72,7 +72,8 @@ pub(crate) fn unify_exact_numeric_control_merge(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::numeric_substrate::{exact_numeric_mir_type_from_declared_name, NumericTarget};
+    use hakorune_runtime::numeric_contract::exact_values::exact_numeric_mir_type_from_declared_name;
+    use hakorune_runtime::numeric_contract::target::NumericTarget;
 
     fn target() -> NumericTarget {
         NumericTarget::host()

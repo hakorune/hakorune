@@ -47,25 +47,25 @@ impl EffectsAnalyzerBox {
                 method, box_name, ..
             } => {
                 if box_name == "ArrayBox" {
-                    if let Some(method_id) = crate::boxes::array::ArrayMethodId::from_name(method) {
+                    if let Some(method_id) = hakorune_runtime::boxes::array::ArrayMethodId::from_name(method) {
                         return match method_id.effect() {
-                            crate::boxes::array::ArraySurfaceEffect::Read => EffectMask::READ,
-                            crate::boxes::array::ArraySurfaceEffect::WriteHeap => {
+                            hakorune_runtime::boxes::array::ArraySurfaceEffect::Read => EffectMask::READ,
+                            hakorune_runtime::boxes::array::ArraySurfaceEffect::WriteHeap => {
                                 EffectMask::READ.add(Effect::WriteHeap)
                             }
                         };
                     }
                 }
                 if box_name == "StringBox"
-                    && crate::boxes::basic::StringMethodId::from_name(method).is_some()
+                    && hakorune_runtime::boxes::basic::StringMethodId::from_name(method).is_some()
                 {
                     return EffectMask::READ;
                 }
                 if box_name == "MapBox" {
-                    if let Some(method_id) = crate::boxes::MapMethodId::from_name(method) {
+                    if let Some(method_id) = hakorune_runtime::boxes::MapMethodId::from_name(method) {
                         return match method_id.effect() {
-                            crate::boxes::MapSurfaceEffect::Read => EffectMask::READ,
-                            crate::boxes::MapSurfaceEffect::WriteHeap => {
+                            hakorune_runtime::boxes::MapSurfaceEffect::Read => EffectMask::READ,
+                            hakorune_runtime::boxes::MapSurfaceEffect::WriteHeap => {
                                 EffectMask::READ.add(Effect::WriteHeap)
                             }
                         };

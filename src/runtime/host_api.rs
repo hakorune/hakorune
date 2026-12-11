@@ -28,7 +28,7 @@ pub extern "C" fn nyrt_host_call_name(
     out_len: *mut usize,
 ) -> i32 {
     // Resolve receiver
-    let recv_arc = match crate::runtime::host_handles::get(handle) {
+    let recv_arc = match hakorune_runtime::runtime::host_handles::get(handle) {
         Some(a) => a,
         None => return -1,
     };
@@ -62,7 +62,7 @@ pub extern "C" fn nyrt_host_call_slot(
     out_ptr: *mut u8,
     out_len: *mut usize,
 ) -> i32 {
-    let recv_arc = match crate::runtime::host_handles::get(handle) {
+    let recv_arc = match hakorune_runtime::runtime::host_handles::get(handle) {
         Some(a) => a,
         None => return -1,
     };

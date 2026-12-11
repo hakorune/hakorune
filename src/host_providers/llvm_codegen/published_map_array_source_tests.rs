@@ -35,8 +35,8 @@ static box Main {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_borrowed_array_source_reaches_obj_normal_and_prepare_fault() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -116,8 +116,8 @@ fn issued_borrowed_array_source_reaches_obj_normal_and_prepare_fault() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_empty_params_length_source_reaches_obj_normal_and_prepare_fault() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -208,8 +208,8 @@ fn issued_empty_params_length_source_reaches_obj_normal_and_prepare_fault() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_borrowed_blocks_kind_source_reaches_obj_normal_and_prepare_fault() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -301,8 +301,8 @@ fn issued_borrowed_blocks_kind_source_reaches_obj_normal_and_prepare_fault() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_borrowed_blocks_length_source_reaches_obj_normal_and_prepare_fault() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -394,8 +394,8 @@ fn issued_borrowed_blocks_length_source_reaches_obj_normal_and_prepare_fault() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_aggregate_map_read_source_reaches_obj_fault_matrix() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };

@@ -39,7 +39,7 @@ pub fn finalize_method_receiver(builder: &mut MirBuilder, callee: &mut Callee) {
                 .filter(|(_, &vid)| vid == r)
                 .map(|(k, _)| k.clone())
                 .collect();
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[builder/recv-trace] fn={} bb={:?} method={}.{} recv=%{} aliases={:?}",
                 current_fn,

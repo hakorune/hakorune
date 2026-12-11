@@ -3,8 +3,8 @@
 /// containing `home_release`, all bound to the same base value.
 #[test]
 fn owned_array_fields_release_in_reverse_order_before_home_release() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         compiler
             .compile_normal_with_published(
@@ -196,8 +196,8 @@ fn owned_array_fields_release_in_reverse_order_before_home_release() {
 /// live field residences.
 #[test]
 fn unproven_owned_array_field_never_publishes_a_teardown() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let mut verified = None;
         let outcome = compiler.compile_normal_with_published(
@@ -234,8 +234,8 @@ fn unproven_owned_array_field_never_publishes_a_teardown() {
 /// plain Home release.
 #[test]
 fn installed_owned_array_child_publishes_residence_marks() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         compiler
             .compile_normal_with_published(
@@ -318,8 +318,8 @@ fn installed_owned_array_child_publishes_residence_marks() {
 /// projected value reaches the `birth_call` actuals with the i64 tag.
 #[test]
 fn provider_static_call_argument_serializes_inside_birth_unit() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         compiler
             .compile_normal_with_published(
@@ -413,8 +413,8 @@ fn provider_static_call_argument_serializes_inside_birth_unit() {
 /// Independent owned-slot consumer witness: no Unit call or Array helper local.
 #[test]
 fn birth_owned_slot_consumer_publishes_original_provider_only_graph() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             let mut compiler = MirCompiler::with_options(optimize);
             compiler

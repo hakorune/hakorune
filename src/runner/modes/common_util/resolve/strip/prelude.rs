@@ -1,5 +1,5 @@
 use crate::runner::NyashRunner;
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 
 use super::using::collect_using_and_strip;
 
@@ -53,7 +53,7 @@ fn resolve_prelude_paths(
     }
     // Operator Boxes prelude injection（観測“常時ON”のため）
     // stringify/compare/add は常に注入（存在時）。その他（bitwise等）は ALL 指定時のみ。
-    let opbox_all = crate::config::env::env_bool("NYASH_OPERATOR_BOX_ALL");
+    let opbox_all = hakorune_runtime::config::env::env_bool("NYASH_OPERATOR_BOX_ALL");
 
     if let Some(root) =
         crate::runner::modes::common_util::resolve::root::resolve_repo_root(Some(filename))
@@ -118,7 +118,7 @@ pub fn parse_preludes_to_asts(
     runner: &NyashRunner,
     prelude_paths: &[String],
 ) -> Result<Vec<nyash_rust::ast::ASTNode>, String> {
-    let debug = crate::config::env::env_bool("NYASH_STRIP_DEBUG");
+    let debug = hakorune_runtime::config::env::env_bool("NYASH_STRIP_DEBUG");
     if debug {
         get_global_ring0().log.debug(&format!(
             "[strip-debug] parse_preludes_to_asts: {} files total",
@@ -141,7 +141,7 @@ pub fn parse_preludes_to_asts(
             ));
         }
         // Phase 90-A: fs 系移行
-        let ring0 = crate::runtime::ring0::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
         let src = ring0
             .fs
             .read_to_string(std::path::Path::new(prelude_path))
@@ -192,7 +192,7 @@ pub fn parse_preludes_to_asts(
             }
             Err(e) => {
                 // Always output debug info on parse failure if NYASH_STRIP_DEBUG=1
-                let debug = crate::config::env::env_bool("NYASH_STRIP_DEBUG");
+                let debug = hakorune_runtime::config::env::env_bool("NYASH_STRIP_DEBUG");
                 get_global_ring0().log.debug(&format!(
                     "[strip-debug] Parse FAILED for: {} (debug={})",
                     prelude_path, debug
@@ -298,7 +298,7 @@ fn dfs(
         return Ok(());
     }
     // Phase 90-A: fs 系移行
-    let ring0 = crate::runtime::ring0::get_global_ring0();
+    let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
     let src = ring0
         .fs
         .read_to_string(std::path::Path::new(&real_path))

@@ -7,8 +7,8 @@ use std::process::Command;
 #[test]
 #[ignore = "requires selected C FFI and llc-18"]
 fn retained_script_inputs_reach_native_c_and_reject_physical_mutations() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let directory = std::env::temp_dir().join(format!("hako native C {}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();

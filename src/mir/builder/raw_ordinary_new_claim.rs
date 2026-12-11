@@ -254,8 +254,8 @@ impl super::RawInvocationChildPortV1<'_, '_> {
             .prepare_append_v1(&site)?
             .ok_or("[freeze:contract][array-append/source-missing]")?;
         self.check_new_emission_scope(&site)?;
-        if crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
-            != Some(crate::boxes::array::ArrayMethodId::Push)
+        if hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
+            != Some(hakorune_runtime::boxes::array::ArrayMethodId::Push)
         {
             return Err("[freeze:contract][array-append/syntax-drift]".into());
         }

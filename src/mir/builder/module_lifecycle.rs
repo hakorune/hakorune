@@ -457,7 +457,7 @@ impl super::MirBuilder {
         // - Enable emission only when explicitly requested (CLI verbose).
         if crate::config::env::using_is_dev()
             && config::env::stageb_dev_verify_enabled()
-            && crate::config::env::cli_verbose_enabled()
+            && hakorune_runtime::config::env::cli_verbose_enabled()
         {
             let mut warn_count = 0usize;
             for (_bid, bb) in function.blocks.iter() {
@@ -498,7 +498,7 @@ impl super::MirBuilder {
                                 j += 1;
                             }
                             if !ok {
-                                let ring0 = crate::runtime::get_global_ring0();
+                                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                                 ring0.log.warn(&format!("[warn] dev verify: NewBox {} at v{} not followed by birth() call (expect {})", box_type, dst, expect_tail));
                                 warn_count += 1;
                             }
@@ -508,7 +508,7 @@ impl super::MirBuilder {
                 }
             }
             if warn_count > 0 {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.warn(&format!(
                     "[warn] dev verify: NewBox→birth invariant warnings: {}",
                     warn_count

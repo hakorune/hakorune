@@ -4,7 +4,7 @@
  * Everything is Box哲学に基づく例外システム
  */
 
-use crate::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
+use hakorune_runtime::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
 use std::any::Any;
 use std::collections::HashMap;
 

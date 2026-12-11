@@ -27,7 +27,7 @@ pub(super) fn run_capture(cmd: Command, groups: &CliGroups, mode: Stage1StubEmit
     let output = match crate::runner::modes::common_util::io::spawn_with_timeout(cmd, timeout_ms) {
         Ok(output) => output,
         Err(error) => {
-            crate::runtime::get_global_ring0()
+            hakorune_runtime::runtime::get_global_ring0()
                 .log
                 .error(&format!("[stage1-cli] failed to spawn stub: {}", error));
             return 97;
@@ -59,7 +59,7 @@ fn timeout_exit_code(
     if !output.timed_out {
         return None;
     }
-    crate::runtime::get_global_ring0().log.error(&format!(
+    hakorune_runtime::runtime::get_global_ring0().log.error(&format!(
         "[stage1-cli] {}: stage1 stub timed out after {} ms",
         mode.log_tag(),
         timeout_ms
@@ -87,14 +87,14 @@ fn parse_and_write_payload(
     let payload = match parse::parse_payload(&stdout, mode) {
         Ok(payload) => payload,
         Err(error) => {
-            crate::runtime::get_global_ring0().log.error(&error);
+            hakorune_runtime::runtime::get_global_ring0().log.error(&error);
             return 98;
         }
     };
     match writeback::write(groups, payload) {
         Ok(()) => 0,
         Err(error) => {
-            crate::runtime::get_global_ring0().log.error(&error);
+            hakorune_runtime::runtime::get_global_ring0().log.error(&error);
             98
         }
     }

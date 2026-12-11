@@ -3,7 +3,7 @@ use crate::mir::definitions::call_unified::Callee;
 use crate::mir::ValueId;
 
 fn strict_planner_required() -> bool {
-    crate::config::env::joinir_dev::strict_enabled()
+    hakorune_runtime::config::env::joinir_dev::strict_enabled()
         && crate::config::env::joinir_dev::planner_required_enabled()
 }
 
@@ -117,7 +117,7 @@ fn check_call_arg_scope(
             // Current function's next_value_id (field reference only, no consumption)
             let fn_next_value_id = func.next_value_id;
 
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[call/arg_scope:provenance] fn={} bb={:?} role={} v=%{} varmap_hits=[{:?}] pin={} next={}",
                 fn_name,
                 bb,

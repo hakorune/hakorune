@@ -21,7 +21,7 @@ fn empty_program() -> ASTNode {
 }
 
 fn with_selectors(all: Option<&str>, add: Option<&str>, compare: Option<&str>, f: impl FnOnce()) {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             (SELECTORS[0].0, all),
             (SELECTORS[1].0, add),
@@ -70,7 +70,7 @@ fn normal_ingress_rejects_non_unicode_selector_before_candidate_open() {
         use std::os::unix::ffi::OsStringExt;
 
         let raw = OsString::from_vec(vec![0xff]);
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 (SELECTORS[0].0, None),
                 (SELECTORS[1].0, None),

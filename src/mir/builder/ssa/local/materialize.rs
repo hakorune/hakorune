@@ -53,7 +53,7 @@ fn materialize_local_inner_v1(
 
     if let Some(bb) = bb_opt {
         if crate::config::env::builder_local_ssa_trace() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[local-ssa] ensure bb={:?} kind={:?} v=%{}",
                 bb, kind, v.0
@@ -66,7 +66,7 @@ fn materialize_local_inner_v1(
             }
             builder.function_state.local_ssa_map.remove(&key);
             if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[local-sa:ensure:stale_cache] fn={} entry={:?} bb={:?} kind={:?} v=%{} stale_loc=%{} action=rematerialize",
                     fn_name, fn_entry, bb, kind, v.0, loc.0
@@ -81,7 +81,7 @@ fn materialize_local_inner_v1(
         // CRITICAL: Check for errors - if block creation fails, return original value.
         if let Err(e) = builder.ensure_block_exists(bb) {
             if crate::config::env::builder_local_ssa_trace() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[local-ssa] ensure_block_exists FAILED bb={:?} kind={:?} v=%{} err={}",
                     bb, kind, v.0, e
@@ -125,14 +125,14 @@ fn materialize_local_inner_v1(
                     // The slot has been updated (likely by a PHI or header rewrite).
                     // Use the updated value instead of the stale pinned ValueId.
                     if crate::config::env::builder_local_ssa_trace() {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!(
                             "[local-ssa] phi-redirect bb={:?} kind={:?} slot={} %{} -> %{}",
                             bb, kind, slot_name, v.0, current_val.0
                         ));
                     }
                     if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!("[local-sa:ensure:phi_redirect] fn={} entry={:?} bb={:?} kind={:?} slot={} v=%{} current_val=%{}",
                             fn_name, fn_entry, bb, kind, slot_name, v.0, current_val.0));
                     }
@@ -142,7 +142,7 @@ fn materialize_local_inner_v1(
                         .insert(key, current_val);
                     // Unconditional trace for phi-redirect cache hit
                     if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!("[local-sa:ensure:cache_hit] fn={} entry={:?} bb={:?} kind={:?} returning_cached_phi_val=%{}",
                             fn_name, fn_entry, bb, kind, current_val.0));
                     }
@@ -164,7 +164,7 @@ fn materialize_local_inner_v1(
 
         // Unconditional trace to observe all ValueId allocations in ensure()
         if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[local-sa:ensure:alloc] fn={} entry={:?} bb={:?} kind={:?} v=%{} loc=%{}",
                 fn_name, fn_entry, bb, kind, v.0, loc.0
@@ -611,7 +611,7 @@ fn materialize_local_inner_v1(
                 if strict_planner_required() && def_kind == "Call" {
                     // Debug trace for Call fallback Copy path
                     if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!("[local-sa:ensure:call_fallback] fn={} entry={:?} bb={:?} kind={:?} v=%{} def_block={:?} def_kind={}",
                             fn_name, fn_entry, bb, kind, v.0, def_block, def_kind));
                     }
@@ -625,7 +625,7 @@ fn materialize_local_inner_v1(
                                 false
                             };
                         if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.debug(&format!("[local-sa:ensure:call_dominance] fn={} bb={:?} def_block={:?} dominates={}",
                                 fn_name, bb, def_b, dominates));
                         }
@@ -643,7 +643,7 @@ fn materialize_local_inner_v1(
 
         if let Err(e) = emit_res {
             if crate::config::env::builder_local_ssa_trace() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[local-ssa] emit_instruction FAILED bb={:?} kind={:?} v=%{} dst=%{} err={}",
                     bb, kind, v.0, loc.0, e
@@ -651,7 +651,7 @@ fn materialize_local_inner_v1(
             }
             // Debug trace for emission failure
             if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!("[local-sa:ensure:fail] fn={} entry={:?} bb={:?} kind={:?} v=%{} loc=%{} returning_v",
                     fn_name, fn_entry, bb, kind, v.0, loc.0));
             }
@@ -660,7 +660,7 @@ fn materialize_local_inner_v1(
                 .resolve(v, LocalSsaMaterializationErrorV1::InstructionEmission(e));
         }
         if crate::config::env::builder_local_ssa_trace() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[local-ssa] copy  bb={:?} kind={:?} %{} -> %{}",
                 bb, kind, v.0, loc.0
@@ -668,7 +668,7 @@ fn materialize_local_inner_v1(
         }
         // Debug trace for emission success
         if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!("[local-sa:ensure:success] fn={} entry={:?} bb={:?} kind={:?} v=%{} loc=%{} returning_loc",
                 fn_name, fn_entry, bb, kind, v.0, loc.0));
         }
@@ -733,7 +733,7 @@ fn materialize_local_inner_v1(
         builder.function_state.local_ssa_map.insert(key, loc);
         // Debug trace for newly created loc
         if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!("[local-sa:ensure:new_loc] fn={} entry={:?} bb={:?} kind={:?} v=%{} returning_loc=%{}",
                 fn_name, fn_entry, bb, kind, v.0, loc.0));
         }
@@ -741,7 +741,7 @@ fn materialize_local_inner_v1(
     } else {
         // bb is None - no current block, return original value
         if crate::config::env::joinir_dev::strict_planner_required_debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!("[local-sa:ensure:no_bb] fn={} entry={:?} kind={:?} v=%{} returning_v (no current block)",
                 fn_name, fn_entry, kind, v.0));
         }

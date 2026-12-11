@@ -168,7 +168,7 @@ pub(super) fn check(
                         .all_instructions()
                         .nth(*instruction_index)
                         .unwrap();
-                    crate::runtime::get_global_ring0().log.debug(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                         "[ssa-undef-debug] fn={} bb={:?} inst_idx={} used={:?} inst={:?}",
                         function.signature.name, block, instruction_index, value, instruction
                     ));

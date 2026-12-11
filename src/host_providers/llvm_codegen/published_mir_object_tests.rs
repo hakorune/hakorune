@@ -5,8 +5,8 @@ use std::process::Command;
 #[test]
 #[ignore = "requires C FFI, LLVM18 and release lifecycle kernel"]
 fn issued_pair_v4_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", None),
             ("NYASH_MACRO_ENABLE", None),
@@ -267,7 +267,7 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
 "#,
     )
     .expect("write lifecycle stub source");
-    crate::test_support::with_process_state_lock(|| {
+    hakorune_runtime::test_support::with_process_state_lock(|| {
         let status = Command::new("cc")
             .args(["-shared", "-fPIC", "-o"])
             .arg(&ffi_path)
@@ -287,8 +287,8 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
     let record = workspace.path().join("lifecycle-record");
     let ffi_text = ffi_path.to_string_lossy().into_owned();
     let record_text = record.to_string_lossy().into_owned();
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("1")),
             ("HAKO_AOT_FFI_LIB", Some(ffi_text.as_str())),

@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::box_callable::BoxCallableRole as Role;
+use hakorune_runtime::box_callable::BoxCallableRole as Role;
 use crate::mir::instruction::{InvokeOperation, PluginInvokeV1};
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction as Inst, MirType, ValueId};
 

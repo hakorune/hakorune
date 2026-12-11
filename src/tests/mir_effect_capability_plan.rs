@@ -1,10 +1,10 @@
 use crate::mir::MirCompiler;
 use crate::parser::NyashParser;
-use crate::test_support::ScopedTestConfig;
+use hakorune_runtime::test_support::ScopedTestConfig;
 
 #[test]
 fn mir_preserves_rune_contracts_as_effect_plan_metadata() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -44,7 +44,7 @@ static box Main {
 
 #[test]
 fn mir_expands_profile_allocator_fast_to_primitive_plan_facts() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -107,7 +107,7 @@ static box Main {
 
 #[test]
 fn mir_transports_source_uses_random_as_metadata_only_capability_plan() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -143,7 +143,7 @@ static box Main {
 
 #[test]
 fn mir_transports_low_level_declared_uses_as_capability_plan_ids() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -187,7 +187,7 @@ static box Main {
 
 #[test]
 fn mir_transports_alloc_reclaim_declared_uses_as_capability_plan_id() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {

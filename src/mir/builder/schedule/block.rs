@@ -33,7 +33,7 @@ impl BlockScheduleBox {
                 MirInstruction::Phi { .. } => {
                     if seen_non_phi {
                         if crate::config::env::builder_schedule_trace() {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.warn(&format!("[block-schedule][verify] WARN: PHI found after non-PHI at bb={:?} idx={}", bb_id, idx));
                         }
                     }

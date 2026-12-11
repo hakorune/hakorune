@@ -1,9 +1,7 @@
 //! JoinIR development / experimental flags (SSOT).
 //! Phase 72-C: Consolidate all NYASH_JOINIR_* dev flags through centralized helpers.
 
-use crate::config::env::env_bool;
-
-pub use hakorune_runtime::config::env::joinir_dev::*;
+use hakorune_runtime::config::env::{env_bool, strict_enabled};
 
 /// NYASH_JOINIR_MAINLINE_DEBUG=1 - Debug output for mainline JoinIR lowering
 pub fn mainline_debug_enabled() -> bool {
@@ -29,7 +27,7 @@ pub fn planner_required_enabled() -> bool {
     planner_required_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 pub fn strict_planner_required_debug_enabled() -> bool {

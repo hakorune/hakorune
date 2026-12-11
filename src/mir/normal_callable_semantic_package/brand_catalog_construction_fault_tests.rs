@@ -131,7 +131,7 @@ fn caller_provided_object_store_seals_prior_owned_cleanup() {
 #[test]
 fn allocation_only_local_new_releases_home_without_initializing_fields() {
     use crate::mir::{instruction::InvokeOperation, MirInstruction};
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     // A later allocation belongs to read-time cleanup, even though the
     // earlier writer that proves field readiness did not yet observe it.
     for (expression, expected) in [
@@ -202,7 +202,7 @@ fn allocation_only_local_new_releases_home_without_initializing_fields() {
             .iter()
             .all(|loan| std::rc::Rc::ptr_eq(loan.plan(), required.plan())));
     }
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let request = |text: &str| {
             let parsed =
                 crate::parser::NyashParser::parse_normal_callable_program_with_build_config(

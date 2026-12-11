@@ -1,8 +1,8 @@
 use crate::backend::VMValue;
-use crate::box_trait::NyashBox;
+use hakorune_runtime::box_trait::NyashBox;
 
 pub(super) fn tlv_encode_one(val: &VMValue) -> Vec<u8> {
-    use crate::runtime::plugin_ffi_common as tlv;
+    use hakorune_runtime::runtime::plugin_ffi_common as tlv;
 
     let mut buf = tlv::encode_tlv_header(1);
     match val {
@@ -11,7 +11,7 @@ pub(super) fn tlv_encode_one(val: &VMValue) -> Vec<u8> {
         VMValue::Bool(b) => tlv::encode::bool(&mut buf, *b),
         VMValue::String(s) => tlv::encode::string(&mut buf, s),
         VMValue::BoxRef(b) => {
-            let h = crate::runtime::host_handles::to_handle_arc(b.clone());
+            let h = hakorune_runtime::runtime::host_handles::to_handle_arc(b.clone());
             tlv::encode::host_handle(&mut buf, h);
         }
         _ => tlv::encode::string(&mut buf, "void"),
@@ -20,7 +20,7 @@ pub(super) fn tlv_encode_one(val: &VMValue) -> Vec<u8> {
 }
 
 pub(super) fn vmvalue_from_tlv(tag: u8, payload: &[u8]) -> Option<VMValue> {
-    use crate::runtime::plugin_ffi_common as tlv;
+    use hakorune_runtime::runtime::plugin_ffi_common as tlv;
 
     match tag {
         1 => Some(VMValue::Bool(tlv::decode::bool(payload).unwrap_or(false))),
@@ -45,7 +45,7 @@ pub(super) fn vmvalue_from_tlv(tag: u8, payload: &[u8]) -> Option<VMValue> {
             None
         }
         9 => tlv::decode::u64(payload)
-            .and_then(|h| crate::runtime::host_handles::get(h).map(VMValue::BoxRef)),
+            .and_then(|h| hakorune_runtime::runtime::host_handles::get(h).map(VMValue::BoxRef)),
         _ => None,
     }
 }
@@ -99,7 +99,7 @@ pub(super) fn parse_tlv_args(args_ptr: *const u8, args_len: usize) -> Vec<VMValu
 
 #[cfg(all(feature = "plugins", not(target_arch = "wasm32")))]
 fn plugin_box_from_handle(type_id: u32, instance_id: u32) -> Option<std::sync::Arc<dyn NyashBox>> {
-    let loader = crate::runtime::plugin_loader_v2::get_global_loader_v2();
+    let loader = hakorune_runtime::runtime::plugin_loader_v2::get_global_loader_v2();
     let loader = loader.read().ok()?;
     let bx = loader.construct_existing_instance(type_id, instance_id)?;
     Some(std::sync::Arc::from(bx))

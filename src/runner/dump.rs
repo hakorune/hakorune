@@ -10,7 +10,7 @@ pub(super) fn maybe_dump_mir(module: &MirModule) {
         }
     }
     // Existing: verbose flag dumps to stdout
-    if crate::config::env::cli_verbose() {
+    if hakorune_runtime::config::env::cli_verbose() {
         let printer = MirPrinter::new();
         println!("{}", printer.print_module(module));
     }
@@ -21,7 +21,7 @@ mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     fn temp_path(name: &str) -> PathBuf {
         let mut path = std::env::temp_dir();

@@ -6,7 +6,7 @@ use crate::parser::NyashParser;
 /// owner — no residual `call_method` may remain for the same surface.
 #[test]
 fn array_get_lowers_to_explicit_read_operation() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {

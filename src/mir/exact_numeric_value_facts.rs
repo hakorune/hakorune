@@ -1,9 +1,10 @@
 use crate::mir::exact_numeric_unification::{
     unify_exact_numeric_control_merge, ExactNumericMergeSite,
 };
-use crate::mir::numeric_substrate::{
-    exact_numeric_mir_type_from_declared_name, ExactNumericMirType, NumericTarget,
+use hakorune_runtime::numeric_contract::exact_values::{
+    exact_numeric_mir_type_from_declared_name, ExactNumericMirType,
 };
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 use crate::mir::{
     BasicBlockId, BinaryOp, LocalSlotId, MirFunction, MirInstruction, MirModule, MirType, ValueId,
 };
@@ -148,7 +149,7 @@ fn seed_const_facts(function: &MirFunction, facts: &mut BTreeMap<ValueId, ExactN
         ) else {
             continue;
         };
-        if crate::mir::numeric_substrate::exact_numeric_const_from_i128(const_fact.value, &ty)
+        if hakorune_runtime::numeric_contract::exact_values::exact_numeric_const_from_i128(const_fact.value, &ty)
             .is_err()
         {
             continue;

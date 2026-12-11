@@ -5,7 +5,7 @@
  * Everything is Box哲学に基づくP2P通信システム
  */
 
-use crate::box_trait::{BoxBase, BoxCore, NyashBox, StringBox, VoidBox};
+use hakorune_runtime::box_trait::{BoxBase, BoxCore, NyashBox, StringBox, VoidBox};
 use std::any::Any;
 use std::collections::HashMap;
 use std::fmt::{Debug, Display};
@@ -136,14 +136,14 @@ impl NyashBox for ChannelBox {
         self.clone_box()
     }
 
-    fn equals(&self, other: &dyn NyashBox) -> crate::box_trait::BoolBox {
+    fn equals(&self, other: &dyn NyashBox) -> hakorune_runtime::box_trait::BoolBox {
         if let Some(other_channel) = other.as_any().downcast_ref::<ChannelBox>() {
-            crate::box_trait::BoolBox::new(
+            hakorune_runtime::box_trait::BoolBox::new(
                 self.sender_name == other_channel.sender_name
                     && self.receiver_name == other_channel.receiver_name,
             )
         } else {
-            crate::box_trait::BoolBox::new(false)
+            hakorune_runtime::box_trait::BoolBox::new(false)
         }
     }
 }
@@ -225,13 +225,13 @@ impl NyashBox for MessageBox {
         self.clone_box()
     }
 
-    fn equals(&self, other: &dyn NyashBox) -> crate::box_trait::BoolBox {
+    fn equals(&self, other: &dyn NyashBox) -> hakorune_runtime::box_trait::BoolBox {
         if let Some(other_msg) = other.as_any().downcast_ref::<MessageBox>() {
-            crate::box_trait::BoolBox::new(
+            hakorune_runtime::box_trait::BoolBox::new(
                 self.sender == other_msg.sender && self.content == other_msg.content,
             )
         } else {
-            crate::box_trait::BoolBox::new(false)
+            hakorune_runtime::box_trait::BoolBox::new(false)
         }
     }
 }

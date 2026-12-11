@@ -1,6 +1,6 @@
 use super::*;
-use crate::box_callable::providers::plugin_declarations::selected_plugin_declarations_v1;
-use crate::box_callable::BoxCallableKey;
+use hakorune_runtime::box_callable::providers::plugin_declarations::selected_plugin_declarations_v1;
+use hakorune_runtime::box_callable::BoxCallableKey;
 use crate::mir::instruction::FaultFrameMode;
 use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirModule};
 use std::sync::Arc;

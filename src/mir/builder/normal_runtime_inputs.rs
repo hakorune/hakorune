@@ -58,7 +58,7 @@ mod tests {
 
     #[test]
     fn normal_snapshot_keeps_permissive_alias_and_safepoint_contract() {
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("NYASH_SCRIPT_ARGS_JSON", Some("{malformed}")),
                 ("HAKO_SCRIPT_ARGS_JSON", Some(r#"["must-not-win"]"#)),
@@ -71,7 +71,7 @@ mod tests {
             },
         );
 
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("NYASH_SCRIPT_ARGS_JSON", None),
                 ("HAKO_SCRIPT_ARGS_JSON", Some(r#"["alpha", "beta"]"#)),
@@ -87,7 +87,7 @@ mod tests {
 
     #[test]
     fn normal_snapshot_is_immutable_after_ingress_capture() {
-        let snapshot = crate::test_support::with_env_vars(
+        let snapshot = hakorune_runtime::test_support::with_env_vars(
             &[
                 ("NYASH_SCRIPT_ARGS_JSON", Some(r#"["before"]"#)),
                 ("HAKO_SCRIPT_ARGS_JSON", None),
@@ -95,7 +95,7 @@ mod tests {
             ],
             NormalRuntimeInputSnapshotV1::capture_from_normal_ingress,
         );
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("NYASH_SCRIPT_ARGS_JSON", Some(r#"["after"]"#)),
                 ("HAKO_SCRIPT_ARGS_JSON", None),

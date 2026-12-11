@@ -504,9 +504,9 @@ mod tests {
                 if a == b { return 1 }
                 return 2
             } }";
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let package = issue_with_brand_catalog(source).expect("source package");
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             let frames: Vec<_> = package.batch().declarations()
                 .filter_map(|declaration| package.ordinary_new_claim_ledger
                     .completion_for_owner(declaration.owner()))

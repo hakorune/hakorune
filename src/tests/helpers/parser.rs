@@ -15,7 +15,7 @@ pub fn program_statements(src: &str) -> Vec<ASTNode> {
 }
 
 pub fn parse_ok_with_unified_members(src: &str) -> ASTNode {
-    crate::tests::helpers::env::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || parse_ok(src))
+    hakorune_runtime::test_support::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || parse_ok(src))
 }
 
 pub fn parse_ok_compat(src: &str) -> ASTNode {
@@ -25,13 +25,13 @@ pub fn parse_ok_compat(src: &str) -> ASTNode {
 }
 
 pub fn parse_ok_compat_with_unified_members(src: &str) -> ASTNode {
-    crate::tests::helpers::env::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
         parse_ok_compat(src)
     })
 }
 
 pub fn parse_err_with_unified_members(src: &str) {
-    crate::tests::helpers::env::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
         NyashParser::parse_from_string(src).expect_err("parse should fail");
     });
 }

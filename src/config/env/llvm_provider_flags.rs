@@ -1,8 +1,6 @@
 //! LLVM provider / AOT emission environment flags (SSOT)
 
-use super::{env_bool, warn_alias_once};
-
-pub use hakorune_runtime::config::env::{tlv_shim_disabled, call_trace_filter_env, call_trace_enabled};
+use hakorune_runtime::config::env::{env_bool, warn_alias_once};
 
 /// Path to ny-llvmc compiler (NYASH_NY_LLVM_COMPILER).
 pub fn ny_llvm_compiler_path() -> Option<String> {
@@ -17,7 +15,7 @@ pub fn llvm_use_capi() -> bool {
     llvm_use_capi_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 /// Enable external provider C-ABI (HAKO_V1_EXTERN_PROVIDER_C_ABI=1).
@@ -25,7 +23,7 @@ pub fn extern_provider_c_abi() -> bool {
     extern_provider_c_abi_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 /// Provider selector for MIR→obj compat keeps (HAKO_LLVM_EMIT_PROVIDER=llvmlite|ny-llvmc).
@@ -50,15 +48,15 @@ pub fn aot_use_ffi_env() -> Option<String> {
 }
 
 pub fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
-    super::unicode_env_value(backend_compile_recipe_os_env())
+    hakorune_runtime::config::env::unicode_env_value(backend_compile_recipe_os_env())
 }
 
 pub fn backend_compat_replay_env() -> Result<String, std::env::VarError> {
-    super::unicode_env_value(backend_compat_replay_os_env())
+    hakorune_runtime::config::env::unicode_env_value(backend_compat_replay_os_env())
 }
 
 pub fn capi_pure_env() -> Result<String, std::env::VarError> {
-    super::unicode_env_value(capi_pure_os_env())
+    hakorune_runtime::config::env::unicode_env_value(capi_pure_os_env())
 }
 
 /// Backend compile recipe selector (HAKO_BACKEND_COMPILE_RECIPE).
@@ -121,7 +119,7 @@ pub fn backend_recipe_requests_pure_first() -> bool {
     let legacy_capi_pure = capi_pure_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled);
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled);
     if legacy_capi_pure {
         warn_alias_once("HAKO_CAPI_PURE", "HAKO_BACKEND_COMPILE_RECIPE=pure-first");
     }
@@ -141,7 +139,7 @@ fn capi_pure_os_env() -> Option<std::ffi::OsString> {
 }
 
 fn llvm_link_whole_archive_env() -> Result<String, std::env::VarError> {
-    super::unicode_env_value(llvm_link_whole_archive_os_env())
+    hakorune_runtime::config::env::unicode_env_value(llvm_link_whole_archive_os_env())
 }
 
 fn llvm_link_whole_archive_os_env() -> Option<std::ffi::OsString> {
@@ -149,7 +147,7 @@ fn llvm_link_whole_archive_os_env() -> Option<std::ffi::OsString> {
 }
 
 fn llvm_link_gc_sections_env() -> Result<String, std::env::VarError> {
-    super::unicode_env_value(llvm_link_gc_sections_os_env())
+    hakorune_runtime::config::env::unicode_env_value(llvm_link_gc_sections_os_env())
 }
 
 fn llvm_link_gc_sections_os_env() -> Option<std::ffi::OsString> {
@@ -225,7 +223,7 @@ pub fn llvm_pyvm_requested() -> bool {
     llvm_pyvm_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 pub fn llc_tool_env() -> Result<String, std::env::VarError> {
@@ -251,7 +249,7 @@ mod tests {
         backend_codegen_request_defaults, llvm_link_gc_sections_os_env,
         llvm_link_whole_archive_os_env,
     };
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     #[test]
     fn backend_codegen_request_defaults_preserves_explicit_values() {

@@ -69,7 +69,7 @@ fn annotate_call_result_from_func_name_with_signature<S: AsRef<str>>(
     if let Some(func) = signature {
         let mut ret = func.return_type.clone();
         if crate::config::env::builder_debug_annotation() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[annotation] Found function {} with return type {:?}",
                 name, ret

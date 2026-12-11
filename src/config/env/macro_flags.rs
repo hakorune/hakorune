@@ -134,7 +134,7 @@ pub fn macro_cap_env_enabled() -> bool {
     macro_cap_env_value()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 /// NYASH_MACRO_CAP_IO (capability: IO allowed)

@@ -221,7 +221,7 @@ fn published_array_element_read_compiles_through_production_entry() {
 }
 
 fn compile_array_element_read_object_on_large_stack() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {

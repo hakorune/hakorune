@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn instance_field_ops_return_zero_after_finalize() {
-        let inst = InstanceBox::new("T".to_string(), vec!["x".to_string()], Default::default());
+        let inst = InstanceBox::from_declaration("T".to_string(), vec!["x".to_string()], Default::default());
         let _ = inst.fini();
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn instance_i64_field_get_reads_internal_integer_storage() {
-        let inst = InstanceBox::new("T".to_string(), vec!["x".to_string()], Default::default());
+        let inst = InstanceBox::from_declaration("T".to_string(), vec!["x".to_string()], Default::default());
         let _ = inst.set_field_ng("x".to_string(), hakorune_runtime::value::NyashValue::Integer(42));
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn instance_i64_field_set_writes_internal_integer_storage() {
-        let inst = InstanceBox::new("T".to_string(), vec!["x".to_string()], Default::default());
+        let inst = InstanceBox::from_declaration("T".to_string(), vec!["x".to_string()], Default::default());
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
         let name = cstring("x");
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn instance_bool_field_get_reads_internal_bool_storage() {
-        let inst = InstanceBox::new(
+        let inst = InstanceBox::from_declaration(
             "T".to_string(),
             vec!["flag".to_string()],
             Default::default(),
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn instance_bool_field_get_reads_internal_bool_box_storage() {
-        let inst = InstanceBox::new(
+        let inst = InstanceBox::from_declaration(
             "T".to_string(),
             vec!["flag".to_string()],
             Default::default(),
@@ -383,7 +383,7 @@ mod tests {
 
     #[test]
     fn instance_bool_field_set_writes_internal_bool_storage() {
-        let inst = InstanceBox::new(
+        let inst = InstanceBox::from_declaration(
             "T".to_string(),
             vec!["flag".to_string()],
             Default::default(),
@@ -402,7 +402,7 @@ mod tests {
 
     #[test]
     fn instance_float_field_get_reads_internal_float_storage() {
-        let inst = InstanceBox::new(
+        let inst = InstanceBox::from_declaration(
             "T".to_string(),
             vec!["value".to_string()],
             Default::default(),
@@ -422,7 +422,7 @@ mod tests {
 
     #[test]
     fn instance_float_field_get_reads_internal_float_box_storage() {
-        let inst = InstanceBox::new(
+        let inst = InstanceBox::from_declaration(
             "T".to_string(),
             vec!["value".to_string()],
             Default::default(),
@@ -443,7 +443,7 @@ mod tests {
 
     #[test]
     fn instance_float_field_set_writes_internal_float_storage() {
-        let inst = InstanceBox::new(
+        let inst = InstanceBox::from_declaration(
             "T".to_string(),
             vec!["value".to_string()],
             Default::default(),

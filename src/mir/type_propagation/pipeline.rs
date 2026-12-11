@@ -26,7 +26,7 @@
 use crate::mir::phi_core::copy_type_propagator::CopyTypePropagator;
 use crate::mir::phi_core::phi_type_resolver::PhiTypeResolver;
 use crate::mir::{BinaryOp, MirFunction, MirInstruction, MirType, ValueId};
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 use std::collections::BTreeMap;
 
 /// Phase 279 P0: SSOT 型伝播パイプライン
@@ -189,7 +189,7 @@ impl TypePropagationPipeline {
         // Apply binop updates first
         for (dst, ty) in binop_updates {
             if crate::config::env::binop_reprop_debug_enabled() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[binop-reprop] {} updated {:?} -> {:?}",
                     function.signature.name, dst, ty
@@ -225,7 +225,7 @@ impl TypePropagationPipeline {
             // Apply copy updates
             for (dst, ty) in copy_updates {
                 if crate::config::env::binop_reprop_debug_enabled() {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[copy-reprop] {} updated {:?} -> {:?}",
                         function.signature.name, dst, ty

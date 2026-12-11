@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn borrowed_literal_original_source_records_exact_compare_child_only() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for condition in ["requested > 0", "0 > requested", "alias > 0", "0 > alias"] {
             let alias = if condition.contains("alias") {
                 "local alias = requested"
@@ -102,8 +102,8 @@ fn borrowed_literal_original_source_records_exact_compare_child_only() {
 
 #[test]
 fn borrowed_compare_two_formals_share_one_original_append_in_both_orders() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for condition in ["p > q", "q > p"] {
             let text = format!("box Counter {{ birth() {{}} check(p,q): i64 {{ if {condition} {{ return 7 }} return 3 }} }} static box Main {{ main() {{ local c = new Counter() return c.check(15,10) }} }}");
             MirCompiler::with_options(false).compile_normal_with_published(request(&text), |view, verification| -> Result<(),String> {
@@ -137,8 +137,8 @@ fn borrowed_compare_two_formals_share_one_original_append_in_both_orders() {
 
 #[test]
 fn borrowed_compare_shared_carriers_keep_each_source_operand_use() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (body, expected) in [
             ("if p > p { return 7 } return 3", 1),
             ("local a = p local b = a if a > b { return 7 } return 3", 1),

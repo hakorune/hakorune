@@ -25,7 +25,7 @@ mod tests {
     use super::ProgramJsonEmitResponse;
     use crate::cli::CliConfig;
     use crate::runner::stage1_bridge::program_json_entry::request::ProgramJsonEmitRequest;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     #[test]
     fn execute_preserves_exact_out_path_in_response() {

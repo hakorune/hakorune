@@ -14,47 +14,26 @@ use wasm_bindgen::prelude::*;
 
 #[path = "ast/mod.rs"]
 pub mod ast; // using historical ast.rs
-pub mod box_arithmetic {
-    pub use crate::boxes::arithmetic::{
-        AddBox, CompareBox, DivideBox, ModuloBox, MultiplyBox, SubtractBox,
-    };
-}
 pub mod box_callable;
-pub mod box_factory; // unified Box Factory
-pub mod box_operators {
-    pub use crate::boxes::operators::*;
-}
 pub mod aggregate_storage_plan;
 pub mod analysis;
 pub mod array_receiver_representation_source;
-pub use hakorune_runtime::box_trait;
-pub use hakorune_runtime::{console_println, debug_logf, impl_static_numeric_ops};
 pub mod boxes;
 #[path = "core/channel_box.rs"]
 pub mod channel_box;
-pub mod core; // core models shared by backends
 #[path = "core/environment.rs"]
 pub mod environment;
 #[path = "core/exception_box.rs"]
 pub mod exception_box;
-pub use hakorune_runtime::finalization;
 pub(crate) mod frontend_env;
 pub mod frontend_host;
 pub(crate) mod frontend_log;
-pub use hakorune_runtime::instance_v2;
 #[path = "core/method_box.rs"]
 pub mod method_box;
 pub mod object_storage_plan;
-pub use hakorune_runtime::operator_traits;
 pub mod parser; // using historical parser.rs
 pub mod rune_profile_registry;
 pub mod tokenizer;
-pub mod type_abi;
-pub use hakorune_runtime::type_box;
-pub mod typed_array_contract_spec;
-
-pub use hakorune_runtime::value;
-
 
 // MIR (Mid-level Intermediate Representation)
 pub mod mir;
@@ -66,17 +45,13 @@ pub mod semantics; // Experimental MIR semantics facade; backend::mir_interprete
 #[path = "benchmarks/mod.rs"]
 pub mod benchmarks;
 
-// BID-FFI / Plugin system (prototype)
-pub mod bid;
-
 // Configuration system
 pub mod config;
 
 // CLI system
 pub mod cli;
 
-// Runtime system (plugins, registry, etc.)
-pub mod debug;
+// Compiler-side host API
 pub mod runtime;
 // Unified Grammar scaffolding
 pub mod grammar;
@@ -93,17 +68,11 @@ pub mod runner_plugin_init {
 
 // Host providers (extern bridge for Hako boxes)
 pub mod host_providers;
-// Core providers (ring1) — expose providers tree for in-crate re-exports
-pub mod providers;
-
 // C‑ABI PoC shim (20.36/20.37)
 pub mod abi {
-    pub use hakorune_runtime::abi::dynamic_call_slot_wire;
-    pub use hakorune_runtime::abi::fault_abi_v1;
     pub mod nyrt_shim;
     pub mod return_proof;
     pub mod runtime_decl_return_proof;
-    pub use hakorune_runtime::abi::text_scan_aot_export_facts;
 }
 
 // Expose the macro engine module under a raw identifier; the source lives under `src/macro/`.
@@ -119,25 +88,10 @@ pub mod tests;
 
 // Re-export main types for easy access
 pub use ast::{ASTNode, BinaryOperator, LiteralValue};
-pub use box_arithmetic::{AddBox, CompareBox, DivideBox, ModuloBox, MultiplyBox, SubtractBox};
-pub use box_factory::RuntimeError;
-pub use box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
-pub use boxes::console_box::ConsoleBox;
-pub use boxes::debug_box::DebugBox;
-pub use boxes::map_box::MapBox;
-pub use boxes::math_box::{FloatBox, MathBox, RangeBox};
-pub use boxes::null_box::{null, NullBox};
-pub use boxes::random_box::RandomBox;
-pub use boxes::sound_box::SoundBox;
-pub use boxes::time_box::{DateTimeBox, TimeBox, TimerBox};
 pub use channel_box::{ChannelBox, MessageBox};
 pub use environment::{Environment, PythonCompatEnvironment};
-pub use instance_v2::InstanceBox; // 🎯 新実装テスト（nyash_rustパス使用）
 pub use method_box::{BoxType, EphemeralInstance, FunctionDefinition, MethodBox};
 pub use parser::{NyashParser, ParseError};
 pub use tokenizer::{NyashTokenizer, Token, TokenType};
-pub use type_box::{MethodSignature, TypeBox, TypeRegistry}; // 🌟 TypeBox exports
-
-pub use value::NyashValue;
 
 // WASM support to be reimplemented with VM/LLVM backends

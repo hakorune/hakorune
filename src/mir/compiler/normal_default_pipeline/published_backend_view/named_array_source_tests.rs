@@ -31,8 +31,8 @@ fn named_array_source_reaches_retained_typed_write_and_c_frame() {
 }
 
 fn named_array_source_reaches_retained_typed_write_and_c_frame_inner() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
         for body in [
             "arr.push(\"text\")",
             r#"local text = "seed" arr.push(text.substring(0, 1))"#,
@@ -75,8 +75,8 @@ fn named_array_source_reaches_retained_typed_write_and_c_frame_inner() {
 
 #[test]
 fn named_array_value_demand_rejects_before_published_consumer() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
         let mut reached = false;
         let result = MirCompiler::with_options(false).compile_normal_with_published(
             published_request(&source("local result = arr.push(\"text\")")),
@@ -121,7 +121,7 @@ fn holder_variant_source(box_members: &str, seed_body: &str) -> String {
 /// the macro gate is orthogonal to this named-array seam. One process-state
 /// lock acquisition must cover both pins — nested helpers self-deadlock.
 fn field_resident_env(body: impl FnOnce()) {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("1")),
             (crate::test_support::JOINIR_MODE_KEYS[0], None),
@@ -139,7 +139,7 @@ fn field_resident_env(body: impl FnOnce()) {
 #[test]
 fn field_resident_push_rejects_non_array_field() {
     run_on_test_thread("field-resident-non-array", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let body = "local capacity = me.capacity local i = 0 loop(i < 4) { capacity.push(0) i = i + 1 }";
         let result = MirCompiler::with_options(false).compile_normal_with_published(
@@ -154,7 +154,7 @@ fn field_resident_push_rejects_non_array_field() {
 #[test]
 fn field_resident_push_rejects_non_integer_argument() {
     run_on_test_thread("field-resident-non-i64", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let body = "local free_stack = me.free_stack local i = 0 loop(i < 1) { free_stack.push(\"text\") i = i + 1 }";
         let result = MirCompiler::with_options(false).compile_normal_with_published(
@@ -178,7 +178,7 @@ fn field_resident_push_rejects_non_integer_argument() {
 #[test]
 fn field_resident_push_rejects_near_miss_family() {
     run_on_test_thread("field-resident-near-miss", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let cases: &[(&str, &str, &str)] = &[
             // Providerless declared field: the birth never stores the array.
@@ -251,7 +251,7 @@ fn holder_decl_source(seed_body: &str) -> String {
 #[test]
 fn provider_construction_store_reaches_artifact_lane() {
     run_on_test_thread("provider-construction-store", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         for optimize in [false, true] {
             let mut calls = 0;
@@ -384,7 +384,7 @@ fn provider_construction_store_reaches_artifact_lane() {
 #[test]
 fn provider_construction_store_rejects_foreign_shapes() {
     run_on_test_thread("provider-construction-foreign", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let cases: &[(&str, &str)] = &[
             // Declared ArrayBox but the provider constructs StringBox.
@@ -462,7 +462,7 @@ fn provider_construction_store_rejects_foreign_shapes() {
 #[test]
 fn user_object_provider_construction_reaches_artifact_lane() {
     run_on_test_thread("user-object-provider-construction", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let source = "box Inner { value: i64 = 0 birth() { } } box Holder { inner: Inner = new Inner() birth() { } seed() { } } static box Main { main() { return 1 } }";
         // Dynamic slots must retain the provider's checked Birth/Fault graph;
@@ -539,7 +539,7 @@ fn user_object_provider_construction_reaches_artifact_lane() {
 #[test]
 fn provider_owned_array_child_reaches_artifact_lane() {
     run_on_test_thread("provider-owned-array-child", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let source = "box Inner { items: ArrayBox = new ArrayBox() birth() { } } box Holder { inner: Inner = new Inner() birth() { } seed() { } } static box Main { main() { return 1 } }";
         for optimize in [false, true] {
@@ -582,7 +582,7 @@ fn provider_owned_array_child_reaches_artifact_lane() {
 #[test]
 fn claimed_loop_push_rejects_on_unretained_plain_lane() {
     run_on_test_thread("field-resident-plain-lane-reject", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let result = MirCompiler::with_options(false)
             .compile_normal(published_request(&holder_source(holder_seed_body())));
@@ -605,7 +605,7 @@ fn claimed_loop_push_rejects_on_unretained_plain_lane() {
 #[test]
 fn straight_line_field_resident_push_stays_on_generic_write() {
     run_on_test_thread("field-resident-straight-line-generic", || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         field_resident_env(|| {
         let seed = "local a = me.free_stack a.push(1) return 0";
         let result = MirCompiler::with_options(false)

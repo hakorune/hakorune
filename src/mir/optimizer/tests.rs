@@ -122,7 +122,7 @@ fn test_dce_does_not_drop_typeop_used_by_console_log() {
 #[test]
 fn test_method_call_not_rewritten_even_if_legacy_env_is_set() {
     let _restore =
-        crate::test_support::ScopedTestConfig::apply(&[
+        hakorune_runtime::test_support::ScopedTestConfig::apply(&[
             ("NYASH_MIR_PLUGIN_INVOKE", Some("1")),
             ("NYASH_PLUGIN_ONLY", Some("1")),
         ]);

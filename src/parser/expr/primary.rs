@@ -239,7 +239,7 @@ impl NyashParser {
                         }
                     }
                     if let Err(expected) =
-                        crate::typed_array_contract_spec::reject_constructor_type_arguments(
+                        hakorune_runtime::typed_array_contract_spec::reject_constructor_type_arguments(
                             &class,
                             !type_arguments.is_empty(),
                         )

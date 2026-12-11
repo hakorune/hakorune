@@ -49,8 +49,8 @@ fn instruction_mut(
 
 #[test]
 fn i64_call_read_join_rejects_operand_phi_and_live_definition_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false).compile_normal_with_published(request(SOURCE), |view, verification| {
             require_artifact_verification(verification);
             view.issue_lifecycle_physical_abi_input()?;
@@ -178,8 +178,8 @@ fn erase_copy(function: &mut MirFunction, read: ValueId, replacement: ValueId) {
 
 #[test]
 fn i64_call_read_erasure_keeps_the_original_operand_and_effect_boundary() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false).compile_normal_with_published(request(SOURCE), |view, verification| {
             require_artifact_verification(verification);
             view.issue_lifecycle_physical_abi_input()?;
@@ -265,8 +265,8 @@ fn i64_call_read_erasure_keeps_the_original_operand_and_effect_boundary() {
 
 #[test]
 fn i64_call_read_phi_rejects_another_result_of_the_same_callee() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = SOURCE.replace("local other = me.other()", "local other = me.seed()");
         MirCompiler::with_options(false).compile_normal_with_published(request(&source), |view, verification| {
             require_artifact_verification(verification);

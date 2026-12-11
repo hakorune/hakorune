@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 pub fn resolve_repo_root(hint_file: Option<&str>) -> Option<PathBuf> {
-    if let Some(root) = crate::config::env::hako_root() {
+    if let Some(root) = hakorune_runtime::config::env::hako_root() {
         let p = PathBuf::from(root);
         if p.exists() {
             return Some(p);

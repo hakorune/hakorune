@@ -1,11 +1,12 @@
 use crate::mir::function::{
     ExactNumericRuntimeCheckContract, ExactNumericRuntimeCheckContractKind,
 };
-use crate::mir::numeric_substrate::{
+use hakorune_runtime::numeric_contract::exact_values::{
     exact_numeric_mir_type_from_declared_name,
     exact_numeric_type_requires_dynamic_integer_range_check,
-    exact_numeric_value_from_dynamic_integer, ExactNumericMirType, NumericTarget,
+    exact_numeric_value_from_dynamic_integer, ExactNumericMirType,
 };
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 use crate::mir::type_contracts::guarantee_matrix::exact_numeric_box_field_contract_is_active;
 use crate::mir::type_contracts::proof::{
     TypeContractProof, TypeContractProofKind, TypeContractSiteKind,
@@ -611,13 +612,13 @@ fn resolve_value_producer_label(
 }
 
 fn exact_numeric_conversion_reason(
-    error: crate::mir::numeric_substrate::ExactNumericConversionError,
+    error: hakorune_runtime::numeric_contract::exact_values::ExactNumericConversionError,
 ) -> String {
     match error {
-        crate::mir::numeric_substrate::ExactNumericConversionError::NegativeToUnsigned {
+        hakorune_runtime::numeric_contract::exact_values::ExactNumericConversionError::NegativeToUnsigned {
             ..
         } => "negative-to-unsigned".to_string(),
-        crate::mir::numeric_substrate::ExactNumericConversionError::OutOfRange { .. } => {
+        hakorune_runtime::numeric_contract::exact_values::ExactNumericConversionError::OutOfRange { .. } => {
             "out-of-range".to_string()
         }
     }

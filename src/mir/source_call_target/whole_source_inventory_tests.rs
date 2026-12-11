@@ -85,7 +85,7 @@ fn app_catalog(source: &str) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
         ParserBuildConfig::default(),
     )
     .expect("closed App source");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("exact App callable transform")
     });

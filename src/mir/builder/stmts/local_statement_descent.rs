@@ -575,7 +575,7 @@ where
         let typed_spec = declared_type_names
             .get(index)
             .and_then(|value| value.as_deref())
-            .map(crate::typed_array_contract_spec::parse_annotation)
+            .map(hakorune_runtime::typed_array_contract_spec::parse_annotation)
             .transpose()?
             .flatten();
         let initializer = initial_values.get(index).and_then(|value| value.as_deref());

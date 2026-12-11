@@ -111,35 +111,33 @@ mod tests {
 
     #[test]
     fn test_grouped_assignment_simple() {
-        let _env = crate::test_support::ScopedTestConfig::set("NYASH_FEATURES", "stage3");
+        crate::test_support::with_stage3_features(|| {
+            let input = "local y = (x = 42)";
+            let mut tokenizer = NyashTokenizer::new(input);
+            let tokens = tokenizer.tokenize().unwrap();
+            let mut parser = NyashParser::new(tokens);
 
-        let input = "local y = (x = 42)";
-        let mut tokenizer = NyashTokenizer::new(input);
-        let tokens = tokenizer.tokenize().unwrap();
-        let mut parser = NyashParser::new(tokens);
+            // Skip 'local' and 'y' and '='
+            parser.advance(); // local
+            parser.advance(); // y
+            parser.advance(); // =
 
-        // Skip 'local' and 'y' and '='
-        parser.advance(); // local
-        parser.advance(); // y
-        parser.advance(); // =
+            let result = parser.try_parse_grouped_assignment().unwrap();
+            assert!(result.is_some());
 
-        let result = parser.try_parse_grouped_assignment().unwrap();
-        assert!(result.is_some());
-
-        if let Some(ASTNode::GroupedAssignmentExpr { lhs, rhs, .. }) = result {
-            assert_eq!(lhs, "x");
-            // rhs should be Literal(42)
-            assert!(matches!(*rhs, ASTNode::Literal { .. }));
-        } else {
-            panic!("Expected GroupedAssignmentExpr");
-        }
+            if let Some(ASTNode::GroupedAssignmentExpr { lhs, rhs, .. }) = result {
+                assert_eq!(lhs, "x");
+                // rhs should be Literal(42)
+                assert!(matches!(*rhs, ASTNode::Literal { .. }));
+            } else {
+                panic!("Expected GroupedAssignmentExpr");
+            }
+        });
     }
 
     // TODO: These tests need to be updated to use the new tokenizer API
     // #[test]
     // fn test_grouped_assignment_pattern_detection() {
-    //     let _env = crate::test_support::ScopedTestConfig::set("NYASH_FEATURES", "stage3");
-    //
     //     // Positive case: (x = expr)
     //     let tokens = Tokenizer::tokenize("(x = 42)").unwrap();
     //     let parser = NyashParser::new(tokens);

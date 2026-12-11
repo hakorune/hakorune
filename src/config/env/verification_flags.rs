@@ -3,12 +3,10 @@
 //! This module groups all verification, checking, and testing flags.
 //! Use this for IDE autocomplete to discover verification flags easily.
 
-use super::env_bool;
-
-pub use hakorune_runtime::config::env::{fail_fast, cli_verbose};
+use hakorune_runtime::config::env::env_bool;
 
 pub fn verify_json_env() -> Option<String> {
-    super::env_string("NYASH_VERIFY_JSON")
+    hakorune_runtime::config::env::env_string("NYASH_VERIFY_JSON")
 }
 
 /// Allow verifier to skip SSA/dominance/merge checks for PHI-less MIR.

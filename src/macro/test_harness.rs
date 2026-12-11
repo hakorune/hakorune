@@ -47,7 +47,7 @@ pub(super) fn issue_test_harness_transform_v1(ast: &ASTNode) -> TestHarnessTrans
                             // Static: BoxName.test_*()
                             let mut args: Vec<nyash_rust::ASTNode> = Vec::new();
                             if !params.is_empty() {
-                                if crate::config::env::env_flag("NYASH_TEST_ARGS_DEFAULTS")
+                                if hakorune_runtime::config::env::env_flag("NYASH_TEST_ARGS_DEFAULTS")
                                     .unwrap_or(false)
                                 {
                                     for _ in params {
@@ -89,7 +89,7 @@ pub(super) fn issue_test_harness_transform_v1(ast: &ASTNode) -> TestHarnessTrans
                             };
                             let mut args: Vec<nyash_rust::ASTNode> = Vec::new();
                             if !params.is_empty() {
-                                if crate::config::env::env_flag("NYASH_TEST_ARGS_DEFAULTS")
+                                if hakorune_runtime::config::env::env_flag("NYASH_TEST_ARGS_DEFAULTS")
                                     .unwrap_or(false)
                                 {
                                     for _ in params {

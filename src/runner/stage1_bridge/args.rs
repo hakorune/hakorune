@@ -85,7 +85,7 @@ pub(super) fn build_stage1_args(groups: &CliGroups) -> Stage1Args {
             progjson_env = args.last().cloned();
         } else {
             let src = source.as_ref().cloned().unwrap_or_else(|| {
-                let ring0 = crate::runtime::ring0::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
                 ring0
                     .log
                     .error("[stage1-cli] STAGE1_EMIT_MIR_JSON=1 but no input file provided");
@@ -99,7 +99,7 @@ pub(super) fn build_stage1_args(groups: &CliGroups) -> Stage1Args {
         Stage1ArgsMode::EmitMirJson
     } else {
         let src = source.as_ref().cloned().unwrap_or_else(|| {
-            let ring0 = crate::runtime::ring0::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             ring0
                 .log
                 .error("[stage1-cli] NYASH_USE_STAGE1_CLI=1 requires an input file to run");
@@ -146,7 +146,7 @@ mod tests {
         BackendConfig, BuildConfig, CliGroups, DebugConfig, EmitConfig, InputConfig,
         ParserPipeConfig,
     };
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     fn groups_fixture(file: Option<&str>) -> CliGroups {
         CliGroups {

@@ -14,8 +14,8 @@ fn static_map_source_v2_direct_and_linked_objects() {
 }
 
 fn run_static_map_sources() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for source in [
             "local m = %{} return 30",
             "local m = %{\"bool\" => true, \"float\" => 1.5, \"void\" => null, \"text\" => \"日本語\"} return 30",

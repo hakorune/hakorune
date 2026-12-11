@@ -669,8 +669,8 @@ fn observe_plugin_call_v1(
     let destination = call.write.as_ref().map(|write| write.binding);
     let live = homes.contains(&LiveHomeV1::Stable(call.binding));
     match call.declaration.role {
-        crate::box_callable::BoxCallableRole::Birth if !live && destination == Some(call.binding) => {},
-        crate::box_callable::BoxCallableRole::Method if live => {},
+        hakorune_runtime::box_callable::BoxCallableRole::Birth if !live && destination == Some(call.binding) => {},
+        hakorune_runtime::box_callable::BoxCallableRole::Method if live => {},
         _ => return false,
     }
     if locals.plugin_calls.borrow_mut().insert(site.clone(), (call.clone(), homes.to_vec())).is_some() {

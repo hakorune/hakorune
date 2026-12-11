@@ -4,8 +4,8 @@ use crate::mir::{MirCompiler, NormalCompileRequestV1};
 #[test]
 fn per_new_actuals_survive_definition_dedup_and_are_consumed_once() {
     original_object_root_result_refuses_process_entry_category();
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         // Existing two-destination cohort; Local is retained, never promoted to i64.
         let text = "box Page { left: i64\nright: i64\nbirth(a, b) { me.left = a\nme.right = b } } static box Main { main() { local a = 7\nlocal b = 9\nlocal first = new Page(a, b)\nlocal second = new Page(b, a)\nreturn 0 } }";
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
@@ -74,8 +74,8 @@ fn per_new_actuals_survive_definition_dedup_and_are_consumed_once() {
 
 #[test]
 fn child_birth_actual_is_retained_and_attributed_to_child_function() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Page { birth() { } } static box Main { main() { return me.helper(7) } helper(value: i64): i64 { local page = new Page() local m = %{\"v\" => page} return 30 } }";
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             text,
@@ -219,8 +219,8 @@ fn map_cleanup_coordinates_follow_physical_block_contraction() {
 
 #[test]
 fn provider_publication_selects_original_birth_caller_closure() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             for reverse in [false, true] {
                 for construct_parent in [false, true] {

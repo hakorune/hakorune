@@ -673,9 +673,9 @@ fn fault(reason: &str) -> String {
 
 /// Explicit physical ABI mapping; source enum discriminants are not wire tags.
 pub(super) fn array_element_tag(
-    spec: crate::typed_array_contract_spec::ArrayElementContractSpec,
+    spec: hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
 ) -> u32 {
-    use crate::typed_array_contract_spec::ExactArrayElementType;
+    use hakorune_runtime::typed_array_contract_spec::ExactArrayElementType;
     match spec.element {
         ExactArrayElementType::I8 => 1,
         ExactArrayElementType::I16 => 2,

@@ -627,7 +627,7 @@ impl LocalProvenanceV1 {
         use crate::mir::builder::emission::phi_lifecycle::PhiTxn;
         use crate::mir::builder::MirBuilder;
         use crate::mir::{ConstValue, MirType};
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("loop_point_loan/0".into());
         let entry = builder.function_state.current_block.unwrap();

@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn program_route_matches_legacy_stage1_result() {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let ast = parse("static box Main { main() { return 7 } }");
         let mut legacy = MirCompiler::with_options(true);
         let expected = legacy

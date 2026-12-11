@@ -99,7 +99,7 @@ pub(crate) fn callable_source_request(source: &str, path: &str) -> super::Normal
         NormalCallableMaterializationOutcomeV1,
     };
 
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
         materialize_normal_callable_program_with_identity_v1(
             source,

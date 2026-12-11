@@ -12,8 +12,8 @@ impl RawInvocationChildPortV1<'_, '_> {
         let Some(node) = self.current_source_site_v1() else { return Ok(None) };
         let call = OwnedExprSiteV1::new(owner, SourceExprSiteV1::from_node(node));
         let source = ledger.borrowed_array_set_source_at_v1(owner, &call)?;
-        if source.is_some() && crate::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
-            != Some(crate::boxes::array::ArrayMethodId::Set) {
+        if source.is_some() && hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
+            != Some(hakorune_runtime::boxes::array::ArrayMethodId::Set) {
             return Err("[freeze:contract][borrowed-set/call-shape]".into());
         }
         Ok(source)

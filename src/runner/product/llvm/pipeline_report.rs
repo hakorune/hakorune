@@ -50,7 +50,7 @@ impl PipelineReportBox {
             return;
         };
         if let Err(err) = write_report(&path, report) {
-            crate::runtime::get_global_ring0().log.warn(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.warn(&format!(
                 "[llvm/pipeline-report] failed to write {}: {}",
                 path, err
             ));

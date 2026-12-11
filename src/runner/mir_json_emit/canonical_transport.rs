@@ -129,7 +129,7 @@ fn span(value: crate::ast::Span) -> Value {
 fn seed_source_file(source: Option<&str>) -> Option<String> {
     use std::path::{Component, Path};
     let source = Path::new(source?);
-    let project = crate::config::env::hako_root();
+    let project = hakorune_runtime::config::env::hako_root();
     let relative = if source.is_absolute() {
         project
             .as_deref()

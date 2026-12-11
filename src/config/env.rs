@@ -1,104 +1,13 @@
-//! Global environment configuration aggregator (管理棟)
+//! Compiler and CLI environment settings.
 //!
-//! Consolidates HAKO_* / NYASH_* environment variables across subsystems and
-//! optionally applies overrides from `hako.toml` (compat: `nyash.toml`).
-//!
-//! # Global Environment Configuration (管理棟)
-//!
-//! ## 環境変数の集約と直読み禁止
-//!
-//! **Phase 286A/B** で、全システムの環境変数を `src/config/env/` 以下のモジュールに集約しました。
-//!
-//! - **直読み禁止**: `std::env::var()` / `std::env::set_var()` の直接呼び出しは禁止です。
-//! - **必ず `src/config/env/*` 経由でアクセス**: 各サブシステムのフラグモジュール (`macro_flags`, `box_factory_flags`, etc.) を使用してください。
-//!
-//! ## モジュール構成
-//!
-//! | モジュール | 担当環境変数 | 用途 |
-//! | --- | --- | --- |
-//! | `macro_flags` | `NYASH_MACRO_*` | Macro システム設定 |
-//! | `box_factory_flags` | `NYASH_BOX_FACTORY_*`, `NYASH_DISABLE_PLUGINS` | Box Factory / プラグイン設定 |
-//! | `helper_boundary_flags` | `NYASH_HOST_HANDLE_*`, `NYASH_STRING_SPAN_CACHE_*` | helper 境界 policy 設定 |
-//! | `joinir_flags` | `NYASH_JOINIR_*` | JoinIR 設定 |
-//! | `mir_flags` | `NYASH_MIR_*` | MIR 設定 |
-//! | `vm_backend_flags` | `NYASH_VM_*` | VM / Backend 設定 |
-//! | `parser_flags` | `NYASH_PARSER_*` | Parser 設定 |
-//! | `tokenizer_flags` | `NYASH_TOK_*` | Tokenizer 設定 |
-//! | `llvm_provider_flags` | `NYASH_LLVM_*`, `HAKO_LLVM_*` | LLVM provider 設定 |
-//! | `paths` | `HAKO_ROOT`, `HAKO_BIN`, compat `NYASH_ROOT`, `NYASH_BIN` | パス解決ヒント |
-//! | `using_flags` | `NYASH_USING_*` | Using / Namespace 設定 |
-//! | `verification_flags` | `NYASH_VERIFY_*` | Verification 設定 |
-//! | `selfhost_flags` | `NYASH_NY_COMPILER_*` | Selfhost compiler 設定 |
-//! | `string_flags` | `NYASH_STR_*` | String / Unicode 設定 |
-//!
-//! ## 新規環境変数追加の手順
-//!
-//! 1. **モジュール選択**: 上記のモジュールから適切なものを選択。
-//! 2. **関数定義**: 選択したモジュールに `fn env_var_name() -> type` 形式で関数を定義。
-//!    `NYASH_*` 互換 alias を持つ新規 `HAKORUNE_*` / `HAKO_*` 変数は
-//!    `env_bool_with_alias()` / `env_string_with_alias()` を使う。
-//! 3. **再export**: `src/config/env.rs` で `pub use module::*;` を確認（既に集約済み）。
-//! 4. **ドキュメント追記**: `docs/reference/environment-variables.md` に必ず追記してください。
-//!
-//! ## 直読み禁止のチェック
-//!
-//! 置換漏れを確認するには、以下のコマンドを使用してください：
-//!
-//! ```bash
-//! # std::env::var() の直接呼び出しを検索（src/config/env/ 以外は禁止）
-//! rg -n "std::env::(var|set_var|remove_var)\(" src | rg -v "src/config/env/"
-//!
-//! # NYASH_* 環境変数の直読みを検索（src/config/env/ 以外は禁止）
-//! rg -n "NYASH_(MACRO|BOX_FACTORY|DISABLE_PLUGINS)" src | rg -v "src/config/env/"
-//! ```
-//!
-//! ## 再export ポリシー
-//!
-//! 全ての環境変数関数は `src/config/env.rs` で再exportされています：
-//!
-//! ```rust
-//! // Backward-compatible re-exports (NO BREAKING CHANGES!)
-//! pub use box_factory_flags::*;
-//! pub use joinir_flags::*;
-//! pub use macro_flags::*;
-//! pub use mir_flags::*;
-//! pub use parser_flags::*;
-//! pub use selfhost_flags::*;
-//! pub use using_flags::*;
-//! pub use verification_flags::*;
-//! pub use vm_backend_flags::*;
-//! ```
-//!
-//! 使用時は `crate::config::env::function_name()` でアクセスしてください。
-//!
-//! ## 参照
-//!
-//! - SSOT ドキュメント: `docs/reference/environment-variables.md`
-//! - `docs/reference/environment-variables.md`: environment-variable SSOT
-//!
-//! # Modular Organization
-//!
-//! Environment flags are now organized into focused Box modules:
-//! - `joinir_flags` - JoinIR-related flags (30+ functions)
-//! - `mir_flags` - MIR-related flags (20+ functions)
-//! - `vm_backend_flags` - VM/Backend flags (15+ functions)
-//! - `parser_flags` - Parser flags (10+ functions)
-//! - `using_flags` - Using/namespace flags (10+ functions)
-//! - `verification_flags` - Verification flags (8+ functions)
-//! - `selfhost_flags` - Selfhost compiler flags (10+ functions)
-//! - `string_flags` - String/Unicode flags (1+ functions)
-//! - `helper_boundary_flags` - helper-boundary policy flags
-//!
-//! All functions are re-exported at the top level for backward compatibility.
+//! Runtime settings live in `hakorune_runtime::config::env`.
+//! See `docs/reference/environment-variables.md` for variable ownership and defaults.
 
 mod catalog;
-pub mod dump;
-// Phase 124: hako_check module removed (JoinIR-only consolidation)
-// pub mod hako_check;
+mod dump;
 pub mod joinir_dev;
 pub mod stage1;
 
-// New modular organization
 mod box_factory_flags;
 mod builder_flags;
 mod joinir_flags;
@@ -115,13 +24,10 @@ mod verification_flags;
 mod vm_backend_flags;
 
 pub use catalog::{env_vars, AppliesTo, EnvVarMeta};
-pub use dump::*;
-// Phase 124: hako_check exports removed (JoinIR-only consolidation)
-// pub use hako_check::*;
+pub use dump::rust_mir_dump_path;
 pub use joinir_dev::*;
 pub use stage1::*;
 
-// Backward-compatible re-exports (NO BREAKING CHANGES!)
 pub use box_factory_flags::*;
 pub use builder_flags::*;
 pub use joinir_flags::*;
@@ -137,16 +43,6 @@ pub use using_flags::*;
 pub use verification_flags::*;
 pub use vm_backend_flags::*;
 
-
-pub use hakorune_runtime::config::env::{
-    env_bool, env_bool_default, env_bool_default_with_alias, env_bool_with_alias, env_flag,
-    env_present, env_present_with_alias, env_string, env_string_trimmed_with_alias,
-    env_string_with_alias, warn_alias_once,
-};
-use hakorune_runtime::config::env::{env_value_is_enabled, unicode_env_value};
-pub use hakorune_runtime::config::env::{
-    host_handle_alloc_policy_mode, string_codepoint_mode, string_span_cache_policy_mode,
-};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]

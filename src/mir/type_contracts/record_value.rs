@@ -1,7 +1,8 @@
 use crate::mir::function::{
     RecordContractDisposition, RecordDecl, RecordFieldValueContract, RecordValueContract,
 };
-use crate::mir::numeric_substrate::{exact_numeric_mir_type_from_declared_name, NumericTarget};
+use hakorune_runtime::numeric_contract::exact_values::exact_numeric_mir_type_from_declared_name;
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 use crate::mir::{MirFunction, MirInstruction};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};

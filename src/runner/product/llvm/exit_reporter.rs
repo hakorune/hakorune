@@ -19,7 +19,7 @@ impl ExitReporterBox {
     pub fn emit_and_exit(code: i32) -> ! {
         // Phase 285LLVM-0: Emit Rust-side leak report before exit (if enabled)
         // Note: Only reports Rust VM-side roots (modules, host_handles, plugin_boxes).
-        crate::runtime::leak_tracker::emit_leak_report();
+        hakorune_runtime::runtime::leak_tracker::emit_leak_report();
 
         std::process::exit(code);
     }

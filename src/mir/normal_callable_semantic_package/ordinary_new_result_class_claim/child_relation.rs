@@ -156,7 +156,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn att
                 let Some(parent_object) = parent_object_for_outer(&outer, input, batch, constructors) else {
                     // An unresolved ordinary declaration cannot disappear from
                     // a proof that claims to cover every construction.
-                    if !crate::box_trait::is_builtin_box(construction.class())
+                    if !hakorune_runtime::box_trait::is_builtin_box(construction.class())
                         || batch.ordinary_box_coverage().row_for(construction.class()).is_err()
                         || batch.ordinary_box_coverage().row_for(construction.class()).ok().flatten().is_some() {
                         sites_complete = false;
@@ -197,7 +197,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn att
                     continue;
                 }
                 expected_dynamic_sites.entry(object).or_default().insert(outer);
-            } else if !crate::box_trait::is_builtin_box(construction.class())
+            } else if !hakorune_runtime::box_trait::is_builtin_box(construction.class())
                 || batch.ordinary_box_coverage().row_for(construction.class()).is_err()
                 || batch.ordinary_box_coverage().row_for(construction.class()).ok().flatten().is_some() {
                 sites_complete = false;

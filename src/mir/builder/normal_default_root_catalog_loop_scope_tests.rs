@@ -35,7 +35,7 @@ fn source_backed_root(source: &str) -> PreparedNormalDefaultProgramRootV1 {
         ParserBuildConfig::default(),
     )
     .expect("source-backed source");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("source-backed transform")
     });
@@ -50,7 +50,7 @@ fn source_backed_root(source: &str) -> PreparedNormalDefaultProgramRootV1 {
 /// before emitting MIR.
 #[test]
 fn compatibility_loop_uses_legacy_child_terminal_without_callable_scope() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let rejected = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             compatibility_root("local i = 0 loop(i < 1) { i = i + 1 } return i"),
@@ -68,13 +68,13 @@ fn compatibility_loop_uses_legacy_child_terminal_without_callable_scope() {
 
 fn assert_scan_requires_checked_loop_route(source: &str) {
     let root = source_backed_root(source);
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("HAKO_JOINIR_STRICT", Some("1")),
             ("HAKO_JOINIR_PLANNER_REQUIRED", Some("1")),
         ],
         || {
-            crate::runtime::ring0::ensure_global_ring0_initialized();
+            hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
             let rejected = session()
                 .complete_normal_default_program_root_catalog_lifecycle(
                     root,
@@ -140,8 +140,8 @@ fn source_bool_call_feeds_existing_composite_condition() {
           }
         }"#;
     let root = source_backed_root(source);
-    crate::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::JOINIR_DEFAULT_MODE, || {
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         // Focused source witness copies the production helper bodies unchanged;
         // the separate merged-parser acceptance retains the complete program.
         let completed = session()

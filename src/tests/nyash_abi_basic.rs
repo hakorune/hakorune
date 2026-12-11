@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod tests {
-    use crate::runtime::type_registry::{known_methods_for, resolve_slot_by_name};
+    use hakorune_runtime::runtime::type_registry::{known_methods_for, resolve_slot_by_name};
 
     #[test]
     fn type_registry_resolves_core_slots() {
@@ -45,8 +45,8 @@ mod tests {
     #[test]
     fn mapbox_keys_values_return_arrays() {
         // Direct Box-level test (not via VM): keys()/values() should return ArrayBox
-        use crate::box_trait::{IntegerBox, StringBox};
-        use crate::boxes::map_box::MapBox;
+        use hakorune_runtime::box_trait::{IntegerBox, StringBox};
+        use hakorune_runtime::boxes::map_box::MapBox;
 
         let map = MapBox::new();
         map.set(Box::new(StringBox::new("a")), Box::new(IntegerBox::new(1)));

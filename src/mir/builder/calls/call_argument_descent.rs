@@ -279,7 +279,7 @@ fn observe_undefined_argument_value<Port>(
     let syntax = port
         .argument_syntax(input, index)
         .expect("argument inputs were validated before debug observation");
-    let ring0 = crate::runtime::get_global_ring0();
+    let ring0 = hakorune_runtime::runtime::get_global_ring0();
     ring0.log.debug(&format!(
         "[call/arg_build:undefined_value] fn={} bb={:?} arg_idx={} v=%{} ast={} span={:?} next={}",
         function.signature.name,

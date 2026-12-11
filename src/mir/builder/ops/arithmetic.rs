@@ -100,7 +100,7 @@ pub(in crate::mir::builder) fn build_arithmetic_op_recorded(
 
     // Fail-fast: Verify BinOp Add's operands are defined (strict/dev+planner_required only)
     // The dst will be defined by this instruction, but operands must be defined upstream
-    if crate::config::env::joinir_dev::strict_enabled()
+    if hakorune_runtime::config::env::joinir_dev::strict_enabled()
         && crate::config::env::joinir_dev::planner_required_enabled()
     {
         // Check only for Add operation (our target: %229's Add generation point)

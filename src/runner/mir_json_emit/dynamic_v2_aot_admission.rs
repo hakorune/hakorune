@@ -4,7 +4,9 @@
 //! builder yet.  The canonical physical session will supply the projection
 //! when the full activation cell is ready.
 
-use crate::abi::text_scan_aot_export_facts::{TextScanLeaseCapabilityV1, TextScanValueLaneV1};
+use hakorune_runtime::abi::text_scan_aot_export_facts::{
+    TextScanLeaseCapabilityV1, TextScanValueLaneV1,
+};
 use crate::box_callable::provider_admission::DynamicV2AotCallMetadataProjectionV1;
 use crate::mir::a_prime_i64_physical_receipt::APrimeI64LaneV1;
 use serde_json::json;

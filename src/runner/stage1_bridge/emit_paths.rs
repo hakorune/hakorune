@@ -14,7 +14,7 @@ pub(super) fn resolve_mir_out_path(cli_path: Option<String>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::resolve_mir_out_path;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     #[test]
     fn resolve_mir_out_path_prefers_cli_over_env() {

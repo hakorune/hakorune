@@ -4,7 +4,7 @@ use crate::parser::ParserBuildConfig;
 
 #[test]
 fn final_handoff_retains_exact_source_for_alias_and_multiple_homes() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for body in [
         "local pair = new Pair(10, 20) local alias = pair return alias.left + alias.right",
         "local first = new Pair(10, 20) local alias = first local second = new Pair(30, 40) return alias.left + alias.right",
@@ -49,7 +49,7 @@ fn final_handoff_retains_exact_source_for_alias_and_multiple_homes() {
 
 #[test]
 fn artifact_validation_retains_issued_root_birth_handoff() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         include_str!("../../../apps/typed-object-birth-min/main.hako"),
         ParserBuildConfig::default(),
@@ -114,7 +114,7 @@ fn artifact_validation_retains_issued_root_birth_handoff() {
 
 #[test]
 fn selected_bare_return_emits_value_free_root_terminator() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "box Pair { left: i64 right: i64 birth(left, right) { me.left = left me.right = right } } static box Main { main() { local pair = new Pair(10, 20) return } }",
         ParserBuildConfig::default(),
@@ -158,7 +158,7 @@ fn selected_bare_return_emits_value_free_root_terminator() {
 
 #[test]
 fn selected_bare_return_rejects_value_bearing_terminal_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "box Pair { left: i64 right: i64 birth(left, right) { me.left = left me.right = right } } static box Main { main() { local pair = new Pair(10, 20) return } }",
         ParserBuildConfig::default(),
@@ -192,7 +192,7 @@ fn selected_bare_return_rejects_value_bearing_terminal_drift() {
 
 #[test]
 fn ordinary_result_survives_real_lowering_and_artifact_handoff() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "box Page {} static box Main { main() { local page = new Page() return 30 } helper(value: i64): i64 { return value } }",
         ParserBuildConfig::default(),
@@ -230,7 +230,7 @@ fn ordinary_result_survives_real_lowering_and_artifact_handoff() {
 
 #[test]
 fn scalar_app_main_keeps_its_source_integer_result_through_artifact_handoff() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "static box Main { main() { return 0 } }",
         ParserBuildConfig::default(),
@@ -283,7 +283,7 @@ fn scalar_app_main_keeps_its_source_integer_result_through_artifact_handoff() {
 
 #[test]
 fn scalar_app_main_artifact_rejects_physical_literal_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "static box Main { main() { return 0 } }",
         ParserBuildConfig::default(),

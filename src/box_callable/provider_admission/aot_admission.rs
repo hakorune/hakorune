@@ -1,6 +1,6 @@
 //! Owned symbolic AOT admission, before object generation and link.
 
-use crate::abi::text_scan_aot_export_facts::{
+use hakorune_runtime::abi::text_scan_aot_export_facts::{
     TextScanAotEntryIdV1, TextScanCallAbiFactV1, TextScanLeaseCapabilityV1, TextScanValueLaneV1,
 };
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,5 +1,6 @@
 use crate::mir::function::{LocalIdentityEvidence, LocalSlotContract};
-use crate::mir::numeric_substrate::{exact_numeric_mir_type_from_declared_name, NumericTarget};
+use hakorune_runtime::numeric_contract::exact_values::exact_numeric_mir_type_from_declared_name;
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 use crate::mir::type_contracts::guarantee_matrix::exact_numeric_local_slot_contract_is_active;
 use crate::mir::{LocalSlotId, MirFunction, MirInstruction};
 use std::collections::{BTreeMap, BTreeSet};

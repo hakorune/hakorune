@@ -1,6 +1,6 @@
 use super::diagnostic_output::{finish_result, read_labeled_file};
 use super::CliConfig;
-use crate::runtime::allocator_hook_dry_run::{
+use hakorune_runtime::runtime::allocator_hook_dry_run::{
     validate_allocator_hook_activation_proof_text,
     validate_allocator_hook_dry_run_from_manifest_texts, AllocatorHookActivationProofStatus,
     AllocatorHookDryRunStatus,

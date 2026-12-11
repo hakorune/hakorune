@@ -85,7 +85,7 @@ fn route_fixture() -> ASTNode {
 
 #[test]
 fn source_loop_item_inventory_rejects_a_loop_without_resolver_method_rows() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let unit = VerifiedResolvedSourceUnitV1::resolve_function(route_fixture())
         .expect("loop-cond fixture resolves");
     let input = unit.root_function_input().expect("root input");
@@ -185,7 +185,7 @@ pub(super) struct ArmedLoopCondParts {
 }
 
 pub(super) fn armed_loop_cond_parts(source: &str) -> ArmedLoopCondParts {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let function = crate::tests::helpers::parser::parse_fixture_method(source, "Fixture", "caller");
     let ASTNode::FunctionDeclaration { body, .. } = &function else {
         panic!("fixture is a function")

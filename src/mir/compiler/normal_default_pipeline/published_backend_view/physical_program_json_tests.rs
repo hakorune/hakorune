@@ -24,8 +24,8 @@ fn map_argument_edge_serializes_corroborated_map_pair() {
     // borrowed read all agree at the sealed edge — the wire spells
     // `"kind": "map"` on the actual and `"representation": "map"` on the
     // formal, and the caller keeps `map_end` on Normal and Fault.
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         compiler.set_repl_mode(true);
         compiler
@@ -88,8 +88,8 @@ fn map_argument_edge_serializes_corroborated_map_pair() {
 /// identified by its ABI slot.
 #[test]
 fn user_object_provider_physical_json_publishes_birth_chain() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         compiler.compile_normal_with_published(
             request(include_str!("../../../../../apps/user-object-field-init-min/main.hako")),
@@ -144,8 +144,8 @@ fn user_object_provider_physical_json_publishes_birth_chain() {
 #[test]
 fn nullable_birth_actual_publishes_nullable_pair_lane() {
     use crate::mir::normal_callable_semantic_package::BirthFormalUseCoverageV1;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for declared in ["Inner?", "Inner"] {
         let source = include_str!("../../../../../apps/nullable-birth-actual-min/main.hako")
             .replace("inner: Inner", &format!("inner: {declared}"));
@@ -245,8 +245,8 @@ fn nullable_birth_actual_publishes_nullable_pair_lane() {
 /// capability check from the other side.
 #[test]
 fn nullable_birth_actual_rejects_lane_mismatched_pairs() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for source in [
             // Scalar actual into an object-field formal.
             "box Node { value: i64\nbirth(v) { me.value = v } }
@@ -285,8 +285,8 @@ fn nullable_birth_actual_rejects_lane_mismatched_pairs() {
 #[test]
 fn nullable_birth_handle_actual_publishes_move_pair() {
     use crate::mir::normal_callable_semantic_package::BirthFormalUseCoverageV1;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for shape in ["only", "before", "after"] {
         let fixture = include_str!("../../../../../apps/nullable-birth-handle-actual-min/main.hako");
         let source = if shape == "only" { fixture.to_string() } else {
@@ -362,8 +362,8 @@ fn nullable_birth_handle_actual_publishes_move_pair() {
 #[test]
 fn unannotated_pair_issues_tagged_input_from_retained_contract() {
     use crate::mir::normal_callable_semantic_package::BirthFormalPhysicalDispositionV1;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut block_counts = Vec::new();
         for optimize in [false, true] {
             let mut compiler = MirCompiler::with_options(optimize);
@@ -424,8 +424,8 @@ fn unannotated_pair_issues_tagged_input_from_retained_contract() {
 #[test]
 fn compiled_map_formal_keeps_checked_map_storage_carrier() {
     use hakorune_mir_ir::PhysicalCallableLaneCarrierV1;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let result = compiler
             .compile_normal(request(
@@ -524,8 +524,8 @@ box Pair { left: i64 right: i64
 }
 static box Main { main() { local pair = new Pair(10, 20) return } }
 "#;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let result = compiler.compile_normal_with_published(request(source), |view, _| match view
             .issue_lifecycle_physical_abi_input()
@@ -542,8 +542,8 @@ static box Main { main() { local pair = new Pair(10, 20) return } }
 
 #[test]
 fn ordinary_instance_function_publishes_canonical_receiver_object() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(true);
         compiler
             .compile_normal_with_published(
@@ -635,8 +635,8 @@ fn ordinary_instance_function_publishes_canonical_receiver_object() {
 
 #[test]
 fn bool_actuals_keep_kind_and_do_not_specialize_the_birth_definition() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let original = include_str!("../../../../../apps/typed-object-birth-min/main.hako");
         let mut birth = None;
         for optimize in [false, true] {
@@ -702,10 +702,10 @@ fn bool_actuals_keep_kind_and_do_not_specialize_the_birth_definition() {
 /// and no exact formal narrows into another residence.
 #[test]
 fn exact_i64_birth_formals_keep_their_declaration_to_the_physical_input() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let base = include_str!("../../../../../apps/typed-object-birth-min/main.hako");
     let issue = |source: &str| -> Result<(), String> {
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             MirCompiler::with_options(false)
                 .compile_normal_with_published(request(source), |view, _| {
                     view.issue_lifecycle_physical_abi_input().map(|_| ())
@@ -735,13 +735,13 @@ fn exact_i64_birth_formals_keep_their_declaration_to_the_physical_input() {
 /// reach the same owning named rejection.
 #[test]
 fn unresolved_call_result_type_reaches_the_owning_rejection_without_a_panic() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let compile = |body: &str| {
         let source = format!(
             "box Calc {{\n  base: i64\n  birth() {{ me.base = 10 }}\n  add(x: i64): i64 {{ {body} }}\n}}\n\
              static box Main {{\n  main() {{\n    local c = new Calc()\n    local r = c.add(3)\n    return r\n  }}\n}}\n"
         );
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             MirCompiler::with_options(false)
                 .compile_normal_with_published(request(&source), |_, _| Ok::<(), String>(()))
                 .map(|_| ())
@@ -765,14 +765,14 @@ fn unresolved_call_result_type_reaches_the_owning_rejection_without_a_panic() {
 /// other form reaches a named refusal, and nothing silently falls back to a borrow.
 #[test]
 fn birth_take_formal_and_actual_forms_reach_named_outcomes() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let compile_stored = |formal: &str, store: &str, field: &str, actual: &str, second: &str, tail: &str| {
         let source = format!(
             "box Leaf {{\n  value: i64\n  birth(value) {{ me.value = value }}\n}}\n\
              box Node {{\n  {field}\n  v: i64\n  birth({formal}, v: i64) {{ me.next = {store}  me.v = v }}\n}}\n\
              static box Main {{\n  main() {{\n    local leaf = new Leaf(1)\n    local n = new Node({actual}, {second})\n    {tail}\n  }}\n}}\n"
         );
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             MirCompiler::with_options(false)
                 .compile_normal_with_published(request(&source), |view, _| {
                     view.issue_lifecycle_physical_abi_input().map(|_| ())
@@ -827,8 +827,8 @@ fn birth_take_formal_and_actual_forms_reach_named_outcomes() {
 
 #[test]
 fn diagnostic_finishing_accepts_the_same_optimized_pair_cleanup() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = include_str!("../../../../../apps/typed-object-birth-min/main.hako");
         let result = MirCompiler::with_options(true)
             .compile_normal(request(source))
@@ -857,8 +857,8 @@ fn diagnostic_finishing_accepts_the_same_optimized_pair_cleanup() {
 
 #[test]
 fn native_float_wire_preserves_signed_zero_and_nan_payload_bits() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(true)
             .compile_normal_with_published(
                 request("local a: Array<i64> = [0.0]\nreturn 30"),

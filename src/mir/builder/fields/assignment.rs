@@ -112,7 +112,7 @@ impl MirBuilder {
         let is_typed_array = contract_identity
             .as_ref()
             .and_then(|(_, _, declared)| declared.as_deref())
-            .map(crate::typed_array_contract_spec::parse_annotation)
+            .map(hakorune_runtime::typed_array_contract_spec::parse_annotation)
             .transpose()?
             .flatten()
             .is_some();

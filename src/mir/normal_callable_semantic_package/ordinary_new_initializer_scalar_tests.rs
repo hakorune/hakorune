@@ -216,8 +216,8 @@ pub(super) fn initializer_core_i64_reaches_the_normal_compiler_with_original_rea
     // Sources that now reach physical emission recurse deeper than a 2 MiB test thread.
     std::thread::Builder::new().name("initializer-core-i64".into())
         .stack_size(32 * 1024 * 1024).spawn(|| {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut failures = Vec::new();
         for (methods, body, returned) in [
             ("static box Values { make(text) { return text.substring(0,1) } }", "local out = Values.make(\"abc\") print(out)", "0"),
@@ -379,7 +379,7 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
     // Sources that now reach physical emission recurse deeper than a 2 MiB test thread.
     std::thread::Builder::new().name("original-loop-header".into())
         .stack_size(32 * 1024 * 1024).spawn(|| {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = r#"static box Main { main() {
         local n = 2
         local text = "7"

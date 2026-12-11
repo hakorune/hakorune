@@ -99,8 +99,8 @@ impl NamedArrayConstructionSourceV1 {
         let construction = ledger
             .construction_source(construction_site)
             .ok_or(E::ConstructionMissing)?;
-        if crate::runtime::CoreBoxId::from_name(construction.class())
-            != Some(crate::runtime::CoreBoxId::Array)
+        if hakorune_runtime::runtime::CoreBoxId::from_name(construction.class())
+            != Some(hakorune_runtime::runtime::CoreBoxId::Array)
         {
             return Err(E::NotNamedArray);
         }

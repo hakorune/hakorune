@@ -155,7 +155,7 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
         };
         if !matches!(birth, Some(MirInstruction::Invoke {
             operation: InvokeOperation::PluginInvoke(call), ..
-        }) if call.declaration.role == crate::box_callable::BoxCallableRole::Birth
+        }) if call.declaration.role == hakorune_runtime::box_callable::BoxCallableRole::Birth
             && &call.declaration.box_name == name)
         {
             return Err("[freeze:contract][public-seed/plugin-handle-type]".into());

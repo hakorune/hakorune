@@ -173,7 +173,7 @@ impl UnifiedCallEmitterBox {
         const MAX_EMIT_DEPTH: usize = 100;
         builder.recursion_depth += 1;
         if builder.recursion_depth > MAX_EMIT_DEPTH {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.error(&format!(
                 "[FATAL] emit_unified_call recursion depth exceeded {}",
                 MAX_EMIT_DEPTH
@@ -220,7 +220,7 @@ impl UnifiedCallEmitterBox {
 
         // Phase 287 P4: Debug trace to see what CallTarget is passed
         if emit_debug_policy.static_call_trace() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[P287-TRACE] emit_unified_call_impl: target={:?}, dst={:?}, args={:?}",
                 target, dst, args
@@ -419,14 +419,14 @@ impl UnifiedCallEmitterBox {
                             .cloned()
                             .map(|cls| (r, cls))
                     });
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[call-resolve] Method box='{}' method='{}' recv={:?} recv_origin={:?} args={:?}",
                         box_name, method, receiver, recv_meta, args
                     ));
                 }
                 Callee::SameModuleInstance { key, receiver } => {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[call-resolve] SameModuleInstance key={}.{} / {} recv=%{} args={:?}",
                         key.owner(),
@@ -437,12 +437,12 @@ impl UnifiedCallEmitterBox {
                     ));
                 }
                 Callee::BirthConstructor { key, receiver } => {
-                    crate::runtime::get_global_ring0().log.debug(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                         "[call-resolve] BirthConstructor key={key:?} recv={receiver:?} args={args:?}"
                     ));
                 }
                 Callee::Global(name) => {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[call-resolve] Global name='{}' args={:?}",
                         name.display_name(),
@@ -450,27 +450,27 @@ impl UnifiedCallEmitterBox {
                     ));
                 }
                 Callee::Constructor { box_type, .. } => {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[call-resolve] Constructor box='{}' args={:?}",
                         box_type, args
                     ));
                 }
                 Callee::Closure { .. } => {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0
                         .log
                         .debug(&format!("[call-resolve] Closure args={:?}", args));
                 }
                 Callee::Value(v) => {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[call-resolve] Value callee=%{:?} args={:?}",
                         v.0, args
                     ));
                 }
                 Callee::Extern(name) => {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[call-resolve] Extern name='{}' args={:?}",
                         name, args
@@ -497,7 +497,7 @@ impl UnifiedCallEmitterBox {
             if let crate::mir::builder::router::policy::Route::BoxCall = route {
                 if emit_debug_policy.builder_debug_enabled() || emit_debug_policy.local_ssa_trace()
                 {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[router-guard] {}.{} -> BoxCall route (recv=%{})",
                         box_name, method, r.0
@@ -590,7 +590,7 @@ impl UnifiedCallEmitterBox {
             if !is_static_box_method {
                 args_local.insert(0, *recv);
             } else if emit_debug_policy.static_method_trace() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[hotfix7] skipped receiver for static box method: {}.{}",
                     box_name, method
@@ -617,7 +617,7 @@ impl UnifiedCallEmitterBox {
             } = &callee
             {
                 if let Some(r) = receiver {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[vm-call-final] bb={:?} method={} recv=%{} class={}",
                         builder.function_state.current_block, method, r.0, box_name

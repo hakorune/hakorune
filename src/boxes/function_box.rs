@@ -1,5 +1,5 @@
 use crate::ast::ASTNode;
-use crate::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
+use hakorune_runtime::box_trait::{BoolBox, BoxBase, BoxCore, NyashBox, StringBox};
 use std::any::Any;
 use std::collections::HashMap;
 use std::sync::Weak;

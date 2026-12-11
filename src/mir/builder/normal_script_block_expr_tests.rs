@@ -52,7 +52,7 @@ fn selected_normal_pure_block_expr_matches_legacy() {
     };
 
     assert_selected_program_parity(program, "script-blockexpr-pure.hako");
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
         "static box Fixture { empty_block() { return { 7 } } }\n static box Main { main() { return 0 } }",
         crate::parser::ParserBuildConfig::default(),

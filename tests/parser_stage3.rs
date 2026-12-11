@@ -1,8 +1,8 @@
 use nyash_rust::parser::{GrammarProfile, NyashParser, ParserBuildConfig};
-use nyash_rust::test_support::with_env_vars;
+use hakorune_runtime::test_support::with_env_vars;
 
 fn ensure_ring0_initialized_for_alias_warning() {
-    use nyash_rust::runtime::ring0::{default_ring0, init_global_ring0};
+    use hakorune_runtime::runtime::ring0::{default_ring0, init_global_ring0};
     let _ = std::panic::catch_unwind(|| {
         init_global_ring0(default_ring0());
     });

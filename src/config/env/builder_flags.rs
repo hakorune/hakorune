@@ -2,10 +2,10 @@
 //!
 //! Centralizes builder/debug toggles to avoid direct env reads.
 
-use super::{env_bool, env_bool_default, env_present, env_string};
+use hakorune_runtime::config::env::{
+    debug_sample_every_env, env_bool, env_bool_default, env_present, env_string,
+};
 use std::ffi::OsStr;
-
-pub use hakorune_runtime::config::env::{typed_object_store_env, debug_sample_every_env};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuilderMethodizeIngressErrorV1 {
@@ -215,7 +215,7 @@ pub fn builder_debug_field_text_append() -> bool {
 }
 
 pub fn builder_methodize_env() -> Result<String, std::env::VarError> {
-    super::unicode_env_value(builder_methodize_os_env())
+    hakorune_runtime::config::env::unicode_env_value(builder_methodize_os_env())
 }
 
 fn builder_methodize_os_env() -> Option<std::ffi::OsString> {

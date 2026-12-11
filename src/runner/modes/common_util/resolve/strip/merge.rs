@@ -203,7 +203,7 @@ fn plan_text_merge(
     // Add preludes in DFS order
     for (idx, path) in prelude_paths.iter().enumerate() {
         // Phase 90-A: fs 系移行
-        let ring0 = crate::runtime::ring0::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
         let content = ring0
             .fs
             .read_to_string(std::path::Path::new(path))
@@ -369,7 +369,7 @@ fn dfs_text_with_imports(
     }
     parent_paths.insert(key.clone(), parent.map(str::to_owned));
     // Phase 90-A: fs 系移行
-    let ring0 = crate::runtime::ring0::get_global_ring0();
+    let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
     let src = ring0
         .fs
         .read_to_string(std::path::Path::new(path))

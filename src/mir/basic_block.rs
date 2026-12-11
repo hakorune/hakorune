@@ -8,7 +8,7 @@ use super::spanned_instruction::{SpannedInstRef, SpannedInstruction};
 use super::{EffectMask, MirInstruction, ValueId};
 use crate::ast::Span;
 use crate::mir::edge_args::{EdgeArgs, JumpArgsLayout};
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 pub use hakorune_mir_core::{BasicBlockId, BasicBlockIdGenerator};
 use std::collections::BTreeSet; // Phase 69-3: HashSet → BTreeSet for determinism
 use std::fmt;

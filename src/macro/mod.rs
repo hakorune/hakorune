@@ -112,7 +112,7 @@ fn validate_file_function_children(ast: &ASTNode) -> Result<(), crate::ParseErro
 
 pub(crate) fn require_file_functions(ast: &ASTNode) {
     if let Err(error) = validate_file_functions(ast) {
-        crate::runtime::get_global_ring0().log.error(&error.to_string());
+        hakorune_runtime::runtime::get_global_ring0().log.error(&error.to_string());
         std::process::exit(1);
     }
 }

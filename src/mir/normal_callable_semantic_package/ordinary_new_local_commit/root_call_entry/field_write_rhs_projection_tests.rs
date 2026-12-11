@@ -132,8 +132,8 @@ fn owned_rhs_projection_rejects_wrong_literal_and_unowned_effects() {
 
 #[test]
 fn owned_rhs_original_recursive_writers_reach_the_checked_writer() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         for (rhs, executable_publication) in [
             ("7", true),
             ("1 + 6", true),

@@ -4,14 +4,14 @@ use crate::mir::instruction::StringInvokeOperand as Operand;
 
 #[test]
 fn original_print_source_reaches_normal_compiler_and_finished_string_lifetimes() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     const DEEP_PROVIDER: &str = "box Leaf { n: i64 birth() { me.n = 7 } }
         box Middle { child: Leaf birth() { me.child = new Leaf() } }
         box Parent { child: Middle birth() { me.child = new Middle() } }
         static box Main { main() { local p = new Parent()
             print(\"n=\" + p.child.child.n) return 0 } }";
     let mut compile_errors = Vec::new();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         for (text, additions) in [
             ("static box Main { main() { print(\"猫\") return 0 } }", 0),
             ("static box Main { main() { if (1 == 1) && (2 < 3) { print(\"yes\") return 1 } return 0 } }", 0),

@@ -14,7 +14,7 @@ fn collect_string_token(src: &str) -> String {
 #[test]
 fn unicode_decode_toggle_off_keeps_literal() {
     // OFF by default (guarded to avoid test-order races)
-    let _env = crate::test_support::ScopedTestConfig::apply(&[
+    let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[
         ("NYASH_PARSER_DECODE_UNICODE", None),
         ("HAKO_PARSER_DECODE_UNICODE", None),
     ]);
@@ -27,7 +27,7 @@ fn unicode_decode_toggle_off_keeps_literal() {
 #[test]
 fn unicode_decode_toggle_on_decodes_basic_and_surrogate() {
     // ON: enable decode (guarded to avoid leaking env to other tests)
-    let _env = crate::test_support::ScopedTestConfig::apply(&[
+    let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[
         ("NYASH_PARSER_DECODE_UNICODE", Some("1")),
         ("HAKO_PARSER_DECODE_UNICODE", None),
     ]);

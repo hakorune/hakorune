@@ -3,8 +3,8 @@ use crate::parser::NyashParser;
 
 #[test]
 fn mixed_source_reaches_semantic_package_without_compatibility_retry() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             "static box Helpers { helper(value: i64): i64 { return value } }\n\
              static box Main { main() { return Helpers.helper(2) } }",

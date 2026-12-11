@@ -13,6 +13,6 @@ use super::exit_reporter::ExitReporterBox;
 ///
 /// This is the SINGLE exit point for all LLVM mode errors.
 pub fn emit_error_and_exit(err: LlvmRunError) -> ! {
-    crate::console_println!("❌ {}", err.msg);
+    hakorune_runtime::console_println!("❌ {}", err.msg);
     ExitReporterBox::emit_and_exit(err.code);
 }

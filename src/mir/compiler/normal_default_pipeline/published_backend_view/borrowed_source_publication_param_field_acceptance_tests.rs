@@ -12,8 +12,8 @@ use super::*;
 /// are pinned per case.
 #[test]
 fn param_field_acceptance_shapes_publish_their_issued_inputs() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, text, callee, arg_kind) in [
             (
                 "unused-i64",

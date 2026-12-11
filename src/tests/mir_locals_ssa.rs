@@ -11,8 +11,8 @@ use crate::mir::MirCompiler;
 use crate::parser::NyashParser;
 
 fn with_parser_config<R>(f: impl FnOnce() -> R) -> R {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_FEATURES", Some("stage3")),
             ("NYASH_PARSER_ALLOW_SEMICOLON", Some("1")),

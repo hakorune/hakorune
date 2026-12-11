@@ -84,8 +84,8 @@ fn call_hako_box(name: &str, ctx: &SsotCtx) -> Option<String> {
     {
         Ok(f) => f,
         Err(e) => {
-            if crate::config::env::fail_fast() {
-                let ring0 = crate::runtime::ring0::get_global_ring0();
+            if hakorune_runtime::config::env::fail_fast() {
+                let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
                 ring0.log.error(&format!("[failfast/ssot/tempfile] {}", e));
                 panic!("Fail-Fast: SSOT tempfile creation failed");
             }
@@ -101,8 +101,8 @@ fn call_hako_box(name: &str, ctx: &SsotCtx) -> Option<String> {
         if let Ok(p) = std::env::current_exe() {
             p.to_string_lossy().to_string()
         } else {
-            if crate::config::env::fail_fast() {
-                let ring0 = crate::runtime::ring0::get_global_ring0();
+            if hakorune_runtime::config::env::fail_fast() {
+                let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
                 ring0
                     .log
                     .error("[failfast/ssot/hako-bin] unable to resolve HAKO_BIN/current_exe");
@@ -133,8 +133,8 @@ fn call_hako_box(name: &str, ctx: &SsotCtx) -> Option<String> {
     let out = match cmd.output() {
         Ok(o) => o,
         Err(e) => {
-            if crate::config::env::fail_fast() {
-                let ring0 = crate::runtime::ring0::get_global_ring0();
+            if hakorune_runtime::config::env::fail_fast() {
+                let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
                 ring0
                     .log
                     .error(&format!("[failfast/ssot/hako-spawn] {}", e));
@@ -144,8 +144,8 @@ fn call_hako_box(name: &str, ctx: &SsotCtx) -> Option<String> {
         }
     };
     if !out.status.success() {
-        if crate::config::env::fail_fast() {
-            let ring0 = crate::runtime::ring0::get_global_ring0();
+        if hakorune_runtime::config::env::fail_fast() {
+            let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             ring0
                 .log
                 .error(&format!("[failfast/ssot/hako-exit] status={}", out.status));
@@ -155,8 +155,8 @@ fn call_hako_box(name: &str, ctx: &SsotCtx) -> Option<String> {
     }
     let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if s.is_empty() {
-        if crate::config::env::fail_fast() {
-            let ring0 = crate::runtime::ring0::get_global_ring0();
+        if hakorune_runtime::config::env::fail_fast() {
+            let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             ring0.log.error("[failfast/ssot/hako-empty]");
             panic!("Fail-Fast: SSOT child produced empty output");
         }

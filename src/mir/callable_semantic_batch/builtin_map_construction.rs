@@ -54,7 +54,7 @@ pub(crate) fn is_builtin_empty_map_new_v1(
         && arguments.is_empty()
         && field_initializers.is_empty()
         && !coverage.declares_box(class)
-        && crate::box_trait::is_builtin_box(class)
+        && hakorune_runtime::box_trait::is_builtin_box(class)
 }
 
 /// What the issuer decided for the `new` at `site`: `true` when it was issued

@@ -3,9 +3,9 @@ mod tests {
     use crate::parser::NyashParser;
 
     fn with_strict_planner_required_env<F: FnOnce()>(enabled: bool, f: F) {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let value = enabled.then_some("1");
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("HAKO_JOINIR_STRICT", value),
                 ("HAKO_JOINIR_PLANNER_REQUIRED", value),

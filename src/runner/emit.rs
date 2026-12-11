@@ -25,7 +25,7 @@ impl NyashRunner {
 
         // Emit Program(JSON v0) via the explicit compat-only Stage-1 bridge flag and exit.
         if program_json_entry::emit_program_json_v0_requested(groups) {
-            crate::runtime::deprecations::warn_stage1_bridge_program_json_route_once();
+            hakorune_runtime::runtime::deprecations::warn_stage1_bridge_program_json_route_once();
             program_json_entry::emit_program_json_v0_and_exit(groups);
         }
 
@@ -74,7 +74,7 @@ impl NyashRunner {
             };
 
             // Phase 90-A: fs 系移行
-            let ring0 = crate::runtime::ring0::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             let code = match ring0.fs.read_to_string(std::path::Path::new(file)) {
                 Ok(code) => code,
                 Err(e) => {

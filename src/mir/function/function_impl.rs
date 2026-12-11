@@ -24,7 +24,7 @@ impl MirFunction {
         }
 
         if crate::config::env::builder_loopform_debug() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[MirFunction::new] fn='{}' params={}, receiver={}, total={}, initial_counter={}, pre_params={:?}",
                 signature.name,
@@ -77,7 +77,7 @@ impl MirFunction {
     pub fn add_block(&mut self, block: BasicBlock) -> BasicBlockId {
         let id = block.id;
         if self.blocks.contains_key(&id) && crate::config::env::builder_local_ssa_trace() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0
                 .log
                 .debug(&format!("[mir-function] replacing existing block {:?}", id));

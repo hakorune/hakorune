@@ -4,8 +4,8 @@ use super::*;
 
 #[test]
 fn nonliteral_i64_birth_actuals_publish_integer_payload_tag() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Item { id: i64 serial: i64 birth(id, serial) { me.id = id me.serial = serial } } \
             box Store { limit: i64 birth() { me.limit = 10 } \
             check(p): i64 { if p > me.limit { return 0 } local h = new Item(me.limit, 3) return 1 } \
@@ -59,8 +59,8 @@ fn nonliteral_i64_birth_actuals_publish_integer_payload_tag() {
 
 #[test]
 fn dominated_new_argument_preserves_checked_caller_representation() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, argument) in [
             ("ok", "5"),
             ("over", "20"),
@@ -180,8 +180,8 @@ fn reject_drifted_ctor_view(input: &super::super::super::PublishedLifecyclePhysi
 
 #[test]
 fn undominated_new_argument_view_still_rejects() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, body, stop) in [
             // The unguarded `new Item(p, 3)` never receives the dominated view's
             // actuals: the lexical-i64 emission names them missing.
@@ -231,8 +231,8 @@ fn undominated_new_argument_view_still_rejects() {
 /// release on a maybe-null handle.
 #[test]
 fn borrowed_nullable_result_lexical_call_publishes_checked_release() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Item { id: i64 serial: i64 birth(id, serial) { me.id = id me.serial = serial } } \
             box Store { limit: i64 birth() { me.limit = 10 } \
             check(p) { if p > me.limit { return null } return new Item(p, 3) } } \
@@ -321,8 +321,8 @@ fn published_borrowed_argument_error(text: &str, label: &str) -> String {
 }
 #[test]
 fn borrowed_nullable_result_rejects_mixed_and_unproved_returns() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, callee, consumer, token, cause) in [
             (
                 "mixed",
@@ -362,8 +362,8 @@ fn borrowed_nullable_result_rejects_mixed_and_unproved_returns() {
 
 #[test]
 fn borrowed_nullable_result_frontiers_stay_fail_closed() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, caller, callee, token) in [
             (
                 "me-receiver",
@@ -398,8 +398,8 @@ fn borrowed_nullable_result_frontiers_stay_fail_closed() {
 /// emit `object_field_get` on the invoke result.
 #[test]
 fn nullable_field_read_publishes_guarded_object_field_get() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, tail) in [
             (
                 "terminal",
@@ -494,8 +494,8 @@ fn nullable_field_read_publishes_guarded_object_field_get() {
 
 #[test]
 fn nullable_field_read_stays_fail_closed() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, tail) in [
             ("unguarded", "return h.id"),
             (
@@ -526,8 +526,8 @@ fn nullable_field_read_stays_fail_closed() {
 
 #[test]
 fn nonscalar_birth_actuals_still_reject() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, body) in [
             ("null", "local h = new Item(null) return 1"),
             (
@@ -555,8 +555,8 @@ fn nonscalar_birth_actuals_still_reject() {
 /// Home. Both physical optimization modes must preserve its exact argument use.
 #[test]
 fn returned_wrapper_field_argument_reaches_published_call() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Token {} box Wrapper { child: Token birth(child) { me.child = child } }
             box Maker { make() { return new Token() }
                 wrap() { local h = me.make() return new Wrapper(h) }

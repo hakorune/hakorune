@@ -1,10 +1,10 @@
-use nyash_rust::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
+use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
 use nyash_rust::grammar::engine;
 
 fn classify_value(b: &dyn NyashBox) -> &'static str {
-    if nyash_rust::runtime::semantics::coerce_to_string(b).is_some() {
+    if hakorune_runtime::runtime::semantics::coerce_to_string(b).is_some() {
         "String"
-    } else if nyash_rust::runtime::semantics::coerce_to_i64(b).is_some() {
+    } else if hakorune_runtime::runtime::semantics::coerce_to_i64(b).is_some() {
         // coerce_to_i64 succeeds for integers and some numeric-like boxes
         // For this snapshot, we only feed IntegerBox so "Integer" is fine
         "Integer"
@@ -18,14 +18,14 @@ fn classify_value(b: &dyn NyashBox) -> &'static str {
 fn actual_add_result(left: &dyn NyashBox, right: &dyn NyashBox) -> &'static str {
     // Mirror current interpreter semantics succinctly:
     // 1) If either is string-like => String
-    if nyash_rust::runtime::semantics::coerce_to_string(left).is_some()
-        || nyash_rust::runtime::semantics::coerce_to_string(right).is_some()
+    if hakorune_runtime::runtime::semantics::coerce_to_string(left).is_some()
+        || hakorune_runtime::runtime::semantics::coerce_to_string(right).is_some()
     {
         return "String";
     }
     // 2) If both are i64-coercible => Integer
-    if nyash_rust::runtime::semantics::coerce_to_i64(left).is_some()
-        && nyash_rust::runtime::semantics::coerce_to_i64(right).is_some()
+    if hakorune_runtime::runtime::semantics::coerce_to_i64(left).is_some()
+        && hakorune_runtime::runtime::semantics::coerce_to_i64(right).is_some()
     {
         return "Integer";
     }

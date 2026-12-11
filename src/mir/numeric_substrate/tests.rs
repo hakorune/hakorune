@@ -1,4 +1,13 @@
 use super::*;
+use hakorune_runtime::numeric_contract::exact_values::{
+    exact_numeric_const_from_i128, exact_numeric_mir_type_from_declared_name,
+    exact_numeric_value_from_dynamic_integer, ExactNumericConstValue, ExactNumericConversionError,
+    ExactNumericMirType,
+};
+use hakorune_runtime::numeric_contract::target::{
+    classify_numeric_kind_for_target, classify_numeric_type_name, ExactNumericRange, NumericKind,
+    NumericResolvedWidth, NumericSignedness, NumericTarget, NumericTypeName, NumericWidth,
+};
 
 fn target(pointer_width: NumericResolvedWidth) -> NumericTarget {
     NumericTarget::from_pointer_width(pointer_width).unwrap()

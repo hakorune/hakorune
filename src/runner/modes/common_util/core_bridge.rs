@@ -17,7 +17,7 @@ pub fn canonicalize_module_json(input: &str) -> Result<String, String> {
         if !path.trim().is_empty() {
             if let Err(e) = fs::write(&path, input.as_bytes()) {
                 // Phase 98: ConsoleService if available, otherwise eprintln
-                crate::console_println!("[bridge/dump] write error: {}", e);
+                hakorune_runtime::console_println!("[bridge/dump] write error: {}", e);
             }
         }
     }

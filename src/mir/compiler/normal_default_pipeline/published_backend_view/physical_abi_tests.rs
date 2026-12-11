@@ -6,8 +6,8 @@ mod counted;
 #[test]
 fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
     use crate::mir::ownership_ssa::{verify_ownership_ssa_v1, FunctionResultOwnershipV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1};
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = include_str!("../../../../../apps/typed-object-method-min/main.hako")
             .replace("return pair.sum()", "local moved = move pair\n    return moved.sum()");
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
@@ -43,8 +43,8 @@ fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
 #[test]
 fn published_move_keeps_original_reverse_home_cleanup_order() {
     use crate::mir::{MirInstruction, instruction::InvokeOperation};
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Page {} static box Main { main() { local a = new Page() local z = new Page() local b = move a return 30 } }";
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             text, crate::parser::ParserBuildConfig::default()).unwrap();
@@ -94,8 +94,8 @@ fn published_move_keeps_original_reverse_home_cleanup_order() {
 #[test]
 fn published_move_accepts_source_proven_i64_parameter_and_unused_receiver() {
     use crate::mir::ownership_ssa::MirOwnershipKindV1;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (text, expected_kinds, capture) in [
             ("box Transport { flag: i64 birth() { me.flag = 0 } probe(p: i64): i64 { local scratch = new Transport() local moved = move scratch return 7 } wrap(q: i64): i64 { return q } } static box Main { main() { local recv = new Transport() local result = recv.probe(7) return 7 } }", vec![MirOwnershipKindV1::Borrowed, MirOwnershipKindV1::None], None),
             ("box Payload { value: i64 birth() { me.value = 7 } } static box Main { consume(take p: Payload): i64 { return 7 } main() { local p = new Payload() return me.consume(move p) } }", vec![MirOwnershipKindV1::Owned], Some("take-entry")),
@@ -141,8 +141,8 @@ fn published_move_accepts_source_proven_i64_parameter_and_unused_receiver() {
 
 #[test]
 fn numeric_capability_rejects_drift_in_referenced_physical_layout() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             include_str!("../../../../../apps/typed-object-birth-min/main.hako"),
             crate::parser::ParserBuildConfig::default(),
@@ -181,8 +181,8 @@ fn numeric_capability_rejects_drift_in_referenced_physical_layout() {
 /// exercises the ABI issuer and the same source-owned Birth numeric consumer.
 #[test]
 fn invoke_usize_range_contract_keeps_canonical_row_identity() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             "box Counter { capacity: usize birth(n) { me.capacity = n } } static box Main { main() { local c = new Counter(7) return 0 } }",
             crate::parser::ParserBuildConfig::default()).unwrap();
@@ -231,8 +231,8 @@ fn invoke_usize_range_contract_keeps_canonical_row_identity() {
 /// from the Root; breaking that chain restores the uncovered-function fault.
 #[test]
 fn unreachable_function_contracts_are_inert_but_reachable_ones_still_fault() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             "box Unused { v: i64 birth(v) { me.v = v } }
             box Counter { capacity: usize birth(n) { me.capacity = n } }

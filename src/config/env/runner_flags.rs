@@ -1,8 +1,6 @@
 //! Runner/pipeline environment flags and helpers
 
-use super::{env_bool, env_string};
-
-pub use hakorune_runtime::config::env::{json_only_flag, json_only_enabled, sched_trace_enabled, sched_poll_in_safepoint, ring0_log_level};
+use hakorune_runtime::config::env::{env_bool, env_string};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WasmRoutePolicyMode {
@@ -60,7 +58,7 @@ pub fn using_ssot_relative() -> bool {
     using_ssot_relative_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 pub fn using_ssot_relative_env() -> Result<String, std::env::VarError> {
@@ -84,13 +82,13 @@ pub fn using_strict() -> bool {
 }
 
 pub fn set_cli_verbose(enabled: bool) {
-    super::dump::set_cli_verbose_level(if enabled { 1 } else { 0 });
+    hakorune_runtime::config::env::dump::set_cli_verbose_level(if enabled { 1 } else { 0 });
 }
 
 pub fn set_gc_mode(mode: &str) {
     if !mode.trim().is_empty() {
         std::env::set_var("NYASH_GC_MODE", mode);
-        super::mir_flags::reset_gc_mode_cache();
+        hakorune_runtime::config::env::reset_gc_mode_cache();
     }
 }
 

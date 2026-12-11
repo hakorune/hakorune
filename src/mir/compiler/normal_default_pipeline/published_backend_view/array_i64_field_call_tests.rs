@@ -28,8 +28,8 @@ fn array_page_source(body: &str, declared_array: bool) -> String {
 }
 
 fn compile_normal(body: &str) -> Result<crate::mir::MirCompileResult, String> {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false).compile_normal(request(&array_page_source(body, true)))
     })
 }
@@ -38,8 +38,8 @@ fn compile_normal(body: &str) -> Result<crate::mir::MirCompileResult, String> {
 /// declared i64 field.
 #[test]
 fn array_i64_get_admits_numeric_field_index() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    let result = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let result = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false).compile_normal_with_published(
             request(&array_page_source(
                 "me.free.set(0, 7) local v = me.free.get(me.top) return v",
@@ -82,8 +82,8 @@ fn array_i64_get_publishes_through_array_element_read() {
         ("return me.free.length()", "count_empty"),
         ("me.free.set(0, 7) return me.free.length()", "count_one"),
     ] {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             let result = MirCompiler::with_options(false).compile_normal_with_published(
                 request(&array_page_source(body, !suffix.starts_with("count_"))),
                 |view, _verification| -> Result<(), String> {
@@ -148,8 +148,8 @@ fn array_i64_checked_scalar_read_publishes_and_rejects_physical_drift() {
         "local v = me.values.get(handle.block_id) if handle == null { return v } return v",
     ] {
         let text = format!("box Handle {{ block_id: i64 birth() {{ me.block_id = 0 }} }} box Page {{ values: ArrayBox = new ArrayBox() birth() {{ }} probe(handle): i64 {{ if handle == null {{ return 0 }} me.values.set(0, 7) {body} }} }} box Heap {{ page: Page birth() {{ me.page = new Page() }} relay(handle: Handle): i64 {{ if handle == null {{ return 0 }} return me.page.probe(handle) }} qualified(): i64 {{ local h = new Handle() return me.relay(h) }} }} static box Main {{ main() {{ return 0 }} }}");
-        crate::runtime::ring0::ensure_global_ring0_initialized();
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             MirCompiler::with_options(false).compile_normal_with_published(
                 request(&text),
                 |view, _| -> Result<(), String> {

@@ -4511,7 +4511,7 @@
     ],
     "anchors": [
      "src/mir/builder/builder_metadata.rs:74:declared_return_type_name",
-     "src/mir/type_contracts/return_exit.rs:64:declared_return_type_name"
+     "src/mir/type_contracts/return_exit.rs:65:declared_return_type_name"
     ],
     "count": 10
    },
@@ -4666,7 +4666,7 @@
      "src/mir/type_contracts/local_slot.rs"
     ],
     "anchors": [
-     "src/mir/type_contracts/local_slot.rs:126:local_identity_evidence"
+     "src/mir/type_contracts/local_slot.rs:127:local_identity_evidence"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4676,7 +4676,7 @@
      "src/mir/type_contracts/local_slot.rs"
     ],
     "anchors": [
-     "src/mir/type_contracts/local_slot.rs:126:local_identity_evidence"
+     "src/mir/type_contracts/local_slot.rs:127:local_identity_evidence"
     ],
     "count": 1
    },
@@ -4719,7 +4719,7 @@
      "src/mir/type_contracts/record_value.rs"
     ],
     "anchors": [
-     "src/mir/type_contracts/record_value.rs:44:record_value_contracts"
+     "src/mir/type_contracts/record_value.rs:45:record_value_contracts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5263,7 +5263,7 @@
      "src/mir/builder/literal_lowering.rs"
     ],
     "anchors": [
-     "src/mir/builder/literal_lowering.rs:85:exact_numeric_const_facts"
+     "src/mir/builder/literal_lowering.rs:86:exact_numeric_const_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5274,8 +5274,8 @@
      "src/mir/exact_numeric_value_facts.rs"
     ],
     "anchors": [
-     "src/mir/builder/literal_lowering.rs:85:exact_numeric_const_facts",
-     "src/mir/exact_numeric_value_facts.rs:144:exact_numeric_const_facts"
+     "src/mir/builder/literal_lowering.rs:86:exact_numeric_const_facts",
+     "src/mir/exact_numeric_value_facts.rs:145:exact_numeric_const_facts"
     ],
     "count": 2
    },
@@ -5314,7 +5314,7 @@
      "src/mir/exact_numeric_value_facts.rs"
     ],
     "anchors": [
-     "src/mir/exact_numeric_value_facts.rs:107:exact_numeric_binary_op_route_facts"
+     "src/mir/exact_numeric_value_facts.rs:108:exact_numeric_binary_op_route_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5326,7 +5326,7 @@
     ],
     "anchors": [
      "src/mir/exact_numeric_backend_capability.rs:105:exact_numeric_binary_op_route_facts",
-     "src/mir/exact_numeric_value_facts.rs:107:exact_numeric_binary_op_route_facts"
+     "src/mir/exact_numeric_value_facts.rs:108:exact_numeric_binary_op_route_facts"
     ],
     "count": 2
    },
@@ -5369,7 +5369,7 @@
      "src/mir/exact_numeric_value_facts.rs"
     ],
     "anchors": [
-     "src/mir/exact_numeric_value_facts.rs:108:exact_numeric_compare_route_facts"
+     "src/mir/exact_numeric_value_facts.rs:109:exact_numeric_compare_route_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5381,7 +5381,7 @@
     ],
     "anchors": [
      "src/mir/exact_numeric_backend_capability.rs:106:exact_numeric_compare_route_facts",
-     "src/mir/exact_numeric_value_facts.rs:108:exact_numeric_compare_route_facts"
+     "src/mir/exact_numeric_value_facts.rs:109:exact_numeric_compare_route_facts"
     ],
     "count": 2
    },
@@ -5424,7 +5424,7 @@
      "src/mir/exact_numeric_value_facts.rs"
     ],
     "anchors": [
-     "src/mir/exact_numeric_value_facts.rs:109:exact_numeric_shift_route_facts"
+     "src/mir/exact_numeric_value_facts.rs:110:exact_numeric_shift_route_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -5436,7 +5436,7 @@
     ],
     "anchors": [
      "src/mir/exact_numeric_backend_capability.rs:107:exact_numeric_shift_route_facts",
-     "src/mir/exact_numeric_value_facts.rs:109:exact_numeric_shift_route_facts"
+     "src/mir/exact_numeric_value_facts.rs:110:exact_numeric_shift_route_facts"
     ],
     "count": 2
    },
@@ -5491,7 +5491,7 @@
      "src/mir/verification/numeric_substrate.rs"
     ],
     "anchors": [
-     "src/mir/exact_numeric_field_contracts.rs:130:exact_numeric_runtime_check_contracts"
+     "src/mir/exact_numeric_field_contracts.rs:131:exact_numeric_runtime_check_contracts"
     ],
     "count": 3
    },
@@ -5546,7 +5546,7 @@
      "src/mir/verification/numeric_substrate.rs"
     ],
     "anchors": [
-     "src/mir/exact_numeric_field_contracts.rs:134:exact_numeric_field_contract_proofs"
+     "src/mir/exact_numeric_field_contracts.rs:135:exact_numeric_field_contract_proofs"
     ],
     "count": 3
    },

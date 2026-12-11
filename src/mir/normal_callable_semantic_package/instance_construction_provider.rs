@@ -43,7 +43,7 @@ pub(super) fn issue_provider_rhs_v1(
     > = Box::new([]);
     let mut owned_fields = Vec::new();
     let mut static_sources = Vec::new();
-    if crate::runtime::CoreBoxId::from_name(class).is_none() {
+    if hakorune_runtime::runtime::CoreBoxId::from_name(class).is_none() {
         // A user-class provider constructs its child through the
         // canonical Birth path: exact membership resolves the
         // child object, and the child can never be the parent

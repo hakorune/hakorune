@@ -5,7 +5,8 @@
 //! identity model.
 
 use crate::mir::function::{ModuleMetadata, TypedObjectFieldStorage};
-use crate::mir::numeric_substrate::{classify_numeric_type_name, is_inline_i64_storage_type_name};
+use hakorune_runtime::numeric_contract::target::classify_numeric_type_name;
+use crate::mir::numeric_substrate::is_inline_i64_storage_type_name;
 
 pub(crate) fn storage_for_declared_type(
     metadata: &ModuleMetadata,
@@ -95,7 +96,7 @@ pub(crate) fn declared_object_field_type_v1(text: &str) -> Option<DeclaredObject
         Type::Nullable(inner) => match *inner { Type::Name(class) => (class, true), _ => return None },
         _ => return None,
     };
-    if classify_numeric_type_name(&class).is_some() || crate::box_trait::is_builtin_box(&class) {
+    if classify_numeric_type_name(&class).is_some() || hakorune_runtime::box_trait::is_builtin_box(&class) {
         return None;
     }
     Some(DeclaredObjectFieldTypeV1 { class, nullable })

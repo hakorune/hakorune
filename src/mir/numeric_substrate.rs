@@ -8,7 +8,7 @@
  */
 
 mod checked_ops;
-use hakorune_runtime::numeric_contract::{exact_values, target};
+use hakorune_runtime::numeric_contract::target::{classify_numeric_kind_for_target, NumericTarget};
 
 #[cfg(test)]
 mod tests;
@@ -19,24 +19,6 @@ pub(crate) use checked_ops::{
     ExactNumericArithmeticError, ExactNumericArithmeticOp, ExactNumericCompareError,
     ExactNumericCompareOp, ExactNumericShiftError,
 };
-// staged exact-value API; later MIR fact/lowering rows consume the facade.
-pub(crate) use exact_values::{
-    exact_numeric_const_from_i128,
-    exact_numeric_mir_type_from_declared_name,
-    exact_numeric_type_requires_dynamic_integer_range_check,
-    exact_numeric_value_from_dynamic_integer,
-    ExactNumericConstValue,
-    ExactNumericConversionError, ExactNumericMirType,
-};
-// staged target/type vocabulary; later cross-target rows consume the facade.
-pub(crate) use target::{
-    classify_numeric_kind_for_target, classify_numeric_type_name, ExactNumericRange,
-};
-pub use target::{
-    NumericKind, NumericResolvedWidth, NumericSignedness, NumericTarget, NumericTypeName,
-    NumericWidth,
-};
-
 pub(crate) fn is_numeric_integer_type_name(name: &str) -> bool {
     classify_numeric_kind_for_target(name, NumericTarget::host()).is_some()
 }

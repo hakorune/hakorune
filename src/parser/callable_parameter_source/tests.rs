@@ -79,7 +79,7 @@ fn preserves_typed_and_untyped_parameter_syntax_in_source_order() {
         })));
     }
     assert_source_only_header_is_not_erased(source, "parser/take-source-contract-required");
-    crate::test_support::with_env_var("NYASH_PARSER_ALLOW_SEMICOLON", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_PARSER_ALLOW_SEMICOLON", "1", || {
         assert!(matches!(NyashParser::parse_from_string_with_callable_parameter_source(
             "static box Api { run(take value;: Payload) { return 0 } }", ParserBuildConfig::default(),
         ), Err(crate::parser::ParseError::GrammarContract {

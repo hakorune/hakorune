@@ -7,8 +7,7 @@
 #[cfg(feature = "llvmlite-compat")]
 use super::boundary_executor::run_emitted_executable;
 use super::error::LlvmRunError;
-use crate::config::env;
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 use nyash_rust::mir::MirModule;
 
 /// Compatibility harness executor.
@@ -33,7 +32,7 @@ impl HarnessExecutorBox {
         _module: &MirModule,
         _policy: &super::LlvmHarnessInvocationPolicyV1,
     ) -> Result<i32, LlvmRunError> {
-        if env::cli_verbose_enabled() {
+        if hakorune_runtime::config::env::cli_verbose_enabled() {
             get_global_ring0()
                 .log
                 .warn("[llvm/harness] feature not enabled at compile time");
@@ -49,7 +48,7 @@ impl HarnessExecutorBox {
 
 #[cfg(feature = "llvmlite-compat")]
 fn log_harness_runtime_state(policy: &super::LlvmHarnessInvocationPolicyV1) {
-    if env::cli_verbose_enabled() {
+    if hakorune_runtime::config::env::cli_verbose_enabled() {
         get_global_ring0()
             .log
             .debug("[llvm/harness] feature enabled at compile time");

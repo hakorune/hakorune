@@ -52,7 +52,7 @@ pub(in crate::mir::builder) fn preflight_exact_numeric_local_initializers(
             .get(index)
             .and_then(|value| value.as_deref());
         let typed_array = declared_type
-            .map(crate::typed_array_contract_spec::parse_annotation)
+            .map(hakorune_runtime::typed_array_contract_spec::parse_annotation)
             .transpose()?
             .flatten()
             .is_some();
@@ -87,7 +87,7 @@ fn build_local_statement_from_values_with_types_and_preclaims_with_receipt(
     preclaimed_arrays: Vec<
         Option<(
             String,
-            crate::typed_array_contract_spec::ArrayElementContractSpec,
+            hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
         )>,
     >,
     mut receipt_values: Option<&mut Vec<super::CompletedLocalBindingV1>>,
@@ -103,7 +103,7 @@ fn build_local_statement_from_values_with_types_and_preclaims_with_receipt(
                 .and_then(|name| name.as_deref());
             if crate::mir::type_contracts::local_slot::is_exact_numeric_local_type(annotation)
                 || annotation
-                    .map(crate::typed_array_contract_spec::parse_annotation)
+                    .map(hakorune_runtime::typed_array_contract_spec::parse_annotation)
                     .transpose()?
                     .flatten()
                     .is_some()
@@ -146,7 +146,7 @@ fn build_local_statement_from_values_with_types_and_preclaims_with_receipt(
             crate::mir::type_contracts::local_slot::is_exact_numeric_local_type(declared_type_name);
         let local_slot_id = builder.declare_local_in_current_scope(var_name, var_id)?;
         let typed_array_contract = declared_type_name
-            .map(crate::typed_array_contract_spec::parse_annotation)
+            .map(hakorune_runtime::typed_array_contract_spec::parse_annotation)
             .transpose()?
             .flatten()
             .is_some();
@@ -278,7 +278,7 @@ pub(in crate::mir::builder) fn build_local_statement_from_values_with_types_and_
     preclaimed_arrays: Vec<
         Option<(
             String,
-            crate::typed_array_contract_spec::ArrayElementContractSpec,
+            hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
         )>,
     >,
     receipt_values: &mut Vec<super::CompletedLocalBindingV1>,

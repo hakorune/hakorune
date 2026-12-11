@@ -54,7 +54,7 @@ fn mir_loopssa_breakfinder_min_verifies() {
 #[test]
 #[ignore]
 fn mir_compiler_stageb_breakfinder_ssa_debug() {
-    let _env = crate::test_support::ScopedTestConfig::apply(&[
+    let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[
         ("NYASH_FEATURES", Some("stage3")),
         ("NYASH_PARSER_ALLOW_SEMICOLON", Some("1")),
     ]);

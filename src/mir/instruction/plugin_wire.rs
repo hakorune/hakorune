@@ -6,8 +6,8 @@ use std::path::Path;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
-use crate::box_callable::BoxCallableRole;
+use hakorune_runtime::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
+use hakorune_runtime::box_callable::BoxCallableRole;
 use crate::mir::instruction::PluginInvokeV1;
 
 pub(crate) fn declaration(row: &PluginCallableDeclarationV1) -> Result<Value, String> {

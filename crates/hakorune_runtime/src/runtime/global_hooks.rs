@@ -88,7 +88,7 @@ fn publish_runtime_fast_flags(st: &GlobalHooksState) {
     GC_ALLOC_FAST_ENABLED.store(gc_alloc_enabled, Ordering::Relaxed);
 }
 
-pub fn set_from_runtime<D>(rt: &crate::runtime::nyash_runtime::NyashRuntime<D>) {
+pub fn set_from_runtime(rt: &crate::runtime::nyash_runtime::NyashRuntime) {
     if let Ok(mut st) = state().write() {
         st.gc = Some(rt.gc.clone());
         st.sched = rt.scheduler.as_ref().cloned();

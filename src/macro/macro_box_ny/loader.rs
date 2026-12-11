@@ -30,7 +30,7 @@ pub fn init_from_env() {
     for p in paths.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
         if let Err(e) = try_load_one(p) {
             let noisy = crate::config::env::macro_trace()
-                || crate::config::env::cli_verbose_level_from_env() == 1;
+                || hakorune_runtime::config::env::cli_verbose_level_from_env() == 1;
             if noisy {
                 crate::macro_log!("[macro][box_ny] failed to load '{}': {}", p, e);
             }

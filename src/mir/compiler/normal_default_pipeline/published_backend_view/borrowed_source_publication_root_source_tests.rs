@@ -11,8 +11,8 @@ use super::*;
 /// transports the exact owner/sites relation.
 #[test]
 fn bound_i64_returns_publish_through_root_source() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, tail, expect_invoke) in [
             (
                 "bound-call-result",
@@ -117,8 +117,8 @@ fn bound_i64_returns_publish_through_root_source() {
 /// publish through their source-certified Static V2 route.
 #[test]
 fn unproven_bound_returns_stay_fail_closed() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, tail, stop) in [
             (
                 "bound-bool",
@@ -177,8 +177,8 @@ fn unproven_bound_returns_stay_fail_closed() {
 
 #[test]
 fn explicit_share_source_rejects_an_unrequested_physical_clone() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Page { value: i64 birth() { me.value = 7 } }
         static box Main { main() { local page = new Page()
         local first = share move page local second = share first return 7 } }";

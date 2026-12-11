@@ -159,7 +159,7 @@ impl super::MirBuilder {
         self.metadata_ctx.set_current_span(ast.span());
         if crate::config::env::builder_loopform_debug() {
             if matches!(ast, ASTNode::Loop { .. }) {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[build_expression_impl] === ENTRY === processing Loop node"
                 ));

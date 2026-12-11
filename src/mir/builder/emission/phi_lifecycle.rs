@@ -106,7 +106,7 @@ pub(in crate::mir::builder) fn define_provisional_phi(
     }
 
     if crate::config::env::joinir_dev::debug_enabled() {
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!(
             "[phi_lifecycle/define] fn={} bb={:?} dst=%{} tag={}",
             func.signature.name, block, dst.0, tag
@@ -231,7 +231,7 @@ pub(in crate::mir::builder) fn define_final_from_prepared_completion(
         inputs.sort_by_key(|(bb, _)| bb.0);
 
         if crate::config::env::joinir_dev::debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[phi_lifecycle/define] fn={} bb={:?} dst=%{} tag={}",
                 func.signature.name, block, dst.0, tag
@@ -326,7 +326,7 @@ pub(in crate::mir::builder) fn patch_phi_inputs(
             .map(|f| f.signature.name.as_str())
             .unwrap_or("<unknown>");
         if crate::config::env::joinir_dev::debug_enabled() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[phi_lifecycle/patch] fn={} bb={:?} dst=%{}{} tag={}",
                 fn_name, block, dst.0, detail, tag
@@ -428,7 +428,7 @@ pub(in crate::mir::builder) fn rollback_provisional_phi(
     }
 
     if removed && crate::config::env::joinir_dev::debug_enabled() {
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!(
             "[phi_lifecycle/rollback] fn={} bb={:?} dst=%{} tag={}",
             func.signature.name, block, dst.0, tag

@@ -2,7 +2,7 @@
 //!
 //! Groups NYASH_TOK_* and tokenizer-facing parser toggles.
 
-use crate::config::env::env_bool;
+use hakorune_runtime::config::env::env_bool;
 
 /// Tokenizer trace (NYASH_TOK_TRACE=1).
 pub fn tok_trace() -> bool {

@@ -31,7 +31,7 @@ pub struct RuntimeFrontendHost;
 
 impl FrontendHostBoundary for RuntimeFrontendHost {
     fn log(&self, level: FrontendLogLevel, message: &str) {
-        let logger = &crate::runtime::get_global_ring0().log;
+        let logger = &hakorune_runtime::runtime::get_global_ring0().log;
         match level {
             FrontendLogLevel::Debug => logger.debug(message),
             FrontendLogLevel::Warn => logger.warn(message),
@@ -40,7 +40,7 @@ impl FrontendHostBoundary for RuntimeFrontendHost {
     }
 
     fn warn_alias_once(&self, alias: &'static str, primary: &'static str) {
-        let ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+        let ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         ring0.log.warn(&format!(
             "[deprecate/env] '{}' is deprecated; use '{}'",
             alias, primary
