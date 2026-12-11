@@ -418,6 +418,23 @@ mod tests {
 
 // Same-source definition loans remain in the declaration owner after transfer.
 impl VerifiedInstanceConstructorSemanticBatchV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn counted_direct_object_v1(
+        &self, selectors: &[Box<str>],
+    ) -> Option<CanonicalObjectIdV1> {
+        let (_, remaining) = selectors.split_first()?;
+        if !remaining.is_empty() {
+            return None;
+        }
+        let members = self.object_sources.iter().map(|(row, id)| (row.name().to_owned(), *id)).collect();
+        let definitions = self.object_definitions.borrow();
+        let definitions = definitions.as_deref()?;
+        let placements = crate::mir::function::DirectObjectPlacementV1::prepare_selections(
+            selectors, definitions, &members,
+        ).ok()?;
+        let (object, _) = placements.first()?;
+        let definition = definitions.get(object.declaration_index() as usize)?;
+        (definition.destruction_disposition() == Destruction::NUMERIC_NO_HOOK).then_some(*object)
+    }
     pub(in crate::mir::normal_callable_semantic_package) fn field_declared_type_name(
         &self, field: hakorune_mir_defs::CanonicalFieldRefV1,
     ) -> Result<Option<Box<str>>, InstanceConstructorBirthLookupErrorV1> {

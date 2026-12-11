@@ -113,6 +113,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
                         product: Rc::clone(child),
                     }),
                     SourceLoopScheduledStepV2::Exit { .. } | SourceLoopScheduledStepV2::Return { .. }
+                    | SourceLoopScheduledStepV2::BindingEffect { .. }
                     | SourceLoopScheduledStepV2::Program { .. } => {},
                 }
             }

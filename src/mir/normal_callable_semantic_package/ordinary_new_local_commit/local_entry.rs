@@ -17,6 +17,76 @@ pub(in crate::mir::normal_callable_semantic_package) struct SharedLocalCommitV1 
     pub(super) bindings: Vec<(BasicBlockId, MirInstruction)>,
 }
 
+/// One independently acquired direct Box binding.
+#[derive(Debug)]
+pub(in crate::mir::normal_callable_semantic_package) struct CountedBindingLocalV1 {
+    pub(super) effect: crate::mir::resolved_semantics::home_new_prefix::AcquireBoxShareV1,
+    declaration: Option<SourceBindingSiteV1>,
+    local: ValueId,
+    pub(super) bindings: Vec<(BasicBlockId, MirInstruction)>,
+}
+
+impl CountedBindingLocalV1 {
+    pub(super) fn retain(&self) -> Result<&(BasicBlockId, MirInstruction), String> {
+        use crate::mir::instruction::CountedBoxInvokeOperation;
+        let mut rows = self.bindings.iter().filter(|(_, instruction)| {
+            let MirInstruction::Invoke { operation, .. } = instruction else { return false; };
+            matches!(operation, InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { .. }))
+        });
+        let row = rows.next().ok_or_else(|| freeze("counted-binding/retain-missing"))?;
+        if rows.next().is_some() {
+            return Err(freeze("counted-binding/retain-duplicate"));
+        }
+        Ok(row)
+    }
+
+    pub(super) fn validate(
+        &self, ledger: &OrdinaryNewClaimLedgerV1, function: &MirFunction,
+        projection: Option<&super::physical_boundary::FinishedBindings>,
+    ) -> Result<(), String> {
+        use crate::mir::instruction::CountedBoxInvokeOperation;
+        let owner = self.effect.destination.owner();
+        let (source, effect, support, unwind) = ledger
+            .prepare_counted_binding_v1(owner, self.effect.statement.node())?
+            .ok_or_else(|| freeze("counted-binding/source-missing"))?;
+        if effect != self.effect || source.root().initializer().map(|row| row.declaration_site()) != self.declaration.as_ref() {
+            return Err(freeze("counted-binding/source-drift"));
+        }
+        let retain = self.retain()?;
+        let copy = MirInstruction::Copy { dst: self.local, src: support };
+        if !self.bindings.contains(&(retain.0, copy.clone())) {
+            return Err(freeze("counted-binding/copy-drift"));
+        }
+        let (block, invoke) = match projection {
+            Some(projection) => {
+                projection.required_recorded_binding(&(retain.0, copy), "counted-binding/copy")?;
+                projection.required_recorded_binding(retain, "counted-binding/retain")?
+            }
+            None => {
+                if !super::physical_boundary::check_binding(function, None, retain.0, &copy)? {
+                    return Err(freeze("counted-binding/copy-drift"));
+                }
+                retain.clone()
+            }
+        };
+        let MirInstruction::Invoke {
+            operation: InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { object, value, nullable }),
+            fault_frame, fault_landing, normal_landing,
+        } = &invoke else {
+            return Err(freeze("counted-binding/retain-drift"));
+        };
+        if *object != effect.object || *value != self.local || *nullable || normal_landing == fault_landing
+            || function.get_block(block).and_then(|row| row.terminator.as_ref()) != Some(&invoke)
+        {
+            return Err(freeze("counted-binding/retain-drift"));
+        }
+        super::root_cleanup_graph::ordered_paths::pending_operations(
+            function, *fault_landing, &unwind, Some(*fault_frame), &ledger.planned_text_array_releases(owner),
+        )?;
+        Ok(())
+    }
+}
+
 /// Installed binding and exact source identity. The prefix owns the
 /// ExpressionEmission; this row supplies Home lookup and cleanup operands.
 #[derive(Debug, PartialEq, Eq)]
@@ -47,6 +117,7 @@ pub(in crate::mir::normal_callable_semantic_package) enum LocalCommitV1 {
     TextResidence(PublishedExpressionHomeV1),
     DynamicCarrierResidence(PublishedExpressionHomeV1),
     Shared(std::rc::Rc<SharedLocalCommitV1>),
+    Counted(CountedBindingLocalV1),
 }
 impl LocalCommitV1 {
     pub(super) fn ordinary(&self) -> Option<&NewLocalCommitV1> {
@@ -58,7 +129,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(super) fn ordinary_mut(&mut self) -> Option<&mut NewLocalCommitV1> {
@@ -70,7 +141,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(super) fn result(&self) -> Option<&NewResultCommitV1> {
@@ -82,7 +153,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(super) fn result_mut(&mut self) -> Option<&mut NewResultCommitV1> {
@@ -94,7 +165,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     /// Shared emission-state access for ordinary and result rows — the
@@ -109,7 +180,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(super) fn new_emission_mut(&mut self) -> Option<&mut NewEmissionProgress> {
@@ -121,7 +192,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(super) fn new_box_source(&self) -> Option<&crate::parser::ParserOrdinaryBoxSourceRowV1> {
@@ -133,7 +204,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn new_argument_rows(
@@ -152,7 +223,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) => None,
+            | Self::Shared(_) | Self::Counted(_) => None,
         }
     }
     pub(super) fn binding(&self) -> Option<BindingRefV1> {
@@ -165,6 +236,7 @@ impl LocalCommitV1 {
             Self::OwnedArray(row) => Some(row.binding()),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => Some(row.binding),
             Self::Shared(row) => Some(row.binding),
+            Self::Counted(row) => Some(row.effect.destination),
         }
     }
     pub(super) fn owner(&self) -> FunctionOwnerIdV1 {
@@ -176,6 +248,7 @@ impl LocalCommitV1 {
             Self::OwnedArray(row) => row.owner(),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => row.binding.owner(),
             Self::Shared(row) => row.binding.owner(),
+            Self::Counted(row) => row.effect.destination.owner(),
         }
     }
     pub(super) fn declaration(&self) -> Option<&SourceBindingSiteV1> {
@@ -187,6 +260,7 @@ impl LocalCommitV1 {
             Self::OwnedArray(row) => Some(row.declaration()),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => row.declaration.as_ref(),
             Self::Shared(row) => Some(&row.declaration),
+            Self::Counted(row) => row.declaration.as_ref(),
         }
     }
     pub(in crate::mir::normal_callable_semantic_package) fn is_complete(&self) -> bool {
@@ -197,7 +271,7 @@ impl LocalCommitV1 {
             Self::CallReceived(row) => row.is_complete(),
             Self::OwnedArray(row) => row.is_complete(),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) => true,
-            Self::Shared(_) => true,
+            Self::Shared(_) | Self::Counted(_) => true,
         }
     }
     pub(in crate::mir::normal_callable_semantic_package) fn installs(
@@ -211,6 +285,7 @@ impl LocalCommitV1 {
             Self::OwnedArray(row) => row.binding() == binding && row.local().is_some(),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => row.binding == binding,
             Self::Shared(row) => row.binding == binding,
+            Self::Counted(row) => row.effect.destination == binding,
             Self::CallReceived(row) => row.binding == binding && row.local().is_some(),
         }
     }
@@ -231,12 +306,16 @@ impl LocalCommitV1 {
             Self::OwnedArray(row) => row.local(),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => Some(row.local),
             Self::Shared(row) => Some(row.local),
+            Self::Counted(row) => Some(row.local),
         }
     }
     pub(in crate::mir::normal_callable_semantic_package) fn ordinary_object(
         &self,
     ) -> Option<CanonicalObjectIdV1> {
-        self.ordinary().map(NewLocalCommitV1::object)
+        match self {
+            Self::Counted(row) => Some(row.effect.object),
+            _ => self.ordinary().map(NewLocalCommitV1::object),
+        }
     }
     pub(super) fn initializer(&self) -> Option<ValueId> {
         match self {
@@ -247,6 +326,7 @@ impl LocalCommitV1 {
             Self::OwnedArray(row) => row.initializer(),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => Some(row.value),
             Self::Shared(row) => Some(row.local),
+            Self::Counted(row) => Some(row.local),
         }
     }
     pub(super) fn install(&mut self, local: ValueId) {
@@ -259,7 +339,7 @@ impl LocalCommitV1 {
             Self::Map(row) => row.install(local),
             Self::CallReceived(row) => row.install(local),
             Self::OwnedArray(row) => row.install(local),
-            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) => {
+            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_) => {
                 unreachable!("initializer Home publishes only through its completed Local receipt")
             }
         }
@@ -278,7 +358,7 @@ impl LocalCommitV1 {
             Self::Map(row) => row.local().is_some(),
             Self::OwnedArray(row) => row.local().is_some(),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) => true,
-            Self::Shared(_) => true,
+            Self::Shared(_) | Self::Counted(_) => true,
             // The caller received an owned handle; it owes one release.
             // `Some(None)` children mean an owned object without residence
             // proof — never releasable here.
@@ -334,6 +414,13 @@ impl LocalCommitV1 {
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
                 InvokeOperation::DynamicCarrierEnd { carrier: row.local }.into(),
             )]),
+            Self::Counted(row) => Box::new([(
+                root_home::RootHomeReleaseSubjectV1::Binding(row.effect.destination),
+                InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release {
+                    object: row.effect.object, value: row.local, nullable: false,
+                    end: Box::new([crate::mir::instruction::ObjectEndStepV1::ReleaseOuter]),
+                }).into(),
+            )]),
             Self::Shared(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
                 InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Release {
@@ -356,7 +443,7 @@ impl LocalCommitV1 {
     pub(super) fn at_statement(&self, owner: FunctionOwnerIdV1, site: &SourceNodeSiteV1) -> bool {
         !matches!(
             self,
-            Self::TextResidence(_) | Self::DynamicCarrierResidence(_)
+            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Counted(_)
         ) && self.owner() == owner
             && matches!(self.declaration(),
             Some(SourceBindingSiteV1::Local { statement, .. }) if statement.node() == site)
@@ -369,7 +456,7 @@ impl LocalCommitV1 {
             Self::Ordinary(row) => (&row.construction),
             Self::Result(row) => row.construction(),
             Self::Map(_) => panic!("map row has no construction eligibility"),
-            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) => {
+            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_) => {
                 panic!("initializer residence has no object construction eligibility")
             }
             Self::OwnedArray(_) => {
@@ -383,6 +470,84 @@ impl LocalCommitV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn counted_binding_matches_v1(
+        &self, site: &OwnedExprSiteV1, binding: BindingRefV1, object: CanonicalObjectIdV1,
+    ) -> bool {
+        matches!(self.local_commits.borrow().get(site),
+            Some(LocalCommitV1::Counted(row))
+                if row.effect.destination == binding && row.effect.object == object)
+    }
+
+    pub(super) fn counted_binding_source_v1(
+        &self, owner: FunctionOwnerIdV1, statement: &crate::mir::resolved_semantics::SourceNodeSiteV1,
+    ) -> Result<Option<(
+        std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        crate::mir::resolved_semantics::home_new_prefix::AcquireBoxShareV1,
+        Vec<crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1>,
+    )>, String> {
+        self.unique_root_flow_row_v1(owner, |plan| {
+            plan.counted_binding_v1()
+                .filter(|(source, _, _)| source.root().statement().node() == statement)
+                .map(|(source, effect, prior)| (source.clone(), effect.clone(), prior.to_vec()))
+        }, "counted-binding/source-owner-or-duplicate")
+    }
+
+    pub(crate) fn prepare_counted_binding_v1(
+        &self, owner: FunctionOwnerIdV1, statement: &crate::mir::resolved_semantics::SourceNodeSiteV1,
+    ) -> Result<Option<(
+        std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        crate::mir::resolved_semantics::home_new_prefix::AcquireBoxShareV1,
+        ValueId,
+        Vec<HomeCleanupActionV1>,
+    )>, String> {
+        let source = self.counted_binding_source_v1(owner, statement)?;
+        let Some((source, effect, prior)) = source else { return Ok(None); };
+        let payload = {
+            let mut homes = prior.iter().filter(|home| home.binding() == effect.support);
+            let home = homes.next().ok_or_else(|| freeze("counted-binding/support-missing"))?;
+            if homes.next().is_some() {
+                return Err(freeze("counted-binding/support-duplicate"));
+            }
+            let rows = self.local_commits.borrow();
+            let row = installed_source_home(&rows, home)
+                .map_err(|_| freeze("counted-binding/support-not-installed"))?;
+            if row.ordinary_object() != Some(effect.object) || !row.end_available() {
+                return Err(freeze("counted-binding/support-drift"));
+            }
+            row.local().ok_or_else(|| freeze("counted-binding/support-not-installed"))?
+        };
+        Ok(Some((source, effect, payload, self.prior_home_unwind_for(&prior)?)))
+    }
+
+    pub(crate) fn publish_counted_binding_v1(
+        &self, effect: crate::mir::resolved_semantics::home_new_prefix::AcquireBoxShareV1,
+        declaration: Option<SourceBindingSiteV1>, local: ValueId,
+        bindings: Vec<(BasicBlockId, MirInstruction)>, function: &MirFunction,
+    ) -> Result<(), String> {
+        use std::collections::btree_map::Entry;
+        let site = effect.site.clone();
+        let row = CountedBindingLocalV1 { effect, declaration, local, bindings };
+        row.validate(self, function, None)?;
+        match self.local_commits.borrow_mut().entry(site) {
+            Entry::Vacant(entry) => {
+                entry.insert(LocalCommitV1::Counted(row));
+                Ok(())
+            }
+            Entry::Occupied(_) => Err(freeze("counted-binding/duplicate-install")),
+        }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn counted_binding_writes_v1(
+        &self, owner: FunctionOwnerIdV1, statement: &crate::mir::resolved_semantics::SourceNodeSiteV1,
+    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        let (_, effect, _) = self.counted_binding_source_v1(owner, statement)?
+            .ok_or_else(|| freeze("counted-binding/source-missing"))?;
+        match self.local_commits.borrow().get(&effect.site) {
+            Some(LocalCommitV1::Counted(row)) if row.effect == effect => Ok(row.bindings.clone()),
+            _ => Err(freeze("counted-binding/receipt-missing")),
+        }
+    }
+
     /// Exact aliases of these opaque installed Homes preserve their physical
     /// identity. This grants no new Home and does not admit arbitrary handles.
     pub(crate) fn permits_installed_opaque_alias_v1(

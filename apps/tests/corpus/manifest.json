@@ -19029,6 +19029,74 @@
       "cadence": "every"
     },
     {
+      "path": "apps/tests/corpus/counted-box/leave-scope.hako",
+      "sha256": "2d5eae8ee8badaf373fa346a93a0ddf0095b382b3221404648004747c2b1a2f0",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "HAKO_TYPED_OBJECT_STORE": "direct_v0:Pair",
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "30"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-box/loop-drop.hako",
+      "sha256": "3fe4c792e4fcb95e0faaf04571542746d8ef0801cf7060104ef27936e6ef8928",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "HAKO_TYPED_OBJECT_STORE": "direct_v0:Pair",
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "20"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-box/scalar-return.hako",
+      "sha256": "e6c1daa53fff1da44ae80576bfd52a5751b463bbd9badfd5fea649f7f7e3749c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "HAKO_TYPED_OBJECT_STORE": "direct_v0:Pair",
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-box/two-homes.hako",
+      "sha256": "3ac6a2391b0ae0090516dc584703da120f1ef9a8115f2fd796ab66dce3470425",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "settings": {
+        "HAKO_TYPED_OBJECT_STORE": "direct_v0:Pair",
+        "NYASH_MACRO_DISABLE": "1"
+      },
+      "expected": {
+        "exit": 0,
+        "program_stdout": "10"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-compare/condition-call-ordered-text-arguments.hako",
       "sha256": "0d56b7ace24c04477f5186a9b0fdff663e61d991dbd85707ebd95d9143b279cb",
       "groups": [

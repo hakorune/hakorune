@@ -1,0 +1,14 @@
+// Two bindings leave the same scope after a read through the retained share.
+box Pair {
+  left: i64
+  right: i64
+  birth(left,right) { me.left = left me.right = right }
+}
+static box Helpers {
+  probe(): i64 {
+    local a = new Pair(10,20)
+    local b = a
+    return b.left
+  }
+}
+static box Main { main() { print(Helpers.probe()) return 0 } }

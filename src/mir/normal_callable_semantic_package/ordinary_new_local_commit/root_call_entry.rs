@@ -57,7 +57,7 @@ impl PreparedLifecyclePrefixBindingGroupV1<'_> {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    fn unique_root_flow_row_v1<T>(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn unique_root_flow_row_v1<T>(
         &self,
         owner: FunctionOwnerIdV1,
         pick: impl FnMut(&crate::mir::resolved_semantics::home_new_prefix::HomeExpressionPlanV1) -> Option<T>,

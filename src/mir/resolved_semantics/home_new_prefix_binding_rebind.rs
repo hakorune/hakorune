@@ -1,6 +1,7 @@
 //! Plain checked rebind; RHS reads the old state before the destination transition.
 use super::*;
 use crate::mir::resolved_value_profile::expression_plan::assignment_expression_source_plan_v1;
+use std::rc::Rc;
 
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
@@ -38,11 +39,26 @@ pub(super) fn observe<E>(
     else {
         return Ok(false);
     };
-    let Some(destination) = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
+    let destination = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
         .map(BindingRebindDestinationV1::DeclaredRead)
-        .or_else(|| locals.rebind_destination_v1(*target, homes)) else {
+        .or_else(|| locals.rebind_destination_v1(*target, homes));
+    if destination.is_none() && input.counted_direct_object().is_none() {
+        return Ok(false);
+    }
+    let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
         return Ok(false);
     };
+    let Ok(source) = assignment_expression_source_plan_v1(&ledger, shape, assignment) else {
+        return Ok(false);
+    };
+    let owned = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
+    if let Some(installed) = locals.install_counted_rebind(Rc::clone(&source), *target, owned.clone(), homes) {
+        if !installed {
+            unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+        }
+        return Ok(true);
+    }
+    let Some(destination) = destination else { return Ok(false); };
     let destination = match (destination, &locals.tail_text_retirement) {
         (BindingRebindDestinationV1::TextStatic(definition), Some(retirement))
             if &retirement.assignment == statement.site() && retirement.target == *target =>
@@ -51,13 +67,6 @@ pub(super) fn observe<E>(
         }
         (destination, _) => destination,
     };
-    let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
-        return Ok(false);
-    };
-    let Ok(source) = assignment_expression_source_plan_v1(&ledger, shape, assignment) else {
-        return Ok(false);
-    };
-    let owned = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
     // A Call below an operation of the right-hand side is not a direct argument
     // of the root Call; stage every Call in source order.
     let staged_whole = source.has_call_below_operation_v1()

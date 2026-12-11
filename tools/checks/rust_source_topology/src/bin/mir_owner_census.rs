@@ -11,6 +11,8 @@ use syn::{Attribute, Expr, Meta, Token};
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
+    ("counted_box_retain_writers", "CountedBoxInvokeOperation::Retain expression constructors"),
+    ("counted_box_release_writers", "CountedBoxInvokeOperation::Release expression constructors"),
     ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
     ("static_incoming_source_entries", "fn incoming_source or incoming_source_in_census in the static claim owner"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
@@ -329,11 +331,23 @@ fn files(path: &Path, output: &mut Vec<PathBuf>, include_tests: bool) -> Result<
     Ok(())
 }
 #[derive(Default)]
-struct Aliases(BTreeMap<String, BTreeSet<String>>);
+struct Aliases(
+    BTreeMap<String, BTreeSet<String>>,
+    BTreeMap<String, BTreeSet<String>>,
+);
 impl Aliases {
-    fn add(&mut self, tree: &syn::UseTree) {
+    fn add(&mut self, tree: &syn::UseTree, owner: Option<&syn::Ident>) {
+        let counted = owner.is_some_and(|name| name == "CountedBoxInvokeOperation");
+        let import = match tree {
+            syn::UseTree::Name(name) => Some((&name.ident, &name.ident)),
+            syn::UseTree::Rename(rename) => Some((&rename.ident, &rename.rename)),
+            _ => None,
+        };
+        if let (true, Some((original, local))) = (counted, import) {
+            self.1.entry(local.to_string()).or_default().insert(original.to_string());
+        }
         match tree {
-            syn::UseTree::Path(path) => self.add(&path.tree),
+            syn::UseTree::Path(path) => self.add(&path.tree, Some(&path.ident)),
             syn::UseTree::Rename(rename) => {
                 self.0
                     .entry(rename.rename.to_string())
@@ -342,7 +356,7 @@ impl Aliases {
             }
             syn::UseTree::Group(group) => {
                 for item in &group.items {
-                    self.add(item);
+                    self.add(item, owner);
                 }
             }
             _ => {}
@@ -364,7 +378,7 @@ impl<'a> Visit<'a> for Aliases {
 
     fn visit_item_use(&mut self, item: &'a syn::ItemUse) {
         if !test_only(&item.attrs) {
-            self.add(&item.tree);
+            self.add(&item.tree, None);
         }
     }
     fn visit_item_type(&mut self, item: &'a syn::ItemType) {
@@ -613,6 +627,27 @@ impl<'a> Visit<'a> for Census<'_> {
             }
         }
         let symbol = item.path.segments.last().expect("nonempty constructor path");
+        let actions = if let Some(owner) = item.path.segments.iter().rev().nth(1) {
+            let parent = if owner.ident == "Self" {
+                self.impl_type.clone().unwrap_or_default()
+            } else {
+                owner.ident.to_string()
+            };
+            if self.expand(&parent).contains("CountedBoxInvokeOperation") {
+                BTreeSet::from([symbol.ident.to_string()])
+            } else {
+                BTreeSet::new()
+            }
+        } else {
+            self.aliases.1.get(&symbol.ident.to_string()).cloned().unwrap_or_default()
+        };
+        for action in actions {
+            match action.as_str() {
+                "Retain" => self.hit("counted_box_retain_writers", symbol.ident.span()),
+                "Release" => self.hit("counted_box_release_writers", symbol.ident.span()),
+                _ => {}
+            }
+        }
         if self.path.components().any(|part| part.as_os_str() == "builder")
             && symbol.ident == "Branch"
         {

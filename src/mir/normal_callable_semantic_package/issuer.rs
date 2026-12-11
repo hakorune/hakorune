@@ -217,6 +217,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_brand_catalog_
     )
 }
 
+#[cfg(test)]
 pub(in crate::mir) fn issue_normal_callable_semantic_package_with_brand_catalog_and_loop_policy_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: ConsumedNormalRootCallableSourceV1,
@@ -237,6 +238,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_brand_catalog_
     )
 }
 
+#[cfg(test)]
 pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: ConsumedNormalRootCallableSourceV1,
@@ -244,6 +246,20 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
     loop_policy: LoopFactsPolicyFrameV1,
     import_rows: &[(String, String)],
     physical_selection: super::PackagePhysicalSelectionV1,
+) -> Result<VerifiedNormalCallableSemanticPackageV1, NormalCallableSemanticPackageIssueV1> {
+    issue_normal_callable_semantic_package_for_artifact_v1(
+        resolver, source, brand_catalog, loop_policy, import_rows, physical_selection, &[],
+    )
+}
+
+pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
+    resolver: &mut FunctionSemanticResolverSessionV1,
+    source: ConsumedNormalRootCallableSourceV1,
+    brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
+    loop_policy: LoopFactsPolicyFrameV1,
+    import_rows: &[(String, String)],
+    physical_selection: super::PackagePhysicalSelectionV1,
+    direct_object_selectors: &[Box<str>],
 ) -> Result<VerifiedNormalCallableSemanticPackageV1, NormalCallableSemanticPackageIssueV1> {
     let mut catalog =
         issue_source_backed_same_module_callable_catalog_v1(&source).map_err(|error| {
@@ -511,6 +527,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
         &source_core_method_calls,
         loop_policy,
         field_writers,
+        instance_constructors.counted_direct_object_v1(direct_object_selectors),
     )
     .map_err(|error| match error {
         OrdinaryNewCoSealIssueV1::CompletionSeed(error) => {

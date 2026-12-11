@@ -101,22 +101,34 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, site: &OwnedExprSiteV1,
     ) -> Result<Option<SourceCleanupPlanV2<SourceNodeSiteV1>>, String> {
         let rows = self.local_commits.borrow();
-        let Some(row) = rows.get(site).and_then(super::super::super::LocalCommitV1::ordinary) else {
+        let Some(row) = rows.get(site) else {
             return Ok(None);
         };
-        let Some((prefix, previous)) = row.home_prefix.as_ref().ok().and_then(|prefix| {
-            Some((prefix, prefix.replacement()?.previous.as_ref()?))
-        }) else {
-            return Ok(None);
+        let (binding, previous, prior) = if let LocalCommitV1::Counted(row) = row {
+            let Some(previous) = row.effect.displaced.as_ref() else { return Ok(None); };
+            let (_, original, prior) = self.counted_binding_source_v1(site.owner(), row.effect.statement.node())?
+                .ok_or_else(|| freeze("counted-binding/replacement-source"))?;
+            if original != row.effect || !prior.contains(previous) {
+                return Err(freeze("counted-binding/replacement-source"));
+            }
+            (row.effect.destination, previous, prior)
+        } else {
+            let Some(row) = row.ordinary() else { return Ok(None); };
+            let Some((prefix, previous)) = row.home_prefix.as_ref().ok().and_then(|prefix| {
+                Some((prefix, prefix.replacement()?.previous.as_ref()?))
+            }) else {
+                return Ok(None);
+            };
+            if row.emission.local().is_none() || !prefix.normal_homes().contains(previous) {
+                return Err(freeze("replacement-end/installation-missing"));
+            }
+            (prefix.destination(), previous, prefix.normal_homes().to_vec())
         };
-        if row.emission.local().is_none() || !prefix.normal_homes().contains(previous) {
-            return Err(freeze("replacement-end/installation-missing"));
-        }
         let new = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired {
-            binding: prefix.destination(), site: site.clone(),
+            binding, site: site.clone(),
         };
         let live = std::iter::once(new)
-            .chain(prefix.normal_homes().iter().filter(|home| *home != previous).cloned())
+            .chain(prior.into_iter().filter(|home| home != previous))
             .collect::<Vec<_>>();
         let (full, normal) = super::super::super::root_home::source_replacement_end_selection_v2(
             self, &rows, previous, &live,
@@ -164,6 +176,19 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             let commits = self.local_commits.borrow();
             for (site, commit) in commits.iter().filter(|(site, _)| site.owner() == owner) {
+                if let LocalCommitV1::Counted(commit) = commit {
+                    if commit.effect.displaced.is_some() {
+                        let MirInstruction::Invoke { normal_landing, .. } = &commit.retain()?.1 else {
+                            return Err(freeze("counted-binding/retain-drift"));
+                        };
+                        if !rows.iter().any(|emitted| {
+                            &emitted.plan.exit == site.site().node() && emitted.from == *normal_landing
+                        }) {
+                            return Err(freeze("replacement-end/cleanup-before-placement-or-missing"));
+                        }
+                    }
+                    continue;
+                }
                 let Some(commit) = commit.ordinary() else { continue };
                 let Some(replacement) = commit.home_prefix.as_ref().ok().and_then(|prefix| prefix.replacement()) else { continue };
                 let placement = commit.replacement_placement.as_ref()

@@ -89,6 +89,13 @@ impl OwnershipFunctionAbiV1 {
     }
 
     pub(super) fn aliases(&self) -> &BTreeMap<ValueId, ValueId> { &self.aliases }
+    pub(super) fn canonical_alias(&self, value: ValueId) -> ValueId {
+        self.aliases.get(&value).copied().unwrap_or(value)
+    }
+
+    pub(super) fn forwards_alias(&self, destination: ValueId, source: ValueId) -> bool {
+        self.aliases.get(&destination) == Some(&self.canonical_alias(source))
+    }
     pub(crate) fn with_initially_published(mut self, values: BTreeSet<ValueId>) -> Self {
         self.initially_published = values;
         self

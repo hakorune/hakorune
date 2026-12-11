@@ -491,7 +491,14 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                 // packet, never a speculative source-loop acquisition.
             }
             Statement::Expression { frame, .. } => {
-                if let Some(initializer) = frame.initializer_frame() {
+                if let Some((_, effect, prior)) = frame.counted_binding_v1() {
+                    if prior != homes.as_slice() || homes.iter().any(|home| home.binding() == effect.destination) {
+                        return Err(reject("execution-binding-homes"));
+                    }
+                    homes.push(LiveHomeV1::Acquired {
+                        binding: effect.destination, site: effect.site.clone(),
+                    });
+                } else if let Some(initializer) = frame.initializer_frame() {
                     output.push(evaluation(input, source, initializer.evaluation(), &homes, initializer.owns_root(), &text_carriers)?);
                     if initializer.is_text_residence() {
                         if homes.iter().any(|home| home.binding() == initializer.binding()) { return Err(reject("execution-home-reacquisition")); }

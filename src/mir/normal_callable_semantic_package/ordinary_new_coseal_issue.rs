@@ -116,6 +116,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     >,
     loop_policy: crate::mir::builder::LoopFactsPolicyFrameV1,
     field_writers: Rc<super::OriginalFieldWriterInventoryV1>,
+    counted_direct_object: Option<hakorune_mir_defs::CanonicalObjectIdV1>,
 ) -> Result<
     (
         OrdinaryNewClaimLedgerV1,
@@ -348,7 +349,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     .and_then(|key| static_call_claims.result_catalog().normal_result_abi(key));
                 let normal_integer_branches = static_caller_key.as_ref()
                     .and_then(|key| static_call_claims.result_catalog().normal_integer_branches_v1(key));
-                let input = input.with_normal_result(normal_result, normal_integer_branches);
+                let input = input.with_normal_result(normal_result, normal_integer_branches)
+                    .with_counted_direct_object(counted_direct_object);
                 requests.require(
                     ScanRequestV1::OwnedReturn,
                     normal_result.is_some(),

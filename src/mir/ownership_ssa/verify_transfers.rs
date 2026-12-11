@@ -28,7 +28,7 @@ pub(super) fn verify_instruction_kinds(
                 }
                 MirInstruction::Copy { src, .. }
                     if kinds.get(src) == Some(&MirOwnershipKindV1::Owned)
-                        && !matches!(instruction, MirInstruction::Copy { dst, .. } if abi.aliases().get(dst) == Some(src)
+                        && !matches!(instruction, MirInstruction::Copy { dst, .. } if abi.forwards_alias(*dst, *src)
                             || counted_slots.is_some_and(|slots| slots.contains(dst))) =>
                 {
                     return Err(OwnershipSsaErrorV1::CopyOnOwned {
@@ -64,8 +64,8 @@ pub(super) fn process_instruction(
             }
             return Ok(());
         }
-        MirInstruction::Copy { dst, src } if abi.aliases().get(dst) == Some(src) => {
-            require_live_if_owned(block, *src, kinds, live)?;
+        MirInstruction::Copy { dst, src } if abi.forwards_alias(*dst, *src) => {
+            require_live_if_owned(block, abi.canonical_alias(*src), kinds, live)?;
             return Ok(());
         }
         // A scalar read keeps its base; the exact object stage is checked

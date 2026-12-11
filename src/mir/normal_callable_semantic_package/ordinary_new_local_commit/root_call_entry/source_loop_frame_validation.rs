@@ -13,14 +13,14 @@ impl EmittedSourceLoopProjectionV2 {
         let children = self.snapshot();
         if !Rc::ptr_eq(self.product(), &graph.product)
             || children.len() != self.expected.len()
-            || children.len() != graph.frames.len() + graph.effects.len() + graph.children.len()
+            || children.len() != graph.frames.len() + graph.effects.iter().filter(|row| row.packet.is_some()).count() + graph.children.len()
         {
             return Err(freeze("source-loop/frame-census"));
         }
         let mut index = 0;
         for (child, expected) in children.iter().zip(&self.expected) {
             if let LifecyclePrefixSourceV1::Call { site, statement } = expected {
-                let mut rows = graph.effects.iter().filter(|row| row.packet.site() == site);
+                let mut rows = graph.effects.iter().filter(|row| row.packet.as_ref().is_some_and(|packet| packet.site() == site));
                 let row = rows
                     .next()
                     .ok_or_else(|| freeze("source-loop/call-source"))?;
@@ -45,7 +45,7 @@ impl EmittedSourceLoopProjectionV2 {
                 if calls.next().is_some()
                     || rows.next().is_some()
                     || !child.matches_source(expected)
-                    || !child.same_effect_packet_v2(&row.packet)
+                    || row.packet.as_ref().is_none_or(|packet| !child.same_effect_packet_v2(packet))
                     || row.result.is_some() != result.is_some()
                 {
                     return Err(freeze("source-loop/call-source"));
@@ -80,13 +80,13 @@ impl EmittedSourceLoopProjectionV2 {
             if let LifecyclePrefixSourceV1::OwnedArrayAppend { site, .. }
                 | LifecyclePrefixSourceV1::FieldArrayAppend { site, .. } = expected
             {
-                let mut rows = graph.effects.iter().filter(|row| row.packet.site() == site);
+                let mut rows = graph.effects.iter().filter(|row| row.packet.as_ref().is_some_and(|packet| packet.site() == site));
                 let row = rows
                     .next()
                     .ok_or_else(|| freeze("source-loop/append-source"))?;
                 if rows.next().is_some()
                     || !child.matches_source(expected)
-                    || !child.same_effect_packet_v2(&row.packet)
+                    || row.packet.as_ref().is_none_or(|packet| !child.same_effect_packet_v2(packet))
                 {
                     return Err(freeze("source-loop/append-source"));
                 }

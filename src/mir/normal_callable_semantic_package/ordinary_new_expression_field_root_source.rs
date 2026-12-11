@@ -29,6 +29,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct ExpressionFieldRootS
     box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
     object: CanonicalObjectIdV1,
     origin: RootOriginV1,
+    counted_acquisition: Option<OwnedExprSiteV1>,
 }
 impl ExpressionFieldRootSourceV1 {
     /// Borrow the admitted formal's original declared scalar field. This is
@@ -70,6 +71,7 @@ impl ExpressionFieldRootSourceV1 {
             box_source: box_source.clone(),
             object: view.object(),
             origin: RootOriginV1::Formal(Rc::clone(source)),
+            counted_acquisition: None,
         }))
     }
     pub(in crate::mir::normal_callable_semantic_package) fn requires_initialized_home_v1(
@@ -112,6 +114,7 @@ impl ExpressionFieldRootSourceV1 {
                 slot: entry.batch_slot(),
                 identity: entry.identity().clone(),
             },
+            counted_acquisition: None,
         }))
     }
     pub(in crate::mir::normal_callable_semantic_package) fn entry_receiver_v1(
@@ -212,7 +215,7 @@ impl ExpressionFieldRootSourceV1 {
             (parent_source, RootOriginV1::Alias { path: path.clone(), root_box_source: candidate.box_source.clone(),
                 root_object: candidate.object, edges: edges.into_boxed_slice() })
         } else {
-            let mut rows = super::candidates_for_home(candidates, request.home, request.home_acquisition.as_ref());
+            let mut rows = super::candidates_for_home(candidates, request.construction_home().0, request.construction_home().1);
             match (rows.next(), rows.next()) {
                 (Some(row), None) => (&row.box_source, RootOriginV1::New(super::super::LocalNewRootSourceV1::from_candidate(row))),
                 (None, None) => {
@@ -239,6 +242,8 @@ impl ExpressionFieldRootSourceV1 {
             box_source: box_source.clone(),
             object,
             origin,
+            counted_acquisition: request.construction_origin.as_ref()
+                .and(request.home_acquisition.clone()),
         }))
     }
     pub(in crate::mir::normal_callable_semantic_package) fn recheck_initialized_local_v1(
@@ -316,6 +321,7 @@ impl ExpressionFieldRootSourceV1 {
     ) -> bool {
         self.receiver == other.receiver
             && self.home == other.home
+            && self.counted_acquisition == other.counted_acquisition
             && self.object == other.object
             && self.box_source.same_source_as(&other.box_source)
             && match (&self.origin, &other.origin) {
@@ -430,7 +436,12 @@ impl ExpressionFieldRootSourceV1 {
                 )?;
             }
             RootOriginV1::New(source) => {
-                if source.binding() != self.home
+                let home_matches = if let Some(acquisition) = self.counted_acquisition.as_ref() {
+                    ledger.counted_binding_matches_v1(acquisition, self.home, self.object)
+                } else {
+                    source.binding() == self.home
+                };
+                if !home_matches
                     || !source.matches_definition(&self.box_source, self.object)
                 {
                     return Err("expression-path/root-new-drift".into());

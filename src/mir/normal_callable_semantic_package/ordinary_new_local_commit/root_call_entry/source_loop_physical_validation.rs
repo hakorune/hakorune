@@ -77,6 +77,11 @@ pub(super) fn validate_owned_v2(
         }
     }
     for effect in &graph.effects {
+        if effect.packet.is_none() {
+            for row in context.ledger().counted_binding_writes_v1(graph.product.source.source.owner(), effect.site.node())? {
+                claim(&row, false)?;
+            }
+        }
         if let Some(relation) = &effect.result {
             let mut dependencies = Vec::new();
             relation.append_observed_bindings_v1(&mut dependencies);

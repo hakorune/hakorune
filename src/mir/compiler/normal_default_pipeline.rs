@@ -459,6 +459,7 @@ impl NormalDefaultPublishedPipelineV1 {
     fn compile<R, S, V: FnOnce(&MirModule) -> Result<S, String>>(
         compiler: &mut MirCompiler,
         request: NormalCompileRequestV1,
+        direct_object_selectors: &[Box<str>],
         select_validation: impl FnOnce(
             crate::mir::builder::CompletedNormalDefaultRootCatalogLifecycleV1,
         ) -> Result<(ModuleBuilderInvocationSessionV1, MirModule, V), String>,
@@ -474,7 +475,8 @@ impl NormalDefaultPublishedPipelineV1 {
         let physical_selection = request.physical_selection;
         let (program, source, imports, _admission, result_contract, target_capability) =
             request.into_parts();
-        let runtime_inputs = NormalRuntimeInputSnapshotV1::capture_from_normal_ingress();
+        let runtime_inputs = NormalRuntimeInputSnapshotV1::capture_from_normal_ingress()
+            .with_direct_object_selectors(direct_object_selectors);
         let token = compiler
             .invocation_identity
             .issue_raw()
@@ -539,6 +541,7 @@ impl MirCompiler {
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
+            &[],
             |completed| {
                 completed.require_bare_call_argument_sources_v1()?;
                 Ok(completed.into_parts())
@@ -573,13 +576,20 @@ impl MirCompiler {
         super::validate_builder_operator_call_ingress_once_v1()
             .map_err(|error| error.to_string())?;
         let selected_normal_admission = request.uses_selected_published_admission();
+        use published_backend_view::PublishedObjectStorageProfileV1;
+        let profile_name = hakorune_runtime::config::env::typed_object_store_env();
+        let direct_requested = profile_name.as_deref().is_some_and(|name| name.starts_with("direct_v0"));
+        let profile = PublishedObjectStorageProfileV1::from_runtime_name(profile_name.as_deref());
+        let selectors = match &profile {
+            Ok(PublishedObjectStorageProfileV1::DirectV0(names)) => names.as_ref(),
+            _ => &[],
+        };
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
+            selectors,
             |completed| Ok(completed.into_artifact_parts()),
             |mut result, session, retained_root| {
-                let profile_name = hakorune_runtime::config::env::typed_object_store_env();
-                let direct_requested = profile_name.as_deref().is_some_and(|name| name.starts_with("direct_v0"));
                 let view = if selected_normal_admission {
                     published_backend_view::PublishedMirBackendView::try_new_selected_normal(
                         &result.module,
@@ -628,7 +638,7 @@ impl MirCompiler {
                     return Err("[freeze:contract][direct-placement] no canonical object artifact".into());
                 }
                 let selected_profile = if applicable {
-                    Some(published_backend_view::PublishedObjectStorageProfileV1::from_runtime_name(profile_name.as_deref())?)
+                    Some(profile.clone()?)
                 } else { None };
                 drop(view);
                 if let Some(published_backend_view::PublishedObjectStorageProfileV1::DirectV0(names)) = &selected_profile {
@@ -683,6 +693,7 @@ impl MirCompiler {
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
+            &[],
             |completed| Ok(completed.into_document_parts()),
             |result, session, retained_root| {
                 let view = if selected_normal_admission {

@@ -464,7 +464,9 @@ pub(super) fn installed_home(
     rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
     binding: BindingRefV1,
 ) -> Result<&LocalCommitV1, HomeLookupError> {
-    let mut candidates = rows.values().filter(|row| row.installs(binding));
+    let mut candidates = rows.values().filter(|row| {
+        !matches!(row, LocalCommitV1::Counted(_)) && row.installs(binding)
+    });
     let row = candidates.next().ok_or(HomeLookupError::Missing)?;
     if candidates.next().is_some() {
         return Err(HomeLookupError::Duplicate);
@@ -488,7 +490,7 @@ pub(super) fn installed_source_home<'a>(
         }
         LiveHomeV1::Acquired { binding, site } => {
             let row = rows.get(site).ok_or(HomeLookupError::Missing)?;
-            if !matches!(row, LocalCommitV1::Ordinary(_)) || row.binding() != Some(*binding) || row.local().is_none() {
+            if !matches!(row, LocalCommitV1::Ordinary(_) | LocalCommitV1::Counted(_)) || row.binding() != Some(*binding) || row.local().is_none() {
                 return Err(HomeLookupError::Missing);
             }
             Ok(row)
@@ -598,7 +600,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 | LocalCommitV1::OwnedArray(_)
                 | LocalCommitV1::TextResidence(_)
                 | LocalCommitV1::DynamicCarrierResidence(_)
-                | LocalCommitV1::Shared(_) => None,
+                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => None,
             };
             emission.is_some_and(|emission| {
                 matches!(emission, NewEmissionProgress::RetainedUnavailable { .. })

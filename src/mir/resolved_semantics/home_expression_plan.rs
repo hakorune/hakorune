@@ -65,7 +65,7 @@ pub(crate) use evaluation::{
     attach_expression_entry_facts_v1, expression_entry_facts_at_v1, CheckedExpressionEvaluationV1,
     CheckedExpressionReferenceV1, CheckedScalarReferenceV1, ComparisonExecutionKindV1,
     ComparisonExecutionPlanV1, ExpressionCallEntryFactsV1, ExpressionOwnershipStateV1,
-    ExpressionOwnershipV1,
+    AcquireBoxShareV1, ExpressionOwnershipV1,
 };
 pub(super) use evaluation::{prepare_value_evaluation_v1, qualify_text_evaluation_v1};
 #[path = "home_print_expression.rs"]
@@ -187,6 +187,7 @@ pub(crate) struct HomeExpressionPlanV1 {
     loop_recipe: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     field_write: Option<FieldWritePlanV1>,
     source_field_homes: Option<Rc<[LiveHomeV1]>>,
+    binding_ownership: Option<ExpressionOwnershipV1>,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ConditionSourceV1 {
@@ -211,7 +212,45 @@ impl HomeExpressionPlanV1 {
             loop_recipe: None,
             field_write: None,
             source_field_homes: None,
+            binding_ownership: None,
         }
+    }
+
+    pub(super) fn counted_binding(
+        source: Rc<ExpressionSourcePlanV1>,
+        effect: AcquireBoxShareV1,
+        homes: &[LiveHomeV1],
+    ) -> Option<Self> {
+        let node = source.nodes().first()?;
+        let destination = match source.root() {
+            ExpressionPlanRootV1::LocalInitializer { initializer, .. } =>
+                effect.displaced.is_none() && initializer.binding() == effect.destination,
+            ExpressionPlanRootV1::Assignment { .. } =>
+                effect.displaced.as_ref().is_some_and(|home| home.binding() == effect.destination),
+            _ => false,
+        };
+        if !destination
+            || source.owner() != effect.site.owner()
+            || source.root().statement() != &effect.statement
+            || node.site() != effect.site.site()
+            || !matches!(node.source(), ExpressionNodeSourceV1::Reference(
+                crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == effect.support)
+        {
+            return None;
+        }
+        Some(Self {
+            binding_ownership: Some(ExpressionOwnershipV1::share(homes, effect)?),
+            ..Self::for_source(source)
+        })
+    }
+
+    pub(crate) fn counted_binding_v1(&self) -> Option<(
+        &Rc<ExpressionSourcePlanV1>,
+        &AcquireBoxShareV1,
+        &[LiveHomeV1],
+    )> {
+        let (effect, before) = self.binding_ownership.as_ref()?.shared_box_binding_v1()?;
+        Some((&self.source, effect, before))
     }
 
     pub(super) fn move_initializer(

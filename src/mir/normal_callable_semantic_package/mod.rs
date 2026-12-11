@@ -146,8 +146,12 @@ pub(crate) use install::{
     NormalCallableSemanticPackagePortV1, ResolvedCallablePhysicalSignatureLoanV1,
     SelectedCallableLoweringInputRefV1, SelectedCatalogedCallableLoweringInputV1,
 };
-pub(in crate::mir) use issuer::issue_normal_callable_semantic_package_with_brand_catalog_and_loop_policy_v1;
-pub(in crate::mir) use issuer::issue_normal_callable_semantic_package_with_selection_v1;
+pub(in crate::mir) use issuer::issue_normal_callable_semantic_package_for_artifact_v1;
+#[cfg(test)]
+pub(in crate::mir) use issuer::{
+    issue_normal_callable_semantic_package_with_brand_catalog_and_loop_policy_v1,
+    issue_normal_callable_semantic_package_with_selection_v1,
+};
 #[cfg(test)]
 pub(in crate::mir) use issuer::NormalCallableSemanticPackageIssueV1;
 #[cfg(test)]

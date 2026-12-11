@@ -69,8 +69,9 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
         // Both String Ends use the original descriptor, including disposal
         // on the Fault path.
         use crate::mir::instruction::StringInvokeOperation as StringOp;
-        let original_string_end = matches!(operation,
-            InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. }));
+        let preserve_operand = matches!(operation,
+            InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
+            | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. }));
         let action = (|| {
             builder.start_new_block(id)?;
             let mut error = None;
@@ -78,7 +79,7 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             operation.rewrite_values(|value| {
                 if error.is_some() { return; }
                 let before = *value;
-                if original_string_end { pairs.push((before, before)); return; }
+                if preserve_operand { pairs.push((before, before)); return; }
                 match local::try_ensure(builder, before, LocalKind::Arg) {
                     Ok(after) => { *value = after; pairs.push((before, after)); }
                     Err(failure) => error = Some(failure),

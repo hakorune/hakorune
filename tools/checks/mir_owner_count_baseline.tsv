@@ -34,3 +34,5 @@ string_code_point_count_owners	1
 string_substring_clamp_owners	1
 string_forward_search_owners	1
 string_backward_search_owners	1
+counted_box_retain_writers	1
+counted_box_release_writers	1

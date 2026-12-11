@@ -24,6 +24,7 @@ pub(crate) struct ResolvedFunctionLoweringInputV1<'a> {
         Option<&'a crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
     normal_integer_branches:
         Option<&'a crate::mir::callable_result_representation::NormalIntegerBranchesV1>,
+    counted_direct_object: Option<hakorune_mir_defs::CanonicalObjectIdV1>,
 }
 
 impl VerifiedResolvedSourceUnitV1 {
@@ -77,6 +78,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             callable_index: None,
             normal_result: None,
             normal_integer_branches: None,
+            counted_direct_object: None,
         })
     }
 
@@ -114,7 +116,19 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             callable_index: if owner == self.owner { self.callable_index } else { None },
             normal_result: if owner == self.owner { self.normal_result } else { None },
             normal_integer_branches: if owner == self.owner { self.normal_integer_branches } else { None },
+            counted_direct_object: self.counted_direct_object,
         })
+    }
+
+    pub(in crate::mir) fn with_counted_direct_object(
+        mut self, object: Option<hakorune_mir_defs::CanonicalObjectIdV1>,
+    ) -> Self {
+        self.counted_direct_object = object;
+        self
+    }
+
+    pub(in crate::mir) fn counted_direct_object(self) -> Option<hakorune_mir_defs::CanonicalObjectIdV1> {
+        self.counted_direct_object
     }
 
     pub(in crate::mir) fn with_local_new_targets(

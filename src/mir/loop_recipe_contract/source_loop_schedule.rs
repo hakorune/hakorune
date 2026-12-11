@@ -75,6 +75,8 @@ pub(crate) enum SourceLoopScheduledStepV2 {
         normal: bool,
     },
     Frame(usize),
+    /// Binding whose effect is executed by the common Local writer.
+    BindingEffect { item: LoopItemKeyV1, site: SourceStmtSiteV1, source: Rc<Source> },
     Call { item: LoopItemKeyV1, site: SourceStmtSiteV1,
         observation: crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
         result: Option<LoopValueKeyV1> },
@@ -138,6 +140,9 @@ impl VerifiedSourceLoopScheduleV2 {
     }
     pub(crate) fn calls_v2(&self) -> impl Iterator<Item = &SourceLoopScheduledStepV2> {
         self.0.blocks.values().flatten().filter(|step| matches!(step, SourceLoopScheduledStepV2::Call { .. }))
+    }
+    pub(crate) fn binding_effects_v2(&self) -> impl Iterator<Item = &SourceLoopScheduledStepV2> {
+        self.0.blocks.values().flatten().filter(|step| matches!(step, SourceLoopScheduledStepV2::BindingEffect { .. }))
     }
     pub(crate) fn child_loops_v2(&self) -> impl Iterator<Item = &Rc<super::source_loop_v2::VerifiedSourceLoopRecipeProductV2>> {
         self.0.blocks.values().flatten().filter_map(|step| match step {
@@ -257,6 +262,7 @@ impl ScheduleCheck<'_, '_> {
                 | Step::If { site, .. }
                 | Step::Exit { site, .. }
                 | Step::ChildLoop { site, .. }
+                | Step::BindingEffect { site, .. }
                 | Step::ArrayAppend { site, .. } => site,
             };
             if programs.iter().any(|(site, kind, range)| {
@@ -268,6 +274,23 @@ impl ScheduleCheck<'_, '_> {
                 return Err(reject("schedule-lexical-source-order"));
             }
             match step {
+                Step::BindingEffect { item, site, source } => {
+                    let original = self.source.body_expressions.iter().filter(|plan| {
+                        plan.counted_binding_v1().is_some()
+                            && Rc::ptr_eq(plan.source(), source)
+                            && source.root().statement() == site
+                    }).count();
+                    if original != 1 || block.items.get(position) != Some(item) || !self.items.insert(*item)
+                        || self.draft.operations.contains_key(item)
+                        || !matches!(&self.recipe.items[item.raw() as usize].item,
+                            LoopRecipeItemV2::Operation { operation: LoopOperationV2::CallSlot { receiver: None, args, result: None } }
+                                if args.is_empty())
+                    {
+                        return Err(reject("schedule-binding-source"));
+                    }
+                    self.control.push((site.clone(), *item));
+                    position += 1;
+                }
                 SourceLoopScheduledStepV2::Program { end, .. } => {
                     if *end <= step_index || *end > steps.len() {
                         return Err(reject("schedule-lexical-range"));

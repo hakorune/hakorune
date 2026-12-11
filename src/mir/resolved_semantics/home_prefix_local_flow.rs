@@ -95,6 +95,7 @@ enum StoredLocal {
     NamedArrayHolder(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1),
     Home {
         acquisition: super::OwnedExprSiteV1,
+        construction_origin: Option<(BindingRefV1, OwnedExprSiteV1)>,
         /// Immutable declaration source; branch-local readiness is not shared here.
         construction_source: Option<
             std::rc::Rc<
@@ -596,6 +597,7 @@ impl<'source> PrefixLocalFlow<'source> {
             binding,
             StoredLocal::Home {
                 acquisition,
+                construction_origin: None,
                 construction_source,
                 ready: BTreeMap::new(),
             },
@@ -615,6 +617,92 @@ impl<'source> PrefixLocalFlow<'source> {
             OrdinaryObservation::Null => StoredLocal::Null,
         };
         self.store(binding, stored);
+    }
+
+    pub(super) fn counted_construction_origin(&self, binding: BindingRefV1) -> Option<(BindingRefV1, OwnedExprSiteV1)> {
+        let StoredLocal::Home { construction_origin, .. } = self.locals.get(&binding)? else {
+            return None;
+        };
+        construction_origin.clone()
+    }
+
+    pub(super) fn install_counted_initializer(
+        &mut self,
+        relation: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+        site: OwnedExprSiteV1,
+        homes: &mut HomesV1,
+    ) -> Option<bool> {
+        self.input.counted_direct_object()?;
+        let ledger = self.input.forest().callable_source_ledger(self.input.owner()).ok()?;
+        let source = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
+            &ledger, self.input.body_shape(), relation,
+        ).ok()?;
+        self.install_counted_binding(source, relation.binding(), site, None, homes)
+    }
+
+    pub(super) fn install_counted_rebind(
+        &mut self,
+        source: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        destination: BindingRefV1,
+        site: OwnedExprSiteV1,
+        homes: &mut HomesV1,
+    ) -> Option<bool> {
+        let object = self.input.counted_direct_object()?;
+        let StoredLocal::Home { construction_source: Some(construction), .. } = self.locals.get(&destination)? else {
+            return None;
+        };
+        if construction.object() != object { return None; }
+        let displaced = match self.replaceable_home_v1(destination, homes) {
+            Some(Some(acquired)) => acquired,
+            _ if homes.contains(&LiveHomeV1::Stable(destination)) => LiveHomeV1::Stable(destination),
+            _ => return None,
+        };
+        self.install_counted_binding(source, destination, site, Some(displaced), homes)
+    }
+
+    fn install_counted_binding(
+        &mut self,
+        source: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+        destination: BindingRefV1,
+        site: OwnedExprSiteV1,
+        displaced: Option<LiveHomeV1>,
+        homes: &mut HomesV1,
+    ) -> Option<bool> {
+        let object = self.input.counted_direct_object()?;
+        let ResolvedLexicalRefV1::Local(support) = self.input.function().variable_ref(site.site())? else {
+            return None;
+        };
+        let StoredLocal::Home {
+            acquisition, construction_origin, construction_source: Some(construction), ready,
+        } = self.locals.get(&support)? else {
+            return None;
+        };
+        if construction.object() != object {
+            return None;
+        }
+        let construction = construction.clone();
+        let construction_origin = construction_origin.clone().or_else(|| Some((support, acquisition.clone())));
+        let ready = ready.clone();
+        let replaces_home = displaced.is_some();
+        let effect = super::AcquireBoxShareV1 {
+            support, destination, site: site.clone(), object, displaced,
+            statement: source.root().statement().clone(),
+        };
+        let plan = super::expression_plan::HomeExpressionPlanV1::counted_binding(source, effect, homes);
+        if !plan.is_some_and(|plan| self.retain_expression_plan(plan)) {
+            return Some(false);
+        }
+        self.store(destination, StoredLocal::Home {
+            acquisition: site.clone(),
+            construction_origin,
+            construction_source: Some(construction),
+            ready,
+        });
+        if replaces_home {
+            homes.release(destination);
+        }
+        homes.install(LiveHomeV1::Acquired { binding: destination, site });
+        Some(true)
     }
 }
 
