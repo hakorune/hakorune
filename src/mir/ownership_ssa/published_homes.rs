@@ -36,13 +36,10 @@ pub(crate) fn verify_published_object_homes_v1(
     call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
     module: Option<&crate::mir::MirModule>,
 ) -> Result<PublishedHomeVerdictV1, Error> {
-    use crate::mir::instruction::CountedBoxInvokeOperation as Counted;
-    let mut operations = super::verify::counted::counted_operations(function).peekable();
-    let strict = operations.peek().is_some();
-    let retained: BTreeSet<_> = operations.filter_map(|operation| match operation {
-        Counted::Retain { value, .. } => Some(*value),
-        Counted::Release { .. } => None,
-    }).collect();
+    let counted_slots: BTreeSet<_> = super::verify::counted::counted_operations(function)
+        .map(crate::mir::instruction::CountedBoxInvokeOperation::value)
+        .collect();
+    let strict = !counted_slots.is_empty();
     let outside = |verdict| {
         if strict {
             Err(Error::UnsupportedManagedInstruction { block: function.entry_block })
@@ -85,7 +82,9 @@ pub(crate) fn verify_published_object_homes_v1(
         for instruction in function.blocks.values().flat_map(|row| &row.instructions) {
             let MirInstruction::Copy { dst, .. } = instruction else { continue; };
             let (root, _) = crate::mir::value_origin::trace_value_origin_with(*dst, None, |value| {
-                if retained.contains(&value) {
+                // A release operand must prove its own acquisition, even
+                // when the acquisition is missing from the program.
+                if counted_slots.contains(&value) {
                     return None;
                 }
                 let (block, index) = definitions.get(&value)?;
@@ -98,7 +97,7 @@ pub(crate) fn verify_published_object_homes_v1(
     } else {
         for home in &homes {
             let mut copies = function.blocks.values().flat_map(|block| &block.instructions)
-                .filter_map(|row| match row { MirInstruction::Copy { dst, src } if src == home && !retained.contains(dst) => Some(*dst), _ => None });
+                .filter_map(|row| match row { MirInstruction::Copy { dst, src } if src == home => Some(*dst), _ => None });
             match (copies.next(), copies.next()) {
                 (Some(dst), None) => { aliases.insert(dst, *home); }
                 // Several copies (a Home plus LocalSSA read temporaries) cannot be
