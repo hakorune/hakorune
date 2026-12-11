@@ -2,39 +2,19 @@
 // This file belongs to the Rust host microkernel glue layer.
 
 pub(crate) type HakoFutureSpawnInstanceFn = extern "C" fn(i64, i64, i64, i64) -> i64;
-pub(crate) type HakoStringDispatchFn = extern "C" fn(i64, i64, i64, i64) -> i64;
 #[cfg(test)]
 use parking_lot::ReentrantMutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::OnceLock;
 
 static FUTURE_SPAWN_INSTANCE_FN: AtomicUsize = AtomicUsize::new(0);
-static STRING_DISPATCH_FN: AtomicUsize = AtomicUsize::new(0);
-#[cfg(not(test))]
-static STRING_DISPATCH_STATE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
-
 mod ffi {
-    use super::{HakoFutureSpawnInstanceFn, HakoStringDispatchFn};
+    use super::HakoFutureSpawnInstanceFn;
 
     unsafe extern "C" {
         pub fn nyrt_hako_register_future_spawn_instance(
             f: Option<HakoFutureSpawnInstanceFn>,
         ) -> i64;
-        pub fn nyrt_hako_register_string_dispatch(f: Option<HakoStringDispatchFn>) -> i64;
     }
-}
-
-pub(crate) mod string_ops {
-    pub const LEN_H: i64 = 1;
-    pub const CHARCODE_AT_H: i64 = 2;
-    pub const CONCAT_HH: i64 = 3;
-    pub const CONCAT3_HHH: i64 = 4;
-    pub const EQ_HH: i64 = 5;
-    pub const SUBSTRING_HII: i64 = 6;
-    pub const INDEXOF_HH: i64 = 7;
-    pub const LASTINDEXOF_HH: i64 = 8;
-    pub const LT_HH: i64 = 9;
-    pub const FROM_U64X2: i64 = 10;
 }
 
 pub(crate) fn call_future_spawn_instance(a0: i64, a1: i64, a2: i64, argc: i64) -> Option<i64> {
@@ -48,62 +28,6 @@ pub(crate) fn call_future_spawn_instance(a0: i64, a1: i64, a2: i64, argc: i64) -
     Some(spawn(a0, a1, a2, argc))
 }
 
-#[inline(always)]
-pub(crate) fn call_string_dispatch(op: i64, a0: i64, a1: i64, a2: i64) -> Option<i64> {
-    #[cfg(test)]
-    let _guard = TEST_FORWARD_LOCK.lock();
-    let raw = string_dispatch_raw();
-    if raw == 0 {
-        return None;
-    }
-    let dispatch: HakoStringDispatchFn = unsafe { std::mem::transmute(raw) };
-    let out = dispatch(op, a0, a1, a2);
-    static TRACE_ENABLED: OnceLock<bool> = OnceLock::new();
-    if crate::env_flags::stage1_dispatch_trace_cached(&TRACE_ENABLED) {
-        let op_name = match op {
-            string_ops::LEN_H => "len_h",
-            string_ops::CHARCODE_AT_H => "charcode_at_h",
-            string_ops::CONCAT_HH => "concat_hh",
-            string_ops::CONCAT3_HHH => "concat3_hhh",
-            string_ops::EQ_HH => "eq_hh",
-            string_ops::SUBSTRING_HII => "substring_hii",
-            string_ops::INDEXOF_HH => "indexof_hh",
-            string_ops::LASTINDEXOF_HH => "lastindexof_hh",
-            string_ops::LT_HH => "lt_hh",
-            string_ops::FROM_U64X2 => "from_u64x2",
-            _ => "unknown",
-        };
-        eprintln!(
-            "[stage1/string_dispatch] op={}({}) a0={} a1={} a2={} out={}",
-            op_name, op, a0, a1, a2, out
-        );
-    }
-    Some(out)
-}
-
-#[inline(always)]
-pub(crate) fn string_dispatch_raw() -> usize {
-    #[cfg(test)]
-    let _guard = TEST_FORWARD_LOCK.lock();
-    #[cfg(test)]
-    {
-        let raw = STRING_DISPATCH_FN.load(Ordering::Relaxed);
-        raw
-    }
-    #[cfg(not(test))]
-    {
-        match STRING_DISPATCH_STATE.load(Ordering::Relaxed) {
-            1 => 0,
-            2 => STRING_DISPATCH_FN.load(Ordering::Relaxed),
-            _ => {
-                let raw = STRING_DISPATCH_FN.load(Ordering::Relaxed);
-                STRING_DISPATCH_STATE.store(if raw == 0 { 1 } else { 2 }, Ordering::Release);
-                raw
-            }
-        }
-    }
-}
-
 pub(crate) fn register_future_spawn_instance(f: Option<HakoFutureSpawnInstanceFn>) -> i64 {
     #[cfg(test)]
     let _guard = TEST_FORWARD_LOCK.lock();
@@ -113,32 +37,11 @@ pub(crate) fn register_future_spawn_instance(f: Option<HakoFutureSpawnInstanceFn
     unsafe { ffi::nyrt_hako_register_future_spawn_instance(f) }
 }
 
-pub(crate) fn register_string_dispatch(f: Option<HakoStringDispatchFn>) -> i64 {
-    #[cfg(test)]
-    let _guard = TEST_FORWARD_LOCK.lock();
-    let raw = f.map(|fp| fp as usize).unwrap_or(0);
-    STRING_DISPATCH_FN.store(raw, Ordering::Release);
-    #[cfg(not(test))]
-    STRING_DISPATCH_STATE.store(if raw == 0 { 1 } else { 2 }, Ordering::Release);
-    // SAFETY: function pointer is passed through to C registry as an opaque callback.
-    unsafe { ffi::nyrt_hako_register_string_dispatch(f) }
-}
-
 #[inline]
 fn trace_hook_miss(route: &str, policy: &str) {
     if hakorune_runtime::config::env::vm_route_trace() {
         eprintln!("[hako-forward/hook-miss] route={} policy={}", route, policy);
     }
-}
-
-/// Canonical error code when a hook-capable scalar route misses registration
-/// while `NYASH_VM_USE_FALLBACK=0`.
-pub(crate) const NYRT_E_HOOK_MISS: i64 = -0x4E59_0001;
-
-#[inline]
-pub(crate) fn hook_miss_error_code(route: &str) -> i64 {
-    trace_hook_miss(route, "error_code_on_fallback_off");
-    NYRT_E_HOOK_MISS
 }
 
 #[inline]
@@ -159,11 +62,7 @@ pub(crate) fn hook_miss_freeze_handle(route: &str) -> i64 {
 #[cfg(test)]
 pub(crate) fn reset_for_tests() {
     let _ = register_future_spawn_instance(None);
-    let _ = register_string_dispatch(None);
     FUTURE_SPAWN_INSTANCE_FN.store(0, Ordering::Release);
-    STRING_DISPATCH_FN.store(0, Ordering::Release);
-    #[cfg(not(test))]
-    STRING_DISPATCH_STATE.store(0, Ordering::Release);
 }
 
 #[cfg(test)]
@@ -185,24 +84,14 @@ mod tests {
         a0 + a1 + a2 + argc
     }
 
-    extern "C" fn string_stub(op: i64, a0: i64, a1: i64, a2: i64) -> i64 {
-        op * 1000 + a0 + a1 + a2
-    }
-
     #[test]
     fn hako_forward_registration_and_call_contract() {
         with_test_reset(|| {
             assert!(call_future_spawn_instance(1, 2, 3, 4).is_none());
-            assert!(call_string_dispatch(1, 2, 3, 4).is_none());
 
             assert_eq!(register_future_spawn_instance(Some(future_stub)), 1);
-            assert_eq!(register_string_dispatch(Some(string_stub)), 1);
 
             assert_eq!(call_future_spawn_instance(1, 2, 3, 4), Some(10));
-            assert_eq!(
-                call_string_dispatch(string_ops::CONCAT_HH, 1, 2, 3),
-                Some(3006)
-            );
         });
     }
 }

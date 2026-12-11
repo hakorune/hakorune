@@ -11,12 +11,9 @@ pub(crate) mod materialize;
 #[path = "string_helpers/tests.rs"]
 mod tests;
 
-use crate::exports::string_route_policy::{
-    compat_fallback_allowed, substring_route_policy, SubstringRoutePolicy,
-};
+use crate::exports::string_route_policy::substring_view_enabled;
 use crate::exports::string_trace;
 use crate::exports::string_view::{borrowed_substring_plan_from_handle, BorrowedSubstringPlan};
-use crate::hako_forward_bridge;
 use crate::observe;
 use crate::plugin::{issue_fresh_handle, KernelTextSlot, StringPublishSite};
 use hakorune_runtime::box_trait::NyashBox;
@@ -71,14 +68,6 @@ pub(super) fn string_length_from_ptr(ptr: *const i8, _mode: i64) -> i64 {
 
 #[inline(always)]
 pub(super) fn string_len_export_impl(handle: i64) -> i64 {
-    let dispatch_raw = hako_forward_bridge::string_dispatch_raw();
-    if dispatch_raw != 0 {
-        let dispatch: hako_forward_bridge::HakoStringDispatchFn =
-            unsafe { std::mem::transmute(dispatch_raw) };
-        let v = dispatch(hako_forward_bridge::string_ops::LEN_H, handle, 0, 0);
-        observe::record_str_len_route_dispatch_hit();
-        return v;
-    }
     if let Some(cached) = string_len_fast_cache_lookup(handle) {
         observe::record_str_len_route_fast_str_hit();
         if observe::len_route_matches_latest_fresh_handle(handle) {
@@ -109,17 +98,6 @@ pub(super) fn string_len_fast_export_impl(handle: i64) -> i64 {
 
 #[inline(always)]
 pub(super) fn string_charcode_at_export_impl(handle: i64, idx: i64) -> i64 {
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::CHARCODE_AT_H,
-        handle,
-        idx,
-        0,
-    ) {
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_error_code("string.charCodeAt_h");
-    }
     if idx < 0 {
         return -1;
     }
@@ -148,9 +126,6 @@ fn trace_len_fast_hit(handle: i64, cached: i64) {
 #[cold]
 #[inline(never)]
 fn string_len_export_slow_path(handle: i64) -> i64 {
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_error_code("string.len_h");
-    }
     if crate::env_flags::jit_trace_len_enabled() {
         let present = if handle > 0 {
             handles::get(handle as u64).is_some()
@@ -171,53 +146,31 @@ pub(crate) fn substring_fast_route(h: i64, start: i64, end: i64) -> i64 {
         return 0;
     }
     observe::record_str_substring_route_enter();
-    let SubstringRoutePolicy {
-        view_enabled,
-        fallback_allowed,
-    } = substring_route_policy();
-    if fallback_allowed {
-        if view_enabled {
-            if let Some(hit) = substring_view_arc_cache_lookup(h, start, end) {
-                match hit {
-                    SubstringViewCacheHit::Handle(handle) => {
-                        observe::record_str_substring_route_view_arc_cache_handle_hit();
-                        return handle;
+    let view_enabled = substring_view_enabled();
+    if view_enabled {
+        if let Some(hit) = substring_view_arc_cache_lookup(h, start, end) {
+            match hit {
+                SubstringViewCacheHit::Handle(handle) => {
+                    observe::record_str_substring_route_view_arc_cache_handle_hit();
+                    return handle;
+                }
+                SubstringViewCacheHit::Reissue { result_obj, len } => {
+                    observe::record_str_substring_route_view_arc_cache_reissue_hit();
+                    observe::record_birth_placement_borrow_view();
+                    let handle = issue_fresh_handle(result_obj);
+                    if handle > 0 {
+                        string_len_fast_cache_store(handle, len);
+                        substring_view_arc_cache_refresh_handle(h, start, end, handle);
                     }
-                    SubstringViewCacheHit::Reissue { result_obj, len } => {
-                        observe::record_str_substring_route_view_arc_cache_reissue_hit();
-                        observe::record_birth_placement_borrow_view();
-                        let handle = issue_fresh_handle(result_obj);
-                        if handle > 0 {
-                            string_len_fast_cache_store(handle, len);
-                            substring_view_arc_cache_refresh_handle(h, start, end, handle);
-                        }
-                        return handle;
-                    }
+                    return handle;
                 }
             }
-            observe::record_str_substring_route_view_arc_cache_miss();
         }
-        if let Some(hit) = substring_fast_cache_lookup(h, start, end, view_enabled) {
-            observe::record_str_substring_route_fast_cache_hit();
-            return hit;
-        }
+        observe::record_str_substring_route_view_arc_cache_miss();
     }
-    let dispatch_raw = hako_forward_bridge::string_dispatch_raw();
-    if dispatch_raw != 0 {
-        observe::record_str_substring_route_dispatch_hit();
-        let dispatch: hako_forward_bridge::HakoStringDispatchFn =
-            unsafe { std::mem::transmute(dispatch_raw) };
-        let v = dispatch(
-            hako_forward_bridge::string_ops::SUBSTRING_HII,
-            h,
-            start,
-            end,
-        );
-        substring_fast_cache_store(h, start, end, view_enabled, v);
-        return v;
-    }
-    if !fallback_allowed {
-        return hako_forward_bridge::hook_miss_freeze_handle("string.substring_hii");
+    if let Some(hit) = substring_fast_cache_lookup(h, start, end, view_enabled) {
+        observe::record_str_substring_route_fast_cache_hit();
+        return hit;
     }
     observe::record_str_substring_route_slow_plan();
     let Some(plan) = borrowed_substring_plan_from_handle(h, start, end, view_enabled) else {

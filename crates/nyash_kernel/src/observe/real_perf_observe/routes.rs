@@ -2,10 +2,6 @@ pub(crate) fn record_str_concat2_route_enter() {
     super::super::backend::str_concat2_route_enter();
 }
 
-pub(crate) fn record_str_concat2_route_dispatch_hit() {
-    super::super::backend::str_concat2_route_dispatch_hit();
-}
-
 pub(crate) fn record_str_concat2_route_fast_str_owned() {
     super::super::backend::str_concat2_route_fast_str_owned();
 }
@@ -28,10 +24,6 @@ pub(crate) fn record_str_concat2_route_materialize_fallback() {
 
 pub(crate) fn record_str_len_route_enter() {
     super::super::backend::str_len_route_enter();
-}
-
-pub(crate) fn record_str_len_route_dispatch_hit() {
-    super::super::backend::str_len_route_dispatch_hit();
 }
 
 pub(crate) fn record_str_len_route_fast_str_hit() {
@@ -72,10 +64,6 @@ pub(crate) fn record_str_substring_route_view_arc_cache_miss() {
 
 pub(crate) fn record_str_substring_route_fast_cache_hit() {
     super::super::backend::str_substring_route_fast_cache_hit();
-}
-
-pub(crate) fn record_str_substring_route_dispatch_hit() {
-    super::super::backend::str_substring_route_dispatch_hit();
 }
 
 pub(crate) fn record_str_substring_route_slow_plan() {

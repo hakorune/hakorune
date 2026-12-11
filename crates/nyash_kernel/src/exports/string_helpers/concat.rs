@@ -1,4 +1,3 @@
-#[path = "concat/common.rs"]
 #[path = "concat/const_adapter.rs"]
 pub(super) mod const_adapter;
 #[path = "concat/piecewise.rs"]

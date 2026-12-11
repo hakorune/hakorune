@@ -167,42 +167,6 @@ fn string_substring_len_hii_complementary_ranges_sum_to_source_length() {
 }
 
 #[test]
-fn string_exports_prefer_hako_forward_hook_when_registered() {
-    extern "C" fn string_hook(op: i64, a0: i64, a1: i64, a2: i64) -> i64 {
-        op * 1000 + a0 + a1 + a2
-    }
-
-    crate::hako_forward_bridge::with_test_reset(|| {
-        assert_eq!(
-            crate::hako_forward_bridge::register_string_dispatch(Some(string_hook)),
-            1
-        );
-        assert_eq!(nyash_string_len_h(7), 1007);
-        assert_eq!(nyash_string_concat_hh_export(3, 4), 3007);
-    });
-}
-
-#[test]
-fn string_exports_disable_rust_fallback_when_policy_is_off() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "0", || {
-        crate::hako_forward_bridge::with_test_reset(|| {
-            let src: Arc<dyn NyashBox> = Arc::new(StringBox::new("abc".to_string()));
-            let src_h = handles::to_handle_arc(src) as i64;
-            assert_eq!(
-                nyash_string_len_h(src_h),
-                crate::hako_forward_bridge::NYRT_E_HOOK_MISS
-            );
-            let concat_h = nyash_string_concat_hh_export(src_h, src_h);
-            assert!(concat_h > 0);
-            let concat_text =
-                decode_string_like_handle(concat_h).expect("concat freeze handle string");
-            assert!(concat_text.contains("[freeze:contract][hako_forward/hook_miss]"));
-            assert!(concat_text.contains("route=string.concat_hh"));
-        });
-    });
-}
-
-#[test]
 fn string_to_i8p_h_fallback_contract() {
     use crate::c_string::c_string_text;
 
