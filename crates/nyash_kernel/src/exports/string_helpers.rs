@@ -43,7 +43,7 @@ pub(crate) use self::materialize::{
     string_len_from_handle, to_owned_string_handle_arg,
 };
 use crate::c_string::c_string_text;
-use hakorune_runtime::boxes::string_ops::code_point_count;
+use hakorune_runtime::boxes::string_ops::{code_point_count, substring_byte_range};
 
 // Native string helper routines.
 // These stay below semantic ownership and keep raw copy/search/materialize
@@ -174,7 +174,22 @@ pub(crate) fn substring_fast_route(h: i64, start: i64, end: i64) -> i64 {
     }
     observe::record_str_substring_route_slow_plan();
     let Some(plan) = borrowed_substring_plan_from_handle(h, start, end, view_enabled) else {
-        return shared_empty_string_handle();
+        // StableText handles have readable UTF-8 but no NyashBox to retain as a view.
+        let slice = handles::with_text_read_session(|session| {
+            session.str_handle(h as u64, |text| {
+                let range = substring_byte_range(text, start, Some(end));
+                (range.len() != text.len()).then(|| text[range].to_owned())
+            })
+        });
+        let result = match slice {
+            Some(None) => h,
+            Some(Some(text)) => string_handle_from_owned_with_site(text, StringPublishSite::Generic),
+            None => return shared_empty_string_handle(),
+        };
+        if result > 0 {
+            substring_fast_cache_store(h, start, end, view_enabled, result);
+        }
+        return result;
     };
     match plan {
         BorrowedSubstringPlan::ReturnHandle => {
