@@ -6,7 +6,7 @@ use crate::mir::function::{
 };
 use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::{
-    BasicBlock, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
+    BasicBlock, Callee, ConstValue, EffectMask, MirFunction, MirInstruction,
     MirModule, MirType, ValueId,
 };
 
@@ -91,13 +91,11 @@ fn typed_object_route_plan() -> TypedObjectPlan {
 
 #[test]
 fn route_decision_reports_direct_array_selected_route() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
@@ -133,13 +131,11 @@ fn route_decision_reports_direct_array_selected_route() {
 
 #[test]
 fn route_decision_reports_typed_object_exact_slot_selected_route() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
@@ -249,13 +245,11 @@ fn route_decision_reports_typed_object_exact_slot_selected_route() {
 
 #[test]
 fn route_decision_reports_typed_object_exact_slot_native_direct_when_integer_layout_is_ready() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
@@ -334,13 +328,11 @@ fn route_decision_reports_typed_object_exact_slot_native_direct_when_integer_lay
 
 #[test]
 fn hotcore_call_plan_appends_route_decision() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "Main.runOne/2".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "Main.runOne/2".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function

@@ -138,13 +138,11 @@ fn retained_unavailable_claim_releases_staged_argument_reads() {
         .contains("already-taken"));
     // And no `ObjectFieldGet` expectation is registered for the owner.
     let entry = BasicBlockId(0);
-    let mut function = MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "release_validation".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "release_validation".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::CONTROL,
         entry,
     );
     let block = function.blocks.get_mut(&entry).unwrap();
@@ -215,10 +213,13 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
         let foreign = Rc::new((*taken).clone());
         assert!(ledger.record_local_field_read(&site, BasicBlockId(0), ValueId(11), base, field, &foreign).is_err());
         ledger.record_local_field_read(&site, BasicBlockId(0), ValueId(11), base, field, &taken).unwrap();
-        let mut function = MirFunction::new(crate::mir::FunctionSignature {
-            name: "field_source_state".into(), params: vec![], return_type: crate::mir::MirType::Integer,
-            effects: crate::mir::EffectMask::PURE,
-        }, BasicBlockId(0));
+        let mut function = crate::mir::test_support::function(
+            "field_source_state".into(),
+            vec![],
+            crate::mir::MirType::Integer,
+            crate::mir::EffectMask::PURE,
+            BasicBlockId(0),
+        );
         function.blocks.get_mut(&BasicBlockId(0)).unwrap().add_instruction(
             MirInstruction::ObjectFieldGet { dst: ValueId(11), base, field },
         );
@@ -249,10 +250,13 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
     let foreign = Rc::new((*source).clone());
     assert!(ledger.record_local_field_read_binding(&site, BasicBlockId(0), instruction.clone(), &foreign).is_err());
     ledger.record_local_field_read_binding(&site, BasicBlockId(0), instruction.clone(), &source).unwrap();
-    let mut function = MirFunction::new(crate::mir::FunctionSignature {
-        name: "array_field_source".into(), params: vec![], return_type: crate::mir::MirType::Void,
-        effects: crate::mir::EffectMask::PURE,
-    }, BasicBlockId(0));
+    let mut function = crate::mir::test_support::function(
+        "array_field_source".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::PURE,
+        BasicBlockId(0),
+    );
     function.blocks.get_mut(&BasicBlockId(0)).unwrap().add_instruction(instruction.clone());
     ledger.validate_field_reads(site.owner(), &function).unwrap();
     let mut lent = 0;
@@ -360,10 +364,13 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
     assert!(ledger.record_local_field_read_binding(site, BasicBlockId(0), legacy, &source).is_err(),
         "original direct source cannot switch to the legacy field reader");
     ledger.record_local_field_read_binding(site, BasicBlockId(0), instruction.clone(), &source).unwrap();
-    let mut function = MirFunction::new(crate::mir::FunctionSignature {
-        name: "text_array_field_source".into(), params: vec![], return_type: crate::mir::MirType::Void,
-        effects: crate::mir::EffectMask::PURE,
-    }, BasicBlockId(0));
+    let mut function = crate::mir::test_support::function(
+        "text_array_field_source".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::PURE,
+        BasicBlockId(0),
+    );
     function.blocks.get_mut(&BasicBlockId(0)).unwrap().add_instruction(instruction);
     ledger.validate_field_reads(site.owner(), &function).unwrap();
     ledger.visit_array_field_read_originals_v1(site.owner(), |_, _, _| Ok(())).unwrap();

@@ -373,7 +373,7 @@ fn infer_from_canonical_global(name: &str) -> Option<StringCorridorFact> {
 mod tests {
     use super::*;
     use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlockId, EffectMask, MirType};
 
     #[test]
     fn infer_canonical_global_length_fact() {
@@ -406,12 +406,12 @@ mod tests {
 
     #[test]
     fn refresh_function_collects_string_call_facts() {
-        let signature = FunctionSignature {
-            name: "test_func".to_string(),
-            params: vec![MirType::Box("StringBox".to_string())],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "test_func".to_string(),
+            vec![MirType::Box("StringBox".to_string())],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function.get_block_mut(BasicBlockId::new(0)).expect("entry");
         block.add_instruction(MirInstruction::call(

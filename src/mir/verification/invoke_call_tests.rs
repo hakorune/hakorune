@@ -271,16 +271,14 @@ fn cataloged_callee(
     hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
     crate::mir::MirFunction,
 ) {
-    use crate::mir::{FunctionSignature, MirType};
+    use crate::mir::{MirType};
     let key =
         hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::static_box_method("Worker", "run", 1);
-    let mut callee = crate::mir::MirFunction::new(
-        FunctionSignature {
-            name: key.mir_symbol_projection(),
-            params: vec![param],
-            return_type: MirType::Integer,
-            effects: crate::mir::EffectMask::CONTROL,
-        },
+    let mut callee = crate::mir::test_support::function(
+        key.mir_symbol_projection(),
+        vec![param],
+        MirType::Integer,
+        crate::mir::EffectMask::CONTROL,
         BasicBlockId::new(0),
     );
     callee

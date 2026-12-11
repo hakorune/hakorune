@@ -1,15 +1,13 @@
 //! Physical independence: mutations cannot replace source-issued observations.
 use super::*;
-use crate::mir::{BasicBlock, CompareOp, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, CompareOp, EffectMask, MirType};
 
 fn fixture() -> (MirFunction, Binding, Vec<Binding>, Vec<Binding>) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "compare_consumer/0".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "compare_consumer/0".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let id = function.entry_block;

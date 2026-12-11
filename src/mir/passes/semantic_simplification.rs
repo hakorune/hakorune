@@ -63,19 +63,19 @@ mod tests {
     use super::*;
     use crate::ast::Span;
     use crate::mir::{
-        BasicBlockId, BinaryOp, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlockId, BinaryOp, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirModule, MirType, ValueId,
     };
 
     #[test]
     fn bundle_runs_landed_dce() {
         let mut module = MirModule::new("semantic_simplification_dce".to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
         block.instructions.push(MirInstruction::Const {
@@ -108,12 +108,12 @@ mod tests {
     #[test]
     fn bundle_runs_landed_cse() {
         let mut module = MirModule::new("semantic_simplification_cse".to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Bool,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Bool,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
         block.instructions.push(MirInstruction::Const {
@@ -189,12 +189,12 @@ mod tests {
     #[test]
     fn bundle_runs_first_simplify_cfg_cut() {
         let mut module = MirModule::new("semantic_simplification_cfg".to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         {
             let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");

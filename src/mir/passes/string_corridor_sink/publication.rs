@@ -575,7 +575,7 @@ mod tests {
         StringKernelPlan, StringKernelPlanBorrowContract, StringKernelPlanFamily,
         StringKernelPlanRetainedForm,
     };
-    use crate::mir::{EffectMask, FunctionSignature, MirType};
+    use crate::mir::{EffectMask, MirType};
 
     fn owned_publication_plan(reason: StringPublishReason) -> StringKernelPlan {
         StringKernelPlan {
@@ -613,12 +613,12 @@ mod tests {
 
     #[test]
     fn publication_adapter_extern_preserves_both_owned_reason_targets() {
-        let signature = FunctionSignature {
-            name: "publication_matrix".to_string(),
-            params: Vec::new(),
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "publication_matrix".to_string(),
+            Vec::new(),
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         for (reason, expected) in [
             (

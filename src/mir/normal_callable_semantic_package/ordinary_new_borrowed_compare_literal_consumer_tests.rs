@@ -1,13 +1,11 @@
 use super::*;
-use crate::mir::{BasicBlock, CompareOp, ConstValue, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, CompareOp, ConstValue, EffectMask, MirType};
 fn fixture(side: usize, cross: bool) -> (MirFunction, Binding, Vec<Binding>, Binding) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "literal/0".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "literal/0".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let root = (

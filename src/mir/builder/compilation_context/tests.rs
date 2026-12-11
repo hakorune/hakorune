@@ -92,12 +92,12 @@ fn test_field_origin_tracking() {
 
 fn insert_tail_fixture(builder: &mut super::super::MirBuilder, symbol: &str) {
     let module = builder.current_module.get_or_insert_with(|| crate::mir::MirModule::new("tail_fixture".into()));
-    let signature = crate::mir::FunctionSignature {
-        name: symbol.into(),
-        params: Vec::new(),
-        return_type: MirType::Void,
-        effects: crate::mir::EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        symbol.into(),
+        Vec::new(),
+        MirType::Void,
+        crate::mir::EffectMask::PURE,
+    );
     module.functions.insert(symbol.to_owned(), crate::mir::MirFunction::new(signature, crate::mir::BasicBlockId::new(0)));
 }
 

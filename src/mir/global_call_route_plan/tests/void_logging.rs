@@ -8,13 +8,11 @@ fn void_logging_body_keeps_ordinary_void_abi() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.log/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::Void,
-            effects: EffectMask::IO,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.log/1".to_string(),
+        vec![MirType::String],
+        MirType::Void,
+        EffectMask::IO,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];

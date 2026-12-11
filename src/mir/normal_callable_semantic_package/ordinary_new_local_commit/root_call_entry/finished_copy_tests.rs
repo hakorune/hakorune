@@ -242,13 +242,11 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
         .unwrap();
     // The final lender requires the root finalization prerequisite even when
     // this isolated synthetic component visits only an ordinary child.
-    let mut root = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "synthetic-root-prerequisite".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Integer,
-            effects: crate::mir::EffectMask::PURE,
-        },
+    let mut root = crate::mir::test_support::function(
+        "synthetic-root-prerequisite".into(),
+        vec![],
+        crate::mir::MirType::Integer,
+        crate::mir::EffectMask::PURE,
         BasicBlockId(0),
     );
     root.blocks.get_mut(&BasicBlockId(0)).unwrap().terminator =
@@ -420,7 +418,7 @@ pub(super) fn publish_borrowed_visitor_callee(
     packet: &EmittedLexicalCallProjectionV1,
 ) {
     use super::super::super::super::ChildPhysicalValidation;
-    use crate::mir::{ConstValue, EffectMask, FunctionSignature, MirFunction, MirType};
+    use crate::mir::{ConstValue, EffectMask, MirFunction, MirType};
     use hakorune_mir_ir::PhysicalCallableLaneCarrierV1::{BorrowedTaggedValue, ExistingCallableI64};
 
     let original = packet.original_source();
@@ -432,13 +430,11 @@ pub(super) fn publish_borrowed_visitor_callee(
     assert_eq!(actual.ordinal, 0);
     let symbol = key.mir_symbol_projection();
     let entry = BasicBlockId(0);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: symbol.clone(),
-            params: vec![MirType::Box(key.owner().into()), MirType::Unknown],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        symbol.clone(),
+        vec![MirType::Box(key.owner().into()), MirType::Unknown],
+        MirType::Integer,
+        EffectMask::PURE,
         entry,
     );
     let formal = ValueId(1);

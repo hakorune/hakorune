@@ -7,7 +7,7 @@ use crate::mir::resolved_semantics::{
     BindingRefV1, FunctionOwnerIssuerV1, SourcePathSegmentV1, SourcePathV1,
 };
 use crate::mir::{
-    BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+    BasicBlock, BasicBlockId, ConstValue, EffectMask, MirFunction,
     MirInstruction, MirType, ValueId,
 };
 use hakorune_mir_defs::CanonicalFieldRefV1;
@@ -35,13 +35,11 @@ fn completed_store_bindings_reject_finalizer_drift_and_residuals() {
         .child(SourcePathSegmentV1::Receiver)
         .expr();
     let receiver_binding = BindingRefV1::new(owner, crate::mir::BindingId::new(0));
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "physical_store_binding".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::WRITE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "physical_store_binding".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::WRITE,
         origin,
     );
     let mut block = BasicBlock::new(origin);
@@ -289,13 +287,11 @@ impl RetainedConstructionValidation {
 
 #[test]
 fn artifact_requires_completed_source_construction() {
-    let function = MirFunction::new(
-        FunctionSignature {
-            name: "empty_construction_validation".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let function = crate::mir::test_support::function(
+        "empty_construction_validation".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     RetainedConstructionValidation::empty_for_transport_test()

@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
     let mut module = MirModule::new("stage1_buildbox_emit_program_json".to_string());
-    let signature = FunctionSignature {
-        name: "caller/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "caller/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     let block = func
         .blocks
@@ -69,20 +69,20 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
 #[test]
 fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
     let mut module = MirModule::new("mcl5_global_suffix".to_string());
-    let callee_sig = FunctionSignature {
-        name: "RewriteKnownMini.run/1".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let callee_sig = crate::mir::test_support::signature(
+        "RewriteKnownMini.run/1".to_string(),
+        vec![MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     module.add_function(MirFunction::new(callee_sig, BasicBlockId(0)));
 
-    let signature = FunctionSignature {
-        name: "mcl5_global_suffix/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "mcl5_global_suffix/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     let block = func
         .blocks
@@ -131,20 +131,20 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
 #[test]
 fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
     let mut module = MirModule::new("mcl6_runtime_receiver".to_string());
-    let user_callee_sig = FunctionSignature {
-        name: "JsonNodeInstance.length/0".to_string(),
-        params: vec![MirType::Box("JsonNodeInstance".to_string())],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let user_callee_sig = crate::mir::test_support::signature(
+        "JsonNodeInstance.length/0".to_string(),
+        vec![MirType::Box("JsonNodeInstance".to_string())],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     module.add_function(MirFunction::new(user_callee_sig, BasicBlockId(0)));
 
-    let signature = FunctionSignature {
-        name: "main/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     func.metadata
         .value_types
@@ -198,12 +198,12 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
 #[test]
 fn mcl4_no_legacy_callsite_variants_after_rcl3() {
     let mut module = MirModule::new("mcl4".to_string());
-    let signature = FunctionSignature {
-        name: "mcl4/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::IO,
-    };
+    let signature = crate::mir::test_support::signature(
+        "mcl4/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::IO,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
 
     let block = func

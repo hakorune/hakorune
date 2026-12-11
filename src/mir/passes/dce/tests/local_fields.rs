@@ -3,13 +3,11 @@ use super::*;
 #[test]
 fn exact_field_read_preserves_preceding_legacy_store() {
     let mut module = MirModule::new("exact_read_barrier".to_string());
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "test/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "test/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let object = hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(0).unwrap();
@@ -79,12 +77,12 @@ fn exact_field_read_preserves_preceding_legacy_store() {
 fn test_dce_prunes_dead_field_get_from_non_escaping_local_box() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -139,12 +137,12 @@ fn test_dce_prunes_dead_field_get_from_non_escaping_local_box() {
 fn test_dce_prunes_dead_field_set_on_non_escaping_local_box() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -222,12 +220,12 @@ fn dce_prunes_dead_same_root_field_operations() {
         println!("case: {case_name}");
         let mut module = MirModule::new("dce_test".to_string());
 
-        let sig = FunctionSignature {
-            name: "test/0".to_string(),
-            params: vec![],
+        let sig = crate::mir::test_support::signature(
+            "test/0".to_string(),
+            vec![],
             return_type,
-            effects: EffectMask::PURE,
-        };
+            EffectMask::PURE,
+        );
         let mut func = MirFunction::new(sig, BasicBlockId(0));
         func.add_block(BasicBlock::new(BasicBlockId(1)));
         func.add_block(BasicBlock::new(BasicBlockId(2)));
@@ -377,12 +375,12 @@ fn dce_prunes_dead_loop_carried_field_operations() {
         println!("case: {case_name}");
         let mut module = MirModule::new("dce_test".to_string());
 
-        let sig = FunctionSignature {
-            name: "test/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let sig = crate::mir::test_support::signature(
+            "test/0".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut func = MirFunction::new(sig, BasicBlockId(0));
         func.blocks
             .insert(BasicBlockId(1), BasicBlock::new(BasicBlockId(1)));

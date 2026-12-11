@@ -433,17 +433,17 @@ fn is_runtime_sum_box(name: &str) -> bool {
 mod tests {
     use super::*;
     use crate::mir::{
-        EffectMask, FunctionSignature, MirEnumDecl, MirEnumVariantDecl, UserBoxFieldDecl,
+        EffectMask, MirEnumDecl, MirEnumVariantDecl, UserBoxFieldDecl,
     };
 
     #[test]
     fn refresh_function_collects_thin_entry_candidates_for_known_user_box_and_sum_routes() {
-        let signature = FunctionSignature {
-            name: "test_func".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "test_func".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let base = ValueId::new(1);
         let field_dst = ValueId::new(2);
@@ -548,12 +548,12 @@ mod tests {
 
     #[test]
     fn refresh_function_normalizes_primitive_box_declared_types() {
-        let signature = FunctionSignature {
-            name: "test_func".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "test_func".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let base = ValueId::new(1);
         let field_dst = ValueId::new(2);
@@ -601,12 +601,12 @@ mod tests {
 
     #[test]
     fn refresh_function_skips_hidden_enum_payload_boxes() {
-        let signature = FunctionSignature {
-            name: "test_func".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "test_func".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let base = ValueId::new(1);
         function.metadata.value_types.insert(

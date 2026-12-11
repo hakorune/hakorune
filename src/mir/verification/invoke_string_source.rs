@@ -143,24 +143,22 @@ pub(super) fn images_for_module(
 mod tests {
     use super::*;
     use crate::mir::instruction::FaultFrameMode;
-    use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
 
     #[test]
     fn text_read_occurrences_follow_the_supplied_carrier_image_and_actual_end() {
         for comparison in [false, true] {
             // Isolate the independent consumer with a supplied image. This does
             // not claim that source lowering admits new loop-carried Text shapes.
-            let mut function = MirFunction::new(
-                FunctionSignature {
-                    name: "carrier_read".into(),
-                    params: vec![],
-                    return_type: if comparison {
+            let mut function = crate::mir::test_support::function(
+                "carrier_read".into(),
+                vec![],
+                if comparison {
                         MirType::Bool
                     } else {
                         MirType::Integer
                     },
-                    effects: EffectMask::CONTROL,
-                },
+                EffectMask::CONTROL,
                 BasicBlockId(0),
             );
             let mut entry = BasicBlock::new(BasicBlockId(0));

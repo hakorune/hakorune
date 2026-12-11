@@ -1,14 +1,12 @@
 //! Independent final carrier correspondence, including original alias chain.
 use super::*;
-use crate::mir::{BasicBlock, CompareOp, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, CompareOp, EffectMask, MirType};
 fn fixture(side: usize, cross: bool) -> (MirFunction, Vec<Binding>, Vec<Binding>, Binding) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "carrier/1".into(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "carrier/1".into(),
+        vec![MirType::Unknown],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     function.params = vec![ValueId(1)];

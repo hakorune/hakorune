@@ -8,13 +8,11 @@ fn module_with_print_destination(
     let mut module = MirModule::new(module_name.to_string());
     let caller =
         make_function_with_global_call_args("Helper.debug_flag/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.debug_flag/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.debug_flag/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -63,13 +61,11 @@ fn refresh_module_global_call_routes_accepts_bool_return_generic_i64_body() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.is_blank/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::Bool,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.is_blank/1".to_string(),
+        vec![MirType::String],
+        MirType::Bool,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
@@ -112,13 +108,11 @@ fn refresh_module_global_call_routes_accepts_i64_bool_phi_in_generic_i64_body() 
     let mut module = MirModule::new("global_call_generic_i64_bool_phi_test".to_string());
     let caller =
         make_function_with_global_call_args("Helper.bool_phi/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.bool_phi/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.bool_phi/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee

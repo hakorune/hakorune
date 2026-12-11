@@ -211,16 +211,14 @@ fn return_kind_label(return_type: &MirType) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirInstruction, ValueId};
+    use crate::mir::{BasicBlockId, EffectMask, MirInstruction, ValueId};
 
     fn make_hotcore_function(name: &str) -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: name.to_string(),
-                params: vec![MirType::Box("HakoAllocObjectLifecycleHotCore".to_string())],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            name.to_string(),
+            vec![MirType::Box("HakoAllocObjectLifecycleHotCore".to_string())],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

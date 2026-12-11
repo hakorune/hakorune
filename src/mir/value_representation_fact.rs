@@ -173,7 +173,7 @@ fn function_return_fact(
 mod tests {
     use super::*;
     use crate::mir::{
-        ConstValue, EffectMask, FunctionSignature, MirEnumDecl, MirEnumVariantDecl, MirType,
+        ConstValue, EffectMask, MirEnumDecl, MirEnumVariantDecl, MirType,
     };
 
     fn option_enum_decl() -> MirEnumDecl {
@@ -193,13 +193,11 @@ mod tests {
     }
 
     fn empty_function(name: &str) -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: name.to_string(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            name.to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

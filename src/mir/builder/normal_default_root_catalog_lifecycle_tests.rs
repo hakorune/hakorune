@@ -39,7 +39,7 @@ pub(super) fn session_for_mode(repl_mode: bool) -> ModuleBuilderInvocationSessio
 fn artifact_validation_rejects_uncovered_sibling_and_empty_birth() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     use crate::mir::{
-        BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction,
+        BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction,
         MirType, ValueId,
     };
     for (empty_birth, exact_read) in [(false, false), (true, false), (false, true)] {
@@ -60,13 +60,11 @@ fn artifact_validation_rejects_uncovered_sibling_and_empty_birth() {
             "uncovered".into()
         };
         let entry = BasicBlockId::new(0);
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: name.clone(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            name.clone(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
             entry,
         );
         let mut block = BasicBlock::new(entry);

@@ -89,18 +89,16 @@ mod tests {
     use super::{MirQuery, MirQueryBox};
     use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
     use crate::mir::{
-        BasicBlockId, Callee, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
+        BasicBlockId, Callee, EffectMask, MirFunction, MirInstruction, MirType,
         ValueId,
     };
 
     fn query_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "query_call_test/0".into(),
-                params: Vec::new(),
-                return_type: MirType::Box("QueryTestBox".into()),
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            "query_call_test/0".into(),
+            Vec::new(),
+            MirType::Box("QueryTestBox".into()),
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

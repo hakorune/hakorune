@@ -26,7 +26,7 @@ mod tests {
     use super::*;
     use crate::mir::function::{RecordDecl, RecordValueBoundaryKind, UserBoxFieldDecl};
     use crate::mir::{
-        BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType, ValueId,
+        BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType, ValueId,
     };
 
     fn module_with_contract() -> MirModule {
@@ -42,13 +42,11 @@ mod tests {
         };
         let fingerprint =
             crate::mir::type_contracts::record_value::record_schema_fingerprint(&decl);
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Main.main/0".to_string(),
-                params: Vec::new(),
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Main.main/0".to_string(),
+            Vec::new(),
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         let block = function.get_block_mut(function.entry_block).unwrap();

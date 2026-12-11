@@ -8,12 +8,12 @@ fn ucm1_keeps_typed_user_box_global_target_without_method_repair() {
         .user_box_decls
         .insert("Counter".to_string(), vec!["value".to_string()]);
 
-    let signature = FunctionSignature {
-        name: "ucm1_global/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "ucm1_global/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     func.metadata
         .value_types

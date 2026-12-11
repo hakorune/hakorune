@@ -3,7 +3,7 @@ use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::FaultFrameMode;
-use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirFunction, MirType};
+use crate::mir::{BasicBlock, EffectMask, MirFunction, MirType};
 
 fn child_object() -> hakorune_mir_defs::CanonicalObjectIdV1 {
     hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(1).unwrap()
@@ -33,13 +33,11 @@ fn end(normal: u32, fault: u32) -> MirInstruction {
     )
 }
 fn graph() -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "owned_array_physical".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "owned_array_physical".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId(0),
     );
     let desc = descriptor(true);

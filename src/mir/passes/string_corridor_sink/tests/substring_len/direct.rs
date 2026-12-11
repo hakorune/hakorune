@@ -33,16 +33,16 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
     ] {
         println!("case: {case_name}");
         let mut module = MirModule::new(module_name.to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![
                 MirType::Box(receiver_box.to_string()),
                 MirType::Integer,
                 MirType::Integer,
             ],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
@@ -123,16 +123,16 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
 #[test]
 fn keeps_substring_when_result_has_multiple_uses() {
     let mut module = MirModule::new("substring_len_multiuse".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![
             MirType::Box("StringBox".to_string()),
             MirType::Integer,
             MirType::Integer,
         ],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 

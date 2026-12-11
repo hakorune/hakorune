@@ -347,7 +347,7 @@ mod tests {
     use super::*;
     use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
     use crate::mir::value_consumer::ValueConsumerFacts;
-    use crate::mir::{Callee, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{Callee, EffectMask, MirType};
 
     fn method_call(
         dst: Option<u32>,
@@ -379,13 +379,11 @@ mod tests {
     }
 
     fn make_function() -> MirFunction {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![MirType::Box("StringBox".to_string())],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "main".to_string(),
+            vec![MirType::Box("StringBox".to_string())],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.params.push(ValueId::new(1));

@@ -65,13 +65,11 @@ fn build_typed_object_plans_keeps_exact_declared_storage_with_integer_lane_obser
             is_weak: false,
         }],
     );
-    let mut function = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::PURE,
         crate::mir::BasicBlockId::new(0),
     );
     let obj = function.next_value_id();

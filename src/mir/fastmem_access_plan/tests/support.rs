@@ -4,16 +4,14 @@ use crate::mir::function::{
     FastMemRegionMetadata, FastMemRegionOrigin, FastMemTableLengthFact,
     FastMemTableLengthPolicyKind, RangeIndexFact, RangeIndexFactOriginKind,
 };
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlockId, EffectMask, MirType};
 
 pub(super) fn make_function(instructions: Vec<MirInstruction>) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "Main.fastmem/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "Main.fastmem/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = function

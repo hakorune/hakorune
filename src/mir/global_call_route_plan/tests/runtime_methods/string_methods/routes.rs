@@ -8,13 +8,11 @@ fn refresh_module_global_call_routes_infers_unknown_lhs_from_string_compare() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.guard_unknown_digit/1".to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.guard_unknown_digit/1".to_string(),
+        vec![MirType::Unknown],
+        MirType::Unknown,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
@@ -78,13 +76,11 @@ fn refresh_module_global_call_routes_keeps_i64_loop_phi_when_return_concat_uses_
         Some(ValueId::new(20)),
         vec![ValueId::new(1)],
     );
-    let mut digest = MirFunction::new(
-        FunctionSignature {
-            name: "Hash.digest/1".to_string(),
-            params: vec![MirType::String],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut digest = crate::mir::test_support::function(
+        "Hash.digest/1".to_string(),
+        vec![MirType::String],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     digest.params = vec![ValueId::new(0)];

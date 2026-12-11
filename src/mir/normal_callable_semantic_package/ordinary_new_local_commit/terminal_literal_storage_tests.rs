@@ -1,16 +1,14 @@
 //! The independent literal validator reads each original owner's scalar book.
 use super::*;
-use crate::mir::{BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlockId, ConstValue, EffectMask, MirType};
 
 fn function(value: ValueId, literal: ConstValue, returned: ValueId) -> MirFunction {
     let entry = BasicBlockId(0);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "literal_storage_validator".into(),
-            params: vec![],
-            return_type: if matches!(literal, ConstValue::Bool(_)) { MirType::Bool } else { MirType::Integer },
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "literal_storage_validator".into(),
+        vec![],
+        if matches!(literal, ConstValue::Bool(_)) { MirType::Bool } else { MirType::Integer },
+        EffectMask::CONTROL,
         entry,
     );
     let block = function.blocks.get_mut(&entry).unwrap();

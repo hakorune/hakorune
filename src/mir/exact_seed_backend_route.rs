@@ -130,17 +130,15 @@ mod tests {
         StringKernelPlanPublicationContract, StringKernelPlanRetainedForm,
         StringKernelPlanVerifierOwner,
     };
-    use crate::mir::{EffectMask, FunctionSignature, MirType};
+    use crate::mir::{EffectMask, MirType};
     use hakorune_mir_core::BasicBlockId;
 
     fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            "main".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

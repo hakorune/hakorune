@@ -34,12 +34,12 @@ pub(super) fn method_call(
 }
 
 pub(super) fn make_signature(return_type: MirType) -> FunctionSignature {
-    FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
+    crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
         return_type,
-        effects: EffectMask::PURE,
-    }
+        EffectMask::PURE,
+    )
 }
 
 pub(super) fn make_function(return_type: MirType) -> MirFunction {

@@ -134,13 +134,11 @@ fn exact_claim_is_consumed_once() {
         Err(OrdinaryNewClaimTakeErrorV1::Unavailable)
     );
     use crate::mir::function::{RootOrdinaryNewObservation as O, RootOrdinaryNewUnavailable as U};
-    let physical = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "observation_only".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::CONTROL,
-        },
+    let physical = crate::mir::test_support::function(
+        "observation_only".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::CONTROL,
         crate::mir::BasicBlockId::new(0),
     );
     ledger.register_new_root(site.owner()).unwrap();

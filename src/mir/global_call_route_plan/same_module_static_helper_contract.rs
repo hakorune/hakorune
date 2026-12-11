@@ -383,16 +383,16 @@ fn same_module_static_helper_contract_proof(contract: GlobalCallReturnContract) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, EffectMask, FunctionSignature};
+    use crate::mir::{BasicBlock, EffectMask};
 
     fn make_phi_chain(length: usize, reverse_insert: bool) -> MirFunction {
         assert!(length > 0);
-        let signature = FunctionSignature {
-            name: format!("PhiChain.make/{length}"),
-            params: vec![],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            format!("PhiChain.make/{length}"),
+            vec![],
+            MirType::Unknown,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.blocks.clear();
         let base = 1_000_u32;
@@ -431,12 +431,12 @@ mod tests {
     #[test]
     fn infers_object_handle_from_builtin_newbox_with_unknown_signature() {
         let entry = BasicBlockId::new(0);
-        let signature = FunctionSignature {
-            name: "ArrayFactory.make/0".to_string(),
-            params: vec![],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "ArrayFactory.make/0".to_string(),
+            vec![],
+            MirType::Unknown,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, entry);
         let mut block = BasicBlock::new(entry);
         block.instructions.push(MirInstruction::NewBox {

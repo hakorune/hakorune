@@ -404,7 +404,7 @@ mod tests {
     use crate::mir::instruction::InvokeOperation;
     use crate::mir::verification::geometry::FunctionVerificationGeometry;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirType, ValueId,
     };
 
@@ -412,13 +412,11 @@ mod tests {
     fn borrowed_integer_argument_checks_both_phi_arms_and_normal_invoke_edge() {
         let [entry, invoke, normal, fault, other, join] = [0, 1, 2, 3, 4, 5].map(BasicBlockId);
         let [condition, tagged, frame, extracted, literal, passed] = [0, 1, 2, 3, 4, 5].map(ValueId);
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "borrowed_integer_argument/0".into(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::READ,
-            },
+        let mut function = crate::mir::test_support::function(
+            "borrowed_integer_argument/0".into(),
+            vec![],
+            MirType::Integer,
+            EffectMask::READ,
             entry,
         );
         let entry_block = function.blocks.get_mut(&entry).unwrap();

@@ -2,7 +2,7 @@ use super::*;
 use crate::mir::builder::module_draft_collector::CompletedDraftSignatureViewV1;
 use crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationOwnerV1;
 use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1};
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 
 fn brand() -> ModuleInvocationBrandV1 {
     ModuleInvocationBrandV1::test_with_ordinal(701)
@@ -13,13 +13,11 @@ fn draft(symbol: &str) -> MirFunction {
 }
 
 fn draft_with_arity(symbol: &str, arity: usize) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: symbol.to_owned(),
-            params: vec![MirType::Integer; arity],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        symbol.to_owned(),
+        vec![MirType::Integer; arity],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

@@ -165,13 +165,11 @@ fn root_only_pending_object_return_survives_same_owner_empty_index_and_artifact_
         .validate_finalized_child_functions(&module, true)
         .unwrap()
         .is_empty());
-    let function = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "pending-source-only".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::PURE,
-        },
+    let function = crate::mir::test_support::function(
+        "pending-source-only".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::PURE,
         crate::mir::BasicBlockId(0),
     );
     assert!(ledger

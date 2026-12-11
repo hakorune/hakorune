@@ -8,13 +8,11 @@ fn refresh_module_semantic_metadata_accepts_read_char_null_guard_string_body() {
         Some(ValueId::new(30)),
         vec![ValueId::new(10), ValueId::new(11)],
     );
-    let mut read_char = MirFunction::new(
-        FunctionSignature {
-            name: "ProgramJsonV0ScannerBox._read_char/2".to_string(),
-            params: vec![MirType::Unknown, MirType::Unknown],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
+    let mut read_char = crate::mir::test_support::function(
+        "ProgramJsonV0ScannerBox._read_char/2".to_string(),
+        vec![MirType::Unknown, MirType::Unknown],
+        MirType::String,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     read_char.params = vec![ValueId::new(0), ValueId::new(1)];
@@ -218,13 +216,11 @@ fn refresh_module_global_call_routes_accepts_collection_births_in_generic_pure_s
         Some(ValueId::new(7)),
         vec![],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.with_collections/0".to_string(),
-            params: vec![],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.with_collections/0".to_string(),
+        vec![],
+        MirType::String,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

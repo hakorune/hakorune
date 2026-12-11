@@ -1,6 +1,6 @@
 //! Source/physical corruption and the real recursive lowering boundary.
 use super::*;
-use crate::mir::{BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType, ValueId};
+use crate::mir::{BasicBlockId, ConstValue, EffectMask, MirType, ValueId};
 
 #[test]
 fn owned_rhs_projection_rejects_wrong_literal_and_unowned_effects() {
@@ -20,13 +20,11 @@ fn owned_rhs_projection_rejects_wrong_literal_and_unowned_effects() {
         .find_map(|plan| plan.field_write_rhs())
         .unwrap();
     let block = BasicBlockId(0);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "rhs".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "rhs".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         block,
     );
     let make_row = |value| {

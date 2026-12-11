@@ -2,7 +2,7 @@ use super::*;
 use hakorune_runtime::box_callable::providers::plugin_declarations::selected_plugin_declarations_v1;
 use hakorune_runtime::box_callable::BoxCallableKey;
 use crate::mir::instruction::FaultFrameMode;
-use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirModule};
+use crate::mir::{BasicBlock, ConstValue, EffectMask, MirModule};
 use std::sync::Arc;
 
 fn graph() -> MirFunction {
@@ -55,13 +55,11 @@ fn graph() -> MirFunction {
         dst: ValueId(dst),
         invoke_block: BasicBlockId(from),
     };
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId(0),
     );
     let handle = Some(ValueId(1));

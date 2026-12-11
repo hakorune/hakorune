@@ -34,13 +34,11 @@ fn array_slot_i64_bridge(
         (1..1 + arity).map(ValueId::new).collect(),
     );
 
-    let mut pointer = MirFunction::new(
-        FunctionSignature {
-            name: pointer_name.to_string(),
-            params: vec![MirType::Integer; arity as usize],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
+    let mut pointer = crate::mir::test_support::function(
+        pointer_name.to_string(),
+        vec![MirType::Integer; arity as usize],
+        MirType::Integer,
+        EffectMask::IO,
         BasicBlockId::new(0),
     );
     pointer.params = (10..10 + arity).map(ValueId::new).collect();
@@ -56,13 +54,11 @@ fn array_slot_i64_bridge(
         value: Some(ValueId::new(10 + arity)),
     });
 
-    let mut wrapper = MirFunction::new(
-        FunctionSignature {
-            name: wrapper_name.to_string(),
-            params: vec![MirType::Integer; arity as usize],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
+    let mut wrapper = crate::mir::test_support::function(
+        wrapper_name.to_string(),
+        vec![MirType::Integer; arity as usize],
+        MirType::Integer,
+        EffectMask::IO,
         BasicBlockId::new(0),
     );
     wrapper.params = (20..20 + arity).map(ValueId::new).collect();

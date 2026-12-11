@@ -58,13 +58,11 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
     drop(claims);
     drop(claim_rows);
     let ledger = package.ordinary_new_claim_ledger;
-    let mut physical = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "binding_witness".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::CONTROL,
-        },
+    let mut physical = crate::mir::test_support::function(
+        "binding_witness".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::CONTROL,
         crate::mir::BasicBlockId::new(0),
     );
     ledger.register_new_root(sites[0].owner()).unwrap();

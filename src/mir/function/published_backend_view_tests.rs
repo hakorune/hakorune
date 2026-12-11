@@ -1,19 +1,17 @@
 use super::*;
 use crate::mir::function::CanonicalCallableDefinitionPublicationErrorV1;
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlockId, EffectMask, MirType};
 
 pub(super) fn static_key() -> CanonicalSameModuleCallableKeyV1 {
     CanonicalSameModuleCallableKeyV1::test_static_box_method("MathBox", "sum", 2)
 }
 
 pub(super) fn static_function(key: &CanonicalSameModuleCallableKeyV1) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: key.mir_symbol_projection(),
-            params: vec![MirType::Integer; key.arity() as usize],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        key.mir_symbol_projection(),
+        vec![MirType::Integer; key.arity() as usize],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let target = key
@@ -41,13 +39,11 @@ pub(super) fn instance_function(
     func: ValueId,
     receiver: ValueId,
 ) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: key.mir_symbol_projection(),
-            params: vec![MirType::Integer; key.arity() as usize + 1],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        key.mir_symbol_projection(),
+        vec![MirType::Integer; key.arity() as usize + 1],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function
@@ -67,13 +63,11 @@ pub(super) fn instance_function(
 }
 
 pub(super) fn canonical_value_function() -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "value-call/0".to_owned(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "value-call/0".to_owned(),
+        vec![MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function
@@ -101,13 +95,11 @@ pub(super) fn free_function_with_args(
     key: &CanonicalSameModuleCallableKeyV1,
     args: Vec<ValueId>,
 ) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: key.mir_symbol_projection(),
-            params: vec![MirType::Integer; key.arity() as usize],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        key.mir_symbol_projection(),
+        vec![MirType::Integer; key.arity() as usize],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let target = key
@@ -211,13 +203,11 @@ fn published_free_function_rejects_missing_definition() {
 }
 
 pub(super) fn builtin_print_function(dst: Option<ValueId>, args: Vec<ValueId>) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_owned(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::IO,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_owned(),
+        vec![MirType::Integer],
+        MirType::Integer,
+        EffectMask::IO,
         BasicBlockId::new(0),
     );
     function
@@ -288,13 +278,11 @@ fn selected_static_method_keeps_other_families_on_compatibility_routes() {
         .add_cataloged_box_method(key.clone(), static_function(&key))
         .expect("publish relation");
 
-    let mut legacy = MirFunction::new(
-        FunctionSignature {
-            name: "legacy/0".to_owned(),
-            params: Vec::new(),
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut legacy = crate::mir::test_support::function(
+        "legacy/0".to_owned(),
+        Vec::new(),
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     legacy

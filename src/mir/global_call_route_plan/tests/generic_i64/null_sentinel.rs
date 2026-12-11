@@ -11,13 +11,11 @@ fn generic_i64_or_null_results_keep_zero_sentinel() {
                     let mut module = MirModule::new(module_name.to_string());
     let caller =
         make_function_with_global_call_args("Helper.get_or_null/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.get_or_null/0".to_string(),
-            params: vec![],
-            return_type,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.get_or_null/0".to_string(),
+        vec![],
+        return_type,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

@@ -203,15 +203,15 @@ enum DefKind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction};
+    use crate::mir::{BasicBlock, BasicBlockId, EffectMask, MirFunction};
 
     fn make_test_function() -> MirFunction {
-        let sig = FunctionSignature {
-            name: "test".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let sig = crate::mir::test_support::signature(
+            "test".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         MirFunction::new(sig, BasicBlockId::new(0))
     }
 

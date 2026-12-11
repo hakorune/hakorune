@@ -9,13 +9,11 @@ fn local_function(
     declared_type_name: &str,
     write_kind: LocalContractWriteKind,
 ) -> (MirFunction, LocalSlotId, ValueId, ValueId) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "local_fact".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "local_fact".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let slot = LocalSlotId::from(BindingId::new(0));

@@ -125,17 +125,15 @@ mod tests {
     use super::{cse_in_function, instruction_key};
     use crate::mir::{
         BasicBlock, BasicBlockId, BinaryOp, Callee, CompareOp, ConstValue, EffectMask,
-        FunctionSignature, MirFunction, MirInstruction, MirType, ValueId,
+        MirFunction, MirInstruction, MirType, ValueId,
     };
 
     fn function(return_type: MirType) -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "cse_test".to_string(),
-                params: vec![],
-                return_type,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            "cse_test".to_string(),
+            vec![],
+            return_type,
+            EffectMask::PURE,
             BasicBlockId(0),
         )
     }

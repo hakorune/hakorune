@@ -1,7 +1,7 @@
 //! Ingress model with genuine source-derived kind; not an emission acceptance.
 use super::*;
 use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog;
-use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, EffectMask, MirType};
 
 #[test]
 fn direct_source_kind_ingress_rejects_mir_kind_without_matching_source_permission() {
@@ -37,13 +37,11 @@ fn direct_source_kind_ingress_rejects_mir_kind_without_matching_source_permissio
             InvokeCallResultKind::Handle,
             InvokeCallResultKind::NullableHandle,
         ] {
-            let mut function = MirFunction::new(
-                FunctionSignature {
-                    name: "kind-ingress-model".into(),
-                    params: vec![],
-                    return_type: MirType::Box("Token".into()),
-                    effects: EffectMask::PURE,
-                },
+            let mut function = crate::mir::test_support::function(
+                "kind-ingress-model".into(),
+                vec![],
+                MirType::Box("Token".into()),
+                EffectMask::PURE,
                 BasicBlockId(0),
             );
             let invoke = (

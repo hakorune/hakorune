@@ -219,16 +219,14 @@ pub(crate) fn const_i64_value(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlock, BasicBlockId, EffectMask, MirType};
 
     fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "facts".to_string(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            "facts".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

@@ -366,7 +366,7 @@ fn push_error(errors: &mut Vec<VerificationError>, key: &'static str, owner: &st
 mod tests {
     use super::*;
     use crate::mir::function::{
-        FunctionSignature, StaticDataPlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
+        StaticDataPlan, TypedObjectFieldPlan, TypedObjectFieldStorage,
         TypedObjectPlan,
     };
     use crate::mir::{
@@ -416,13 +416,11 @@ mod tests {
         module.metadata.typed_object_plans.push(typed_plan());
         module.metadata.static_data_plans.push(static_plan());
 
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: Vec::new(),
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "main".to_string(),
+            Vec::new(),
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));

@@ -1,6 +1,6 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
-use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType};
 
 fn method_call(
     dst: Option<u32>,
@@ -43,13 +43,11 @@ fn array_write(
 }
 
 fn make_function() -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

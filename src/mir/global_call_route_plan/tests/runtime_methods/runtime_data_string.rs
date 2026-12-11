@@ -7,13 +7,11 @@ fn refresh_module_global_call_routes_accepts_string_or_void_null_guarded_length_
     let caller =
         make_function_with_global_call_args("Helper.preview/0", Some(ValueId::new(30)), vec![]);
 
-    let mut preview = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.preview/0".to_string(),
-            params: vec![],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
+    let mut preview = crate::mir::test_support::function(
+        "Helper.preview/0".to_string(),
+        vec![],
+        MirType::String,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let entry = preview.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

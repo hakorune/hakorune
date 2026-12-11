@@ -4,12 +4,12 @@ use super::*;
 fn test_dce_keeps_edge_args_values() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v1 = ValueId(1);
@@ -73,12 +73,12 @@ fn test_dce_keeps_edge_args_values() {
 fn test_dce_prunes_unreachable_pure_block() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_entry = ValueId(1);
@@ -131,12 +131,12 @@ fn test_dce_prunes_unreachable_pure_block() {
 fn test_dce_prunes_unreachable_effectful_block() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_entry = ValueId(1);
@@ -195,12 +195,12 @@ fn test_dce_prunes_unreachable_effectful_block() {
 fn test_dce_prunes_phi_inputs_from_removed_unreachable_predecessors() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let entry_value = ValueId(1);
@@ -265,12 +265,12 @@ fn liveness_marker_module(
 ) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
         return_type,
-        effects: EffectMask::PURE,
-    };
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     {
@@ -318,12 +318,12 @@ fn test_dce_prunes_redundant_keepalive_when_return_already_keeps_value_live() {
 fn test_dce_keeps_return_operand_value_live() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_ret = ValueId(1);
@@ -365,12 +365,12 @@ fn test_dce_keeps_return_operand_value_live() {
 fn test_dce_keeps_branch_condition_operand_live() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_cond = ValueId(1);
@@ -472,13 +472,11 @@ fn test_dce_prunes_safepoint_noop_when_it_has_no_other_effects() {
 fn required_scalar_roots_keep_dependencies_without_reviving_unreachable_code() {
     use crate::mir::BinaryOp;
     let mut module = MirModule::new("required_scalar_roots".into());
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "scalar/0".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "scalar/0".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let entry = function.blocks.get_mut(&BasicBlockId(0)).unwrap();

@@ -1015,13 +1015,11 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
         if integer {
             bindings.insert(2, scalar.clone());
         }
-        let mut function = MirFunction::new(
-            crate::mir::FunctionSignature {
-                name: "literal-print-correspondence".into(),
-                params: vec![],
-                return_type: crate::mir::MirType::Integer,
-                effects: crate::mir::EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "literal-print-correspondence".into(),
+            vec![],
+            crate::mir::MirType::Integer,
+            crate::mir::EffectMask::PURE,
             BasicBlockId(10),
         );
         for (id, instruction) in &bindings {

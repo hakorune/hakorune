@@ -394,13 +394,11 @@ mod tests {
     use std::sync::Arc;
 
     fn draft(symbol: &str, arity: usize) -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: symbol.into(),
-                params: vec![MirType::Integer; arity],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            symbol.into(),
+            vec![MirType::Integer; arity],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

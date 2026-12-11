@@ -4,7 +4,7 @@ use crate::mir::builder::resolved_lowering::canonical_cfg::CanonicalCfgSessionV1
 use crate::mir::builder::MirBuilder;
 use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, FunctionOwnerIssuerV1};
 use crate::mir::{
-    BasicBlock, BasicBlockId, BindingId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+    BasicBlock, BasicBlockId, BindingId, ConstValue, EffectMask, MirFunction,
     MirInstruction, MirType, ValueId,
 };
 
@@ -25,13 +25,11 @@ fn binding(owner: FunctionOwnerIdV1, slot: u32) -> BindingRefV1 {
 
 fn builder(block_count: u32, params: Vec<MirType>) -> MirBuilder {
     let mut builder = MirBuilder::new();
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "binding_ssa_mir_adapter_test/0".to_string(),
-            params: params.clone(),
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "binding_ssa_mir_adapter_test/0".to_string(),
+        params.clone(),
+        MirType::Void,
+        EffectMask::PURE,
         bb(0),
     );
     for id in 1..block_count {

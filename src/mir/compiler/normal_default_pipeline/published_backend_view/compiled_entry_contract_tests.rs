@@ -124,17 +124,15 @@ fn map_cleanup_coordinates_follow_physical_block_contraction() {
     // Coordinate projection only; this graph does not claim lifecycle admission.
     use crate::mir::instruction::MapInvokeOperation as Map;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirFunction,
         MirModule, MirType,
     };
     for optimize in [false, true] {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "coordinates".into(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::CONTROL,
-            },
+        let mut function = crate::mir::test_support::function(
+            "coordinates".into(),
+            vec![],
+            MirType::Integer,
+            EffectMask::CONTROL,
             BasicBlockId(0),
         );
         let mut entry = BasicBlock::new(BasicBlockId(0));

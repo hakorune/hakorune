@@ -13,12 +13,12 @@ fn non_pure_extern_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInst
 #[test]
 fn sinks_publication_helper_to_same_block_return_boundary() {
     let mut module = MirModule::new("substring_concat_publication_return".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("RuntimeDataBox".to_string())],
-        return_type: MirType::Box("RuntimeDataBox".to_string()),
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("RuntimeDataBox".to_string())],
+        MirType::Box("RuntimeDataBox".to_string()),
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 

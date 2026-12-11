@@ -1,6 +1,6 @@
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{
-    BasicBlockId, Callee, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
+    BasicBlockId, Callee, EffectMask, MirFunction, MirInstruction, MirType,
     ValueId,
 };
 
@@ -26,13 +26,11 @@ pub(super) fn method_call(
 }
 
 pub(super) fn make_function() -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

@@ -97,19 +97,19 @@ mod tests {
     use super::*;
     use crate::ast::RuneAttr;
     use crate::mir::{
-        BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction, MirType, ValueId,
+        BasicBlockId, ConstValue, EffectMask, MirFunction, MirType, ValueId,
     };
 
     fn test_function_with_contracts(
         contracts: &[&str],
         instructions: Vec<MirInstruction>,
     ) -> MirFunction {
-        let signature = FunctionSignature {
-            name: "Test.contract/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "Test.contract/0".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.runes = contracts
             .iter()

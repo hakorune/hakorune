@@ -145,7 +145,7 @@ fn push_error(errors: &mut Vec<VerificationError>, owner: &str, reason: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::function::{FunctionSignature, TypedObjectFieldPlan};
+    use crate::mir::function::{TypedObjectFieldPlan};
     use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 
     fn report_field(name: &str, slot: u32) -> TypedObjectFieldPlan {
@@ -173,13 +173,11 @@ mod tests {
     }
 
     fn add_function(module: &mut MirModule, name: &str, arity: usize) {
-        module.add_function(MirFunction::new(
-            FunctionSignature {
-                name: name.to_string(),
-                params: vec![MirType::Integer; arity],
-                return_type: MirType::Integer,
-                effects: EffectMask::new(),
-            },
+        module.add_function(crate::mir::test_support::function(
+            name.to_string(),
+            vec![MirType::Integer; arity],
+            MirType::Integer,
+            EffectMask::new(),
             BasicBlockId::new(0),
         ));
     }

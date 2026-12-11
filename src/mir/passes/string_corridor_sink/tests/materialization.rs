@@ -10,15 +10,15 @@ fn non_pure_extern_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInst
 }
 
 fn materialization_store_prefix() -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![
             MirType::Box("ArrayBox".to_string()),
             MirType::Box("RuntimeDataBox".to_string()),
         ],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
@@ -201,15 +201,15 @@ fn sinks_materialization_helper_to_array_store_boundary() {
 #[test]
 fn reuses_store_side_const_suffix_for_trailing_substring() {
     let mut module = MirModule::new("store_shared_receiver_substring".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![
             MirType::Box("ArrayBox".to_string()),
             MirType::Box("RuntimeDataBox".to_string()),
         ],
-        return_type: MirType::Box("RuntimeDataBox".to_string()),
-        effects: EffectMask::PURE,
-    };
+        MirType::Box("RuntimeDataBox".to_string()),
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 

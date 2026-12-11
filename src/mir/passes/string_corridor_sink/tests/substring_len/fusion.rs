@@ -3,12 +3,12 @@ use super::super::*;
 #[test]
 fn fuses_complementary_substring_len_pair_back_to_source_length() {
     let mut module = MirModule::new("substring_len_fusion".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
@@ -148,12 +148,12 @@ fn fuses_complementary_substring_len_pair_back_to_source_length() {
 #[test]
 fn keeps_non_complementary_substring_len_pair() {
     let mut module = MirModule::new("substring_len_fusion_negative".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
@@ -253,12 +253,12 @@ fn keeps_non_complementary_substring_len_pair() {
 #[test]
 fn fuses_complementary_substring_len_pair_with_entry_len_and_duplicated_const_source() {
     let mut module = MirModule::new("substring_len_fusion_cross_block".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
     entry.instructions.push(MirInstruction::Const {
@@ -464,12 +464,12 @@ fn fuses_complementary_substring_len_pair_with_entry_len_and_duplicated_const_so
 #[test]
 fn rewrites_retained_slice_length_consumer_across_blocks() {
     let mut module = MirModule::new("substring_len_retained_cross_block".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
     entry.instructions.push(method_call(

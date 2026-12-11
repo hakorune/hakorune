@@ -202,15 +202,13 @@ fn failed_batch_item_preparation_never_reaches_live_commit() {
     use crate::mir::verification::MirVerifier;
     use crate::mir::verification_types::VerificationError;
     use crate::mir::{
-        BasicBlock, ConstValue, EffectMask, FunctionSignature, MirFunction, MirInstruction,
+        BasicBlock, ConstValue, EffectMask, MirFunction, MirInstruction,
     };
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "phi_batch_fixture/0".to_owned(),
-            params: Vec::new(),
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "phi_batch_fixture/0".to_owned(),
+        Vec::new(),
+        MirType::Void,
+        EffectMask::PURE,
         block(2),
     );
     let mut predecessor = BasicBlock::new(block(2));

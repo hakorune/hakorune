@@ -1,7 +1,7 @@
 use super::phi_lifecycle::{PhiTxn, PhiTxnAbortErrorV1};
 use crate::mir::builder::MirBuilder;
 use crate::mir::{
-    BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
+    BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType,
     ValueId,
 };
 
@@ -11,13 +11,11 @@ fn block(id: u32) -> BasicBlockId {
 
 fn builder_with_blocks() -> MirBuilder {
     let mut builder = MirBuilder::new();
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "phi_txn_test/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "phi_txn_test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         block(0),
     );
     function.add_block(BasicBlock::new(block(1)));

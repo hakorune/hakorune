@@ -4,13 +4,11 @@ use super::*;
 
 #[test]
 fn selected_dynamic_finish_schedule_skips_legacy_postseal_mutators() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "ParserScanLoopBox.skip_while/4".to_owned(),
-            params: vec![MirType::Unknown; 4],
-            return_type: MirType::Integer,
-            effects: EffectMask::READ,
-        },
+    let mut function = crate::mir::test_support::function(
+        "ParserScanLoopBox.skip_while/4".to_owned(),
+        vec![MirType::Unknown; 4],
+        MirType::Integer,
+        EffectMask::READ,
         BasicBlockId::new(0),
     );
     function
@@ -35,13 +33,11 @@ fn selected_dynamic_finish_schedule_skips_legacy_postseal_mutators() {
 
 #[test]
 fn selected_dynamic_finish_schedule_rejects_scrubbed_or_partial_metadata() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "selected/0".to_owned(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "selected/0".to_owned(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function
@@ -54,13 +50,11 @@ fn selected_dynamic_finish_schedule_rejects_scrubbed_or_partial_metadata() {
         .unwrap_err()
         .contains("partial"));
 
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "selected/0".to_owned(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "selected/0".to_owned(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function

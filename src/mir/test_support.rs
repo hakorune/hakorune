@@ -1,5 +1,9 @@
 //! Shared test-only fixtures for MIR lifecycle boundary tests.
 
+#[path = "test_support/function_tests.rs"]
+mod function_tests;
+pub(crate) use function_tests::{function, signature};
+
 use super::a_prime_i64_physical_receipt::{
     APrimeI64BackendFamilyV1, APrimeI64CallArgumentReceiptV1, APrimeI64CallEdgeReceiptV1,
     APrimeI64LaneV1, APrimeI64ParameterReceiptV1, APrimeI64PhysicalReceiptV1,

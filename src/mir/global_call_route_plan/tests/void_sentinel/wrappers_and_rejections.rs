@@ -14,13 +14,11 @@ let caller = make_function_with_global_call_args(
     Some(ValueId::new(20)),
     vec![ValueId::new(1)],
 );
-let mut callee = MirFunction::new(
-    FunctionSignature {
-        name: "Helper.pass_or_null/1".to_string(),
-        params: vec![MirType::Unknown],
-        return_type: return_type,
-        effects: EffectMask::PURE,
-    },
+let mut callee = crate::mir::test_support::function(
+    "Helper.pass_or_null/1".to_string(),
+    vec![MirType::Unknown],
+    return_type,
+    EffectMask::PURE,
     BasicBlockId::new(0),
 );
 callee.params = vec![ValueId::new(1)];
@@ -74,13 +72,11 @@ fn refresh_module_global_call_routes_accepts_bool_not_in_string_or_void_body() {
         Some(ValueId::new(20)),
         vec![ValueId::new(1)],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.not_or_text/1".to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.not_or_text/1".to_string(),
+        vec![MirType::Unknown],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
@@ -151,13 +147,11 @@ fn refresh_module_global_call_routes_accepts_string_concat_loop() {
         Some(ValueId::new(20)),
         vec![],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.concat_loop_or_null/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.concat_loop_or_null/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

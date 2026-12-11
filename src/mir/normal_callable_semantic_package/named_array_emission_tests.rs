@@ -4,7 +4,7 @@ use super::*;
 use crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1;
 use crate::mir::{
     ArrayElementWriteKind, ArrayWriteProducerKind, ArrayWriteSiteId, BasicBlockId,
-    ConstructionTarget, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirModule,
+    ConstructionTarget, EffectMask, MirFunction, MirInstruction, MirModule,
     MirType, ValueId,
 };
 use std::collections::BTreeMap;
@@ -75,13 +75,11 @@ fn module(row: &EmittedNamedArrayRequirementV1) -> MirModule {
     else {
         panic!("construction-family marker must bind a local allocation")
     };
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: row.caller().mir_symbol_projection(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::MUT,
-        },
+    let mut function = crate::mir::test_support::function(
+        row.caller().mir_symbol_projection(),
+        vec![],
+        MirType::Integer,
+        EffectMask::MUT,
         BasicBlockId::new(0),
     );
     function

@@ -38,13 +38,11 @@ fn identity(
         .clone()
 }
 fn function() -> MirFunction {
-    MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "construction-admission".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Box("Token".into()),
-            effects: crate::mir::EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        "construction-admission".into(),
+        vec![],
+        crate::mir::MirType::Box("Token".into()),
+        crate::mir::EffectMask::PURE,
         BasicBlockId(0),
     )
 }

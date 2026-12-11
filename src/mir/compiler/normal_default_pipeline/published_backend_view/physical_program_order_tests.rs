@@ -19,13 +19,11 @@ fn request(source: &str) -> NormalCompileRequestV1 {
 
 #[test]
 fn ordinary_calls_follow_sorted_block_order() {
-    let mut function = MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "Main.main".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Integer,
-            effects: crate::mir::EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "Main.main".into(),
+        vec![],
+        crate::mir::MirType::Integer,
+        crate::mir::EffectMask::CONTROL,
         BasicBlockId(0),
     );
     for (block_id, method) in [(BasicBlockId(2), "zeta"), (BasicBlockId(1), "alpha")] {

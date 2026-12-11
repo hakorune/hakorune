@@ -2,7 +2,7 @@ use super::*;
 use crate::ast::Span;
 use crate::mir::{
     refresh_function_string_corridor_facts, BasicBlock, BasicBlockId, Callee, ConstValue,
-    EffectMask, FunctionSignature, MirCompiler, MirInstruction, MirType,
+    EffectMask, MirCompiler, MirInstruction, MirType,
 };
 use crate::runner::modes::common_util::source_hint::prepare_source_minimal;
 use crate::NyashParser;
@@ -29,12 +29,12 @@ fn method_call(
 }
 
 fn build_narrow_phi_function() -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     function.add_block(BasicBlock::new(BasicBlockId(1)));
     function.add_block(BasicBlock::new(BasicBlockId(2)));
@@ -173,12 +173,12 @@ fn refresh_function_records_string_corridor_phi_relations() {
 
 #[test]
 fn refresh_function_skips_phi_scan_when_no_string_corridor_anchors_exist() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     function
         .get_block_mut(BasicBlockId(0))
@@ -197,13 +197,11 @@ fn refresh_function_skips_phi_scan_when_no_string_corridor_anchors_exist() {
 
 #[test]
 fn refresh_function_preserves_typed_stable_length_relation() {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "typed_stable_length".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "typed_stable_length".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let base = ValueId(1);

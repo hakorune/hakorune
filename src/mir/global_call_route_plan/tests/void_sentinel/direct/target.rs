@@ -5,13 +5,11 @@ fn refresh_module_global_call_routes_marks_string_or_void_sentinel_body_direct_t
     let mut module = MirModule::new("global_call_void_sentinel_test".to_string());
     let caller =
         make_function_with_global_call_args("Helper.maybe_text/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.maybe_text/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.maybe_text/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

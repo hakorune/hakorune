@@ -25,12 +25,12 @@ fn derive_string_kernel_plan_marks_slot_text_consumer_for_same_corridor_substrin
         )
     }
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
-        return_type: MirType::Box("RuntimeDataBox".to_string()),
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
+        MirType::Box("RuntimeDataBox".to_string()),
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let block = function
         .blocks

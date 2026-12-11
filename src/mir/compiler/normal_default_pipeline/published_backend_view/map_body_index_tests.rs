@@ -1,16 +1,14 @@
 //! Physical identity checks for the v2 projection planner's borrowed index.
 use super::*;
-use crate::mir::{BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirModule, MirType};
+use crate::mir::{BasicBlockId, ConstValue, EffectMask, MirModule, MirType};
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
 fn function(name: &str, params: usize) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: name.into(),
-            params: vec![MirType::Integer; params],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        name.into(),
+        vec![MirType::Integer; params],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

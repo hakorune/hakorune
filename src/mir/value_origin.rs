@@ -267,16 +267,16 @@ pub fn resolve_value_origin_from_parent_map(mut value: ValueId, parents: &Parent
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirModule, MirType};
+    use crate::mir::{BasicBlock, EffectMask, MirModule, MirType};
 
     #[test]
     fn resolve_value_origin_follows_copy_chain_in_function() {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::NewBox {
@@ -310,12 +310,12 @@ mod tests {
 
     #[test]
     fn value_origin_query_context_reuses_copy_chain_origin() {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::NewBox {
@@ -342,12 +342,12 @@ mod tests {
 
     #[test]
     fn value_origin_query_context_breaks_copy_cycles() {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::Copy {
@@ -392,12 +392,12 @@ mod tests {
     #[test]
     fn build_value_def_map_records_defined_values() {
         let mut module = MirModule::new("value_origin_test".to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .get_block_mut(BasicBlockId::new(0))

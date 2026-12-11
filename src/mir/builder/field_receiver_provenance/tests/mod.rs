@@ -3,7 +3,7 @@ use super::{
 };
 use crate::ast::FieldDecl;
 use crate::mir::builder::MirBuilder;
-use crate::mir::function::{FunctionSignature, MirFunction, MirParamDecl};
+use crate::mir::function::{MirFunction, MirParamDecl};
 use crate::mir::verification::MirVerifier;
 use crate::mir::{
     BasicBlock, BasicBlockId, ConstValue, EffectMask, MirInstruction, MirType, ValueId,
@@ -25,15 +25,15 @@ struct FixtureV1 {
 impl FixtureV1 {
     fn new() -> Self {
         let mut builder = MirBuilder::new();
-        let signature = FunctionSignature {
-            name: "DeclaredFieldOwnerV1.probe/1".to_string(),
-            params: vec![
+        let signature = crate::mir::test_support::signature(
+            "DeclaredFieldOwnerV1.probe/1".to_string(),
+            vec![
                 MirType::Box(OWNER.to_string()),
                 MirType::Box(OWNER.to_string()),
             ],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, block(0));
         function.metadata.declared_param_decls = vec![
             MirParamDecl {

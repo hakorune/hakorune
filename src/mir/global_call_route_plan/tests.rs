@@ -1,7 +1,7 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{
-    BasicBlock, BasicBlockId, CompareOp, EffectMask, FunctionSignature, MirType, UnaryOp, ValueId,
+    BasicBlock, BasicBlockId, CompareOp, EffectMask, MirType, UnaryOp, ValueId,
 };
 
 use super::string_return_profile::generic_string_void_sentinel_return_global_blocker;
@@ -11,13 +11,11 @@ fn make_function_with_global_call_args(
     dst: Option<ValueId>,
     args: Vec<ValueId>,
 ) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = function
@@ -38,13 +36,11 @@ fn make_function_with_global_call(name: &str, dst: Option<ValueId>) -> MirFuncti
 }
 
 fn make_function_with_canonical_global_call(name: &str) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = function

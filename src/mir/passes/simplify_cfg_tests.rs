@@ -10,12 +10,7 @@ pub(crate) fn simplify(module: &mut MirModule) -> usize {
 }
 
 fn test_signature(name: &str, return_type: MirType) -> FunctionSignature {
-    FunctionSignature {
-        name: name.to_string(),
-        params: vec![],
-        return_type,
-        effects: EffectMask::PURE,
-    }
+    crate::mir::test_support::signature(name.to_string(), vec![], return_type, EffectMask::PURE)
 }
 
 #[path = "simplify_cfg_tests/branch_threading.rs"]

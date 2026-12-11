@@ -3,13 +3,11 @@ use super::*;
 #[test]
 fn simplifies_jump_block_and_rewrites_successor_phi_inputs() {
     let mut module = MirModule::new("simplify_cfg_phi_rewrite".to_string());
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Bool],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
 
@@ -231,13 +229,11 @@ fn keeps_jump_block_when_middle_has_phi_inputs_for_edge_args() {
 #[test]
 fn simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_phi() {
     let mut module = MirModule::new("simplify_cfg_phi_value_rewrite".to_string());
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Bool],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
 

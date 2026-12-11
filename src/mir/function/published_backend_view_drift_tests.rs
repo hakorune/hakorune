@@ -1,5 +1,5 @@
 use super::*;
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlockId, EffectMask, MirType};
 
 use super::tests::*;
 
@@ -22,12 +22,12 @@ fn published_view_rejects_missing_symbol_and_arity_definition_rows() {
     wrong_symbol
         .add_cataloged_box_method(key.clone(), static_function(&key))
         .expect("publish relation");
-    let wrong_signature = FunctionSignature {
-        name: "wrong/2".to_owned(),
-        params: vec![MirType::Integer; 2],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let wrong_signature = crate::mir::test_support::signature(
+        "wrong/2".to_owned(),
+        vec![MirType::Integer; 2],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     wrong_symbol.functions.insert(
         "wrong/2".to_owned(),
         MirFunction::new(wrong_signature, BasicBlockId::new(1)),
@@ -161,13 +161,11 @@ fn non_integer_static_result_keeps_sibling_integer_rows() {
         .return_type = MirType::String;
     module
         .add_cataloged_box_method(other.clone(), {
-            let mut function = MirFunction::new(
-                FunctionSignature {
-                    name: other.mir_symbol_projection(),
-                    params: vec![MirType::Integer],
-                    return_type: MirType::Integer,
-                    effects: EffectMask::PURE,
-                },
+            let mut function = crate::mir::test_support::function(
+                other.mir_symbol_projection(),
+                vec![MirType::Integer],
+                MirType::Integer,
+                EffectMask::PURE,
                 BasicBlockId::new(0),
             );
             function
@@ -262,13 +260,11 @@ fn published_same_module_instance_is_unsupported_before_object() {
 #[test]
 fn module_without_selected_static_method_is_explicit_compatibility() {
     let mut module = MirModule::new("compat".to_owned());
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "legacy/0".to_owned(),
-            params: Vec::new(),
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "legacy/0".to_owned(),
+        Vec::new(),
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = function

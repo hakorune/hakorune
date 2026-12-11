@@ -303,16 +303,14 @@ mod tests {
     use super::*;
     use crate::mir::function::MirParamDecl;
     use crate::mir::type_contracts::parameter_entry::refresh_function_parameter_entry_contracts;
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+    use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 
     fn module_with_contract() -> MirModule {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Main.take/1".to_string(),
-                params: vec![MirType::Integer],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Main.take/1".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.metadata.declared_param_decls = vec![MirParamDecl {

@@ -19,19 +19,17 @@ use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_expression_v1, RawBoxMethodChildPortV1, RawInvocationChildPortV1,
 };
 use crate::mir::{
-    BasicBlockId, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirInstruction, MirType,
+    BasicBlockId, EffectMask, MirBuilder, MirFunction, MirInstruction, MirType,
 };
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 fn draft(symbol: &str) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: symbol.to_owned(),
-            params: Vec::new(),
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        symbol.to_owned(),
+        Vec::new(),
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

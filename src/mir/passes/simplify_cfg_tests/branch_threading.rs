@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn threads_branch_through_empty_jump_trampoline() {
     let mut module = MirModule::new("simplify_cfg_jump_thread".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -112,12 +112,12 @@ fn threads_branch_through_empty_jump_trampoline() {
 #[test]
 fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecessor() {
     let mut module = MirModule::new("simplify_cfg_jump_thread_phi_target".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -218,12 +218,12 @@ fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecess
 #[test]
 fn threads_branch_through_empty_jump_trampoline_and_drops_dead_edge_args() {
     let mut module = MirModule::new("simplify_cfg_jump_thread_edge_args".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -286,12 +286,12 @@ fn threads_branch_through_empty_jump_trampoline_and_drops_dead_edge_args() {
 #[test]
 fn keeps_branch_trampoline_when_threaded_arm_edge_args_would_cross_final_phi() {
     let mut module = MirModule::new("simplify_cfg_jump_thread_edge_args_phi_guard".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {

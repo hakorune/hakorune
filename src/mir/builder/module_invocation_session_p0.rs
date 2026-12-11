@@ -8,7 +8,7 @@ use super::module_invocation_session::{
     BuilderInvocationConfigV1, ModuleBuilderInvocationSessionV1,
 };
 use super::{
-    BasicBlockId, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirModule, MirType,
+    BasicBlockId, EffectMask, MirBuilder, MirFunction, MirModule, MirType,
 };
 use hakorune_mir_builder::BoxCompilationContext;
 
@@ -122,13 +122,11 @@ fn module_session_readiness_rejects_current_module() {
 #[test]
 fn module_session_readiness_rejects_current_function() {
     let mut session = fresh_session();
-    session.builder_mut().function_state.current_function = Some(MirFunction::new(
-        FunctionSignature {
-            name: "open/0".into(),
-            params: Vec::new(),
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    session.builder_mut().function_state.current_function = Some(crate::mir::test_support::function(
+        "open/0".into(),
+        Vec::new(),
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     ));
     assert_module_session_rejected(session, BuilderCommitReadinessErrorV1::CurrentFunctionOpen);

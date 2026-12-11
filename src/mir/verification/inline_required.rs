@@ -33,17 +33,17 @@ mod tests {
     use super::*;
     use crate::ast::RuneAttr;
     use crate::mir::{
-        BasicBlockId, BinaryOp, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlockId, BinaryOp, Callee, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirType, ValueId,
     };
 
     fn function_with_runes(runes: Vec<RuneAttr>, instructions: Vec<MirInstruction>) -> MirFunction {
-        let signature = FunctionSignature {
-            name: "Main.fast/1".to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "Main.fast/1".to_string(),
+            vec![MirType::Unknown],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.runes = runes;
         let block = function
@@ -60,12 +60,12 @@ mod tests {
         runes: Vec<RuneAttr>,
         instructions: Vec<MirInstruction>,
     ) -> MirFunction {
-        let signature = FunctionSignature {
-            name: "Main.fast/0".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "Main.fast/0".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.runes = runes;
         let block = function

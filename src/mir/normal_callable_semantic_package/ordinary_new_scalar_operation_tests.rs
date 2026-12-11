@@ -68,13 +68,11 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
             .build_source_scalar_with_divisor_from_values_recorded(operator.clone(), left, right, None)
             .unwrap();
         let entry = builder.current_block_for_test().unwrap();
-        let mut physical = MirFunction::new(
-            crate::mir::FunctionSignature {
-                name: "scalar_original_test/0".into(),
-                params: vec![],
-                return_type: crate::mir::MirType::Integer,
-                effects: crate::mir::EffectMask::PURE,
-            },
+        let mut physical = crate::mir::test_support::function(
+            "scalar_original_test/0".into(),
+            vec![],
+            crate::mir::MirType::Integer,
+            crate::mir::EffectMask::PURE,
             entry,
         );
         physical.blocks.get_mut(&entry).unwrap().instructions =

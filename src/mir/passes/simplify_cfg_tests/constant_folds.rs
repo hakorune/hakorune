@@ -269,13 +269,11 @@ fn simplifies_constant_branch_to_jump_from_constant_compare() {
 #[test]
 fn simplifies_compare_to_const_from_single_input_phi() {
     let mut module = MirModule::new("simplify_cfg_phi_compare".to_string());
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Bool],
-            return_type: MirType::Bool,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Bool,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
 

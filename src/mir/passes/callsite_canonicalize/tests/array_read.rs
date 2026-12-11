@@ -17,12 +17,12 @@ fn entry_block(func: &mut MirFunction) -> &mut crate::mir::BasicBlock {
 }
 
 fn new_test_function() -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     MirFunction::new(signature, BasicBlockId(0))
 }
 

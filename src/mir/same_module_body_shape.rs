@@ -128,19 +128,19 @@ fn same_module_global_call_supported(
 mod tests {
     use super::*;
     use crate::mir::{
-        BasicBlock, Callee, EffectMask, FunctionSignature, MirFunction, MirType, UnaryOp, ValueId,
+        BasicBlock, Callee, EffectMask, MirFunction, MirType, UnaryOp, ValueId,
     };
     use std::collections::BTreeMap;
 
     #[test]
     fn same_module_body_accepts_unary_op_when_backend_can_emit_it() {
         let entry = BasicBlockId::new(0);
-        let signature = FunctionSignature {
-            name: "UnaryBox.flip/1".to_string(),
-            params: vec![MirType::Bool],
-            return_type: MirType::Bool,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "UnaryBox.flip/1".to_string(),
+            vec![MirType::Bool],
+            MirType::Bool,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, entry);
         let mut block = BasicBlock::new(entry);
         block.instructions.push(MirInstruction::UnaryOp {

@@ -314,7 +314,7 @@ impl ReadIntervalV1<'_, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
     use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
 
     #[test]
@@ -323,13 +323,11 @@ mod tests {
         let object = CanonicalObjectIdV1::from_declaration_index(0).unwrap();
         let field = CanonicalFieldRefV1::from_declaration_ordinal(object, 0).unwrap();
         let other = CanonicalFieldRefV1::from_declaration_ordinal(object, 1).unwrap();
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "field-interval".into(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::CONTROL,
-            },
+        let mut function = crate::mir::test_support::function(
+            "field-interval".into(),
+            vec![],
+            MirType::Void,
+            EffectMask::CONTROL,
             BasicBlockId(0),
         );
         function.params = vec![ValueId(3), ValueId(4)];

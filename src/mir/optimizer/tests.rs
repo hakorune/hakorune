@@ -1,7 +1,7 @@
 use super::*;
 use crate::mir::optimizer_stats::OptimizationStats;
 use crate::mir::{
-    BasicBlock, BasicBlockId, ConstValue, FunctionSignature, MirFunction, MirInstruction,
+    BasicBlock, BasicBlockId, ConstValue, MirFunction, MirInstruction,
     MirModule, MirType, TypeOpKind, ValueId,
 };
 impl MirOptimizer {
@@ -70,12 +70,12 @@ fn mir_optimizer_visible_pipeline_groups_lock() {
 #[test]
 fn test_dce_does_not_drop_typeop_used_by_console_log() {
     // Build: %v=TypeOp(check); extern_call env.console.log(%v); ensure TypeOp remains after optimize
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: super::super::effect::EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        super::super::effect::EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId::new(0));
     let bb0 = BasicBlockId::new(0);
     let mut b0 = BasicBlock::new(bb0);
@@ -127,12 +127,12 @@ fn test_method_call_not_rewritten_even_if_legacy_env_is_set() {
             ("NYASH_PLUGIN_ONLY", Some("1")),
         ]);
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: super::super::effect::EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        super::super::effect::EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId::new(0));
     let bb0 = BasicBlockId::new(0);
     let mut b0 = BasicBlock::new(bb0);
@@ -184,12 +184,12 @@ fn test_method_call_not_rewritten_even_if_legacy_env_is_set() {
 
 #[test]
 fn test_normalize_keeps_weakref_load_instruction() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: super::super::effect::EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        super::super::effect::EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId::new(0));
     let bb0 = BasicBlockId::new(0);
     let mut b0 = BasicBlock::new(bb0);
@@ -251,12 +251,12 @@ fn normalization_preserves_memory_barriers() {
         ),
     ] {
         println!("case: {case_name}");
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: super::super::effect::EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            super::super::effect::EffectMask::PURE,
+        );
         let mut func = MirFunction::new(signature, BasicBlockId::new(0));
         let bb0 = BasicBlockId::new(0);
         let mut b0 = BasicBlock::new(bb0);
@@ -288,12 +288,12 @@ fn normalization_preserves_memory_barriers() {
 
 #[test]
 fn test_dce_keeps_edge_args_values() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: super::super::effect::EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        super::super::effect::EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId::new(0));
     let bb0 = BasicBlockId::new(0);
     let bb1 = BasicBlockId::new(1);
@@ -337,12 +337,12 @@ fn test_dce_keeps_edge_args_values() {
 
 #[test]
 fn test_dce_syncs_instruction_spans() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: super::super::effect::EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        super::super::effect::EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId::new(0));
     let bb0 = BasicBlockId::new(0);
     let mut b0 = BasicBlock::new(bb0);

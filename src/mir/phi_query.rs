@@ -248,16 +248,16 @@ mod tests {
     use super::*;
     use crate::ast::Span;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType,
+        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType,
     };
 
     fn build_phi_function() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         function.add_block(BasicBlock::new(BasicBlockId(1)));
         function.add_block(BasicBlock::new(BasicBlockId(2)));
@@ -376,12 +376,12 @@ mod tests {
 
     #[test]
     fn infer_phi_base_relation_memoizes_shared_binary_phi_dag() {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
         entry.instructions.push(MirInstruction::Const {

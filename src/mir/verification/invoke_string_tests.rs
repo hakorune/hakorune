@@ -2,7 +2,7 @@ use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::FaultFrameMode;
-use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
 fn invoke(operation: Op, normal: u32, fault: u32) -> MirInstruction {
     MirInstruction::Invoke {
         operation: InvokeOperation::String(operation),
@@ -21,13 +21,11 @@ fn end(value: u32, normal: u32, fault: u32) -> MirInstruction {
     )
 }
 fn graph() -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "checked_string".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "checked_string".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId(0),
     );
     let literal = |s: &str| Operand::StaticText { utf8: s.into() };
@@ -781,13 +779,11 @@ fn string_length_rows_keep_domain_lifetime_and_definition_order() {
                 }
             }
         };
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "code_point_count".into(),
-                params: vec![],
-                return_type: kind.clone(),
-                effects: EffectMask::READ,
-            },
+        let mut function = crate::mir::test_support::function(
+            "code_point_count".into(),
+            vec![],
+            kind.clone(),
+            EffectMask::READ,
             BasicBlockId(0),
         );
         let mut block = BasicBlock::new(BasicBlockId(0));
@@ -966,17 +962,15 @@ fn string_length_phi_preserves_i64_without_type_metadata() {
         } else {
             "string-length-result-type"
         };
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "count_phi".into(),
-                params: vec![],
-                return_type: if boolean {
+        let mut function = crate::mir::test_support::function(
+            "count_phi".into(),
+            vec![],
+            if boolean {
                     MirType::Bool
                 } else {
                     MirType::Integer
                 },
-                effects: EffectMask::READ,
-            },
+            EffectMask::READ,
             BasicBlockId(0),
         );
         let mut entry = BasicBlock::new(BasicBlockId(0));

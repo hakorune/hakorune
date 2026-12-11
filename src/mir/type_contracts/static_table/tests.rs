@@ -1,7 +1,7 @@
 use super::*;
 use crate::mir::function::{StaticElementType, StaticTableContractSpec, StaticTableId};
 use crate::mir::{
-    BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType, ValueId,
+    BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType, ValueId,
 };
 
 fn module_with_table() -> MirModule {
@@ -19,13 +19,11 @@ fn module_with_table() -> MirModule {
         crate::mir::static_data_plan::static_data_plans_from_specs(std::slice::from_ref(&spec));
     module.metadata.static_table_contract_specs.push(spec);
 
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "Main.main/0".to_string(),
-            params: Vec::new(),
-            return_type: MirType::Void,
-            effects: EffectMask::READ,
-        },
+    let mut function = crate::mir::test_support::function(
+        "Main.main/0".to_string(),
+        Vec::new(),
+        MirType::Void,
+        EffectMask::READ,
         BasicBlockId::new(0),
     );
     function

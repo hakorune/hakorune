@@ -2,7 +2,7 @@ use super::*;
 use crate::mir::function::MirParamDecl;
 #[allow(unused_imports)]
 use crate::mir::{
-    BinaryOp, CompareOp, ConstValue, EffectMask, FunctionSignature, MirModule, UserBoxFieldDecl,
+    BinaryOp, CompareOp, ConstValue, EffectMask, MirModule, UserBoxFieldDecl,
 };
 
 fn module_with_fields(function: MirFunction) -> MirModule {
@@ -32,25 +32,21 @@ fn module_with_fields(function: MirFunction) -> MirModule {
 }
 
 fn page_function() -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Box("Page".to_string())],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        "main".to_string(),
+        vec![MirType::Box("Page".to_string())],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }
 
 fn numeric_param_function() -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "takes_size".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "takes_size".to_string(),
+        vec![MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function.metadata.declared_param_decls = vec![MirParamDecl {

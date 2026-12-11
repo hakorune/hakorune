@@ -2,12 +2,12 @@ use super::super::*;
 
 #[test]
 fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("StringBox".to_string())],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("StringBox".to_string())],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
     entry.instructions.push(method_call(
@@ -106,16 +106,16 @@ fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts(
 
 #[test]
 fn substring_len_plan_reads_placement_effect_window_before_legacy_facts() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![
             MirType::Box("StringBox".to_string()),
             MirType::Integer,
             MirType::Integer,
         ],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
@@ -197,12 +197,12 @@ fn empty_length_plans_leave_instructions_and_metadata_unchanged() {
         ),
     ] {
         println!("case: {case_name}");
-        let signature = FunctionSignature {
-            name: symbol.to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            symbol.to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let instructions_before = function
             .blocks

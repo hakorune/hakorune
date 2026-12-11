@@ -136,18 +136,16 @@ fn nonnull_geometry_v1(
 #[cfg(test)]
 mod nonnull_geometry_tests {
     use super::*;
-    use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlock, EffectMask, MirType};
 
     #[test]
     fn guard_rejects_foreign_entry_unreachable_use_and_reexecuted_producer() {
         let b = BasicBlockId::new;
-        let mut f = MirFunction::new(
-            FunctionSignature {
-                name: "nonnull-geometry".into(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::CONTROL,
-            },
+        let mut f = crate::mir::test_support::function(
+            "nonnull-geometry".into(),
+            vec![],
+            MirType::Void,
+            EffectMask::CONTROL,
             b(0),
         );
         for id in 0..=5 {

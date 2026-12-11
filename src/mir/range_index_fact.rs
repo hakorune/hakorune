@@ -331,7 +331,6 @@ mod tests {
     use super::*;
     use crate::mir::function::{CountingLoopFact, LoopRangeFact};
     use crate::mir::{
-        BasicBlock, BasicBlockId, BinaryOp, CompareOp, ConstValue, EffectMask, FunctionSignature,
         MirFunction, MirInstruction, MirType, ValueId,
     };
 
@@ -341,13 +340,11 @@ mod tests {
     }
 
     fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            "main".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

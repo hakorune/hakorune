@@ -1,11 +1,9 @@
 fn canonical_static_function(key: &CanonicalSameModuleCallableKeyV1) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: key.mir_symbol_projection(),
-            params: vec![MirType::Integer; key.arity() as usize],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        key.mir_symbol_projection(),
+        vec![MirType::Integer; key.arity() as usize],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let target = key

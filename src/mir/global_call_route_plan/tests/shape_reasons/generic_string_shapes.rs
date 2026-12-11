@@ -4,13 +4,11 @@ use super::*;
 fn refresh_module_global_call_routes_marks_generic_pure_string_body_direct_target() {
     let mut module = MirModule::new("global_call_generic_string_test".to_string());
     let caller = make_function_with_global_call("Helper.normalize/2", Some(ValueId::new(7)));
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.normalize/2".to_string(),
-            params: vec![MirType::String, MirType::String],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.normalize/2".to_string(),
+        vec![MirType::String, MirType::String],
+        MirType::String,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1), ValueId::new(9)];
@@ -102,13 +100,11 @@ fn refresh_module_global_call_routes_accepts_string_return_param_passthrough() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.normalize/1".to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::String,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.normalize/1".to_string(),
+        vec![MirType::Unknown],
+        MirType::String,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];

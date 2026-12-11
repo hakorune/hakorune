@@ -1,5 +1,5 @@
 use super::*;
-use crate::mir::{EffectMask, FunctionSignature, MirFunction, MirModule, UserBoxFieldDecl};
+use crate::mir::{EffectMask, MirFunction, MirModule, UserBoxFieldDecl};
 
 fn module_with_numeric_field(declared_type_name: &str, function: MirFunction) -> MirModule {
     let mut module = MirModule::new("test".to_string());
@@ -16,12 +16,12 @@ fn module_with_numeric_field(declared_type_name: &str, function: MirFunction) ->
 }
 
 fn field_set_param_value_function() -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let entry = BasicBlockId::new(0);
     let mut function = MirFunction::new(signature, entry);
     let value_param = function.params[0];
@@ -44,12 +44,12 @@ fn field_set_param_value_function() -> MirFunction {
 }
 
 fn field_set_const_value_function(value: i64) -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let entry = BasicBlockId::new(0);
     let mut function = MirFunction::new(signature, entry);
     let object = function.next_value_id();
