@@ -8,16 +8,10 @@ fn per_new_actuals_survive_definition_dedup_and_are_consumed_once() {
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         // Existing two-destination cohort; Local is retained, never promoted to i64.
         let text = "box Page { left: i64\nright: i64\nbirth(a, b) { me.left = a\nme.right = b } } static box Main { main() { local a = 7\nlocal b = 9\nlocal first = new Page(a, b)\nlocal second = new Page(b, a)\nreturn 0 } }";
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             text,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source identity lost")
-        };
+        );
         let request =
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
         MirCompiler::with_options(false).compile_normal_with_published(request, |view, verification| {
@@ -77,16 +71,10 @@ fn child_birth_actual_is_retained_and_attributed_to_child_function() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Page { birth() { } } static box Main { main() { return me.helper(7) } helper(value: i64): i64 { local page = new Page() local m = %{\"v\" => page} return 30 } }";
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             text,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source identity lost")
-        };
+        );
         let request =
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
         MirCompiler::with_options(false)
@@ -244,14 +232,10 @@ fn provider_publication_selects_original_birth_caller_closure() {
                             "static box Main { main() { local p = new Transport() return 5 } }"
                         };
                         let text = format!("{} {main}", boxes.join("\n"));
-                        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                        &text, crate::parser::ParserBuildConfig::default(),
-                    ).unwrap();
-                        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-                        else {
-                            panic!("source identity lost")
-                        };
+                        let source = crate::mir::test_support::callable_source(
+                            &text,
+                            crate::parser::ParserBuildConfig::default(),
+                        );
                         let request = NormalCompileRequestV1::for_mir_mode_callable_source(
                             source,
                             None,

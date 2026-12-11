@@ -2,7 +2,7 @@
 fn selected_new_arguments_reach_birth_in_issued_order() {
     let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "box Page { birth(integer, boolean, local_value) { } }
              static box Main { main() {
                  local local_value = 7
@@ -10,13 +10,7 @@ fn selected_new_arguments_reach_birth_in_issued_order() {
                  return 0
              } }",
             ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source authority lost");
-        };
+        );
         let result = crate::mir::MirCompiler::with_options(false)
             .compile_normal(
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
@@ -176,20 +170,14 @@ fn selected_new_rejects_unbound_and_call_expression_arguments() {
 fn selected_new_rejects_nontrivial_argument_before_raw_descent() {
     let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "box Page { birth(value) { } }
              static box Main { main() {
                  local page = new Page(1 + 2)
                  return 0
              } }",
             ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source authority lost");
-        };
+        );
         let error = crate::mir::MirCompiler::with_options(false)
             .compile_normal(
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
@@ -234,20 +222,14 @@ fn selected_new_arguments_admit_null_literal() {
 fn selected_new_null_argument_reaches_birth_call() {
     let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "box Page { birth(value) { } }
              static box Main { main() {
                  local page = new Page(null)
                  return 0
              } }",
             ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source authority lost");
-        };
+        );
         let result = crate::mir::MirCompiler::with_options(false)
             .compile_normal(
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
@@ -336,7 +318,7 @@ fn selected_new_arguments_admit_entry_receiver_i64_field() {
 fn selected_new_i64_field_argument_materializes_object_field_get() {
     let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "box Node {
                  value: i64
                  make() { local child = new Leaf(me.value) return 0 }
@@ -344,13 +326,7 @@ fn selected_new_i64_field_argument_materializes_object_field_get() {
              box Leaf { birth(v) { } }
              static box Main { main() { return 0 } }",
             ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source authority lost");
-        };
+        );
         let result = crate::mir::MirCompiler::with_options(false)
             .compile_normal(
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(

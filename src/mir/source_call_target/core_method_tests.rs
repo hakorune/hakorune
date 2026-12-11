@@ -17,20 +17,10 @@ use super::{
 const FIXTURE: &str = include_str!("../../../apps/tests/scan_with_init_typed_ok_min.hako");
 
 pub(super) fn batch(source: &str, ordinal: u32) -> VerifiedResolvedCallableSemanticBatchV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         source,
         ParserBuildConfig::default(),
-    )
-    .expect("normal callable source");
-    let source = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must remain source-backed")
-        };
-        source
-    });
+    );
     let mut resolver = FunctionSemanticResolverSessionV1::new(ordinal).unwrap();
     issue_resolved_callable_semantic_batch_v1(&mut resolver, source).unwrap()
 }

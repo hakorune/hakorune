@@ -328,18 +328,10 @@ fn typed_root_return_rejection_keeps_the_published_builder() {
     assert!(original.verification_result.is_ok());
     let before = (source_file(&compiler), core_cursor(&compiler));
 
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let rejected = crate::mir::test_support::callable_source_without_macros_with_config(
         "static box Main { main(): i64 { return null } }",
         crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(rejected) = transformed
-    else {
-        panic!("typed Main needs the source-backed entry");
-    };
+    );
     let error = compiler
         .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
             rejected,

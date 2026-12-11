@@ -15,15 +15,7 @@ pub(super) fn selected_request() -> NormalCompileRequestV1 {
 }
 
 fn request_from_text(text: &str) -> NormalCompileRequestV1 {
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-        text,
-        crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap();
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("original source identity must survive");
-    };
+    let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
     NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
         .for_closed_app_executable()
 }

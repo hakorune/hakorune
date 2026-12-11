@@ -150,17 +150,10 @@ fn owned_rhs_original_recursive_writers_reach_the_checked_writer() {
         ] {
             let text = format!("box Pair {{ left: i64 right: i64 }} static box Main {{ main() {{ local n = 5 local p = new Pair() p.left = {rhs} p.right = 20 return p.left + p.right }} }}");
             let request = || {
-                let parsed =
-                    crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                        &text,
-                        crate::parser::ParserBuildConfig::default(),
-                    )
-                    .unwrap();
-                let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                    crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-                else {
-                    panic!("original source lost")
-                };
+                let source = crate::mir::test_support::callable_source(
+                    &text,
+                    crate::parser::ParserBuildConfig::default(),
+                );
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
                     source,
                     None,

@@ -249,10 +249,10 @@ pub(super) fn initializer_core_i64_reaches_the_normal_compiler_with_original_rea
             let text = if methods.contains("make(text) { return text.substring") {
                 format!("{main} {methods}")
             } else { format!("{methods} {main}") };
-            let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                &text, crate::parser::ParserBuildConfig::default()).unwrap();
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("original source") };
+            let source = crate::mir::test_support::callable_source(
+                &text,
+                crate::parser::ParserBuildConfig::default(),
+            );
             let mut consumed = false;
             let result = crate::mir::MirCompiler::with_options(methods.contains("make(")).compile_normal_with_published(
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()).for_closed_app_executable(),

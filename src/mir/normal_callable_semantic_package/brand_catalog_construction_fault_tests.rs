@@ -204,17 +204,10 @@ fn allocation_only_local_new_releases_home_without_initializing_fields() {
     }
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let request = |text: &str| {
-            let parsed =
-                crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                    text,
-                    crate::parser::ParserBuildConfig::default(),
-                )
-                .unwrap();
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-            else {
-                panic!("source lost")
-            };
+            let source = crate::mir::test_support::callable_source(
+                text,
+                crate::parser::ParserBuildConfig::default(),
+            );
             crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
                 source,
                 None,

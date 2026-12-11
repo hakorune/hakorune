@@ -12,15 +12,7 @@ pub(super) fn callable_source(
     source: &str,
     config: ParserBuildConfig,
 ) -> PreparedNormalDefaultProgramRootV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(source, config)
-        .expect("normal callable source");
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform")
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("fixture must remain source-backed")
-    };
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(source, config);
     PreparedNormalDefaultProgramRootV1::from_callable_source(source)
 }
 

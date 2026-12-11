@@ -10,10 +10,10 @@ fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = include_str!("../../../../../apps/typed-object-method-min/main.hako")
             .replace("return pair.sum()", "local moved = move pair\n    return moved.sum()");
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-            &text, crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("source") };
+        let source = crate::mir::test_support::callable_source(
+            &text,
+            crate::parser::ParserBuildConfig::default(),
+        );
         MirCompiler::with_options(true).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, _| -> Result<(), String> {
@@ -47,10 +47,10 @@ fn published_move_keeps_original_reverse_home_cleanup_order() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Page {} static box Main { main() { local a = new Page() local z = new Page() local b = move a return 30 } }";
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-            text, crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("source") };
+        let source = crate::mir::test_support::callable_source(
+            text,
+            crate::parser::ParserBuildConfig::default(),
+        );
         MirCompiler::with_options(true).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, _| -> Result<(), String> {
@@ -102,10 +102,10 @@ fn published_move_accepts_source_proven_i64_parameter_and_unused_receiver() {
             ("box Payload { value: i64 birth() { me.value = 7 } } static box Main { consume(take p: Payload): i64 { return 7 } main() { local p = new Payload() return me.consume(move p) } }", vec![MirOwnershipKindV1::Owned], Some("take-entry")),
             ("box Payload { value: i64 birth() { me.value = 7 } } static box Main { later(): i64 { local scratch = new Payload() return 1 } consume(take p: Payload, marker: i64): i64 { local scratch = new Payload() return 7 } main() { local p = new Payload() return me.consume(move p, me.later()) } }", vec![MirOwnershipKindV1::Owned, MirOwnershipKindV1::None], Some("take-entry-timing")),
         ] {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-            text, crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("source") };
+        let source = crate::mir::test_support::callable_source(
+            text,
+            crate::parser::ParserBuildConfig::default(),
+        );
         let outcome = MirCompiler::with_options(true).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, _| -> Result<(), String> {
@@ -144,16 +144,10 @@ fn published_move_accepts_source_proven_i64_parameter_and_unused_receiver() {
 fn numeric_capability_rejects_drift_in_referenced_physical_layout() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             include_str!("../../../../../apps/typed-object-birth-min/main.hako"),
             crate::parser::ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source")
-        };
+        );
         MirCompiler::with_options(true).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, _| -> Result<(), String> {
@@ -184,11 +178,10 @@ fn numeric_capability_rejects_drift_in_referenced_physical_layout() {
 fn invoke_usize_range_contract_keeps_canonical_row_identity() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "box Counter { capacity: usize birth(n) { me.capacity = n } } static box Main { main() { local c = new Counter(7) return 0 } }",
-            crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("source") };
+            crate::parser::ParserBuildConfig::default(),
+        );
         MirCompiler::with_options(false).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, _| -> Result<(), String> {
@@ -234,13 +227,12 @@ fn invoke_usize_range_contract_keeps_canonical_row_identity() {
 fn unreachable_function_contracts_are_inert_but_reachable_ones_still_fault() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "box Unused { v: i64 birth(v) { me.v = v } }
             box Counter { capacity: usize birth(n) { me.capacity = n } }
             static box Main { main() { local c = new Counter(7) return 0 } }",
-            crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("source") };
+            crate::parser::ParserBuildConfig::default(),
+        );
         MirCompiler::with_options(false).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, _| -> Result<(), String> {

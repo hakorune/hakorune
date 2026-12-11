@@ -472,13 +472,10 @@ mod tests {
             let text = format!("box Page {{ init {{ values }} probe() {{ local ids = me.values
                 local f = fn() {{ return {returned} }} ids.push(\"x\") return 0 }} }}
                 static box Main {{ main() {{ return 0 }} }}");
-            let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                &text, crate::parser::ParserBuildConfig::default()).unwrap();
-            let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", ||
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap());
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-                panic!("original source");
-            };
+            let source = crate::mir::test_support::callable_source_without_macros_with_config(
+                &text,
+                crate::parser::ParserBuildConfig::default(),
+            );
             let mut resolver = crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1::new(71).unwrap();
             let batch = crate::mir::callable_semantic_batch::issue_resolved_callable_semantic_batch_v1(
                 &mut resolver, source).unwrap();

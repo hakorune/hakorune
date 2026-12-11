@@ -29,16 +29,10 @@ fn non_program() -> ASTNode {
 }
 
 pub(super) fn published_request(source: &str) -> NormalCompileRequestV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source(
         source,
         crate::parser::ParserBuildConfig::default(),
-    )
-    .expect("exact callable parse");
-    let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-        .expect("exact callable transform");
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("source identity must remain intact")
-    };
+    );
     NormalCompileRequestV1::for_mir_mode_callable_source(source, None, HashMap::new())
 }
 
@@ -239,18 +233,10 @@ fn callable_source_requests_preserve_program_and_caller() {
     ] {
         println!("case: {case_name}");
         hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-            let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+            let source = crate::mir::test_support::callable_source(
                 "static box Scan { run(x) { return x } }",
                 crate::parser::ParserBuildConfig::default(),
-            )
-            .expect("callable-aware parse");
-            let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-                .expect("exact transform");
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                transformed
-            else {
-                panic!("static exact source must remain source-backed")
-            };
+            );
             let request = make_request(source, Some("scan.hako"), HashMap::new());
             let (program, source, imports, admission, _, target_capability) = request.into_parts();
             assert!(program.is_callable_source_backed());
@@ -268,17 +254,10 @@ fn callable_source_requests_preserve_program_and_caller() {
 #[test]
 fn callable_source_request_carries_parser_composite_ready_token() {
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)",
             crate::parser::ParserBuildConfig::default(),
-        )
-        .expect("bounded composite source parse");
-        let transformed =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).expect("exact transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("bounded composite source must remain source-backed")
-        };
+        );
         assert!(source.composite_source_is_ready());
         let request = NormalCompileRequestV1::for_mir_mode_callable_source(
             source,
@@ -394,17 +373,10 @@ fn published_app_main_retains_static_callee_definition() {
                 println!("case: {case_name}");
                     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             text,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .expect("App source");
-        let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("App source must remain source-backed")
-        };
+        );
         let mut compiler = MirCompiler::with_options(false);
         if repl {
             compiler.set_repl_mode(true);

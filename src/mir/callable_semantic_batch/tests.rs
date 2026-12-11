@@ -3,7 +3,7 @@ use crate::mir::resolved_semantics::{
     ScriptResolverDeferredCauseV1, ScriptResolverDeferredSiteV1, ShadowResolveErrorV0,
     SourceBindingSiteV1, SourcePathSegmentV1, SourceResolverDeferredV1,
 };
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 
 use super::{
     issue_resolved_callable_semantic_batch_v1,
@@ -17,22 +17,7 @@ pub(super) fn batch(source: &str) -> VerifiedResolvedCallableSemanticBatchV1 {
     issue_resolved_callable_semantic_batch_v1(&mut resolver, source).unwrap()
 }
 
-pub(super) fn final_source(source: &str) -> crate::parser::VerifiedFinalCallableProgramSourceV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
-        source,
-        ParserBuildConfig::default(),
-    )
-    .expect("normal callable source");
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must remain source-backed")
-        };
-        source
-    })
-}
+pub(super) use crate::mir::test_support::callable_source_without_macros as final_source;
 
 #[test]
 fn mixed_direct_methods_resolve_once_in_exact_source_order() {

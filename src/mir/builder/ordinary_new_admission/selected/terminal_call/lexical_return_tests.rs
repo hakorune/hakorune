@@ -3,17 +3,10 @@ use super::*;
 #[test]
 fn direct_return_emitter_rejects_taken_row_before_builder_effects() {
     let text = "box Token {} box Maker { make(size: i64) { return new Token() } relay() { return me.make(7) } } static box Main { main() { return 0 } }";
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         text,
         crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("source-backed fixture")
-    };
+    );
     let brands = crate::analysis::brand_program_declaration_catalog::issue_brand_program_declaration_catalog_v1(source.ast()).unwrap();
     let source = crate::mir::builder::NormalRootExecutionConsumerV1::consume_once(source)
         .unwrap()

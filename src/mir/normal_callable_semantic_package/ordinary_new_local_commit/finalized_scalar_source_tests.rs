@@ -338,11 +338,6 @@ fn original_scalar_append_observer_retains_three_source_operations() {
 }
 
 fn scalar_field_request(text: &str) -> crate::mir::NormalCompileRequestV1 {
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-        text, crate::parser::ParserBuildConfig::default(),
-    ).unwrap();
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else { panic!("source-backed"); };
+    let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
     crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, std::collections::HashMap::new())
 }

@@ -210,21 +210,10 @@ mod tests {
 
     #[test]
     fn installed_scope_lends_declared_instance_locator_without_dropping_it() {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
             "box Counter { call() { return me.value() } value() { return 1 } }",
             ParserBuildConfig::default(),
-        )
-        .expect("declared-instance source");
-        let source = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-            let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-                .expect("source-backed transform");
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                transformed
-            else {
-                panic!("fixture must remain source-backed")
-            };
-            source
-        });
+        );
         let mut resolver = FunctionSemanticResolverSessionV1::new(1_072).expect("resolver");
         let package = crate::mir::normal_callable_semantic_package::
             issue_normal_callable_semantic_package_v1(&mut resolver, source)
