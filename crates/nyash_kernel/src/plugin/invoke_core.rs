@@ -47,9 +47,7 @@ pub fn resolve_invoke_route_for_type(
             meta.fini_method_id,
         ));
     }
-    if hakorune_runtime::config::env::fail_fast()
-        || !hakorune_runtime::config::env::vm_compat_fallback_allowed()
-    {
+    if !hakorune_runtime::config::env::plugin_compat_fallback_enabled() {
         return None;
     }
     Some(("PluginBox".to_string(), fallback_invoke, None))

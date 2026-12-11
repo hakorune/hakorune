@@ -89,22 +89,6 @@ pub fn llvm_opt_level_envs() -> (Option<String>, Option<String>) {
     )
 }
 
-/// Force the runner-side compat fallback interpreter lane.
-///
-/// This is the route-orchestrator switch for `vm-compat-fallback`.
-/// It is intentionally distinct from the kernel-side
-/// `vm_compat_fallback_allowed()` policy below.
-#[inline(always)]
-pub fn vm_force_compat_fallback_interpreter() -> bool {
-    env_bool("NYASH_VM_USE_FALLBACK")
-}
-
-/// Legacy alias kept for older callers that still say "use fallback".
-#[inline(always)]
-pub fn vm_use_fallback() -> bool {
-    vm_force_compat_fallback_interpreter()
-}
-
 pub fn phi_verify_enabled() -> bool {
     env_bool("HAKO_PHI_VERIFY") || env_bool("NYASH_PHI_VERIFY")
 }

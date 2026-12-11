@@ -32,6 +32,12 @@ pub fn vm_compat_fallback_allowed() -> bool {
     }
 }
 
+/// Apply the runtime plugin policy before reading the fallback switch.
+#[inline]
+pub fn plugin_compat_fallback_enabled() -> bool {
+    !super::fail_fast() && vm_compat_fallback_allowed()
+}
+
 /// Trace runtime string dispatch through its existing diagnostic flag.
 #[inline(always)]
 pub fn vm_route_trace() -> bool {
