@@ -10,7 +10,7 @@ from extern_call_route_descriptor_codegen import write_or_check
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = "spec/runtime/fault_abi_v1.toml"
-RUST_OUT = ROOT / "src/abi/fault_abi_v1.rs"
+RUST_OUT = ROOT / "crates/hakorune_runtime/src/abi/fault_abi_v1.rs"
 C_OUT = ROOT / "include/nyrt_fault_abi_values_v1.h"
 GROUPS = {
     "fault_reasons": ("FAULT_REASON", "u32", "u"),

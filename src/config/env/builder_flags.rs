@@ -5,8 +5,10 @@
 use super::{env_bool, env_bool_default, env_present, env_string};
 use std::ffi::OsStr;
 
+pub use hakorune_runtime::config::env::{typed_object_store_env, debug_sample_every_env};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum BuilderMethodizeIngressErrorV1 {
+pub enum BuilderMethodizeIngressErrorV1 {
     RetiredExplicitCompatibility,
     NonUnicode,
     InvalidSelector(Box<str>),
@@ -35,7 +37,7 @@ impl std::error::Error for BuilderMethodizeIngressErrorV1 {}
 ///
 /// `None` and exact `0` select the canonical non-methodizing route. Exact `1`
 /// is a named retired contract, while every other value remains malformed.
-pub(crate) fn validate_builder_methodize_selector_v1(
+pub fn validate_builder_methodize_selector_v1(
     raw: Option<&OsStr>,
 ) -> Result<(), BuilderMethodizeIngressErrorV1> {
     let Some(raw) = raw else {
@@ -54,7 +56,7 @@ pub(crate) fn validate_builder_methodize_selector_v1(
 }
 
 /// Validate the selector once at a named Rust module ingress.
-pub(crate) fn validate_builder_methodize_ingress_v1() -> Result<(), BuilderMethodizeIngressErrorV1>
+pub fn validate_builder_methodize_ingress_v1() -> Result<(), BuilderMethodizeIngressErrorV1>
 {
     let raw = builder_methodize_os_env();
     validate_builder_methodize_selector_v1(raw.as_deref())
@@ -67,13 +69,13 @@ const BUILDER_OPERATOR_CALL_SELECTOR_KEYS_V1: [&str; 3] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BuilderOperatorCallIngressPolicyV1 {
+pub enum BuilderOperatorCallIngressPolicyV1 {
     Direct,
     RetiredExplicitCompatibility { key: &'static str },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BuilderOperatorCallIngressErrorV1 {
+pub enum BuilderOperatorCallIngressErrorV1 {
     RetiredExplicitCompatibility { key: &'static str },
     InvalidSelector { key: &'static str },
     NonUnicode { key: &'static str },
@@ -117,7 +119,7 @@ fn parse_builder_operator_call_selector_v1(
     }
 }
 
-pub(crate) fn builder_operator_call_policy_from_values_v1(
+pub fn builder_operator_call_policy_from_values_v1(
     all: Option<&OsStr>,
     add: Option<&OsStr>,
     compare: Option<&OsStr>,
@@ -161,7 +163,7 @@ pub(crate) fn builder_operator_call_policy_from_values_v1(
 /// selector is reported as a typed retirement, while malformed values are
 /// rejected before any compiler effects.  The fixed key order also ensures an
 /// invalid selector cannot be hidden by an earlier truthy selector.
-pub(crate) fn validate_builder_operator_call_ingress_v1(
+pub fn validate_builder_operator_call_ingress_v1(
 ) -> Result<(), BuilderOperatorCallIngressErrorV1> {
     let all = std::env::var_os(BUILDER_OPERATOR_CALL_SELECTOR_KEYS_V1[0]);
     let add = std::env::var_os(BUILDER_OPERATOR_CALL_SELECTOR_KEYS_V1[1]);
@@ -204,24 +206,20 @@ pub fn builder_router_trace() -> bool {
         .unwrap_or(false)
 }
 
-pub(crate) fn builder_debug_local_calls() -> bool {
+pub fn builder_debug_local_calls() -> bool {
     std::env::var_os("NYASH_DEBUG_LOCAL_CALLS").is_some()
 }
 
-pub(crate) fn builder_debug_field_text_append() -> bool {
+pub fn builder_debug_field_text_append() -> bool {
     std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some()
 }
 
-pub(crate) fn builder_methodize_env() -> Result<String, std::env::VarError> {
+pub fn builder_methodize_env() -> Result<String, std::env::VarError> {
     super::unicode_env_value(builder_methodize_os_env())
 }
 
 fn builder_methodize_os_env() -> Option<std::ffi::OsString> {
     std::env::var_os("HAKO_MIR_BUILDER_METHODIZE")
-}
-
-pub(crate) fn typed_object_store_env() -> Option<String> {
-    env_string("HAKO_TYPED_OBJECT_STORE")
 }
 
 pub fn builder_loopform_debug() -> bool {
@@ -302,10 +300,6 @@ pub fn builder_boxcall_type_trace() -> bool {
 
 pub fn builder_debug_kpi_known() -> bool {
     env_bool("NYASH_DEBUG_KPI_KNOWN")
-}
-
-pub(crate) fn debug_sample_every_env() -> Option<String> {
-    super::env_string("NYASH_DEBUG_SAMPLE_EVERY")
 }
 
 pub fn builder_debug_sample_every() -> Option<usize> {

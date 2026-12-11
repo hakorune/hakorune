@@ -7,18 +7,18 @@ fn instance_field_name<'a>(name: *const i8) -> Option<&'a str> {
 }
 
 fn instance_integer_field_value(
-    inst: &nyash_rust::instance_v2::InstanceBox,
+    inst: &hakorune_runtime::instance_v2::InstanceBox,
     field: &str,
 ) -> Option<i64> {
     if let Some(value) = inst.get_field_ng(field) {
         match value {
-            nyash_rust::value::NyashValue::Integer(value) => return Some(value),
-            nyash_rust::value::NyashValue::Bool(value) => return Some(if value { 1 } else { 0 }),
-            nyash_rust::value::NyashValue::Box(shared) => {
+            hakorune_runtime::value::NyashValue::Integer(value) => return Some(value),
+            hakorune_runtime::value::NyashValue::Bool(value) => return Some(if value { 1 } else { 0 }),
+            hakorune_runtime::value::NyashValue::Box(shared) => {
                 if let Ok(guard) = shared.lock() {
                     if let Some(int_box) = guard
                         .as_any()
-                        .downcast_ref::<nyash_rust::box_trait::IntegerBox>()
+                        .downcast_ref::<hakorune_runtime::box_trait::IntegerBox>()
                     {
                         return Some(int_box.value);
                     }
@@ -31,22 +31,22 @@ fn instance_integer_field_value(
     let shared = inst.get_field(field)?;
     let int_box = shared
         .as_any()
-        .downcast_ref::<nyash_rust::box_trait::IntegerBox>()?;
+        .downcast_ref::<hakorune_runtime::box_trait::IntegerBox>()?;
     Some(int_box.value)
 }
 
 fn instance_bool_field_value(
-    inst: &nyash_rust::instance_v2::InstanceBox,
+    inst: &hakorune_runtime::instance_v2::InstanceBox,
     field: &str,
 ) -> Option<bool> {
     if let Some(value) = inst.get_field_ng(field) {
         match value {
-            nyash_rust::value::NyashValue::Bool(value) => return Some(value),
-            nyash_rust::value::NyashValue::Box(shared) => {
+            hakorune_runtime::value::NyashValue::Bool(value) => return Some(value),
+            hakorune_runtime::value::NyashValue::Box(shared) => {
                 if let Ok(guard) = shared.lock() {
                     if let Some(bool_box) = guard
                         .as_any()
-                        .downcast_ref::<nyash_rust::box_trait::BoolBox>()
+                        .downcast_ref::<hakorune_runtime::box_trait::BoolBox>()
                     {
                         return Some(bool_box.value);
                     }
@@ -59,21 +59,21 @@ fn instance_bool_field_value(
     let shared = inst.get_field(field)?;
     let bool_box = shared
         .as_any()
-        .downcast_ref::<nyash_rust::box_trait::BoolBox>()?;
+        .downcast_ref::<hakorune_runtime::box_trait::BoolBox>()?;
     Some(bool_box.value)
 }
 
 fn instance_float_field_value(
-    inst: &nyash_rust::instance_v2::InstanceBox,
+    inst: &hakorune_runtime::instance_v2::InstanceBox,
     field: &str,
 ) -> Option<f64> {
     if let Some(value) = inst.get_field_ng(field) {
         match value {
-            nyash_rust::value::NyashValue::Float(value) => return Some(value),
-            nyash_rust::value::NyashValue::Box(shared) => {
+            hakorune_runtime::value::NyashValue::Float(value) => return Some(value),
+            hakorune_runtime::value::NyashValue::Box(shared) => {
                 if let Ok(guard) = shared.lock() {
                     if let Some(float_box) =
-                        guard.as_any().downcast_ref::<nyash_rust::boxes::FloatBox>()
+                        guard.as_any().downcast_ref::<hakorune_runtime::boxes::FloatBox>()
                     {
                         return Some(float_box.value);
                     }
@@ -86,7 +86,7 @@ fn instance_float_field_value(
     let shared = inst.get_field(field)?;
     let float_box = shared
         .as_any()
-        .downcast_ref::<nyash_rust::boxes::FloatBox>()?;
+        .downcast_ref::<hakorune_runtime::boxes::FloatBox>()?;
     Some(float_box.value)
 }
 
@@ -104,9 +104,9 @@ pub extern "C" fn nyash_instance_get_field_h(handle: i64, name: *const i8) -> i6
             return 0;
         }
         if let Some(shared) = inst.get_field(field) {
-            let arc: std::sync::Arc<dyn nyash_rust::box_trait::NyashBox> =
+            let arc: std::sync::Arc<dyn hakorune_runtime::box_trait::NyashBox> =
                 std::sync::Arc::from(shared);
-            let h = nyash_rust::runtime::host_handles::to_handle_arc(arc) as u64;
+            let h = hakorune_runtime::runtime::host_handles::to_handle_arc(arc) as u64;
             return h as i64;
         }
         0
@@ -186,8 +186,8 @@ pub extern "C" fn nyash_instance_set_field_h(handle: i64, name: *const i8, val_h
             return 0;
         }
         if val_h > 0 {
-            if let Some(val) = nyash_rust::runtime::host_handles::get(val_h as u64) {
-                let shared: nyash_rust::box_trait::SharedNyashBox = std::sync::Arc::clone(&val);
+            if let Some(val) = hakorune_runtime::runtime::host_handles::get(val_h as u64) {
+                let shared: hakorune_runtime::box_trait::SharedNyashBox = std::sync::Arc::clone(&val);
                 let _ = inst.set_field(field, shared);
             }
         }
@@ -211,7 +211,7 @@ pub extern "C" fn nyash_instance_set_i64_field_h(handle: i64, name: *const i8, v
         }
         let _ = inst.set_field_ng(
             field.to_owned(),
-            nyash_rust::value::NyashValue::Integer(value),
+            hakorune_runtime::value::NyashValue::Integer(value),
         );
         0
     })
@@ -233,7 +233,7 @@ pub extern "C" fn nyash_instance_set_bool_field_h(handle: i64, name: *const i8, 
         }
         let _ = inst.set_field_ng(
             field.to_owned(),
-            nyash_rust::value::NyashValue::Bool(value != 0),
+            hakorune_runtime::value::NyashValue::Bool(value != 0),
         );
         0
     })
@@ -259,7 +259,7 @@ pub extern "C" fn nyash_instance_set_float_field_h(
         }
         let _ = inst.set_field_ng(
             field.to_owned(),
-            nyash_rust::value::NyashValue::Float(value),
+            hakorune_runtime::value::NyashValue::Float(value),
         );
         0
     })
@@ -270,9 +270,9 @@ pub extern "C" fn nyash_instance_set_float_field_h(
 mod tests {
     use super::*;
     use crate::c_string::cstring;
-    use nyash_rust::instance_v2::InstanceBox;
-    use nyash_rust::runtime::host_handles;
-    use nyash_rust::{
+    use hakorune_runtime::instance_v2::InstanceBox;
+    use hakorune_runtime::runtime::host_handles;
+    use hakorune_runtime::{
         box_trait::{BoolBox, IntegerBox, NyashBox},
         boxes::FloatBox,
     };
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn instance_i64_field_get_reads_internal_integer_storage() {
         let inst = InstanceBox::new("T".to_string(), vec!["x".to_string()], Default::default());
-        let _ = inst.set_field_ng("x".to_string(), nyash_rust::value::NyashValue::Integer(42));
+        let _ = inst.set_field_ng("x".to_string(), hakorune_runtime::value::NyashValue::Integer(42));
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
         let name = cstring("x");
@@ -340,7 +340,7 @@ mod tests {
         let stored = with_instance_box(inst_h, |inst| inst.get_field_ng("x")).flatten();
         assert!(matches!(
             stored,
-            Some(nyash_rust::value::NyashValue::Integer(77))
+            Some(hakorune_runtime::value::NyashValue::Integer(77))
         ));
     }
 
@@ -353,7 +353,7 @@ mod tests {
         );
         let _ = inst.set_field_ng(
             "flag".to_string(),
-            nyash_rust::value::NyashValue::Bool(true),
+            hakorune_runtime::value::NyashValue::Bool(true),
         );
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
@@ -372,7 +372,7 @@ mod tests {
         let boxed_flag = Arc::new(std::sync::Mutex::new(BoolBox::new(true)));
         let _ = inst.set_field_ng(
             "flag".to_string(),
-            nyash_rust::value::NyashValue::Box(boxed_flag),
+            hakorune_runtime::value::NyashValue::Box(boxed_flag),
         );
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
@@ -396,7 +396,7 @@ mod tests {
         let stored = with_instance_box(inst_h, |inst| inst.get_field_ng("flag")).flatten();
         assert!(matches!(
             stored,
-            Some(nyash_rust::value::NyashValue::Bool(true))
+            Some(hakorune_runtime::value::NyashValue::Bool(true))
         ));
     }
 
@@ -409,7 +409,7 @@ mod tests {
         );
         let _ = inst.set_field_ng(
             "value".to_string(),
-            nyash_rust::value::NyashValue::Float(3.5),
+            hakorune_runtime::value::NyashValue::Float(3.5),
         );
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
@@ -430,7 +430,7 @@ mod tests {
         let boxed_value = Arc::new(std::sync::Mutex::new(FloatBox::new(1.25)));
         let _ = inst.set_field_ng(
             "value".to_string(),
-            nyash_rust::value::NyashValue::Box(boxed_value),
+            hakorune_runtime::value::NyashValue::Box(boxed_value),
         );
         let inst_arc: Arc<dyn NyashBox> = Arc::new(inst);
         let inst_h = host_handles::to_handle_arc(inst_arc) as i64;
@@ -458,7 +458,7 @@ mod tests {
         );
         let stored = with_instance_box(inst_h, |inst| inst.get_field_ng("value")).flatten();
         match stored {
-            Some(nyash_rust::value::NyashValue::Float(value)) => {
+            Some(hakorune_runtime::value::NyashValue::Float(value)) => {
                 assert!((value - 6.25).abs() < f64::EPSILON);
             }
             other => panic!("expected Float storage, got {:?}", other),

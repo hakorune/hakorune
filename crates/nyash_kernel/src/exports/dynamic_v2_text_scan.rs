@@ -6,15 +6,15 @@
 
 use std::num::NonZeroU64;
 
-use nyash_rust::abi::dynamic_call_slot_wire::{
+use hakorune_runtime::abi::dynamic_call_slot_wire::{
     DynamicV2CallDispositionV1, DynamicV2CallFaultCodeV1, DynamicV2CallOutV1,
     DynamicV2CallStatusV1, DynamicV2WireTagV1, DYNAMIC_V2_FORWARDED_NONE_V1,
 };
-use nyash_rust::abi::text_scan_aot_export_facts::{
+use hakorune_runtime::abi::text_scan_aot_export_facts::{
     TEXT_SCAN_CALL_INVALID_OUTPUT_V1, TEXT_SCAN_CALL_OK_V1,
 };
-use nyash_rust::boxes::string_ops::{self, StringIndexMode};
-use nyash_rust::runtime::{dynamic_v2_lease, host_handles};
+use hakorune_runtime::boxes::string_ops::{self, StringIndexMode};
+use hakorune_runtime::runtime::{dynamic_v2_lease, host_handles};
 
 fn fault(out: *mut DynamicV2CallOutV1, code: DynamicV2CallFaultCodeV1) -> u32 {
     if out.is_null() {
@@ -125,7 +125,7 @@ pub extern "C" fn hako_text_scan_index_of_v1(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nyash_rust::runtime::host_handles;
+    use hakorune_runtime::runtime::host_handles;
 
     fn empty_out() -> DynamicV2CallOutV1 {
         DynamicV2CallOutV1 {

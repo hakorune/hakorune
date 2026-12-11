@@ -746,82 +746,82 @@
     },
     {
       "evidence": "let seeded = seed_typebox_by_name(&mut registry, \"MissingBox\");",
-      "evidence_id": "src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 103,
-      "source_path": "src/box_callable/providers/builtin_type_registry.rs",
+      "source_path": "crates/hakorune_runtime/src/box_callable/providers/builtin_type_registry.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "\"MissingBox\",",
-      "evidence_id": "src/boxes/box_trait.rs:41:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/box_trait.rs:41:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 41,
-      "source_path": "src/boxes/box_trait.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/box_trait.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "pub struct MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:13:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:13:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 13,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:17:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:17:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 17,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "/*! \u2753 MissingBox \u2014 \u6b20\u640d/\u672a\u8a2d\u5b9a\u306e\u5024\u3092\u8868\u3059 Box\uff08Null \u3068\u533a\u5225\uff09",
-      "evidence_id": "src/boxes/missing_box.rs:1:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:1:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 1,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl BoxCore for MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:29:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:29:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 29,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl NyashBox for MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:48:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:48:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 48,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "\"MissingBox\"",
-      "evidence_id": "src/boxes/missing_box.rs:50:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:50:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 50,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "BoolBox::new(other.as_any().downcast_ref::<MissingBox>().is_some())",
-      "evidence_id": "src/boxes/missing_box.rs:63:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:63:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 63,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl Display for MissingBox {",
-      "evidence_id": "src/boxes/missing_box.rs:67:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:67:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 67,
-      "source_path": "src/boxes/missing_box.rs",
+      "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
@@ -1474,30 +1474,38 @@
     },
     {
       "evidence": "function_with_extern_call(\"env.get/1\", vec![ValueId::new(1)], Some(ValueId::new(2)));",
-      "evidence_id": "src/mir/extern_call_route_plan/route.rs:279:env.get",
+      "evidence_id": "src/mir/extern_call_route_plan/route.rs:253:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 279,
+      "line": 253,
       "source_path": "src/mir/extern_call_route_plan/route.rs",
       "token": "env.get"
     },
     {
       "evidence": "(&string_function, \"extern.env.get\", \"EnvGet\", \"nyash.env.get\", \"env.get/1\", None, 2, 1, \"string_handle_or_null\", \"runtime_i64_or_handle\", \"read.env\"),",
-      "evidence_id": "src/mir/extern_call_route_plan/route.rs:295:env.get",
+      "evidence_id": "src/mir/extern_call_route_plan/route.rs:269:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 295,
+      "line": 269,
       "source_path": "src/mir/extern_call_route_plan/route.rs",
       "token": "env.get"
     },
     {
       "evidence": "route_id: \"extern.env.get\",",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:138:env.get",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:137:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 138,
+      "line": 137,
       "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
       "token": "env.get"
     },
     {
       "evidence": "symbol: \"nyash.env.get\",",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:139:env.get",
+      "evidence_kind": "provider_optional_or_missing",
+      "line": 139,
+      "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
+      "token": "env.get"
+    },
+    {
+      "evidence": "aliases: &[\"env.get\"],",
       "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:140:env.get",
       "evidence_kind": "provider_optional_or_missing",
       "line": 140,
@@ -1505,52 +1513,28 @@
       "token": "env.get"
     },
     {
-      "evidence": "aliases: &[\"env.get\"],",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:141:env.get",
-      "evidence_kind": "provider_optional_or_missing",
-      "line": 141,
-      "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
-      "token": "env.get"
-    },
-    {
       "evidence": "route_id: \"extern.env.now_ms\",",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:166:env.now_ms",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:165:env.now_ms",
       "evidence_kind": "provider_failure_surface",
-      "line": 166,
+      "line": 165,
       "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
       "token": "env.now_ms"
     },
     {
       "evidence": "symbol: \"nyash.env.now_ms\",",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:168:env.now_ms",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:167:env.now_ms",
       "evidence_kind": "provider_failure_surface",
-      "line": 168,
+      "line": 167,
       "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
       "token": "env.now_ms"
     },
     {
       "evidence": "aliases: &[\"env.now_ms\"],",
-      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:169:env.now_ms",
+      "evidence_id": "src/mir/extern_call_route_plan/route_spec.rs:168:env.now_ms",
       "evidence_kind": "provider_failure_surface",
-      "line": 169,
+      "line": 168,
       "source_path": "src/mir/extern_call_route_plan/route_spec.rs",
       "token": "env.now_ms"
-    },
-    {
-      "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/global_call_route_plan.rs:534:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 534,
-      "source_path": "src/mir/global_call_route_plan.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/global_call_route_plan.rs:534:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 534,
-      "source_path": "src/mir/global_call_route_plan.rs",
-      "token": "ConstValue::Void"
     },
     {
       "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
@@ -2625,14 +2609,6 @@
       "token": "env.get"
     },
     {
-      "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/runner/mir_json_emit/tests/global_call_routes/parser_program_json.rs:21:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 21,
-      "source_path": "src/runner/mir_json_emit/tests/global_call_routes/parser_program_json.rs",
-      "token": "ConstValue::Void"
-    },
-    {
       "evidence": "value: ConstValue::Null,",
       "evidence_id": "src/runner/mir_json_emit/tests/global_call_routes/pattern_util_local_value_probe.rs:68:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
@@ -2674,18 +2650,18 @@
     },
     {
       "evidence": "/// MissingBox - \u6b20\u640d\u5024",
-      "evidence_id": "src/runtime/core_box_ids/box_id.rs:47:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:47:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 47,
-      "source_path": "src/runtime/core_box_ids/box_id.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "Missing => \"MissingBox\",",
-      "evidence_id": "src/runtime/core_box_ids/box_id.rs:85:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox",
       "evidence_kind": "null_like_box",
       "line": 85,
-      "source_path": "src/runtime/core_box_ids/box_id.rs",
+      "source_path": "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs",
       "token": "MissingBox"
     },
     {
@@ -2939,20 +2915,20 @@
       "backend_policy": "",
       "current_carrier": "BoxRef(MissingBox)",
       "evidence_refs": [
-        "src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
-        "src/boxes/box_trait.rs:41:MissingBox",
-        "src/boxes/missing_box.rs:13:MissingBox",
-        "src/boxes/missing_box.rs:17:MissingBox",
-        "src/boxes/missing_box.rs:1:MissingBox",
-        "src/boxes/missing_box.rs:29:MissingBox",
-        "src/boxes/missing_box.rs:48:MissingBox",
-        "src/boxes/missing_box.rs:50:MissingBox",
-        "src/boxes/missing_box.rs:63:MissingBox",
-        "src/boxes/missing_box.rs:67:MissingBox",
+        "crates/hakorune_runtime/src/box_callable/providers/builtin_type_registry.rs:103:MissingBox",
+        "crates/hakorune_runtime/src/boxes/box_trait.rs:41:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:13:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:17:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:1:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:29:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:48:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:50:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:63:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:67:MissingBox",
         "src/boxes/mod.rs:156:MissingBox",
         "src/config/env/mir_flags.rs:74:MissingBox",
-        "src/runtime/core_box_ids/box_id.rs:47:MissingBox",
-        "src/runtime/core_box_ids/box_id.rs:85:MissingBox"
+        "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:47:MissingBox",
+        "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox"
       ],
       "layer": "implementation",
       "migration_action": "",
@@ -3157,7 +3133,6 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:665:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
-        "src/mir/global_call_route_plan.rs:534:ConstValue::Null",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
@@ -3248,8 +3223,6 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:666:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
-        "src/mir/global_call_route_plan.rs:534:ConstValue::Null",
-        "src/mir/global_call_route_plan.rs:534:ConstValue::Void",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
@@ -3339,7 +3312,6 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:631:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:666:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
-        "src/mir/global_call_route_plan.rs:534:ConstValue::Void",
         "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Void",
@@ -3380,11 +3352,11 @@
       "backend_policy": "",
       "current_carrier": "env.get",
       "evidence_refs": [
-        "src/mir/extern_call_route_plan/route.rs:279:env.get",
-        "src/mir/extern_call_route_plan/route.rs:295:env.get",
-        "src/mir/extern_call_route_plan/route_spec.rs:138:env.get",
+        "src/mir/extern_call_route_plan/route.rs:253:env.get",
+        "src/mir/extern_call_route_plan/route.rs:269:env.get",
+        "src/mir/extern_call_route_plan/route_spec.rs:137:env.get",
+        "src/mir/extern_call_route_plan/route_spec.rs:139:env.get",
         "src/mir/extern_call_route_plan/route_spec.rs:140:env.get",
-        "src/mir/extern_call_route_plan/route_spec.rs:141:env.get",
         "src/mir/resolved_semantics/shadow/tests.rs:84:env.get",
         "src/mir/resolved_semantics/shadow/tests.rs:93:env.get"
       ],
@@ -3406,9 +3378,9 @@
       "current_carrier": "env.now_ms",
       "evidence_refs": [
         "src/mir/builder/calls/README.md:55:env.now_ms",
-        "src/mir/extern_call_route_plan/route_spec.rs:166:env.now_ms",
-        "src/mir/extern_call_route_plan/route_spec.rs:168:env.now_ms",
-        "src/mir/extern_call_route_plan/route_spec.rs:169:env.now_ms"
+        "src/mir/extern_call_route_plan/route_spec.rs:165:env.now_ms",
+        "src/mir/extern_call_route_plan/route_spec.rs:167:env.now_ms",
+        "src/mir/extern_call_route_plan/route_spec.rs:168:env.now_ms"
       ],
       "layer": "mir",
       "migration_action": "",
@@ -4091,7 +4063,6 @@
         "src/mir/verification/invoke_null_compare_tests.rs:425:ConstValue::Null",
         "src/mir/verification/invoke_null_compare_tests.rs:532:ConstValue::Null",
         "src/mir/verification/invoke_owned_array_tests.rs:221:ConstValue::Null",
-        "src/runner/mir_json_emit/tests/global_call_routes/parser_program_json.rs:21:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/pattern_util_local_value_probe.rs:68:ConstValue::Null",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:199:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:54:ConstValue::Void",
@@ -4153,7 +4124,6 @@
         "src/mir/global_call_route_plan/tests/void_sentinel/wrappers_and_rejections.rs:46:ConstValue::Void",
         "src/mir/passes/callsite_canonicalize/tests/mcl.rs:25:ConstValue::Void",
         "src/mir/user_box_method_route_plan/tests/birth.rs:40:ConstValue::Void",
-        "src/runner/mir_json_emit/tests/global_call_routes/parser_program_json.rs:21:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:199:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:54:ConstValue::Void",
         "src/runner/mir_json_emit/tests/weak_field_contracts.rs:42:ConstValue::Void",

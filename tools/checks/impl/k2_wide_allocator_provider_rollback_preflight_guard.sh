@@ -123,7 +123,7 @@ if data.get("status") != "reserved":
     fail("status must be reserved")
 if data.get("active") is not False:
     fail("active must be false")
-if data.get("rollback_owner") != "src/runtime/allocator_provider_registry.rs":
+if data.get("rollback_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs":
     fail("rollback_owner must name the future runtime owner")
 if data.get("preflight_input") != "caller_provided_diagnostic_preflight":
     fail("preflight_input must be caller-provided")

@@ -8,7 +8,7 @@ pub(crate) fn handle_registry_test_lock() -> std::sync::MutexGuard<'static, ()> 
 
 #[cfg(test)]
 mod tests {
-    use nyash_rust::test_support::with_env_var;
+    use hakorune_runtime::test_support::with_env_var;
     use std::panic::{catch_unwind, AssertUnwindSafe};
 
     #[test]

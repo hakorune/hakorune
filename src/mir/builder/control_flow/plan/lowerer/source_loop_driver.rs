@@ -128,8 +128,18 @@ pub(in crate::mir) struct EmittedSourceLoopGraphV2 {
     after_frame: Option<(BasicBlockId, MirInstruction)>,
 }
 pub(super) struct SourceLoopEntryStateV2 {
-    pub(super) values: MaterializedValuesV1,
-    pub(super) cache: LocalBindingStateSnapshot,
+    values: MaterializedValuesV1,
+    cache: LocalBindingStateSnapshot,
+}
+impl SourceLoopEntryStateV2 {
+    fn capture(builder: &MirBuilder, ledger: &CallableSemanticLoweringState) -> Self {
+        Self { values: ledger.source_values_snapshot(), cache: builder.snapshot_local_binding_state() }
+    }
+
+    pub(super) fn restore(self, builder: &mut MirBuilder, ledger: &mut CallableSemanticLoweringState) {
+        ledger.restore_source_values(self.values);
+        builder.restore_local_binding_state(self.cache);
+    }
 }
 impl std::fmt::Debug for EmittedSourceLoopGraphV2 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -211,8 +221,7 @@ pub(in crate::mir) fn emit(builder: &mut MirBuilder, port: &mut RawInvocationChi
     let function = builder.function_state.current_function.as_ref().ok_or_else(|| reject("function-missing"))?;
     let before_frame = ledger.borrow().observed_fault_frame_binding_v2(function)?;
     let before = function.blocks.iter().map(|(id, block)| (*id, (block.instructions.clone(), block.terminator.clone()))).collect();
-    let entry_values = ledger.borrow().source_values_snapshot();
-    let entry_cache = builder.snapshot_local_binding_state();
+    let entry = SourceLoopEntryStateV2::capture(builder, &ledger.borrow());
     let header = builder.next_block_id();
     let body = builder.next_block_id();
     let false_exit = builder.next_block_id();
@@ -232,12 +241,10 @@ pub(in crate::mir) fn emit(builder: &mut MirBuilder, port: &mut RawInvocationChi
     }
     builder.start_new_block(header)?;
     driver.condition(builder, 0, (body, false_exit))?;
-    let header_values = driver.ledger.borrow().source_values_snapshot();
-    let header_cache = builder.snapshot_local_binding_state();
+    let header_state = SourceLoopEntryStateV2::capture(builder, &driver.ledger.borrow());
     builder.start_new_block(false_exit)?;
     driver.edge(builder, Edge::ConditionFalse, None)?;
-    driver.ledger.borrow_mut().restore_source_values(header_values);
-    builder.restore_local_binding_state(header_cache);
+    header_state.restore(builder, &mut driver.ledger.borrow_mut());
     builder.start_new_block(body)?;
     let normal = driver.scoped_body(builder, body_key)?;
     let mut backedges = product.source.ports.iter().enumerate().filter(|(_, port)| matches!(port.kind, PortKind::Backedge));
@@ -257,7 +264,7 @@ pub(in crate::mir) fn emit(builder: &mut MirBuilder, port: &mut RawInvocationChi
         builder.function_state.current_function.as_ref().ok_or_else(|| reject("function-missing"))?)?;
     Ok((EmittedSourceLoopGraphV2 { product, header, after, returns: driver.returns, edges: driver.edges, frames: driver.frames, effects: driver.effects,
         forks: driver.forks, blocks: driver.blocks, children: driver.children, programs: driver.programs, result, before, before_frame, after_frame },
-        SourceLoopEntryStateV2 { values: entry_values, cache: entry_cache }))
+        entry))
 }
 
 struct Driver<'a, 'port, 'collector, 'input, 'ledger> {

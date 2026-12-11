@@ -13,7 +13,7 @@ M87_GUARD="tools/checks/k2_wide_allocator_provider_activation_decision_fixture_c
 INDEX="docs/tools/check-scripts-index.md"
 DECISION_FAMILY="tools/checks/allocator/families/provider/activation_decision.steps"
 
-OWNER_PATH="src/runtime/allocator_provider_activation_decision.rs"
+OWNER_PATH="crates/hakorune_runtime/src/runtime/allocator_provider_activation_decision.rs"
 
 echo "[$TAG] checking M88 allocator provider activation decision diagnostic owner"
 

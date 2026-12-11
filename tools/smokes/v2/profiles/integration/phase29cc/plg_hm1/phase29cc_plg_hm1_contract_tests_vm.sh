@@ -14,7 +14,7 @@ run_case() {
 
   set +e
   local output
-  output=$(cd "$NYASH_ROOT" && cargo test "$test_name" -- --nocapture 2>&1)
+  output=$(cd "$NYASH_ROOT" && cargo test -p hakorune-runtime --lib "$test_name" -- --nocapture 2>&1)
   local rc=$?
   set -e
 

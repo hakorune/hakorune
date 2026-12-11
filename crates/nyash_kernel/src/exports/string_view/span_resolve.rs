@@ -2,7 +2,7 @@ use super::super::string_span_cache::{
     string_span_cache_get, string_span_cache_get_pair, string_span_cache_get_triplet,
     string_span_cache_put,
 };
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     runtime::host_handles as handles,
 };

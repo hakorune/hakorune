@@ -115,7 +115,7 @@ string.
 | Source | Proof examples | Consumer | Boundary |
 | --- | --- | --- | --- |
 | `extern_call_routes` | `extern_registry` and substrate-specific extern proofs | C backend shim / `lowering_plan` consumers | Extern proof selects an explicit runtime/direct extern route. |
-| `global_call_routes` | `typed_global_call_leaf_numeric_i64`, `typed_global_call_generic_pure_string`, `typed_global_call_stage1_emit_program_json`, `typed_global_call_same_module_object_handle`, `typed_global_call_same_module_scalar_i64`, `typed_global_call_same_module_void_sentinel`, `typed_global_call_void_side_effect` | Global-call route emitter | Accepted proof permits the backend to emit from route fields. |
+| `global_call_routes` | `typed_global_call_leaf_numeric_i64`, `typed_global_call_generic_pure_string`, `typed_global_call_same_module_object_handle`, `typed_global_call_same_module_scalar_i64`, `typed_global_call_same_module_void_sentinel`, `typed_global_call_void_side_effect` | Global-call route emitter | Accepted proof permits the backend to emit from route fields. |
 | `global_call_routes` | `typed_global_call_contract_missing` | Diagnostics / preflight | Missing contract proof must not be treated as backend permission. |
 | `user_box_method_routes` | `typed_user_box_birth_same_module`, `typed_user_box_method_same_module` | User-box method route emitter | Accepted proof permits same-module direct call emission. |
 | `user_box_method_routes` | `typed_user_box_method_contract_missing` | Diagnostics / preflight | Missing contract proof must not be treated as backend permission. |

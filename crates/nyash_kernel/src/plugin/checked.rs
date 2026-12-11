@@ -1,6 +1,6 @@
 //! Checked native plugin ingress. Fault recording belongs to the calling MIR Invoke.
-use nyash_rust::box_callable::model::PluginValueTypeV1;
-use nyash_rust::runtime::plugin_loader_v2::checked::{
+use hakorune_runtime::box_callable::model::PluginValueTypeV1;
+use hakorune_runtime::runtime::plugin_loader_v2::checked::{
     invoke, CheckedPluginFault, CheckedRequest, CheckedRole,
 };
 use std::{path::Path, slice, str};

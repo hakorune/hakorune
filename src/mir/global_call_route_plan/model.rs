@@ -38,7 +38,6 @@ pub(super) enum GlobalCallProof {
     GenericStringVoidLogging,
     GenericI64,
     ParserProgramJson,
-    Stage1EmitProgramJson,
     StaticStringArray,
     MirSchemaMapConstructor,
     PatternUtilLocalValueProbe,
@@ -57,7 +56,6 @@ enum GlobalCallDefinitionOwner {
     GenericI64OrLeaf,
     ModuleGeneric,
     UniformMir,
-    RuntimeHelper,
 }
 
 impl GlobalCallProof {
@@ -72,7 +70,6 @@ impl GlobalCallProof {
             Self::GenericStringVoidLogging => "typed_global_call_generic_string_void_logging",
             Self::GenericI64 => "typed_global_call_generic_i64",
             Self::ParserProgramJson => "typed_global_call_parser_program_json",
-            Self::Stage1EmitProgramJson => "typed_global_call_stage1_emit_program_json",
             Self::StaticStringArray => "typed_global_call_static_string_array",
             Self::MirSchemaMapConstructor => "typed_global_call_mir_schema_map_constructor",
             Self::PatternUtilLocalValueProbe => "typed_global_call_pattern_util_local_value_probe",
@@ -101,8 +98,7 @@ impl GlobalCallProof {
         match self {
             Self::GenericPureString
             | Self::GenericStringOrVoidSentinel
-            | Self::ParserProgramJson
-            | Self::Stage1EmitProgramJson => "string",
+            | Self::ParserProgramJson => "string",
             Self::StaticStringArray => "array_string_birth",
             Self::MirSchemaMapConstructor => "map_birth",
             Self::ContractMissing
@@ -134,7 +130,6 @@ impl GlobalCallProof {
             | Self::SameModuleVoidSentinel
             | Self::SameModuleMixedRuntime
             | Self::VoidSideEffect => GlobalCallDefinitionOwner::UniformMir,
-            Self::Stage1EmitProgramJson => GlobalCallDefinitionOwner::RuntimeHelper,
             Self::GenericPureString => GlobalCallDefinitionOwner::ModuleGeneric,
         }
     }
@@ -182,7 +177,6 @@ impl GlobalCallDefinitionOwner {
             Self::GenericI64OrLeaf => "generic_i64_or_leaf",
             Self::ModuleGeneric => "module_generic",
             Self::UniformMir => "uniform_mir",
-            Self::RuntimeHelper => "runtime_helper",
         }
     }
 
@@ -193,7 +187,6 @@ impl GlobalCallDefinitionOwner {
             Self::GenericI64OrLeaf => "mir_call_global_generic_i64_emit",
             Self::ModuleGeneric => "mir_call_global_module_generic_emit",
             Self::UniformMir => "mir_call_global_uniform_mir_emit",
-            Self::RuntimeHelper => "mir_call_stage1_emit_program_json_emit",
             Self::None => "mir_call_global_unknown_emit",
         }
     }

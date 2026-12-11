@@ -5,7 +5,7 @@ use crate::c_string::c_string_text;
 
 #[export_name = "nyash.any.handle_live_h"]
 pub extern "C" fn nyash_any_handle_live_h_export(handle: i64) -> i64 {
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::runtime::host_handles as handles;
     if handle <= 0 {
         return 0;
     }
@@ -19,7 +19,7 @@ pub extern "C" fn nyash_any_handle_live_h_export(handle: i64) -> i64 {
 // Any.length_h(handle) -> i64 (Array/String/Map)
 #[export_name = "nyash.any.length_h"]
 pub extern "C" fn nyash_any_length_h_export(handle: i64) -> i64 {
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::runtime::host_handles as handles;
     if crate::env_flags::jit_trace_len_enabled() {
         let present = if handle > 0 {
             handles::get(handle as u64).is_some()
@@ -40,13 +40,13 @@ pub extern "C" fn nyash_any_length_h_export(handle: i64) -> i64 {
     if let Some(obj) = handles::get(handle as u64) {
         if let Some(arr) = obj
             .as_any()
-            .downcast_ref::<nyash_rust::boxes::array::ArrayBox>()
+            .downcast_ref::<hakorune_runtime::boxes::array::ArrayBox>()
         {
             return arr.len() as i64;
         }
         if let Some(map) = obj
             .as_any()
-            .downcast_ref::<nyash_rust::boxes::map_box::MapBox>()
+            .downcast_ref::<hakorune_runtime::boxes::map_box::MapBox>()
         {
             return map.len() as i64;
         }
@@ -61,7 +61,7 @@ pub extern "C" fn nyash_any_length_h_export(handle: i64) -> i64 {
 // that `toString()` is always available (universal slot #0).
 #[export_name = "nyash.any.toString_h"]
 pub extern "C" fn nyash_any_to_string_h_export(handle: i64) -> i64 {
-    use nyash_rust::{
+    use hakorune_runtime::{
         box_trait::{NyashBox, StringBox},
         runtime::host_handles as handles,
     };
@@ -69,7 +69,7 @@ pub extern "C" fn nyash_any_to_string_h_export(handle: i64) -> i64 {
     if handle <= 0 {
         let s = "null".to_string();
         let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(StringBox::new(s.clone()));
-        nyash_rust::runtime::global_hooks::gc_alloc(s.len() as u64);
+        hakorune_runtime::runtime::global_hooks::gc_alloc(s.len() as u64);
         return handles::to_handle_arc(arc) as i64;
     }
     let obj = match handles::get(handle as u64) {
@@ -78,7 +78,7 @@ pub extern "C" fn nyash_any_to_string_h_export(handle: i64) -> i64 {
     };
     let s = obj.to_string_box().value;
     let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(StringBox::new(s.clone()));
-    nyash_rust::runtime::global_hooks::gc_alloc(s.len() as u64);
+    hakorune_runtime::runtime::global_hooks::gc_alloc(s.len() as u64);
     handles::to_handle_arc(arc) as i64
 }
 
@@ -89,7 +89,7 @@ pub extern "C" fn nyash_any_to_string_h_export(handle: i64) -> i64 {
 /// Returns 1 if handle's runtime type matches type_name, 0 otherwise
 #[export_name = "nyash.any.is_type_h"]
 pub extern "C" fn nyash_any_is_type_h(handle: i64, type_name_ptr: *const i8) -> i64 {
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::runtime::host_handles as handles;
 
     // Validate handle
     if handle <= 0 {
@@ -116,7 +116,7 @@ pub extern "C" fn nyash_any_is_type_h(handle: i64, type_name_ptr: *const i8) -> 
     // For InstanceBox, also check class_name field
     if let Some(inst) = obj
         .as_any()
-        .downcast_ref::<nyash_rust::instance_v2::InstanceBox>()
+        .downcast_ref::<hakorune_runtime::instance_v2::InstanceBox>()
     {
         if inst.class_name == type_name {
             return 1;

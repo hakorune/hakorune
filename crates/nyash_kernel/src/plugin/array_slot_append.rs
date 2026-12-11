@@ -6,7 +6,7 @@ use super::value_codec::{
     ArrayStoreStrSource, CodecProfile, StringHandleSourceKind,
 };
 use super::value_demand::ARRAY_GENERIC_APPEND_ANY;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 #[inline(always)]
 pub(super) fn array_slot_append_any(handle: i64, val_any: i64) -> i64 {

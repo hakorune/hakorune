@@ -1,7 +1,7 @@
 use super::super::*;
 use crate::c_string::cstring;
-use nyash_rust::test_support::with_env_var;
-use nyash_rust::{
+use hakorune_runtime::test_support::with_env_var;
+use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     runtime::host_handles as handles,
 };

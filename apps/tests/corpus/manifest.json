@@ -51905,7 +51905,7 @@
     },
     {
       "path": "lang/src/mir/builder/MirBuilderBox.hako",
-      "sha256": "7caf1d53ef5af4aa4c947a14f8667b561420d730b0bffdb05253d584b0d5f53e",
+      "sha256": "358e43ee8567fecbb74d058afbfaebc658a38272acd5e9c994d0419b1a142d05",
       "groups": [
         "B"
       ],
@@ -52001,7 +52001,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/builder_config_box.hako",
-      "sha256": "41b79d762beb87009714ee9bb64ab74e75ad651d89051f370c66afd5e470c1b1",
+      "sha256": "cb5dbb9cafa9c030e2cfa9973f7732ef52ac002c5a83e2ac3bba8fbb2fecf8ea",
       "groups": [
         "B"
       ],
@@ -52010,22 +52010,6 @@
     {
       "path": "lang/src/mir/builder/internal/compat_mir_emit_box.hako",
       "sha256": "2e84f27c3ede18be33039f8fe4ee7f73cb56bc20b73650a97e966d2ce48f4aeb",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/mir/builder/internal/delegate_finalize_box.hako",
-      "sha256": "742a8ce236999ef00444843bfc7d428ed01ac32b4fd0d28b05649ee881d60d2e",
-      "groups": [
-        "B"
-      ],
-      "coverage_exe": false
-    },
-    {
-      "path": "lang/src/mir/builder/internal/delegate_provider_box.hako",
-      "sha256": "5696a3e04ffbcec8be4cc09605c871ae11740c90e686520a69aae14758abe02d",
       "groups": [
         "B"
       ],
@@ -53241,7 +53225,7 @@
     },
     {
       "path": "lang/src/shared/json/mir_v1_meta_inject_box.hako",
-      "sha256": "57503665e5de7f1c587463ab1386d2d404194f2ad02763838057a11dd75138fd",
+      "sha256": "df8ab8ff727f06be856f9367c4f92a4291086d0ef3f4cf6e522cdca760f9c318",
       "groups": [
         "B"
       ],
@@ -55157,6 +55141,32 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "greater\nB\ncorrect\nboth positive"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/quick/if_nested_terminal_arms.hako",
+      "sha256": "683aa9fb8fb2fccbf180b55d488cd3de7bae257b8a3fb1eb5d38691743a24881",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\n4\n7"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/vm-smoke/quick/if_nested_terminal_arms_min.hako",
+      "sha256": "8ca8c7decd1afca2e7ee5dcff56dca16581e193e2c7a5ec88ce95beacb65c531",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\n4\n7"
       }
     },
     {

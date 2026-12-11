@@ -1,6 +1,6 @@
 use self::backing::TextKeepClass;
 use crate::observe;
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     runtime::host_handles as handles,
 };

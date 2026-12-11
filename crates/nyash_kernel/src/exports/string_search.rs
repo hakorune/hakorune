@@ -1,7 +1,7 @@
 use super::string_view::{resolve_string_span_from_handle, resolve_string_span_pair_from_handles};
 use crate::plugin::TextRef;
 use memchr::{memchr, memmem, memrchr};
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 #[inline(always)]
 pub(crate) fn bool_to_i64(value: bool) -> i64 {

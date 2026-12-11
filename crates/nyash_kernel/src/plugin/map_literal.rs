@@ -1,7 +1,7 @@
 //! Explicit-kind Map literal runtime boundary; never infer kinds from raw bits.
 //! Storage and live-handle clone policy remain in their existing owners.
 use super::value_codec::map_value_from_live_object;
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox},
     boxes::{map_box::MapBox, FloatBox},
     runtime::host_handles as handles,

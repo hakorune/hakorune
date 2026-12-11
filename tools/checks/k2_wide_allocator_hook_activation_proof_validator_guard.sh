@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-allocator-hook-activation-proof-validator"
 cd "$ROOT_DIR"
 
-RUNTIME_FILE="src/runtime/allocator_hook_dry_run.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
 SSOT="docs/development/current/main/design/allocator-hook-activation-proof-validator-ssot.md"
 TASKBOARD="docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-112-M60-ALLOCATOR-HOOK-ACTIVATION-PROOF-VALIDATOR.md"

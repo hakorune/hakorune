@@ -163,10 +163,6 @@ mod tests {
             envs.get("HAKO_SELFHOST_NO_DELEGATE"),
             Some(&"1".to_string())
         );
-        assert_eq!(
-            envs.get("HAKO_MIR_BUILDER_DELEGATE"),
-            Some(&"0".to_string())
-        );
         assert_eq!(envs.get("HAKO_STAGE1_APPLY_USINGS"), Some(&"0".to_string()));
         assert_eq!(envs.get("HAKO_STAGEB_APPLY_USINGS"), Some(&"0".to_string()));
         assert_eq!(envs.get("NYASH_ENABLE_USING"), Some(&"1".to_string()));

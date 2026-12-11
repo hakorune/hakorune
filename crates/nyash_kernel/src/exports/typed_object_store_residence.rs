@@ -93,7 +93,7 @@ fn validate_dynamic(objects: &IndexedObjects, candidate: &DynamicFieldStoredV1, 
                 && descriptor.profile == profile && descriptor.end.is_some()).map(|_| ())),
         4 => {
             let token = std::num::NonZeroU64::new(value.token)?;
-            nyash_rust::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
+            hakorune_runtime::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
                 value.value as u64, token, |_| ()).ok()
         }
         5 => {

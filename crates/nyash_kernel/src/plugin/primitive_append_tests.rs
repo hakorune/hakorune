@@ -1,8 +1,8 @@
 // Real kernel callers: raw integer and all three generic primitive arms.
 use super::super::{array_compat::append_integer_raw, array_slot_append::array_slot_append_any};
-use nyash_rust::box_trait::{BoolBox, IntegerBox, NyashBox};
-use nyash_rust::boxes::{array::ArrayBox, FloatBox};
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox};
+use hakorune_runtime::boxes::{array::ArrayBox, FloatBox};
+use hakorune_runtime::runtime::host_handles as handles;
 use std::sync::{Arc, Barrier};
 
 #[test]

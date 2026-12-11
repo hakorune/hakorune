@@ -47,7 +47,7 @@ require_file "$FAMILY"
 require_file "$M81_GUARD"
 
 require_text "$SSOT" "Allocator Provider Activation Safety Diagnostic Owner (SSOT)"
-require_text "$SSOT" "src/runtime/allocator_provider_registry.rs"
+require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
 require_text "$SSOT" "validate_allocator_provider_activation_safety_gate(evidence)"
 require_text "$SSOT" "activation_gate_open = false"
 require_text "$SSOT" "would_open_activation_gate = false"
@@ -55,7 +55,7 @@ require_text "$SSOT" "would_activate_hook = false"
 require_text "$SSOT" "would_activate = false"
 require_text "$SSOT" "past guards must not require the future provider registry owner file to stay"
 require_text "$GATE_SSOT" "Allocator Provider Activation Safety Gate (SSOT)"
-require_text "$GATE_FIXTURE" 'safety_gate_owner = "src/runtime/allocator_provider_registry.rs"'
+require_text "$GATE_FIXTURE" 'safety_gate_owner = "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"'
 require_text "$GATE_FIXTURE" 'activation_safety_gate = "inactive"'
 require_text "$GATE_FIXTURE" 'activation_gate_open = false'
 require_text "$GATE_FIXTURE" 'would_open_activation_gate = false'
@@ -81,8 +81,8 @@ def fail(message: str) -> None:
     print(f"[k2-wide-allocator-provider-activation-safety-diagnostic-owner][fail] {message}", file=sys.stderr)
     raise SystemExit(1)
 
-if data.get("safety_gate_owner") != "src/runtime/allocator_provider_registry.rs":
-    fail("safety_gate_owner must name src/runtime/allocator_provider_registry.rs")
+if data.get("safety_gate_owner") != "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs":
+    fail("safety_gate_owner must name crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs")
 if data.get("activation_safety_gate") != "inactive":
     fail("activation_safety_gate must remain inactive")
 if data.get("safety_status") != "reserved_gate_closed":

@@ -9,7 +9,7 @@ pub fn tok_trace() -> bool {
     env_bool("NYASH_TOK_TRACE")
 }
 
-pub(crate) fn parser_semicolon_env() -> Result<String, std::env::VarError> {
+pub fn parser_semicolon_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_PARSER_ALLOW_SEMICOLON")
 }
 

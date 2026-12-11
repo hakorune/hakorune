@@ -189,11 +189,9 @@ handle-based birth shim surface for AOT/JIT exports.
 
 #### Plugin Dispatch Compat Surface
 
-`src/plugin/invoke/by_name.rs` restores the compat-only
-`nyash.plugin.invoke_by_name_i64` export for stage1/bootstrap module-string
-dispatch. It is a bridge surface, not the daily direct path, so callers that
-already have a resolved direct callee should stay on the direct route and
-reserve this export for the fallback lane.
+`src/plugin/invoke/by_name.rs` exposes `nyash.plugin.invoke_by_name_i64` for
+named plugin dispatch. The module-string compatibility table serves the two
+using-resolver stubs. Resolved direct calls use the direct route.
 
 Note:
 - the `invoke.rs` row in the historical removal table should be read as an old

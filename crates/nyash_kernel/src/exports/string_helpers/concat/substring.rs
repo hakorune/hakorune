@@ -1,5 +1,5 @@
 use crate::exports::string_view::clamp_i64_range;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 use super::super::materialize::{shared_empty_string_handle, to_owned_string_handle_arg};
 use crate::plugin::{freeze_owned_bytes_with_site, publish_owned_bytes_with_reason_and_site};

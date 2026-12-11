@@ -26,5 +26,4 @@ pub(super) fn apply(cmd: &mut Command) {
     // Mainline lock: keep MirBuilder on internal-only route.
     // Delegate route (env.mirbuilder.emit) is treated as compatibility-only.
     cmd.env("HAKO_SELFHOST_NO_DELEGATE", "1");
-    cmd.env("HAKO_MIR_BUILDER_DELEGATE", "0");
 }

@@ -530,11 +530,12 @@ impl super::MirBuilder {
             .commit_into(&mut module)?;
         crate::mir::semantic_refresh::refresh_module_record_and_packed_layout_plans(&mut module);
         crate::mir::typed_object_plan::refresh_module_typed_object_plans(&mut module)?;
-        for function in module.functions.values_mut() {
-            crate::mir::builder::ssa::phi_input_materializer::materialize_all_phi_inputs_with_source_v1(
-                function,
-                "finalize_module_all_functions", &root_function_key, phi_source,
-            )?;
+        for (key, function) in &mut module.functions {
+            if key != &root_function_key {
+                crate::mir::builder::ssa::phi_input_materializer::materialize_all_phi_inputs_with_source_v1(
+                    function, "finalize_module_all_functions", &root_function_key, phi_source,
+                )?;
+            }
         }
 
         let root = module

@@ -4,14 +4,11 @@
 
 ## Conditional variable merge
 
-`phi_merge.rs::PhiMergeHelper::merge_all_vars` and
-`phi.rs::merge_modified_vars_multi` share the complete-join reuse proof. Identical
-original values reuse one unique dominating definition only when all reachable
-exits exactly cover the join. Sanitizer substitutions do not grant reuse.
-Readonly locals therefore acquire no synthetic Phi, including owned Text in a
-short-circuit expression. Different branch values and the Bool result retain
-their existing Phi completion. Pins have no second merge writer; source loans,
-String lifetime checks, BindingSSA and loop Phi contracts remain unchanged.
+If and short-circuit lowering submit completed normal exits to
+`ssa/binding/branch.rs::merge_branch_bindings`. The function's sealed SSA
+publishes the value consulted by both the name-indexed cache and the callable
+source projection. The independent branch geometry verifier still checks the
+original true/false source receipts and complete PHI inputs.
 
 ## Root Home graph writer boundary
 

@@ -1,6 +1,6 @@
 //! Initialized opaque placement. Headers never validate arbitrary pointers.
 use super::Status;
-use nyash_rust::boxes::{
+use hakorune_runtime::boxes::{
     map_box::checked::{CheckedMap, DetachedMapEntry},
     map_key_domain::MapKeyDomain,
 };

@@ -1,6 +1,6 @@
 pub(crate) use super::borrowed_handle::BorrowedAliasEncodeCaller;
 use super::borrowed_handle::{runtime_i64_from_borrowed_alias, BorrowedHandleBox};
-use nyash_rust::{box_trait::NyashBox, runtime::host_handles as handles};
+use hakorune_runtime::{box_trait::NyashBox, runtime::host_handles as handles};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum RuntimeValueCarrierMode {
@@ -87,13 +87,13 @@ fn runtime_i64_from_box_ref_impl(
 fn scalar_i64_from_box_ref(value: &dyn NyashBox) -> Option<i64> {
     if let Some(iv) = value
         .as_any()
-        .downcast_ref::<nyash_rust::box_trait::IntegerBox>()
+        .downcast_ref::<hakorune_runtime::box_trait::IntegerBox>()
         .map(|ib| ib.value)
     {
         return Some(iv);
     }
     value
         .as_any()
-        .downcast_ref::<nyash_rust::box_trait::BoolBox>()
+        .downcast_ref::<hakorune_runtime::box_trait::BoolBox>()
         .map(|bb| if bb.value { 1 } else { 0 })
 }

@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="k2-wide-allocator-hook-dry-run-test-surface"
 cd "$ROOT_DIR"
 
-RUNTIME_FILE="src/runtime/allocator_hook_dry_run.rs"
+RUNTIME_FILE="crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
 SSOT="docs/development/current/main/design/allocator-hook-dry-run-test-surface-ssot.md"
 TASKBOARD="docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-111-M59-ALLOCATOR-HOOK-DRY-RUN-TEST-SURFACE.md"

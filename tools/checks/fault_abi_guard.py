@@ -72,7 +72,7 @@ def owners() -> list[str]:
         if overlap:
             findings.append(f"{path.relative_to(ROOT)}: second ABI value table: {sorted(overlap)}")
     reason_values = set(abi_values()["fault_reasons"].values())
-    projected_paths = {ROOT / "include/nyrt_fault_abi_values_v1.h", ROOT / "src/abi/fault_abi_v1.rs"}
+    projected_paths = {ROOT / "include/nyrt_fault_abi_values_v1.h", ROOT / "crates/hakorune_runtime/src/abi/fault_abi_v1.rs"}
     trees = [ROOT / "src", ROOT / "include", ROOT / "lang/c-abi/shims"]
     trees += sorted(p / "src" for p in (ROOT / "crates").iterdir() if (p / "src").is_dir())
     for tree in trees:

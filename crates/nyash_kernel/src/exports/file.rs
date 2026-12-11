@@ -1,7 +1,7 @@
 // FileBox-related C ABI exports.
 
 use crate::plugin::materialize_owned_string;
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::NyashBox, boxes::array::ArrayBox, boxes::file::FileBox,
     runtime::host_handles as handles,
 };
@@ -14,7 +14,7 @@ fn decode_handle_to_string_like(handle: i64) -> Option<String> {
     let object = handles::get(handle as u64)?;
     if let Some(string_box) = object
         .as_any()
-        .downcast_ref::<nyash_rust::box_trait::StringBox>()
+        .downcast_ref::<hakorune_runtime::box_trait::StringBox>()
     {
         return Some(string_box.value.clone());
     }
@@ -24,7 +24,7 @@ fn decode_handle_to_string_like(handle: i64) -> Option<String> {
 fn array_handle_from_bytes(bytes: Vec<u8>) -> i64 {
     let arr = ArrayBox::new();
     for byte in bytes {
-        arr.push(Box::new(nyash_rust::box_trait::IntegerBox::new(
+        arr.push(Box::new(hakorune_runtime::box_trait::IntegerBox::new(
             byte as i64,
         )));
     }

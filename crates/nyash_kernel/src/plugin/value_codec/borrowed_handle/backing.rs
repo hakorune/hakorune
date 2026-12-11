@@ -1,4 +1,4 @@
-use nyash_rust::box_trait::NyashBox;
+use hakorune_runtime::box_trait::NyashBox;
 use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

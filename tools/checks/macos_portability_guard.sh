@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$(dirname "$0")/lib/guard_common.sh"
 
 TAG="macos-portability-guard"
-PLUGIN_LOADER_RS="$ROOT_DIR/src/runtime/plugin_loader_v2/enabled/loader/library.rs"
+PLUGIN_LOADER_RS="$ROOT_DIR/crates/hakorune_runtime/src/runtime/plugin_loader_v2/enabled/loader/library.rs"
 LLVM_CODEGEN_DEFAULTS_RS="$ROOT_DIR/src/host_providers/llvm_codegen/defaults.rs"
 FFI_BUILD_SH="$ROOT_DIR/tools/build_hako_llvmc_ffi.sh"
 PLAN_DOC="$ROOT_DIR/docs/development/current/main/design/de-rust-post-g1-runtime-plan-ssot.md"

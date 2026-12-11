@@ -19,8 +19,7 @@ impl PlanLowerer {
             .ok_or_else(|| "[freeze:contract][source-loop/completion/claims]".to_owned())?;
         // Restore both existing projections, then prepare every source locator
         // before consuming the Phi transaction or installing the parent seal.
-        ledger.borrow_mut().restore_source_values(entry.values);
-        builder.restore_local_binding_state(entry.cache);
+        entry.restore(builder, &mut ledger.borrow_mut());
         let names = product.source.headers.keys().map(|&binding| {
             Ok((binding, ledger.borrow().source_loop_binding_name(binding,
                 &builder.function_state.variable_ctx.variable_map)?.to_owned()))

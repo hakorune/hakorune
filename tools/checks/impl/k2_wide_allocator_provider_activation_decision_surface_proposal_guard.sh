@@ -14,7 +14,7 @@ CARD="docs/development/current/main/phases/phase-293x/293x-138-M86-ALLOCATOR-PRO
 INDEX="docs/tools/check-scripts-index.md"
 DECISION_FAMILY="tools/checks/allocator/families/provider/activation_decision.steps"
 PREVIOUS_GUARD="tools/checks/k2_wide_allocator_provider_activation_safety_closeout_guard.sh"
-RUNTIME_OWNER="src/runtime/allocator_provider_registry.rs"
+RUNTIME_OWNER="crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
 CLI_ARGS="src/cli/args.rs"
 
 echo "[$TAG] checking M86 allocator provider activation decision surface proposal"

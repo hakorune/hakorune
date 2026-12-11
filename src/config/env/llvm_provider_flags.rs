@@ -2,6 +2,8 @@
 
 use super::{env_bool, warn_alias_once};
 
+pub use hakorune_runtime::config::env::{tlv_shim_disabled, call_trace_filter_env, call_trace_enabled};
+
 /// Path to ny-llvmc compiler (NYASH_NY_LLVM_COMPILER).
 pub fn ny_llvm_compiler_path() -> Option<String> {
     std::env::var("NYASH_NY_LLVM_COMPILER")
@@ -47,15 +49,15 @@ pub fn aot_use_ffi_env() -> Option<String> {
     std::env::var("HAKO_AOT_USE_FFI").ok()
 }
 
-pub(crate) fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
+pub fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
     super::unicode_env_value(backend_compile_recipe_os_env())
 }
 
-pub(crate) fn backend_compat_replay_env() -> Result<String, std::env::VarError> {
+pub fn backend_compat_replay_env() -> Result<String, std::env::VarError> {
     super::unicode_env_value(backend_compat_replay_os_env())
 }
 
-pub(crate) fn capi_pure_env() -> Result<String, std::env::VarError> {
+pub fn capi_pure_env() -> Result<String, std::env::VarError> {
     super::unicode_env_value(capi_pure_os_env())
 }
 
@@ -203,54 +205,38 @@ pub fn aot_link_gc_sections() -> bool {
     }
 }
 
-pub(crate) fn tlv_shim_disabled() -> bool {
-    std::env::var("HAKO_TLV_SHIM").as_deref() != Ok("1")
-}
-
-pub(crate) fn call_trace_filter_env() -> Result<String, std::env::VarError> {
-    std::env::var("HAKO_CALL_TRACE_FILTER")
-}
-
-pub(crate) fn llvm_use_capi_env() -> Result<String, std::env::VarError> {
+pub fn llvm_use_capi_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_LLVM_USE_CAPI")
 }
 
-pub(crate) fn extern_provider_c_abi_env() -> Result<String, std::env::VarError> {
+pub fn extern_provider_c_abi_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_V1_EXTERN_PROVIDER_C_ABI")
 }
 
-pub(crate) fn emit_exe_nyrt_env() -> Result<String, std::env::VarError> {
+pub fn emit_exe_nyrt_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_EMIT_EXE_NYRT")
 }
 
-pub(crate) fn call_trace_enabled() -> bool {
-    std::env::var("HAKO_CALL_TRACE").as_deref() == Ok("1")
-}
-
-pub(crate) fn compat_capi_link_enabled() -> bool {
-    llvm_use_capi_env().as_deref() == Ok("1") && extern_provider_c_abi_env().as_deref() == Ok("1")
-}
-
-pub(crate) fn llvm_pyvm_env() -> Result<String, std::env::VarError> {
+pub fn llvm_pyvm_env() -> Result<String, std::env::VarError> {
     std::env::var("SMOKES_USE_PYVM")
 }
 
-pub(crate) fn llvm_pyvm_requested() -> bool {
+pub fn llvm_pyvm_requested() -> bool {
     llvm_pyvm_env()
         .ok()
         .as_deref()
         .is_some_and(super::env_value_is_enabled)
 }
 
-pub(crate) fn llc_tool_env() -> Result<String, std::env::VarError> {
+pub fn llc_tool_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_NY_LLVM_LLC_TOOL")
 }
 
-pub(crate) fn opt_tool_env() -> Result<String, std::env::VarError> {
+pub fn opt_tool_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_NY_LLVM_OPT_TOOL")
 }
 
-pub(crate) fn llc_flags_env() -> Result<String, std::env::VarError> {
+pub fn llc_flags_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_NY_LLVM_LLC_FLAGS")
 }
 

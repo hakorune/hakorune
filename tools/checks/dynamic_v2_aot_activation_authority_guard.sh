@@ -12,13 +12,13 @@ MANIFEST="$ROOT_DIR/lang/src/runtime/meta/generated/provider_slot_contract_manif
 HEADER="$ROOT_DIR/include/nyrt_dynamic_text_scan_v1.h"
 LEASE_HEADER="$ROOT_DIR/include/nyrt_dynamic_v2_lease_v1.h"
 NYRT_HEADER="$ROOT_DIR/include/nyrt.h"
-RUST="$ROOT_DIR/src/abi/text_scan_aot_export_facts.rs"
+RUST="$ROOT_DIR/crates/hakorune_runtime/src/abi/text_scan_aot_export_facts.rs"
 PYTHON="$ROOT_DIR/src/llvm_py/builders/dynamic_v2_text_scan_export_facts.py"
 CODEGEN_TEST="$ROOT_DIR/tools/checks/lib/provider_slot_contract_codegen_tests.py"
 PROJECTION_TEST="$ROOT_DIR/tools/checks/lib/text_scan_export_projection_tests.py"
 STRICT_LEAF="$ROOT_DIR/crates/nyash_kernel/src/exports/dynamic_v2_text_scan.rs"
-LEASE="$ROOT_DIR/src/runtime/dynamic_v2_lease.rs"
-LEASE_IDENTITY="$ROOT_DIR/src/runtime/host_handles/lease_identity.rs"
+LEASE="$ROOT_DIR/crates/hakorune_runtime/src/runtime/dynamic_v2_lease.rs"
+LEASE_IDENTITY="$ROOT_DIR/crates/hakorune_runtime/src/runtime/host_handles/lease_identity.rs"
 LEASE_ADAPTER="$ROOT_DIR/crates/nyash_kernel/src/ffi/dynamic_v2_lease.rs"
 LEASE_FFI_MOD="$ROOT_DIR/crates/nyash_kernel/src/ffi/mod.rs"
 METADATA="$ROOT_DIR/src/llvm_py/builders/dynamic_v2_aot_admission.py"
@@ -224,7 +224,7 @@ if rg -n 'lower_method_call|RuntimeExecutablePlan|dynamic_v2_text_scan|lookup_co
   "$CALLOUT_OWNER" "$CALLOUT_CFG"; then
   guard_fail "$TAG" "neutral CheckedCallOut R0 must not resolve provider, runtime, or generic method routes"
 fi
-for root in "$ROOT_DIR/src/llvm_py" "$ROOT_DIR/crates/nyash_kernel" "$ROOT_DIR/src/backend" "$ROOT_DIR/src/runtime"; do
+for root in "$ROOT_DIR/src/llvm_py" "$ROOT_DIR/crates/nyash_kernel" "$ROOT_DIR/src/backend" "$ROOT_DIR/src/runtime" "$ROOT_DIR/crates/hakorune_runtime/src/runtime"; do
   if [[ -d "$root" ]] && rg -n 'MirInstruction::CheckedCallOut|CheckedCallOutNormalResult|CheckedCallOutEnd|CheckedCallOutFault' \
     --glob '*.rs' --glob '*.py' \
     --glob '!src/llvm_py/builders/checked_callout_transport.py' \

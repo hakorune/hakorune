@@ -111,6 +111,10 @@ impl CallableSemanticLoweringState {
     ) {
         self.values = snapshot;
     }
+    pub(in crate::mir::builder) fn take_source_values(&mut self) -> MaterializedValuesV1 {
+        std::mem::take(&mut self.values)
+    }
+
     pub(in crate::mir::builder) fn project_if_normal_integer_v1(
         &mut self,
         binding: BindingRefV1,
@@ -164,26 +168,30 @@ impl CallableSemanticLoweringState {
     pub(in crate::mir::builder) fn restore_if_normal_values_v1(
         &mut self, baseline: MaterializedValuesV1,
         arms: [MaterializedValuesV1; 2], normal: [bool; 2],
-        slots: &[(BindingRefV1, String)], physical: &BTreeMap<String, ValueId>,
+        slots: &[(BindingRefV1, String)], source_values: &BTreeMap<BindingRefV1, ValueId>,
     ) -> Result<(), String> {
         let [then_values, else_values] = arms;
         let surviving = match normal {
-            [true, false] => Some(then_values.clone()),
-            [false, true] => Some(else_values.clone()),
-            [false, false] => { self.values = baseline; return Ok(()); }
+            [false, false] => {
+                self.values = baseline;
+                return Ok(());
+            }
+            [true, false] => Some(&then_values),
+            [false, true] => Some(&else_values),
             [true, true] => None,
         };
-        let mut rows = Vec::new();
-        for (binding, name) in slots {
-            let value = *physical.get(name).ok_or("If merged physical slot missing")?;
-            if let Some(surviving) = &surviving {
-                if surviving.get(binding) != Some(&value) { return Err("If surviving source value differs".into()); }
+        for (binding, _) in slots {
+            let value = source_values.get(binding).ok_or("If merged physical slot missing")?;
+            if surviving.is_some_and(|values| values.get(binding) != Some(value)) {
+                return Err("If surviving source value differs".into());
             }
-            rows.push((*binding, value));
         }
-        if let Some(surviving) = surviving { self.values = surviving; return Ok(()); }
+        if normal != [true, true] {
+            self.values = if normal[0] { then_values } else { else_values };
+            return Ok(());
+        }
         self.values = baseline;
-        for (binding, value) in rows {
+        for (&binding, &value) in source_values {
             let unchanged = then_values.get(&binding) == Some(&value)
                 && else_values.get(&binding) == Some(&value)
                 && then_values.provenance(&binding) == else_values.provenance(&binding);

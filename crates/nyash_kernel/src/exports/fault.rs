@@ -32,8 +32,8 @@ mod runtime_abi_target {
 const ABI_VERSION: u32 = 1;
 const SUPPRESSED_CAPACITY: usize = 8;
 #[cfg(feature = "legacy-entry")]
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1 as EXIT_CODE_OUT_OF_RANGE;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1 as UNSUPPORTED_PROCESS_RESULT;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1 as EXIT_CODE_OUT_OF_RANGE;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1 as UNSUPPORTED_PROCESS_RESULT;
 const PROCESS_RESULT_BOOL: i64 = 1;
 const PROCESS_RESULT_FLOAT: i64 = 2;
 const RUNTIME_ABI_DESCRIPTOR_SIZE: usize = 236;
@@ -136,9 +136,9 @@ pub static RUNTIME_ABI_DESCRIPTOR_V2: [u8; RUNTIME_ABI_DESCRIPTOR_SIZE] = runtim
 #[repr(u32)]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Status {
-    Normal = nyash_rust::abi::fault_abi_v1::NYRT_FAULT_NORMAL_V1,
-    Fault = nyash_rust::abi::fault_abi_v1::NYRT_FAULT_FAULT_V1,
-    InvalidContract = nyash_rust::abi::fault_abi_v1::NYRT_FAULT_INVALID_CONTRACT_V1,
+    Normal = hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_NORMAL_V1,
+    Fault = hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_FAULT_V1,
+    InvalidContract = hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_INVALID_CONTRACT_V1,
 }
 
 #[repr(C)]

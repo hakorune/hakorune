@@ -1,7 +1,7 @@
 // Host-side runtime glue for plugin invoke shims.
 // Keep receiver resolution / TLV decode policy here; do not let semantic ownership flow back in.
 
-use nyash_rust::runtime::plugin_loader_v2::PluginBoxV2;
+use hakorune_runtime::runtime::plugin_loader_v2::PluginBoxV2;
 
 /// Thin shared host-service helpers for plugin invoke shims (i64/f64)
 ///
@@ -36,19 +36,19 @@ pub fn resolve_invoke_route_for_type(
     type_id: u32,
     fallback_invoke: InvokeFn,
 ) -> Option<(String, InvokeFn, Option<u32>)> {
-    let meta_opt = nyash_rust::runtime::plugin_loader_v2::metadata_for_type_id(type_id);
+    let meta_opt = hakorune_runtime::runtime::plugin_loader_v2::metadata_for_type_id(type_id);
     if let Some(meta) = meta_opt {
-        if meta.invoke_box_fn.is_none() && nyash_rust::config::env::fail_fast() {
+        if meta.invoke_box_fn.is_none() && hakorune_runtime::config::env::fail_fast() {
             return None;
         }
         return Some((
             meta.box_type,
-            nyash_rust::runtime::plugin_loader_v2::nyash_plugin_invoke_v2_shim,
+            hakorune_runtime::runtime::plugin_loader_v2::nyash_plugin_invoke_v2_shim,
             meta.fini_method_id,
         ));
     }
-    if nyash_rust::config::env::fail_fast()
-        || !nyash_rust::config::env::vm_compat_fallback_allowed()
+    if hakorune_runtime::config::env::fail_fast()
+        || !hakorune_runtime::config::env::vm_compat_fallback_allowed()
     {
         return None;
     }
@@ -58,7 +58,7 @@ pub fn resolve_invoke_route_for_type(
 /// Resolve receiver from a0 via the handle registry only.
 pub fn resolve_receiver_for_a0(a0: i64) -> Option<Receiver> {
     if a0 > 0 {
-        if let Some(obj) = nyash_rust::runtime::host_handles::get(a0 as u64) {
+        if let Some(obj) = hakorune_runtime::runtime::host_handles::get(a0 as u64) {
             if let Some(p) = obj.as_any().downcast_ref::<PluginBoxV2>() {
                 return Some(Receiver {
                     instance_id: p.instance_id(),
@@ -80,7 +80,7 @@ pub fn resolve_named_method_for_handle(
     if recv_handle <= 0 {
         return None;
     }
-    let obj = nyash_rust::runtime::host_handles::get(recv_handle as u64)?;
+    let obj = hakorune_runtime::runtime::host_handles::get(recv_handle as u64)?;
     let p = obj.as_any().downcast_ref::<PluginBoxV2>()?;
     let receiver = NamedReceiver {
         instance_id: p.instance_id(),
@@ -88,7 +88,7 @@ pub fn resolve_named_method_for_handle(
         box_type: p.box_type.clone(),
         invoke: p.inner.invoke_fn,
     };
-    let host = nyash_rust::runtime::plugin_loader_unified::get_global_plugin_host();
+    let host = hakorune_runtime::runtime::plugin_loader_unified::get_global_plugin_host();
     let guard = host.read().ok()?;
     let handle = guard.resolve_method(&receiver.box_type, method).ok()?;
     Some((receiver, handle.method_id as u32))
@@ -132,7 +132,7 @@ pub fn plugin_invoke_call(
             return None;
         }
         let slice = &out[..out_len];
-        if let Some((t, s, p)) = nyash_rust::runtime::plugin_ffi_common::decode::tlv_first(slice) {
+        if let Some((t, s, p)) = hakorune_runtime::runtime::plugin_ffi_common::decode::tlv_first(slice) {
             tag_ret = t;
             sz_ret = s;
             payload_ret = p.to_vec();
@@ -149,10 +149,10 @@ pub fn plugin_invoke_call(
 #[inline]
 pub fn build_two_payload_tlv(argc: i64, a1: i64, a2: i64) -> Option<Vec<u8>> {
     let nargs = argc.max(0) as usize;
-    if nargs > 2 && nyash_rust::config::env::fail_fast() {
+    if nargs > 2 && hakorune_runtime::config::env::fail_fast() {
         return None;
     }
-    let mut buf = nyash_rust::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
+    let mut buf = hakorune_runtime::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
     if nargs >= 1 {
         crate::encode::nyrt_encode_arg(&mut buf, a1);
     }
@@ -173,10 +173,10 @@ pub fn invoke_receiver_to_i64(
 ) -> Option<i64> {
     let (tag, sz, payload) = plugin_invoke_call(invoke, type_id, method_id, instance_id, tlv_args)?;
     match tag {
-        2 => nyash_rust::runtime::plugin_ffi_common::decode::i32(payload.as_slice())
+        2 => hakorune_runtime::runtime::plugin_ffi_common::decode::i32(payload.as_slice())
             .map(|v| v as i64),
         3 => {
-            if let Some(v) = nyash_rust::runtime::plugin_ffi_common::decode::i32(payload.as_slice())
+            if let Some(v) = hakorune_runtime::runtime::plugin_ffi_common::decode::i32(payload.as_slice())
             {
                 return Some(v as i64);
             }
@@ -188,10 +188,10 @@ pub fn invoke_receiver_to_i64(
             None
         }
         6 | 7 => {
-            use nyash_rust::box_trait::{NyashBox, StringBox};
-            let s = nyash_rust::runtime::plugin_ffi_common::decode::string(payload.as_slice());
+            use hakorune_runtime::box_trait::{NyashBox, StringBox};
+            let s = hakorune_runtime::runtime::plugin_ffi_common::decode::string(payload.as_slice());
             let arc: std::sync::Arc<dyn NyashBox> = std::sync::Arc::new(StringBox::new(s));
-            let h = nyash_rust::runtime::host_handles::to_handle_arc(arc) as u64;
+            let h = hakorune_runtime::runtime::host_handles::to_handle_arc(arc) as u64;
             Some(h as i64)
         }
         8 => {
@@ -204,20 +204,20 @@ pub fn invoke_receiver_to_i64(
                 let r_inst = u32::from_le_bytes(i);
                 let (box_type_name, invoke_ptr, _fini_id) =
                     resolve_invoke_route_for_type(r_type, invoke)?;
-                let pb = nyash_rust::runtime::plugin_loader_v2::make_plugin_box_v2(
+                let pb = hakorune_runtime::runtime::plugin_loader_v2::make_plugin_box_v2(
                     box_type_name,
                     r_type,
                     r_inst,
                     invoke_ptr,
                 );
-                let arc: std::sync::Arc<dyn nyash_rust::box_trait::NyashBox> =
+                let arc: std::sync::Arc<dyn hakorune_runtime::box_trait::NyashBox> =
                     std::sync::Arc::new(pb);
-                let h = nyash_rust::runtime::host_handles::to_handle_arc(arc) as u64;
+                let h = hakorune_runtime::runtime::host_handles::to_handle_arc(arc) as u64;
                 return Some(h as i64);
             }
             None
         }
-        1 => nyash_rust::runtime::plugin_ffi_common::decode::bool(payload.as_slice()).map(|b| {
+        1 => hakorune_runtime::runtime::plugin_ffi_common::decode::bool(payload.as_slice()).map(|b| {
             if b {
                 1
             } else {
@@ -249,7 +249,7 @@ pub fn invoke_receiver_to_f64(
             }
         }
         3 => {
-            if let Some(v) = nyash_rust::runtime::plugin_ffi_common::decode::i32(payload.as_slice())
+            if let Some(v) = hakorune_runtime::runtime::plugin_ffi_common::decode::i32(payload.as_slice())
             {
                 return Some(v as f64);
             }
@@ -260,7 +260,7 @@ pub fn invoke_receiver_to_f64(
             }
             None
         }
-        1 => nyash_rust::runtime::plugin_ffi_common::decode::bool(payload.as_slice()).map(|b| {
+        1 => hakorune_runtime::runtime::plugin_ffi_common::decode::bool(payload.as_slice()).map(|b| {
             if b {
                 1.0
             } else {
@@ -274,7 +274,7 @@ pub fn invoke_receiver_to_f64(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nyash_rust::test_support::with_env_vars;
+    use hakorune_runtime::test_support::with_env_vars;
 
     unsafe extern "C" fn fallback_stub(
         _type_id: u32,

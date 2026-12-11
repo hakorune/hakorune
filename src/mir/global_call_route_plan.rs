@@ -473,7 +473,6 @@ fn refresh_function_global_call_routes_with_targets(
 ) {
     let mut routes = Vec::new();
     let mut builtin_routes = Vec::new();
-    let const_null_sentinels = collect_const_null_sentinels(function);
     let def_map = build_value_def_map(function);
     let block_ids = function.block_ids();
 
@@ -491,8 +490,8 @@ fn refresh_function_global_call_routes_with_targets(
                 continue;
             };
             let name = name.display_name();
-            let lowering_override =
-                classify_global_call_lowering_override(&name, args, &const_null_sentinels);
+            let lowering_override = (name == "print" && args.len() == 1)
+                .then_some(GlobalCallLoweringOverride::BuiltinPrint);
             let route = GlobalCallRoute::new(
                 GlobalCallRouteSite::new(block_id, instruction_index),
                 &name,
@@ -523,38 +522,6 @@ fn refresh_function_global_call_routes_with_targets(
 
     function.metadata.global_call_routes = routes;
     function.metadata.builtin_global_call_routes = builtin_routes;
-}
-
-fn collect_const_null_sentinels(function: &MirFunction) -> BTreeSet<ValueId> {
-    let mut nulls = BTreeSet::new();
-    for block in function.blocks.values() {
-        for instruction in block.instructions.iter().chain(block.terminator.iter()) {
-            if let MirInstruction::Const {
-                dst,
-                value: ConstValue::Null | ConstValue::Void,
-            } = instruction
-            {
-                nulls.insert(*dst);
-            }
-        }
-    }
-    nulls
-}
-
-fn classify_global_call_lowering_override(
-    name: &str,
-    args: &[ValueId],
-    const_null_sentinels: &BTreeSet<ValueId>,
-) -> Option<GlobalCallLoweringOverride> {
-    match name {
-        "print" if args.len() == 1 => Some(GlobalCallLoweringOverride::BuiltinPrint),
-        "BuildBox.emit_program_json_v0/2"
-            if args.len() == 2 && const_null_sentinels.contains(&args[1]) =>
-        {
-            Some(GlobalCallLoweringOverride::Stage1EmitProgramJson)
-        }
-        _ => None,
-    }
 }
 
 fn lookup_global_call_target<'a>(

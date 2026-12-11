@@ -23,7 +23,7 @@ pub extern "C" fn nyash_plugin_invoke3_tagged_i64(
     let invoke = recv.invoke;
 
     let nargs = argc.max(0) as usize;
-    let mut buf = nyash_rust::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
+    let mut buf = hakorune_runtime::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
     let mut enc = |val: i64, tag: i64| {
         crate::plugin::encode_tagged_value(
             &mut buf,
@@ -77,7 +77,7 @@ pub extern "C" fn nyash_plugin_invoke_tagged_v_i64(
         (&[][..], &[][..])
     };
 
-    let mut buf = nyash_rust::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
+    let mut buf = hakorune_runtime::runtime::plugin_ffi_common::encode_tlv_header(nargs as u16);
     for i in 0..nargs {
         crate::plugin::encode_tagged_value(
             &mut buf,

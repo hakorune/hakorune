@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="text-formal-residence-finish-or-abort-abi-guard"
 source "$ROOT_DIR/tools/checks/lib/guard_common.sh"
 
-RUNTIME="$ROOT_DIR/src/runtime/text_formal_residence.rs"
+RUNTIME="$ROOT_DIR/crates/hakorune_runtime/src/runtime/text_formal_residence.rs"
 EXPORT="$ROOT_DIR/crates/nyash_kernel/src/exports/text_formal.rs"
 HEADER="$ROOT_DIR/include/nyrt_text_formal_residence_v1.h"
 README="$ROOT_DIR/crates/nyash_kernel/src/exports/README.md"

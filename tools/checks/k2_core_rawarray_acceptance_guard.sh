@@ -69,7 +69,7 @@ run_rust_tests() {
 }
 
 run_rust_tests nyash_kernel "${KERNEL_TESTS[@]}"
-run_rust_tests nyash-rust "${LANE_TESTS[@]}"
+run_rust_tests hakorune-runtime "${LANE_TESTS[@]}"
 
 echo "[k2-core-rawarray-acceptance] --- Python lowering/manifest drift pack ---"
 rc=0

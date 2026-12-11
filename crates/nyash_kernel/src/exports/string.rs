@@ -30,7 +30,7 @@ use crate::hako_forward_bridge;
 use crate::observe;
 use crate::plugin::StringPublishSite;
 use crate::string_debug;
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 // Thin ABI export surface only.
 // String ownership and policy live above this layer; keep these exports as

@@ -6,11 +6,11 @@
 use super::env_bool;
 use super::warn_alias_once;
 
-pub(crate) fn nyash_enable_using_env() -> Result<String, std::env::VarError> {
+pub fn nyash_enable_using_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_ENABLE_USING")
 }
 
-pub(crate) fn hako_enable_using_env() -> Result<String, std::env::VarError> {
+pub fn hako_enable_using_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_ENABLE_USING")
 }
 
@@ -62,11 +62,11 @@ pub fn allow_using_file() -> bool {
     }
 }
 
-pub(crate) fn using_ast_env() -> Result<String, std::env::VarError> {
+pub fn using_ast_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_USING_AST")
 }
 
-pub(crate) fn using_ast_requested() -> bool {
+pub fn using_ast_requested() -> bool {
     using_ast_env()
         .ok()
         .as_deref()

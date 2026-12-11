@@ -441,13 +441,9 @@ Directory rule:
 
 - `src/stage1/program_json_v0.rs` façade:
   - authority source path: `emit_program_json_v0_for_strict_authority_source(...)`
-  - build surrogate path: `emit_program_json_v0_for_current_stage1_build_box_mode(...)`
-  - build surrogate result: payload `String` only
 - owner-local only:
   - strict/relaxed parse entries
-  - owner-local build-box helper
-  - `routing.rs` build-route/source-shape internals
-- current-mode build surrogate selection uses `crate::config::env::stage1::emit_program_json()` as env SSOT.
+  - `routing.rs` source-shape checks
 - Stage1 bridge mode classification stays in `src/runner/stage1_bridge/args.rs::Stage1ArgsMode`; bridge callers do not re-infer it from a bool + env reread.
 - backend CLI hint extraction stays in `src/runner/stage1_bridge/args.rs::Stage1Args::backend_cli_hint()`; child-env helpers do not parse raw argv windows themselves.
 - bridge entry child/enable guard + trace logging now live in `src/runner/stage1_bridge/entry_guard.rs`; `mod.rs` no longer owns those checks inline.

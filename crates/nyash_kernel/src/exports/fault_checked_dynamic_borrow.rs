@@ -1,12 +1,12 @@
 //! Synchronous caller-owned carrier borrow for the original tagged formal ABI.
-use nyash_rust::abi::fault_abi_v1::{
+use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_NULL_V1,
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
 };
 use super::{BORROWED_TEXT_TAG, DynamicCarrierTokenV1, FaultFrame, Status};
 use crate::fault::checked_string::Operand as TextOperand;
-use nyash_rust::runtime::dynamic_invocation::DynamicCarrierBorrowV1 as Borrow;
+use hakorune_runtime::runtime::dynamic_invocation::DynamicCarrierBorrowV1 as Borrow;
 use std::ffi::c_void;
 
 /// On Normal only, prepare one original tag/payload. For Text the payload
@@ -55,7 +55,7 @@ pub unsafe extern "C" fn borrow_tagged(
 mod tests {
     use super::*;
     use crate::fault::{FaultFrame, checked_string};
-    use nyash_rust::runtime::dynamic_invocation as invocation;
+    use hakorune_runtime::runtime::dynamic_invocation as invocation;
 
     #[test]
     fn synchronous_borrow_returns_original_tags_and_keeps_the_token_live() {
@@ -63,8 +63,8 @@ mod tests {
         let storage = (&mut frame as *mut FaultFrame).cast();
         let mut text = TextOperand::borrow_carrier(0);
         let (mut tag, mut payload) = (17, 19);
-        use nyash_rust::box_trait::{BoolBox, IntegerBox, NyashBox};
-        use nyash_rust::boxes::NullBox;
+        use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox};
+        use hakorune_runtime::boxes::NullBox;
         let values: [(Box<dyn NyashBox>, (u32, u64)); 3] = [
             (Box::new(NullBox::new()), (0, 0)),
             (Box::new(IntegerBox::new(-3)), (1, (-3i64) as u64)),
@@ -135,7 +135,7 @@ mod tests {
         );
         let previous = (tag, payload, text.token);
         let object =
-            invocation::publish_array_get_v1(Box::new(nyash_rust::boxes::array::ArrayBox::new()))
+            invocation::publish_array_get_v1(Box::new(hakorune_runtime::boxes::array::ArrayBox::new()))
                 .unwrap();
         for invalid in [raw, 17, object.raw_v1()] {
             assert_eq!(

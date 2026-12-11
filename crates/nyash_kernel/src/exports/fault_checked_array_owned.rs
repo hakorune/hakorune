@@ -1,11 +1,11 @@
 //! Physical source-issued object-slot descriptor. The published caller owns
 //! transfer authorization; identity validation here cannot invent that authority.
-use nyash_rust::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
+use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
 use super::*;
 use crate::exports::typed_object_store_backend::{
     check_indexed_profile, validate_checked_indexed_identity, TypedObjectStoreBackend,
 };
-use nyash_rust::boxes::array::{ArrayOwnedSlotDescriptor, ArrayOwnedSlotError};
+use hakorune_runtime::boxes::array::{ArrayOwnedSlotDescriptor, ArrayOwnedSlotError};
 
 type End = unsafe extern "C" fn(*mut c_void, i64, u64) -> u32;
 

@@ -270,14 +270,6 @@
                   HAKO_LLVMC_LOWERING_PLAN_TIER_COLD_RUNTIME,
                   HAKO_LLVMC_MIR_CALL_NEED_HOSTBRIDGE_EXTERN_INVOKE_TRAP,
               },
-              {
-                  "extern.stage1.emit_program_json_v0",
-                  "Stage1EmitProgramJson",
-                  "extern.stage1.emit_program_json_v0",
-                  "nyash.stage1.emit_program_json_v0_h",
-                  HAKO_LLVMC_LOWERING_PLAN_TIER_COLD_RUNTIME,
-                  HAKO_LLVMC_MIR_CALL_NEED_STAGE1_EMIT_PROGRAM_JSON,
-              },
           };
 
       auto const struct HakoLlvmcExternCallRouteRegistryRow*

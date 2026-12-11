@@ -157,30 +157,6 @@ return x + 1
 }
 
 #[test]
-fn emit_program_json_v0_for_stage1_build_box_wraps_freeze_contract_error() {
-    let relaxed_source = r#"
-static box Main {
-  main() {
-@x = 41
-return x + 1
-  }
-}
-"#;
-    let error = match emit_program_json_v0_for_stage1_build_box(relaxed_source, true) {
-        Ok(_) => panic!("strict authority build-box path should freeze"),
-        Err(error) => error,
-    };
-    assert!(
-        error.starts_with(super::STAGE1_PROGRAM_JSON_V0_FREEZE_TAG),
-        "unexpected error: {error}"
-    );
-    assert!(
-        error.contains("dev-local-alias-sugar"),
-        "unexpected error: {error}"
-    );
-}
-
-#[test]
 fn emit_program_json_v0_for_stage1_bridge_emit_program_json_wraps_bridge_error() {
     let relaxed_source = r#"
 static box Main {

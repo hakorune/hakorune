@@ -5,7 +5,7 @@ use crate::plugin::value_demand::{
     DemandSet, CODEC_ARRAY_BORROW_STRING_ONLY, CODEC_ARRAY_FAST_BORROW_STRING,
     CODEC_MAP_KEY_BORROW_STRING, CODEC_MAP_VALUE_BORROW_STRING,
 };
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{BoolBox, IntegerBox, NyashBox, StringBox},
     boxes::FloatBox,
     runtime::host_handles as handles,

@@ -8,9 +8,9 @@ mod tests {
         nyash_object_new_typed_hi, nyash_object_register_typed_layout_hi, nyash_object_type_id_h,
     };
     use crate::nyash_runtime_data_has_hh;
-    use nyash_rust::box_trait::{IntegerBox, NyashBox, StringBox};
-    use nyash_rust::boxes::map_box::MapBox;
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::box_trait::{IntegerBox, NyashBox, StringBox};
+    use hakorune_runtime::boxes::map_box::MapBox;
+    use hakorune_runtime::runtime::host_handles as handles;
     use std::sync::Arc;
 
     fn new_map_handle() -> i64 {

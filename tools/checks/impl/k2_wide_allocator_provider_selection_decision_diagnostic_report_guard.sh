@@ -9,10 +9,10 @@ source tools/checks/lib/allocator_provider_forbidden_patterns.sh
 SSOT="docs/development/current/main/design/allocator-provider-selection-decision-diagnostic-report-ssot.md"
 SHAPE_SSOT="docs/development/current/main/design/allocator-provider-selection-decision-ssot.md"
 FIXTURE="docs/development/current/main/design/allocator-provider-selection-decision-v0.toml"
-SOURCE="src/runtime/allocator_provider_registry.rs"
-IMPL_SOURCE="src/runtime/allocator_provider_selection_decision.rs"
-TEST_SOURCE="src/runtime/allocator_provider_registry_facade_tests.rs"
-INACTIVE_SOURCE="src/runtime/allocator_provider_diagnostic_inactive.rs"
+SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"
+IMPL_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_selection_decision.rs"
+TEST_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_registry_facade_tests.rs"
+INACTIVE_SOURCE="crates/hakorune_runtime/src/runtime/allocator_provider_diagnostic_inactive.rs"
 RUNTIME_MOD="src/runtime/mod.rs"
 TASK_BREAKDOWN="docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md"
 CARD="docs/development/current/main/phases/phase-293x/293x-150-M96-ALLOCATOR-PROVIDER-SELECTION-DECISION-DIAGNOSTIC-REPORT.md"
@@ -92,7 +92,7 @@ require_text "$SSOT" "would_activate=false"
 require_text "$SSOT" "M97 may expose this report through an explicit CLI diagnostic surface"
 require_text "$SHAPE_SSOT" "Allocator Provider Selection Decision (SSOT)"
 require_text "$FIXTURE" 'schema_version = "allocator_provider_selection_decision_v0"'
-require_text "$FIXTURE" 'selection_owner = "src/runtime/allocator_provider_registry.rs"'
+require_text "$FIXTURE" 'selection_owner = "crates/hakorune_runtime/src/runtime/allocator_provider_registry.rs"'
 require_text "$FIXTURE" 'selected_provider_id = "none_reserved"'
 require_text "$FIXTURE" 'would_select_provider = false'
 require_text "$SOURCE" "Diagnostic-only allocator provider registry"

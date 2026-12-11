@@ -1,7 +1,7 @@
 use crate::exports::string_birth_placement::{substring_retention_class, RetainedForm};
 use crate::exports::string_trace;
 use crate::observe;
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     runtime::host_handles as handles,
 };

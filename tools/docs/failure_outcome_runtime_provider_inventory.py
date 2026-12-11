@@ -143,15 +143,8 @@ def build_manifest() -> dict[str, Any]:
     )
     rows += scan(
         "provider_status",
-        ("src",),
-        (("provider_missing_fallback", r"unwrap_or\(Ok\(VMValue::Void\)\)"),),
-        path_filter=re.compile(r"backend/.*externals\.rs$"),
-    )
-    rows += scan(
-        "provider_status",
-        ("src/backend",),
-        (("env_value_missing_to_void", r"None => VMValue::Void"),),
-        path_filter=re.compile(r"extern_provider/runtime_direct\.rs$"),
+        ("crates/nyash_kernel/src/exports/env.rs",),
+        (("env_provider_error_to_zero", r"Err\(_\) => 0,"),),
     )
     rows += scan(
         "missing_result_synthesis",

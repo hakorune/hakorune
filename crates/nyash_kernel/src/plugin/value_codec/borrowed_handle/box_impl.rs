@@ -3,7 +3,7 @@ use crate::observe;
 use crate::plugin::value_demand::{
     DemandSet, BORROWED_ALIAS_ENCODE, BORROWED_ALIAS_FALLBACK_PUBLISH,
 };
-use nyash_rust::{
+use hakorune_runtime::{
     box_trait::{next_box_id, BoolBox, BoxBase, BoxCore, NyashBox, StringBox},
     runtime::host_handles as handles,
 };

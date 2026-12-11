@@ -163,7 +163,7 @@ pub extern "C" fn nyash_string_length_si(s: *const i8, mode: i64) -> i64 {
 // Exported as: nyash.string.to_i8p_h(i64 handle) -> i8*
 #[export_name = "nyash.string.to_i8p_h"]
 pub extern "C" fn nyash_string_to_i8p_h(handle: i64) -> *mut i8 {
-    use nyash_rust::runtime::host_handles as handles;
+    use hakorune_runtime::runtime::host_handles as handles;
     if handle <= 0 {
         // return "0" for consistency with existing fallback behavior
         return string_to_c_string_ptr(handle.to_string());

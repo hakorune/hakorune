@@ -113,7 +113,7 @@ Related:
 
 | symbol | status | source | notes |
 | --- | --- | --- | --- |
-| `nyash.plugin.invoke_by_name_i64` | `compat-only` | `crates/nyash_kernel/src/plugin/invoke/by_name.rs` | module-string dispatch / bootstrap compat; outside manifest-backed adapter rows |
+| `nyash.plugin.invoke_by_name_i64` | `compat-only` | `crates/nyash_kernel/src/plugin/invoke/by_name.rs` | named plugin dispatch and using-resolver compatibility stubs; outside manifest-backed adapter rows |
 
 ## Adapter Defaults (Consumer Rows)
 

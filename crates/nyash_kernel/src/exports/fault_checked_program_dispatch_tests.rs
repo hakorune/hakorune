@@ -1,6 +1,6 @@
 use super::*;
 use crate::exports::fault::{checked_object, FaultFrame};
-use nyash_rust::runtime::dynamic_invocation::DynamicCarrierTokenV1;
+use hakorune_runtime::runtime::dynamic_invocation::DynamicCarrierTokenV1;
 use std::{cell::Cell, ptr::null};
 
 const TYPE: i64 = 51;
@@ -395,7 +395,7 @@ fn original_dynamic_integer_compared_with_text_uses_only_the_operator_site() {
 #[test]
 fn program_dispatch_borrows_ordered_text_until_normal_or_fault() {
     use super::super::checked_string::{code_point_count, Operand};
-    use nyash_rust::runtime::dynamic_v2_lease as lease;
+    use hakorune_runtime::runtime::dynamic_v2_lease as lease;
 
     unsafe extern "C" fn score(
         frame: *mut c_void,

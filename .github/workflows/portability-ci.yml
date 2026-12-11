@@ -70,16 +70,11 @@ jobs:
         with:
           toolchain: '1.100.1'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - name: Check temporary-input provider lifetime
+      - name: Check invocation-owned input lifetime
         run: >-
-          cargo test --profile quick --features llvmlite-compat --lib
-          host_providers::llvm_codegen::provider_keep::tests::provider_wrapper_exercises_missing_tool_invalid_input_child_failure_and_success
-          -- --exact
-      - name: Check temporary-input CAPI lifetime
-        run: >-
-          cargo test --profile quick --features llvmlite-compat --lib
-          host_providers::llvm_codegen::capi_transport::integration_tests::capi_production_wrapper_exercises_contract_loader_child_and_success_paths
-          -- --exact
+          cargo test --profile quick --lib
+          host_providers::llvm_codegen::transport_io::tests::
+          -- --test-threads=1
 
   windows-check:
     needs: changes
@@ -102,16 +97,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Check hakorune
         run: cargo check --bin hakorune -q
-      - name: Check temporary-input provider lifetime
+      - name: Check invocation-owned input lifetime
         run: >-
-          cargo test --profile quick --features llvmlite-compat --lib
-          host_providers::llvm_codegen::provider_keep::tests::provider_wrapper_exercises_missing_tool_invalid_input_child_failure_and_success
-          -- --exact
-      - name: Check temporary-input CAPI lifetime
-        run: >-
-          cargo test --profile quick --features llvmlite-compat --lib
-          host_providers::llvm_codegen::capi_transport::windows_integration_tests::capi_windows_wrapper_observes_input_lifetime_on_success_and_failure
-          -- --exact
+          cargo test --profile quick --lib
+          host_providers::llvm_codegen::transport_io::tests::
+          -- --test-threads=1
 
   windows-harness-check:
     needs: changes

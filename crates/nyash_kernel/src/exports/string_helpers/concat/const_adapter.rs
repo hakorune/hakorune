@@ -8,7 +8,7 @@ use crate::exports::string_plan::{
 };
 use crate::observe;
 use crate::plugin::{freeze_owned_string_into_slot, KernelTextSlot, StringPublishSite};
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 use std::cell::{Cell, RefCell};
 
 use super::super::cache::{

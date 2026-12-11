@@ -1,25 +1,25 @@
 //! Checked expression String ABI. The compiler owns source permissions and the
 //! Normal/Fault acquisition order; the existing lease owner owns exact End.
-use nyash_rust::abi::fault_abi_v1::{
+use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_NULL_V1,
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
     NYRT_DYNAMIC_TAG_HANDLE_V1,
 };
 use super::{Diagnostic, FaultFrame, Status};
-use nyash_rust::runtime::dynamic_invocation::{DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1};
-use nyash_rust::runtime::dynamic_v2_lease as lease;
-use nyash_rust::boxes::string_ops::{self, StringIndexMode};
+use hakorune_runtime::runtime::dynamic_invocation::{DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1};
+use hakorune_runtime::runtime::dynamic_v2_lease as lease;
+use hakorune_runtime::boxes::string_ops::{self, StringIndexMode};
 use std::{ffi::c_void, io::Write, num::NonZeroU64};
 
-use nyash_rust::abi::fault_abi_v1::NYRT_STRING_STATIC_TEXT_V1 as STATIC_TEXT;
-use nyash_rust::abi::fault_abi_v1::NYRT_STRING_OWNED_TEXT_V1 as OWNED_TEXT;
-use nyash_rust::abi::fault_abi_v1::NYRT_STRING_NORMAL_INTEGER_V1 as NORMAL_INTEGER;
-use nyash_rust::abi::fault_abi_v1::NYRT_STRING_TAGGED_DYNAMIC_V1 as TAGGED_DYNAMIC;
-use nyash_rust::abi::fault_abi_v1::NYRT_STRING_DYNAMIC_CARRIER_V1 as DYNAMIC_CARRIER;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_WRITE_FAILED_V1 as WRITE_FAILED;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_ALLOCATION_FAILED_V1 as ALLOCATION_FAILED;
-use nyash_rust::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_TYPE_ERROR_V1 as TYPE_ERROR;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_STRING_STATIC_TEXT_V1 as STATIC_TEXT;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_STRING_OWNED_TEXT_V1 as OWNED_TEXT;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_STRING_NORMAL_INTEGER_V1 as NORMAL_INTEGER;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_STRING_TAGGED_DYNAMIC_V1 as TAGGED_DYNAMIC;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_STRING_DYNAMIC_CARRIER_V1 as DYNAMIC_CARRIER;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_WRITE_FAILED_V1 as WRITE_FAILED;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_ALLOCATION_FAILED_V1 as ALLOCATION_FAILED;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_STRING_TYPE_ERROR_V1 as TYPE_ERROR;
 
 /// Borrow-only operand descriptor. Inactive fields must be zero. Static bytes
 /// are valid UTF-8 and remain live throughout the synchronous call.
@@ -150,7 +150,7 @@ enum DynamicDisplayFailure { TypeError, InvalidContract }
 /// Decode one borrowed original tag/payload pair. The wire tag is not inferred
 /// from the payload's MIR type; only tag 3 consults the Box handle registry.
 unsafe fn dynamic_text(value: &Operand) -> Result<String, DynamicDisplayFailure> {
-    use nyash_rust::runtime::semantics::{display_string_add_value, StringAddDisplayValue as DisplayValue};
+    use hakorune_runtime::runtime::semantics::{display_string_add_value, StringAddDisplayValue as DisplayValue};
     let no_bytes = value.bytes.is_null() && value.len == 0;
     if value.kind != TAGGED_DYNAMIC || !no_bytes || value.handle != 0 || value.token != 0 {
         return Err(DynamicDisplayFailure::InvalidContract);
@@ -162,13 +162,13 @@ unsafe fn dynamic_text(value: &Operand) -> Result<String, DynamicDisplayFailure>
             display_string_add_value(DisplayValue::Bool(value.integer == 1)),
         NYRT_DYNAMIC_TAG_HANDLE_V1 => {
             if value.integer == 0 { return Err(DynamicDisplayFailure::InvalidContract); }
-            if nyash_rust::runtime::weak_handles::is_weak_handle(value.integer) {
-                let Some(weak) = nyash_rust::runtime::weak_handles::get_weak(value.integer) else {
+            if hakorune_runtime::runtime::weak_handles::is_weak_handle(value.integer) {
+                let Some(weak) = hakorune_runtime::runtime::weak_handles::get_weak(value.integer) else {
                     return Err(DynamicDisplayFailure::InvalidContract);
                 };
                 display_string_add_value(DisplayValue::WeakBox { usable_target: weak.upgrade().is_some() })
             } else {
-                let Some(object) = nyash_rust::runtime::host_handles::get(value.integer as u64) else {
+                let Some(object) = hakorune_runtime::runtime::host_handles::get(value.integer as u64) else {
                     return Err(DynamicDisplayFailure::InvalidContract);
                 };
                 display_string_add_value(DisplayValue::BoxRef(object.as_ref()))
@@ -243,12 +243,12 @@ impl Comparable {
 }
 
 /// One descriptor/token decoder for every opaque String carrier consumer.
-fn dynamic_carrier(value: &Operand) -> Result<nyash_rust::runtime::dynamic_invocation::DynamicCarrierTokenV1, u32> {
+fn dynamic_carrier(value: &Operand) -> Result<hakorune_runtime::runtime::dynamic_invocation::DynamicCarrierTokenV1, u32> {
     if value.kind != DYNAMIC_CARRIER || !value.bytes.is_null() || value.len != 0
         || value.handle != 0 || value.integer != 0 || value.token == 0 || value.reserved != 0 {
         return Err(Status::InvalidContract as u32);
     }
-    nyash_rust::runtime::dynamic_invocation::DynamicCarrierTokenV1::from_raw_v1(value.token)
+    hakorune_runtime::runtime::dynamic_invocation::DynamicCarrierTokenV1::from_raw_v1(value.token)
         .map_err(|_| Status::InvalidContract as u32)
 }
 
@@ -272,10 +272,10 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
         }
         if descriptor.reserved == NYRT_DYNAMIC_TAG_HANDLE_V1 {
             let handle = descriptor.integer as u64;
-            let live = if nyash_rust::runtime::weak_handles::is_weak_handle(descriptor.integer) {
-                nyash_rust::runtime::weak_handles::get_weak(descriptor.integer).is_some()
+            let live = if hakorune_runtime::runtime::weak_handles::is_weak_handle(descriptor.integer) {
+                hakorune_runtime::runtime::weak_handles::get_weak(descriptor.integer).is_some()
             } else {
-                nyash_rust::runtime::host_handles::get(handle).is_some()
+                hakorune_runtime::runtime::host_handles::get(handle).is_some()
             };
             if !live { return Err(invalid); }
         }
@@ -348,8 +348,8 @@ pub(super) unsafe fn validate_text_operand(value: *const Operand) -> Result<(), 
 /// from the zero-copy carrier loan.
 pub(super) unsafe fn dynamic_borrowed_text(
     value: *const Operand,
-) -> Result<nyash_rust::runtime::dynamic_invocation::DynamicInvocationValueV1, Status> {
-    use nyash_rust::runtime::dynamic_invocation::DynamicInvocationValueV1 as Dynamic;
+) -> Result<hakorune_runtime::runtime::dynamic_invocation::DynamicInvocationValueV1, Status> {
+    use hakorune_runtime::runtime::dynamic_invocation::DynamicInvocationValueV1 as Dynamic;
     let descriptor = unsafe { operand(value) }?;
     if descriptor.kind == DYNAMIC_CARRIER {
         let token = dynamic_carrier(descriptor).map_err(|_| Status::InvalidContract)?;
@@ -357,7 +357,7 @@ pub(super) unsafe fn dynamic_borrowed_text(
         return Ok(Dynamic::Carrier(token));
     }
     let text = unsafe { snapshot_borrowed_text(value) }?.ok_or(Status::InvalidContract)?;
-    Ok(Dynamic::Object(std::sync::Arc::new(nyash_rust::box_trait::StringBox::new(text))))
+    Ok(Dynamic::Object(std::sync::Arc::new(hakorune_runtime::box_trait::StringBox::new(text))))
 }
 
 /// Copy a live Text descriptor while its original lease still protects its bytes.
@@ -476,7 +476,7 @@ pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *co
         let carrier = match dynamic_carrier(descriptor) { Ok(value) => value, Err(status) => return status };
         match carrier.text_snapshot_v1() {
             Ok(value) => value,
-            Err(nyash_rust::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
+            Err(hakorune_runtime::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
                 return fault(frame, site, TYPE_ERROR);
             }
             Err(_) => return Status::InvalidContract as u32,
@@ -576,7 +576,7 @@ pub unsafe extern "C" fn add(
             }
             match carrier.string_add_suffix_v1() {
                 Ok(value) => value,
-                Err(nyash_rust::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
+                Err(hakorune_runtime::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
                     return fault(frame, site, TYPE_ERROR);
                 }
                 Err(_) => return Status::InvalidContract as u32,

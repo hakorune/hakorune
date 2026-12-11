@@ -1,6 +1,8 @@
 //! One startup/flush owner; each artifact supplies its explicit result policy.
 
-use nyash_rust::abi::fault_abi_v1::NYRT_PROCESS_FAULT_EXIT_V1;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_PROCESS_FAULT_EXIT_V1;
+use hakorune_runtime::config::env::nyrt;
+use hakorune_runtime::runtime::NyashRuntimeBuilder;
 
 #[cfg(all(not(test), feature = "legacy-entry"))]
 #[no_mangle]
@@ -17,7 +19,7 @@ pub extern "C" fn main() -> i32 {
 
 #[cfg(feature = "legacy-entry")]
 fn decode_legacy_result(v: i64) -> i64 {
-    use nyash_rust::{box_trait::IntegerBox, runtime::host_handles as handles};
+    use hakorune_runtime::{box_trait::IntegerBox, runtime::host_handles as handles};
     if crate::exports::fault::take_legacy_process_fault_report() && v == i64::from(NYRT_PROCESS_FAULT_EXIT_V1) {
         return i64::from(NYRT_PROCESS_FAULT_EXIT_V1);
     }
@@ -50,35 +52,35 @@ pub fn run_normalized_entry(entry: fn() -> i64) -> i32 {
 
 fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     crate::rss_observe::checkpoint("entry_start");
-    let ring0_init_mode = match nyash_rust::config::env::stage1::nyrt_ring0_init_mode() {
+    let ring0_init_mode = match nyrt::nyrt_ring0_init_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
             return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
-    let entry_path_prep_mode = match nyash_rust::config::env::stage1::nyrt_entry_path_prep_mode() {
+    let entry_path_prep_mode = match nyrt::nyrt_entry_path_prep_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
             return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
-    let runtime_build_mode = match nyash_rust::config::env::stage1::nyrt_runtime_build_mode() {
+    let runtime_build_mode = match nyrt::nyrt_runtime_build_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
             return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
-    let runtime_hooks_mode = match nyash_rust::config::env::stage1::nyrt_runtime_hooks_mode() {
+    let runtime_hooks_mode = match nyrt::nyrt_runtime_hooks_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
             return NYRT_PROCESS_FAULT_EXIT_V1;
         }
     };
-    let plugin_host_mode = match nyash_rust::config::env::stage1::nyrt_plugin_host_mode() {
+    let plugin_host_mode = match nyrt::nyrt_plugin_host_mode() {
         Ok(mode) => mode,
         Err(message) => {
             eprintln!("{}", message);
@@ -87,10 +89,10 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     };
     if matches!(
         runtime_build_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     ) && matches!(
         runtime_hooks_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Auto
+        nyrt::NyrtAutoOffMode::Auto
     ) {
         eprintln!(
             "[freeze:contract][nyrt/runtime-build-off] NYASH_NYRT_RUNTIME_BUILD=off requires NYASH_NYRT_RUNTIME_HOOKS=off"
@@ -99,16 +101,16 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     }
     if matches!(
         ring0_init_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     ) && (!matches!(
         runtime_hooks_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     ) || !matches!(
         runtime_build_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     ) || !matches!(
         plugin_host_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     )) {
         eprintln!(
             "[freeze:contract][nyrt/ring0-init-off] NYASH_NYRT_RING0_INIT=off requires HAKO_NYRT_PLUGIN_HOST=off, NYASH_NYRT_RUNTIME_HOOKS=off, and NYASH_NYRT_RUNTIME_BUILD=off"
@@ -120,11 +122,11 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     // EXE 直起動では host 側の init が存在しないため、ここで先に初期化する。
     if matches!(
         ring0_init_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Auto
+        nyrt::NyrtAutoOffMode::Auto
     ) {
-        if nyash_rust::runtime::ring0::GLOBAL_RING0.get().is_none() {
-            nyash_rust::runtime::ring0::init_global_ring0(
-                nyash_rust::runtime::ring0::default_ring0(),
+        if hakorune_runtime::runtime::ring0::GLOBAL_RING0.get().is_none() {
+            hakorune_runtime::runtime::ring0::init_global_ring0(
+                hakorune_runtime::runtime::ring0::default_ring0(),
             );
         }
     }
@@ -133,9 +135,9 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     // Initialize plugin host: prefer nyash.toml next to the executable; fallback to CWD
     let exe_dir = if matches!(
         entry_path_prep_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Auto
+        nyrt::NyrtAutoOffMode::Auto
     ) {
-        nyash_rust::config::env::nyrt_entry_exe_dir()
+        hakorune_runtime::config::env::nyrt_entry_exe_dir()
     } else {
         None
     };
@@ -143,28 +145,28 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     // Windows: assist DLL/plugin discovery by extending PATH and normalizing PYTHONHOME
     #[cfg(target_os = "windows")]
     if let Some(dir) = &exe_dir {
-        nyash_rust::config::env::paths::nyrt_entry_apply_windows_path_shaping(dir);
+        hakorune_runtime::config::env::paths::nyrt_entry_apply_windows_path_shaping(dir);
     }
 
     // Initialize a minimal runtime to back global hooks (GC/scheduler) for safepoints.
     // Diagnostic floor probes can skip this when runtime hooks and metrics are off.
     let rt_hooks = if matches!(
         runtime_build_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Auto
+        nyrt::NyrtAutoOffMode::Auto
     ) {
-        let mut rt_builder = if nyash_rust::config::env::stage1::nyrt_minimal_startup_enabled() {
+        let mut rt_builder = if nyrt::nyrt_minimal_startup_enabled() {
             let registry = std::sync::Arc::new(std::sync::Mutex::new(
-                nyash_rust::box_factory::UnifiedBoxRegistry::with_policy(
-                    nyash_rust::box_factory::FactoryPolicy::StrictPluginFirst,
+                hakorune_runtime::box_factory::UnifiedBoxRegistry::with_policy(
+                    hakorune_runtime::box_factory::FactoryPolicy::StrictPluginFirst,
                 ),
             ));
-            nyash_rust::runtime::NyashRuntimeBuilder::new().with_box_registry(registry)
+            NyashRuntimeBuilder::<()>::new().with_box_registry(registry)
         } else {
-            nyash_rust::runtime::NyashRuntimeBuilder::new()
+            NyashRuntimeBuilder::<()>::new()
         };
-        let gc_mode = nyash_rust::runtime::gc_mode::GcMode::from_env();
+        let gc_mode = hakorune_runtime::runtime::gc_mode::GcMode::from_env();
         let controller = std::sync::Arc::new(
-            nyash_rust::runtime::gc_controller::GcController::new(gc_mode),
+            hakorune_runtime::runtime::gc_controller::GcController::new(gc_mode),
         );
         rt_builder = rt_builder.with_gc_hooks(controller);
         Some((rt_builder.build(), gc_mode))
@@ -173,10 +175,10 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     };
     if matches!(
         runtime_hooks_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Auto
+        nyrt::NyrtAutoOffMode::Auto
     ) {
         if let Some((rt, _gc_mode)) = &rt_hooks {
-            nyash_rust::runtime::global_hooks::set_from_runtime(rt);
+            hakorune_runtime::runtime::global_hooks::set_from_runtime(rt);
         }
     } else if crate::env_flags::cli_verbose_enabled() {
         println!("🔌 nyrt: runtime hooks init skipped (NYASH_NYRT_RUNTIME_HOOKS=off)");
@@ -185,10 +187,10 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
 
     if matches!(
         entry_path_prep_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     ) && !matches!(
         plugin_host_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Off
+        nyrt::NyrtAutoOffMode::Off
     ) {
         eprintln!(
             "[freeze:contract][nyrt/entry-path-prep-off] NYASH_NYRT_ENTRY_PATH_PREP=off requires HAKO_NYRT_PLUGIN_HOST=off"
@@ -197,21 +199,21 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     }
     let plugin_host_enabled = matches!(
         plugin_host_mode,
-        nyash_rust::config::env::stage1::NyrtAutoOffMode::Auto
+        nyrt::NyrtAutoOffMode::Auto
     );
     if plugin_host_enabled {
         let mut inited = false;
         if let Some(dir) = &exe_dir {
             let candidate = dir.join("nyash.toml");
             if candidate.exists() {
-                let _ = nyash_rust::runtime::init_global_plugin_host(
+                let _ = hakorune_runtime::runtime::init_global_plugin_host(
                     candidate.to_string_lossy().as_ref(),
                 );
                 inited = true;
             }
         }
         if !inited {
-            let _ = nyash_rust::runtime::init_global_plugin_host("nyash.toml");
+            let _ = hakorune_runtime::runtime::init_global_plugin_host("nyash.toml");
         }
     };
     crate::rss_observe::checkpoint("after_plugin_host");
@@ -224,7 +226,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
                     .as_ref()
                     .map(|p| p.display().to_string())
                     .unwrap_or_else(|| "?".into()),
-                nyash_rust::config::env::nyrt_entry_current_dir_display()
+                hakorune_runtime::config::env::nyrt_entry_current_dir_display()
                     .unwrap_or_else(|| "?".into())
             );
         } else {
@@ -236,7 +238,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
     crate::rss_observe::checkpoint("after_ny_main");
     let exit_code = project(value);
     // Print standardized result line for golden comparisons (can be silenced for tests)
-    let silent = nyash_rust::config::env::stage1::nyrt_silent_result_enabled();
+    let silent = nyrt::nyrt_silent_result_enabled();
     if !silent {
         extern "C" {
             fn fflush(stream: *mut std::ffi::c_void) -> std::ffi::c_int;
@@ -248,8 +250,8 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         println!("Result: {}", exit_code);
     }
     // Optional GC metrics after program completes
-    let want_json = nyash_rust::config::env::stage1::nyrt_gc_metrics_json_enabled();
-    let want_text = nyash_rust::config::env::stage1::nyrt_gc_metrics_text_enabled();
+    let want_json = nyrt::nyrt_gc_metrics_json_enabled();
+    let want_text = nyrt::nyrt_gc_metrics_text_enabled();
     if want_json || want_text {
         let Some((rt_hooks, gc_mode)) = &rt_hooks else {
             eprintln!(
@@ -272,7 +274,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
             last_ms,
             last_reason,
         ) = if let Some(ctrl) =
-            any_gc.downcast_ref::<nyash_rust::runtime::gc_controller::GcController>()
+            any_gc.downcast_ref::<hakorune_runtime::runtime::gc_controller::GcController>()
         {
             let (ac, ab) = ctrl.alloc_totals();
             let trial = Some(ctrl.trial_reachability_last());
@@ -285,10 +287,10 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         };
         // Settings snapshot (env)
         let sp_interval =
-            nyash_rust::config::env::stage1::nyrt_gc_collect_sp_interval().unwrap_or(0);
+            nyrt::nyrt_gc_collect_sp_interval().unwrap_or(0);
         let alloc_thresh =
-            nyash_rust::config::env::stage1::nyrt_gc_collect_alloc_bytes().unwrap_or(0);
-        let auto_sp = nyash_rust::config::env::stage1::nyrt_llvm_auto_safepoint_enabled();
+            nyrt::nyrt_gc_collect_alloc_bytes().unwrap_or(0);
+        let auto_sp = nyrt::nyrt_llvm_auto_safepoint_enabled();
         let trial = trial_metrics_json(trial);
         if want_json {
             println!(
@@ -316,7 +318,7 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
         }
         // Threshold warning
         let alloc_warn_threshold =
-            nyash_rust::config::env::stage1::nyrt_gc_alloc_threshold_bytes().unwrap_or(0);
+            nyrt::nyrt_gc_alloc_threshold_bytes().unwrap_or(0);
         if alloc_warn_threshold > 0 && alloc_bytes > alloc_warn_threshold {
             eprintln!(
                 "[GC][warn] allocation bytes {} exceeded threshold {}",
@@ -332,9 +334,9 @@ fn run_entry(entry: fn() -> i64, project: fn(i64) -> i64) -> i32 {
 
 // This is the actual output projection used by both metrics sinks.
 fn trial_metrics_json(
-    observation: Option<nyash_rust::runtime::gc_controller::TrialReachability>,
+    observation: Option<hakorune_runtime::runtime::gc_controller::TrialReachability>,
 ) -> serde_json::Value {
-    use nyash_rust::runtime::gc_controller::TrialReachability;
+    use hakorune_runtime::runtime::gc_controller::TrialReachability;
     let (status, nodes, edges, error) = match observation {
         Some(TrialReachability::Complete { nodes, edges }) => {
             ("complete", Some(nodes), Some(edges), None)

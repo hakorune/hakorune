@@ -4,7 +4,7 @@ use crate::plugin::{
     freeze_owned_string_into_slot, publish_kernel_text_slot,
     KernelTextSlot, KernelTextSlotState, TextRef,
 };
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 use super::super::materialize::shared_empty_string_handle;
 use super::common::substring_owned_from_parts;

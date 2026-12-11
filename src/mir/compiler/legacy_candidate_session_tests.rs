@@ -461,7 +461,7 @@ fn rejected_loop_body_rolls_back_emitted_phis_and_reuses_compiler() {
     assert_eq!(reused.module.function_names(), original.module.function_names());
 
     let pending: usize = error
-        .split_once("[freeze:contract][phi_lifecycle/txn_abort] tag=source-loop-header-after pending_count=")
+        .split_once("[freeze:contract][phi_lifecycle/txn_abort] tag=canonical_binding_ssa pending_count=")
         .and_then(|(_, detail)| detail.split_whitespace().next())
         .and_then(|count| count.parse().ok())
         .unwrap_or_else(|| panic!("expected the emitted PHI transaction to abort: {error}"));

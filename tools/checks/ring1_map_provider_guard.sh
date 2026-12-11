@@ -4,9 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 FIXTURE="$ROOT_DIR/apps/tests/ring1_map_provider/map_get_set_min.hako"
 CORPUS="$ROOT_DIR/apps/tests/corpus/manifest.json"
-RING1_MOD="$ROOT_DIR/src/providers/ring1/mod.rs"
-PROVIDER_LOCK="$ROOT_DIR/src/runtime/provider_lock/mod.rs"
-PLUGIN_HOST="$ROOT_DIR/src/runtime/plugin_host.rs"
+RING1_MOD="$ROOT_DIR/crates/hakorune_runtime/src/providers/ring1/mod.rs"
+PROVIDER_LOCK="$ROOT_DIR/crates/hakorune_runtime/src/runtime/provider_lock/mod.rs"
+PLUGIN_HOST="$ROOT_DIR/crates/hakorune_runtime/src/runtime/plugin_host.rs"
 source "$(dirname "$0")/lib/guard_common.sh"
 
 TAG="ring1-map-provider-guard"

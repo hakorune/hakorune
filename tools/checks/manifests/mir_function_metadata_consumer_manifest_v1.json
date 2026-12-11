@@ -3165,7 +3165,7 @@
      ],
      "anchors": [
       "lang/c-abi/shims/hako_llvmc_ffi_lowering_plan_extern_call_metadata.inc:10:extern_call_routes",
-      "lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc:486:extern_call_routes"
+      "lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc:445:extern_call_routes"
      ],
      "count": 5
     }
@@ -3268,7 +3268,7 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan.rs:525:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:524:builtin_global_call_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3280,7 +3280,7 @@
     ],
     "anchors": [
      "src/mir/global_call_route_plan/value_type_publish.rs:20:builtin_global_call_routes",
-     "src/mir/global_call_route_plan.rs:525:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:524:builtin_global_call_routes"
     ],
     "count": 2
    },
@@ -3356,7 +3356,7 @@
      ],
      "anchors": [
       "lang/c-abi/shims/hako_llvmc_ffi_lowering_plan_metadata.inc:427:user_box_method_routes",
-      "lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc:345:user_box_method_routes"
+      "lang/c-abi/shims/hako_llvmc_ffi_mir_call_shell.inc:304:user_box_method_routes"
      ],
      "count": 2
     }

@@ -1,4 +1,4 @@
-use nyash_rust::abi::dynamic_call_slot_wire::DynamicV2CallOutV1;
+use hakorune_runtime::abi::dynamic_call_slot_wire::DynamicV2CallOutV1;
 
 #[test]
 fn dynamic_v2_wire_projection_is_shared_without_kernel_duplicate() {

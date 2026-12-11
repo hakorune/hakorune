@@ -171,7 +171,7 @@ impl BindingSsaIrV1 for MirBindingSsaAdapterV1<'_> {
     }
 }
 
-fn reachable_from(
+pub(super) fn reachable_from(
     function: &crate::mir::MirFunction,
     root: BasicBlockId,
 ) -> BTreeSet<BasicBlockId> {

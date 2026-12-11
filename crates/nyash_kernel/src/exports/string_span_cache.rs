@@ -1,5 +1,5 @@
 use super::string_view::StringSpan;
-use nyash_rust::config::env::StringSpanCachePolicyMode;
+use hakorune_runtime::config::env::StringSpanCachePolicyMode;
 use std::cell::RefCell;
 
 trait StringSpanCachePolicy {
@@ -36,7 +36,7 @@ const _: [(); 3] = [(); STRING_SPAN_CACHE_SLOTS];
 
 #[inline(always)]
 fn active_string_span_cache_policy_mode() -> StringSpanCachePolicyMode {
-    nyash_rust::config::env::string_span_cache_policy_mode()
+    hakorune_runtime::config::env::string_span_cache_policy_mode()
 }
 
 #[inline(always)]

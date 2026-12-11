@@ -46,7 +46,7 @@ pub extern "C" fn nyash_plugin_invoke_by_name_i64(
     if method.is_null() {
         return 0;
     }
-    if !nyash_rust::config::env::vm_compat_fallback_allowed() {
+    if !hakorune_runtime::config::env::vm_compat_fallback_allowed() {
         return crate::hako_forward_bridge::hook_miss_freeze_handle("plugin.invoke_by_name");
     }
     let Some(method_str) = c_string_text(method) else {
@@ -58,7 +58,7 @@ pub extern "C" fn nyash_plugin_invoke_by_name_i64(
 
     // Probe compiled-stage1 dispatch before the main host/plugin route.
     if let Some(result) =
-        crate::plugin::module_string_dispatch::try_dispatch(recv_handle, method_str, argc, a1, a2)
+        crate::plugin::module_string_dispatch::try_dispatch(recv_handle, method_str, argc)
     {
         if trace {
             eprintln!(

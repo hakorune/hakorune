@@ -21,7 +21,7 @@ use crate::exports::string_view::{
 };
 use crate::observe;
 use crate::plugin::{issue_fresh_handle, StringPublishSite};
-use nyash_rust::runtime::host_handles as handles;
+use hakorune_runtime::runtime::host_handles as handles;
 
 enum ConcatFastPath {
     ReuseHandle(i64),

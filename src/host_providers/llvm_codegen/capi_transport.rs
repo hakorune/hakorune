@@ -3,12 +3,9 @@ use std::path::{Path, PathBuf};
 
 use super::defaults;
 use super::lifecycle_invocation::LifecycleInvocationInputV1;
-use super::normalize;
 use super::transport_io;
-use super::transport_paths;
 use super::Opts;
 
-const COMPILE_OPTIONS_SYMBOL: &[u8] = b"hako_llvmc_compile_json_with_options_v1\0";
 
 #[repr(C)]
 struct PhysicalCompileContractCRowV1 {
@@ -98,9 +95,7 @@ impl OwnedPhysicalCompileContract {
         }
     }
 
-    fn row(&self) -> PhysicalCompileContractCRowV1 {
-        self.row_for_profile(1)
-    }
+
 }
 
 fn cstring(value: &str, label: &str) -> Result<CString, String> {
@@ -254,65 +249,6 @@ fn load_ffi_library() -> Result<FfiLibrary, String> {
 }
 
 #[cfg(feature = "plugins")]
-fn compile_via_capi_with_options(
-    json_in: &Path,
-    obj_out: &Path,
-    compile_recipe: Option<&str>,
-    compat_replay: Option<&str>,
-    opts: &Opts,
-) -> Result<(), String> {
-    use std::os::raw::{c_char, c_int, c_void};
-
-    extern "C" {
-        fn free(ptr: *mut c_void);
-    }
-
-    let owned = OwnedPhysicalCompileContract::from_request(compile_recipe, compat_replay, opts)?;
-    let contract = owned.row();
-    unsafe {
-        let lib = load_ffi_library()?;
-        type CompileFn = unsafe extern "C" fn(
-            *const c_char,
-            *const c_char,
-            *const PhysicalCompileContractCRowV1,
-            *mut *mut c_char,
-        ) -> c_int;
-        let func: libloading::Symbol<CompileFn> = lib
-            .get(COMPILE_OPTIONS_SYMBOL)
-            .map_err(|e| format!("dlsym failed for explicit compile options: {e}"))?;
-        let cin = CString::new(json_in.to_string_lossy().as_bytes())
-            .map_err(|_| "invalid json path".to_string())?;
-        let cout = CString::new(obj_out.to_string_lossy().as_bytes())
-            .map_err(|_| "invalid out path".to_string())?;
-        let mut err_ptr: *mut c_char = std::ptr::null_mut();
-        let rc = func(cin.as_ptr(), cout.as_ptr(), &contract, &mut err_ptr);
-        if rc != 0 {
-            let msg = if err_ptr.is_null() {
-                "compile failed".to_string()
-            } else {
-                CStr::from_ptr(err_ptr).to_string_lossy().into_owned()
-            };
-            if !err_ptr.is_null() {
-                free(err_ptr as *mut c_void);
-            }
-            return Err(msg);
-        }
-        transport_io::ensure_backend_artifact_written(obj_out, "object")
-    }
-}
-
-#[cfg(feature = "plugins")]
-pub(super) fn compile_via_capi(json_in: &Path, obj_out: &Path, opts: &Opts) -> Result<(), String> {
-    compile_via_capi_with_options(
-        json_in,
-        obj_out,
-        opts.compile_recipe.as_deref(),
-        opts.compat_replay.as_deref(),
-        opts,
-    )
-}
-
-#[cfg(feature = "plugins")]
 pub(super) fn compile_published_lifecycle_physical_v4(
     input: &LifecycleInvocationInputV1<'_, '_>,
     obj_out: &Path,
@@ -397,15 +333,6 @@ pub(super) fn compile_published_lifecycle_physical_v4(
     result
 }
 
-pub(super) fn compile_via_capi_keep(mir_json: &str, opts: &Opts) -> Result<PathBuf, String> {
-    normalize::validate_backend_mir_shape(mir_json)?;
-    let input = transport_io::prepare_backend_input_json_file(mir_json)?;
-    let out_path = transport_paths::resolve_backend_object_output(opts);
-    transport_io::ensure_backend_output_parent(&out_path);
-    compile_via_capi(input.path(), &out_path, opts)?;
-    Ok(out_path)
-}
-
 #[cfg(not(feature = "plugins"))]
 pub(super) fn compile_published_lifecycle_physical_v4(
     _input: &LifecycleInvocationInputV1<'_, '_>,
@@ -413,72 +340,6 @@ pub(super) fn compile_published_lifecycle_physical_v4(
     _opts: &Opts,
 ) -> Result<(), String> {
     Err("capi not available (plugins feature disabled)".into())
-}
-
-#[cfg(not(feature = "plugins"))]
-pub(super) fn compile_via_capi(
-    _json_in: &Path,
-    _obj_out: &Path,
-    _opts: &Opts,
-) -> Result<(), String> {
-    Err("capi not available (plugins feature disabled)".into())
-}
-
-#[cfg(feature = "plugins")]
-pub(super) fn link_via_capi(
-    obj_in: &Path,
-    exe_out: &Path,
-    extra_ldflags: Option<&str>,
-) -> Result<(), String> {
-    use std::os::raw::{c_char, c_int, c_void};
-
-    extern "C" {
-        fn free(ptr: *mut c_void);
-    }
-
-    unsafe {
-        let lib = load_ffi_library()?;
-        type LinkFn = unsafe extern "C" fn(
-            *const c_char,
-            *const c_char,
-            *const c_char,
-            *mut *mut c_char,
-        ) -> c_int;
-        let func: libloading::Symbol<LinkFn> = lib
-            .get(b"hako_llvmc_link_obj\0")
-            .map_err(|e| format!("dlsym failed: {}", e))?;
-        let cobj = CString::new(obj_in.to_string_lossy().as_bytes())
-            .map_err(|_| "invalid obj path".to_string())?;
-        let cexe = CString::new(exe_out.to_string_lossy().as_bytes())
-            .map_err(|_| "invalid exe path".to_string())?;
-        let ldflags_owned;
-        let cflags_ptr = if let Some(s) = extra_ldflags {
-            ldflags_owned = CString::new(s).map_err(|_| "invalid ldflags".to_string())?;
-            ldflags_owned.as_ptr()
-        } else {
-            std::ptr::null()
-        };
-        let mut err_ptr: *mut c_char = std::ptr::null_mut();
-        let rc = func(
-            cobj.as_ptr(),
-            cexe.as_ptr(),
-            cflags_ptr,
-            &mut err_ptr as *mut *mut c_char,
-        );
-        if rc != 0 {
-            let msg = if !err_ptr.is_null() {
-                CStr::from_ptr(err_ptr).to_string_lossy().to_string()
-            } else {
-                "link failed".to_string()
-            };
-            if !err_ptr.is_null() {
-                free(err_ptr as *mut c_void);
-            }
-            return Err(msg);
-        }
-        transport_io::ensure_backend_artifact_written(exe_out, "exe")?;
-        Ok(())
-    }
 }
 
 #[cfg(feature = "plugins")]
@@ -539,15 +400,6 @@ pub(super) fn link_via_capi_v2(
 }
 
 #[cfg(not(feature = "plugins"))]
-pub(super) fn link_via_capi(
-    _obj_in: &Path,
-    _exe_out: &Path,
-    _extra: Option<&str>,
-) -> Result<(), String> {
-    Err("capi not available (plugins feature disabled)".into())
-}
-
-#[cfg(not(feature = "plugins"))]
 pub(super) fn link_via_capi_v2(
     _obj_in: &Path,
     _exe_out: &Path,
@@ -560,11 +412,3 @@ pub(super) fn link_via_capi_v2(
 #[path = "static_invocation.rs"]
 mod static_invocation;
 pub(super) use static_invocation::compile_published_static_v2;
-
-#[cfg(all(test, feature = "plugins", unix))]
-#[path = "capi_unix_tests.rs"]
-mod integration_tests;
-
-#[cfg(all(test, feature = "plugins", windows))]
-#[path = "capi_windows_tests.rs"]
-mod windows_integration_tests;

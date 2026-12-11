@@ -5,8 +5,9 @@ dev_gate_script_step "MIR metadata catalog guard" tools/checks/mir_metadata_cata
 dev_gate_script_step "GlobalCallTarget shape inventory guard" tools/checks/stage0_shape_inventory_guard.sh
 dev_gate_group_label "verification health"
 dev_gate_cmd_step "cargo lib known-red baseline" "python3 tools/checks/lib/cargo_lib_red_baseline.py --root ." python3 tools/checks/lib/cargo_lib_red_baseline.py --root .
+dev_gate_cmd_step "shared runtime lib baseline" "python3 tools/checks/lib/cargo_lib_red_baseline.py --root . --manifest tools/checks/manifests/cargo_runtime_lib_red_baseline.toml" python3 tools/checks/lib/cargo_lib_red_baseline.py --root . --manifest tools/checks/manifests/cargo_runtime_lib_red_baseline.toml
 dev_gate_group_label "Program(JSON) compatibility"
-dev_gate_script_step "phase-1 compatibility emit-program runtime-helper guard" tools/checks/stage1_emit_program_json_runtime_helper_guard.sh
+dev_gate_script_step "same-module method registry and snapshot guard" tools/checks/hako_aot_same_module_method_view_registry_drift_guard.sh
 dev_gate_script_step "Program(JSON) dev surface guard" tools/checks/program_json_dev_surface_guard.sh
 dev_gate_script_step "Program(JSON v0) compat caller guard" tools/checks/program_json_v0_compat_caller_guard.sh
 dev_gate_script_step "Program(JSON)->MIR bridge caller guard" tools/checks/program_json_mir_bridge_caller_guard.sh

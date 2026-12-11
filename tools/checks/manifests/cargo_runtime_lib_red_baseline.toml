@@ -1,0 +1,18 @@
+schema_version = 1
+state = "accepted"
+profile = "quick"
+package = "hakorune-runtime"
+test_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "-p", "hakorune-runtime", "--lib", "--", "--test-threads=1"]
+list_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "-p", "hakorune-runtime", "--lib", "--", "--list"]
+environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0" }
+expected_status = "ok"
+expected_exit_code = 0
+expected_passed = 666
+expected_failed = 0
+expected_ignored = 1
+expected_measured = 0
+expected_filtered = 0
+inventory_file = "tools/checks/manifests/cargo_runtime_lib_red_baseline.tests.txt"
+inventory_sha256 = "8a75ac245453f23dda5c28e664128b6e6a90c8aa8cf2b51b4152b8c75b3b4f32"
+failures_file = "tools/checks/manifests/cargo_runtime_lib_red_baseline.failures.txt"
+failures_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

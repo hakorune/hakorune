@@ -1,5 +1,4 @@
 # Known on VT-3 (3d466d9d27) and unchanged in DL-7.
-# Four Stage1 string-dispatch fixtures still expect the surrogate retired by d034c84ca1.
 # Three substring fixtures hit the StableText / StableBox mismatch.
 schema_version = 1
 state = "accepted"
@@ -10,12 +9,12 @@ list_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quic
 environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0" }
 expected_status = "FAILED"
 expected_exit_code = 101
-expected_passed = 396
-expected_failed = 7
+expected_passed = 380
+expected_failed = 3
 expected_ignored = 0
 expected_measured = 0
 expected_filtered = 0
 inventory_file = "tools/checks/manifests/cargo_kernel_lib_red_baseline.tests.txt"
-inventory_sha256 = "8b1b65d7942f68e254c2c07af1546326b92e53b32f5b8170b95f0dd4faf01df4"
+inventory_sha256 = "a3f4c040a276bb7e46adaded68a6138795648c4ecff6bc8f2d26b496e4d7572f"
 failures_file = "tools/checks/manifests/cargo_kernel_lib_red_baseline.failures.txt"
-failures_sha256 = "b331e0eaa65e812d6f6ef1486e0d149dead324ad0473ffcbfc6ae38356dde7e5"
+failures_sha256 = "8e689915fb2af6e6d032a518452293507946a7606edd1be9a618472ed7b76826"

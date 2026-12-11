@@ -14,8 +14,8 @@
 /// - docs/reference/language/lifecycle.md:179
 #[no_mangle]
 pub extern "C" fn nyrt_weak_new(strong_handle: i64) -> i64 {
-    use nyash_rust::runtime::host_handles as handles;
-    use nyash_rust::runtime::weak_handles;
+    use hakorune_runtime::runtime::host_handles as handles;
+    use hakorune_runtime::runtime::weak_handles;
 
     eprintln!("[nyrt_weak_new] called with handle: {}", strong_handle);
 
@@ -56,7 +56,7 @@ pub extern "C" fn nyrt_weak_new(strong_handle: i64) -> i64 {
 /// - docs/reference/language/lifecycle.md:179
 #[no_mangle]
 pub extern "C" fn nyrt_weak_to_strong(weak_handle: i64) -> i64 {
-    use nyash_rust::runtime::weak_handles;
+    use hakorune_runtime::runtime::weak_handles;
 
     eprintln!(
         "[nyrt_weak_to_strong] called with weak_handle: {}",
@@ -82,7 +82,7 @@ pub extern "C" fn nyrt_weak_to_strong(weak_handle: i64) -> i64 {
 /// Called when WeakRef goes out of scope (LLVM backend cleanup)
 #[no_mangle]
 pub extern "C" fn nyrt_weak_drop(weak_handle: i64) {
-    use nyash_rust::runtime::weak_handles;
+    use hakorune_runtime::runtime::weak_handles;
 
     if weak_handle != 0 {
         weak_handles::drop_weak_handle(weak_handle);

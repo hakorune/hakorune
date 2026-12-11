@@ -32,7 +32,6 @@ DEV_SELFHOST_LOOP="$ROOT_DIR/tools/dev_selfhost_loop.sh"
 SELFHOST_EXE_STAGEB="$ROOT_DIR/tools/selfhost_exe_stageb.sh"
 HAKORUNE_EMIT_MIR="$ROOT_DIR/tools/hakorune_emit_mir.sh"
 STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD="$ROOT_DIR/tools/checks/stageb_program_json_capture_caller_guard.sh"
-STAGE1_EMIT_PROGRAM_JSON_RUNTIME_HELPER_GUARD="$ROOT_DIR/tools/checks/stage1_emit_program_json_runtime_helper_guard.sh"
 STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD="$ROOT_DIR/tools/checks/stage1_program_json_compat_caller_guard.sh"
 SELFHOST_RUN_ROUTES="$ROOT_DIR/tools/selfhost/lib/selfhost_run_routes.sh"
 SELFHOST_BUILD="$ROOT_DIR/tools/selfhost/selfhost_build.sh"
@@ -103,9 +102,11 @@ APP_SMOKE_LIB_README="$ROOT_DIR/tools/smokes/v2/profiles/integration/apps/lib/RE
 GOLDEN_MACRO_DIR="$ROOT_DIR/tools/test/golden/macro"
 GOLDEN_MACRO_RESOLVER="$ROOT_DIR/tools/test/golden/macro/lib/resolve_hakorune.sh"
 ENV_RS="$ROOT_DIR/src/config/env.rs"
+STAGE1_RUNTIME_ENV_RS="$ROOT_DIR/crates/hakorune_runtime/src/config/env/nyrt.rs"
 STAGE1_ENV_RS="$ROOT_DIR/src/config/env/stage1.rs"
 PARSER_FLAGS_RS="$ROOT_DIR/src/config/env/parser_flags.rs"
 SELFHOST_FLAGS_RS="$ROOT_DIR/src/config/env/selfhost_flags.rs"
+ENV_RUNTIME_PATHS_RS="$ROOT_DIR/crates/hakorune_runtime/src/config/env/paths.rs"
 ENV_PATHS_RS="$ROOT_DIR/src/config/env/paths.rs"
 VERIFICATION_FLAGS_RS="$ROOT_DIR/src/config/env/verification_flags.rs"
 ENV_DOC="$ROOT_DIR/docs/reference/environment-variables.md"
@@ -133,7 +134,6 @@ RUST_STAGE1_PROGRAM_JSON_TEST_SOURCES="$ROOT_DIR/src/stage1/program_json_v0/test
 RUST_STAGE1_PROGRAM_JSON_TEST_CLASSIFICATION="$ROOT_DIR/src/stage1/program_json_v0/tests/classification_contract.rs"
 REFERENCE_EBNF="$ROOT_DIR/docs/reference/language/EBNF.md"
 REFERENCE_STATEMENTS="$ROOT_DIR/docs/reference/language/statements.md"
-PHASE29CI_STAGEB_BODY_EXTRACT_TEST="$ROOT_DIR/tests/phase29ci_stageb_body_extract.rs"
 PIPELINE_V2_STAGE_COMMENT_FILES=(
   "$ROOT_DIR/lang/src/compiler/pipeline_v2/README.md"
   "$ROOT_DIR/lang/src/compiler/pipeline_v2/alias_preflight_box.hako"
@@ -257,7 +257,6 @@ REQUIRED_FILES=(
   "$SELFHOST_EXE_STAGEB"
   "$HAKORUNE_EMIT_MIR"
   "$STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD"
-  "$STAGE1_EMIT_PROGRAM_JSON_RUNTIME_HELPER_GUARD"
   "$STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD"
   "$SELFHOST_RUN_ROUTES"
   "$SELFHOST_BUILD"
@@ -351,7 +350,6 @@ REQUIRED_FILES=(
   "$RUST_STAGE1_PROGRAM_JSON_TEST_CLASSIFICATION"
   "$REFERENCE_EBNF"
   "$REFERENCE_STATEMENTS"
-  "$PHASE29CI_STAGEB_BODY_EXTRACT_TEST"
   "${PIPELINE_V2_STAGE_COMMENT_FILES[@]}"
   "${JOINIR_STAGE_COMMENT_FILES[@]}"
   "${STAGE1_BRIDGE_PHASE_COMMENT_REQUIRED_FILES[@]}"
@@ -602,7 +600,7 @@ require_fixed 'path = "src/bin/hakorune_compat.rs"' "$CARGO_TOML"
 require_fixed 'cargo check --bin hakorune' "$QUICK_STEPS"
 require_fixed 'GlobalCallTarget shape inventory guard' "$QUICK_STEPS"
 require_fixed 'mode-B compatibility Program(JSON) capture caller guard' "$QUICK_STEPS"
-require_fixed 'phase-1 compatibility emit-program runtime-helper guard' "$QUICK_STEPS"
+require_fixed 'same-module method registry and snapshot guard' "$QUICK_STEPS"
 require_fixed 'phase-1 compatibility Program(JSON) caller guard' "$QUICK_STEPS"
 require_fixed 'BIN_HAKORUNE="$ROOT_DIR/target/release/hakorune"' "$HACO_WRAPPER"
 require_fixed 'BIN_NYASH="$ROOT_DIR/target/release/nyash"' "$HACO_WRAPPER"
@@ -825,10 +823,10 @@ require_fixed "env_string_trimmed_with_alias" "$ENV_RS"
 require_fixed "env_present_with_alias" "$ENV_RS"
 require_fixed "Phase-1 compatibility / selfhost CLI environment helpers" "$STAGE1_ENV_RS"
 require_fixed "phase-1 compatibility stub routing" "$STAGE1_ENV_RS"
-require_fixed "phase-1 compatibility bridge runtime defaults" "$STAGE1_ENV_RS"
+require_fixed "phase-1 compatibility bridge runtime defaults" "$STAGE1_RUNTIME_ENV_RS"
 require_fixed "Phase-1 compatibility mode hint" "$STAGE1_ENV_RS"
 require_fixed "phase-1 compatibility emit-mir mode" "$STAGE1_ENV_RS"
-if rg -n 'Stage-1 / selfhost CLI environment helpers|enable Stage-1 stub routing|when Stage-1 stub calls|Stage-1 shared result-line|Stage-1 bridge runtime defaults|Stage-1 mode hint|when Stage-1 should emit|passed to Stage-1 stub|for Stage-1 emit-mir mode|for Stage-1 run mode|Optional Stage-1|Stage-1 debug flag' "$STAGE1_ENV_RS"; then
+if rg -n 'Stage-1 / selfhost CLI environment helpers|enable Stage-1 stub routing|when Stage-1 stub calls|Stage-1 shared result-line|Stage-1 bridge runtime defaults|Stage-1 mode hint|when Stage-1 should emit|passed to Stage-1 stub|for Stage-1 emit-mir mode|for Stage-1 run mode|Optional Stage-1|Stage-1 debug flag' "$STAGE1_ENV_RS" "$STAGE1_RUNTIME_ENV_RS"; then
   guard_fail "$TAG" "src/config/env/stage1.rs comments must use phase-1 compatibility wording"
 fi
 require_fixed "parser syntax-3 gate" "$PARSER_FLAGS_RS"
@@ -838,7 +836,7 @@ require_fixed "syntax-3 gate is on" "$PARSER_FLAGS_RS"
 if rg -n 'parser Stage-3 gate|Stage-3 is standard syntax|Stage.3 gate is on|allow Stage-3 surface' "$PARSER_FLAGS_RS" "$SELFHOST_FLAGS_RS"; then
   guard_fail "$TAG" "Rust env comments must describe syntax-3 while keeping stage3 compatibility tokens"
 fi
-require_fixed "env_string_trimmed_with_alias(\"HAKO_ROOT\", \"NYASH_ROOT\")" "$ENV_PATHS_RS"
+require_fixed "env_string_trimmed_with_alias(\"HAKO_ROOT\", \"NYASH_ROOT\")" "$ENV_RUNTIME_PATHS_RS"
 require_fixed "env_string_trimmed_with_alias(\"HAKO_BIN\", \"NYASH_BIN\")" "$ENV_PATHS_RS"
 require_fixed "HAKORUNE_*" "$ENV_DOC"
 require_fixed "HAKO_ROOT" "$ENV_DOC"
@@ -869,7 +867,6 @@ require_fixed "phase-1 compatibility bridge orchestration" "$RUST_STAGE1_README"
 require_fixed "Rust phase-1 compatibility bootstrap boundary" "$RUST_STAGE1_MOD_RS"
 require_fixed "Phase-1 compatibility Program(JSON v0) façade" "$RUST_STAGE1_PROGRAM_JSON_RS"
 require_fixed "phase-1 compatibility bridge emit-program route" "$RUST_STAGE1_PROGRAM_JSON_RS"
-require_fixed "current phase-1 compatibility mode contract" "$RUST_STAGE1_PROGRAM_JSON_RS"
 require_fixed "phase-1 compatibility Program(JSON v0)" "$RUST_STAGE1_PROGRAM_JSON_ROUTING_RS"
 require_fixed "Phase-1 Compatibility Program JSON v0 Layout" "$RUST_STAGE1_PROGRAM_JSON_README"
 if rg -n 'Stage1 Rust Boundary|Rust-side Stage1 bootstrap boundary|Rust-owned Stage1 source|artifact-stage directory|move Stage1 bridge orchestration|encode Stage2 artifact flow|Rust Stage1 bootstrap boundary|Stage1 Program\(JSON v0\) façade|Rust Stage1 bridge emit-program route|current stage1 mode contract|SSOT for Stage1 Program|# Stage1 Program JSON v0 Layout' \
@@ -973,10 +970,9 @@ require_fixed "keep mode-B compatibility Program(JSON) capture behind hakorune_e
 if rg -n 'Stage-B Program\(JSON\) capture|Stage-B helper surfaces|Stage-B Program\(JSON\) stdout capture' "$STAGEB_PROGRAM_JSON_CAPTURE_CALLER_GUARD" "$QUICK_STEPS"; then
   guard_fail "$TAG" "Program(JSON) capture caller guard wording must say mode-B compatibility"
 fi
-require_fixed "lowers to the phase-1 compatibility runtime helper" "$STAGE1_EMIT_PROGRAM_JSON_RUNTIME_HELPER_GUARD"
 require_fixed "phase-1 compatibility Program(JSON) execution is a probe-only route" "$STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD"
 require_fixed "keep phase-1 compatibility Program(JSON) execution behind phase29ch explicit probe only" "$STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD"
-if rg -n 'Stage1 emit-program runtime-helper guard|Stage1 Program\(JSON\) compat caller guard|Stage1 runtime helper|Stage1 Program\(JSON\) compat execution' "$QUICK_STEPS" "$STAGE1_EMIT_PROGRAM_JSON_RUNTIME_HELPER_GUARD" "$STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD"; then
+if rg -n 'Stage1 emit-program runtime-helper guard|Stage1 Program\(JSON\) compat caller guard|Stage1 runtime helper|Stage1 Program\(JSON\) compat execution' "$QUICK_STEPS" "$STAGE1_PROGRAM_JSON_COMPAT_CALLER_GUARD"; then
   guard_fail "$TAG" "Stage1 Program(JSON) guard wording must say phase-1 compatibility"
 fi
 if rg -n 'Stage0 shape inventory guard' "$QUICK_STEPS"; then
@@ -1072,7 +1068,6 @@ if rg -n 'selfhost Stage-B wrapper missing/executable|keep Stage-B compiler rout
   "$SELFHOST_STABLE_PATHS_SMOKE"; then
   guard_fail "$TAG" "selfhost smoke comments/diagnostics must say mode-B, phase-1, or syntax-3 compatibility"
 fi
-require_fixed '.arg("--syntax-3")' "$PHASE29CI_STAGEB_BODY_EXTRACT_TEST"
 require_fixed '`--syntax-3` with compatibility alias `--stage3`' "$REFERENCE_EBNF"
 require_fixed 'selfhost: `--syntax-3`' "$REFERENCE_STATEMENTS"
 require_fixed "syntax-3 surface enable" "$SELFHOST_QUICKSTART"
@@ -1192,7 +1187,6 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_steady_state_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/phase29y_hako_binary_only_selfhost_readiness_vm.sh"
   "tools/smokes/v2/profiles/integration/apps/lib/README.md"
-  "tests/phase29ci_stageb_body_extract.rs"
   "lang/src/compiler/pipeline_v2/README.md"
   "lang/src/compiler/pipeline_v2/alias_preflight_box.hako"
   "lang/src/compiler/pipeline_v2/call_extract_box.hako"
@@ -1212,13 +1206,15 @@ NAMING_DIFF_ALLOWED_PATHS=(
   "lang/src/compiler/pipeline_v2/stage1_name_args_normalizer_box.hako"
   "src/mir/join_ir_ops.rs"
   "tools/checks/stageb_program_json_capture_caller_guard.sh"
-  "tools/checks/stage1_emit_program_json_runtime_helper_guard.sh"
   "tools/checks/stage1_program_json_compat_caller_guard.sh"
   "docs/development/selfhosting/quickstart.md"
   "docs/development/current/main/DOCS_LAYOUT.md"
   # Generated inventory quotes historical filenames; it does not introduce
   # source or documentation vocabulary.
   "tools/checks/manifests/repository_artifact_lifecycle_v0.json"
+  # This list names identifiers that the ownership guard forbids in source.
+  "tools/checks/mir_owner_retired_symbols.txt"
+  "src/runner/stage1_bridge/embedded_stage1_modules_snapshot.json"
   # Failure/Outcome evidence inventory quotes existing source paths and stage
   # labels; it does not introduce a new stage vocabulary term.
   "tools/checks/manifests/failure_outcome_site_inventory_v0.json"

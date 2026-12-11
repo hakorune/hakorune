@@ -533,7 +533,7 @@ fn code_point_count_rejects_malformed_descriptors_without_writing_output() {
 #[test]
 fn checked_string_pairs_preserve_bytes_independence_and_fault_cleanup() {
     use super::checked_string::{self as api, Operand, OwnedText};
-    use nyash_rust::runtime::dynamic_v2_lease as lease;
+    use hakorune_runtime::runtime::dynamic_v2_lease as lease;
     use std::num::NonZeroU64;
     unsafe extern "C" {
         #[link_name = "nyash.string.checked_add_v1"]
@@ -823,7 +823,7 @@ fn checked_string_pairs_preserve_bytes_independence_and_fault_cleanup() {
 fn checked_dynamic_invocation_publishes_and_ends_one_opaque_carrier() {
     use super::checked_dynamic::{self as api, Operand};
     use super::checked_string::{self as text_api, Operand as TextOperand, OwnedText};
-    use nyash_rust::{box_trait::StringBox, runtime::host_handles};
+    use hakorune_runtime::{box_trait::StringBox, runtime::host_handles};
     use std::sync::Arc;
 
     let handle = host_handles::to_handle_arc(Arc::new(StringBox::new("猫x")));
@@ -858,7 +858,7 @@ fn checked_dynamic_invocation_publishes_and_ends_one_opaque_carrier() {
         assert_eq!(api::publish_text_or_null(nullable_pointer, 39, pair.handle, pair.token, &mut nullable_carrier), 0);
         let mut snapshot = OwnedText { handle: 0, token: 0 };
         assert_eq!(text_api::materialize(nullable_pointer, 39, &text_carrier(nullable_carrier), &mut snapshot), 0);
-        assert_eq!(nyash_rust::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
+        assert_eq!(hakorune_runtime::runtime::dynamic_v2_lease::with_end_authorized_text_pair(
             snapshot.handle, std::num::NonZeroU64::new(snapshot.token).unwrap(), str::to_owned), Ok("cat".into()));
         assert_eq!(text_api::end(nullable_pointer, 39, snapshot.handle, snapshot.token), 0);
         assert_eq!(text_api::end(nullable_pointer, 39, pair.handle, pair.token), 2);
@@ -982,7 +982,7 @@ fn checked_dynamic_invocation_publishes_and_ends_one_opaque_carrier() {
 #[test]
 fn checked_string_mixed_equality_checks_both_carriers_without_consuming_them() {
     use super::checked_string::{self as api, Operand};
-    use nyash_rust::{box_trait::StringBox, runtime::dynamic_invocation as dynamic};
+    use hakorune_runtime::{box_trait::StringBox, runtime::dynamic_invocation as dynamic};
     use std::sync::Arc;
 
     let integer = dynamic::plan_dynamic_invocation_v1(
@@ -993,7 +993,7 @@ fn checked_string_mixed_equality_checks_both_carriers_without_consuming_them() {
     let text = dynamic::publish_string_v1("cat".into()).unwrap();
     let different = dynamic::publish_string_v1("dog".into()).unwrap();
     let other = dynamic::publish_array_get_v1(Box::new(
-        nyash_rust::box_trait::BoolBox::new(true),
+        hakorune_runtime::box_trait::BoolBox::new(true),
     )).unwrap();
     let stale = dynamic::publish_null_v1().unwrap();
     let stale_raw = stale.raw_v1();

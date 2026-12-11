@@ -44,7 +44,7 @@ require_file "$ALLOCATOR_GROUP"
 require_file "$M55_GUARD"
 
 require_text "$SSOT" "Allocator Hook Runtime Owner (SSOT)"
-require_text "$SSOT" "src/runtime/allocator_hook_dry_run.rs"
+require_text "$SSOT" "crates/hakorune_runtime/src/runtime/allocator_hook_dry_run.rs"
 require_text "$SSOT" "runtime dry-run code:"
 require_text "$ACTIVATION_SSOT" "[allocator-hook/activation-proof-missing]"
 require_text "$CARD" "M56 Allocator Hook Runtime Owner"

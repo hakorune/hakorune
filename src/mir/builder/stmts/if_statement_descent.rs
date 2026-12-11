@@ -146,6 +146,9 @@ pub(in crate::mir::builder) struct IfObserversV1<'a> {
     pub(in crate::mir::builder) condition: Option<&'a mut dyn crate::mir::builder::if_form::IfFormPhysicalObserverV1>,
 }
 impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_> {
+    fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
+        self.state.as_deref().map_or(&[], |state| state.source_slots_v1())
+    }
     fn scope_ending_names_v1(&self) -> &[String] {
         self.state.as_deref().map_or(&[], |state| state.scope_ending_names_v1())
     }
@@ -180,8 +183,9 @@ impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_
     }
     fn completed_merge(&mut self, builder: &mut MirBuilder,
         exits: [Option<crate::mir::BasicBlockId>; 2],
+        source_values: &std::collections::BTreeMap<crate::mir::resolved_semantics::BindingRefV1, ValueId>,
     ) -> Result<(), String> {
-        if let Some(state) = self.state.as_mut() { state.completed_merge(builder, exits)?; }
+        if let Some(state) = self.state.as_mut() { state.completed_merge(builder, exits, source_values)?; }
         Ok(())
     }
 }

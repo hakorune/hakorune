@@ -13,7 +13,6 @@ use crate::mir::{
 mod blockers;
 mod core;
 mod mir_schema_map_constructor;
-mod parser_program_json;
 mod pattern_util_local_value_probe;
 mod static_string_array;
 mod tail;

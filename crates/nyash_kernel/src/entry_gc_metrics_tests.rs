@@ -1,5 +1,5 @@
 use super::trial_metrics_json;
-use nyash_rust::runtime::{gc_controller::TrialReachability, gc_trace::TraceUnavailable};
+use hakorune_runtime::runtime::{gc_controller::TrialReachability, gc_trace::TraceUnavailable};
 
 #[test]
 fn trial_metrics_preserve_unavailable_and_empty_success_distinction() {

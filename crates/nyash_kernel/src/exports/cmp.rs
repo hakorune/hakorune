@@ -3,7 +3,7 @@
 /// The LLVM harness supplies an f64 directly and reads the Bool as an i64.
 #[export_name = "nyash.cmp.int_float_eq"]
 pub extern "C" fn nyash_cmp_int_float_eq(int_val: i64, float_val: f64) -> i64 {
-    i64::from(nyash_rust::runtime::semantics::int_float_eq(int_val, float_val))
+    i64::from(hakorune_runtime::runtime::semantics::int_float_eq(int_val, float_val))
 }
 
 #[cfg(test)]
