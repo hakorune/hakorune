@@ -1,5 +1,6 @@
 //! Physical Map progress in the existing local ledger; Completion owns meaning.
 use super::*;
+use std::collections::BTreeMap;
 use crate::mir::instruction::{InvokeCallResultKind, MapInvokeOperation as Map, MapPlacementV1};
 use crate::mir::resolved_semantics::home_new_prefix::{
     LocalCallObservationV1, LocalCallResultClassV1, MapEntryBorrowKindV1,
@@ -24,6 +25,7 @@ pub(super) enum MapProgress {
         result: ValueId,
         bindings: Vec<(BasicBlockId, MirInstruction)>,
         phase: MapPhase,
+        stores: BTreeMap<OwnedExprSiteV1, std::ops::Range<usize>>,
     },
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -249,7 +251,7 @@ impl OrdinaryNewClaimLedgerV1 {
                             match store.support() {
                                 crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired { site, .. } =>
                                     matches!(rows.get(site), Some(LocalCommitV1::Counted(row))
-                                        if row.map_store_sites.contains(store.call())),
+                                        if row.map_store_ranges.contains_key(store.call())),
                                 _ => false,
                             }
                         }
@@ -521,6 +523,7 @@ impl OrdinaryNewClaimLedgerV1 {
             result,
             bindings,
             phase: MapPhase::ExpressionCompleted,
+            stores: BTreeMap::new(),
         };
         Ok(())
     }
@@ -608,6 +611,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     operation:
                         InvokeOperation::Map(
                             op @ (Map::InstallIndexed { .. }
+                            | Map::InstallCounted { .. }
                             | Map::InstallValue { .. }
                             | Map::InstallText { .. }
                             | Map::InstallEmptyArray { .. }
@@ -631,6 +635,15 @@ impl OrdinaryNewClaimLedgerV1 {
                 Map::InstallIndexed {
                     map, object, value, ..
                 } if *map == receiver && self.map_candidate_object(entry, *value)? == *object => {}
+                Map::InstallCounted { map, value, .. } if *map == receiver => {
+                    let lender = entry.counted_share().and_then(|home| self.map_value_at_home_v1(home))
+                        .ok_or_else(|| freeze("map-install-counted-lender"))?;
+                    if !bindings.iter().any(|(_, row)| matches!(row,
+                        MirInstruction::Copy { dst, src } if dst == value && *src == lender))
+                    {
+                        return Err(freeze("map-install-counted-origin"));
+                    }
+                }
                 Map::InstallValue {
                     map, value, kind, ..
                 } if *map == receiver => {

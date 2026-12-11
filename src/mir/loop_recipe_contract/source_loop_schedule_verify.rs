@@ -37,6 +37,7 @@ impl SourceLoopScheduleDraftV2 {
             || self.operations.len() + self.blocks.values().flatten()
                 .filter(|step| matches!(step, SourceLoopScheduledStepV2::ArrayAppend { .. }
                     | SourceLoopScheduledStepV2::BindingEffect { .. }
+                    | SourceLoopScheduledStepV2::MapStore { .. }
                     | SourceLoopScheduledStepV2::Call { .. })).count()
                 + self.joins_v2().count()
                 + self.joins_v2().filter(|join| join.write_item.is_some()).count()

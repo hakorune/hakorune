@@ -331,7 +331,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             let node = effect.site.site().node();
             if context.site() != Some(node)
                 || !matches!(declaration, crate::mir::resolved_semantics::SourceBindingSiteV1::Local { ordinal: original, .. } if *original == ordinal)
-                || (effect.array_read.is_none() &&
+                || (effect.slot_read.is_none() &&
                     (state.borrow().source_read_binding(node)? != effect.support
                         || state.borrow_mut().read_variable(node)? != support))
             {

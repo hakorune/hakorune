@@ -82,6 +82,8 @@ pub(crate) enum SourceLoopScheduledStepV2 {
         result: Option<LoopValueKeyV1> },
     ArrayAppend { item: LoopItemKeyV1, site: SourceStmtSiteV1,
         observation: crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1 },
+    MapStore { item: LoopItemKeyV1, site: SourceStmtSiteV1,
+        store: crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1 },
     If { item: LoopItemKeyV1, site: SourceStmtSiteV1, bundle: ResolvedIfRegionBundleV1,
         condition: usize, then_block: LoopBlockKeyV1, else_block: Option<LoopBlockKeyV1>,
         joins: Vec<SourceLoopBranchPhiV2>, text_joins: Vec<SourceLoopTextBranchPhiV2> },
@@ -126,6 +128,13 @@ impl VerifiedSourceLoopScheduleV2 {
         self.0.blocks.values().flatten().filter_map(|step| match step {
             SourceLoopScheduledStepV2::If { text_joins, .. } => Some(text_joins.as_slice()), _ => None,
         }).flatten()
+    }
+    pub(crate) fn map_stores_v2(&self)
+        -> impl Iterator<Item = &crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1> {
+        self.0.blocks.values().flatten().filter_map(|step| match step {
+            SourceLoopScheduledStepV2::MapStore { store, .. } => Some(store),
+            _ => None,
+        })
     }
     pub(crate) fn blocks_array_appends_v2(&self)
         -> impl Iterator<Item = &crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1> {
@@ -263,7 +272,8 @@ impl ScheduleCheck<'_, '_> {
                 | Step::Exit { site, .. }
                 | Step::ChildLoop { site, .. }
                 | Step::BindingEffect { site, .. }
-                | Step::ArrayAppend { site, .. } => site,
+                | Step::ArrayAppend { site, .. }
+                | Step::MapStore { site, .. } => site,
             };
             if programs.iter().any(|(site, kind, range)| {
                 let in_source = source_site.node().segments().strip_prefix(site.node().segments())
@@ -304,6 +314,17 @@ impl ScheduleCheck<'_, '_> {
                             LoopRecipeItemV2::Operation { operation: LoopOperationV2::CallSlot { receiver: None, args, result: None } }
                                 if args.is_empty()) {
                         return Err(reject("schedule-array-source"));
+                    }
+                    self.control.push((site.clone(), *item)); position += 1;
+                }
+                SourceLoopScheduledStepV2::MapStore { item, site, store } => {
+                    if super::source_loop_v2::source_map_store_v2(self.source, site) != Some(store)
+                        || block.items.get(position) != Some(item) || !self.items.insert(*item)
+                        || self.draft.operations.contains_key(item)
+                        || !matches!(&self.recipe.items[item.raw() as usize].item,
+                            LoopRecipeItemV2::Operation { operation: LoopOperationV2::CallSlot { receiver: None, args, result: None } }
+                                if args.is_empty()) {
+                        return Err(reject("schedule-map-store-source"));
                     }
                     self.control.push((site.clone(), *item)); position += 1;
                 }

@@ -5,7 +5,7 @@ use crate::mir::normal_callable_semantic_package::{
     ExpressionEmissionV1, LexicalInstanceCallDispositionRowV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1;
-use crate::mir::resolved_semantics::home_new_prefix::AcquireBoxShareV1;
+use crate::mir::resolved_semantics::home_new_prefix::{AcquireBoxShareV1, CountedMapSlotReadV1};
 use crate::mir::resolved_semantics::SourceBindingSiteV1;
 use crate::mir::resolved_semantics::OwnedExprSiteV1;
 use std::rc::Rc;
@@ -152,31 +152,38 @@ pub(in crate::mir::builder) fn emit_counted_binding_v1(
     let fault = fault_landing_for(
         builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings,
     )?;
-    let source = match &effect.array_read {
-        Some(read) => {
-            let receiver = state.take_exact_lexical_read(effect.site.owner(), read.receiver.node(), effect.support)
-                .map_err(|issue| issue.to_string())?;
-            if receiver.value_for(effect.site.owner(), read.receiver.node(), effect.support)
-                .map_err(|issue| issue.to_string())? != source
-            {
-                return Err(freeze("counted-binding/array-read-receiver"));
-            }
-            let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
-            let index = crate::mir::builder::emission::constant::emit_integer(builder, read.index)?;
-            bindings.push((block, MirInstruction::Const {
-                dst: index, value: crate::mir::ConstValue::Integer(read.index),
-            }));
-            use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
-            super::invoke_operation::emit(
-                builder, frame, InvokeOperation::OwnedArray(Array::Get {
-                    array: source, descriptor: OwnedArraySlotDescriptorV1::counted_map(false), index,
-                }), fault, &mut bindings,
-            )?.0.ok_or_else(|| freeze("counted-binding/array-read-result"))?
+    let source = if let Some(read) = &effect.slot_read {
+        let receiver = read.receiver().node();
+        let read_value = state.take_exact_lexical_read(effect.site.owner(), receiver, effect.support)
+            .map_err(|issue| issue.to_string())?;
+        if read_value.value_for(effect.site.owner(), receiver, effect.support)
+            .map_err(|issue| issue.to_string())? != source
+        {
+            return Err(freeze("counted-binding/slot-read-receiver"));
         }
-        None => source,
+        let operation = match read {
+            CountedMapSlotReadV1::Array(read) => {
+                let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
+                let index = crate::mir::builder::emission::constant::emit_integer(builder, read.index)?;
+                bindings.push((block, MirInstruction::Const {
+                    dst: index, value: crate::mir::ConstValue::Integer(read.index),
+                }));
+                use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
+                InvokeOperation::OwnedArray(Array::Get {
+                    array: source, descriptor: OwnedArraySlotDescriptorV1::counted_map(false), index,
+                })
+            }
+            CountedMapSlotReadV1::Map { key, .. } => InvokeOperation::Map(
+                crate::mir::instruction::MapInvokeOperation::BorrowCounted { map: source, utf8: key.to_string() }
+            ),
+        };
+        super::invoke_operation::emit(builder, frame, operation, fault, &mut bindings)?
+            .0.ok_or_else(|| freeze("counted-binding/slot-read-result"))?
+    } else {
+        source
     };
     let (value, _, _) = emit_share_retain_v1(builder, frame, fault, source, effect.object, effect.nullable, &mut bindings)?;
-    if effect.array_read.is_some() {
+    if effect.slot_read.is_some() {
         builder.function_state.type_ctx.value_types.insert(value, MirType::Box("MapBox".into()));
     }
     Ok(EmittedCountedBindingV1 { value, effect, bindings })

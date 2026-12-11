@@ -209,7 +209,7 @@ fn emit_flow(
                     .collect::<Result<Box<[_]>, _>>()?;
                 PendingInstall::BorrowedArray(elements)
             }
-            MapEntryStoreClassV1::Opaque => {
+            MapEntryStoreClassV1::Opaque | MapEntryStoreClassV1::CountedShare => {
                 return Err(freeze("map-value-consumer-missing"));
             }
         };

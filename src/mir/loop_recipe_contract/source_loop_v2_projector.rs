@@ -420,6 +420,15 @@ impl Projector<'_> {
                         item, site: site.clone(), observation: observation.clone(),
                     });
                 }
+                Statement::MapStore { site, store } => {
+                    let item = self.item(block, LoopRecipeItemV2::Operation {
+                        operation: LoopOperationV2::CallSlot { receiver: None, args: Vec::new(), result: None },
+                    });
+                    self.control.push(SourceLoopItemV2 { site: site.clone(), item });
+                    self.schedule.step(block, SourceLoopScheduledStepV2::MapStore {
+                        item, site: site.clone(), store: store.clone(),
+                    });
+                }
                 Statement::Expression { site, frame } => {
                     let start = self.recipe.blocks[block.raw() as usize].items.len();
                     let prefix_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());

@@ -24,15 +24,6 @@ pub(crate) fn map_source_outward(
     if shape.owner() != input.owner() || !shape.expressions().iter().any(|row|
         matches!(row, BodyExpressionShapeV1::MapLiteral { site: exact, .. } if exact == site.site()))
     { return Err("map-membership-missing"); }
-    if !matches!(
-        site.site().node().segments(),
-        [
-            SourcePathSegmentV1::Body(_),
-            SourcePathSegmentV1::Initializer(_)
-        ]
-    ) {
-        return Err("map-not-direct-local");
-    }
     let mut initializers = function
         .expression_source()
         .initializers()
@@ -53,7 +44,11 @@ pub(crate) fn map_source_outward(
         .ok_or("map-scope-missing")?;
     let roots = function.lowering_roots();
     let target = roots.function_pair().region();
-    if scope != roots.body_pair().scope()
+    // A naked lexical block carries its own verified closing scope. Its
+    // declaration is still a Local initializer of this function.
+    if !function.scope(scope).is_some_and(|row| row.declarations().contains(&destination))
+        || !function.scopes_until(scope, roots.body_pair().scope()).is_some_and(|scopes|
+            scopes.into_iter().all(|scope| function.program_body_root(scope).is_some()))
         || target != function.function_region()
         || function
             .region(roots.body_pair().region())

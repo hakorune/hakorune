@@ -3,7 +3,7 @@
 use super::super::super::{CheckedBoolConditionFrameV1, HomeExpressionPlanV1};
 use super::*;
 use crate::mir::compiler::located::{LocatedBodyV1, SourceBodySiteV1};
-use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1;
+use crate::mir::resolved_semantics::home_new_prefix::{MapLocalStoreV1, NamedArrayHomeObservationV1};
 use crate::mir::resolved_semantics::{
     ResolvedExitRecordV1, ResolvedIfRegionBundleV1, SourceStmtSiteV1,
 };
@@ -24,6 +24,7 @@ enum Action {
     Return(Rc<SourceLoopReturnV1>),
     Expression(HomeExpressionPlanV1),
     ArrayAppend(NamedArrayHomeObservationV1),
+    MapStore(MapLocalStoreV1),
     Call(super::super::super::LocalCallObservationV1),
     Program {
         child: SourceBodySiteV1,
@@ -81,6 +82,7 @@ pub(crate) enum CheckedSourceLoopStatementV1 {
         site: SourceStmtSiteV1,
         observation: NamedArrayHomeObservationV1,
     },
+    MapStore { site: SourceStmtSiteV1, store: MapLocalStoreV1 },
     Program {
         site: SourceStmtSiteV1,
         body: CheckedSourceLoopBodyV1,
@@ -299,6 +301,7 @@ impl SourceLoopControlDraftV1 {
                 Action::ArrayAppend(observation) => {
                     CheckedSourceLoopStatementV1::ArrayAppend { site, observation }
                 }
+                Action::MapStore(store) => CheckedSourceLoopStatementV1::MapStore { site, store },
                 Action::Loop(product) => CheckedSourceLoopStatementV1::Loop { site, product },
                 Action::Exit { record, port } => {
                     observed_termination = true;
@@ -459,6 +462,14 @@ impl PrefixLocalFlow<'_> {
                 .action(site, Action::ArrayAppend(observation.clone()));
         }
     }
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_source_loop_map_store_v1(
+        &self, site: &SourceStmtSiteV1, store: &MapLocalStoreV1,
+    ) {
+        if let Some(context) = &self.source_loop {
+            context.control.borrow_mut().action(site, Action::MapStore(store.clone()));
+        }
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_source_loop_program_v1(
         &self,
         site: &SourceStmtSiteV1,

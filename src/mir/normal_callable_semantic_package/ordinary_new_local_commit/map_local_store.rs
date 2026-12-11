@@ -63,23 +63,41 @@ impl OrdinaryNewClaimLedgerV1 {
         blocks: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
         let mut rows = self.local_commits.borrow_mut();
-        match rows.get_mut(map_site) {
+        let (bindings, stores) = match rows.get_mut(map_site) {
             Some(LocalCommitV1::Map(row)) => match &mut row.progress {
-                MapProgress::Emitted { bindings, .. } if !blocks.is_empty() => {
-                    bindings.extend(blocks);
-                    Ok(())
-                }
-                _ => Err(freeze("map-store-record-state")),
+                MapProgress::Emitted { bindings, stores, .. } => (bindings, stores),
+                _ => return Err(freeze("map-store-record-state")),
             },
-            Some(LocalCommitV1::Counted(row)) if row.effect.nullable && !blocks.is_empty() => {
-                if !row.map_store_sites.insert(store.call().clone()) {
-                    return Err(freeze("map-store-duplicate"));
-                }
-                row.bindings.extend(blocks);
-                Ok(())
-            }
-            _ => Err(freeze("map-store-record-without-map")),
+            Some(LocalCommitV1::Counted(row)) if row.effect.object == crate::mir::instruction::CountedBoxTargetV1::Map =>
+                (&mut row.bindings, &mut row.map_store_ranges),
+            _ => return Err(freeze("map-store-record-without-map")),
+        };
+        if blocks.is_empty() || stores.contains_key(store.call()) {
+            return Err(freeze("map-store-record-state"));
         }
+        let start = bindings.len();
+        bindings.extend(blocks);
+        stores.insert(store.call().clone(), start..bindings.len());
+        Ok(())
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn map_local_store_writes_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        let (_, map_site) = self.map_local_store_at_v1(site)?
+            .ok_or_else(|| freeze("map-store-unissued"))?;
+        let rows = self.local_commits.borrow();
+        let writes = match rows.get(&map_site) {
+            Some(LocalCommitV1::Map(row)) => match &row.progress {
+                MapProgress::Emitted { bindings, stores, .. } => stores.get(site)
+                    .and_then(|range| bindings.get(range.clone())),
+                _ => None,
+            },
+            Some(LocalCommitV1::Counted(row)) => row.map_store_ranges.get(site)
+                .and_then(|range| row.bindings.get(range.clone())),
+            _ => None,
+        };
+        writes.map(<[_]>::to_vec).ok_or_else(|| freeze("map-store-receipt-missing"))
     }
 
     /// The Map value a checked `get` expression reads: the original receiver

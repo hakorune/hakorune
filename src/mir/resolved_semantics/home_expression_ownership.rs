@@ -3,7 +3,7 @@
 use crate::mir::resolved_semantics::home_new_prefix::{
     CheckedArgumentExpressionFrameV1, HomesV1, LiveHomeV1, LocalCallObservationV1,
 };
-use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1};
+use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1, SourceExprSiteV1};
 use crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1;
 use std::rc::Rc;
 
@@ -88,7 +88,7 @@ pub(crate) struct AcquireBoxShareV1 {
     pub(crate) site: OwnedExprSiteV1,
     pub(crate) statement: crate::mir::resolved_semantics::SourceStmtSiteV1,
     pub(crate) object: crate::mir::instruction::CountedBoxTargetV1,
-    pub(crate) array_read: Option<CountedArrayMapReadV1>,
+    pub(crate) slot_read: Option<CountedMapSlotReadV1>,
     pub(crate) nullable: bool,
     pub(crate) displaced: Option<LiveHomeV1>,
 }
@@ -98,6 +98,29 @@ pub(crate) struct CountedArrayMapReadV1 {
     pub(crate) holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
     pub(crate) receiver: crate::mir::resolved_semantics::SourceExprSiteV1,
     pub(crate) index: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CountedMapSlotReadV1 {
+    Array(CountedArrayMapReadV1),
+    Map { holder: LiveHomeV1, receiver: SourceExprSiteV1, key: Box<str> },
+}
+impl CountedMapSlotReadV1 {
+    pub(crate) fn receiver(&self) -> &SourceExprSiteV1 {
+        match self {
+            Self::Array(read) => &read.receiver,
+            Self::Map { receiver, .. } => receiver,
+        }
+    }
+    pub(crate) fn binding(&self) -> BindingRefV1 {
+        match self {
+            Self::Array(read) => read.holder.binding(),
+            Self::Map { holder, .. } => holder.binding(),
+        }
+    }
+    pub(crate) fn nullable(&self) -> bool {
+        matches!(self, Self::Array(_))
+    }
 }
 
 impl ExpressionOwnershipV1 {
