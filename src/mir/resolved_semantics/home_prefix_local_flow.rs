@@ -674,25 +674,6 @@ impl<'source> PrefixLocalFlow<'source> {
         self.install_counted_binding(source, destination, site, support, Some(displaced), homes, maps)
     }
 
-    pub(super) fn prepare_counted_map_share_v1(
-        &self,
-        binding: BindingRefV1,
-        homes: &HomesV1,
-        maps: &mut [MapHomeObservation],
-    ) -> Option<LiveHomeV1> {
-        let origin = self.map_origin(binding)?;
-        let flow = maps.iter_mut().find_map(|row| match row {
-            MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
-            _ => None,
-        })?;
-        let home = homes.iter().find(|home| home.binding() == binding)?.clone();
-        if !flow.supports_counted_shares() {
-            return None;
-        }
-        flow.require_counted_placement();
-        Some(home)
-    }
-
     fn counted_support(
         &self,
         site: &OwnedExprSiteV1,

@@ -69,6 +69,25 @@ impl PrefixLocalFlow<'_> {
         )
     }
 
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_counted_map_share_v1(
+        &self,
+        binding: BindingRefV1,
+        homes: &HomesV1,
+        maps: &mut [MapHomeObservation],
+    ) -> Option<LiveHomeV1> {
+        let origin = self.map_origin(binding)?;
+        let flow = maps.iter_mut().find_map(|row| match row {
+            MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
+            _ => None,
+        })?;
+        let home = homes.iter().find(|home| home.binding() == binding)?.clone();
+        if !flow.supports_counted_shares() {
+            return None;
+        }
+        flow.require_counted_placement();
+        Some(home)
+    }
+
     pub(super) fn counted_array_map_read_v1(&self, site: &OwnedExprSiteV1) -> Option<super::super::CountedArrayMapReadV1> {
         let call = self.input.function().method_call_source_v1(site.site())?;
         let holder = self.available_named_array_holder(call.receiver_site())?;
