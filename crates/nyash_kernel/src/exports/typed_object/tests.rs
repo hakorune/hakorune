@@ -83,7 +83,7 @@ fn exact_unsigned_abi_reads_and_writes_usize_slots() {
 
 #[test]
 fn pinned_arena_exact_slot_helpers_roundtrip_when_selected() {
-    if crate::exports::typed_object_store_backend::typed_object_store_env()
+    if hakorune_runtime::config::storage_modes::typed_object_store_env()
         .ok()
         .as_deref() != Some("pinned_arena_exact") {
         return;

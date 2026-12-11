@@ -12,7 +12,10 @@ use super::typed_object_direct_slot_backend::{
     with_direct_slot_materialized_view_mut, with_direct_slot_object_mut,
 };
 use super::typed_object_pinned_arena::PinnedTypedObjectArena;
-use crate::backend_env::{cached_env_choice, panic_unsupported_env_value, try_cached_env_choice};
+use crate::backend_env::{refuse_env_backend, try_cached_env_choice};
+use hakorune_runtime::config::storage_modes::{
+    typed_object_store_env, TypedObjectStore, TYPED_OBJECT_ENV,
+};
 
 #[path = "typed_object_store_residence.rs"]
 mod residence;
@@ -23,12 +26,6 @@ pub(super) use residence::{get_object_residence_checked, install_object_residenc
     replace_dynamic_field_checked, read_dynamic_field_checked, borrow_object_field_checked, take_dynamic_field_checked,
     install_map_field_checked, read_map_field_checked};
 
-pub(super) const TYPED_OBJECT_STORE_ENV: &str = "HAKO_TYPED_OBJECT_STORE";
-
-pub(super) fn typed_object_store_env() -> Result<String, std::env::VarError> {
-    std::env::var(TYPED_OBJECT_STORE_ENV)
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TypedObjectStoreBackend {
     SafeMutex,
@@ -37,7 +34,12 @@ pub(super) enum TypedObjectStoreBackend {
     DirectSlotExact,
 }
 
-static BACKEND: OnceLock<TypedObjectStoreBackend> = OnceLock::new();
+enum ObjectBackendSelection {
+    Backend(TypedObjectStoreBackend),
+    PublishedDirect(Box<str>),
+}
+
+static BACKEND: OnceLock<ObjectBackendSelection> = OnceLock::new();
 // Never shift or reuse a slot: negative handles encode its permanent index.
 // Vacant metadata remains; taking a payload releases its field allocation only.
 type IndexedObjects = Vec<Option<TypedSlotObject>>;
@@ -49,33 +51,38 @@ thread_local! {
 }
 
 pub(super) fn selected_backend() -> TypedObjectStoreBackend {
-    cached_env_choice(&BACKEND, typed_object_store_env, |value| {
-        parse_backend(value).unwrap_or_else(|()| {
-            panic_unsupported_env_value(
-                "typed-object-store/backend",
-                TYPED_OBJECT_STORE_ENV,
-                value.unwrap_or(""),
-            )
-        })
-    })
+    const CONTEXT: &str = "typed-object-store/backend";
+    match try_cached_env_choice(&BACKEND, typed_object_store_env, parse_backend) {
+        Ok(ObjectBackendSelection::Backend(backend)) => *backend,
+        Ok(ObjectBackendSelection::PublishedDirect(value)) => {
+            refuse_env_backend(CONTEXT, TYPED_OBJECT_ENV, value)
+        }
+        Err(value) => refuse_env_backend(CONTEXT, TYPED_OBJECT_ENV, &value),
+    }
 }
 
-fn parse_backend(value: Option<&str>) -> Result<TypedObjectStoreBackend, ()> {
-    match value {
-        None | Some("") | Some("safe_mutex") => Ok(TypedObjectStoreBackend::SafeMutex),
-        Some("single_thread_exact") => Ok(TypedObjectStoreBackend::SingleThreadExact),
-        Some("pinned_arena_exact") => Ok(TypedObjectStoreBackend::PinnedArenaExact),
-        Some("direct_slot_exact") => Ok(TypedObjectStoreBackend::DirectSlotExact),
-        Some(_) => Err(()),
-    }
+fn parse_backend(value: Option<&str>) -> Option<ObjectBackendSelection> {
+    let backend = match TypedObjectStore::from_name(value).ok()? {
+        TypedObjectStore::SafeMutex => TypedObjectStoreBackend::SafeMutex,
+        TypedObjectStore::SingleThreadExact => TypedObjectStoreBackend::SingleThreadExact,
+        TypedObjectStore::PinnedArenaExact => TypedObjectStoreBackend::PinnedArenaExact,
+        TypedObjectStore::DirectSlotExact => TypedObjectStoreBackend::DirectSlotExact,
+        TypedObjectStore::DirectV0(_) => {
+            return Some(ObjectBackendSelection::PublishedDirect(value?.into()));
+        }
+    };
+    Some(ObjectBackendSelection::Backend(backend))
 }
 
 fn safe_mutex_objects() -> &'static Mutex<IndexedObjects> {
     SAFE_MUTEX_OBJECTS.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-fn with_objects<R>(f: impl FnOnce(&IndexedObjects) -> R) -> Option<R> {
-    match selected_backend() {
+fn with_objects<R>(
+    backend: TypedObjectStoreBackend,
+    f: impl FnOnce(&IndexedObjects) -> R,
+) -> Option<R> {
+    match backend {
         TypedObjectStoreBackend::SafeMutex => {
             let objects = safe_mutex_objects().lock().ok()?;
             Some(f(&objects))
@@ -88,8 +95,11 @@ fn with_objects<R>(f: impl FnOnce(&IndexedObjects) -> R) -> Option<R> {
     }
 }
 
-fn with_objects_mut<R>(f: impl FnOnce(&mut IndexedObjects) -> R) -> Option<R> {
-    match selected_backend() {
+fn with_objects_mut<R>(
+    backend: TypedObjectStoreBackend,
+    f: impl FnOnce(&mut IndexedObjects) -> R,
+) -> Option<R> {
+    match backend {
         TypedObjectStoreBackend::SafeMutex => {
             let mut objects = safe_mutex_objects().lock().ok()?;
             Some(f(&mut objects))
@@ -122,9 +132,9 @@ pub(super) fn with_field<R>(
                 Some(f(field))
             })
         }
-        _ => {
+        backend => {
             let idx = handle_to_index(handle)?;
-            with_objects(|objects| {
+            with_objects(backend, |objects| {
                 let field = objects.get(idx)?.as_ref()?.fields.get(slot)?;
                 Some(f(field))
             })?
@@ -148,9 +158,9 @@ pub(super) fn with_field_mut<R>(
                 Some(f(field))
             })
         }
-        _ => {
+        backend => {
             let idx = handle_to_index(handle)?;
-            with_objects_mut(|objects| {
+            with_objects_mut(backend, |objects| {
                 let field = objects.get_mut(idx)?.as_mut()?.fields.get_mut(slot)?;
                 Some(f(field))
             })?
@@ -161,9 +171,9 @@ pub(super) fn with_field_mut<R>(
 pub(super) fn typed_object_type_id(handle: i64) -> Option<i64> {
     match selected_backend() {
         TypedObjectStoreBackend::DirectSlotExact => direct_slot_object_type_id(handle),
-        _ => {
+        backend => {
             let idx = handle_to_index(handle)?;
-            with_objects(|objects| Some(objects.get(idx)?.as_ref()?.type_id))?
+            with_objects(backend, |objects| Some(objects.get(idx)?.as_ref()?.type_id))?
         }
     }
 }
@@ -272,7 +282,7 @@ pub(super) fn new_typed_object(object: TypedSlotObject) -> Option<i64> {
             PINNED_ARENA_OBJECTS.with(|objects| objects.try_borrow_mut().ok()?.insert(object))
         }
         TypedObjectStoreBackend::DirectSlotExact => new_direct_slot_object(object),
-        _ => with_objects_mut(|objects| insert_indexed(objects, object))?,
+        backend => with_objects_mut(backend, |objects| insert_indexed(objects, object))?,
     }
 }
 
@@ -290,8 +300,18 @@ pub(super) fn check_indexed_profile(
     if !matches!(
         expected,
         TypedObjectStoreBackend::SafeMutex | TypedObjectStoreBackend::SingleThreadExact
-    ) || try_cached_env_choice(&BACKEND, typed_object_store_env, parse_backend) != Ok(expected)
-    {
+    ) {
+        return Err(CheckedStorageError::ProfileMismatch);
+    }
+    let selected = try_cached_env_choice(&BACKEND, typed_object_store_env, parse_backend);
+    let indexed = match selected {
+        Ok(ObjectBackendSelection::Backend(backend)) => *backend,
+        // Published direct layouts use separate payloads. The checked indexed
+        // contract passes profile 1 for the unselected layouts.
+        Ok(ObjectBackendSelection::PublishedDirect(_)) => TypedObjectStoreBackend::SafeMutex,
+        _ => return Err(CheckedStorageError::ProfileMismatch),
+    };
+    if indexed != expected {
         return Err(CheckedStorageError::ProfileMismatch);
     }
     Ok(())
@@ -311,7 +331,7 @@ pub(super) fn new_checked_indexed(
     {
         return Err(CheckedStorageError::InvalidLayout);
     }
-    allocate_indexed(type_id, layout.iter().copied(), None)
+    allocate_indexed(expected, type_id, layout.iter().copied(), None)
 }
 
 pub(super) fn new_checked_wire_indexed(
@@ -329,12 +349,13 @@ pub(super) fn new_checked_wire_indexed(
     {
         return Err(CheckedStorageError::InvalidLayout);
     }
-    allocate_indexed(type_id, layout.iter().map(|tag| match *tag {
+    allocate_indexed(expected, type_id, layout.iter().map(|tag| match *tag {
         1 => TypedSlotStorage::I64, 12 => TypedSlotStorage::Dynamic, _ => unreachable!(),
     }), dispatch)
 }
 
 fn allocate_indexed(
+    backend: TypedObjectStoreBackend,
     type_id: i64,
     layout: impl ExactSizeIterator<Item = TypedSlotStorage>,
     dispatch: Option<super::typed_object::DispatchResidence>,
@@ -344,7 +365,10 @@ fn allocate_indexed(
         .try_reserve_exact(layout.len())
         .map_err(|_| CheckedStorageError::AllocationOrStorageUnavailable)?;
     fields.extend(layout.map(TypedSlot::new));
-    new_typed_object(TypedSlotObject { type_id, fields, dispatch })
+    with_objects_mut(backend, |objects| {
+        insert_indexed(objects, TypedSlotObject { type_id, fields, dispatch })
+    })
+        .flatten()
         .ok_or(CheckedStorageError::AllocationOrStorageUnavailable)
         .inspect(|_| crate::observe::object_storage_event(0, 0))
 }
@@ -358,7 +382,7 @@ pub(super) fn get_checked_indexed(
     slot: usize,
 ) -> Result<i64, CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects(|objects| {
+    with_objects(expected, |objects| {
         let object = objects.get(handle_to_index(handle)?)?.as_ref()?;
         if object.type_id != type_id {
             return None;
@@ -381,7 +405,7 @@ pub(super) fn validate_checked_indexed_identity(
     type_id: i64,
 ) -> Result<(), CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects(|objects| {
+    with_objects(expected, |objects| {
         let object = objects.get(handle_to_index(handle)?)?.as_ref()?;
         (object.type_id == type_id).then_some(())
     })
@@ -398,7 +422,7 @@ pub(super) fn set_checked_indexed(
     value: i64,
 ) -> Result<(), CheckedStorageError> {
     check_indexed_profile(expected)?;
-    let changed = with_objects_mut(|objects| {
+    let changed = with_objects_mut(expected, |objects| {
         let object = objects.get_mut(handle_to_index(handle)?)?.as_mut()?;
         if object.type_id != type_id {
             return None;
@@ -421,7 +445,7 @@ pub(super) fn reclaim_checked_indexed(
     type_id: i64,
 ) -> Result<(), CheckedStorageError> {
     check_indexed_profile(expected)?;
-    if reclaim_typed_object_storage(handle, type_id) {
+    if reclaim_typed_object_storage(expected, handle, type_id) {
         Ok(())
     } else {
         Err(CheckedStorageError::ObjectOrFieldMismatch)
@@ -481,8 +505,12 @@ fn detach_local(
 /// unpublished reclamation or terminal structural release. This does not infer
 /// Home ownership, recurse into numeric handles, or run fini. Local handles
 /// require thread confinement; pinned/direct storage is not admitted here.
-pub(crate) fn reclaim_typed_object_storage(handle: i64, expected_type: i64) -> bool {
-    let detached = match selected_backend() {
+fn reclaim_typed_object_storage(
+    backend: TypedObjectStoreBackend,
+    handle: i64,
+    expected_type: i64,
+) -> bool {
+    let detached = match backend {
         TypedObjectStoreBackend::SafeMutex => {
             detach_mutex(safe_mutex_objects(), handle, expected_type)
         }

@@ -8,6 +8,7 @@ becomes the SSOT.
 
 import os
 
+from instructions.storage_mode_names import ARRAY_SLOT_DIRECT_ARRAY_I64_EXACT, ARRAY_SLOT_ENV
 from utils.resolver_helpers import mark_arrayrepr_direct_i64
 
 _SAFE_DIRECT_ARRAY_BIRTH_EXC = (AttributeError, KeyError, RuntimeError, TypeError, ValueError)
@@ -17,7 +18,7 @@ PUBLIC_ARRAY_BIRTH_SYMBOL = "nyash.array.birth_h"
 
 
 def direct_array_i64_exact_lane_enabled() -> bool:
-    return os.environ.get("HAKO_ARRAY_SLOT_STORE") == "direct_array_i64_exact"
+    return os.environ.get(ARRAY_SLOT_ENV) == ARRAY_SLOT_DIRECT_ARRAY_I64_EXACT
 
 
 def should_use_direct_array_i64_birth(box_type: str) -> bool:

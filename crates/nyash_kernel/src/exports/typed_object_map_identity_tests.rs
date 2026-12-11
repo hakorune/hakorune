@@ -18,7 +18,7 @@ fn poisoned_store_is_unavailable_not_missing_identity() {
     }
     let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["exports::typed_object_store_backend::map_identity_tests::poisoned_store_is_unavailable_not_missing_identity", "--exact", "--test-threads=1"])
-        .env(CHILD, "1").env(TYPED_OBJECT_STORE_ENV, "safe_mutex").output().unwrap();
+        .env(CHILD, "1").env(TYPED_OBJECT_ENV, "safe_mutex").output().unwrap();
     assert!(
         output.status.success(),
         "{}",

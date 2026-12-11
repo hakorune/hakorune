@@ -40,7 +40,7 @@ dev_gate_script_step "MapLookup fusion reader boundary guard" tools/checks/map_l
 dev_gate_script_step "route no-fallback guard" tools/checks/route_no_fallback_guard.sh
 dev_gate_group_label "build and ABI drift"
 dev_gate_cmd_step "cargo check" "cargo check --bin hakorune" cargo check --bin hakorune
-dev_gate_cmd_step "ABI/decl codegen drift guard" "python3 tools/abi_manifest_codegen.py --check && python3 tools/backend_runtime_decl_manifest_codegen.py --check && python3 tools/backend_static_data_manifest_codegen.py --check" bash -lc 'python3 tools/abi_manifest_codegen.py --check && python3 tools/backend_runtime_decl_manifest_codegen.py --check && python3 tools/backend_static_data_manifest_codegen.py --check'
+dev_gate_cmd_step "ABI/decl codegen drift guard" "python3 tools/abi_manifest_codegen.py --check && python3 tools/backend_runtime_decl_manifest_codegen.py --check && python3 tools/backend_static_data_manifest_codegen.py --check && python3 tools/storage_modes_codegen.py --check" bash -lc 'python3 tools/abi_manifest_codegen.py --check && python3 tools/backend_runtime_decl_manifest_codegen.py --check && python3 tools/backend_static_data_manifest_codegen.py --check && python3 tools/storage_modes_codegen.py --check'
 dev_gate_script_step "llvm_py keep-lane unittest (strlen_fast)" tools/checks/llvm_py_keep_lane_probe.sh
 dev_gate_group_label "K2 memory and concurrency first rows"
 dev_gate_script_step "K2-core RawArray acceptance guard" tools/checks/k2_core_rawarray_acceptance_guard.sh

@@ -29,7 +29,7 @@ pub(in crate::exports) fn install_object_residence_checked(
     outcome: ObjectResidenceOutcomeV1,
 ) -> Result<(), CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects_mut(|objects| {
+    with_objects_mut(expected, |objects| {
         // Do not re-enter the backend while its mutex/RefCell is borrowed.
         validate_child(objects, value, child_type, outcome)?;
         let parent = objects.get_mut(handle_to_index(handle)?)?.as_mut()?;
@@ -54,7 +54,7 @@ pub(in crate::exports) fn get_object_residence_checked(
     child_type: i64,
 ) -> Result<(i64, ObjectResidenceOutcomeV1), CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects(|objects| {
+    with_objects(expected, |objects| {
         let parent = objects.get(handle_to_index(handle)?)?.as_ref()?;
         if parent.type_id != type_id {
             return None;
@@ -113,7 +113,7 @@ pub(in crate::exports) fn replace_dynamic_field_checked(
     candidate: DynamicFieldStoredV1, require_empty: bool,
 ) -> Result<DynamicFieldStoredV1, CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects_mut(|objects| {
+    with_objects_mut(expected, |objects| {
         validate_dynamic(objects, &candidate, expected)?;
         let DynamicFieldStoredV1::Published { value, .. } = &candidate else { return None; };
         if value.kind == 5 && value.value == handle {
@@ -136,7 +136,7 @@ pub(in crate::exports) fn read_dynamic_field_checked(
     kind: u32,
 ) -> Result<DynamicFieldValueV1, CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects(|objects| {
+    with_objects(expected, |objects| {
         let parent = objects.get(handle_to_index(handle)?)?.as_ref()?;
         if parent.type_id != type_id { return None; }
         let field = parent.fields.get(slot)?;
@@ -157,7 +157,7 @@ pub(in crate::exports) fn borrow_object_field_checked(
     child_type: i64, nullable: bool,
 ) -> Result<i64, CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects(|objects| {
+    with_objects(expected, |objects| {
         if child_type <= 0 { return None; }
         let parent = objects.get(handle_to_index(handle)?)?.as_ref()?;
         if parent.type_id != type_id { return None; }
@@ -195,7 +195,7 @@ pub(in crate::exports) fn take_dynamic_field_checked(
     expected: TypedObjectStoreBackend, handle: i64, type_id: i64, slot: usize,
 ) -> Result<DynamicFieldStoredV1, CheckedStorageError> {
     check_indexed_profile(expected)?;
-    with_objects_mut(|objects| {
+    with_objects_mut(expected, |objects| {
         let old = dynamic_slot_mut(objects, handle, type_id, slot)?;
         Some(std::mem::replace(old, DynamicFieldStoredV1::empty()))
     }).flatten().ok_or(CheckedStorageError::ObjectOrFieldMismatch)
@@ -220,7 +220,7 @@ pub(in crate::exports) fn install_map_field_checked(
 ) -> Result<DynamicFieldStoredV1, CheckedStorageError> {
     check_indexed_profile(expected)?;
     if expected != TypedObjectStoreBackend::SafeMutex { return Err(CheckedStorageError::ProfileMismatch); }
-    with_objects_mut(|objects| {
+    with_objects_mut(expected, |objects| {
         let old = dynamic_slot_mut(objects, handle, type_id, slot)?;
         // Construction first-write is a runtime condition as well: a repeated
         // Birth or borrowed field pointer cannot turn old-End into a store Fault.
@@ -237,7 +237,7 @@ pub(in crate::exports) fn read_map_field_checked(
 ) -> Result<*mut std::ffi::c_void, CheckedStorageError> {
     check_indexed_profile(expected)?;
     if expected != TypedObjectStoreBackend::SafeMutex { return Err(CheckedStorageError::ProfileMismatch); }
-    with_objects(|objects| {
+    with_objects(expected, |objects| {
         let parent = objects.get(handle_to_index(handle)?)?.as_ref()?;
         if parent.type_id != type_id { return None; }
         let field = parent.fields.get(slot)?;

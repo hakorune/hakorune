@@ -1,4 +1,5 @@
 use super::*;
+use hakorune_runtime::config::storage_modes::TYPED_OBJECT_ENV;
 
 #[test]
 fn unknown_checked_profile_rejects_without_initializing_storage() {
@@ -22,7 +23,7 @@ fn unknown_checked_profile_rejects_without_initializing_storage() {
     }
     let result = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["exports::typed_object_store_backend::indexed_storage_tests::unknown_checked_profile_rejects_without_initializing_storage", "--exact", "--test-threads=1"])
-        .env(TYPED_OBJECT_STORE_ENV, UNKNOWN).output().unwrap();
+        .env(TYPED_OBJECT_ENV, UNKNOWN).output().unwrap();
     assert!(
         result.status.success(),
         "{}",
@@ -190,33 +191,34 @@ fn rejected_scalar_store_preserves_the_committed_prefix() {
 
 #[test]
 fn selected_storage_reclaim_invalidates_every_indexed_accessor() {
+    let backend = selected_backend();
     if matches!(
-        selected_backend(),
+        backend,
         TypedObjectStoreBackend::PinnedArenaExact | TypedObjectStoreBackend::DirectSlotExact
     ) {
-        assert!(!reclaim_typed_object_storage(-1, 901));
+        assert!(!reclaim_typed_object_storage(backend, -1, 901));
         return;
     }
     let first = new_typed_object(object(901)).unwrap();
     let middle = new_typed_object(object(902)).unwrap();
     let last = new_typed_object(object(903)).unwrap();
     assert!(with_field_mut(middle, 0, |field| field.set_exact_signed_i64(42)).unwrap());
-    assert!(!reclaim_typed_object_storage(middle, 901));
+    assert!(!reclaim_typed_object_storage(backend, middle, 901));
     assert_eq!(
         with_field(middle, 0, |field| field.as_exact_signed_i64()),
         Some(Some(42))
     );
-    assert!(reclaim_typed_object_storage(middle, 902));
+    assert!(reclaim_typed_object_storage(backend, middle, 902));
     assert_eq!(typed_object_type_id(middle), None);
     assert!(with_field(middle, 0, |_| ()).is_none());
     assert!(with_field_mut(middle, 0, |_| ()).is_none());
     assert!(with_exact_fields_mut(middle, |_| ()).is_none());
-    assert!(!reclaim_typed_object_storage(middle, 902));
+    assert!(!reclaim_typed_object_storage(backend, middle, 902));
     assert_eq!(typed_object_type_id(first), Some(901));
     assert_eq!(typed_object_type_id(last), Some(903));
     let fresh = new_typed_object(object(904)).unwrap();
     assert!(fresh < last, "new index, never the reclaimed handle");
     for (handle, ty) in [(first, 901), (last, 903), (fresh, 904)] {
-        assert!(reclaim_typed_object_storage(handle, ty));
+        assert!(reclaim_typed_object_storage(backend, handle, ty));
     }
 }

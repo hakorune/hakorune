@@ -1,0 +1,15 @@
+# Accepted names for the two storage settings. The compiler and kernel project
+# these settings to their own storage contracts.
+[typed_object]
+env = "HAKO_TYPED_OBJECT_STORE"
+safe_mutex = "safe_mutex"
+single_thread_exact = "single_thread_exact"
+pinned_arena_exact = "pinned_arena_exact"
+direct_slot_exact = "direct_slot_exact"
+direct_v0 = "direct_v0"
+
+[array_slot]
+env = "HAKO_ARRAY_SLOT_STORE"
+safe_rwlock = "safe_rwlock"
+single_thread_exact = "single_thread_exact"
+direct_array_i64_exact = "direct_array_i64_exact"

@@ -15,6 +15,7 @@ from instructions.field_access_helpers_common import (
     _resolve_receiver,
 )
 from instructions.primitive_handles import resolver_value_type, unbox_primitive_handle_if_needed
+from instructions.storage_mode_names import TYPED_OBJECT_DIRECT_SLOT_EXACT, TYPED_OBJECT_ENV
 from instructions.typed_object_exact import (
     exact_field_plan_for_box,
     is_handle_storage,
@@ -121,7 +122,7 @@ def _exact_field_slot(field_plan, route):
 def _use_native_direct(route, storage):
     return (
         route["selected_lowering_form"] == "native_direct"
-        and os.environ.get("HAKO_TYPED_OBJECT_STORE") == "direct_slot_exact"
+        and os.environ.get(TYPED_OBJECT_ENV) == TYPED_OBJECT_DIRECT_SLOT_EXACT
         and _direct_slot_nativedirect_storage_supported(storage)
     )
 
