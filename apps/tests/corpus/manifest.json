@@ -48943,7 +48943,7 @@
     },
     {
       "path": "lang/src/compiler/entry/using_resolver_box.hako",
-      "sha256": "2e84e5a8fc91b3e0301c3821fb137a3552f8c8f6ba4f039bff45d837f6e2442f",
+      "sha256": "8d31f1dd77b4eacc662e793898a20f6815a69c17dec375413f6b8c626252915f",
       "groups": [
         "A",
         "B"
@@ -48983,7 +48983,7 @@
     },
     {
       "path": "lang/src/compiler/parser/decl/parser_box_weak_field_box.hako",
-      "sha256": "485876f23ec26dcdfa5d6dae3cf754493bdfaaf96d81a1a38e40340239bc0547",
+      "sha256": "49eea8b79e4a995644d3c103917c81a46c8de81ab583297d7addb32c5c4aded1",
       "groups": [
         "A",
         "B"
@@ -48993,7 +48993,7 @@
     },
     {
       "path": "lang/src/compiler/parser/decl/parser_brand_declaration_box.hako",
-      "sha256": "b682a2e52af9b170df4df152246bd21e13e20d6a82dfd7370dc4bd44e3a27af8",
+      "sha256": "33d07238f499ae327aa614ac377ca8c0951e16cffb66635a39aaa68be40e6168",
       "groups": [
         "A",
         "B"
@@ -49003,7 +49003,7 @@
     },
     {
       "path": "lang/src/compiler/parser/decl/parser_declaration_box.hako",
-      "sha256": "d051e976263fe5dc95afe330a81fb85fc672c7c08c11f8de6dfd9a46316c1c43",
+      "sha256": "2b8e327908730a499880ee85ea40170fe1708c3e0ae4f590648d641c5b5d5c70",
       "groups": [
         "A",
         "B"
@@ -49013,7 +49013,7 @@
     },
     {
       "path": "lang/src/compiler/parser/decl/parser_delegate_exposes_box.hako",
-      "sha256": "d62bb86e0c59caea5dbf1862730bcd925293954652e0f472bf13495ac70b525f",
+      "sha256": "d0093e24dc6a14fce26d431241ddc624d3ae9af5f48fe8489bb585b35a2cca48",
       "groups": [
         "A",
         "B"
@@ -49023,7 +49023,7 @@
     },
     {
       "path": "lang/src/compiler/parser/decl/parser_record_declaration_box.hako",
-      "sha256": "724c56495eafc1fa9e47a00c2233aacee6ac789bda0e5b430babfe455e4d1b30",
+      "sha256": "6c88ff4d5cce36170c0f243d3ce05a937c0a36e541f62c26ddf09b4f90a34447",
       "groups": [
         "A",
         "B"
@@ -49043,7 +49043,7 @@
     },
     {
       "path": "lang/src/compiler/parser/expr/parser_expr_box.hako",
-      "sha256": "59a39dfafab8b9f5388c77b341ff6e4957b3c17a8ee071ae33c456bbfa0df2e3",
+      "sha256": "84d7ad72c2ac237e956adbb33f6da91b586dfe9b34e7e6dc0b6b8af9874172f4",
       "groups": [
         "A",
         "B"
@@ -49063,7 +49063,7 @@
     },
     {
       "path": "lang/src/compiler/parser/expr/parser_expr_precedence_box.hako",
-      "sha256": "300052af08e102d21de6323fc3925734cc212dbaa5ba94cfcb59f900142e6d36",
+      "sha256": "058e739107d56726870a81b144bc1b4a4733f82023de7deefee947e044667f65",
       "groups": [
         "A",
         "B"
@@ -49073,7 +49073,7 @@
     },
     {
       "path": "lang/src/compiler/parser/expr/parser_literal_box.hako",
-      "sha256": "fbbc9827516fc1b693045f9c7c1deaff49eda46763806194813ab62242e64488",
+      "sha256": "03a6db0826421391668bf76e1a31c9ba5f97a82debfa425e8dccd8523a8f4c3f",
       "groups": [
         "A",
         "B"
@@ -49083,7 +49083,7 @@
     },
     {
       "path": "lang/src/compiler/parser/expr/parser_match_box.hako",
-      "sha256": "81537aa7883189c3627e30764a031593434333ad39b810e3070f96e33f8e67da",
+      "sha256": "ac3233f7b25d7a5f8b4883a63ad70716e05efbf5e36677e9a73bc21f33b9f325",
       "groups": [
         "A",
         "B"
@@ -49113,7 +49113,7 @@
     },
     {
       "path": "lang/src/compiler/parser/legacy/parser_from_reject_box.hako",
-      "sha256": "387f0fab21fd7c27ebbf3a83bda1d7d5d8413e91ef4738d836ae41a04c7d98c9",
+      "sha256": "3fad19b566def40a03ab8bf7a566e5026b3d38cb047d69305c729f3cf7d5ecc5",
       "groups": [
         "A",
         "B"
@@ -49123,7 +49123,7 @@
     },
     {
       "path": "lang/src/compiler/parser/parser_box.hako",
-      "sha256": "a5add2a48e361a6961b0dab3152ecd97fbcfb742b376615e61e7f00cdfb1d563",
+      "sha256": "b87a8e57c46fc0993cfe4a84442b0b896970f2ee2933847f809621da77b5f64d",
       "groups": [
         "A",
         "B"
@@ -49133,7 +49133,7 @@
     },
     {
       "path": "lang/src/compiler/parser/program/parser_program_box.hako",
-      "sha256": "acf92195b8a0e00af34ec66ab917d8cb1668fd45d3e215db4cf6e53526722549",
+      "sha256": "68e0881b336eda71259af62b9db8fb314a57a1f963bb95aae93fab7a9d79793c",
       "groups": [
         "A",
         "B"
@@ -49153,7 +49153,7 @@
     },
     {
       "path": "lang/src/compiler/parser/scan/parser_common_utils_box.hako",
-      "sha256": "930b8e9d3e0600a1e1a1dda006893d3694c735c9d8602691e2e015de14f914c6",
+      "sha256": "a1d5239c3c4ac6fd6a03d0da3fb0d3d4ce53004fb4ad6c9ffdaf9f04f357668b",
       "groups": [
         "A",
         "B"
@@ -49213,7 +49213,7 @@
     },
     {
       "path": "lang/src/compiler/parser/scan/parser_string_utils_box.hako",
-      "sha256": "17744992e4118726af20a00f602802f79824498ec86b94b99ff1acec90f6087c",
+      "sha256": "d72384457a8f7cdaa3abb7ac45283b094acea2e0c13e85c48e8c09d3ebb0f890",
       "groups": [
         "A",
         "B"
@@ -49223,7 +49223,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_control_box.hako",
-      "sha256": "84ca6b6504dd26a900410182f4d63fe9edf39deb3d70d20fcc1d245ecccdecc7",
+      "sha256": "985cff2297eddd90f7bc45921e650b5dcb1d265867c2d30b9cca912ac9e6434b",
       "groups": [
         "A",
         "B"
@@ -49233,7 +49233,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_exception_box.hako",
-      "sha256": "3d4f19c6852a4d52d289aee028eb3c422157c76aad47685ac88ef97d28cf9573",
+      "sha256": "75189894c03352686be2b3726db17ea7dc250e38166f875ebcf88aff0fc86d48",
       "groups": [
         "A",
         "B"
@@ -49243,7 +49243,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_guard_box.hako",
-      "sha256": "29b0ac3c99d3843ede3446a2ce1435df61bdbbb7f5bdbadb6ab99439aa356cef",
+      "sha256": "965a52c0620d68bf1f34efa9af8e08f9764e07a88a934c04215c360918c18a38",
       "groups": [
         "A",
         "B"
@@ -49253,7 +49253,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_stmt_box.hako",
-      "sha256": "bba7bf6ee81df8dce1a65e57f35abd3f742f3baaf07e2e9c961e561b71267584",
+      "sha256": "cac250b3a6ed7b44f30b66c1dc87e67b85dd2a33ff9d8e39ad7e2f6b35581f96",
       "groups": [
         "A",
         "B"
@@ -49263,7 +49263,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_stmt_box/annotations.hako",
-      "sha256": "f649302046d4d3588dabf65b30f8d52275a4c357550afb0a8378205f380452e0",
+      "sha256": "5514b9b2efde1ee460b6487c969965ad1165ac78fffec92c70a97bafa0f2a8db",
       "groups": [
         "A",
         "B"
@@ -49273,7 +49273,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_stmt_box/core.hako",
-      "sha256": "6d05ae05e4d79a1b5694ac998d87274343d129a642feae804ff3ae79166061a2",
+      "sha256": "e71aad7ee1ce2632152fd14c5321e68118503c6fe81f5d1fe5b7e15defef4bc2",
       "groups": [
         "A",
         "B"
@@ -49283,7 +49283,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_stmt_box/extern_c.hako",
-      "sha256": "07f22c5feb031b9b61e93661b827bf05eeef2f522b87c1e216aecba7679465ad",
+      "sha256": "c4506ae02f32624286256fa834ead347502214adfdbee8f0808528724dc1d417",
       "groups": [
         "A",
         "B"
@@ -49293,7 +49293,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_stmt_box/local_stmt.hako",
-      "sha256": "167471655b912316dd45ed8d1cb34fd09b7c1ad64a65168bb557f5100b91febb",
+      "sha256": "a2d880f4f99a6d6f7cced5c1dc0f439e4252aa044c835f35fe13bd38612c0b16",
       "groups": [
         "A",
         "B"
@@ -49313,7 +49313,7 @@
     },
     {
       "path": "lang/src/compiler/parser/stmt/parser_stmt_box/using_stmt.hako",
-      "sha256": "81532f25be0216946095712fd524db05fcd76ec8ce1b622940b2f80336a42f46",
+      "sha256": "782d6ef0c3d2d06b46de899580fd8a48bda9853a5f27fd4dc4f61e10b2e8ac98",
       "groups": [
         "A",
         "B"
@@ -49553,7 +49553,7 @@
     },
     {
       "path": "lang/src/compiler/pipeline_v2/pipeline.hako",
-      "sha256": "2ec79f07035519e9d9df7408794fe8414fb0c02b457044340255b56ff04cdc74",
+      "sha256": "69bc1851c7c7a99a92aec28f1b80934177a907d253a9c00200f761f97e8185a9",
       "groups": [
         "A",
         "B"
@@ -49563,7 +49563,7 @@
     },
     {
       "path": "lang/src/compiler/pipeline_v2/pipeline_helpers_box.hako",
-      "sha256": "1d4948e6f0d7d3be201c394afe6cdab643ba5da3e200207d60e717b5a8fb4c73",
+      "sha256": "1b01faa15c1241c36413b794b51a19c9aebd7b2546991eb098f24f4b0fcbbf49",
       "groups": [
         "A",
         "B"
@@ -49593,7 +49593,7 @@
     },
     {
       "path": "lang/src/compiler/pipeline_v2/stage1_args_parser_box.hako",
-      "sha256": "67ef8fc42aaebfd0adcca3a6ba4244f660b2e0d5a5a32c1f689928b0f97d2f75",
+      "sha256": "d4707e433ad40dab2526b927dae610f965d8839d97975a8e07db6fb6d2247e70",
       "groups": [
         "A",
         "B"
@@ -49623,7 +49623,7 @@
     },
     {
       "path": "lang/src/compiler/pipeline_v2/stage1_json_scanner_box.hako",
-      "sha256": "156f135cc12f447555eaf31b86f51569db999e6155021f630e3e546ebf90bfb1",
+      "sha256": "0888487476e4b35cfeaec9a7426d45348e8345bfcb585a26a1e763b92d910533",
       "groups": [
         "A",
         "B"
@@ -49663,7 +49663,7 @@
     },
     {
       "path": "lang/src/compiler/stage1/json_program_box.hako",
-      "sha256": "9ebfe3a2f3ba203a91276762848e309cada129da69247bb12ea0f6703f7a96f5",
+      "sha256": "f2661cc5f41d508dc92288761741fbd333fcbaf4ba4b322a49648e6a5b049217",
       "groups": [
         "A",
         "B"
@@ -51885,7 +51885,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep.hako",
-      "sha256": "fa20a55508cced1199889a5dad6c5bf4cba3871112e1529903ddc76b396a880f",
+      "sha256": "a1a443a5990118719c1eca7fa5f926977dec597f4608fe945f6d878ead973484",
       "groups": [
         "B"
       ],
@@ -51893,7 +51893,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/helpers/common.hako",
-      "sha256": "205d146a7da6237f223a6fd5dbd429625e86bb972331e18e087218c845d3b50e",
+      "sha256": "61fa74983b31107cb34051c685ad3f319c3ac5a46f8d78f9100268052325af9b",
       "groups": [
         "B"
       ],
@@ -51901,7 +51901,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/passes/binop_cse.hako",
-      "sha256": "37af50df08f54d76ad8d631e2b3be709caea7066ed668bf74ca4a8b1b98d29bb",
+      "sha256": "bdadf38b70175317474d2893c730d0f01c43d57af52f520747973ebcca53258d",
       "groups": [
         "B"
       ],
@@ -51909,7 +51909,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/passes/collections_hot.hako",
-      "sha256": "359084990386861437e764b46c039cf9a8eebcb9ce6bcf4d6a0600589d6b1b78",
+      "sha256": "64e3b791edda97564951c8a2a4b5fb48b6b849c8e13cafede4d0aa6e19f19702",
       "groups": [
         "B"
       ],
@@ -51917,7 +51917,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/passes/const_dedup.hako",
-      "sha256": "ac96aade9464862dda70e4ac3b69528c10ba14e273da2853fe3ec7cc81fcec5c",
+      "sha256": "c95f5af495cfe9b48a8a37800f1646da89b70690237c486ac7311f2c919ab217",
       "groups": [
         "B"
       ],
@@ -51933,7 +51933,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/passes/loop_hoist.hako",
-      "sha256": "203c26608ce68081103a07628ca0e9f849680d4416ca407a0a1dae708bf7b72a",
+      "sha256": "486e0ada94afa6fc9d5b987ebcf3a48c16a67b11d27d27f8351c8f996cc8bc2a",
       "groups": [
         "B"
       ],
@@ -51941,7 +51941,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/passes/numeric_core.hako",
-      "sha256": "a767f20e7db89a39875e7f165cbda877e3ee5871c4c1da7efc476be861e20c33",
+      "sha256": "de2da5bca674f78bce7590e4a8db70f3a7058ac8089254470ff00416086e434c",
       "groups": [
         "B"
       ],
@@ -51949,7 +51949,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/aot_prep/passes/strlen.hako",
-      "sha256": "1f1e06ccb7034cc9e738ba023cd906a53ad751f4ded00f3acd57b02643c021ee",
+      "sha256": "469c3b648cb957c19a895b3f7ec99ca9dcd0d66713d1729a41783fd2d410220f",
       "groups": [
         "B"
       ],
@@ -51957,7 +51957,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/normalize/normalize_array_legacy.hako",
-      "sha256": "a0ba806d9a3ec796a1078895a0d78bd9ebfa00d9c071f7c9e2e639d6781e0c1e",
+      "sha256": "01c3c4f8da94488857369468b724d91858d63454173a8a3ca2153e6987d2aa9a",
       "groups": [
         "B"
       ],
@@ -51965,7 +51965,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/normalize/normalize_print.hako",
-      "sha256": "db2e350eef2bc276555e441c691a2e4025099e9445a533fe452558b1311010e0",
+      "sha256": "173e688926ca3623505232724f9c98b4b67cef4ed2546342f347da2c78d0ac98",
       "groups": [
         "B"
       ],
@@ -51973,7 +51973,7 @@
     },
     {
       "path": "lang/src/llvm_ir/boxes/normalize/normalize_ref.hako",
-      "sha256": "987052b39bc3b796a996e7f357b84c1c849166c3d0257c581965411998cf88c7",
+      "sha256": "04b79cb05285e9151d1ed490b5c8219b280e8f47ed6348c6da55fb278cdd7d7d",
       "groups": [
         "B"
       ],
@@ -52069,7 +52069,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_body/basic_lower_box.hako",
-      "sha256": "2f23eba080a507b0e5b02e427a4bb17d423b609d0de49330121cc1193aab7a9b",
+      "sha256": "443e2bb2056ec49ac873d9df44a915d5cdb1a56af8f9c548d25d123de3a72c94",
       "groups": [
         "B"
       ],
@@ -52077,7 +52077,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_body/cli_entry_box.hako",
-      "sha256": "ea905792041f176cab1f04d1090192902aa83453e7f8910a5f89dc0a6048cbbd",
+      "sha256": "e18490cd8d620b66a0834c777104f562edd4e1939fda15f9333038556a02bea9",
       "groups": [
         "B"
       ],
@@ -52085,7 +52085,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_body/cli_run_lower_box.hako",
-      "sha256": "e2fc967d215b3db55681a81ca2a6a15a51e014ecfe19b8084b330ad13454bd69",
+      "sha256": "1394aaacc7b54d9992392688bdfa46fac617111a7e6e03aff877c207c74887ce",
       "groups": [
         "B"
       ],
@@ -52093,7 +52093,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_body/extern_call_box.hako",
-      "sha256": "1785483024dbe1098f8c27b18e9adb78bd9f4cf230a6205d32cbb354f99d30c3",
+      "sha256": "50ca2cd60587d10a09143fa4d69c08d055837b9f8197b8b4ddc2fdae83c94a7a",
       "groups": [
         "B"
       ],
@@ -52101,7 +52101,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_lowering.hako",
-      "sha256": "5ffc53c65745ed060a3583645d4afb934e0b77649e42c2577ed039602a4d166f",
+      "sha256": "6975647136eda909c007a180c25dbb044dd2956972ce0ac6496a9c18eadc1d0d",
       "groups": [
         "B"
       ],
@@ -52109,7 +52109,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_lowering/call_methodize_box.hako",
-      "sha256": "39dac73fac740dfdd87dc4b6f6d2aa8d76047904b79744018a6cfdd3ad0bd68b",
+      "sha256": "21dfd0733eb15f929ccdeff0d19e7cbf551d57c8d9be21b9702c6fd9254c5071",
       "groups": [
         "B"
       ],
@@ -52117,7 +52117,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_lowering/defs_scanner_box.hako",
-      "sha256": "4582602a6682481c540abd52df77e3773056f77d6c294089b38a47e9545a6eca",
+      "sha256": "4fa08d76aa4e7c1e167041b2721ccb7fe7c2c92fee182a468e7a4f0c35b5d39c",
       "groups": [
         "B"
       ],
@@ -52125,7 +52125,7 @@
     },
     {
       "path": "lang/src/mir/builder/func_lowering/param_list_box.hako",
-      "sha256": "0433f5710a99f8207c1744a6de4ca41b56b369b764cd0712e5cba754fa6bc5c6",
+      "sha256": "e372e44a928149d46527a6ffb3b90e7aca029a937b7c9b436a9f9e2a2a9d845e",
       "groups": [
         "B"
       ],
@@ -52149,7 +52149,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/fallback_authority_box.hako",
-      "sha256": "2d618c8daef55b30621356199d99078d0140fbd0c3e07dc5c342b83ccd6caa11",
+      "sha256": "bc889cf78b50bb92ced6e480cf58b6bcf14bbe7ae8b6bd86e70a1fe2a259e4ed",
       "groups": [
         "B"
       ],
@@ -52181,7 +52181,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/jsonfrag_normalizer_box.hako",
-      "sha256": "fa06e2376149313237e3145389f1b98c5dd7b181cde3a51c2e9b667cb687539c",
+      "sha256": "14f7dab850ca1cd895836023f77fed14b1441bf9d0040e2119c250ab16d32c13",
       "groups": [
         "B"
       ],
@@ -52197,7 +52197,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/loop_scan_box.hako",
-      "sha256": "13b6b28d4d7fb0da297df9e807488dab0acb56e3c2a27c045bc60fce15c63458",
+      "sha256": "d7232e6c9429ef189c885edafefc084883aa4cdb73f9185f9c26fd06f79433ca",
       "groups": [
         "B"
       ],
@@ -52205,7 +52205,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_compare_box.hako",
-      "sha256": "e83191a5460127e89cf8fb59fd5bb4c8393f745423cd05ee9a0f8f7b29c330cb",
+      "sha256": "c9d043c94ff84b92730a42e395bb2bc62dd4486dd10447484262cc7e0449a6e9",
       "groups": [
         "B"
       ],
@@ -52213,7 +52213,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_compare_fold_binints_box.hako",
-      "sha256": "350f47ebfef8291284875103bb9a496a0f2adbf7e5fb1e4bbea1ac694914224f",
+      "sha256": "26aa42c821034de2adb58197d62853c2ec85e8036e94df25ebccccc137ca52c8",
       "groups": [
         "B"
       ],
@@ -52221,7 +52221,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_compare_fold_varint_box.hako",
-      "sha256": "54d38e30f89b300228acbb5cc5fe58f7a4dc25e88354c19e8eb394e55592ab01",
+      "sha256": "17d8f3126df0f299eb262e26af5b1eb02f707febf8d34f09d11c8a9d3ad579f1",
       "groups": [
         "B"
       ],
@@ -52229,7 +52229,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_compare_varint_box.hako",
-      "sha256": "8160018b4d5ea82cabc523ae2b162f8331e4743f7922546a84ecae44b4eae313",
+      "sha256": "c79a5ff0c163df03860d926e31f4074fef5e141774528893de6be84bcc5506f1",
       "groups": [
         "B"
       ],
@@ -52237,7 +52237,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_compare_varvar_box.hako",
-      "sha256": "7baee6a9433bb6b0a6e964aa2f0cbf3132229610073f00f26d9d40e0ee178d98",
+      "sha256": "ae4802069ea3b931827b3cfc81136b8529ef91281052fa7e2fd445bec1b0c3eb",
       "groups": [
         "B"
       ],
@@ -52245,7 +52245,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_merge_local_return_var_box.hako",
-      "sha256": "81c93fd9bb9cce704e66e5d23ca4ea67d8d12dbbe07d91ab5f3ea1e2603a5228",
+      "sha256": "e85c9a539dddc00c5731f95881ea64ff0aa5cc98c5da289a8e2107c563b587b2",
       "groups": [
         "B"
       ],
@@ -52253,7 +52253,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_nested_box.hako",
-      "sha256": "fde8c65c191bbfcae62396f84bd2bde4451af02d47de95c9a2a297d01479fac9",
+      "sha256": "f6e9bf1071e98ea59eb250ec489b04eb6351f958f2ec9977d86f3033554a3302",
       "groups": [
         "B"
       ],
@@ -52261,7 +52261,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_then_else_following_return_box.hako",
-      "sha256": "90b7d1af68c9e749335e1f7de19c51d8109c983da69979bed42519c0a1fb2679",
+      "sha256": "5b511668afab3d120975f1dacb2d71767e428e4e330e931340a6d3f31ee30aa9",
       "groups": [
         "B"
       ],
@@ -52269,7 +52269,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_if_var_eq_int_fallthrough_box.hako",
-      "sha256": "c88e15a36271c35a1f8d0f7315a10b2d511da293b065fe561af8f2734246a659",
+      "sha256": "15bb2bece4cb8478ce475ddc2985bc6baba338a52135a6997ed5b3d64bfced58",
       "groups": [
         "B"
       ],
@@ -52277,7 +52277,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_load_store_local_box.hako",
-      "sha256": "25b54161e236f900e7dd2e43bbeee2b49b6fedbc9226060726504af7ca30a7dc",
+      "sha256": "96baadd159cc7a7f6548f177f2420a7915fcb53170f12efec4d9f2f18ed6a8b4",
       "groups": [
         "B"
       ],
@@ -52285,7 +52285,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_loop_count_param_box.hako",
-      "sha256": "9a0fc2be84581ced2f5607810235fac567f27502c2a8eb16cb16a6bd5c339b1f",
+      "sha256": "e32ece5fcf4147555dfefc8ed9bbebe359558c2633af0f10cbc738c667d38349",
       "groups": [
         "B"
       ],
@@ -52293,7 +52293,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_loop_if_return_var_box.hako",
-      "sha256": "a85019b3fda74f35915e9c544fee015c690e67e90bc163e786988de9febb9b20",
+      "sha256": "13a3865ed886c8f7c8cdde1f2b8223a05a3e0922f829ff61585127d794f1a476",
       "groups": [
         "B"
       ],
@@ -52301,7 +52301,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_loop_local_return_var_box.hako",
-      "sha256": "2c45efb440e35ea470ded7421b2970bad4c6ba3b1f10d59e9073e6dfa0242e89",
+      "sha256": "9fb8ac334e00f6cf49f0d7ed97d4e3ba9fbad163c7566c7b8068c0a2e3876dc0",
       "groups": [
         "B"
       ],
@@ -52309,7 +52309,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_loop_multi_carrier_box.hako",
-      "sha256": "8e84b6dc0b09840f4476a25ab4ca975bd3e42d72772b87457dbe1c8ccb61323d",
+      "sha256": "2759ab2561372c12ce6d9d8f67bbc4f6a84c4a3a809384b6057b14df42993461",
       "groups": [
         "B"
       ],
@@ -52317,7 +52317,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_loop_simple_box.hako",
-      "sha256": "e0fea76eb11385ce201b324e161db4c94004cc5f11f3a96874753f2f7ea017a8",
+      "sha256": "a82ea9d374e0d270df9737e38a5cd3836babd5c52558d83cee69b663fce27539",
       "groups": [
         "B"
       ],
@@ -52325,7 +52325,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_loop_sum_bc_box.hako",
-      "sha256": "5440cdc0ba528391c1e8f4697b3940c71ca577971bb3cf78766e8bc2030edd58",
+      "sha256": "ad235767bee5fff9a74044e88ff031c7d76948548737c073c32a1d5cbb533574",
       "groups": [
         "B"
       ],
@@ -52333,7 +52333,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_method_array_get_set_box.hako",
-      "sha256": "42b45dfb1183e3e198fc8d399030885494a834be4aefdc4ab3a30cccf3f23c1a",
+      "sha256": "5c9526532331626f7c6e2e74ac724bb7b5027e5cc8e1bab1559e84b2bccdc0dc",
       "groups": [
         "B"
       ],
@@ -52341,7 +52341,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_method_array_push_box.hako",
-      "sha256": "3dc709aef5909e39d17ec71c9356682f91b39453eaead0df27b334608377662f",
+      "sha256": "87a21b148f3c0db4e1997b3707ef825af2b0084bea7d9555ce8581b83dbe5e3c",
       "groups": [
         "B"
       ],
@@ -52349,7 +52349,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_method_array_size_box.hako",
-      "sha256": "19b0933113001ce4412e0937bc9066f0ca88ede493dafb379d04c6e18918e95a",
+      "sha256": "6355fa1366b85568f233277553bdfa857356475bee34f0dc538c2f806b91f5f6",
       "groups": [
         "B"
       ],
@@ -52357,7 +52357,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_method_map_get_set_box.hako",
-      "sha256": "cb4f9e9692ff700f5c1adac006f355821a928d59cb81f80619da55e453f321be",
+      "sha256": "ec4fd2d9c462d7a80a39a35914f12a6b771708d1327c0050dd34421bd604144c",
       "groups": [
         "B"
       ],
@@ -52365,7 +52365,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_method_map_size_box.hako",
-      "sha256": "8e14c47041754fe88cec2527083ecc08391608fdf17d3c2be1e5f8f7644bfb5d",
+      "sha256": "c543f49339660d8147ee581443ac98243bbf98f0c4d8e81eefb41db6ae9c15f8",
       "groups": [
         "B"
       ],
@@ -52373,7 +52373,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_multi_local_print_var_return_int_box.hako",
-      "sha256": "af441c693ca9ce2a80e0bcff2ba780bbfd09043f1b66f2471e1328736e604a45",
+      "sha256": "ac50d63a45e51b858c6912072e1982b9995bf0e002612b6c2aead1b8f3918632",
       "groups": [
         "B"
       ],
@@ -52381,7 +52381,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_newbox_constructor_box.hako",
-      "sha256": "c0a8641e4674262b0b14b13b99bb78e8828e43b691951d368765567a7259a010",
+      "sha256": "eb2cfda86886bcc549f82ac404d4870c767729a1267d073b1d115374f8b3b91c",
       "groups": [
         "B"
       ],
@@ -52389,7 +52389,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_print_var_return_int_box.hako",
-      "sha256": "843af99e71fb06a23e61a492f59c43e5f869091dabcbf3a4bd30953c66182624",
+      "sha256": "84e1194434da19fb523657c6352778b75ac78a5ce87d54df95be7ffcb4063be0",
       "groups": [
         "B"
       ],
@@ -52397,7 +52397,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_binop_box.hako",
-      "sha256": "24e74bb2a61a5a9d8b34a666a834366fb1447fd969802b28167102c591944579",
+      "sha256": "89b7c09304fdad144c7c102a31fc87eb3bbb9a4110dcd159d033147d98cff5cc",
       "groups": [
         "B"
       ],
@@ -52405,7 +52405,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_binop_varint_box.hako",
-      "sha256": "2673c773ad9a6fb5bffb350884686ad174fa04e2ff62263addc7544747b0e1c7",
+      "sha256": "0126579ba1d8901032dfc943d49b676b2162c2fc1edeeb0c7be03a1b3d64540c",
       "groups": [
         "B"
       ],
@@ -52413,7 +52413,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_binop_varvar_box.hako",
-      "sha256": "1d22a2a62f001b167f70e4f541eb89465ac82a92fcf89ee6a7c293ebab8448b1",
+      "sha256": "a9f845f18b623a9121bf0062c94cec75af7bf4499cb1fafcd14612826ebb0d27",
       "groups": [
         "B"
       ],
@@ -52421,7 +52421,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_bool_box.hako",
-      "sha256": "43e1c05378ab761b8bc7771bc16a0cee6ccaa6b03da40fb1e224a372fdb27e84",
+      "sha256": "a1d8d4d4a27baa627215ca678555ba0ae1679248803c857e5264f43ed9a8b72e",
       "groups": [
         "B"
       ],
@@ -52429,7 +52429,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_float_box.hako",
-      "sha256": "186e07927f78598c095946ee7c415eb5a63d65eae883caa9ee47e1021b7ddd5d",
+      "sha256": "b9b41addfc5c7f2222af2c4469d877bb09c40f560c4328b34965eba77a4a32c4",
       "groups": [
         "B"
       ],
@@ -52437,7 +52437,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_int_box.hako",
-      "sha256": "cba36957d947da52f88dcc5a2ac75aecdbe37e6efad9511d05402e56d36f279a",
+      "sha256": "f5597c2cb362efa0ba5971cb5a1795379169913f9c443f0f88e65f7f52372153",
       "groups": [
         "B"
       ],
@@ -52445,7 +52445,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_logical_box.hako",
-      "sha256": "2d91fe7f8aa464346d6922bea6d7e93b99b2d4001826251173d5e55ceb8bc846",
+      "sha256": "f67a566b7a0f820deb1f34ed5dbafdbf1ed0256a02c87fb1505a281c22036403",
       "groups": [
         "B"
       ],
@@ -52453,7 +52453,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_method_string_length_box.hako",
-      "sha256": "9d0c86040a0f89d05a5cabde997c4e949054cab1e402ae57f8a5b9b1ee74ba7b",
+      "sha256": "8f79db130e090648017060340e8583d8be0b4c91a32dca281662a72062041e54",
       "groups": [
         "B"
       ],
@@ -52461,7 +52461,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_string_box.hako",
-      "sha256": "779d267a49b63576dda71e7a84b5276cb8bfde08d52980360d0656e0735c18ab",
+      "sha256": "dbfcc0a6a80aa392dd9e705717cd156f971b23e44dc3f70e12a0048d5aaeb441",
       "groups": [
         "B"
       ],
@@ -52469,7 +52469,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_return_var_local_box.hako",
-      "sha256": "d8545e72e9fae4c42ec535798c5d74b85f8ad60629976c0b0b55e682f6451bc4",
+      "sha256": "5fddb50ce785e5552d03aa982782d71f42e605739be39b77d33f37941d658fc8",
       "groups": [
         "B"
       ],
@@ -52477,7 +52477,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/lower_try_cleanup_print_var_return_int_box.hako",
-      "sha256": "a0d8154ad71ab2baf19cf6c69a21c4fae9ced308c736ec09486cf40f69c78dbc",
+      "sha256": "465ec4e271b3e941df2ce5f9c9b4d94b93ff2b4dc0fb1a11b8de3a146fd9b015",
       "groups": [
         "B"
       ],
@@ -52501,7 +52501,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/pattern_util_box.hako",
-      "sha256": "4c2d9b29039c6c187fafbc93da525ceff1d1490b90d32f6afbce747ed47d3d8f",
+      "sha256": "b212eaf5ea2b34174b064a9b92e40625248781202ae6b39b56213ea1f5d7634a",
       "groups": [
         "B"
       ],
@@ -52509,7 +52509,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/program_json_input_contract_box.hako",
-      "sha256": "8312e431f66df1f44f998371f35578ab88d31bf9d4ceb8e36d647f48b3f645d7",
+      "sha256": "7d4fe20d60264272ade16c64dfc57eadc0cb4b4030bccc4c88bca25e71bc4676",
       "groups": [
         "B"
       ],
@@ -52541,7 +52541,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/sentinel_extractor_box.hako",
-      "sha256": "5e07785602ea015086a7ef0ba0bb1ce3648ee2d25eaf23fab6e79bcd7b30afc3",
+      "sha256": "595656d8dc6fedd2a08308d9fbca55e96ecbef170824bf2d969ca7e9a2c308b4",
       "groups": [
         "B"
       ],
@@ -52789,7 +52789,7 @@
     },
     {
       "path": "lang/src/runtime/collections/array_core_box.hako",
-      "sha256": "db41086424c966fe4f08b0cfede0dadee3fde904ca91d0633578433ef07d247d",
+      "sha256": "f17f88eee7d19792b46a363a9d5a5e732ef9972c861cdd00bc68971d4baf401f",
       "groups": [
         "B"
       ],
@@ -52869,7 +52869,7 @@
     },
     {
       "path": "lang/src/runtime/collections/map_core_box.hako",
-      "sha256": "78c61ee423cce43c8beff79ed1c7c2b66f07b787db52c9766d3354a6ba6b7cc6",
+      "sha256": "b35c9bf8bb36d7d103e0e058be015c87f9d1a018c80da06b9c57841d92d420aa",
       "groups": [
         "B"
       ],
@@ -52893,7 +52893,7 @@
     },
     {
       "path": "lang/src/runtime/collections/runtime_data_core_box.hako",
-      "sha256": "900399831d2b197e33a10a71e47d94aa15fd78e3c8a9831980a17671133e4f54",
+      "sha256": "f44e1112a664a00800619ff6299e79f0ac8c3bb223f6db20246fc911e9aa2d5a",
       "groups": [
         "B"
       ],
@@ -52925,7 +52925,7 @@
     },
     {
       "path": "lang/src/runtime/collections/string_core_box.hako",
-      "sha256": "5d78bd1a35f602e5881fbaa8b9b17ec49bab3b02a0a89dc810f88779e1ed37b0",
+      "sha256": "008f1dc08436f65d231b10f6e65800bbf15fc16f8f0a08e2a9913ae4126ab7d3",
       "groups": [
         "B"
       ],
@@ -52957,7 +52957,7 @@
     },
     {
       "path": "lang/src/runtime/meta/core_method_contract_box.hako",
-      "sha256": "1d192b46a1b8845e0159bdb474005c1e8f83e0701d2d7ded3bedb56999a95f76",
+      "sha256": "7ab6e45fb1e4f26e6c224f4c62303d5ba611eb4ed4488916b7f561a74f66c289",
       "groups": [
         "B"
       ],
@@ -53229,7 +53229,7 @@
     },
     {
       "path": "lang/src/shared/common/common_imports.hako",
-      "sha256": "ddad2d30ab21cf553f52e3c744fefde72feeda1552e283ce13006bf2674ea05a",
+      "sha256": "4ff9d5e23221939c3e4eef165797de0db0095158c7dd53413c7d880314fa9ee4",
       "groups": [
         "B"
       ],
@@ -53253,7 +53253,7 @@
     },
     {
       "path": "lang/src/shared/common/mini_vm_scan.hako",
-      "sha256": "a1822fd76f44c53620e229ff2dc85b056c783db9248b43f41bf2d8d17d06f681",
+      "sha256": "04cf5989e2a18ae0bbcba4d1eaf5a49ad25f32def45dc3819be4e467012b2771",
       "groups": [
         "B"
       ],
@@ -53261,7 +53261,7 @@
     },
     {
       "path": "lang/src/shared/common/string_helpers.hako",
-      "sha256": "aef7a64d716ff2fdc9b7e1547f4755c1dfe4c98a823130d70a2dbc5864db2e47",
+      "sha256": "d70ada97f5211709c7ea39df76408328237d62b703b5c2c8deccf9d2c982a143",
       "groups": [
         "B"
       ],
@@ -53293,7 +53293,7 @@
     },
     {
       "path": "lang/src/shared/json/core/json_scan.hako",
-      "sha256": "a36e9024429f211968a8e755b36d7c135efdffc23d270f711bee261fdc02cd01",
+      "sha256": "50bed4791dcd65725c75eb288bce7c0e7d04dde43548c1d9b846b00468b845a8",
       "groups": [
         "B"
       ],
@@ -53301,7 +53301,7 @@
     },
     {
       "path": "lang/src/shared/json/core/string_scan.hako",
-      "sha256": "12ddc46ef1b25a7d6cc71885993de0c256da95362b6127f482d71952725e152a",
+      "sha256": "1b2666e3eacb5f56d907b957ceb2eb29ab4128a29e2f7222b2631b85c72580f3",
       "groups": [
         "B"
       ],
@@ -53317,7 +53317,7 @@
     },
     {
       "path": "lang/src/shared/json/json_cursor.hako",
-      "sha256": "ee5e1e8df2e436d22320972ce91caa4e8442d38ffd4495a22323ff8f24600caa",
+      "sha256": "36405e6514d8013f7f4f726c49ee3a1c8a3da4bfd51907d12006e530b5193ae3",
       "groups": [
         "B"
       ],
@@ -53349,7 +53349,7 @@
     },
     {
       "path": "lang/src/shared/json/mir_v1_adapter.hako",
-      "sha256": "3b3621adde5f47913c5f09a3ff711940addd1695a3f1f8237f00ec39d8f88d94",
+      "sha256": "f426b538fc5c303a9b4b6a15f8d8a404c47c2511bf234ef530cba35bd6744111",
       "groups": [
         "B"
       ],
@@ -53373,7 +53373,7 @@
     },
     {
       "path": "lang/src/shared/json/utils/json_frag.hako",
-      "sha256": "c352af94a3d6bf41cd134be428aef88d682e10e966d0910c08b1d6882eaf3ff3",
+      "sha256": "1df3847367787b37bea8dae5d1b032e9d80b9da277f929f7102eaee7d6a4a10c",
       "groups": [
         "B"
       ],
@@ -53413,7 +53413,7 @@
     },
     {
       "path": "lang/src/shared/mir/mir_io_box.hako",
-      "sha256": "086fcaf48b7e6d87e340b55887749dbc0bb3a20f6a6e5b272b8d7064619086e6",
+      "sha256": "6a7aa0c70c656f3c7af9e9b27601be273ded9633eaa573698c41753fc029eb74",
       "groups": [
         "B"
       ],
@@ -53485,7 +53485,7 @@
     },
     {
       "path": "lang/src/vm/boxes/cfg_navigator.hako",
-      "sha256": "b1f7b2ff08e1389dd470e3dc861b8ce53c5b43117fb2d192e1ae7254e07a5ce4",
+      "sha256": "d3396355eea87cff70a808f11898d4f14374d98f975041b430111a412da41870",
       "groups": [
         "B"
       ],
@@ -53509,7 +53509,7 @@
     },
     {
       "path": "lang/src/vm/boxes/instruction_scanner.hako",
-      "sha256": "d552a3ea5d47da0e2f473e8bce583c1c7b9ca901e0a2d3c157266eb84a0cebae",
+      "sha256": "036174d2d8defd43434f1ef80c67c410413fb15894d36d4f67395176baae512c",
       "groups": [
         "B"
       ],
@@ -53533,7 +53533,7 @@
     },
     {
       "path": "lang/src/vm/boxes/mini_mir_v1_scan.hako",
-      "sha256": "df0c5291e03bb3c4e34fd5294eb9b5f9dd6ded310cf959895e9b1ea76e43504a",
+      "sha256": "0697f57c21878af4ce60f1b53bfac32a5023cce9fc1e038b83aa9912634f0bd6",
       "groups": [
         "B"
       ],
@@ -53573,7 +53573,7 @@
     },
     {
       "path": "lang/src/vm/boxes/mir_call_v1_handler.hako",
-      "sha256": "6f2bc3a63b16ea0800267f925656aba63fb85744323b4f7a7ae70c3d598bceb2",
+      "sha256": "03da6c2bf4aa85b7578619511b2224018e2724a74206a3361de5f71c3fd5ac4d",
       "groups": [
         "B"
       ],
@@ -53589,7 +53589,7 @@
     },
     {
       "path": "lang/src/vm/boxes/mir_vm_min.hako",
-      "sha256": "f725b7dc701ae68cbcc7581ffc4a244c5c57731a042b10af6819bc7e0fa11d89",
+      "sha256": "b6e49a7689346b140ed2b80990665df61125454c06079973d891145f103c5a02",
       "groups": [
         "B"
       ],
@@ -53693,7 +53693,7 @@
     },
     {
       "path": "lang/src/vm/boxes/op_handlers.hako",
-      "sha256": "f8713065336a0dbff474bff3c61939062b85e95c7bf94a299cb13f79bd53bcdc",
+      "sha256": "0cbf17d4b5ffb0bb63c3608a069fd0d99e5b2172a84fd956ece92770539e5e8d",
       "groups": [
         "B"
       ],
@@ -53725,7 +53725,7 @@
     },
     {
       "path": "lang/src/vm/boxes/v1_phi_adapter.hako",
-      "sha256": "4531340c8a410c08dc39c878f5b7c7aaea53eea0b45315dce965f5901a30787b",
+      "sha256": "ff59cc1f6457e4952e6c4273215257916940f8ed47bd82b62a606f05831e0daf",
       "groups": [
         "B"
       ],
@@ -53733,7 +53733,7 @@
     },
     {
       "path": "lang/src/vm/boxes/v1_phi_table.hako",
-      "sha256": "18fa827b95c4a80b7fa74ce824af94a50a5b5354b34d96e83adf1de6bfcecdc3",
+      "sha256": "521051a54f5f9a27d3f71e00dc0a482d2f9ff475c22d550f4825d4ca7291e6d8",
       "groups": [
         "B"
       ],
@@ -53741,7 +53741,7 @@
     },
     {
       "path": "lang/src/vm/boxes/v1_schema.hako",
-      "sha256": "2acdb1e3e9511ecd09c150604d71fc6b1dd31d492ea700e25773384f43aeea8f",
+      "sha256": "936d75f417eef0032dbfa1321e9b66b45fc45f68faad5df6f13f9246a1c0574a",
       "groups": [
         "B"
       ],
@@ -53757,7 +53757,7 @@
     },
     {
       "path": "lang/src/vm/core/json_v0_reader.hako",
-      "sha256": "9f10f48387f5af55be3302e478eb1c92aee83d3f93a91ba368ea2ebede9fcf36",
+      "sha256": "cfc1ce05c664a78ae87892e8039f7bcd768c3dc09e62ee26b32b6b26218a1fbf",
       "groups": [
         "B"
       ],
@@ -53765,7 +53765,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/binop.hako",
-      "sha256": "ae45f4c79ae6898129ec1d63dd468e06cf04b72f11b6c1be421a4dde54e88625",
+      "sha256": "08b0d69399f3d0ded1b746e8372933051e49c636c30016f96e681a5041ba0da1",
       "groups": [
         "B"
       ],
@@ -53773,7 +53773,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/branch.hako",
-      "sha256": "e9e26102f019040fabd225f1401470c2075da81b41d9258d164fd5c41fa06548",
+      "sha256": "ed77614889619776fc7130e68c57aa844c4ae9d771d5a4154d0bca533f9eca2b",
       "groups": [
         "B"
       ],
@@ -53781,7 +53781,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/compare.hako",
-      "sha256": "0c28e766810926f51cc2390acab7c24186a8b1c8077206ae8c3a73ee3f3d0e44",
+      "sha256": "b6e6e61f9c6100221901249777ca7a4f6a7185a4881e7dd51afba12656e50c84",
       "groups": [
         "B"
       ],
@@ -53789,7 +53789,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/const.hako",
-      "sha256": "721fb1df5f38677cf79ae612bbee55c1c2f7baa2b1de2e02073dad758775286b",
+      "sha256": "221df90e6725e59fd5221cc754859e59c4c6c080224ff4d644342412590dde8c",
       "groups": [
         "B"
       ],
@@ -53797,7 +53797,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/copy.hako",
-      "sha256": "6b9598231e1dc5a4be519d380df14057ff7d26c4cc115ff49b1a5d27c64647b1",
+      "sha256": "9b05b175592886a439ac35610238b3c9cd8905b8e08618c27793f59e8078ea57",
       "groups": [
         "B"
       ],
@@ -53805,7 +53805,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/jump.hako",
-      "sha256": "7f264e1ab3a005696d9582c892d916bc38088449ac26b5177ef307e0fe2fc0da",
+      "sha256": "d73a37bc0ace73660008f0dff3c20adb9ae66c9cd6823e2e8478f3205dd93cfa",
       "groups": [
         "B"
       ],
@@ -53813,7 +53813,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/load.hako",
-      "sha256": "7c22964993a96c2b92e5c797cc9555a7f99c16a5eadf5453987b0b6ee9469324",
+      "sha256": "35c34ef546fec7773e515a3d63a7c270ae9052d6242bc13cd989c2cbba74559b",
       "groups": [
         "B"
       ],
@@ -53821,7 +53821,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/mir_call.hako",
-      "sha256": "5eb70b73a5d9e47110b7dcfce5a5bcdea6d650a963c1f342dfa8c906af921ffd",
+      "sha256": "780a7fc34bb86de7db7d69f1d8ae15c60757b3ab1000b9b191e511445e380c41",
       "groups": [
         "B"
       ],
@@ -53837,7 +53837,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/mir_call_json_scan_box.hako",
-      "sha256": "4aa3f652125cb9e6b57979bf44b4413ec56d734827fc86385f95e3ffecb1ccaf",
+      "sha256": "3c09d933b0a1bce54d1c54ed9e8ab56ea06173795a55f06510185c16ce0dbd44",
       "groups": [
         "B"
       ],
@@ -53853,7 +53853,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/phi.hako",
-      "sha256": "ac5477d428beaadcdff8a76f54d257f8d6e73762bfffc5fca1a89098ae214214",
+      "sha256": "47b31b3830cddf28341141499a946e0c77422b9238a95a74f0b5e7f313de9c50",
       "groups": [
         "B"
       ],
@@ -53861,7 +53861,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/ret.hako",
-      "sha256": "da1eff0f6876ebcdaf7a7ce1b5e825c0211327e237a5605f5aae31715212b5a1",
+      "sha256": "bea3d4b635a3e802718fbe1a03f9949208ef19ec95375aded6d7223b39785d43",
       "groups": [
         "B"
       ],
@@ -53869,7 +53869,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/store.hako",
-      "sha256": "05ec85994e1859fe030df61c9b09389c22cabaaa9645613b83e256db4aed5255",
+      "sha256": "0c89aa996c73c6cc38ee02d6eea810a875b1093d17592f9f30167e7a7c73b0f8",
       "groups": [
         "B"
       ],
@@ -53877,7 +53877,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/typeop.hako",
-      "sha256": "bba3bc4e070df0f1eada6c0eb9bbae275927de88b03c69feb4e30d07a6868f91",
+      "sha256": "7ba2b78b09fd48bb9b73dac325e7ccd8161bececab9897cddfe5074d87d42f74",
       "groups": [
         "B"
       ],
@@ -53885,7 +53885,7 @@
     },
     {
       "path": "lang/src/vm/core/ops/unary.hako",
-      "sha256": "cd066b45434d6a98dde7b7094f5671438d2c5ad92ca5b8bee3f4903203584c2c",
+      "sha256": "d1272b9fc4509f2f3c1785a015bfc164c040b61d1eff12b4221ea51564bf156f",
       "groups": [
         "B"
       ],
@@ -53989,7 +53989,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/block_mapper.hako",
-      "sha256": "74c02d13318bbc7380eaf5e174d6528b372f52a24f53f15e20ec1d6601b1acdc",
+      "sha256": "5742a7fb2b771bd1196b495e7957dc9ff0c825dfb95845f9a658e3cf7a21f540",
       "groups": [
         "B"
       ],
@@ -53997,7 +53997,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/blocks_locator.hako",
-      "sha256": "fd9bd7df90615a7515aca343920c3d5af4ec4b94d6fe3be2959f1bf9bac6c943",
+      "sha256": "e26df67caa3e578dbdecae35a60f60d22c9ad02da5df90aee5816578dee76688",
       "groups": [
         "B"
       ],
@@ -54029,7 +54029,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/closure_call_handler.hako",
-      "sha256": "ecaee5dcd85ca5f8a842ff84a525eb77b68af603d9fd073e92d442258f63bbfc",
+      "sha256": "d0d5e3640f6983ec6ad99541cdbc5892bd5e522c2312ed0a46e8c44883c25dda",
       "groups": [
         "B"
       ],
@@ -54093,7 +54093,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/dispatcher_v1.hako",
-      "sha256": "e6ace7eac339f2678fdd868aac305471a066e87e6952ec4172fa951bd3966707",
+      "sha256": "ab9bd132d6b0872e83313d886a48fcfff558c621984a73365fccaeea706af4ab",
       "groups": [
         "B"
       ],
@@ -54125,7 +54125,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/function_locator.hako",
-      "sha256": "52d08a774a3a3c96a339797e6b7bc59d63a8d2a2fea6441f448160b39b2d793a",
+      "sha256": "d68fe44a7684fd62789671551c789be9e7fe01a6afcf64c42387cafdeda3c54c",
       "groups": [
         "B"
       ],
@@ -54149,7 +54149,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/hakorune_vm_core.hako",
-      "sha256": "c6ce762fb086147d8fa9278c10ca27fee7d4428585cd28f0fc9ca45c8d32542c",
+      "sha256": "7e76bd57c51a9fcc3c4d60805e4d991eb0eb45790cf8fccddbd101a394bd9233",
       "groups": [
         "B"
       ],
@@ -54165,7 +54165,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/instrs_locator.hako",
-      "sha256": "ccd923c91b2bf9295c6572e2506d7f5320d7fe9d291975ed13a02093817bdfe9",
+      "sha256": "b7cd581f1672dc39109e9c6ad1f293a139642da577c88f7de282ff1301eb7e49",
       "groups": [
         "B"
       ],
@@ -54213,7 +54213,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/json_v1_reader.hako",
-      "sha256": "4af28fb49981452c10b9f03d7232394b264c08fdec790082aa580d01820586aa",
+      "sha256": "ca0343294d0e8b42ac10ebaf2de31968f9338c72df213fb6afc42d087dab5344",
       "groups": [
         "B"
       ],
@@ -54237,7 +54237,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/mircall_handler.hako",
-      "sha256": "b178be40f3e1f2e9aa707fa83716fda5b61fe27f0f01209439dc88708f78c8cf",
+      "sha256": "db8db79db5aa6aa3cfda174505c5a9999cb51f9ab15a2008daca22f7a09a3c48",
       "groups": [
         "B"
       ],
@@ -54269,7 +54269,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/phi_handler.hako",
-      "sha256": "118c413d8ac3c9fa4e1e7d4b4951b13af1fc265ab24b55c2816fc1616692e262",
+      "sha256": "1ded145b13f3695a3ea8c284b7fc48313d1a611deaa614667afe4654487f5223",
       "groups": [
         "B"
       ],
