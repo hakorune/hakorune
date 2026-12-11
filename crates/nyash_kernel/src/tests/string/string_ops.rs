@@ -162,9 +162,9 @@ fn string_insert_hsi_contract() {
     assert_eq!(out, "linexx-seed");
 
     let utf8_source_h = string_handle("あい");
-    let invalid_mid = nyash_string_insert_hsi_export(utf8_source_h, middle.as_ptr(), 1);
-    let invalid_out = decode_string_like_handle(invalid_mid).expect("insert_hsi invalid boundary");
-    assert_eq!(invalid_out, "xx");
+    let utf8_mid = nyash_string_insert_hsi_export(utf8_source_h, middle.as_ptr(), 1);
+    let utf8_out = decode_string_like_handle(utf8_mid).expect("insert_hsi code point boundary");
+    assert_eq!(utf8_out, "あxxい");
 
     let empty = cstring("");
     let same_h = nyash_string_insert_hsi_export(source_h, empty.as_ptr(), 4);

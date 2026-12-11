@@ -299,12 +299,21 @@ fn piecewise_slot_matches_direct_across_piece_shapes() {
 }
 
 #[test]
-fn substring_kernel_text_slot_in_place_clears_slot_on_invalid_boundary() {
+fn substring_kernel_text_slot_in_place_uses_code_point_boundaries() {
     let mut slot = KernelTextSlot::empty();
     freeze_owned_string_into_slot(&mut slot, "éclair".to_string());
 
-    assert!(!piecewise::substring_kernel_text_slot_in_place(
+    assert!(piecewise::substring_kernel_text_slot_in_place(
         &mut slot, 1, 4
+    ));
+    assert_eq!(slot.state(), KernelTextSlotState::OwnedBytes);
+    assert_eq!(
+        with_kernel_text_slot_text(&slot, |text| text.to_string()).as_deref(),
+        Some("cla")
+    );
+
+    assert!(piecewise::substring_kernel_text_slot_in_place(
+        &mut slot, 2, 1
     ));
     assert_eq!(slot.state(), KernelTextSlotState::Empty);
     assert!(with_kernel_text_slot_text(&slot, |text| text.len()).is_none());
