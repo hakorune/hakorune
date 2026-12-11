@@ -5,19 +5,9 @@ use super::{
     SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1,
 };
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn fixture() -> ASTNode {
     ASTNode::FunctionDeclaration {

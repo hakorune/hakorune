@@ -22,7 +22,7 @@ fn materialization_store_prefix() -> MirFunction {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(2),
         ValueId(1),
         "RuntimeDataBox",
@@ -30,25 +30,21 @@ fn materialization_store_prefix() -> MirFunction {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(3),
         value: crate::mir::ConstValue::Integer(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(4),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(2),
         rhs: ValueId(3),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(5),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(6),
         ValueId(1),
         "RuntimeDataBox",
@@ -56,8 +52,7 @@ fn materialization_store_prefix() -> MirFunction {
         vec![ValueId(5), ValueId(4)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(7),
         ValueId(1),
         "RuntimeDataBox",
@@ -65,35 +60,29 @@ fn materialization_store_prefix() -> MirFunction {
         vec![ValueId(4), ValueId(2)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(8),
         value: crate::mir::ConstValue::String("xx".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(9),
         value: crate::mir::ConstValue::Integer(1),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(10),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(2),
         rhs: ValueId(9),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(non_pure_extern_call(
+    block.add_instruction(non_pure_extern_call(
         ValueId(11),
         SUBSTRING_CONCAT3_EXTERN,
         vec![ValueId(6), ValueId(8), ValueId(7), ValueId(9), ValueId(10)],
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(12),
         src: ValueId(11),
     });
-    block.instruction_spans.push(Span::unknown());
 
     function
 }
@@ -103,12 +92,11 @@ fn sinks_materialization_helper_to_array_store_boundary() {
     let mut module = MirModule::new("substring_concat_materialization_store".to_string());
     let mut function = materialization_store_prefix();
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(13),
         value: crate::mir::ConstValue::Integer(99),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(14),
         ValueId(0),
         "ArrayBox",
@@ -116,7 +104,6 @@ fn sinks_materialization_helper_to_array_store_boundary() {
         vec![ValueId(5), ValueId(12)],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(14)),
     });
@@ -213,24 +200,21 @@ fn reuses_store_side_const_suffix_for_trailing_substring() {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(3),
         value: crate::mir::ConstValue::String("xy".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(4),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(1),
         rhs: ValueId(3),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(5),
         ValueId(0),
         "ArrayBox",
@@ -238,35 +222,29 @@ fn reuses_store_side_const_suffix_for_trailing_substring() {
         vec![ValueId(2), ValueId(4)],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(6),
         src: ValueId(1),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(7),
         value: crate::mir::ConstValue::String("xy".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(8),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(6),
         rhs: ValueId(7),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(9),
         value: crate::mir::ConstValue::Integer(1),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(10),
         value: crate::mir::ConstValue::Integer(3),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(11),
         ValueId(8),
         "RuntimeDataBox",
@@ -274,7 +252,6 @@ fn reuses_store_side_const_suffix_for_trailing_substring() {
         vec![ValueId(9), ValueId(10)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(11)),
     });
@@ -348,7 +325,7 @@ fn sinks_materialization_helper_with_trailing_length_observer() {
         MirModule::new("substring_concat_materialization_store_len_observer".to_string());
     let mut function = materialization_store_prefix();
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(13),
         ValueId(0),
         "ArrayBox",
@@ -356,13 +333,11 @@ fn sinks_materialization_helper_with_trailing_length_observer() {
         vec![ValueId(5), ValueId(12)],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(14),
         src: ValueId(11),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(15),
         ValueId(14),
         "RuntimeDataBox",
@@ -370,14 +345,12 @@ fn sinks_materialization_helper_with_trailing_length_observer() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(16),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(13),
         rhs: ValueId(15),
     });
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(16)),
     });

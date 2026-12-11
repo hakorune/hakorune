@@ -1,5 +1,4 @@
 use super::*;
-use crate::ast::Span;
 use crate::mir::{
     BasicBlockId, ConstValue, EffectMask, MirFunction, MirInstruction,
     MirModule, MirType, ValueId,
@@ -23,22 +22,19 @@ fn memory_effect_prunes_dead_load_from_private_carrier_root() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_loaded,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 
@@ -78,37 +74,31 @@ fn memory_effect_prunes_overwritten_store_on_private_carrier_root() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_value1,
             value: ConstValue::Integer(7),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_value2,
             value: ConstValue::Integer(9),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_value1,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_value2,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 
@@ -148,32 +138,27 @@ fn memory_effect_forwards_same_block_store_to_load_from_private_carrier_root() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_value,
             value: ConstValue::Integer(13),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_value,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_loaded,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return {
             value: Some(v_loaded),
         });
@@ -215,27 +200,23 @@ fn memory_effect_eliminates_same_block_redundant_load_on_private_carrier_root() 
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_loaded1,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_loaded2,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return {
             value: Some(v_loaded2),
         });
@@ -282,42 +263,35 @@ fn memory_effect_keeps_store_when_load_intervenes_on_private_carrier_root() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_old,
             value: ConstValue::Integer(1),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_new,
             value: ConstValue::Integer(2),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_old,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_seen,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_new,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return {
             value: Some(v_seen),
         });
@@ -365,32 +339,27 @@ fn memory_effect_prunes_private_carrier_store_overwritten_by_successor_store() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_old,
             value: ConstValue::Integer(1),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_new,
             value: ConstValue::Integer(2),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_old,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Jump {
             target: bb1_id,
             edge_args: None,
@@ -398,11 +367,10 @@ fn memory_effect_prunes_private_carrier_store_overwritten_by_successor_store() {
     }
     {
         let bb1 = func.blocks.get_mut(&bb1_id).unwrap();
-        bb1.instructions.push(MirInstruction::Store {
+        bb1.add_instruction(MirInstruction::Store {
             value: v_new,
             ptr: v_ptr,
         });
-        bb1.instruction_spans.push(Span::unknown());
         bb1.set_terminator(MirInstruction::Return { value: None });
     }
 

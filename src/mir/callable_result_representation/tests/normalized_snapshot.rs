@@ -181,12 +181,7 @@ fn normalize_site(site: &SourceExprSiteV1) -> Vec<SourcePathSegmentV1> {
     site.node().segments().to_vec()
 }
 
-fn return_site() -> SourceExprSiteV1 {
-    site(vec![
-        SourcePathSegmentV1::Body(0),
-        SourcePathSegmentV1::Value,
-    ])
-}
+use crate::mir::test_support::source_sites::return_site;
 
 #[test]
 fn declaration_reorder_and_fresh_catalog_identity_normalize_equally() {

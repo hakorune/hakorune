@@ -8,9 +8,7 @@ use crate::mir::{
     MirInstruction, MirType, ValueId,
 };
 
-fn bb(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block as bb;
 
 fn owner() -> FunctionOwnerIdV1 {
     FunctionOwnerIssuerV1::new_for_compilation()

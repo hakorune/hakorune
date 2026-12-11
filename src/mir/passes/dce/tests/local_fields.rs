@@ -46,8 +46,7 @@ fn exact_field_read_preserves_preceding_legacy_store() {
             declared_type: Some(MirType::Integer),
         },
     ] {
-        block.instructions.push(instruction);
-        block.instruction_spans.push(Span::unknown());
+        block.add_instruction(instruction);
     }
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(4)),
@@ -91,24 +90,21 @@ fn test_dce_prunes_dead_field_get_from_non_escaping_local_box() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Copy {
+        bb0.add_instruction(MirInstruction::Copy {
             dst: v_copy,
             src: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldGet {
+        bb0.add_instruction(MirInstruction::FieldGet {
             dst: v_field,
             base: v_copy,
             field: "child".to_string(),
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 
@@ -151,29 +147,25 @@ fn test_dce_prunes_dead_field_set_on_non_escaping_local_box() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Copy {
+        bb0.add_instruction(MirInstruction::Copy {
             dst: v_copy,
             src: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_value,
             value: ConstValue::Integer(77),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldSet {
+        bb0.add_instruction(MirInstruction::FieldSet {
             base: v_copy,
             field: "child".to_string(),
             value: v_value,
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return {
             value: Some(v_value),
         });
@@ -240,23 +232,20 @@ fn dce_prunes_dead_same_root_field_operations() {
 
         {
             let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-            bb0.instructions.push(MirInstruction::NewBox {
+            bb0.add_instruction(MirInstruction::NewBox {
                 dst: v_box,
                 target: crate::mir::ConstructionTarget::Named("Point".to_string()),
                 args: vec![],
             });
-            bb0.instruction_spans.push(Span::unknown());
-            bb0.instructions.push(MirInstruction::Const {
+            bb0.add_instruction(MirInstruction::Const {
                 dst: v_cond,
                 value: ConstValue::Bool(true),
             });
-            bb0.instruction_spans.push(Span::unknown());
             if let Some(dst) = returned {
-                bb0.instructions.push(MirInstruction::Const {
+                bb0.add_instruction(MirInstruction::Const {
                     dst,
                     value: ConstValue::Integer(7),
                 });
-                bb0.instruction_spans.push(Span::unknown());
             }
             bb0.set_terminator(MirInstruction::Branch {
                 condition: v_cond,
@@ -268,11 +257,10 @@ fn dce_prunes_dead_same_root_field_operations() {
         }
         {
             let bb1 = func.blocks.get_mut(&BasicBlockId(1)).unwrap();
-            bb1.instructions.push(MirInstruction::Copy {
+            bb1.add_instruction(MirInstruction::Copy {
                 dst: v_left,
                 src: v_box,
             });
-            bb1.instruction_spans.push(Span::unknown());
             bb1.set_terminator(MirInstruction::Jump {
                 target: BasicBlockId(3),
                 edge_args: None,
@@ -280,11 +268,10 @@ fn dce_prunes_dead_same_root_field_operations() {
         }
         {
             let bb2 = func.blocks.get_mut(&BasicBlockId(2)).unwrap();
-            bb2.instructions.push(MirInstruction::Copy {
+            bb2.add_instruction(MirInstruction::Copy {
                 dst: v_right,
                 src: v_box,
             });
-            bb2.instruction_spans.push(Span::unknown());
             bb2.set_terminator(MirInstruction::Jump {
                 target: BasicBlockId(3),
                 edge_args: None,
@@ -292,14 +279,13 @@ fn dce_prunes_dead_same_root_field_operations() {
         }
         {
             let bb3 = func.blocks.get_mut(&BasicBlockId(3)).unwrap();
-            bb3.instructions.push(MirInstruction::Phi {
+            bb3.add_instruction(MirInstruction::Phi {
                 dst: v_phi,
                 inputs: vec![(BasicBlockId(1), v_left), (BasicBlockId(2), v_right)],
                 type_hint: Some(MirType::Box("Point".to_string())),
             });
-            bb3.instruction_spans.push(Span::unknown());
 
-            bb3.instructions.push(if store {
+            bb3.add_instruction(if store {
                 MirInstruction::FieldSet {
                     value: v_field,
                     base: v_phi,
@@ -314,8 +300,6 @@ fn dce_prunes_dead_same_root_field_operations() {
                     declared_type: Some(MirType::Integer),
                 }
             });
-
-            bb3.instruction_spans.push(Span::unknown());
             bb3.set_terminator(MirInstruction::Return { value: returned });
         }
 
@@ -397,12 +381,11 @@ fn dce_prunes_dead_loop_carried_field_operations() {
 
         {
             let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-            bb0.instructions.push(MirInstruction::NewBox {
+            bb0.add_instruction(MirInstruction::NewBox {
                 dst: v_box,
                 target: crate::mir::ConstructionTarget::Named("Point".to_string()),
                 args: vec![],
             });
-            bb0.instruction_spans.push(Span::unknown());
             bb0.set_terminator(MirInstruction::Jump {
                 target: BasicBlockId(1),
                 edge_args: None,
@@ -414,17 +397,15 @@ fn dce_prunes_dead_loop_carried_field_operations() {
             let bb1 = func.blocks.get_mut(&BasicBlockId(1)).unwrap();
             bb1.predecessors.insert(BasicBlockId(0));
             bb1.predecessors.insert(BasicBlockId(2));
-            bb1.instructions.push(MirInstruction::Phi {
+            bb1.add_instruction(MirInstruction::Phi {
                 dst: v_phi,
                 inputs: vec![(BasicBlockId(0), v_box), (BasicBlockId(2), v_back)],
                 type_hint: Some(MirType::Box("Point".to_string())),
             });
-            bb1.instruction_spans.push(Span::unknown());
-            bb1.instructions.push(MirInstruction::Const {
+            bb1.add_instruction(MirInstruction::Const {
                 dst: v_cond,
                 value: ConstValue::Bool(true),
             });
-            bb1.instruction_spans.push(Span::unknown());
             bb1.set_terminator(MirInstruction::Branch {
                 condition: v_cond,
                 then_bb: BasicBlockId(2),
@@ -441,14 +422,13 @@ fn dce_prunes_dead_loop_carried_field_operations() {
             bb2.predecessors.insert(BasicBlockId(1));
 
             if store {
-                bb2.instructions.push(MirInstruction::Const {
+                bb2.add_instruction(MirInstruction::Const {
                     dst: v_read,
                     value: ConstValue::Integer(1),
                 });
-                bb2.instruction_spans.push(Span::unknown());
             }
 
-            bb2.instructions.push(if store {
+            bb2.add_instruction(if store {
                 MirInstruction::FieldSet {
                     value: v_read,
                     base: v_phi,
@@ -463,13 +443,10 @@ fn dce_prunes_dead_loop_carried_field_operations() {
                     declared_type: Some(MirType::Integer),
                 }
             });
-
-            bb2.instruction_spans.push(Span::unknown());
-            bb2.instructions.push(MirInstruction::Copy {
+            bb2.add_instruction(MirInstruction::Copy {
                 dst: v_back,
                 src: v_phi,
             });
-            bb2.instruction_spans.push(Span::unknown());
             bb2.set_terminator(MirInstruction::Jump {
                 target: BasicBlockId(1),
                 edge_args: None,

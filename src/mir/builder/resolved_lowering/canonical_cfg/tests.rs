@@ -6,9 +6,7 @@ use crate::mir::{
     ValueId,
 };
 
-fn block(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block;
 
 fn function(block_count: u32) -> MirFunction {
     let mut function = crate::mir::test_support::function(

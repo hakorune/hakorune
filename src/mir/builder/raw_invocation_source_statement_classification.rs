@@ -125,19 +125,14 @@ pub(super) fn is_located_control_or_diagnostic_terminal(statement: &ASTNode) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::{LiteralValue, Span};
+    use crate::ast::{Span};
     use crate::mir::builder::raw_invocation_source_transport::{
         RawInvocationRootLineageV1, RawInvocationSourceContextV1, RawInvocationSourceTransportV1,
     };
     use crate::mir::builder::{CanonicalSameModuleCallableKeyV1, RawSourceLocatorV1};
     use crate::mir::resolved_semantics::ExprChildRoleV1;
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     #[test]
     fn bare_calls_keep_the_call_object_compatibility_reason() {

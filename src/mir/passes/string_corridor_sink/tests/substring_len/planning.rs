@@ -10,7 +10,7 @@ fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts(
     );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-    entry.instructions.push(method_call(
+    entry.add_instruction(method_call(
         ValueId(1),
         ValueId(0),
         "StringBox",
@@ -18,25 +18,21 @@ fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts(
         vec![],
         MirType::Integer,
     ));
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::Const {
+    entry.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(2),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::BinOp {
+    entry.add_instruction(MirInstruction::BinOp {
         dst: ValueId(3),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(1),
         rhs: ValueId(2),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::Const {
+    entry.add_instruction(MirInstruction::Const {
         dst: ValueId(4),
         value: crate::mir::ConstValue::Integer(0),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(method_call(
+    entry.add_instruction(method_call(
         ValueId(5),
         ValueId(0),
         "StringBox",
@@ -44,24 +40,21 @@ fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts(
         vec![ValueId(4), ValueId(3)],
         MirType::Box("StringBox".to_string()),
     ));
-    entry.instruction_spans.push(Span::unknown());
     entry.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(1),
         edge_args: None,
     });
 
     let mut loop_block = BasicBlock::new(BasicBlockId(1));
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(6),
         src: ValueId(5),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(7),
         src: ValueId(6),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(method_call(
+    loop_block.add_instruction(method_call(
         ValueId(8),
         ValueId(7),
         "RuntimeDataBox",
@@ -69,7 +62,6 @@ fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts(
         vec![],
         MirType::Integer,
     ));
-    loop_block.instruction_spans.push(Span::unknown());
     loop_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(8)),
     });
@@ -119,7 +111,7 @@ fn substring_len_plan_reads_placement_effect_window_before_legacy_facts() {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(3),
         ValueId(0),
         "StringBox",
@@ -127,13 +119,11 @@ fn substring_len_plan_reads_placement_effect_window_before_legacy_facts() {
         vec![ValueId(1), ValueId(2)],
         MirType::Box("StringBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(4),
         src: ValueId(3),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(5),
         ValueId(4),
         "RuntimeDataBox",
@@ -141,7 +131,6 @@ fn substring_len_plan_reads_placement_effect_window_before_legacy_facts() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(5)),
     });

@@ -61,7 +61,6 @@ fn producer_dependency_closure(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::Span;
     use crate::mir::{
         BasicBlockId, BinaryOp, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirModule, MirType, ValueId,
@@ -78,16 +77,14 @@ mod tests {
         );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-        block.instructions.push(MirInstruction::Const {
+        block.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(1),
         });
-        block.instruction_spans.push(Span::unknown());
-        block.instructions.push(MirInstruction::Const {
+        block.add_instruction(MirInstruction::Const {
             dst: ValueId(2),
             value: ConstValue::Integer(7),
         });
-        block.instruction_spans.push(Span::unknown());
         block.set_terminator(MirInstruction::Return {
             value: Some(ValueId(2)),
         });
@@ -116,37 +113,32 @@ mod tests {
         );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-        block.instructions.push(MirInstruction::Const {
+        block.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(2),
         });
-        block.instruction_spans.push(Span::unknown());
-        block.instructions.push(MirInstruction::Const {
+        block.add_instruction(MirInstruction::Const {
             dst: ValueId(2),
             value: ConstValue::Integer(3),
         });
-        block.instruction_spans.push(Span::unknown());
-        block.instructions.push(MirInstruction::BinOp {
+        block.add_instruction(MirInstruction::BinOp {
             dst: ValueId(3),
             op: BinaryOp::Add,
             lhs: ValueId(1),
             rhs: ValueId(2),
         });
-        block.instruction_spans.push(Span::unknown());
-        block.instructions.push(MirInstruction::BinOp {
+        block.add_instruction(MirInstruction::BinOp {
             dst: ValueId(4),
             op: BinaryOp::Add,
             lhs: ValueId(1),
             rhs: ValueId(2),
         });
-        block.instruction_spans.push(Span::unknown());
-        block.instructions.push(MirInstruction::Compare {
+        block.add_instruction(MirInstruction::Compare {
             dst: ValueId(5),
             op: crate::mir::CompareOp::Eq,
             lhs: ValueId(3),
             rhs: ValueId(4),
         });
-        block.instruction_spans.push(Span::unknown());
         block.set_terminator(MirInstruction::Return {
             value: Some(ValueId(5)),
         });
@@ -205,11 +197,10 @@ mod tests {
         }
 
         let mut middle = crate::mir::BasicBlock::new(BasicBlockId(1));
-        middle.instructions.push(MirInstruction::Const {
+        middle.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(9),
         });
-        middle.instruction_spans.push(Span::unknown());
         middle.set_terminator(MirInstruction::Return {
             value: Some(ValueId(1)),
         });

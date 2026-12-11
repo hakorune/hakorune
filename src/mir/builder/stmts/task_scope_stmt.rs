@@ -230,12 +230,7 @@ mod tests {
         }
     }
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     fn task_scope(body: Vec<ASTNode>) -> ASTNode {
         ASTNode::TaskScope {

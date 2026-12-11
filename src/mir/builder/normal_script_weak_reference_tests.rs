@@ -1,12 +1,7 @@
-use crate::ast::{ASTNode, LiteralValue, Span, UnaryOperator};
+use crate::ast::{ASTNode, Span, UnaryOperator};
 use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn variable(name: &str) -> ASTNode {
     ASTNode::Variable {

@@ -116,17 +116,12 @@ impl ScriptDeferredResidualRegistryBuilderV1 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+    use crate::ast::{ASTNode, DeclarationAttrs, Span};
     use crate::mir::builder::normal_script_root_admission_witness::ScriptRootSemanticDecisionV1;
     use crate::mir::builder::normal_script_selected_occurrence::SelectedScriptProgramOccurrenceV1;
     use std::collections::HashMap;
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     #[test]
     fn registry_records_only_named_residual_families() {

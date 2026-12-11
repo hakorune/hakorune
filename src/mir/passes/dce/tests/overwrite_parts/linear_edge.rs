@@ -20,24 +20,21 @@ fn linear_field_overwrite(read_before_store: bool) -> MirModule {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_old,
             value: ConstValue::Integer(1),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldSet {
+        bb0.add_instruction(MirInstruction::FieldSet {
             base: v_box,
             field: "child".to_string(),
             value: v_old,
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(1),
             edge_args: None,
@@ -49,34 +46,30 @@ fn linear_field_overwrite(read_before_store: bool) -> MirModule {
         let bb1 = func.blocks.get_mut(&BasicBlockId(1)).unwrap();
         bb1.predecessors.insert(BasicBlockId(0));
         if read_before_store {
-            bb1.instructions.push(MirInstruction::FieldGet {
+            bb1.add_instruction(MirInstruction::FieldGet {
                 dst: v_read,
                 base: v_box,
                 field: "child".to_string(),
                 declared_type: Some(MirType::Integer),
             });
-            bb1.instruction_spans.push(Span::unknown());
         }
-        bb1.instructions.push(MirInstruction::Const {
+        bb1.add_instruction(MirInstruction::Const {
             dst: v_new,
             value: ConstValue::Integer(2),
         });
-        bb1.instruction_spans.push(Span::unknown());
-        bb1.instructions.push(MirInstruction::FieldSet {
+        bb1.add_instruction(MirInstruction::FieldSet {
             base: v_box,
             field: "child".to_string(),
             value: v_new,
             declared_type: Some(MirType::Integer),
         });
-        bb1.instruction_spans.push(Span::unknown());
         if !read_before_store {
-            bb1.instructions.push(MirInstruction::FieldGet {
+            bb1.add_instruction(MirInstruction::FieldGet {
                 dst: v_read,
                 base: v_box,
                 field: "child".to_string(),
                 declared_type: Some(MirType::Integer),
             });
-            bb1.instruction_spans.push(Span::unknown());
         }
         bb1.set_terminator(MirInstruction::Return {
             value: Some(v_read),

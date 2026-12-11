@@ -163,12 +163,7 @@ fn bool_lit(value: bool) -> ASTNode {
     }
 }
 
-fn int_lit(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int_lit;
 
 fn return_int(value: i64) -> ASTNode {
     ASTNode::Return {

@@ -5,9 +5,7 @@ use crate::mir::{
     ValueId,
 };
 
-fn block(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block;
 
 fn builder_with_blocks() -> MirBuilder {
     let mut builder = MirBuilder::new();

@@ -19,22 +19,20 @@ fn test_dce_keeps_edge_args_values() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v1,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
 
         bb0.add_instruction(MirInstruction::Copy {
             dst: v2,
             src: v1,
         });
 
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_dead,
             value: ConstValue::Integer(999),
         });
-        bb0.instruction_spans.push(Span::unknown());
 
         bb0.set_terminator(crate::mir::MirInstruction::Jump { target: bb1, edge_args: Some(crate::mir::EdgeArgs {
                 layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
@@ -88,11 +86,10 @@ fn test_dce_prunes_unreachable_pure_block() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_entry,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(crate::mir::MirInstruction::Jump { target: reachable_exit, edge_args: None });
     }
 
@@ -146,11 +143,10 @@ fn test_dce_prunes_unreachable_effectful_block() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_entry,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(crate::mir::MirInstruction::Jump { target: reachable_exit, edge_args: None });
     }
 
@@ -159,16 +155,14 @@ fn test_dce_prunes_unreachable_effectful_block() {
     func.add_block(bb1);
 
     let mut dead_block = BasicBlock::new(unreachable_bb);
-    dead_block.instructions.push(MirInstruction::Const {
+    dead_block.add_instruction(MirInstruction::Const {
         dst: v_dead_ptr,
         value: ConstValue::Integer(999),
     });
-    dead_block.instruction_spans.push(Span::unknown());
-    dead_block.instructions.push(MirInstruction::Store {
+    dead_block.add_instruction(MirInstruction::Store {
         value: v_entry,
         ptr: v_dead_ptr,
     });
-    dead_block.instruction_spans.push(Span::unknown());
     dead_block.set_terminator(MirInstruction::Return { value: None });
     func.add_block(dead_block);
 
@@ -211,16 +205,15 @@ fn test_dce_prunes_phi_inputs_from_removed_unreachable_predecessors() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: entry_value,
             value: ConstValue::Integer(1),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(crate::mir::MirInstruction::Jump { target: header_bb, edge_args: None });
     }
 
     let mut header = BasicBlock::new(header_bb);
-    header.instructions.push(MirInstruction::Phi {
+    header.add_instruction(MirInstruction::Phi {
         dst: phi_dst,
         inputs: vec![
             (BasicBlockId(0), entry_value),
@@ -228,18 +221,16 @@ fn test_dce_prunes_phi_inputs_from_removed_unreachable_predecessors() {
         ],
         type_hint: Some(MirType::Integer),
     });
-    header.instruction_spans.push(Span::unknown());
     header.set_terminator(MirInstruction::Return {
         value: Some(phi_dst),
     });
     func.add_block(header);
 
     let mut dead_backedge = BasicBlock::new(dead_backedge_bb);
-    dead_backedge.instructions.push(MirInstruction::Const {
+    dead_backedge.add_instruction(MirInstruction::Const {
         dst: dead_value,
         value: ConstValue::Integer(9),
     });
-    dead_backedge.instruction_spans.push(Span::unknown());
     dead_backedge.set_terminator(crate::mir::MirInstruction::Jump { target: header_bb, edge_args: None });
     func.add_block(dead_backedge);
 
@@ -275,13 +266,11 @@ fn liveness_marker_module(
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v1,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(marker);
-        bb0.instruction_spans.push(Span::unknown());
+        bb0.add_instruction(marker);
         bb0.set_terminator(MirInstruction::Return { value: returned });
     }
 
@@ -331,16 +320,14 @@ fn test_dce_keeps_return_operand_value_live() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_ret,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_dead,
             value: ConstValue::Integer(999),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: Some(v_ret) });
     }
 
@@ -380,16 +367,14 @@ fn test_dce_keeps_branch_condition_operand_live() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_cond,
             value: ConstValue::Bool(true),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_dead,
             value: ConstValue::Integer(999),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Branch {
             condition: v_cond,
             then_bb,

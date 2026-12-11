@@ -1,6 +1,6 @@
 use hakorune_mir_core::BindingId;
 
-use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, Span};
 
 use super::ids::FunctionOwnerIssuerV1;
 use super::owner_forest::{
@@ -53,19 +53,9 @@ fn function_with_signature(body: Vec<ASTNode>, params: &[&str], has_receiver: bo
     }
 }
 
-fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn local(name: &str, initializer: ASTNode) -> ASTNode {
     ASTNode::Local {

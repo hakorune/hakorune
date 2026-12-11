@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode};
 use crate::mir::{ConstValue, MirBuilder, MirInstruction, ValueId};
 
 use super::super::recursive_child_lowering::RecursiveChildLoweringPortV1;
@@ -120,12 +120,7 @@ fn lower_recorded_value_after_probe_v1(
     super::super::recursive_child_lowering::drive_legacy_expression_v1(builder, port, ())
 }
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn builder(name: &str) -> MirBuilder {
     let mut builder = MirBuilder::new();

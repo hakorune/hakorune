@@ -10,26 +10,7 @@ use crate::mir::{
     MirModule, MirType, ValueId,
 };
 
-fn method_call(
-    dst: Option<u32>,
-    box_name: &str,
-    method: &str,
-    receiver: u32,
-    args: Vec<u32>,
-) -> MirInstruction {
-    MirInstruction::call(
-        dst.map(ValueId::new),
-        Callee::Method {
-            box_name: box_name.to_string(),
-            method: method.to_string(),
-            receiver: Some(ValueId::new(receiver)),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        },
-        args.into_iter().map(ValueId::new).collect(),
-        EffectMask::PURE,
-    )
-}
+use crate::mir::test_support::ir::method_call;
 
 fn direct_exact_hotcore_call_plan() -> DirectExactHotCoreCallPlan {
     DirectExactHotCoreCallPlan {

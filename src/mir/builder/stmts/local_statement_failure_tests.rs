@@ -1,23 +1,13 @@
-use crate::ast::{ASTNode, FieldDecl, LiteralValue, Span};
+use crate::ast::{ASTNode, FieldDecl, Span};
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
 use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
 use crate::mir::{ConstValue, MirBuilder, MirInstruction};
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn local(
     variables: &[&str],

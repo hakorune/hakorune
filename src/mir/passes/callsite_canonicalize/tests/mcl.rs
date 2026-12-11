@@ -15,17 +15,15 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(1),
         value: crate::mir::ConstValue::String("source".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Void,
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(3)),
         Callee::Global(crate::mir::test_global_target(
             "BuildBox.emit_program_json_v0/2".to_string(),
@@ -33,7 +31,6 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
         vec![ValueId(1), ValueId(2)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });
@@ -89,12 +86,11 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(7),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(3)),
         Callee::Global(crate::mir::test_global_target(
             "RewriteKnownMini.run".to_string(),
@@ -102,7 +98,6 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
         vec![ValueId(2)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });
@@ -154,7 +149,7 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(11)),
         Callee::Global(crate::mir::test_global_target(
             "JsonNodeInstance.length/0".to_string(),
@@ -162,7 +157,6 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
         vec![ValueId(10)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(11)),
     });
@@ -210,7 +204,7 @@ fn mcl4_no_legacy_callsite_variants_after_rcl3() {
         .blocks
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(10)),
         Callee::Method {
             box_name: "StringBox".to_string(),
@@ -222,14 +216,12 @@ fn mcl4_no_legacy_callsite_variants_after_rcl3() {
         vec![ValueId(3)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         None,
         Callee::Extern("env.console.log".to_string()),
         vec![ValueId(10)],
         EffectMask::IO,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return { value: None });
     module.add_function(func);
 

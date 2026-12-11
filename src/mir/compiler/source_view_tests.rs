@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, Span};
 use crate::mir::resolved_semantics::{
     CallableSemanticSourceLedgerView, FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1,
     SourcePathSegmentV1,
@@ -9,19 +9,9 @@ use super::lowering_input::verified_source_unit_for_test;
 use super::source_projection::{SourceNavigationErrorV1, VerifiedSourceProjectionV1};
 use super::source_view::ExprChildRoleV1;
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn local(name: &str, value: ASTNode) -> ASTNode {
     ASTNode::Local {

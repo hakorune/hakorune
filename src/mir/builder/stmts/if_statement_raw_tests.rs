@@ -26,12 +26,7 @@ fn int_lit_at(value: i64, span: Span) -> ASTNode {
     }
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn local(name: &str, value: i64) -> ASTNode {
     ASTNode::Local {

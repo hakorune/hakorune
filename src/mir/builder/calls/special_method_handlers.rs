@@ -109,12 +109,7 @@ mod tests {
     use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
     use crate::mir::{MirBuilder, ValueId};
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     fn new_box(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
         ASTNode::New {

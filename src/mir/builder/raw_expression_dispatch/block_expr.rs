@@ -97,12 +97,7 @@ mod tests {
         }
     }
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     fn integer_value(node: &ASTNode) -> Result<i64, String> {
         match node {

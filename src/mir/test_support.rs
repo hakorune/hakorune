@@ -1,5 +1,11 @@
 //! Shared test-only fixtures for MIR lifecycle boundary tests.
 
+#[path = "test_support/ast_tests.rs"]
+pub(crate) mod ast;
+#[path = "test_support/ir_tests.rs"]
+pub(crate) mod ir;
+#[path = "test_support/source_sites_tests.rs"]
+pub(crate) mod source_sites;
 #[path = "test_support/function_tests.rs"]
 mod function_tests;
 pub(crate) use function_tests::{function, signature};

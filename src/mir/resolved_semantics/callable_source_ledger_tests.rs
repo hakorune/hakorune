@@ -1,5 +1,5 @@
 use crate::mir::resolved_semantics::owner_forest_tests::child_for_definition;
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span, UnaryOperator};
+use crate::ast::{ASTNode, DeclarationAttrs, Span, UnaryOperator};
 
 use super::{
     CallableSourceLedgerRejectV1,
@@ -25,26 +25,11 @@ fn function(body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
-fn string_literal(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.into()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string as string_literal;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn block(value: ASTNode) -> ASTNode {
     ASTNode::BlockExpr {

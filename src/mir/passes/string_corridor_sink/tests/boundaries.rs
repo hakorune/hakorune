@@ -28,7 +28,7 @@ fn assert_publication_helper_sinks_to_boundary(
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(2),
         ValueId(1),
         "RuntimeDataBox",
@@ -36,25 +36,21 @@ fn assert_publication_helper_sinks_to_boundary(
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(3),
         value: crate::mir::ConstValue::Integer(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(4),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(2),
         rhs: ValueId(3),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(5),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(6),
         ValueId(1),
         "RuntimeDataBox",
@@ -62,8 +58,7 @@ fn assert_publication_helper_sinks_to_boundary(
         vec![ValueId(5), ValueId(4)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(7),
         ValueId(1),
         "RuntimeDataBox",
@@ -71,54 +66,44 @@ fn assert_publication_helper_sinks_to_boundary(
         vec![ValueId(4), ValueId(2)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(8),
         value: crate::mir::ConstValue::String("xx".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(9),
         value: crate::mir::ConstValue::Integer(1),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(10),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(2),
         rhs: ValueId(9),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(non_pure_extern_call(
+    block.add_instruction(non_pure_extern_call(
         ValueId(11),
         SUBSTRING_CONCAT3_EXTERN,
         vec![ValueId(6), ValueId(8), ValueId(7), ValueId(9), ValueId(10)],
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(12),
         src: ValueId(11),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(13),
         value: crate::mir::ConstValue::Integer(7),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(14),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(2),
         rhs: ValueId(13),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(15),
         src: ValueId(12),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(boundary);
-    block.instruction_spans.push(Span::unknown());
+    block.add_instruction(boundary);
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(14)),
     });
@@ -267,7 +252,7 @@ fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(2),
         ValueId(1),
         "RuntimeDataBox",
@@ -275,25 +260,21 @@ fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(3),
         value: crate::mir::ConstValue::Integer(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(4),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(2),
         rhs: ValueId(3),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(5),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(6),
         ValueId(1),
         "RuntimeDataBox",
@@ -301,8 +282,7 @@ fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
         vec![ValueId(5), ValueId(4)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(7),
         ValueId(1),
         "RuntimeDataBox",
@@ -310,54 +290,45 @@ fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
         vec![ValueId(4), ValueId(2)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(8),
         value: crate::mir::ConstValue::String("xx".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(9),
         value: crate::mir::ConstValue::Integer(1),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(10),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(2),
         rhs: ValueId(9),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(11)),
         Callee::Extern(SUBSTRING_CONCAT3_EXTERN.to_string()),
         vec![ValueId(6), ValueId(8), ValueId(7), ValueId(9), ValueId(10)],
         EffectMask::READ,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(12),
         src: ValueId(11),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(13),
         value: crate::mir::ConstValue::Integer(7),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(14),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(2),
         rhs: ValueId(13),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Copy {
+    block.add_instruction(MirInstruction::Copy {
         dst: ValueId(15),
         src: ValueId(12),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(16),
         ValueId(0),
         "RuntimeDataBox",
@@ -365,7 +336,6 @@ fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
         vec![ValueId(5), ValueId(15)],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(16)),
     });

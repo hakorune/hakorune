@@ -19,7 +19,7 @@ fn ncl1_externalizes_inline_newclosure_body() {
         value: crate::ast::LiteralValue::Integer(1),
         span: Span::unknown(),
     }];
-    block.instructions.push(MirInstruction::NewClosure {
+    block.add_instruction(MirInstruction::NewClosure {
         dst: ValueId(11),
         params: vec!["x".to_string()],
         body_id: None,
@@ -27,7 +27,6 @@ fn ncl1_externalizes_inline_newclosure_body() {
         captures: vec![],
         me: None,
     });
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return { value: None });
     module.add_function(func);
 

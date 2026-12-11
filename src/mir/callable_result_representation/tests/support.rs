@@ -4,7 +4,7 @@ use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1,
     VerifiedSameModuleCallableDeclarationCatalogV1,
 };
-use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1};
+use crate::mir::resolved_semantics::{SourceExprSiteV1, SourcePathSegmentV1};
 use crate::mir::source_call_target::{
     VerifiedQualifiedCallRouteFactsV1, VerifiedQualifiedReceiverLexicalDispositionsV1,
     VerifiedSourceMethodCallSiteV1, VerifiedSourceStaticCallTargetCatalogV1,
@@ -53,9 +53,7 @@ pub(super) fn seal_with_targets<'targets, 'catalog>(
         .expect("result catalog with targets must seal")
 }
 
-pub(super) fn site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
-    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
-}
+pub(super) use crate::mir::test_support::source_sites::site;
 
 pub(super) fn qualified_targets<'catalog>(
     declarations: &'catalog VerifiedSameModuleCallableDeclarationCatalogV1,

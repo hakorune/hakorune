@@ -339,15 +339,7 @@ mod tests {
         refresh_function_range_index_facts_with_def_map(function, &def_map);
     }
 
-    fn make_function() -> MirFunction {
-        crate::mir::test_support::function(
-            "main".to_string(),
-            vec![],
-            MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
-        )
-    }
+    use crate::mir::test_support::ir::make_function;
 
     #[test]
     fn refresh_maps_loop_range_fact_to_range_index_fact() {

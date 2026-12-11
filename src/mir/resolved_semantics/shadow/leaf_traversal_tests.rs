@@ -21,12 +21,7 @@ fn function(body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn expr_site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
     SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))

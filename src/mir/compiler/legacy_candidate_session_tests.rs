@@ -14,12 +14,7 @@ fn core_cursor(compiler: &MirCompiler) -> (u32, u32, u32, u32, u32) {
     )
 }
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
 fn boolean(value: bool) -> ASTNode {
     ASTNode::Literal {

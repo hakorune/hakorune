@@ -9,9 +9,7 @@ use crate::mir::builder::phi_type_publication::{
 };
 use crate::mir::{BasicBlockId, MirType, ValueId};
 
-fn block(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block;
 
 fn value(id: u32) -> ValueId {
     ValueId::new(id)

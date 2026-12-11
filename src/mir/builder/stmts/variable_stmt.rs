@@ -460,19 +460,14 @@ pub(in crate::mir::builder) fn build_me_expression(
 #[cfg(test)]
 mod local_contract_tests {
     use super::*;
-    use crate::ast::{LiteralValue, Span};
+    use crate::ast::{Span};
     use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
     use crate::mir::builder::stmts::{drive_local_statement_v1, RawLegacyLocalInputV1};
     use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
     use crate::mir::function::LocalContractWriteKind;
     use crate::mir::MirInstruction;
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     fn lower_local(builder: &mut MirBuilder, node: ASTNode) -> Result<ValueId, String> {
         if !matches!(&node, ASTNode::Local { .. }) {

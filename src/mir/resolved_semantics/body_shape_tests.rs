@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, Span};
 
 use super::{
     BodyExpressionShapeV1, BodyStatementShapeV1, FunctionSemanticResolverSessionV1,
@@ -85,12 +85,7 @@ fn resolved_shape_keeps_static_current_owner_me_without_forging_a_receiver_bindi
         .all(|site| !matches!(site, super::SourceBindingSiteV1::Receiver)));
 }
 
-fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int;
 
 fn return_value(value: Option<ASTNode>) -> ASTNode {
     ASTNode::Return {

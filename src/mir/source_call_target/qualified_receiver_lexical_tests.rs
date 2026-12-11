@@ -1,12 +1,10 @@
-use crate::ast::ASTNode;
 use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1,
     VerifiedSameModuleCallableDeclarationCatalogV1,
 };
 use crate::mir::resolved_semantics::{
-    ShadowResolveErrorV0, SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1,
+    ShadowResolveErrorV0, SourceExprSiteV1, SourcePathSegmentV1,
 };
-use crate::parser::NyashParser;
 
 use super::*;
 
@@ -45,42 +43,15 @@ static box Caller {
 }
 "#;
 
-fn parse(source: &str) -> ASTNode {
-    NyashParser::parse_from_string(source).expect("qualified receiver fixture must parse")
-}
+use crate::mir::test_support::source_sites::parse;
 
-fn catalog(root: &ASTNode) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
-    VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(root)
-        .expect("declaration catalog must seal")
-}
+use crate::mir::test_support::source_sites::catalog_from_ast as catalog;
 
-fn key(
-    declarations: &VerifiedSameModuleCallableDeclarationCatalogV1,
-    method: &str,
-    arity: usize,
-) -> CanonicalSameModuleCallableKeyV1 {
-    declarations
-        .declaration_for(
-            SameModuleCallableNamespaceV1::StaticBoxMethod,
-            "Caller",
-            method,
-            arity,
-        )
-        .unwrap_or_else(|| panic!("missing Caller.{method}/{arity}"))
-        .key()
-        .clone()
-}
+use crate::mir::test_support::source_sites::caller_static_key as key;
 
-fn site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
-    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
-}
+use crate::mir::test_support::source_sites::site;
 
-fn return_call_site() -> SourceExprSiteV1 {
-    site(vec![
-        SourcePathSegmentV1::Body(0),
-        SourcePathSegmentV1::Value,
-    ])
-}
+use crate::mir::test_support::source_sites::return_site as return_call_site;
 
 fn verify_call<'catalog>(
     declarations: &'catalog VerifiedSameModuleCallableDeclarationCatalogV1,

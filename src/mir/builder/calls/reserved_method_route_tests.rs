@@ -1,5 +1,5 @@
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode, Span};
 use crate::mir::instruction::MemOpKind;
 use crate::mir::{Callee, MirBuilder, MirInstruction};
 
@@ -7,26 +7,11 @@ use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script
 use super::method_call_descent::RawLegacyMethodCallInputV1;
 use super::reserved_method_route::{build_reserved_method_call_v1, ReservedMethodCallOutcomeV1};
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.into()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn method(receiver: &str, name: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::MethodCall {

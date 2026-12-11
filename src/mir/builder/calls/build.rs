@@ -312,12 +312,7 @@ mod raw_from_route_tests {
     use crate::mir::builder::calls::method_call_descent::RawLegacyMethodCallInputV1;
     use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 
-    fn int(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer as int;
 
 
 

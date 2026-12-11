@@ -73,11 +73,7 @@ box Caller {
 }
 "#;
 
-fn catalog(source: &str) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
-    let ast = NyashParser::parse_from_string(source).expect("whole-source inventory fixture");
-    VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(&ast)
-        .expect("whole-source declaration catalog")
-}
+use crate::mir::test_support::source_sites::catalog;
 
 fn app_catalog(source: &str) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
     let parsed = NyashParser::parse_normal_callable_program_with_build_config(

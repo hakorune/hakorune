@@ -433,12 +433,7 @@ mod tests {
     use super::*;
     use crate::ast::{DeclarationAttrs, EnumVariantDecl, LiteralValue, Span};
 
-    fn literal(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer as literal;
 
     fn static_method(name: &str, body: Vec<ASTNode>) -> ASTNode {
         ASTNode::FunctionDeclaration {

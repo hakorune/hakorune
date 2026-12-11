@@ -17,21 +17,18 @@ fn test_dce_keeps_debug_observer_and_operand_live() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_observed,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_dead,
             value: ConstValue::Integer(999),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Debug {
+        bb0.add_instruction(MirInstruction::Debug {
             value: v_observed,
             message: "observe".to_string(),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 

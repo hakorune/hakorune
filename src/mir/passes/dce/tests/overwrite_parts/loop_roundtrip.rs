@@ -26,12 +26,11 @@ fn loop_roundtrip_field_overwrite(
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(1),
             edge_args: None,
@@ -43,38 +42,33 @@ fn loop_roundtrip_field_overwrite(
         let bb1 = func.blocks.get_mut(&BasicBlockId(1)).unwrap();
         bb1.predecessors.insert(BasicBlockId(0));
         bb1.predecessors.insert(BasicBlockId(2));
-        bb1.instructions.push(MirInstruction::Phi {
+        bb1.add_instruction(MirInstruction::Phi {
             dst: v_phi,
             inputs: vec![(BasicBlockId(0), v_box), (BasicBlockId(2), v_back)],
             type_hint: Some(MirType::Box("Point".to_string())),
         });
-        bb1.instruction_spans.push(Span::unknown());
-        bb1.instructions.push(MirInstruction::Const {
+        bb1.add_instruction(MirInstruction::Const {
             dst: v_cond,
             value: ConstValue::Bool(true),
         });
-        bb1.instruction_spans.push(Span::unknown());
         if read_in_header {
-            bb1.instructions.push(MirInstruction::FieldGet {
+            bb1.add_instruction(MirInstruction::FieldGet {
                 dst: v_read,
                 base: v_phi,
                 field: "child".to_string(),
                 declared_type: Some(MirType::Integer),
             });
-            bb1.instruction_spans.push(Span::unknown());
         }
-        bb1.instructions.push(MirInstruction::Const {
+        bb1.add_instruction(MirInstruction::Const {
             dst: v_header,
             value: ConstValue::Integer(9),
         });
-        bb1.instruction_spans.push(Span::unknown());
-        bb1.instructions.push(MirInstruction::FieldSet {
+        bb1.add_instruction(MirInstruction::FieldSet {
             base: v_phi,
             field: "child".to_string(),
             value: v_header,
             declared_type: Some(MirType::Integer),
         });
-        bb1.instruction_spans.push(Span::unknown());
         bb1.set_terminator(MirInstruction::Branch {
             condition: v_cond,
             then_bb: BasicBlockId(2),
@@ -89,23 +83,20 @@ fn loop_roundtrip_field_overwrite(
     {
         let bb2 = func.blocks.get_mut(&BasicBlockId(2)).unwrap();
         bb2.predecessors.insert(BasicBlockId(1));
-        bb2.instructions.push(MirInstruction::Const {
+        bb2.add_instruction(MirInstruction::Const {
             dst: v_body,
             value: ConstValue::Integer(7),
         });
-        bb2.instruction_spans.push(Span::unknown());
-        bb2.instructions.push(MirInstruction::FieldSet {
+        bb2.add_instruction(MirInstruction::FieldSet {
             base: v_phi,
             field: "child".to_string(),
             value: v_body,
             declared_type: Some(MirType::Integer),
         });
-        bb2.instruction_spans.push(Span::unknown());
-        bb2.instructions.push(MirInstruction::Copy {
+        bb2.add_instruction(MirInstruction::Copy {
             dst: v_back,
             src: v_phi,
         });
-        bb2.instruction_spans.push(Span::unknown());
         bb2.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(1),
             edge_args: None,
@@ -117,13 +108,12 @@ fn loop_roundtrip_field_overwrite(
         let bb3 = func.blocks.get_mut(&BasicBlockId(3)).unwrap();
         bb3.predecessors.insert(BasicBlockId(1));
         if !read_in_header {
-            bb3.instructions.push(MirInstruction::FieldGet {
+            bb3.add_instruction(MirInstruction::FieldGet {
                 dst: v_read,
                 base: v_box,
                 field: "child".to_string(),
                 declared_type: Some(MirType::Integer),
             });
-            bb3.instruction_spans.push(Span::unknown());
         }
         bb3.set_terminator(MirInstruction::Return {
             value: Some(v_read),

@@ -13,7 +13,7 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(shared::method_call(
+    block.add_instruction(shared::method_call(
         ValueId(1),
         ValueId(0),
         "StringBox",
@@ -21,25 +21,21 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(3),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(1),
         rhs: ValueId(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(4),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(shared::method_call(
+    block.add_instruction(shared::method_call(
         ValueId(5),
         ValueId(0),
         "RuntimeDataBox",
@@ -47,8 +43,7 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         vec![ValueId(4), ValueId(3)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(shared::method_call(
+    block.add_instruction(shared::method_call(
         ValueId(6),
         ValueId(0),
         "RuntimeDataBox",
@@ -56,27 +51,23 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         vec![ValueId(3), ValueId(1)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(7),
         value: crate::mir::ConstValue::String("xx".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(8),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(5),
         rhs: ValueId(7),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(9),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(8),
         rhs: ValueId(6),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(shared::method_call(
+    block.add_instruction(shared::method_call(
         ValueId(10),
         ValueId(9),
         "RuntimeDataBox",
@@ -84,20 +75,17 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(11),
         value: crate::mir::ConstValue::Integer(1),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(12),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(1),
         rhs: ValueId(11),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(shared::method_call(
+    block.add_instruction(shared::method_call(
         ValueId(13),
         ValueId(9),
         "RuntimeDataBox",
@@ -105,7 +93,6 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         vec![ValueId(11), ValueId(12)],
         MirType::Box("RuntimeDataBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(10)),
     });

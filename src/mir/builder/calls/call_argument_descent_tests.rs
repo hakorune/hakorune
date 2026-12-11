@@ -1,15 +1,10 @@
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode};
 use crate::mir::{MirBuilder, ValueId};
 
 use super::super::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::call_argument_descent::{drive_call_arguments_v1, CallArgumentDescentPortV1};
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 struct ArgumentTokenV1 {
     syntax: ASTNode,

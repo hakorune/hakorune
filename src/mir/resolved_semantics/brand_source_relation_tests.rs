@@ -1,7 +1,7 @@
 use crate::analysis::brand_program_declaration_catalog::{
     BrandDeclarationSourceIdV1, BrandProgramDeclarationCatalogDraftV1,
 };
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, Span};
 
 use super::shadow::{
     resolve_owner_shadow_view_with_profile_and_brand_catalog_v1, ShadowResolveErrorV0,
@@ -14,19 +14,9 @@ use super::{
     VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };
 
-fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int;
 
-fn var(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable as var;
 
 fn call(name: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::FunctionCall {

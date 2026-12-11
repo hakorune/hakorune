@@ -1,8 +1,8 @@
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, Span};
 use crate::mir::resolved_semantics::{
     FunctionSyntaxViewV1, ReceiverPolicyV1,
     ShadowMethodCallReceiverV0, ShadowQualifiedReceiverDispositionV0, ShadowResolveErrorV0,
-    SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1,
+    SourceExprSiteV1, SourcePathSegmentV1,
 };
 
 fn observe_method_calls_shadow_view_v0(
@@ -14,19 +14,9 @@ fn observe_method_calls_shadow_view_v0(
     super::observe_method_calls_shadow_view_v0(view, None)
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn method(object: ASTNode, name: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::MethodCall {
@@ -53,9 +43,7 @@ fn function(params: &[&str], body: Vec<ASTNode>, is_static: bool) -> ASTNode {
     }
 }
 
-fn site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
-    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
-}
+use crate::mir::test_support::source_sites::site;
 
 fn return_value(value: ASTNode) -> ASTNode {
     ASTNode::Return {

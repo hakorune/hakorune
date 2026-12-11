@@ -1,5 +1,4 @@
 use super::*;
-use crate::ast::Span;
 use crate::mir::{
     refresh_function_string_corridor_facts, BasicBlock, BasicBlockId, Callee, ConstValue,
     EffectMask, MirCompiler, MirInstruction, MirType,
@@ -7,26 +6,7 @@ use crate::mir::{
 use crate::runner::modes::common_util::source_hint::prepare_source_minimal;
 use crate::NyashParser;
 
-fn method_call(
-    dst: ValueId,
-    receiver: ValueId,
-    box_name: &str,
-    method: &str,
-    args: Vec<ValueId>,
-) -> MirInstruction {
-    MirInstruction::call(
-        Some(dst),
-        Callee::Method {
-            box_name: box_name.to_string(),
-            method: method.to_string(),
-            receiver: Some(receiver),
-            certainty: crate::mir::definitions::call_unified::TypeCertainty::Known,
-            box_kind: crate::mir::definitions::call_unified::CalleeBoxKind::RuntimeData,
-        },
-        args,
-        EffectMask::PURE,
-    )
-}
+use crate::mir::test_support::ir::method_call_with_values as method_call;
 
 fn build_narrow_phi_function() -> MirFunction {
     let signature = crate::mir::test_support::signature(
@@ -47,7 +27,7 @@ fn build_narrow_phi_function() -> MirFunction {
     });
 
     let header = function.blocks.get_mut(&BasicBlockId(1)).expect("header");
-    header.instructions.push(MirInstruction::Phi {
+    header.add_instruction(MirInstruction::Phi {
         dst: ValueId(21),
         inputs: vec![
             (BasicBlockId(0), ValueId(0)),
@@ -55,60 +35,51 @@ fn build_narrow_phi_function() -> MirFunction {
         ],
         type_hint: Some(MirType::Box("RuntimeDataBox".to_string())),
     });
-    header.instruction_spans.push(Span::unknown());
     header.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(2),
         edge_args: None,
     });
 
     let body = function.blocks.get_mut(&BasicBlockId(2)).expect("body");
-    body.instructions.push(MirInstruction::Const {
+    body.add_instruction(MirInstruction::Const {
         dst: ValueId(46),
         value: ConstValue::Integer(0),
     });
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::Const {
+    body.add_instruction(MirInstruction::Const {
         dst: ValueId(47),
         value: ConstValue::Integer(1),
     });
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::Const {
+    body.add_instruction(MirInstruction::Const {
         dst: ValueId(48),
         value: ConstValue::Integer(2),
     });
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(method_call(
+    body.add_instruction(method_call(
         ValueId(26),
         ValueId(21),
         "RuntimeDataBox",
         "substring",
         vec![ValueId(46), ValueId(47)],
     ));
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(method_call(
+    body.add_instruction(method_call(
         ValueId(27),
         ValueId(21),
         "RuntimeDataBox",
         "substring",
         vec![ValueId(47), ValueId(48)],
     ));
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::Const {
+    body.add_instruction(MirInstruction::Const {
         dst: ValueId(66),
         value: ConstValue::String("xx".to_string()),
     });
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::Const {
+    body.add_instruction(MirInstruction::Const {
         dst: ValueId(71),
         value: ConstValue::Integer(1),
     });
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::Const {
+    body.add_instruction(MirInstruction::Const {
         dst: ValueId(72),
         value: ConstValue::Integer(3),
     });
-    body.instruction_spans.push(Span::unknown());
-    body.instructions.push(MirInstruction::call(
+    body.add_instruction(MirInstruction::call(
         Some(ValueId(36)),
         Callee::Extern("nyash.string.substring_concat3_hhhii".to_string()),
         vec![
@@ -120,19 +91,17 @@ fn build_narrow_phi_function() -> MirFunction {
         ],
         EffectMask::PURE,
     ));
-    body.instruction_spans.push(Span::unknown());
     body.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(3),
         edge_args: None,
     });
 
     let latch = function.blocks.get_mut(&BasicBlockId(3)).expect("latch");
-    latch.instructions.push(MirInstruction::Phi {
+    latch.add_instruction(MirInstruction::Phi {
         dst: ValueId(22),
         inputs: vec![(BasicBlockId(2), ValueId(36))],
         type_hint: Some(MirType::Box("RuntimeDataBox".to_string())),
     });
-    latch.instruction_spans.push(Span::unknown());
     latch.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(1),
         edge_args: None,

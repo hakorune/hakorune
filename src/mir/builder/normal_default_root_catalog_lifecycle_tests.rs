@@ -72,12 +72,11 @@ fn artifact_validation_rejects_uncovered_sibling_and_empty_birth() {
             let object = hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(0).unwrap();
             let field = hakorune_mir_defs::CanonicalFieldRefV1::from_declaration_ordinal(object, 0)
                 .unwrap();
-            block.instructions.push(MirInstruction::ObjectFieldGet {
+            block.add_instruction(MirInstruction::ObjectFieldGet {
                 dst: ValueId(1),
                 base: ValueId(0),
                 field,
             });
-            block.instruction_spans.push(Span::unknown());
         }
         block.set_terminator(if empty_birth {
             crate::mir::MirInstruction::Return { value: None }
@@ -148,8 +147,7 @@ fn artifact_validation_rejects_exact_read_drift_and_birth_reentry() {
                 block.instruction_spans.remove(index);
             }
             "duplicate" => {
-                block.instructions.push(original.clone());
-                block.instruction_spans.push(Span::unknown());
+                block.add_instruction(original.clone());
             }
             "birth" => {}
             _ => {
@@ -175,8 +173,7 @@ fn artifact_validation_rejects_exact_read_drift_and_birth_reentry() {
         if mutation == "birth" {
             let birth = module.functions.get_mut("Pair.birth/2").unwrap();
             let block = birth.blocks.get_mut(&birth.entry_block).unwrap();
-            block.instructions.push(original);
-            block.instruction_spans.push(Span::unknown());
+            block.add_instruction(original);
         }
         let error = validate(&module).unwrap_err();
         assert!(

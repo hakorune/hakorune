@@ -14,9 +14,7 @@ mod p0;
 
 const OWNER: &str = "DeclaredFieldOwnerV1";
 
-fn block(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block;
 
 struct FixtureV1 {
     builder: MirBuilder,

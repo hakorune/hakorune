@@ -6,7 +6,7 @@
 
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use super::static_result_publication_physical_bridge::lower_target_only_static_result_publication_v1;
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::builder::calls::call_argument_descent::CallArgumentDescentPortV1;
 use crate::mir::builder::calls::method_call_descent::{
@@ -24,12 +24,7 @@ use crate::mir::source_call_target::{
 use crate::mir::{Callee, MirInstruction, ValueId};
 use crate::parser::NyashParser;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn site() -> SourceExprSiteV1 {
     SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(vec![

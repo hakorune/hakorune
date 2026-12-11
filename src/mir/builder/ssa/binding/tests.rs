@@ -103,9 +103,7 @@ fn binding_ref(owner: FunctionOwnerIdV1, slot: u32) -> BindingRefV1 {
     BindingRefV1::new(owner, BindingId::new(slot))
 }
 
-fn bb(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block as bb;
 
 fn value(id: u32) -> ValueId {
     ValueId::new(id)

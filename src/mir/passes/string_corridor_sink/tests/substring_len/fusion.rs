@@ -12,7 +12,7 @@ fn fuses_complementary_substring_len_pair_back_to_source_length() {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(1),
         ValueId(0),
         "StringBox",
@@ -20,50 +20,42 @@ fn fuses_complementary_substring_len_pair_back_to_source_length() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(3),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(1),
         rhs: ValueId(2),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(4),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(extern_call(
+    block.add_instruction(extern_call(
         ValueId(5),
         SUBSTRING_LEN_EXTERN,
         vec![ValueId(0), ValueId(4), ValueId(3)],
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(extern_call(
+    block.add_instruction(extern_call(
         ValueId(6),
         SUBSTRING_LEN_EXTERN,
         vec![ValueId(0), ValueId(3), ValueId(1)],
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(7),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(9),
         rhs: ValueId(5),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(8),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(7),
         rhs: ValueId(6),
     });
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(8)),
     });
@@ -157,7 +149,7 @@ fn keeps_non_complementary_substring_len_pair() {
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(1),
         ValueId(0),
         "StringBox",
@@ -165,36 +157,30 @@ fn keeps_non_complementary_substring_len_pair() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(6),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(3),
         value: crate::mir::ConstValue::Integer(9),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(extern_call(
+    block.add_instruction(extern_call(
         ValueId(4),
         SUBSTRING_LEN_EXTERN,
         vec![ValueId(0), ValueId(2), ValueId(3)],
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(extern_call(
+    block.add_instruction(extern_call(
         ValueId(5),
         SUBSTRING_LEN_EXTERN,
         vec![ValueId(0), ValueId(3), ValueId(2)],
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::BinOp {
+    block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(6),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(4),
         rhs: ValueId(5),
     });
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(6)),
     });
@@ -261,17 +247,15 @@ fn fuses_complementary_substring_len_pair_with_entry_len_and_duplicated_const_so
     );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-    entry.instructions.push(MirInstruction::Const {
+    entry.add_instruction(MirInstruction::Const {
         dst: ValueId(9),
         value: crate::mir::ConstValue::String("line-seed-abcdef".to_string()),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::Copy {
+    entry.add_instruction(MirInstruction::Copy {
         dst: ValueId(8),
         src: ValueId(9),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(method_call(
+    entry.add_instruction(method_call(
         ValueId(5),
         ValueId(8),
         "StringBox",
@@ -279,121 +263,100 @@ fn fuses_complementary_substring_len_pair_with_entry_len_and_duplicated_const_so
         vec![],
         MirType::Integer,
     ));
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::Const {
+    entry.add_instruction(MirInstruction::Const {
         dst: ValueId(25),
         value: crate::mir::ConstValue::Integer(7),
     });
-    entry.instruction_spans.push(Span::unknown());
     entry.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(19),
         edge_args: None,
     });
 
     let mut loop_block = BasicBlock::new(BasicBlockId(19));
-    loop_block.instructions.push(MirInstruction::Const {
+    loop_block.add_instruction(MirInstruction::Const {
         dst: ValueId(41),
         value: crate::mir::ConstValue::Integer(0),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(46),
         src: ValueId(5),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(45),
         src: ValueId(46),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(44),
         src: ValueId(45),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Const {
+    loop_block.add_instruction(MirInstruction::Const {
         dst: ValueId(47),
         value: crate::mir::ConstValue::Integer(2),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::BinOp {
+    loop_block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(43),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(44),
         rhs: ValueId(47),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(42),
         src: ValueId(43),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Const {
+    loop_block.add_instruction(MirInstruction::Const {
         dst: ValueId(49),
         value: crate::mir::ConstValue::String("line-seed-abcdef".to_string()),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(48),
         src: ValueId(49),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(50),
         src: ValueId(46),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(extern_call(
+    loop_block.add_instruction(extern_call(
         ValueId(30),
         SUBSTRING_LEN_EXTERN,
         vec![ValueId(48), ValueId(41), ValueId(42)],
     ));
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(53),
         src: ValueId(25),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(54),
         src: ValueId(30),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(extern_call(
+    loop_block.add_instruction(extern_call(
         ValueId(32),
         SUBSTRING_LEN_EXTERN,
         vec![ValueId(48), ValueId(42), ValueId(50)],
     ));
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(58),
         src: ValueId(53),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(59),
         src: ValueId(54),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::BinOp {
+    loop_block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(57),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(58),
         rhs: ValueId(59),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(60),
         src: ValueId(32),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::BinOp {
+    loop_block.add_instruction(MirInstruction::BinOp {
         dst: ValueId(33),
         op: crate::mir::BinaryOp::Add,
         lhs: ValueId(57),
         rhs: ValueId(60),
     });
-    loop_block.instruction_spans.push(Span::unknown());
     loop_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(33)),
     });
@@ -472,7 +435,7 @@ fn rewrites_retained_slice_length_consumer_across_blocks() {
     );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-    entry.instructions.push(method_call(
+    entry.add_instruction(method_call(
         ValueId(1),
         ValueId(0),
         "StringBox",
@@ -480,25 +443,21 @@ fn rewrites_retained_slice_length_consumer_across_blocks() {
         vec![],
         MirType::Integer,
     ));
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::Const {
+    entry.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(2),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::BinOp {
+    entry.add_instruction(MirInstruction::BinOp {
         dst: ValueId(3),
         op: crate::mir::BinaryOp::Div,
         lhs: ValueId(1),
         rhs: ValueId(2),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(MirInstruction::Const {
+    entry.add_instruction(MirInstruction::Const {
         dst: ValueId(4),
         value: crate::mir::ConstValue::Integer(0),
     });
-    entry.instruction_spans.push(Span::unknown());
-    entry.instructions.push(method_call(
+    entry.add_instruction(method_call(
         ValueId(5),
         ValueId(0),
         "StringBox",
@@ -506,24 +465,21 @@ fn rewrites_retained_slice_length_consumer_across_blocks() {
         vec![ValueId(4), ValueId(3)],
         MirType::Box("StringBox".to_string()),
     ));
-    entry.instruction_spans.push(Span::unknown());
     entry.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(1),
         edge_args: None,
     });
 
     let mut loop_block = BasicBlock::new(BasicBlockId(1));
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(6),
         src: ValueId(5),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(MirInstruction::Copy {
+    loop_block.add_instruction(MirInstruction::Copy {
         dst: ValueId(7),
         src: ValueId(6),
     });
-    loop_block.instruction_spans.push(Span::unknown());
-    loop_block.instructions.push(method_call(
+    loop_block.add_instruction(method_call(
         ValueId(8),
         ValueId(7),
         "RuntimeDataBox",
@@ -531,7 +487,6 @@ fn rewrites_retained_slice_length_consumer_across_blocks() {
         vec![],
         MirType::Integer,
     ));
-    loop_block.instruction_spans.push(Span::unknown());
     loop_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(8)),
     });

@@ -2,26 +2,7 @@ use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType};
 
-fn method_call(
-    dst: Option<u32>,
-    box_name: &str,
-    method: &str,
-    receiver: u32,
-    args: Vec<u32>,
-) -> MirInstruction {
-    MirInstruction::call(
-        dst.map(ValueId::new),
-        Callee::Method {
-            box_name: box_name.to_string(),
-            method: method.to_string(),
-            receiver: Some(ValueId::new(receiver)),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        },
-        args.into_iter().map(ValueId::new).collect(),
-        EffectMask::PURE,
-    )
-}
+use crate::mir::test_support::ir::method_call;
 
 fn array_write(
     site: u32,
@@ -42,15 +23,7 @@ fn array_write(
     }
 }
 
-fn make_function() -> MirFunction {
-    crate::mir::test_support::function(
-        "main".to_string(),
-        vec![],
-        MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
-    )
-}
+use crate::mir::test_support::ir::make_function;
 
 mod core_routes;
 mod map_set_routes;

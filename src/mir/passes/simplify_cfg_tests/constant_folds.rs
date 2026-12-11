@@ -17,11 +17,10 @@ fn simplifies_linear_single_predecessor_jump_block() {
     }
 
     let mut middle = BasicBlock::new(BasicBlockId(1));
-    middle.instructions.push(MirInstruction::Const {
+    middle.add_instruction(MirInstruction::Const {
         dst: ValueId(1),
         value: ConstValue::Integer(7),
     });
-    middle.instruction_spans.push(Span::unknown());
     middle.set_terminator(MirInstruction::Return {
         value: Some(ValueId(1)),
     });
@@ -65,16 +64,14 @@ fn simplifies_constant_branch_to_jump_from_copied_bool() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Bool(true),
         });
-        entry.instruction_spans.push(Span::unknown());
-        entry.instructions.push(MirInstruction::Copy {
+        entry.add_instruction(MirInstruction::Copy {
             dst: ValueId(2),
             src: ValueId(1),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Branch {
             condition: ValueId(2),
             then_bb: BasicBlockId(1),
@@ -88,12 +85,11 @@ fn simplifies_constant_branch_to_jump_from_copied_bool() {
     }
 
     let mut then_block = BasicBlock::new(BasicBlockId(1));
-    then_block.instructions.push(MirInstruction::Phi {
+    then_block.add_instruction(MirInstruction::Phi {
         dst: ValueId(3),
         inputs: vec![(BasicBlockId(0), ValueId(2)), (BasicBlockId(3), ValueId(4))],
         type_hint: Some(MirType::Integer),
     });
-    then_block.instruction_spans.push(Span::unknown());
     then_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });
@@ -107,11 +103,10 @@ fn simplifies_constant_branch_to_jump_from_copied_bool() {
     function.add_block(else_block);
 
     let mut helper = BasicBlock::new(BasicBlockId(3));
-    helper.instructions.push(MirInstruction::Const {
+    helper.add_instruction(MirInstruction::Const {
         dst: ValueId(4),
         value: ConstValue::Integer(22),
     });
-    helper.instruction_spans.push(Span::unknown());
     helper.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(1),
         edge_args: None,
@@ -177,23 +172,20 @@ fn simplifies_constant_branch_to_jump_from_constant_compare() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(7),
         });
-        entry.instruction_spans.push(Span::unknown());
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(2),
             value: ConstValue::Integer(7),
         });
-        entry.instruction_spans.push(Span::unknown());
-        entry.instructions.push(MirInstruction::Compare {
+        entry.add_instruction(MirInstruction::Compare {
             dst: ValueId(3),
             op: crate::mir::CompareOp::Eq,
             lhs: ValueId(1),
             rhs: ValueId(2),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Branch {
             condition: ValueId(3),
             then_bb: BasicBlockId(1),
@@ -207,12 +199,11 @@ fn simplifies_constant_branch_to_jump_from_constant_compare() {
     }
 
     let mut then_block = BasicBlock::new(BasicBlockId(1));
-    then_block.instructions.push(MirInstruction::Phi {
+    then_block.add_instruction(MirInstruction::Phi {
         dst: ValueId(4),
         inputs: vec![(BasicBlockId(2), ValueId(4))],
         type_hint: Some(MirType::Integer),
     });
-    then_block.instruction_spans.push(Span::unknown());
     then_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(1)),
     });
@@ -282,11 +273,10 @@ fn simplifies_compare_to_const_from_single_input_phi() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(7),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Branch {
             condition: ValueId(0),
             then_bb: BasicBlockId(1),
@@ -297,19 +287,17 @@ fn simplifies_compare_to_const_from_single_input_phi() {
     }
 
     let mut then_block = BasicBlock::new(BasicBlockId(1));
-    then_block.instructions.push(MirInstruction::Phi {
+    then_block.add_instruction(MirInstruction::Phi {
         dst: ValueId(2),
         inputs: vec![(BasicBlockId(0), ValueId(1))],
         type_hint: Some(MirType::Integer),
     });
-    then_block.instruction_spans.push(Span::unknown());
-    then_block.instructions.push(MirInstruction::Compare {
+    then_block.add_instruction(MirInstruction::Compare {
         dst: ValueId(3),
         op: crate::mir::CompareOp::Eq,
         lhs: ValueId(2),
         rhs: ValueId(1),
     });
-    then_block.instruction_spans.push(Span::unknown());
     then_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });

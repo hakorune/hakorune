@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode};
 use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
 use super::super::raw_structured_child_scope::PreparedRawChildSourceV1;
@@ -10,19 +10,9 @@ use super::method_call_descent::{
     MethodCallDescentPortV1, MethodCallSyntaxViewV1, RawLegacyMethodCallInputV1,
 };
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn instructions(builder: &MirBuilder) -> Vec<MirInstruction> {
     builder

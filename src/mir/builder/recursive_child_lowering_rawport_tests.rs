@@ -32,12 +32,7 @@ use crate::mir::{
     MirInstruction, MirType,
 };
 use crate::parser::NyashParser;
-pub(super) fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+pub(super) use crate::mir::test_support::ast::integer as int;
 fn variable(name: &str) -> ASTNode {
     ASTNode::Variable {
         name: name.to_owned(),
@@ -53,12 +48,7 @@ pub(super) fn new_expr(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
         span: Span::unknown(),
     }
 }
-fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.to_string()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string;
 fn boolean(value: bool) -> ASTNode {
     ASTNode::Literal {
         value: LiteralValue::Bool(value),
@@ -154,13 +144,7 @@ fn check(expression: ASTNode) -> ASTNode {
     }
 }
 
-fn field(object: ASTNode, name: &str) -> ASTNode {
-    ASTNode::FieldAccess {
-        object: Box::new(object),
-        field: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::field;
 
 fn function_call(name: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::FunctionCall {

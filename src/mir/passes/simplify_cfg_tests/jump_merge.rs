@@ -26,11 +26,10 @@ fn simplifies_jump_block_and_rewrites_successor_phi_inputs() {
     }
 
     let mut then_bridge = BasicBlock::new(BasicBlockId(1));
-    then_bridge.instructions.push(MirInstruction::Debug {
+    then_bridge.add_instruction(MirInstruction::Debug {
         value: ValueId(0),
         message: "keep bridge merge-focused".to_string(),
     });
-    then_bridge.instruction_spans.push(Span::unknown());
     then_bridge.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(2),
         edge_args: None,
@@ -38,17 +37,15 @@ fn simplifies_jump_block_and_rewrites_successor_phi_inputs() {
     function.add_block(then_bridge);
 
     let mut middle = BasicBlock::new(BasicBlockId(2));
-    middle.instructions.push(MirInstruction::Phi {
+    middle.add_instruction(MirInstruction::Phi {
         dst: ValueId(6),
         inputs: vec![(BasicBlockId(1), ValueId(2))],
         type_hint: Some(MirType::Integer),
     });
-    middle.instruction_spans.push(Span::unknown());
-    middle.instructions.push(MirInstruction::Const {
+    middle.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: ConstValue::Integer(11),
     });
-    middle.instruction_spans.push(Span::unknown());
     middle.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(4),
         edge_args: None,
@@ -56,11 +53,10 @@ fn simplifies_jump_block_and_rewrites_successor_phi_inputs() {
     function.add_block(middle);
 
     let mut else_block = BasicBlock::new(BasicBlockId(3));
-    else_block.instructions.push(MirInstruction::Const {
+    else_block.add_instruction(MirInstruction::Const {
         dst: ValueId(3),
         value: ConstValue::Integer(22),
     });
-    else_block.instruction_spans.push(Span::unknown());
     else_block.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(4),
         edge_args: None,
@@ -68,12 +64,11 @@ fn simplifies_jump_block_and_rewrites_successor_phi_inputs() {
     function.add_block(else_block);
 
     let mut merge = BasicBlock::new(BasicBlockId(4));
-    merge.instructions.push(MirInstruction::Phi {
+    merge.add_instruction(MirInstruction::Phi {
         dst: ValueId(4),
         inputs: vec![(BasicBlockId(2), ValueId(2)), (BasicBlockId(3), ValueId(3))],
         type_hint: Some(MirType::Integer),
     });
-    merge.instruction_spans.push(Span::unknown());
     merge.set_terminator(MirInstruction::Return {
         value: Some(ValueId(4)),
     });
@@ -174,11 +169,10 @@ fn keeps_jump_block_when_middle_has_phi_inputs_for_edge_args() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(7),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(crate::mir::MirInstruction::Jump { target: BasicBlockId(1), edge_args: Some(EdgeArgs {
                 layout: JumpArgsLayout::CarriersOnly,
                 values: vec![ValueId(1)],
@@ -186,12 +180,11 @@ fn keeps_jump_block_when_middle_has_phi_inputs_for_edge_args() {
     }
 
     let mut middle = BasicBlock::new(BasicBlockId(1));
-    middle.instructions.push(MirInstruction::Phi {
+    middle.add_instruction(MirInstruction::Phi {
         dst: ValueId(2),
         inputs: vec![(BasicBlockId(0), ValueId(1))],
         type_hint: Some(MirType::Integer),
     });
-    middle.instruction_spans.push(Span::unknown());
     middle.set_terminator(MirInstruction::Return {
         value: Some(ValueId(2)),
     });
@@ -252,11 +245,10 @@ fn simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_ph
     }
 
     let mut pred = BasicBlock::new(BasicBlockId(1));
-    pred.instructions.push(MirInstruction::Const {
+    pred.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: ConstValue::Integer(11),
     });
-    pred.instruction_spans.push(Span::unknown());
     pred.set_terminator(crate::mir::MirInstruction::Jump { target: BasicBlockId(2), edge_args: Some(EdgeArgs {
             layout: JumpArgsLayout::CarriersOnly,
             values: vec![ValueId(2)],
@@ -264,12 +256,11 @@ fn simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_ph
     function.add_block(pred);
 
     let mut middle = BasicBlock::new(BasicBlockId(2));
-    middle.instructions.push(MirInstruction::Phi {
+    middle.add_instruction(MirInstruction::Phi {
         dst: ValueId(3),
         inputs: vec![(BasicBlockId(1), ValueId(2))],
         type_hint: Some(MirType::Integer),
     });
-    middle.instruction_spans.push(Span::unknown());
     middle.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(4),
         edge_args: None,
@@ -277,11 +268,10 @@ fn simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_ph
     function.add_block(middle);
 
     let mut else_block = BasicBlock::new(BasicBlockId(3));
-    else_block.instructions.push(MirInstruction::Const {
+    else_block.add_instruction(MirInstruction::Const {
         dst: ValueId(4),
         value: ConstValue::Integer(22),
     });
-    else_block.instruction_spans.push(Span::unknown());
     else_block.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(4),
         edge_args: None,
@@ -289,12 +279,11 @@ fn simplifies_jump_block_and_rewrites_successor_phi_values_for_trivial_middle_ph
     function.add_block(else_block);
 
     let mut merge = BasicBlock::new(BasicBlockId(4));
-    merge.instructions.push(MirInstruction::Phi {
+    merge.add_instruction(MirInstruction::Phi {
         dst: ValueId(5),
         inputs: vec![(BasicBlockId(2), ValueId(3)), (BasicBlockId(3), ValueId(4))],
         type_hint: Some(MirType::Integer),
     });
-    merge.instruction_spans.push(Span::unknown());
     merge.set_terminator(MirInstruction::Return {
         value: Some(ValueId(5)),
     });

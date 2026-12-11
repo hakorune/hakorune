@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, ParamDecl, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, ParamDecl, Span};
 use crate::mir::builder::MirBuilder;
 use crate::mir::{BasicBlockId, MirInstruction, MirType};
 
@@ -6,12 +6,7 @@ use super::instance_method_draft_preparation::{
     prepare_instance_method_draft_body_v1, InstanceMethodDraftPreparationRequestV1,
 };
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn scalar_return(value: i64) -> ASTNode {
     ASTNode::Return {

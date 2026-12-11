@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span, UnaryOperator};
+use crate::ast::{ASTNode, BinaryOperator, Span, UnaryOperator};
 use crate::mir::builder::PreparedNormalDefaultProgramRootV1;
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptRootBindingRebindAdmissionV1,
@@ -9,12 +9,7 @@ use crate::mir::resolved_semantics::{
 use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 use crate::parser::NyashParser;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn variable(name: &str) -> ASTNode {
     ASTNode::Variable {
