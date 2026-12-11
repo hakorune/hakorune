@@ -413,6 +413,27 @@ pub(super) fn emit_binding(
     }
 }
 
+pub(super) fn emit_map_store(
+    builder: &mut MirBuilder, port: &mut RawInvocationChildPortV1<'_, '_>, product: &Rc<Product>,
+    site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
+    store: &crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1,
+) -> Result<(), String> {
+    let input = input(port, product)?;
+    if store.call().owner() != input.owner() || store.call().site().node() != site.node() {
+        return Err(freeze("map-store-source-drift"));
+    }
+    let claims = port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| freeze("claim-ledger-missing"))?;
+    let (original, map_site) = claims.map_local_store_at_v1(store.call())?
+        .ok_or_else(|| freeze("map-store-source-missing"))?;
+    if &original != store {
+        return Err(freeze("map-store-source-drift"));
+    }
+    let state = port.source_ledger.callable().ok_or_else(|| freeze("state-missing"))?;
+    crate::mir::builder::ordinary_new_admission::selected::map_local_store::emit(
+        builder, &mut state.borrow_mut(), claims, store, &map_site,
+    )
+}
+
 pub(super) fn emit_binding_effect(
     builder: &mut MirBuilder,
     port: &mut RawInvocationChildPortV1<'_, '_>,

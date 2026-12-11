@@ -383,6 +383,13 @@ impl Driver<'_, '_, '_, '_, '_> {
                     self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet: Some(packet), result: None });
                     position += 1;
                 }
+                Step::MapStore { site, store, .. } => {
+                    let entry = builder.function_state.current_block.ok_or_else(|| reject("map-store-entry"))?;
+                    super::source_loop_frames::emit_map_store(builder, self.port, &self.product, site, store)?;
+                    let end = builder.function_state.current_block.ok_or_else(|| reject("map-store-end"))?;
+                    self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet: None, result: None });
+                    position += 1;
+                }
                 Step::BindingEffect { site, source, .. } => {
                     let entry = builder.function_state.current_block.ok_or_else(|| reject("binding-entry"))?;
                     super::source_loop_frames::emit_binding_effect(builder, self.port, &self.product, source)?;

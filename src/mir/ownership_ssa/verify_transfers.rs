@@ -214,8 +214,10 @@ pub(super) fn process_terminator(
                 }
             }
             InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::CheckedGetI64 { .. }
+                | crate::mir::instruction::MapInvokeOperation::BorrowCounted { .. }
+                | crate::mir::instruction::MapInvokeOperation::InstallCounted { .. }
                 | crate::mir::instruction::MapInvokeOperation::InstallValue { .. }) => true,
-            InvokeOperation::OwnedArray(_) => super::counted::counted_array_append(operation)
+            InvokeOperation::OwnedArray(_) => super::counted::counted_slot_transfer(operation)
                 .is_some_and(|(candidate, _)| terminator.used_values().into_iter().all(|value| {
                     let token = *abi.aliases().get(&value).unwrap_or(&value);
                     token == candidate || kinds.get(&token) != Some(&MirOwnershipKindV1::Owned)

@@ -1,0 +1,18 @@
+static box Main {
+  main(): i64 {
+    local child = %{"value" => 1}
+    local right = %{}
+    right.set("child", child)
+    {
+      local left = %{}
+      left.set("child", child)
+      local left_child = left.get("child")
+      left_child.set("value", 12)
+      local right_child = right.get("child")
+      print(right_child.get("value"))
+    }
+    local remaining = right.get("child")
+    print(remaining.get("value"))
+    return 0
+  }
+}

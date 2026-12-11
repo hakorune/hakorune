@@ -1,0 +1,14 @@
+static box Main {
+  main(): i64 {
+    local child = %{"value" => 8}
+    local array = new ArrayBox()
+    local map = %{}
+    array.push(child)
+    map.set("child", child)
+    local by_map = map.get("child")
+    by_map.set("value", 13)
+    local by_array = array.get(0)
+    print(by_array.get("value"))
+    return 0
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "array-and-map.hako": {"stdout": "13\n", "stderr": "", "exit": 0},
+  "fault-install.hako": {"stdout": "8\n", "stderr": "", "exit": 0},
+  "fault-old-end.hako": {"stdout": "7\n", "stderr": "", "exit": 0},
+  "loop-store.hako": {"stdout": "6\n", "stderr": "", "exit": 0},
+  "repeated-keys.hako": {"stdout": "17\n", "stderr": "", "exit": 0},
+  "replace-key.hako": {"stdout": "3\n9\n", "stderr": "", "exit": 0},
+  "shared-scopes.hako": {"stdout": "12\n12\n", "stderr": "", "exit": 0}
+}

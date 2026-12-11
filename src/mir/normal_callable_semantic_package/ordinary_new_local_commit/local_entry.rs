@@ -25,13 +25,13 @@ pub(in crate::mir::normal_callable_semantic_package) struct CountedBindingLocalV
     local: ValueId,
     pub(super) bindings: Vec<(BasicBlockId, MirInstruction)>,
     initializer_bindings: usize,
-    pub(super) map_store_sites: std::collections::BTreeSet<OwnedExprSiteV1>,
+    pub(super) map_store_ranges: std::collections::BTreeMap<OwnedExprSiteV1, std::ops::Range<usize>>,
 }
 
 impl CountedBindingLocalV1 {
     pub(super) fn retain(&self) -> Result<&(BasicBlockId, MirInstruction), String> {
         use crate::mir::instruction::CountedBoxInvokeOperation;
-        let mut rows = self.bindings.iter().filter(|(_, instruction)| {
+        let mut rows = self.bindings[..self.initializer_bindings].iter().filter(|(_, instruction)| {
             let MirInstruction::Invoke { operation, .. } = instruction else { return false; };
             matches!(operation, InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { .. }))
         });
@@ -60,7 +60,8 @@ impl CountedBindingLocalV1 {
             }
         }
         let retain = self.retain()?;
-        let support = if let Some(read) = &effect.array_read {
+        let support = if let Some(read) = &effect.slot_read {
+            use crate::mir::resolved_semantics::home_new_prefix::CountedMapSlotReadV1;
             use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
             let required = |original: &(BasicBlockId, MirInstruction), what: &str| {
                 match projection {
@@ -69,23 +70,30 @@ impl CountedBindingLocalV1 {
                     None => Err(freeze(what)),
                 }
             };
-            let mut ops = self.bindings.iter().filter(|(_, instruction)| {
+            let mut ops = self.bindings[..self.initializer_bindings].iter().filter(|(_, instruction)| {
                 let MirInstruction::Invoke { operation, .. } = instruction else { return false; };
                 operation.normal_result_kind() == Some(crate::mir::instruction::InvokeNormalResultKind::BorrowedNullableHandle)
             });
             let original = ops.next().ok_or_else(|| freeze("counted-binding/array-read-missing"))?;
-            let MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get {
-                array, descriptor, index,
-            }), fault_frame, fault_landing, normal_landing } = &original.1
-            else { unreachable!("filtered Array Get"); };
-            if *array != support || *descriptor != OwnedArraySlotDescriptorV1::counted_map(false)
-                || *normal_landing != retain.0 || ops.next().is_some()
-            {
-                return Err(freeze("counted-binding/array-read-drift"));
+            let MirInstruction::Invoke { operation, fault_frame, fault_landing, normal_landing } = &original.1
+                else { unreachable!("filtered slot read"); };
+            let valid = match (read, operation) {
+                (CountedMapSlotReadV1::Array(read), InvokeOperation::OwnedArray(Array::Get {
+                    array, descriptor, index,
+                })) if *array == support && *descriptor == OwnedArraySlotDescriptorV1::counted_map(false) => {
+                    required(&(original.0, MirInstruction::Const {
+                        dst: *index, value: crate::mir::ConstValue::Integer(read.index),
+                    }), "counted-binding/array-index-drift")?;
+                    true
+                }
+                (CountedMapSlotReadV1::Map { key, .. }, InvokeOperation::Map(
+                    crate::mir::instruction::MapInvokeOperation::BorrowCounted { map, utf8 }
+                )) => *map == support && utf8.as_str() == key.as_ref(),
+                _ => false,
+            };
+            if !valid || *normal_landing != retain.0 || ops.next().is_some() {
+                return Err(freeze("counted-binding/slot-read-drift"));
             }
-            required(&(original.0, MirInstruction::Const {
-                dst: *index, value: crate::mir::ConstValue::Integer(read.index),
-            }), "counted-binding/array-index-drift")?;
             let (_, actual) = required(original, "counted-binding/array-read-drift")?;
             if !matches!(&retain.1, MirInstruction::Invoke { fault_frame: frame, fault_landing: fault, .. }
                 if frame == fault_frame && fault == fault_landing)
@@ -567,11 +575,13 @@ impl OrdinaryNewClaimLedgerV1 {
             let rows = self.local_commits.borrow();
             let row = installed_source_home(&rows, home)
                 .map_err(|_| freeze("counted-binding/support-not-installed"))?;
-            let has_support = if let Some(read) = &effect.array_read {
-                matches!(row, LocalCommitV1::OwnedArray(_))
-                    && row.local() == Some(self.live_named_array_holder_value_v1(&read.holder)?)
-            } else {
-                row.counted_target() == Some(effect.object)
+            use crate::mir::resolved_semantics::home_new_prefix::CountedMapSlotReadV1;
+            let has_support = match &effect.slot_read {
+                Some(CountedMapSlotReadV1::Array(read)) => matches!(row, LocalCommitV1::OwnedArray(_))
+                    && row.local() == Some(self.live_named_array_holder_value_v1(&read.holder)?),
+                Some(CountedMapSlotReadV1::Map { holder, .. }) => holder == home
+                    && (matches!(row, LocalCommitV1::Map(_)) || row.counted_target() == Some(effect.object)),
+                None => row.counted_target() == Some(effect.object),
             };
             if !has_support || !row.end_available() {
                 return Err(freeze("counted-binding/support-drift"));
@@ -590,7 +600,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let site = effect.site.clone();
         let row = CountedBindingLocalV1 {
             effect, declaration, local, initializer_bindings: bindings.len(), bindings,
-            map_store_sites: Default::default(),
+            map_store_ranges: Default::default(),
         };
         row.validate(self, function, None)?;
         match self.local_commits.borrow_mut().entry(site) {

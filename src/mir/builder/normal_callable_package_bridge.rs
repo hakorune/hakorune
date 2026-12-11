@@ -72,6 +72,9 @@ impl BuilderInstallConsumerV1 {
             MapLifecycleOperationV1::EntryStore(
                 crate::mir::resolved_semantics::home_new_prefix::MapEntryStoreClassV1::BorrowedArray,
             ),
+            MapLifecycleOperationV1::EntryStore(
+                crate::mir::resolved_semantics::home_new_prefix::MapEntryStoreClassV1::CountedShare,
+            ),
             MapLifecycleOperationV1::EntryDisplace,
             MapLifecycleOperationV1::OwnershipTransfer,
             MapLifecycleOperationV1::OwnershipShare(

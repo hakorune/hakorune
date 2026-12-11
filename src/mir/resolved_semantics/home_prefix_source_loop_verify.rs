@@ -166,6 +166,31 @@ impl ports::SourceLoopScanSummaryV1 {
                             return Err("source Loop Exit port identity");
                         }
                     }
+                    CheckedSourceLoopStatementV1::MapStore { site, store } => {
+                        let ledger = input.forest().callable_source_ledger(input.owner())
+                            .map_err(|_| "source Loop Map store ledger")?;
+                        let call = store.call();
+                        let original = ledger.method_call_source_v1(call.site())
+                            .ok_or("source Loop Map store missing")?;
+                        let (receiver, binding) = store.receiver();
+                        let child = store.entry().counted_share().ok_or("source Loop Map share missing")?;
+                        use crate::mir::resolved_semantics::{
+                            ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1, ResolvedLoopPlacementV1,
+                        };
+                        if call.owner() != input.owner() || call.site().node() != site.node()
+                            || !std::sync::Arc::ptr_eq(original, store.source())
+                            || original.receiver_site() != receiver
+                            || original.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(
+                                ResolvedLexicalRefV1::Local(binding))
+                            || original.arguments().get(1).is_none_or(|value| value.site() != store.entry().site())
+                            || input.function().variable_ref(store.entry().site())
+                                != Some(ResolvedLexicalRefV1::Local(child.binding()))
+                            || ledger.resolved_loop_placement(summary.source.site(), call.site()).ok()
+                                != Some(Some(ResolvedLoopPlacementV1::Body))
+                        {
+                            return Err("source Loop Map store identity");
+                        }
+                    }
                     CheckedSourceLoopStatementV1::ArrayAppend { site, observation } => {
                         if let NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site, call, requirement, evaluation } = observation {
                             let ledger = input.forest().callable_source_ledger(input.owner())

@@ -589,6 +589,21 @@ impl CallableLoopSourceTargetProbeV1 {
                 .cloned()
                 .collect();
         }
+        for store in product.schedule().map_stores_v2() {
+            let item = CallableLoopSourceItemBindingV1::from_resolved(owner, store.source())?;
+            let site = item.call_site();
+            if !items.contains(&item) || self.uncovered.contains(site)
+                || self.selected.iter().any(|row| row.call_site() == site)
+                || core_methods.get(site).is_some_and(|original| original != &item)
+                || dynamic_invocations.contains_key(site)
+                || self.instance_methods.iter().any(|row| row.call_site() == site && row != &item)
+            {
+                return Err(CallableLoopSourceRouteRejectV1::SourceItemForeign);
+            }
+            core_methods.remove(site);
+            self.instance_methods = self.instance_methods.iter()
+                .filter(|row| row.call_site() != site).cloned().collect();
+        }
         // A checked CoreMethod frame is also a more specific owner than the
         // generic lexical-instance claim for the same resolver item.
         for core_item in core_methods.values() {

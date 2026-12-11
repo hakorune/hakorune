@@ -703,17 +703,24 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       normal[value->origin] = state[value->origin] = 0;
     } else if (lv4_is(op, "kind", "map_install_text") ||
         lv4_is(op, "kind", "map_install_empty_array") ||
-        lv4_is(op, "kind", "map_install_borrowed_array") ||
+        lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1) ||
         lv4_is(op, "kind", "map_install_indexed") || lv4_is(op, "kind", "map_install_value")) {
       if ((fi && !ordinary) || faulted || state[bi] ||
           in->profile != LV4_INDEXED_SAFE_MUTEX ||
           !lv4_map_install_apply(fn, bi, block, op, state, normal)) return 0;
+    } else if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) {
+      if ((fi && !ordinary) || faulted || state[bi] || !in->counted_map ||
+          in->profile != LV4_INDEXED_SAFE_MUTEX ||
+          !lv4_indexed_map_readable(fn, lv4_u(op, "map"), state)) return 0;
+      normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "map_checked_get") || lv4_is(op, "kind", "map_array_length")) {
-      /* Read-only scalar lookup: the map operand must be a live owned lease
-         or a borrowed formal; the read consumes neither. */
+      hako_lv4_value* receiver = lv4_index_value(fn, lv4_u(op, "map"));
+      int immediate_borrow = receiver && receiver->kind == LV4_SLOT_BORROW &&
+          receiver->counted_map && !receiver->counted_nullable && lv4_is(op, "kind", "map_checked_get") &&
+          lv4_slot_borrow_readable(in, fn, receiver, state, lv4_u(block, "id"));
       if ((fi && !ordinary) || faulted || state[bi] ||
           in->profile != LV4_INDEXED_SAFE_MUTEX ||
-          !lv4_map_array_readable(fn, op, state)) return 0;
+          !(immediate_borrow || lv4_map_array_readable(fn, op, state))) return 0;
       normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "map_array_index_map")) {
       /* ArrayIndex creates one borrowed view; the parent Map remains live. */

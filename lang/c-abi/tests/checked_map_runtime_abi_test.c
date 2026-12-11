@@ -82,12 +82,89 @@ static void field_finish(void *frame, uint64_t site) {
   assert(nyrt_object_field_outcome_end_v1(frame,site,field_outcome)==0);
   assert(nyrt_object_field_outcome_dispose_v1(field_outcome)==0);
 }
+static unsigned counted_ends;
+static int64_t expected_counted_end;
+static uint32_t counted_child_end(void *frame, int64_t value, uint64_t site) {
+  assert(value==expected_counted_end);
+  counted_ends++;
+  if (counted_ends==1) return nyrt_fault_record_static_v1(frame,101,site,0,0);
+  return 0;
+}
+static void counted_map_residence(void *frame, void *map, void *key, void *out) {
+  const int64_t type_id=((int64_t)word(200)<<32)|word(204);
+  const NyrtArrayOwnedDescriptorV1 descriptor={
+    NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1,0,type_id,counted_child_end
+  };
+  const uint8_t name[]="child";
+  const size_t length=sizeof(name)-1;
+  uint64_t candidate_a=1, candidate_b=1;
+  const int64_t first=(intptr_t)&candidate_a, second=(intptr_t)&candidate_b;
+  int64_t result=91;
+  assert(nyrt_fault_frame_init_v1(frame)==0);
+  assert(nyrt_map_storage_init_v1(map)==0);
+  assert(nyrt_map_checked_new_v1(frame,1,100,map)==0);
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,1,101,map,name,length,932,&result)==0 && result==0);
+  result=91;
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,3,102,map,name,length,type_id+1,&result)==2 && result==91);
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,3,103,map,name,length,type_id,&result)==1 && result==91);
+  assert(((NyrtFaultFrameV1*)frame)->primary.reason==114 && ((NyrtFaultFrameV1*)frame)->primary.site==103);
+  assert(nyrt_fault_frame_dispose_v1(frame)==0);
+
+  /* A valid nonnullable counted request to a scalar slot faults without
+   * publishing the scalar's bits as an owned or borrowed header. */
+  const uint8_t scalar_key[]="scalar";
+  assert(nyrt_fault_frame_init_v1(frame)==0);
+  assert(nyrt_map_key_init_v1(key)==0);
+  assert(nyrt_map_key_prepare_utf8_v1(frame,103,key,scalar_key,sizeof(scalar_key)-1)==0);
+  assert(nyrt_map_outcome_init_v1(out)==0);
+  assert(nyrt_map_checked_install_value_v1(frame,1,103,map,key,NYRT_MAP_VALUE_I64,42,out)==0);
+  assert(nyrt_map_outcome_end_v1(frame,103,out)==0);
+  assert(nyrt_map_outcome_dispose_v1(out)==0);
+  assert(nyrt_map_key_dispose_v1(key)==0);
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,3,103,map,scalar_key,sizeof(scalar_key)-1,type_id,&result)==1 && result==91);
+  assert(((NyrtFaultFrameV1*)frame)->primary.reason==101);
+  assert(nyrt_fault_frame_dispose_v1(frame)==0);
+
+  assert(nyrt_fault_frame_init_v1(frame)==0);
+  assert(nyrt_map_key_init_v1(key)==0);
+  assert(nyrt_map_key_prepare_utf8_v1(frame,104,key,name,length)==0);
+  assert(nyrt_map_outcome_init_v1(out)==0);
+  assert(nyrt_map_checked_install_residence_v2(frame,1,105,map,key,first,NULL,out)==2);
+  assert(nyrt_map_checked_install_residence_v2(frame,1,105,map,key,first,&descriptor,out)==0);
+  assert(nyrt_map_outcome_end_v1(frame,106,out)==0 && counted_ends==0);
+  assert(nyrt_map_outcome_dispose_v1(out)==0);
+  assert(nyrt_map_key_dispose_v1(key)==0);
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,3,107,map,name,length,type_id,&result)==0 && result==first);
+  result=91;
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,1,108,map,name,length,932,&result)==1 && result==91);
+  assert(((NyrtFaultFrameV1*)frame)->primary.reason==101 && ((NyrtFaultFrameV1*)frame)->primary.site==108);
+  assert(nyrt_fault_frame_dispose_v1(frame)==0);
+
+  assert(nyrt_fault_frame_init_v1(frame)==0);
+  assert(nyrt_map_key_init_v1(key)==0);
+  assert(nyrt_map_key_prepare_utf8_v1(frame,109,key,name,length)==0);
+  assert(nyrt_map_outcome_init_v1(out)==0);
+  assert(nyrt_map_checked_install_residence_v2(frame,1,110,map,key,second,&descriptor,out)==0);
+  expected_counted_end=first;
+  assert(nyrt_map_outcome_end_v1(frame,111,out)==1 && counted_ends==1);
+  assert(nyrt_map_outcome_end_v1(frame,111,out)==2 && counted_ends==1);
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,3,112,map,name,length,type_id,&result)==0 && result==second);
+  assert(nyrt_map_outcome_dispose_v1(out)==0);
+  assert(nyrt_map_key_dispose_v1(key)==0);
+  expected_counted_end=second;
+  assert(nyrt_map_checked_end_v1(frame,113,map)==0 && counted_ends==2);
+  assert(((NyrtFaultFrameV1*)frame)->primary.reason==101 && ((NyrtFaultFrameV1*)frame)->primary.site==111);
+  assert(((NyrtFaultFrameV1*)frame)->suppressed_len==0);
+  assert(nyrt_map_storage_dispose_v1(map)==0);
+  assert(nyrt_fault_frame_dispose_v1(frame)==0);
+}
 int main(void) {
   if (getenv("HAKO_TYPED_OBJECT_STORE") && !strcmp(getenv("HAKO_TYPED_OBJECT_STORE"),"single_thread_exact")) field_profile=2;
   assert(!memcmp(nyash_runtime_abi_descriptor_v2,"NYRTABI2",8));
   void *frame=region(56), *map=region(200), *key=region(212), *out=region(224);
   int64_t child=0, value=0;
   if (field_profile==1) {
+  counted_map_residence(frame,map,key,out);
   assert(nyrt_fault_frame_init_v1(frame)==0);
   assert(nyrt_map_storage_init_v1(map)==0);
   assert(nyrt_map_checked_new_v1(frame,1,1,map)==0);

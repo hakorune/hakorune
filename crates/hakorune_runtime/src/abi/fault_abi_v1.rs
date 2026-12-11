@@ -55,3 +55,23 @@ pub const NYRT_FAULT_FAULT_V1: u32 = 1;
 pub const NYRT_FAULT_INVALID_CONTRACT_V1: u32 = 2;
 
 pub const NYRT_PROCESS_FAULT_EXIT_V1: i32 = 70;
+
+#[macro_export]
+macro_rules! nyrt_map_counted_install_symbol_v1 {
+    () => { "nyash.map.checked_install_residence_v2" };
+}
+pub const NYRT_MAP_COUNTED_INSTALL_SYMBOL_V1: &str = nyrt_map_counted_install_symbol_v1!();
+
+#[macro_export]
+macro_rules! nyrt_map_counted_read_symbol_v1 {
+    () => { "nyash.map.checked_borrow_indexed_v1" };
+}
+pub const NYRT_MAP_COUNTED_READ_SYMBOL_V1: &str = nyrt_map_counted_read_symbol_v1!();
+
+#[macro_export]
+macro_rules! nyrt_map_counted_archive_section_v1 {
+    () => { ".nyash.map_counted_residence.v1" };
+}
+pub const NYRT_MAP_COUNTED_ARCHIVE_SECTION_V1: &str = nyrt_map_counted_archive_section_v1!();
+pub const NYRT_MAP_COUNTED_INSTALL_OPERATION_V1: &str = "map_install_residence";
+pub const NYRT_MAP_COUNTED_READ_OPERATION_V1: &str = "map_borrow_residence";

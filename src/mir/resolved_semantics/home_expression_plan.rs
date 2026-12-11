@@ -62,7 +62,7 @@ mod references;
 #[path = "home_expression_evaluation.rs"]
 mod evaluation;
 pub(crate) use evaluation::{
-    attach_expression_entry_facts_v1, expression_entry_facts_at_v1, CheckedExpressionEvaluationV1,
+    attach_expression_entry_facts_v1, expression_entry_facts_at_v1, CheckedExpressionEvaluationV1, CountedMapSlotReadV1,
     CheckedExpressionReferenceV1, CheckedScalarReferenceV1, ComparisonExecutionKindV1,
     ComparisonExecutionPlanV1, ExpressionCallEntryFactsV1, ExpressionOwnershipStateV1,
     AcquireBoxShareV1, CountedArrayMapReadV1, ExpressionOwnershipV1,
@@ -233,9 +233,9 @@ impl HomeExpressionPlanV1 {
             || source.owner() != effect.site.owner()
             || source.root().statement() != &effect.statement
             || node.site() != effect.site.site()
-            || match &effect.array_read {
+            || match &effect.slot_read {
                 Some(read) => !matches!(node.source(), ExpressionNodeSourceV1::MethodCall)
-                    || read.holder.binding() != effect.support || !effect.nullable,
+                    || read.binding() != effect.support || read.nullable() != effect.nullable,
                 None => !matches!(node.source(), ExpressionNodeSourceV1::Reference(
                     crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == effect.support),
             }

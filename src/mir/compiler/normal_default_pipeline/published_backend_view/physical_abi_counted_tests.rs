@@ -576,6 +576,7 @@ fn counted_array_ownership_ssa_rejects_double_transfer_and_unacquired_release() 
             block: cleanup, value: pending,
         }));
     });
+    counted_map_residence_checks();
 }
 
 fn assert_holder_rejected(module: &MirModule, reason: &str) {
@@ -647,5 +648,134 @@ fn counted_array_invoke_verifier_rejects_descriptor_drift_and_expired_borrow() {
         put(function, exit, vec![], MirInstruction::ReturnFault { fault_frame: frame });
         function.update_cfg();
         assert_holder_rejected(&expired, "owned-array-borrow-not-live");
+    });
+}
+
+fn counted_map_residence_checks() {
+    use crate::mir::instruction::MapInvokeOperation as Map;
+    use crate::mir::ownership_ssa::{
+        verify_published_object_homes_v1, OwnershipSsaErrorV1, PublishedHomeVerdictV1,
+    };
+    use std::collections::BTreeMap;
+
+    const REPLACE_KEY: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"), "/apps/tests/corpus/counted-map-residence/replace-key.hako",
+    ));
+    with_counted_array_program(REPLACE_KEY, |view| {
+        let module = view.module();
+        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner();
+        let verify = |module: &MirModule| verify_published_object_homes_v1(
+            &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
+        );
+        assert_eq!(verify(module), Ok(PublishedHomeVerdictV1::Verified));
+        let original = &module.functions["main"];
+        let installs: Vec<_> = original.blocks.values().filter_map(|block| {
+            match block.terminator.as_ref()? {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::Map(Map::InstallCounted { value, .. }),
+                    normal_landing, ..
+                } => Some((block.id, *value, *normal_landing)),
+                _ => None,
+            }
+        }).collect();
+        let [(_, first_share, _), (second, _, outcome)] = installs.try_into().unwrap();
+        let (get, borrowed) = original.blocks.values().find_map(|block| {
+            match block.terminator.as_ref()? {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::Map(Map::BorrowCounted { .. }),
+                    normal_landing, ..
+                } => Some((block.id, *normal_landing)),
+                _ => None,
+            }
+        }).expect("first counted child Get");
+        let (lender, failed) = original.blocks.values().find_map(|block| {
+            let MirInstruction::Invoke {
+                operation: InvokeOperation::CountedBox(Counted::Retain { value, .. }),
+                fault_landing, ..
+            } = block.terminator.as_ref()? else { return None; };
+            if *value != first_share { return None; }
+            block.instructions.iter().find_map(|row| match row {
+                MirInstruction::Copy { dst, src } if dst == value => Some((*src, *fault_landing)),
+                _ => None,
+            })
+        }).expect("first install acquisition");
+
+        let mut double = module.clone();
+        let function = double.functions.get_mut("main").unwrap();
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::Map(Map::InstallCounted { value, .. }), ..
+        }) = function.blocks.get_mut(&second).unwrap().terminator.as_mut()
+        else { panic!("replacement install"); };
+        *value = first_share;
+        assert_eq!(verify(&double), Err(OwnershipSsaErrorV1::OwnedUseAfterConsume {
+            block: second, value: first_share,
+        }));
+
+        let mut unretained = module.clone();
+        let function = unretained.functions.get_mut("main").unwrap();
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::Map(Map::InstallCounted { value, .. }), ..
+        }) = function.blocks.get_mut(&second).unwrap().terminator.as_mut()
+        else { panic!("replacement install"); };
+        *value = lender;
+        assert_eq!(verify(&unretained), Err(OwnershipSsaErrorV1::InvalidCountedSlot {
+            block: second, value: lender,
+        }));
+
+        let mut unacquired = module.clone();
+        let function = unacquired.functions.get_mut("main").unwrap();
+        let cleanup = next_invoke(function, failed);
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::Map(Map::End { .. }), ..
+        }) = function.blocks[&cleanup].terminator.as_ref()
+        else { panic!("expected outer Map cleanup"); };
+        let Some(MirInstruction::Invoke { operation, .. }) =
+            function.blocks.get_mut(&cleanup).unwrap().terminator.as_mut()
+        else { unreachable!(); };
+        *operation = InvokeOperation::CountedBox(Counted::release_share(
+            crate::mir::instruction::CountedBoxTargetV1::Map, first_share, false,
+        ));
+        let error = verify(&unacquired).expect_err("release before Retain's Normal");
+        assert!(matches!(error, OwnershipSsaErrorV1::InvalidCountedSlot { value, .. } if value == first_share));
+
+        let mut no_end = module.clone();
+        let function = no_end.functions.get_mut("main").unwrap();
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::Map(Map::EndOutcome { .. }), normal_landing, ..
+        }) = function.blocks[&outcome].terminator.as_ref()
+        else { panic!("expected detached old-value End"); };
+        let after = *normal_landing;
+        function.blocks.get_mut(&outcome).unwrap().set_terminator(jump(after));
+        function.update_cfg();
+        assert_holder_rejected(&no_end, "map-temporary-consumption");
+
+        let mut stale = module.clone();
+        let function = stale.functions.get_mut("main").unwrap();
+        let later = function.blocks.values().find_map(|block| match block.terminator.as_ref()? {
+            MirInstruction::Invoke {
+                operation: InvokeOperation::Map(Map::BorrowCounted { .. }), normal_landing, ..
+            } if block.id != get => Some(*normal_landing),
+            _ => None,
+        }).expect("Get after replacement");
+        let first = function.blocks.get_mut(&borrowed).unwrap();
+        let MirInstruction::InvokeNormalResult { dst: original_loan, .. } = first.instructions[0]
+            else { panic!("borrowed child projection"); };
+        let MirInstruction::Copy { src, .. } = &mut first.instructions[1]
+            else { panic!("borrowed child Copy"); };
+        *src = lender;
+        let later = function.blocks.get_mut(&later).unwrap();
+        let MirInstruction::Copy { src, .. } = &mut later.instructions[1]
+            else { panic!("second child Copy"); };
+        *src = original_loan;
+        assert_holder_rejected(&stale, "map-counted-borrow-not-immediate");
+
+        let mut wrong_edge = module.clone();
+        let function = wrong_edge.functions.get_mut("main").unwrap();
+        let Some(MirInstruction::Invoke { fault_landing, .. }) =
+            function.blocks.get_mut(&get).unwrap().terminator.as_mut()
+        else { unreachable!(); };
+        *fault_landing = borrowed;
+        function.update_cfg();
+        assert!(crate::mir::MirVerifier::new_strict().verify_module(&wrong_edge).is_err());
     });
 }

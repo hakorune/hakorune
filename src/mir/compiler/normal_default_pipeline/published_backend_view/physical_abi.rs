@@ -158,11 +158,13 @@ impl PublishedLifecycleCheckedOperationKindV1 {
                 MapInvokeOperation::FieldDeleteIndexed { .. } => Self::MapFieldDeleteIndexed,
                 MapInvokeOperation::PrepareKey { .. } => Self::MapPrepareKey,
                 MapInvokeOperation::InstallIndexed { .. }
+                | MapInvokeOperation::InstallCounted { .. }
                 | MapInvokeOperation::InstallValue { .. }
                 | MapInvokeOperation::InstallText { .. }
                 | MapInvokeOperation::InstallEmptyArray { .. }
                 | MapInvokeOperation::InstallBorrowedArray { .. } => Self::MapInstall,
-                MapInvokeOperation::CheckedGetI64 { .. } => Self::MapCheckedGet,
+                MapInvokeOperation::CheckedGetI64 { .. }
+                | MapInvokeOperation::BorrowCounted { .. } => Self::MapCheckedGet,
                 MapInvokeOperation::ArrayLength { .. } => Self::MapArrayLength,
                 MapInvokeOperation::ArrayIndexMap { .. } => Self::MapArrayIndex,
                 MapInvokeOperation::MapGetText { .. } => Self::MapGetText,
@@ -409,6 +411,16 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
                 matches!(row.instruction(), MirInstruction::Invoke {
                     operation: InvokeOperation::OwnedArray(array), ..
                 } if array.descriptor().target() == CountedBoxTargetV1::Map)
+            })
+        })
+    }
+
+    pub(crate) fn requires_counted_map_residence(&self) -> bool {
+        self.program().functions().iter().any(|function| {
+            function.blocks().iter().any(|block| match block.terminator().instruction() {
+                MirInstruction::Invoke { operation: InvokeOperation::Map(operation), .. } =>
+                    matches!(operation, MapInvokeOperation::InstallCounted { .. } | MapInvokeOperation::BorrowCounted { .. }),
+                _ => false,
             })
         })
     }

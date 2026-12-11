@@ -70,6 +70,13 @@ impl CallableLoopSourceCallCoverageV1 {
                 }
             }
         }
+        for store in product.schedule().map_stores_v2() {
+            if !expected.insert(store.call().site()) {
+                return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate {
+                    call_site: store.call().site().clone(),
+                });
+            }
+        }
         let mut observed = std::collections::BTreeSet::new();
         for item in items {
             if !observed.insert(item.call_site()) {
@@ -123,6 +130,14 @@ impl CallableLoopSourceTargetProbeV1 {
         for observation in product.schedule().blocks_array_appends_v2() {
             let call = observation.append_call_v1().ok_or(CallableLoopSourceRouteRejectV1::SourceItemForeign)?;
             if !items.iter().any(|item| item.call_site() == call.site()) || !seen.insert(call.site().clone()) {
+                return Err(CallableLoopSourceRouteRejectV1::SourceCallResidualEvidence);
+            }
+        }
+        for store in product.schedule().map_stores_v2() {
+            let item = CallableLoopSourceItemBindingV1::from_resolved(
+                product.source.source.owner(), store.source(),
+            )?;
+            if !items.contains(&item) || !seen.insert(item.call_site().clone()) {
                 return Err(CallableLoopSourceRouteRejectV1::SourceCallResidualEvidence);
             }
         }

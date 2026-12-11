@@ -88,6 +88,18 @@ impl PrefixLocalFlow<'_> {
         Some(home)
     }
 
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_map_store_share_v1(
+        &self,
+        binding: BindingRefV1,
+        homes: &HomesV1,
+        maps: &mut [MapHomeObservation],
+    ) -> Option<LiveHomeV1> {
+        if matches!(self.locals.get(&binding), Some(StoredLocal::CountedSlotMap { nullable: false, .. })) {
+            return homes.iter().find(|home| home.is_stable_binding(binding)).cloned();
+        }
+        self.prepare_counted_map_share_v1(binding, homes, maps)
+    }
+
     pub(super) fn counted_array_map_read_v1(&self, site: &OwnedExprSiteV1) -> Option<super::super::CountedArrayMapReadV1> {
         let call = self.input.function().method_call_source_v1(site.site())?;
         let holder = self.available_named_array_holder(call.receiver_site())?;

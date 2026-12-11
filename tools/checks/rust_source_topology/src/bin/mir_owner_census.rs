@@ -12,6 +12,9 @@ use syn::{Attribute, Expr, Meta, Token};
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
     ("owned_array_append_writers", "OwnedArrayInvokeOperation::Append expression constructors"),
+    ("counted_map_install_writers", "MapInvokeOperation::InstallCounted expression constructors"),
+    ("map_install_value_writers", "MapInvokeOperation::InstallValue expression constructors in Builder"),
+    ("map_outcome_end_writers", "MapInvokeOperation::EndOutcome expression constructors in Builder"),
     ("counted_box_retain_writers", "CountedBoxInvokeOperation::Retain expression constructors"),
     ("counted_box_release_writers", "CountedBoxInvokeOperation::Release expression constructors"),
     ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
@@ -637,6 +640,18 @@ impl<'a> Visit<'a> for Census<'_> {
             let owners = self.expand(&parent);
             if symbol.ident == "Append" && owners.contains("OwnedArrayInvokeOperation") {
                 self.hit("owned_array_append_writers", symbol.ident.span());
+            }
+            if owners.contains("MapInvokeOperation") {
+                if symbol.ident == "InstallCounted" {
+                    self.hit("counted_map_install_writers", symbol.ident.span());
+                }
+                if self.path.components().any(|part| part.as_os_str() == "builder") {
+                    match symbol.ident.to_string().as_str() {
+                        "InstallValue" => self.hit("map_install_value_writers", symbol.ident.span()),
+                        "EndOutcome" => self.hit("map_outcome_end_writers", symbol.ident.span()),
+                        _ => {}
+                    }
+                }
             }
             if owners.contains("CountedBoxInvokeOperation") {
                 BTreeSet::from([symbol.ident.to_string()])

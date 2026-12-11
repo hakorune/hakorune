@@ -575,6 +575,12 @@ pub(super) fn observe<'a, E>(
             borrowed_actuals,
         )? {
             // Source obligation retained; no producer execution is inferred.
+        } else if let Some(read) = unavailable.is_none().then(||
+            map_flow::observe_counted_child_read_v1(input, &owned, locals, homes, maps)
+        ).flatten() {
+            if locals.install_counted_initializer(relation, owned, Some(read), homes, maps) != Some(true) {
+                unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+            }
         } else if super::initializer_expression::observe(
             input,
             &statement,
@@ -591,7 +597,7 @@ pub(super) fn observe<'a, E>(
             // The original Normal Text residence retains its acquisition.
         } else if locals.install_declared_read_alias_v1(binding, site) {
             // Same non-owning result and current validity; no new Home or Call.
-        } else if let Some(installed) = locals.install_counted_initializer(relation, owned, homes, maps) {
+        } else if let Some(installed) = locals.install_counted_initializer(relation, owned, None, homes, maps) {
             if !installed {
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }

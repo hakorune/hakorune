@@ -57,6 +57,9 @@ static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in,
         hako_lv4_function_index* fn = &in->index[fi];
         for (size_t bi = 0; bi < fn->block_count; bi++) {
           yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
+          if (map && !nullable && lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1)) {
+            needed = 1; break;
+          }
           if (lv4_owned_array_kind(op) && hako_physical_counted_map_target(op) == map &&
               (map || lv4_u(op, "object_id") == object) &&
               (unsigned)yyjson_get_bool(yyjson_obj_get(op, "nullable")) == nullable) {
@@ -66,7 +69,7 @@ static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in,
       }
       if (!needed) continue;
       if (map) {
-        uint64_t type_id = (uint64_t)abi->map_size << 32 | abi->map_align;
+        uint64_t type_id = lv4_counted_map_type_id(abi);
         fprintf(f, "@hako_array_owned_map_%u = private constant { i32, i32, i64, ptr } "
             "{ i32 %u, i32 %u, i64 %llu, ptr @hako_lifecycle_end_map }, align 8\n",
             nullable, NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, nullable, (unsigned long long)type_id);

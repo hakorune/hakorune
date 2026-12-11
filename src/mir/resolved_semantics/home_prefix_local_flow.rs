@@ -136,7 +136,7 @@ enum StoredLocal {
     StoredMapGet(std::rc::Rc<super::MapFieldGetLocalV1>),
     ReceivedMixed(Box<crate::mir::normal_callable_semantic_package::MixedLocalCallSourceLoanV1>),
     Map { origin: Option<OwnedExprSiteV1> },
-    CountedSlotMap { acquisition: OwnedExprSiteV1 },
+    CountedSlotMap { acquisition: OwnedExprSiteV1, nullable: bool },
     /// A `: MapBox` declared formal — caller-owned map storage borrowed
     /// read-only for the call. It reads like a live map but owns nothing:
     /// no End obligation, no ownership transfer back, no map-local return.
@@ -633,12 +633,14 @@ impl<'source> PrefixLocalFlow<'source> {
         &mut self,
         relation: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
         site: OwnedExprSiteV1,
+        keyed: Option<super::CountedMapSlotReadV1>,
         homes: &mut HomesV1,
         maps: &mut [MapHomeObservation],
     ) -> Option<bool> {
+        use super::CountedMapSlotReadV1;
         let support = self.counted_support(&site).or_else(|| {
-            self.counted_array_map_read_v1(&site).map(|read|
-                (read.holder.binding(), crate::mir::instruction::CountedBoxTargetV1::Map, Some(read)))
+            let read = keyed.or_else(|| self.counted_array_map_read_v1(&site).map(CountedMapSlotReadV1::Array))?;
+            Some((read.binding(), crate::mir::instruction::CountedBoxTargetV1::Map, Some(read)))
         })?;
         let ledger = self.input.forest().callable_source_ledger(self.input.owner()).ok()?;
         let source = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
@@ -677,7 +679,7 @@ impl<'source> PrefixLocalFlow<'source> {
     fn counted_support(
         &self,
         site: &OwnedExprSiteV1,
-    ) -> Option<(BindingRefV1, crate::mir::instruction::CountedBoxTargetV1, Option<super::CountedArrayMapReadV1>)> {
+    ) -> Option<(BindingRefV1, crate::mir::instruction::CountedBoxTargetV1, Option<super::CountedMapSlotReadV1>)> {
         use crate::mir::instruction::CountedBoxTargetV1;
         let ResolvedLexicalRefV1::Local(support) = self.input.function().variable_ref(site.site())? else {
             return None;
@@ -697,12 +699,14 @@ impl<'source> PrefixLocalFlow<'source> {
         source: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         destination: BindingRefV1,
         site: OwnedExprSiteV1,
-        (support, object, array_read): (BindingRefV1, crate::mir::instruction::CountedBoxTargetV1, Option<super::CountedArrayMapReadV1>),
+        (support, object, slot_read): (BindingRefV1, crate::mir::instruction::CountedBoxTargetV1, Option<super::CountedMapSlotReadV1>),
         displaced: Option<LiveHomeV1>,
         homes: &mut HomesV1,
         maps: &mut [MapHomeObservation],
     ) -> Option<bool> {
-        let (stored, counted_map) = match self.locals.get(&support)? {
+        let (stored, counted_map) = if let Some(read) = &slot_read {
+            (StoredLocal::CountedSlotMap { acquisition: site.clone(), nullable: read.nullable() }, None)
+        } else { match self.locals.get(&support)? {
             StoredLocal::Home {
                 acquisition, construction_origin, construction_source, ready,
             } => (StoredLocal::Home {
@@ -711,12 +715,9 @@ impl<'source> PrefixLocalFlow<'source> {
                 construction_source: construction_source.clone(),
                 ready: ready.clone(),
             }, None),
-            StoredLocal::NamedArrayHolder(_) if array_read.is_some() => {
-                (StoredLocal::CountedSlotMap { acquisition: site.clone() }, None)
-            }
-            StoredLocal::CountedSlotMap { .. } => {
-                (StoredLocal::CountedSlotMap { acquisition: site.clone() }, None)
-            }
+            StoredLocal::CountedSlotMap { nullable, .. } => (
+                StoredLocal::CountedSlotMap { acquisition: site.clone(), nullable: *nullable }, None,
+            ),
             StoredLocal::Map { origin: Some(origin) } => {
                 let flow = maps.iter_mut().find_map(|row| match row {
                     MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
@@ -728,11 +729,11 @@ impl<'source> PrefixLocalFlow<'source> {
                 (StoredLocal::Map { origin: Some(origin.clone()) }, Some(flow))
             }
             _ => return None,
-        };
+        }};
         let replaces_home = displaced.is_some();
-        let nullable = matches!(stored, StoredLocal::CountedSlotMap { .. });
+        let nullable = matches!(stored, StoredLocal::CountedSlotMap { nullable: true, .. });
         let effect = super::AcquireBoxShareV1 {
-            support, destination, site: site.clone(), object, array_read, nullable, displaced,
+            support, destination, site: site.clone(), object, slot_read, nullable, displaced,
             statement: source.root().statement().clone(),
         };
         let plan = super::expression_plan::HomeExpressionPlanV1::counted_binding(source, effect, homes);

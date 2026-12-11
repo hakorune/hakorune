@@ -78,7 +78,16 @@ pub(super) fn validate_owned_v2(
     }
     for effect in &graph.effects {
         if effect.packet.is_none() {
-            for row in context.ledger().counted_binding_writes_v1(graph.product.source.source.owner(), effect.site.node())? {
+            let owner = graph.product.source.source.owner();
+            let site = effect.site.node();
+            let store = graph.product.schedule().map_stores_v2()
+                .find(|store| store.call().site().node() == site);
+            let writes = if let Some(store) = store {
+                context.ledger().map_local_store_writes_v1(store.call())?
+            } else {
+                context.ledger().counted_binding_writes_v1(owner, site)?
+            };
+            for row in writes {
                 claim(&row, false)?;
             }
         }

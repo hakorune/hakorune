@@ -114,6 +114,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
                     }),
                     SourceLoopScheduledStepV2::Exit { .. } | SourceLoopScheduledStepV2::Return { .. }
                     | SourceLoopScheduledStepV2::BindingEffect { .. }
+                    | SourceLoopScheduledStepV2::MapStore { .. }
                     | SourceLoopScheduledStepV2::Program { .. } => {},
                 }
             }
@@ -261,6 +262,17 @@ pub(super) fn source_condition_call_v2(
         .flat_map(|frame| frame.calls().iter())
         .any(|call| call.site() == observation.site())
 }
+pub(super) fn source_map_store_v2<'a>(source: &'a Summary, site: &SourceStmtSiteV1)
+    -> Option<&'a crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1> {
+    let mut found = None;
+    source.control.as_ref().ok()?.visit(&mut |stmt| {
+        if let Statement::MapStore { site: original, store } = stmt {
+            if original == site { found = Some(store); }
+        }
+    });
+    found
+}
+
 pub(super) fn source_array_append_v2<'a>(source: &'a Summary, site: &SourceStmtSiteV1)
     -> Option<&'a crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1> {
     let mut append = None;

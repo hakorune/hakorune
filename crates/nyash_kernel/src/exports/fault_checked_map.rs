@@ -16,6 +16,8 @@ use hakorune_runtime::boxes::{
     map_key_domain::MapKeyDomain,
 };
 use std::{ffi::c_void, mem::size_of, sync::Mutex};
+#[path = "fault_checked_map_counted.rs"]
+mod counted;
 #[path = "fault_checked_map_reads.rs"]
 mod reads;
 pub(super) use reads::{has, borrow_indexed, keys};
@@ -387,8 +389,8 @@ pub unsafe extern "C" fn install_borrowed_array(
     }
 }
 
-// Preflight precedes key consumption; candidate preparation follows it. Both
-// exports use this one commit/outcome protocol, preserving Indexed fault order.
+// Preflight precedes key consumption; candidate preparation follows it. All
+// installs use this commit/outcome protocol, preserving indexed fault order.
 unsafe fn install_candidate(
     frame: *mut c_void,
     profile: u32,

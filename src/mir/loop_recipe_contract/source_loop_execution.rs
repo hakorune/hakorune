@@ -471,6 +471,13 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     return Err(reject("execution-child-loop-boundary"));
                 }
             }
+            Statement::MapStore { store, .. } => {
+                if store.homes() != homes.as_slice() || !homes.contains(store.support())
+                    || !store.entry().counted_share().is_some_and(|child| homes.contains(child))
+                {
+                    return Err(reject("execution-map-store-homes"));
+                }
+            }
             Statement::ArrayAppend { observation, .. } => {
                 if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { call, evaluation, .. } = observation {
                     if evaluation.prior_homes() != homes.as_slice() {

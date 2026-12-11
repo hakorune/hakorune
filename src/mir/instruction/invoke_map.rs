@@ -100,6 +100,12 @@ pub enum MapInvokeOperation {
         object: hakorune_mir_defs::CanonicalObjectIdV1,
         value: ValueId,
     },
+    /// Transfer one acquired counted Map share on Normal. The detached
+    /// previous entry still has its own outcome End.
+    InstallCounted { map: ValueId, key: ValueId, value: ValueId },
+    /// Nonnull borrowed counted Map header from this exact live holder/key.
+    /// Source use is confined to the Get Normal landing.
+    BorrowCounted { map: ValueId, utf8: String },
     InstallValue {
         map: ValueId,
         key: ValueId,
@@ -168,16 +174,17 @@ impl MapInvokeOperation {
             Self::New { .. } => Some(InvokeNormalResultKind::Map),
             Self::FieldKeys { .. } => Some(InvokeNormalResultKind::Handle),
             Self::FieldHas { .. } => Some(InvokeNormalResultKind::Bool),
-            Self::FieldGetIndexed { .. } => Some(InvokeNormalResultKind::BorrowedNullableHandle),
+            Self::FieldGetIndexed { .. } | Self::BorrowCounted { .. } => Some(InvokeNormalResultKind::BorrowedNullableHandle),
             Self::PrepareKey { .. } => Some(InvokeNormalResultKind::MapKey),
             Self::FieldInstallIndexed { .. }
             | Self::FieldDeleteIndexed { .. }
             | Self::InstallIndexed { .. }
+            | Self::InstallCounted { .. }
             | Self::InstallValue { .. }
             | Self::InstallText { .. }
             | Self::InstallEmptyArray { .. }
             | Self::InstallBorrowedArray { .. } => Some(InvokeNormalResultKind::MapOutcome),
-            Self::CheckedGetI64 { .. } | Self::ArrayLength { .. } => {
+            Self::CheckedGetI64 { .. } | Self::BorrowCounted { .. } | Self::ArrayLength { .. } => {
                 Some(InvokeNormalResultKind::I64)
             }
             Self::ArrayIndexMap { .. } => Some(InvokeNormalResultKind::MapView),
@@ -192,6 +199,7 @@ impl MapInvokeOperation {
             Self::FieldHas { .. } | Self::FieldGetIndexed { .. } => EffectMask::READ.add(Effect::Control),
             Self::FieldInstallIndexed { .. }
             | Self::InstallIndexed { .. }
+            | Self::InstallCounted { .. }
             | Self::InstallValue { .. }
             | Self::InstallText { .. }
             | Self::InstallEmptyArray { .. }
@@ -199,7 +207,7 @@ impl MapInvokeOperation {
                 EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control)
             }
             Self::FieldDeleteIndexed { .. } => EffectMask::WRITE.add(Effect::Control),
-            Self::CheckedGetI64 { .. } | Self::ArrayLength { .. } => {
+            Self::CheckedGetI64 { .. } | Self::BorrowCounted { .. } | Self::ArrayLength { .. } => {
                 EffectMask::READ.add(Effect::Control)
             }
             Self::ArrayIndexMap { .. } | Self::MapGetText { .. } => {
@@ -222,6 +230,7 @@ impl MapInvokeOperation {
             Self::InstallIndexed {
                 map, key, value, ..
             }
+            | Self::InstallCounted { map, key, value }
             | Self::InstallValue {
                 map, key, value, ..
             } => vec![*map, *key, *value],
@@ -232,7 +241,7 @@ impl MapInvokeOperation {
                 .chain(std::iter::once(*key))
                 .chain(elements.iter().copied())
                 .collect(),
-            Self::CheckedGetI64 { map, .. } | Self::ArrayLength { map, .. } => vec![*map],
+            Self::CheckedGetI64 { map, .. } | Self::BorrowCounted { map, .. } | Self::ArrayLength { map, .. } => vec![*map],
             Self::ArrayIndexMap { map, .. } | Self::MapGetText { map, .. } => vec![*map],
             Self::EndOutcome { outcome } => vec![*outcome],
             Self::End { map } => vec![*map],
@@ -252,6 +261,7 @@ impl MapInvokeOperation {
             Self::InstallIndexed {
                 map, key, value, ..
             }
+            | Self::InstallCounted { map, key, value }
             | Self::InstallValue {
                 map, key, value, ..
             } => {
@@ -270,7 +280,7 @@ impl MapInvokeOperation {
                     rewrite(element);
                 }
             }
-            Self::CheckedGetI64 { map, .. } | Self::ArrayLength { map, .. } => rewrite(map),
+            Self::CheckedGetI64 { map, .. } | Self::BorrowCounted { map, .. } | Self::ArrayLength { map, .. } => rewrite(map),
             Self::ArrayIndexMap { map, .. } | Self::MapGetText { map, .. } => rewrite(map),
             Self::EndOutcome { outcome } => rewrite(outcome),
             Self::End { map } => rewrite(map),

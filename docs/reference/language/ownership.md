@@ -685,6 +685,14 @@ a borrowed Dynamic result: `dynamic-invocation.md` requires a self-contained
 normal carrier. Independent owner acquisition on a read likewise needs an
 existing explicit authority, not an implicit retain.
 
+For the checked counted Map lane, a named `set` with a live Map local as its
+value acquires a separate share. The slot owns that share after commit and
+releases it on replacement or Map End. The original binding keeps its own
+share. A local initializer that reads a checked counted child by key acquires
+its own share through Retain in the read's Normal landing. It can then use the
+child after that key is replaced or its holder ends. The borrowed result itself
+has no End obligation. Missing keys use the existing get Fault.
+
 Still open within the full Map cutover: source capability/destination issuance,
 Home/carrier commit and cleanup co-seal, implementation of the accepted
 [Map construction/end law](lifecycle.md#intrinsic-map-construction-and-end),

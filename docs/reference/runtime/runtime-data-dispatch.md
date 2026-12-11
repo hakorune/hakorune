@@ -444,6 +444,27 @@ checked against the LLVM target even for V2 static input. Opaque Dynamic field
 outcomes still require their optional V3 target extension. This ABI connection
 does not itself issue source Map-field permission or Map-held result acceptance.
 
+The counted Map slot install is
+`nyash.map.checked_install_residence_v2(frame, map_profile, site, map,
+prepared_key, candidate, child_descriptor, outcome)`. The candidate is the
+header of an independently acquired counted Map share. The immutable
+`NyrtArrayOwnedDescriptorV1` uses profile `COUNTED_MAP` (3), a nonnullable
+candidate, the target Map layout type ID, and the same complete End callback
+used for Array slots. The checked Map transaction transfers the share only on
+Normal. Outcome End consumes the detached entry once and leaves the replacement
+installed even when that End records a Fault.
+
+The existing `nyash.map.checked_borrow_indexed_v1` also accepts child profile
+3 with the canonical Map type ID. One lookup reads the stored residence
+identity. Indexed SafeMutex missing keys write zero on Normal. A missing counted
+key records Fault 114 without writing the output. A wrong stored class or type
+records Fault 101. Unsupported profiles and invalid requested type IDs return
+InvalidContract. Normal publishes a temporary borrow of the child header. The
+physical verifier requires an immediate synchronous read or Copy and Retain in
+the exclusive Normal landing. The runtime archive selection requires the
+counted Map residence note and both install and read function definitions for
+inputs that use this contract.
+
 The dedicated SafeMutex `checked_map_field_install_v1(frame, profile, site,
 parent, type, slot, source_map, outcome)` moves an initialized live Map into
 fallibly allocated stable native placement owned by the existing Dynamic field.

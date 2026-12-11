@@ -144,7 +144,8 @@ fn emit_flow(
                 PendingInstall::Value(value, kind)
             }
             MapEntryStoreClassV1::Transferred => {
-                PendingInstall::Indexed(state.read_variable(entry.site().node())?)
+                let value = state.read_variable(entry.site().node())?;
+                PendingInstall::Indexed { value, object: ledger.map_candidate_object(entry, value)? }
             }
             MapEntryStoreClassV1::Borrowed => {
                 // A self-rooted handle borrow stores the handle's i64
@@ -209,7 +210,7 @@ fn emit_flow(
                     .collect::<Result<Box<[_]>, _>>()?;
                 PendingInstall::BorrowedArray(elements)
             }
-            MapEntryStoreClassV1::Opaque => {
+            MapEntryStoreClassV1::Opaque | MapEntryStoreClassV1::CountedShare => {
                 return Err(freeze("map-value-consumer-missing"));
             }
         };
@@ -224,34 +225,7 @@ fn emit_flow(
         )?
         .0
         .expect("key prepare produces an opaque result");
-        let operation = match pending {
-            PendingInstall::Value(value, kind) => Map::InstallValue {
-                map: result,
-                key,
-                value,
-                kind,
-            },
-            PendingInstall::Indexed(value) => Map::InstallIndexed {
-                map: result,
-                key,
-                value,
-                object: ledger.map_candidate_object(entry, value)?,
-            },
-            PendingInstall::Text(utf8) => Map::InstallText {
-                map: result,
-                key,
-                utf8,
-            },
-            PendingInstall::EmptyArray => Map::InstallEmptyArray { map: result, key },
-            PendingInstall::BorrowedArray(elements) => Map::InstallBorrowedArray {
-                map: result,
-                key,
-                elements,
-            },
-        };
-        let outcome = invoke(builder, frame, operation, precommit, &mut bindings)?
-            .0
-            .expect("install produces its detached outcome");
+        let outcome = emit_install(builder, frame, result, key, pending, precommit, &mut bindings)?;
         let committed = map_fault(
             builder,
             ledger,
@@ -262,13 +236,7 @@ fn emit_flow(
             outward,
             &mut bindings,
         )?;
-        invoke(
-            builder,
-            frame,
-            Map::EndOutcome { outcome },
-            committed,
-            &mut bindings,
-        )?;
+        emit_outcome_end(builder, frame, outcome, committed, &mut bindings)?;
     }
     ledger.record_map_emission(site, result, bindings)?;
     Ok((result, new_projection))
@@ -276,12 +244,49 @@ fn emit_flow(
 
 /// One pending entry install: a materialized scalar/indexed value, an
 /// inline sealed payload, or a marker install that needs no operand.
-enum PendingInstall {
+pub(super) enum PendingInstall {
     Value(ValueId, MapValueKind),
-    Indexed(ValueId),
+    Indexed { value: ValueId, object: hakorune_mir_defs::CanonicalObjectIdV1 },
+    Counted(ValueId),
     Text(String),
     EmptyArray,
     BorrowedArray(Box<[ValueId]>),
+}
+
+/// Shared after the key and payload have their original source evaluation.
+pub(super) fn emit_install(
+    builder: &mut MirBuilder,
+    frame: ValueId,
+    map: ValueId,
+    key: ValueId,
+    candidate: PendingInstall,
+    precommit: BasicBlockId,
+    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<ValueId, String> {
+    let operation = match candidate {
+        PendingInstall::Value(value, kind) => Map::InstallValue { map, key, value, kind },
+        PendingInstall::Indexed { value, object } => Map::InstallIndexed { map, key, value, object },
+        PendingInstall::Counted(value) => Map::InstallCounted { map, key, value },
+        PendingInstall::Text(utf8) => Map::InstallText { map, key, utf8 },
+        PendingInstall::EmptyArray => Map::InstallEmptyArray { map, key },
+        PendingInstall::BorrowedArray(elements) => Map::InstallBorrowedArray { map, key, elements },
+    };
+    invoke(builder, frame, operation, precommit, bindings)?
+        .0.ok_or_else(|| freeze("map-install-outcome-missing"))
+}
+
+pub(super) fn emit_outcome_end(
+    builder: &mut MirBuilder,
+    frame: ValueId,
+    outcome: ValueId,
+    committed: BasicBlockId,
+    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<(), String> {
+    let (value, projection) = invoke(builder, frame, Map::EndOutcome { outcome }, committed, bindings)?;
+    if value.is_some() || projection.is_some() {
+        return Err(freeze("map-outcome-end-result"));
+    }
+    Ok(())
 }
 
 pub(super) fn record_literal(

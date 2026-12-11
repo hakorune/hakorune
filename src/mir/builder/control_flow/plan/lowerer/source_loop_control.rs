@@ -25,7 +25,7 @@ impl EmittedSourceLoopGraphV2 {
             || self.effects.iter().filter(|row| row.packet.is_some()).count()
                 != self.product.schedule().blocks_array_appends_v2().count() + self.product.schedule().calls_v2().count()
             || self.effects.iter().filter(|row| row.packet.is_none()).count()
-                != self.product.schedule().binding_effects_v2().count()
+                != self.product.schedule().binding_effects_v2().count() + self.product.schedule().map_stores_v2().count()
             || self.frames.iter().enumerate().any(|(index, frame)| frame.index != index) {
             return Err(reject("frame-census"));
         }
@@ -145,6 +145,19 @@ impl EmittedSourceLoopGraphV2 {
                     || !crate::mir::function::cfg::compute_dominators(function)
                         .dominates(row.entry, argument_entry.0) {
                     return Err(reject("array-append-sequence"));
+                }
+                cursor = row.end;
+            }
+            if let Step::MapStore { site, store, .. } = step {
+                let mut rows = self.effects.iter().filter(|row| &row.site == site);
+                let row = rows.next().ok_or_else(|| reject("map-store-missing"))?;
+                if rows.next().is_some() || row.result.is_some() || row.packet.is_some()
+                    || row.entry != cursor
+                    || !crate::mir::builder::ordinary_new_admission::selected::map_local_store::checked_normal_path(
+                        function, row.entry, row.end, store.entry().key(),
+                    )
+                {
+                    return Err(reject("map-store-sequence"));
                 }
                 cursor = row.end;
             }

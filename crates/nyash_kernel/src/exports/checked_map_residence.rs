@@ -1,4 +1,4 @@
-//! Private SafeMutex residence for a source-authorized checked Map transfer.
+//! Private residences for source-authorized checked Map transfers.
 //! Preparation observes identity only: rejecting an install drops this wrapper
 //! without reclaiming the still-caller-owned payload. End consumes the attempt.
 use super::typed_object::{DynamicFieldEndDescriptorV1, DynamicFieldStoredV1, DynamicFieldValueV1};
@@ -7,7 +7,7 @@ use super::typed_object_store_backend::{
     TypedObjectStoreBackend,
 };
 use hakorune_runtime::boxes::map_box::checked::{
-    CanonicalMapResidence, CheckedMapPayload, MapEndContext, MapEndError,
+    CanonicalMapResidence, CheckedMapPayload, MapEndContext, MapEndError, MapResidenceIdentity,
 };
 
 struct IndexedResidence {
@@ -36,8 +36,8 @@ pub(super) fn prepare(
 }
 
 impl CanonicalMapResidence for IndexedResidence {
-    fn indexed_identity(&self) -> Option<(i64, i64)> {
-        Some((self.handle, self.type_id))
+    fn identity(&self) -> Option<MapResidenceIdentity> {
+        Some(MapResidenceIdentity::Indexed { handle: self.handle, type_id: self.type_id })
     }
 
     fn end(self: Box<Self>, context: &mut MapEndContext<'_>) {
@@ -75,6 +75,53 @@ impl CanonicalMapResidence for IndexedResidence {
             }
         }) {
             context.record(error);
+        }
+    }
+}
+
+struct CountedMapResidence {
+    value: i64,
+    type_id: i64,
+    end: unsafe extern "C" fn(*mut std::ffi::c_void, i64, u64) -> u32,
+}
+
+pub(super) fn prepare_counted_map(
+    value: i64,
+    type_id: i64,
+    end: unsafe extern "C" fn(*mut std::ffi::c_void, i64, u64) -> u32,
+) -> Result<CheckedMapPayload, CheckedStorageError> {
+    if value <= 0 {
+        return Err(CheckedStorageError::ObjectOrFieldMismatch);
+    }
+    // The published caller proves provenance and a live share. This wrapper's
+    // Drop leaves that share with the caller if the checked install fails.
+    let layout = std::alloc::Layout::new::<CountedMapResidence>();
+    let allocation = unsafe { std::alloc::alloc(layout) }.cast::<CountedMapResidence>();
+    if allocation.is_null() {
+        return Err(CheckedStorageError::AllocationOrStorageUnavailable);
+    }
+    let residence = unsafe {
+        allocation.write(CountedMapResidence { value, type_id, end });
+        Box::from_raw(allocation)
+    };
+    Ok(CheckedMapPayload::Residence(residence))
+}
+
+impl CanonicalMapResidence for CountedMapResidence {
+    fn identity(&self) -> Option<MapResidenceIdentity> {
+        Some(MapResidenceIdentity::CountedMap { value: self.value, type_id: self.type_id })
+    }
+
+    fn end(self: Box<Self>, context: &mut MapEndContext<'_>) {
+        let Some((frame, site)) = context.runtime() else {
+            context.record(MapEndError::InvalidContract);
+            return;
+        };
+        use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_FAULT_V1, NYRT_FAULT_NORMAL_V1};
+        match unsafe { (self.end)(frame, self.value, site) } {
+            NYRT_FAULT_NORMAL_V1 => {}
+            NYRT_FAULT_FAULT_V1 => context.record(MapEndError::RecordedFault),
+            _ => context.record(MapEndError::InvalidContract),
         }
     }
 }

@@ -134,7 +134,7 @@ static int lv4_operation_result(yyjson_val* op) {
   if (lv4_is(op, "kind", "dynamic_carrier_sub_i64") ||
       lv4_is(op, "kind", "dynamic_materialize_borrowed")) return LV4_DYNAMIC_CARRIER;
   if (lv4_is(op, "kind", "array_owned_get") || lv4_is(op, "kind", "map_field_get_indexed") ||
-      lv4_is(op, "kind", "object_field_borrow")) return LV4_SLOT_BORROW;
+      lv4_is(op, "kind", "object_field_borrow") || lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) return LV4_SLOT_BORROW;
   int string_result = hako_physical_string_result(yyjson_get_str(yyjson_obj_get(op, "kind")));
   if (string_result) return string_result == 1 ? LV4_OWNED_STRING : string_result == 3 ? LV4_BOOL : LV4_BAD;
   if (lv4_is(op, "kind", "new_box") || lv4_is(op, "kind", "array_new") || lv4_is(op, "kind", "script_arguments_new")) return LV4_HANDLE;
@@ -157,7 +157,7 @@ static int lv4_operation_result(yyjson_val* op) {
   if (lv4_is(op, "kind", "map_prepare_key")) return LV4_KEY;
   if (lv4_is(op, "kind", "map_field_install_indexed") || lv4_is(op, "kind", "map_field_delete_indexed") || lv4_is(op, "kind", "map_install_indexed") || lv4_is(op, "kind", "map_install_value") ||
       lv4_is(op, "kind", "map_install_text") || lv4_is(op, "kind", "map_install_empty_array") ||
-      lv4_is(op, "kind", "map_install_borrowed_array"))
+      lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1))
     return LV4_OUTCOME;
   if (lv4_is(op, "kind", "map_checked_get") || lv4_is(op, "kind", "map_array_length")) return LV4_I64;
   if (lv4_is(op, "kind", "map_array_index_map")) return LV4_MAP_VIEW;
@@ -252,6 +252,8 @@ static int lv4_index_seed(const hako_lv4_input* in,
     if (lv4_is(op, "kind", "array_owned_get") && hako_physical_counted_map_target(op)) {
       value->counted_map = 1;
       value->counted_nullable = 1;
+    } else if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) {
+      value->counted_map = 1;
     } else if (lv4_is(op, "kind", "new_box") || lv4_is(op, "kind", "array_owned_get") || lv4_is(op, "kind", "shared_new") || lv4_is(op, "kind", "shared_clone") || lv4_is(op, "kind", "shared_borrow")) {
       value->object_id = lv4_u(op, "object_id"); value->object_id_set = 1;
     } else if (lv4_is(op, "kind", "object_field_borrow")) {
