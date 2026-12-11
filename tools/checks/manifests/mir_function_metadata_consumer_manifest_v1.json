@@ -2887,7 +2887,7 @@
       "lang/c-abi/shims/hako_llvmc_ffi_string_dead_text_region_metadata.inc"
      ],
      "anchors": [
-      "lang/c-abi/shims/hako_llvmc_ffi_string_dead_text_region_metadata.inc:336:string_dead_text_region_plans"
+      "lang/c-abi/shims/hako_llvmc_ffi_string_dead_text_region_metadata.inc:348:string_dead_text_region_plans"
      ],
      "count": 1
     }

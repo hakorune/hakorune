@@ -18,7 +18,7 @@ UTF-8 storage and explicitly byte-oriented operations.
 
 The existing `StringLen/0 -> CodePointCount` source law is connected to the
 normal `StringLength` MIR row. It counts Unicode code points, including combining
-marks separately; it does not count bytes or grapheme clusters. The handle and pointer entry points use the same unit.
+marks separately. The handle and pointer entry points use the same unit.
 
 The common expression evaluator borrows the receiver once and sends the I64
 result to the existing consumer. Length itself has no source Fault edge and
@@ -31,8 +31,8 @@ remain. The runtime borrows Text without cloning its full backing.
 
 The existing `StringIndexOf/1 -> CodePointSearchFromZero` source law selects a
 normal `StringIndexOf` row. It returns the Unicode code-point position, 0 for
-an empty needle and -1 for absence. Combining
-marks count separately and supplementary-plane characters count once. Both
+an empty needle and -1 for absence. Combining marks count separately and
+supplementary-plane characters count once. Both
 receiver and needle are evaluated once in source order. The read borrows both
 backings without cloning or changing ownership; concatenation, calls and End
 retain their existing Fault and cleanup responsibilities.
