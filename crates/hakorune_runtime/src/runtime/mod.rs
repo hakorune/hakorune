@@ -17,8 +17,6 @@ mod allocator_provider_registry_facade_tests;
 pub mod allocator_provider_registry_snapshot;
 pub mod allocator_provider_selection_decision;
 pub(crate) mod allocator_provider_toml_helpers;
-pub mod arc_retirement;
-pub mod box_object_model;
 pub mod box_registry;
 pub mod core_box_ids; // Phase 87: CoreBoxId/CoreMethodId 型安全enum
 pub mod core_method_aliases; // Phase 29ab: Core method alias SSOT
@@ -52,19 +50,16 @@ pub mod ring0; // Phase 88: Ring0Context - OS API 抽象化レイヤー
 pub mod rss_observe;
 pub mod runtime_profile; // Phase 109: RuntimeProfile enum (Default/NoFs)
 pub mod scheduler;
-pub mod scheduler_route;
 pub mod semantics;
 // The source-bound producer is an intentional caller-zero canary until the
 // common-V2 production edge is opened; keep its parked surface warning-free.
 pub(crate) mod source_bound_v9_runtime;
-pub mod sync_box;
 // The source-bound scope is a caller-zero lifecycle canary until TextEq V10
 // opens; keep its parked API warning-free without making it a production arm.
 pub(crate) mod text_eq_residence_scope;
 pub mod text_formal_abi;
 pub(crate) mod text_formal_call_lease;
 pub mod text_formal_residence;
-pub mod thread_capability;
 pub mod thread_registry;
 pub mod type_box_abi; // Phase 12: Nyash ABI (vtable) 雛形
 pub mod type_registry; // Versioned generation-checked callable Text formal lane
@@ -79,18 +74,6 @@ pub mod weak_ref_value;
 #[cfg(test)]
 mod tests;
 
-pub use arc_retirement::{
-    arc_retirement_report_fields, atomic_retain_release_contract, family_retirement_gate,
-    first_family_arc_retirement_scaffold, first_family_candidate, refcount_storage_prototype,
-    ArcRetirementFamily, ArcRetirementScope, AtomicRetainReleaseContract,
-    FamilyRetirementCandidate, FamilyRetirementGate, FirstFamilyArcRetirementScaffold,
-    RefcountStoragePrototype, RefcountStorageStrategy,
-};
-pub use box_object_model::{
-    box_object_model_replacement_map, box_object_model_report_fields, BoxDispatchSurface,
-    BoxObjectModelReplacementMap, CloneShareSemantics, PluginLifecycleOwner, VMBoxRefCarrier,
-    VMBoxRefCarrierMigrationPlan,
-};
 pub use box_registry::{get_global_registry, BoxFactoryRegistry, BoxProvider};
 pub use core_box_ids::{CoreBoxCategory, CoreBoxId, CoreMethodId}; // Phase 87: 型安全enum
 pub use plugin_config::PluginConfig;
@@ -103,16 +86,7 @@ pub use plugin_loader_v2::{get_global_loader_v2, init_global_loader_v2, PluginLo
 pub use ring0::{get_global_ring0, init_global_ring0, Ring0Context}; // Phase 88: Ring0 公開 API
 pub use runtime_profile::RuntimeProfile; // Phase 109: RuntimeProfile enum
 pub mod cache_versions;
-pub mod channel_queue;
-pub mod channel_route;
 pub mod context_snapshot;
-pub use channel_queue::{
-    channel_queue_reference_report_fields, ChannelQueue, ChannelQueueError, ChannelQueueSendError,
-};
-pub use channel_route::{
-    channel_route_activation_report_fields, channel_route_descriptors, channel_route_report_fields,
-    channel_route_source_shape_report_fields, ChannelRouteDescriptor, HakoChannelRoute,
-};
 pub use context_snapshot::{
     context_snapshot_report_fields, ContextBindingSnapshot, ContextSnapshot,
 };
@@ -125,16 +99,6 @@ pub use object_identity::{
     PluginInstanceIdentity, RootVisibility, WeakObjectHandle,
 };
 pub use scheduler::{Scheduler, SingleThreadScheduler, WorkerPoolScheduler};
-pub use scheduler_route::{
-    scheduler_route_activation_report_fields, scheduler_route_descriptors,
-    scheduler_route_report_fields, HakoSchedulerRoute, SchedulerRouteDescriptor,
-};
-pub use sync_box::{sync_box_reference_report_fields, SyncBoxError, SyncState};
-pub use thread_capability::{
-    thread_capability_descriptors, thread_capability_enforcement_report_fields,
-    thread_capability_inventory_report_fields, thread_capability_report_fields,
-    HakoThreadCapability, ThreadCapabilityDescriptor,
-};
 pub use thread_registry::{
     global_thread_registry, ThreadRegistration, ThreadRegistry, ThreadRegistryRole,
     ThreadRegistrySnapshot, WorkerId,
