@@ -173,7 +173,7 @@ fn derive_concat_triplet_loop_payload(
     let def_map = build_value_def_map(function);
     let (seed_value, seed_literal) =
         find_seed_input_for_corridor(function, &def_map, corridor_root)?;
-    let seed_length = seed_literal.len() as i64;
+    let seed_length = super::string_corridor_recognizer::const_string_length(&seed_literal);
     let loop_bound = find_loop_bound_for_corridor(function, corridor_root)?;
     let split_value = match proof {
         StringCorridorCandidateProof::ConcatTriplet {

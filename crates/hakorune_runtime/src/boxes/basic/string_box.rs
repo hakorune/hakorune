@@ -145,8 +145,9 @@ impl StringBox {
 
     /// Get substring from start to end (exclusive)
     pub fn substring(&self, start: usize, end: usize) -> Box<dyn NyashBox> {
-        let substring =
-            crate::boxes::string_ops::substring(&self.value, start as i64, Some(end as i64));
+        let start = i64::try_from(start).unwrap_or(i64::MAX);
+        let end = i64::try_from(end).unwrap_or(i64::MAX);
+        let substring = crate::boxes::string_ops::substring(&self.value, start, Some(end));
         Box::new(StringBox::new(substring))
     }
 }

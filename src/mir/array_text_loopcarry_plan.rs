@@ -137,7 +137,7 @@ fn match_const_string(
         MirInstruction::Const {
             value: ConstValue::String(text),
             ..
-        } => Some(text.len() as i64),
+        } => Some(super::string_corridor_recognizer::const_string_length(text)),
         _ => None,
     }
 }

@@ -552,7 +552,9 @@ fn const_len(function: &MirFunction, def_map: &ValueDefMap, len_value: ValueId) 
                 return None;
             }
             sources.into_iter().find_map(|source| {
-                const_text(function, def_map, source).map(|text| text.len() as i64)
+                const_text(function, def_map, source).map(|text| {
+                    super::string_corridor_recognizer::const_string_length(&text)
+                })
             })
         })
     })
