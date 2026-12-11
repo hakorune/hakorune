@@ -71,6 +71,10 @@ approved.setdefault("counted_map_placement_writers", 1)
 approved.setdefault("checked_map_end_writers", 1)
 # MR-2 keeps indexed and counted slot transfers in one Append emitter.
 approved.setdefault("owned_array_append_writers", 1)
+# MR-3a keeps the checked counted-Map install in one emitter.
+approved.setdefault("counted_map_install_writers", 1)
+approved.setdefault("map_install_value_writers", 2)
+approved.setdefault("map_outcome_end_writers", 3)
 # DL-10 binds authored storage names and the two existing plugin policy functions.
 approved.setdefault("storage_mode_name_owners", 6)
 approved.setdefault("plugin_fallback_policy_owners", 2)

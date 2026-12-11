@@ -1,0 +1,14 @@
+static box Main {
+  main(): i64 {
+    local child = %{"value" => 3}
+    local replacement = %{"value" => 9}
+    local parent = %{}
+    parent.set("child", child)
+    local previous = parent.get("child")
+    parent.set("child", replacement)
+    print(previous.get("value"))
+    local current = parent.get("child")
+    print(current.get("value"))
+    return 0
+  }
+}
