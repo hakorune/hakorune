@@ -18,15 +18,6 @@ fn resolve_global_invoke_box_fn(type_id: u32) -> Option<BoxInvokeFn> {
     route.invoke_box_fn
 }
 
-fn resolve_global_allow_compat_shim(type_id: u32) -> bool {
-    let loader = super::globals::get_global_loader_v2();
-    let Some(guard) = loader.read().ok() else {
-        return false;
-    };
-    let route = super::runtime_invoke_boundary::resolve(&guard, type_id);
-    route.allow_compat_shim
-}
-
 /// Library backing retained for the registered plugin exports.
 pub struct LoadedPluginV2 {
     pub(super) _lib: Arc<libloading::Library>,
@@ -47,7 +38,6 @@ pub struct PluginHandleInner {
     pub type_id: u32,
     pub invoke_fn: InvokeFn,
     pub invoke_box_fn: Option<BoxInvokeFn>,
-    pub allow_compat_shim: bool,
     pub instance_id: u32,
     pub fini_method_id: Option<u32>,
     pub(super) checked: bool,
@@ -78,9 +68,6 @@ impl PluginHandleInner {
     ) -> (i32, usize, Vec<u8>) {
         super::host_bridge::invoke_alloc_with_route(
             self.invoke_box_fn,
-            self.invoke_fn,
-            self.allow_compat_shim,
-            self.type_id,
             method_id,
             instance_id,
             tlv_args,
@@ -94,12 +81,10 @@ impl PluginHandleInner {
 
     fn dropbox_execution_plan(&self) -> Option<PluginDropBoxExecutionPlan> {
         Some(PluginDropBoxExecutionPlan {
-            type_id: self.type_id,
             fini_id: self.fini_method_id?,
             invoke_route: PluginInvokeExecutionPlan {
                 invoke_box_fn: self.invoke_box_fn,
                 invoke_shim_fn: self.invoke_fn,
-                allow_compat_shim: self.allow_compat_shim,
             },
         })
     }
@@ -118,7 +103,6 @@ impl PluginHandleInner {
         }
         let (status, _, _) = invoke_plugin_lifecycle(
             plan.invoke_route,
-            plan.type_id,
             plan.fini_id,
             self.instance_id,
             &Self::fini_tlv_args(),
@@ -192,7 +176,6 @@ impl NyashBox for PluginBoxV2 {
                     type_id: self.inner.type_id,
                     invoke_fn: self.inner.invoke_fn,
                     invoke_box_fn: self.inner.invoke_box_fn,
-                    allow_compat_shim: self.inner.allow_compat_shim,
                     instance_id: new_instance_id,
                     fini_method_id: self.inner.fini_method_id,
                     checked: false,
@@ -247,7 +230,6 @@ pub fn make_plugin_box_v2(
             type_id,
             invoke_fn,
             invoke_box_fn: resolve_global_invoke_box_fn(type_id),
-            allow_compat_shim: resolve_global_allow_compat_shim(type_id),
             instance_id,
             fini_method_id: None,
             checked: false,
@@ -270,7 +252,6 @@ pub fn construct_plugin_box(
             type_id,
             invoke_fn,
             invoke_box_fn: resolve_global_invoke_box_fn(type_id),
-            allow_compat_shim: resolve_global_allow_compat_shim(type_id),
             instance_id,
             fini_method_id,
             checked: false,

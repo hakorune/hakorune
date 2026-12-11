@@ -16,7 +16,6 @@ use super::loader::PluginLoaderV2;
 pub(super) struct PluginInvokeExecutionPlan {
     pub invoke_box_fn: Option<BoxInvokeFn>,
     pub invoke_shim_fn: InvokeFn,
-    pub allow_compat_shim: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -29,7 +28,6 @@ pub(super) struct PluginNewBoxExecutionPlan {
 
 #[derive(Clone, Copy)]
 pub(super) struct PluginDropBoxExecutionPlan {
-    pub type_id: u32,
     pub fini_id: u32,
     pub invoke_route: PluginInvokeExecutionPlan,
 }
@@ -67,7 +65,6 @@ fn resolve_newbox_lifecycle_plan_from_registry(
     let semantic_route = InvokeRoutePlan::PluginV2 {
         type_id,
         invoke_box_available: runtime_route.invoke_box_fn.is_some(),
-        allow_compat_shim: runtime_route.allow_compat_shim,
     };
     let semantic_plan = NewBoxRoutePlan::plugin_birth_from_entry(entry, semantic_route)
         .ok_or(BidError::InvalidMethod)?;
@@ -89,23 +86,18 @@ fn resolve_newbox_lifecycle_plan_from_registry(
         invoke_route: PluginInvokeExecutionPlan {
             invoke_box_fn: runtime_route.invoke_box_fn,
             invoke_shim_fn: runtime_route.invoke_shim_fn,
-            allow_compat_shim: runtime_route.allow_compat_shim,
         },
     })
 }
 
 pub(super) fn invoke_plugin_lifecycle(
     plan: PluginInvokeExecutionPlan,
-    type_id: u32,
     method_id: u32,
     instance_id: u32,
     tlv_args: &[u8],
 ) -> (i32, usize, Vec<u8>) {
     super::host_bridge::invoke_alloc_with_route(
         plan.invoke_box_fn,
-        plan.invoke_shim_fn,
-        plan.allow_compat_shim,
-        type_id,
         method_id,
         instance_id,
         tlv_args,
@@ -116,27 +108,14 @@ pub(super) fn invoke_plugin_lifecycle(
 mod tests {
     use super::*;
 
-    unsafe extern "C" fn shim(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        17
-    }
-
     #[test]
-    fn executable_invoke_plan_rejects_shim_when_disallowed() {
+    fn executable_invoke_plan_rejects_missing_per_box_invoke() {
         let plan = PluginInvokeExecutionPlan {
             invoke_box_fn: None,
-            invoke_shim_fn: shim,
-            allow_compat_shim: false,
+            invoke_shim_fn: super::super::super::nyash_plugin_invoke_v2_shim,
         };
 
-        let got = invoke_plugin_lifecycle(plan, 42, 1, 0, &[]);
+        let got = invoke_plugin_lifecycle(plan, 1, 0, &[]);
 
         assert_eq!(got.0, -5);
     }

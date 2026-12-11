@@ -11,77 +11,71 @@ mod string_ops;
 
 #[test]
 fn string_substring_concat3_publish_explicit_api_owned_materializes_string_box() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let a_h = string_handle("aa");
-        let b_h = string_handle("CENTER");
-        let c_h = string_handle("zz");
+    let a_h = string_handle("aa");
+    let b_h = string_handle("CENTER");
+    let c_h = string_handle("zz");
 
-        let helper_h = nyash_string_substring_concat3_publish_explicit_api_owned_hhhii_export(
-            a_h, b_h, c_h, 2, 8,
-        );
+    let helper_h = nyash_string_substring_concat3_publish_explicit_api_owned_hhhii_export(
+        a_h, b_h, c_h, 2, 8,
+    );
 
-        assert!(helper_h > 0);
-        let object = handles::get(helper_h as u64).expect("explicit api publish handle");
-        let string_box = object
+    assert!(helper_h > 0);
+    let object = handles::get(helper_h as u64).expect("explicit api publish handle");
+    let string_box = object
+        .as_any()
+        .downcast_ref::<StringBox>()
+        .expect("stable-owned publish must materialize StringBox");
+    assert_eq!(string_box.value, "CENTER");
+    assert!(
+        object
             .as_any()
-            .downcast_ref::<StringBox>()
-            .expect("stable-owned publish must materialize StringBox");
-        assert_eq!(string_box.value, "CENTER");
-        assert!(
-            object
-                .as_any()
-                .downcast_ref::<crate::exports::string_view::StringViewBox>()
-                .is_none(),
-            "stable-owned publish must not leave a StringViewBox carrier"
-        );
-    });
+            .downcast_ref::<crate::exports::string_view::StringViewBox>()
+            .is_none(),
+        "stable-owned publish must not leave a StringViewBox carrier"
+    );
 }
 
 #[test]
 fn string_substring_concat3_publish_need_stable_owned_materializes_string_box() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let a_h = string_handle("aa");
-        let b_h = string_handle("CENTER");
-        let c_h = string_handle("zz");
+    let a_h = string_handle("aa");
+    let b_h = string_handle("CENTER");
+    let c_h = string_handle("zz");
 
-        let helper_h = nyash_string_substring_concat3_publish_need_stable_owned_hhhii_export(
-            a_h, b_h, c_h, 2, 8,
-        );
+    let helper_h = nyash_string_substring_concat3_publish_need_stable_owned_hhhii_export(
+        a_h, b_h, c_h, 2, 8,
+    );
 
-        assert!(helper_h > 0);
-        let object = handles::get(helper_h as u64).expect("need-stable publish handle");
-        let string_box = object
+    assert!(helper_h > 0);
+    let object = handles::get(helper_h as u64).expect("need-stable publish handle");
+    let string_box = object
+        .as_any()
+        .downcast_ref::<StringBox>()
+        .expect("stable-owned publish must materialize StringBox");
+    assert_eq!(string_box.value, "CENTER");
+    assert!(
+        object
             .as_any()
-            .downcast_ref::<StringBox>()
-            .expect("stable-owned publish must materialize StringBox");
-        assert_eq!(string_box.value, "CENTER");
-        assert!(
-            object
-                .as_any()
-                .downcast_ref::<crate::exports::string_view::StringViewBox>()
-                .is_none(),
-            "stable-owned publish must not leave a StringViewBox carrier"
-        );
-    });
+            .downcast_ref::<crate::exports::string_view::StringViewBox>()
+            .is_none(),
+        "stable-owned publish must not leave a StringViewBox carrier"
+    );
 }
 
 #[test]
 fn string_piecewise_subrange_hsiii_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let source_h = string_handle("prefix-suffix");
-        let middle = cstring("::mid::");
-        let inserted_h = nyash_string_insert_hsi_export(source_h, middle.as_ptr(), 6);
-        let direct_h = nyash_string_substring_hii_export(inserted_h, 3, 16);
-        let helper_h =
-            nyash_string_piecewise_subrange_hsiii_export(source_h, middle.as_ptr(), 6, 3, 16);
+    let source_h = string_handle("prefix-suffix");
+    let middle = cstring("::mid::");
+    let inserted_h = nyash_string_insert_hsi_export(source_h, middle.as_ptr(), 6);
+    let direct_h = nyash_string_substring_hii_export(inserted_h, 3, 16);
+    let helper_h =
+        nyash_string_piecewise_subrange_hsiii_export(source_h, middle.as_ptr(), 6, 3, 16);
 
-        assert!(helper_h > 0);
-        assert_eq!(
-            decode_string_like_handle(helper_h),
-            decode_string_like_handle(direct_h)
-        );
-        assert_eq!(nyash_string_len_h(helper_h), nyash_string_len_h(direct_h));
-    });
+    assert!(helper_h > 0);
+    assert_eq!(
+        decode_string_like_handle(helper_h),
+        decode_string_like_handle(direct_h)
+    );
+    assert_eq!(nyash_string_len_h(helper_h), nyash_string_len_h(direct_h));
 }
 
 #[test]
@@ -101,113 +95,97 @@ fn string_compare_hh_contract_roundtrip() {
 
 #[test]
 fn string_indexof_lastindexof_invalid_needle_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("abcabc".to_string()));
-        let hay_h = handles::to_handle_arc(hay) as i64;
+    let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("abcabc".to_string()));
+    let hay_h = handles::to_handle_arc(hay) as i64;
 
-        // Invalid/zero handle is treated as empty needle by current contract.
-        assert_eq!(nyash_string_indexof_hh_export(hay_h, 0), 0);
-        assert_eq!(nyash_string_lastindexof_hh_export(hay_h, 0), 6);
-    });
+    // Invalid/zero handle is treated as empty needle by current contract.
+    assert_eq!(nyash_string_indexof_hh_export(hay_h, 0), 0);
+    assert_eq!(nyash_string_lastindexof_hh_export(hay_h, 0), 6);
 }
 
 #[test]
 fn string_indexof_hh_cached_pair_route_roundtrip() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("abc".to_string()));
-        let hay_h = handles::to_handle_arc(hay) as i64;
-        let needle: Arc<dyn NyashBox> = Arc::new(StringBox::new("b".to_string()));
-        let needle_h = handles::to_handle_arc(needle) as i64;
+    let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("abc".to_string()));
+    let hay_h = handles::to_handle_arc(hay) as i64;
+    let needle: Arc<dyn NyashBox> = Arc::new(StringBox::new("b".to_string()));
+    let needle_h = handles::to_handle_arc(needle) as i64;
 
-        // Repeated pair lookup must preserve semantics.
-        assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 1);
-        assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 1);
-    });
+    // Repeated pair lookup must preserve semantics.
+    assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 1);
+    assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 1);
 }
 
 #[test]
 fn string_len_h_invalid_handle_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        assert_eq!(nyash_string_len_h(0), 0);
-        assert_eq!(nyash_string_len_h(-1), 0);
-    });
+    assert_eq!(nyash_string_len_h(0), 0);
+    assert_eq!(nyash_string_len_h(-1), 0);
 }
 
 #[test]
 fn string_substring_len_hii_matches_substring_handle_length() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let source_h = string_handle("prefix-middle-suffix");
-        let sub_h = nyash_string_substring_hii_export(source_h, 7, 13);
+    let source_h = string_handle("prefix-middle-suffix");
+    let sub_h = nyash_string_substring_hii_export(source_h, 7, 13);
 
-        assert!(sub_h > 0);
-        assert_eq!(nyash_string_len_h(sub_h), 6);
-        assert_eq!(nyash_string_substring_len_hii_export(source_h, 7, 13), 6);
-        assert_eq!(nyash_string_substring_len_hii_export(source_h, 0, 6), 6);
-        assert_eq!(nyash_string_substring_len_hii_export(source_h, 99, 100), 0);
-    });
+    assert!(sub_h > 0);
+    assert_eq!(nyash_string_len_h(sub_h), 6);
+    assert_eq!(nyash_string_substring_len_hii_export(source_h, 7, 13), 6);
+    assert_eq!(nyash_string_substring_len_hii_export(source_h, 0, 6), 6);
+    assert_eq!(nyash_string_substring_len_hii_export(source_h, 99, 100), 0);
 }
 
 #[test]
 fn string_substring_len_hii_complementary_ranges_sum_to_source_length() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let source_h = string_handle("prefix-middle-suffix");
-        let total = nyash_string_len_h(source_h);
+    let source_h = string_handle("prefix-middle-suffix");
+    let total = nyash_string_len_h(source_h);
 
-        for split in [-5_i64, 0, 3, 7, 13, 99] {
-            let left = nyash_string_substring_len_hii_export(source_h, 0, split);
-            let right = nyash_string_substring_len_hii_export(source_h, split, total);
-            assert_eq!(
-                left + right,
-                total,
-                "split={} should partition the clamped source length",
-                split
-            );
-        }
-    });
+    for split in [-5_i64, 0, 3, 7, 13, 99] {
+        let left = nyash_string_substring_len_hii_export(source_h, 0, split);
+        let right = nyash_string_substring_len_hii_export(source_h, split, total);
+        assert_eq!(
+            left + right,
+            total,
+            "split={} should partition the clamped source length",
+            split
+        );
+    }
 }
 
 #[test]
 fn string_to_i8p_h_fallback_contract() {
     use crate::c_string::c_string_text;
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let c0 = nyash_string_to_i8p_h(0);
-        assert!(!c0.is_null());
-        let s0 = c_string_text(c0).expect("utf8");
-        assert_eq!(s0, "0");
+    let c0 = nyash_string_to_i8p_h(0);
+    assert!(!c0.is_null());
+    let s0 = c_string_text(c0).expect("utf8");
+    assert_eq!(s0, "0");
 
-        let missing = 9_876_543_210_i64;
-        let c_missing = nyash_string_to_i8p_h(missing);
-        assert!(!c_missing.is_null());
-        let s_missing = c_string_text(c_missing).expect("utf8");
-        assert_eq!(s_missing, missing.to_string());
-    });
+    let missing = 9_876_543_210_i64;
+    let c_missing = nyash_string_to_i8p_h(missing);
+    assert!(!c_missing.is_null());
+    let s_missing = c_string_text(c_missing).expect("utf8");
+    assert_eq!(s_missing, missing.to_string());
 }
 
 #[test]
 fn string_indexof_lastindexof_single_byte_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("abba-bba".to_string()));
-        let hay_h = handles::to_handle_arc(hay) as i64;
-        let needle: Arc<dyn NyashBox> = Arc::new(StringBox::new("b".to_string()));
-        let needle_h = handles::to_handle_arc(needle) as i64;
+    let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("abba-bba".to_string()));
+    let hay_h = handles::to_handle_arc(hay) as i64;
+    let needle: Arc<dyn NyashBox> = Arc::new(StringBox::new("b".to_string()));
+    let needle_h = handles::to_handle_arc(needle) as i64;
 
-        assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 1);
-        assert_eq!(nyash_string_lastindexof_hh_export(hay_h, needle_h), 6);
-    });
+    assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 1);
+    assert_eq!(nyash_string_lastindexof_hh_export(hay_h, needle_h), 6);
 }
 
 #[test]
 fn string_indexof_lastindexof_multibyte_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("hako-hako".to_string()));
-        let hay_h = handles::to_handle_arc(hay) as i64;
-        let needle: Arc<dyn NyashBox> = Arc::new(StringBox::new("ko".to_string()));
-        let needle_h = handles::to_handle_arc(needle) as i64;
+    let hay: Arc<dyn NyashBox> = Arc::new(StringBox::new("hako-hako".to_string()));
+    let hay_h = handles::to_handle_arc(hay) as i64;
+    let needle: Arc<dyn NyashBox> = Arc::new(StringBox::new("ko".to_string()));
+    let needle_h = handles::to_handle_arc(needle) as i64;
 
-        assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 2);
-        assert_eq!(nyash_string_lastindexof_hh_export(hay_h, needle_h), 7);
-    });
+    assert_eq!(nyash_string_indexof_hh_export(hay_h, needle_h), 2);
+    assert_eq!(nyash_string_lastindexof_hh_export(hay_h, needle_h), 7);
 }
 
 #[test]

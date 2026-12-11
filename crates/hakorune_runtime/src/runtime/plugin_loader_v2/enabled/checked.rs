@@ -262,7 +262,6 @@ impl LoadedTarget {
                 type_id,
                 invoke_fn: super::nyash_plugin_invoke_v2_shim,
                 invoke_box_fn: Some(self.invoke),
-                allow_compat_shim: false,
                 instance_id: id,
                 fini_method_id: Some(self.fini_id),
                 checked: true,

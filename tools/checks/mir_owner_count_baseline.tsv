@@ -39,4 +39,4 @@ counted_box_release_writers	1
 counted_map_placement_writers	1
 checked_map_end_writers	1
 storage_mode_name_owners	1
-plugin_fallback_policy_owners	2
+plugin_fallback_policy_owners	0

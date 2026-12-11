@@ -1,8 +1,8 @@
 //! Runtime invoke boundary for selected plugin box plans.
 //!
 //! Inputs are the already-selected plugin `type_id` and the live
-//! `PluginLoaderV2` runtime binding table. Outputs are function pointers and
-//! compat-shim policy.
+//! `PluginLoaderV2` runtime binding table. Outputs are the per-box function
+//! pointer and the exported numeric ABI adapter.
 //!
 //! This module is not callable route truth. It does not own `method_id`,
 //! `birth_id`, `fini_id`, route selection, or BoxDescriptor/TypeAbi lookup.
@@ -16,14 +16,12 @@ use super::loader::PluginLoaderV2;
 pub(super) struct RuntimeInvokeBoundary {
     pub invoke_box_fn: Option<BoxInvokeFn>,
     pub invoke_shim_fn: InvokeFn,
-    pub allow_compat_shim: bool,
 }
 
 pub(super) fn resolve(loader: &PluginLoaderV2, type_id: u32) -> RuntimeInvokeBoundary {
     RuntimeInvokeBoundary {
         invoke_box_fn: loader.box_invoke_fn_for_type_id(type_id),
         invoke_shim_fn: super::super::nyash_plugin_invoke_v2_shim,
-        allow_compat_shim: crate::config::env::plugin_compat_fallback_enabled(),
     }
 }
 

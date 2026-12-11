@@ -1,6 +1,6 @@
 //! Shared route resolver for plugin loader v2.
 //!
-//! Keeps config/spec/compat resolution policy in one place so bridge and
+//! Keeps config/spec resolution policy in one place so bridge and
 //! instance manager do not duplicate route logic.
 
 use super::loader::PluginLoaderV2;
@@ -39,28 +39,7 @@ pub(super) fn resolve_lib_box_for_type_id(
         }
     }
 
-    if !crate::config::env::plugin_compat_fallback_enabled() {
-        return None;
-    }
-
-    // Compat-only fallback when config is missing:
-    // choose deterministic lexical (lib, box) for this type_id.
-    let map = loader.box_specs.read().ok()?;
-    let mut cands: Vec<(String, String)> = map
-        .iter()
-        .filter_map(|((lib, bt), spec)| {
-            if spec.type_id == Some(type_id) {
-                Some((lib.clone(), bt.clone()))
-            } else {
-                None
-            }
-        })
-        .collect();
-    if cands.is_empty() {
-        return None;
-    }
-    cands.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    cands.into_iter().next()
+    None
 }
 
 #[cfg(test)]
@@ -97,23 +76,7 @@ pub(super) fn resolve_type_info(
         return Ok((lib_name, type_id));
     }
 
-    if !crate::config::env::plugin_compat_fallback_enabled() {
-        return Err(BidError::InvalidType);
-    }
-
-    // Compat-only fallback when config is missing:
-    // choose a deterministic lexical library for this box_type.
-    let map = loader.box_specs.read().map_err(|_| BidError::PluginError)?;
-    let mut cands: Vec<(String, u32)> = map
-        .iter()
-        .filter(|((_, bt), _)| bt == box_type)
-        .filter_map(|((lib, _), spec)| spec.type_id.map(|tid| (lib.clone(), tid)))
-        .collect();
-    if cands.is_empty() {
-        return Err(BidError::InvalidType);
-    }
-    cands.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(cands[0].clone())
+    Err(BidError::InvalidType)
 }
 
 pub(super) fn resolve_method_id_for_lib(
@@ -136,16 +99,7 @@ pub(super) fn resolve_method_id_for_lib(
         if let Some(ms) = spec.methods.get(method_name) {
             return Ok(ms.method_id);
         }
-        if crate::config::env::plugin_compat_fallback_enabled() {
-            if let Some(res_fn) = spec.resolve_fn {
-                if let Ok(cstr) = std::ffi::CString::new(method_name) {
-                    let mid = res_fn(cstr.as_ptr());
-                    if mid != 0 {
-                        return Ok(mid);
-                    }
-                }
-            }
-        }
+
     }
 
     Err(BidError::InvalidMethod)
@@ -198,15 +152,6 @@ pub(super) fn resolve_birth_and_fini_for_lib(
             if birth_id.is_none() {
                 if let Some(ms) = spec.methods.get("birth") {
                     birth_id = Some(ms.method_id);
-                } else if crate::config::env::plugin_compat_fallback_enabled() {
-                    if let Some(res_fn) = spec.resolve_fn {
-                        if let Ok(cstr) = std::ffi::CString::new("birth") {
-                            let mid = res_fn(cstr.as_ptr());
-                            if mid != 0 {
-                                birth_id = Some(mid);
-                            }
-                        }
-                    }
                 }
             }
             if fini_id.is_none() {
@@ -437,11 +382,8 @@ fn export_method_contract_for_lib(
 mod tests {
     use super::*;
     use crate::config::nyash_toml_v2::NyashConfigV2;
-    use crate::runtime::plugin_loader_v2::enabled::loader::LoadedBoxSpec;
     use crate::runtime::plugin_loader_v2::enabled::PluginLoaderV2;
-    use std::collections::HashMap;
-
-    use crate::test_support::with_env_vars;
+    use std::path::Path;
 
     fn seed_loader_with_spec() -> PluginLoaderV2 {
         let mut loader = PluginLoaderV2::new();
@@ -515,104 +457,47 @@ run = { method_id = 7, returns_result = true }
         assert_eq!(got.fini_id, Some(999));
     }
 
-    #[test]
-    fn resolve_type_info_compat_fallback_respects_vm_fallback_policy() {
+    fn loader_with_repository_plugin_specs() -> PluginLoaderV2 {
         let loader = PluginLoaderV2::new();
-        let mut spec_path = std::env::temp_dir();
-        spec_path.push(format!(
-            "phase29cc_route_resolver_{}_{}.toml",
-            std::process::id(),
-            "compat_fallback"
-        ));
-        std::fs::write(&spec_path, "[DemoBox]\ntype_id = 77\n").expect("write spec");
-        loader.ingest_box_specs_from_nyash_box(
-            "demo",
-            &["DemoBox".to_string()],
-            spec_path.as_path(),
-        );
-        let _ = std::fs::remove_file(&spec_path);
-
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
-            || {
-                let got = resolve_type_info(&loader, "DemoBox").expect("compat fallback route");
-                assert_eq!(got.0, "demo");
-                assert_eq!(got.1, 77);
-            },
-        );
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
-            || {
-                let got = resolve_type_info(&loader, "DemoBox");
-                assert!(matches!(got, Err(BidError::InvalidType)));
-            },
-        );
-    }
-
-    extern "C" fn resolve_name(method_name: *const std::os::raw::c_char) -> u32 {
-        let name = unsafe { std::ffi::CStr::from_ptr(method_name) };
-        match name.to_str().ok() {
-            Some("dynamic") => 77,
-            Some("birth") => 11,
-            _ => 0,
+        let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        for (library, box_type) in [("counter", "CounterBox"), ("string", "StringBox")] {
+            let spec = plugins
+                .join(format!("nyash-{library}-plugin"))
+                .join("nyash_box.toml");
+            loader.ingest_box_specs_from_nyash_box(library, &[box_type.to_string()], &spec);
         }
-    }
-
-    fn seed_loader_with_resolve_fn_spec() -> PluginLoaderV2 {
-        let loader = PluginLoaderV2::new();
-        let mut map = loader.box_specs.write().expect("box_specs write");
-        map.insert(
-            ("demo".to_string(), "CompatBox".to_string()),
-            LoadedBoxSpec {
-                type_id: Some(123),
-                methods: HashMap::new(),
-                fini_method_id: Some(999),
-                invoke_id: None,
-                resolve_fn: Some(resolve_name),
-            },
-        );
-        drop(map);
         loader
     }
 
     #[test]
-    fn resolve_method_id_for_lib_resolve_fn_respects_vm_fallback_policy() {
-        let loader = seed_loader_with_resolve_fn_spec();
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
-            || {
-                let got = resolve_method_id_for_lib(&loader, "demo", "CompatBox", "dynamic")
-                    .expect("compat resolve_fn route");
-                assert_eq!(got, 77);
-            },
-        );
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
-            || {
-                let got = resolve_method_id_for_lib(&loader, "demo", "CompatBox", "dynamic");
-                assert!(matches!(got, Err(BidError::InvalidMethod)));
-            },
-        );
+    fn declared_method_ids_match_plugin_specs() {
+        let loader = loader_with_repository_plugin_specs();
+        for (library, box_type, method, id) in [
+            ("counter", "CounterBox", "inc", 1),
+            ("counter", "CounterBox", "get", 2),
+            ("string", "StringBox", "length", 1),
+            ("string", "StringBox", "toUtf8", 6),
+        ] {
+            assert_eq!(
+                resolve_method_id_for_lib(&loader, library, box_type, method).unwrap(),
+                id
+            );
+        }
     }
 
     #[test]
-    fn resolve_birth_contract_resolve_fn_respects_vm_fallback_policy() {
-        let loader = seed_loader_with_resolve_fn_spec();
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
-            || {
-                let got =
-                    resolve_birth_and_fini_for_lib(&loader, "demo", "CompatBox").expect("birth");
-                assert_eq!(got.0, 11);
-                assert_eq!(got.1, Some(999));
-            },
-        );
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
-            || {
-                let got = resolve_birth_and_fini_for_lib(&loader, "demo", "CompatBox");
-                assert!(matches!(got, Err(BidError::InvalidMethod)));
-            },
-        );
+    fn declared_method_ids_reject_unknown_entries() {
+        let loader = loader_with_repository_plugin_specs();
+        for (library, box_type, method) in [
+            ("string", "StringBox", "missing"),
+            ("string", "UnknownBox", "length"),
+            ("string", "StringBox", "concat"),
+            ("string", "StringBox", "upper"),
+        ] {
+            assert!(matches!(
+                resolve_method_id_for_lib(&loader, library, box_type, method),
+                Err(BidError::InvalidMethod)
+            ));
+        }
     }
 }

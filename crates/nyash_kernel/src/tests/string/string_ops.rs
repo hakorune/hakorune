@@ -1,6 +1,5 @@
 use super::super::*;
 use crate::c_string::cstring;
-use hakorune_runtime::test_support::with_env_var;
 use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     runtime::host_handles as handles,
@@ -131,25 +130,23 @@ fn string_concat_hs_different_sources_do_not_share_global_const_handle() {
 
 #[test]
 fn string_concat_hh_repeated_pair_keeps_fresh_handles_and_text() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let lhs_h = string_handle("line-seed-abcdef");
-        let rhs_h = string_handle("xy");
+    let lhs_h = string_handle("line-seed-abcdef");
+    let rhs_h = string_handle("xy");
 
-        let out_h1 = nyash_string_concat_hh_export(lhs_h, rhs_h);
-        let out_h2 = nyash_string_concat_hh_export(lhs_h, rhs_h);
+    let out_h1 = nyash_string_concat_hh_export(lhs_h, rhs_h);
+    let out_h2 = nyash_string_concat_hh_export(lhs_h, rhs_h);
 
-        assert!(out_h1 > 0);
-        assert!(out_h2 > 0);
-        assert_ne!(out_h1, out_h2, "fresh concat handles should stay fresh");
-        assert_eq!(
-            decode_string_like_handle(out_h1).as_deref(),
-            Some("line-seed-abcdefxy")
-        );
-        assert_eq!(
-            decode_string_like_handle(out_h2).as_deref(),
-            Some("line-seed-abcdefxy")
-        );
-    });
+    assert!(out_h1 > 0);
+    assert!(out_h2 > 0);
+    assert_ne!(out_h1, out_h2, "fresh concat handles should stay fresh");
+    assert_eq!(
+        decode_string_like_handle(out_h1).as_deref(),
+        Some("line-seed-abcdefxy")
+    );
+    assert_eq!(
+        decode_string_like_handle(out_h2).as_deref(),
+        Some("line-seed-abcdefxy")
+    );
 }
 
 #[test]
@@ -173,37 +170,33 @@ fn string_insert_hsi_contract() {
 
 #[test]
 fn string_substring_concat_hhii_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let lhs_h = string_handle("line-seed");
-        let rhs_h = string_handle("-abcdef");
-        let direct_h =
-            nyash_string_substring_hii_export(nyash_string_concat_hh_export(lhs_h, rhs_h), 2, 12);
-        let helper_h = nyash_string_substring_concat_hhii_export(lhs_h, rhs_h, 2, 12);
+    let lhs_h = string_handle("line-seed");
+    let rhs_h = string_handle("-abcdef");
+    let direct_h =
+        nyash_string_substring_hii_export(nyash_string_concat_hh_export(lhs_h, rhs_h), 2, 12);
+    let helper_h = nyash_string_substring_concat_hhii_export(lhs_h, rhs_h, 2, 12);
 
-        assert!(helper_h > 0);
-        assert_eq!(
-            decode_string_like_handle(helper_h),
-            decode_string_like_handle(direct_h)
-        );
-        assert_eq!(nyash_string_len_h(helper_h), nyash_string_len_h(direct_h));
-    });
+    assert!(helper_h > 0);
+    assert_eq!(
+        decode_string_like_handle(helper_h),
+        decode_string_like_handle(direct_h)
+    );
+    assert_eq!(nyash_string_len_h(helper_h), nyash_string_len_h(direct_h));
 }
 
 #[test]
 fn string_substring_concat3_hhhii_contract() {
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let a_h = string_handle("line");
-        let b_h = string_handle("-xx-");
-        let c_h = string_handle("seed");
-        let direct_h =
-            nyash_string_substring_hii_export(nyash_string_concat3_hhh_export(a_h, b_h, c_h), 1, 8);
-        let helper_h = nyash_string_substring_concat3_hhhii_export(a_h, b_h, c_h, 1, 8);
+    let a_h = string_handle("line");
+    let b_h = string_handle("-xx-");
+    let c_h = string_handle("seed");
+    let direct_h =
+        nyash_string_substring_hii_export(nyash_string_concat3_hhh_export(a_h, b_h, c_h), 1, 8);
+    let helper_h = nyash_string_substring_concat3_hhhii_export(a_h, b_h, c_h, 1, 8);
 
-        assert!(helper_h > 0);
-        assert_eq!(
-            decode_string_like_handle(helper_h),
-            decode_string_like_handle(direct_h)
-        );
-        assert_eq!(nyash_string_len_h(helper_h), nyash_string_len_h(direct_h));
-    });
+    assert!(helper_h > 0);
+    assert_eq!(
+        decode_string_like_handle(helper_h),
+        decode_string_like_handle(direct_h)
+    );
+    assert_eq!(nyash_string_len_h(helper_h), nyash_string_len_h(direct_h));
 }

@@ -47,7 +47,6 @@ pub(super) fn ensure_singleton_handle(
     let tlv_args = crate::runtime::plugin_ffi_common::encode_empty_args();
     let (status, _, out_vec) = lifecycle_route_plan::invoke_plugin_lifecycle(
         plan.invoke_route,
-        type_id,
         plan.birth_id,
         0,
         &tlv_args,
@@ -70,7 +69,6 @@ pub(super) fn ensure_singleton_handle(
         type_id,
         invoke_fn: plan.invoke_route.invoke_shim_fn,
         invoke_box_fn: plan.invoke_route.invoke_box_fn,
-        allow_compat_shim: plan.invoke_route.allow_compat_shim,
         instance_id,
         fini_method_id: fini_id,
         checked: false,

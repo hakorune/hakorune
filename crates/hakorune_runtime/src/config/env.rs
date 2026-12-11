@@ -15,7 +15,7 @@ mod mir_flags;
 mod paths;
 mod runner_flags;
 mod verification_flags;
-mod vm_backend_flags;
+mod runtime_route_trace;
 
 pub use dump::*;
 // Phase 124: hako_check exports removed (JoinIR-only consolidation)
@@ -32,7 +32,7 @@ pub use mir_flags::*;
 pub use paths::*;
 pub use runner_flags::*;
 pub use verification_flags::*;
-pub use vm_backend_flags::*;
+pub use runtime_route_trace::*;
 
 
 use once_cell::sync::OnceCell;

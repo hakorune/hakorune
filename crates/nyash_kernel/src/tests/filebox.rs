@@ -304,221 +304,205 @@ fn filebox_read_bytes_h_returns_zero_for_invalid_receiver() {
 fn filebox_by_name_open_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let type_name = cstring("FileBox");
-        let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
-        assert!(filebox_handle > 0, "expected FileBox handle");
+    let type_name = cstring("FileBox");
+    let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
+    assert!(filebox_handle > 0, "expected FileBox handle");
 
-        let method = cstring("open");
-        let path_handle = string_handle("/tmp/nyash_kernel_filebox_by_name_open_retired.txt");
-        let mode_handle = string_handle("r");
-        let result = nyash_plugin_invoke_by_name_i64(
-            filebox_handle,
-            method.as_ptr(),
-            2,
-            path_handle,
-            mode_handle,
-        );
-        assert_eq!(result, 0, "open should no longer use builtin by_name keep");
-    });
+    let method = cstring("open");
+    let path_handle = string_handle("/tmp/nyash_kernel_filebox_by_name_open_retired.txt");
+    let mode_handle = string_handle("r");
+    let result = nyash_plugin_invoke_by_name_i64(
+        filebox_handle,
+        method.as_ptr(),
+        2,
+        path_handle,
+        mode_handle,
+    );
+    assert_eq!(result, 0, "open should no longer use builtin by_name keep");
 }
 
 #[test]
 fn filebox_by_name_read_bytes_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let tmp_path = "/tmp/nyash_kernel_filebox_by_name_read_bytes_retired.bin";
-        std::fs::write(tmp_path, [65u8, 66u8]).expect("seed bytes");
+    let tmp_path = "/tmp/nyash_kernel_filebox_by_name_read_bytes_retired.bin";
+    std::fs::write(tmp_path, [65u8, 66u8]).expect("seed bytes");
 
-        let type_name = cstring("FileBox");
-        let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
-        assert!(filebox_handle > 0, "expected FileBox handle");
+    let type_name = cstring("FileBox");
+    let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
+    assert!(filebox_handle > 0, "expected FileBox handle");
 
-        let path_handle = string_handle(tmp_path);
-        let mode_handle = string_handle("r");
-        assert_eq!(
-            nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
-            1
-        );
+    let path_handle = string_handle(tmp_path);
+    let mode_handle = string_handle("r");
+    assert_eq!(
+        nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
+        1
+    );
 
-        let method = cstring("readBytes");
-        let result = nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 0, 0, 0);
-        assert_eq!(
-            result, 0,
-            "readBytes should no longer use builtin by_name keep"
-        );
+    let method = cstring("readBytes");
+    let result = nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 0, 0, 0);
+    assert_eq!(
+        result, 0,
+        "readBytes should no longer use builtin by_name keep"
+    );
 
-        with_filebox_from_handle(filebox_handle, |filebox| {
-            let _ = filebox.ny_close();
-        });
-        let _ = std::fs::remove_file(tmp_path);
+    with_filebox_from_handle(filebox_handle, |filebox| {
+        let _ = filebox.ny_close();
     });
+    let _ = std::fs::remove_file(tmp_path);
 }
 
 #[test]
 fn filebox_by_name_write_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let tmp_path = "/tmp/nyash_kernel_filebox_by_name_write_retired.txt";
-        let _ = std::fs::remove_file(tmp_path);
+    let tmp_path = "/tmp/nyash_kernel_filebox_by_name_write_retired.txt";
+    let _ = std::fs::remove_file(tmp_path);
 
-        let type_name = cstring("FileBox");
-        let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
-        assert!(filebox_handle > 0, "expected FileBox handle");
+    let type_name = cstring("FileBox");
+    let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
+    assert!(filebox_handle > 0, "expected FileBox handle");
 
-        let path_handle = string_handle(tmp_path);
-        let mode_handle = string_handle("w");
-        assert_eq!(
-            nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
-            1
-        );
+    let path_handle = string_handle(tmp_path);
+    let mode_handle = string_handle("w");
+    assert_eq!(
+        nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
+        1
+    );
 
-        let method = cstring("write");
-        let data_handle = string_handle("kernel-filebox-by-name-write");
-        let result =
-            nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 1, data_handle, 0);
-        assert_eq!(result, 0, "write should no longer use builtin by_name keep");
+    let method = cstring("write");
+    let data_handle = string_handle("kernel-filebox-by-name-write");
+    let result =
+        nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 1, data_handle, 0);
+    assert_eq!(result, 0, "write should no longer use builtin by_name keep");
 
-        with_filebox_from_handle(filebox_handle, |filebox| {
-            let _ = filebox.ny_close();
-        });
-        let _ = std::fs::remove_file(tmp_path);
+    with_filebox_from_handle(filebox_handle, |filebox| {
+        let _ = filebox.ny_close();
     });
+    let _ = std::fs::remove_file(tmp_path);
 }
 
 #[test]
 fn filebox_by_name_close_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let tmp_path = "/tmp/nyash_kernel_filebox_by_name_close_retired.txt";
-        std::fs::write(tmp_path, "kernel-filebox-by-name-close").expect("seed file");
+    let tmp_path = "/tmp/nyash_kernel_filebox_by_name_close_retired.txt";
+    std::fs::write(tmp_path, "kernel-filebox-by-name-close").expect("seed file");
 
-        let type_name = cstring("FileBox");
-        let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
-        assert!(filebox_handle > 0, "expected FileBox handle");
+    let type_name = cstring("FileBox");
+    let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
+    assert!(filebox_handle > 0, "expected FileBox handle");
 
-        let path_handle = string_handle(tmp_path);
-        let mode_handle = string_handle("r");
-        assert_eq!(
-            nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
-            1
-        );
+    let path_handle = string_handle(tmp_path);
+    let mode_handle = string_handle("r");
+    assert_eq!(
+        nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
+        1
+    );
 
-        let method = cstring("close");
-        let result = nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 0, 0, 0);
-        assert_eq!(result, 0, "close should no longer use builtin by_name keep");
+    let method = cstring("close");
+    let result = nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 0, 0, 0);
+    assert_eq!(result, 0, "close should no longer use builtin by_name keep");
 
-        let _ = std::fs::remove_file(tmp_path);
-    });
+    let _ = std::fs::remove_file(tmp_path);
 }
 
 #[test]
 fn filebox_by_name_read_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let tmp_path = "/tmp/nyash_kernel_filebox_by_name_read_retired.txt";
-        std::fs::write(tmp_path, "kernel-filebox-by-name-read").expect("seed file");
+    let tmp_path = "/tmp/nyash_kernel_filebox_by_name_read_retired.txt";
+    std::fs::write(tmp_path, "kernel-filebox-by-name-read").expect("seed file");
 
-        let type_name = cstring("FileBox");
-        let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
-        assert!(filebox_handle > 0, "expected FileBox handle");
+    let type_name = cstring("FileBox");
+    let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
+    assert!(filebox_handle > 0, "expected FileBox handle");
 
-        let path_handle = string_handle(tmp_path);
-        let mode_handle = string_handle("r");
-        assert_eq!(
-            nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
-            1
-        );
+    let path_handle = string_handle(tmp_path);
+    let mode_handle = string_handle("r");
+    assert_eq!(
+        nyash_file_open_hhh_export(filebox_handle, path_handle, mode_handle),
+        1
+    );
 
-        let method = cstring("read");
-        let result = nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 0, 0, 0);
-        assert_eq!(result, 0, "read should no longer use builtin by_name keep");
+    let method = cstring("read");
+    let result = nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 0, 0, 0);
+    assert_eq!(result, 0, "read should no longer use builtin by_name keep");
 
-        with_filebox_from_handle(filebox_handle, |filebox| {
-            let _ = filebox.ny_close();
-        });
-        let _ = std::fs::remove_file(tmp_path);
+    with_filebox_from_handle(filebox_handle, |filebox| {
+        let _ = filebox.ny_close();
     });
+    let _ = std::fs::remove_file(tmp_path);
 }
 
 #[test]
 fn filebox_by_name_write_bytes_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let tmp_path = "/tmp/nyash_kernel_filebox_write_bytes_retired.bin";
-        let _ = std::fs::remove_file(tmp_path);
+    let tmp_path = "/tmp/nyash_kernel_filebox_write_bytes_retired.bin";
+    let _ = std::fs::remove_file(tmp_path);
 
-        let type_name = cstring("FileBox");
-        let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
-        assert!(filebox_handle > 0, "expected FileBox handle");
+    let type_name = cstring("FileBox");
+    let filebox_handle = nyash_env_box_new_i64x(type_name.as_ptr(), 0, 0, 0, 0, 0);
+    assert!(filebox_handle > 0, "expected FileBox handle");
 
-        with_filebox_from_handle(filebox_handle, |filebox| {
-            filebox
-                .ny_open(tmp_path, "w")
-                .expect("direct open should succeed");
-        });
-
-        let bytes = hakorune_runtime::boxes::array::ArrayBox::new();
-        bytes.push(Box::new(StringBox::new("A".to_string())));
-        let bytes_handle = handles::to_handle_arc(Arc::new(bytes)) as i64;
-
-        let method = cstring("writeBytes");
-        let result =
-            nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 1, bytes_handle, 0);
-        assert_eq!(
-            result, 0,
-            "writeBytes should no longer use builtin by_name keep"
-        );
-
-        with_filebox_from_handle(filebox_handle, |filebox| {
-            let _ = filebox.ny_close();
-        });
-        let _ = std::fs::remove_file(tmp_path);
+    with_filebox_from_handle(filebox_handle, |filebox| {
+        filebox
+            .ny_open(tmp_path, "w")
+            .expect("direct open should succeed");
     });
+
+    let bytes = hakorune_runtime::boxes::array::ArrayBox::new();
+    bytes.push(Box::new(StringBox::new("A".to_string())));
+    let bytes_handle = handles::to_handle_arc(Arc::new(bytes)) as i64;
+
+    let method = cstring("writeBytes");
+    let result =
+        nyash_plugin_invoke_by_name_i64(filebox_handle, method.as_ptr(), 1, bytes_handle, 0);
+    assert_eq!(
+        result, 0,
+        "writeBytes should no longer use builtin by_name keep"
+    );
+
+    with_filebox_from_handle(filebox_handle, |filebox| {
+        let _ = filebox.ny_close();
+    });
+    let _ = std::fs::remove_file(tmp_path);
 }
 
 #[test]
 fn instancebox_by_name_get_field_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let inst_handle = instancebox_handle_with_field("x", NyashValue::Integer(42));
-        let method = cstring("getField");
-        let field_handle = string_handle("x");
-        let result =
-            nyash_plugin_invoke_by_name_i64(inst_handle, method.as_ptr(), 1, field_handle, 0);
-        assert_eq!(
-            result, 0,
-            "InstanceBox.getField should no longer use builtin by_name keep"
-        );
-    });
+    let inst_handle = instancebox_handle_with_field("x", NyashValue::Integer(42));
+    let method = cstring("getField");
+    let field_handle = string_handle("x");
+    let result =
+        nyash_plugin_invoke_by_name_i64(inst_handle, method.as_ptr(), 1, field_handle, 0);
+    assert_eq!(
+        result, 0,
+        "InstanceBox.getField should no longer use builtin by_name keep"
+    );
 }
 
 #[test]
 fn instancebox_by_name_set_field_is_retired() {
     ensure_test_ring0();
 
-    with_env_var("NYASH_VM_USE_FALLBACK", "1", || {
-        let inst_handle = instancebox_handle_with_field("x", NyashValue::Integer(1));
-        let method = cstring("setField");
-        let field_handle = string_handle("x");
-        let value_handle =
-            handles::to_handle_arc(Arc::new(hakorune_runtime::box_trait::IntegerBox::new(99))) as i64;
-        let result = nyash_plugin_invoke_by_name_i64(
-            inst_handle,
-            method.as_ptr(),
-            2,
-            field_handle,
-            value_handle,
-        );
-        assert_eq!(
-            result, 0,
-            "InstanceBox.setField should no longer use builtin by_name keep"
-        );
-    });
+    let inst_handle = instancebox_handle_with_field("x", NyashValue::Integer(1));
+    let method = cstring("setField");
+    let field_handle = string_handle("x");
+    let value_handle =
+        handles::to_handle_arc(Arc::new(hakorune_runtime::box_trait::IntegerBox::new(99))) as i64;
+    let result = nyash_plugin_invoke_by_name_i64(
+        inst_handle,
+        method.as_ptr(),
+        2,
+        field_handle,
+        value_handle,
+    );
+    assert_eq!(
+        result, 0,
+        "InstanceBox.setField should no longer use builtin by_name keep"
+    );
 }

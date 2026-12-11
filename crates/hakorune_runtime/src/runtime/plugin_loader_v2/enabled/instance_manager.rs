@@ -63,7 +63,7 @@ fn invoke_birth_and_decode_instance_id(
 
     let tlv = crate::runtime::plugin_ffi_common::encode_empty_args();
     let (code, out_len, out_buf) =
-        invoke_plugin_lifecycle(plan.invoke_route, plan.type_id, plan.birth_id, 0, &tlv);
+        invoke_plugin_lifecycle(plan.invoke_route, plan.birth_id, 0, &tlv);
 
     if dbg_on() {
         get_global_ring0().log.debug(&format!(
@@ -99,7 +99,6 @@ fn build_plugin_box_handle(
             type_id: plan.type_id,
             invoke_fn: plan.invoke_route.invoke_shim_fn,
             invoke_box_fn: plan.invoke_route.invoke_box_fn,
-            allow_compat_shim: plan.invoke_route.allow_compat_shim,
             instance_id,
             fini_method_id: plan.fini_id,
             checked: false,

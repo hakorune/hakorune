@@ -11,7 +11,6 @@ pub enum InvokeRoutePlan {
     PluginV2 {
         type_id: u32,
         invoke_box_available: bool,
-        allow_compat_shim: bool,
     },
 }
 
@@ -171,7 +170,6 @@ mod tests {
         InvokeRoutePlan::PluginV2 {
             type_id: 42,
             invoke_box_available: true,
-            allow_compat_shim: false,
         }
     }
 

@@ -13,7 +13,6 @@ pub(crate) struct LoadedBoxSpec {
     pub methods: HashMap<String, MethodSpec>,
     pub fini_method_id: Option<u32>,
     pub invoke_id: Option<BoxInvokeFn>,
-    pub(crate) resolve_fn: Option<extern "C" fn(*const std::os::raw::c_char) -> u32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -53,7 +52,6 @@ pub(super) fn record_typebox_spec(
             .map_err(|_| BidError::PluginError)?;
         let entry = map.entry(key).or_insert_with(LoadedBoxSpec::default);
         entry.invoke_id = Some(invoke_id);
-        entry.resolve_fn = typebox.resolve;
     } else if dbg_on() {
         get_global_ring0().log.debug(&format!(
             "[PluginLoaderV2] WARN: TypeBox present but no invoke_id for {}.{} — plugin should export per-Box invoke",

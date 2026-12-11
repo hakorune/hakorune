@@ -2,8 +2,6 @@ mod box_callable_exports;
 mod box_callable_registry;
 pub mod checked;
 mod compat_ffi_bridge;
-mod compat_host_bridge;
-mod compat_method_resolver;
 mod errors;
 mod ffi_bridge;
 mod globals;

@@ -24,33 +24,15 @@ pub struct NamedReceiver {
 pub type InvokeFn =
     unsafe extern "C" fn(u32, u32, u32, *const u8, usize, *mut u8, *mut usize) -> i32;
 
-/// Resolve route for a plugin object returned as TLV handle(tag=8).
-///
-/// Mainline (`NYASH_FAIL_FAST=1`):
-/// - metadata missing -> None
-/// - metadata present but no box route -> None
-///
-/// Compat (`NYASH_FAIL_FAST=0` and `NYASH_VM_USE_FALLBACK!=0`):
-/// - metadata missing -> fallback invoke + generic box type
-pub fn resolve_invoke_route_for_type(
-    type_id: u32,
-    fallback_invoke: InvokeFn,
-) -> Option<(String, InvokeFn, Option<u32>)> {
-    let meta_opt = hakorune_runtime::runtime::plugin_loader_v2::metadata_for_type_id(type_id);
-    if let Some(meta) = meta_opt {
-        if meta.invoke_box_fn.is_none() && hakorune_runtime::config::env::fail_fast() {
-            return None;
-        }
-        return Some((
-            meta.box_type,
-            hakorune_runtime::runtime::plugin_loader_v2::nyash_plugin_invoke_v2_shim,
-            meta.fini_method_id,
-        ));
-    }
-    if !hakorune_runtime::config::env::plugin_compat_fallback_enabled() {
-        return None;
-    }
-    Some(("PluginBox".to_string(), fallback_invoke, None))
+/// Resolve the per-box route for a plugin object returned as a TLV handle (tag 8).
+pub fn resolve_invoke_route_for_type(type_id: u32) -> Option<(String, InvokeFn, Option<u32>)> {
+    let meta = hakorune_runtime::runtime::plugin_loader_v2::metadata_for_type_id(type_id)?;
+    meta.invoke_box_fn?;
+    Some((
+        meta.box_type,
+        hakorune_runtime::runtime::plugin_loader_v2::nyash_plugin_invoke_v2_shim,
+        meta.fini_method_id,
+    ))
 }
 
 /// Resolve receiver from a0 via the handle registry only.
@@ -201,7 +183,7 @@ pub fn invoke_receiver_to_i64(
                 let r_type = u32::from_le_bytes(t);
                 let r_inst = u32::from_le_bytes(i);
                 let (box_type_name, invoke_ptr, _fini_id) =
-                    resolve_invoke_route_for_type(r_type, invoke)?;
+                    resolve_invoke_route_for_type(r_type)?;
                 let pb = hakorune_runtime::runtime::plugin_loader_v2::make_plugin_box_v2(
                     box_type_name,
                     r_type,
@@ -272,39 +254,9 @@ pub fn invoke_receiver_to_f64(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hakorune_runtime::test_support::with_env_vars;
-
-    unsafe extern "C" fn fallback_stub(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        0
-    }
 
     #[test]
-    fn resolve_invoke_route_allows_compat_when_enabled() {
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("1"))],
-            || {
-                let route = resolve_invoke_route_for_type(u32::MAX, fallback_stub);
-                assert!(route.is_some());
-            },
-        );
-    }
-
-    #[test]
-    fn resolve_invoke_route_blocks_compat_when_fallback_off() {
-        with_env_vars(
-            &[("NYASH_FAIL_FAST", Some("0")), ("NYASH_VM_USE_FALLBACK", Some("0"))],
-            || {
-                let route = resolve_invoke_route_for_type(u32::MAX, fallback_stub);
-                assert!(route.is_none());
-            },
-        );
+    fn resolve_invoke_route_rejects_unknown_type() {
+        assert!(resolve_invoke_route_for_type(u32::MAX).is_none());
     }
 }

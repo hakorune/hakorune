@@ -6,7 +6,7 @@ use crate::box_callable::{
     InvokeRoutePlan, MethodCallRoutePlan,
 };
 
-use super::host_bridge::{BoxInvokeFn, InvokeFn};
+use super::host_bridge::BoxInvokeFn;
 use super::loader::PluginLoaderV2;
 
 #[derive(Clone, Copy)]
@@ -15,8 +15,6 @@ pub(super) struct PluginMethodExecutionPlan {
     pub method_id: u32,
     pub returns_result: bool,
     pub invoke_box_fn: Option<BoxInvokeFn>,
-    pub invoke_shim_fn: InvokeFn,
-    pub allow_compat_shim: bool,
 }
 
 pub(super) fn resolve_method_call_plan(
@@ -35,7 +33,6 @@ pub(super) fn resolve_method_call_plan(
     let semantic_route = InvokeRoutePlan::PluginV2 {
         type_id,
         invoke_box_available: runtime_route.invoke_box_fn.is_some(),
-        allow_compat_shim: runtime_route.allow_compat_shim,
     };
     let semantic_plan = MethodCallRoutePlan::from_entry(&entry, Some(semantic_route))
         .ok_or(BidError::InvalidMethod)?;
@@ -55,8 +52,6 @@ pub(super) fn resolve_method_call_plan(
         method_id,
         returns_result,
         invoke_box_fn: runtime_route.invoke_box_fn,
-        invoke_shim_fn: runtime_route.invoke_shim_fn,
-        allow_compat_shim: runtime_route.allow_compat_shim,
     })
 }
 
@@ -96,9 +91,6 @@ pub(super) fn invoke_plugin_method(
 ) -> (i32, usize, Vec<u8>) {
     super::host_bridge::invoke_alloc_with_route(
         plan.invoke_box_fn,
-        plan.invoke_shim_fn,
-        plan.allow_compat_shim,
-        plan.type_id,
         plan.method_id,
         instance_id,
         tlv_args,
@@ -109,27 +101,13 @@ pub(super) fn invoke_plugin_method(
 mod tests {
     use super::*;
 
-    unsafe extern "C" fn shim(
-        _type_id: u32,
-        _method_id: u32,
-        _instance_id: u32,
-        _args: *const u8,
-        _args_len: usize,
-        _result: *mut u8,
-        _result_len: *mut usize,
-    ) -> i32 {
-        17
-    }
-
     #[test]
-    fn executable_method_plan_rejects_shim_when_disallowed() {
+    fn executable_method_plan_rejects_missing_per_box_invoke() {
         let plan = PluginMethodExecutionPlan {
             type_id: 42,
             method_id: 7,
             returns_result: false,
             invoke_box_fn: None,
-            invoke_shim_fn: shim,
-            allow_compat_shim: false,
         };
 
         let got = invoke_plugin_method(plan, 1, &[]);
