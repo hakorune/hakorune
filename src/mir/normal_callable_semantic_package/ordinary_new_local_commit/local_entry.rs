@@ -313,10 +313,19 @@ impl LocalCommitV1 {
         &self,
     ) -> Option<CanonicalObjectIdV1> {
         match self {
-            Self::Counted(row) => Some(row.effect.object),
+            Self::Counted(row) => row.effect.object.object(),
             _ => self.ordinary().map(NewLocalCommitV1::object),
         }
     }
+    pub(super) fn counted_target(&self) -> Option<crate::mir::instruction::CountedBoxTargetV1> {
+        use crate::mir::instruction::{CountedBoxTargetV1, MapPlacementV1};
+        match self {
+            Self::Counted(row) => Some(row.effect.object),
+            Self::Map(row) if row.placement == MapPlacementV1::DirectCounted => Some(CountedBoxTargetV1::Map),
+            _ => self.ordinary_object().map(CountedBoxTargetV1::Object),
+        }
+    }
+
     pub(super) fn initializer(&self) -> Option<ValueId> {
         match self {
             Self::Ordinary(row) => row.emission.completed_initializer(),
@@ -397,8 +406,7 @@ impl LocalCommitV1 {
                     super::root_home::RootHomeReleaseSubjectV1::Binding(
                         row.binding.expect("installed Map binding"),
                     ),
-                    InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { map })
-                        .into(),
+                    super::map::map_cleanup(row.placement, map),
                 )])
             }
             Self::CallReceived(row) => row.end_plan(),
@@ -416,10 +424,7 @@ impl LocalCommitV1 {
             )]),
             Self::Counted(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.effect.destination),
-                InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release {
-                    object: row.effect.object, value: row.local, nullable: false,
-                    end: Box::new([crate::mir::instruction::ObjectEndStepV1::ReleaseOuter]),
-                }).into(),
+                counted_release(row.effect.object, row.local),
             )]),
             Self::Shared(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
@@ -475,7 +480,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> bool {
         matches!(self.local_commits.borrow().get(site),
             Some(LocalCommitV1::Counted(row))
-                if row.effect.destination == binding && row.effect.object == object)
+                if row.effect.destination == binding && row.effect.object.object() == Some(object))
     }
 
     pub(super) fn counted_binding_source_v1(
@@ -511,7 +516,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let rows = self.local_commits.borrow();
             let row = installed_source_home(&rows, home)
                 .map_err(|_| freeze("counted-binding/support-not-installed"))?;
-            if row.ordinary_object() != Some(effect.object) || !row.end_available() {
+            if row.counted_target() != Some(effect.object) || !row.end_available() {
                 return Err(freeze("counted-binding/support-drift"));
             }
             row.local().ok_or_else(|| freeze("counted-binding/support-not-installed"))?
@@ -746,4 +751,18 @@ impl DynamicCarrierResidencePacketV1 {
         self.initializer()
             .validate_paths(context, function, finishing)
     }
+}
+
+pub(super) fn counted_release(
+    object: crate::mir::instruction::CountedBoxTargetV1,
+    value: ValueId,
+) -> HomeCleanupActionV1 {
+    use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, ObjectEndStepV1};
+    let end = match object {
+        CountedBoxTargetV1::Object(_) => Box::new([ObjectEndStepV1::ReleaseOuter]) as Box<[_]>,
+        CountedBoxTargetV1::Map => Box::new([]),
+    };
+    InvokeOperation::CountedBox(CountedBoxInvokeOperation::Release {
+        object, value, nullable: false, end,
+    }).into()
 }

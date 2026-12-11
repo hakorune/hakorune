@@ -135,7 +135,7 @@ pub(super) fn install_routed_local_call(
     match result {
         LocalCallResultClassV1::I64 => locals.install_scalar_call_result(binding, SourceScalarKind::Integer),
         LocalCallResultClassV1::Bool => locals.install_scalar_call_result(binding, SourceScalarKind::Bool),
-        LocalCallResultClassV1::Map => locals.acquire_map(homes, binding),
+        LocalCallResultClassV1::Map => locals.acquire_map(homes, binding, None),
         LocalCallResultClassV1::Handle => locals.acquire_received_handle(homes, binding, site),
         LocalCallResultClassV1::Nullable => locals.acquire_received_nullable(homes, binding, site),
         _ => unreachable!("a route names only I64, Bool, Map, Handle and Nullable results"),

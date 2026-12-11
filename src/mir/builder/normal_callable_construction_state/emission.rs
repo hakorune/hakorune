@@ -169,7 +169,7 @@ impl CallableSemanticLoweringState {
                         // emits the checked intrinsic itself.
                         let operation = match store.mode {
                             crate::mir::instruction::FieldSetModeV1::DYNAMIC_MAP_INITIALIZE =>
-                                InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::New),
+                                InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
                             crate::mir::instruction::FieldSetModeV1::ExactSlot if class.as_ref() == "ArrayBox" =>
                                 InvokeOperation::IntrinsicArrayNew,
                             _ => return Err(fault("provider-class-unsupported")),

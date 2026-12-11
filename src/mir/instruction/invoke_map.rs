@@ -43,9 +43,15 @@ pub enum MapValueKind {
     BorrowedHandle,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MapPlacementV1 {
+    Local,
+    DirectCounted,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MapInvokeOperation {
-    New,
+    New { placement: MapPlacementV1 },
     /// Independent Text Array snapshot of one checked Map field. Normal
     /// acquires an Array residence; neither Map nor its payloads transfer.
     FieldKeys {
@@ -159,7 +165,7 @@ pub enum MapInvokeOperation {
 impl MapInvokeOperation {
     pub fn normal_result_kind(&self) -> Option<InvokeNormalResultKind> {
         match self {
-            Self::New => Some(InvokeNormalResultKind::Map),
+            Self::New { .. } => Some(InvokeNormalResultKind::Map),
             Self::FieldKeys { .. } => Some(InvokeNormalResultKind::Handle),
             Self::FieldHas { .. } => Some(InvokeNormalResultKind::Bool),
             Self::FieldGetIndexed { .. } => Some(InvokeNormalResultKind::BorrowedNullableHandle),
@@ -181,7 +187,7 @@ impl MapInvokeOperation {
     }
     pub fn effects(&self) -> EffectMask {
         match self {
-            Self::New | Self::PrepareKey { .. } => EffectMask::CONTROL.add(Effect::Alloc),
+            Self::New { .. } | Self::PrepareKey { .. } => EffectMask::CONTROL.add(Effect::Alloc),
             Self::FieldKeys { .. } => EffectMask::READ.add(Effect::Alloc).add(Effect::Control),
             Self::FieldHas { .. } | Self::FieldGetIndexed { .. } => EffectMask::READ.add(Effect::Control),
             Self::FieldInstallIndexed { .. }
@@ -207,7 +213,7 @@ impl MapInvokeOperation {
     }
     pub fn used_values(&self) -> Vec<ValueId> {
         match self {
-            Self::New | Self::PrepareKey { .. } => vec![],
+            Self::New { .. } | Self::PrepareKey { .. } => vec![],
             Self::FieldKeys { base, .. } => vec![*base],
             Self::FieldHas { base, key, .. } | Self::FieldGetIndexed { base, key, .. }
             | Self::FieldDeleteIndexed { base, key, .. } => std::iter::once(*base).chain(key.value()).collect(),
@@ -234,7 +240,7 @@ impl MapInvokeOperation {
     }
     pub fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
-            Self::New | Self::PrepareKey { .. } => {}
+            Self::New { .. } | Self::PrepareKey { .. } => {}
             Self::FieldKeys { base, .. } => rewrite(base),
             Self::FieldHas { base, key, .. } | Self::FieldGetIndexed { base, key, .. }
             | Self::FieldDeleteIndexed { base, key, .. } => { rewrite(base); key.rewrite_value(rewrite); }

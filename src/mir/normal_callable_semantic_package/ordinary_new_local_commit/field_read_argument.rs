@@ -202,7 +202,7 @@ pub(super) fn validate_map_field_v1(
             MirInstruction::Invoke { operation: InvokeOperation::Map(map), .. } => !matches!(map,
                 Map::FieldGetIndexed { .. } | Map::FieldHas { .. } | Map::FieldKeys { .. }
                     | Map::CheckedGetI64 { .. } | Map::ArrayLength { .. } | Map::ArrayIndexMap { .. }
-                    | Map::MapGetText { .. } | Map::New | Map::PrepareKey { .. }),
+                    | Map::MapGetText { .. } | Map::New { .. } | Map::PrepareKey { .. }),
             MirInstruction::Invoke { operation: InvokeOperation::FieldGet { .. }
                 | InvokeOperation::ObjectFieldBorrow { .. } | InvokeOperation::String(_), .. }
             | MirInstruction::ObjectFieldGet { .. } | MirInstruction::FieldGet { .. } | MirInstruction::Const { .. } | MirInstruction::Copy { .. }

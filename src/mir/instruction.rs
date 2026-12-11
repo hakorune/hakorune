@@ -17,12 +17,12 @@ pub use construction_target::ConstructionTarget;
 mod invoke;
 pub(crate) mod plugin_wire;
 pub use invoke::{
-    CountedBoxInvokeOperation,
+    CountedBoxInvokeOperation, CountedBoxTargetV1,
     BirthArgumentV1, BirthInvokeV1, ArrayElementWriteValueV1, FieldSetModeV1, DynamicFieldSetContractV1,
     DynamicFieldValueTagV1, DynamicFieldResidenceV1, DynamicFieldWriteIntentV1,
     FieldResidenceEndModeV1, ObjectEndStepV1, FaultFrameMode, BorrowedResultSupportV1, BorrowedResultAccessV1,
     InvokeCallResultKind, InvokeNormalResultKind, InvokeOperation, PluginInvokeV1, StringInvokeOperand, StringInvokeOperation,
-    MapInvokeOperation, MapValueKind, DynamicCarrierArrayInvokeOperation, OwnedArrayInvokeOperation, OwnedArraySlotDescriptorV1, SharedInvokeOperation, SharedDescriptorV1,
+    MapInvokeOperation, MapPlacementV1, MapValueKind, DynamicCarrierArrayInvokeOperation, OwnedArrayInvokeOperation, OwnedArraySlotDescriptorV1, SharedInvokeOperation, SharedDescriptorV1,
     DynamicInvocationOperandV1, DynamicInvocationOperationV1, DynamicMaterializationOperandV1,
 };
 

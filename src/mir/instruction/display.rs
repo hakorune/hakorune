@@ -2,7 +2,7 @@
 //!
 //! Provides human-readable string representation of MIR instructions for debugging and analysis.
 
-use crate::mir::instruction::{InvokeOperation, MirInstruction, StringInvokeOperation};
+use crate::mir::instruction::{InvokeOperation, MapInvokeOperation, MapPlacementV1, MirInstruction, StringInvokeOperation};
 use crate::mir::printer_helpers::format_call_target;
 use crate::mir::ValueId;
 use std::fmt;
@@ -16,12 +16,14 @@ impl fmt::Display for MirInstruction {
                 normal_landing,
                 fault_landing,
             } => {
-                if let InvokeOperation::String(StringInvokeOperation::Substring {
-                    value, start, end: Some(end),
-                }) = operation {
-                    write!(f, "invoke String(Substring {{ value: {value:?}, start: {start:?}, end: {end:?} }})")?;
-                } else {
-                    write!(f, "invoke {operation:?}")?;
+                match operation {
+                    InvokeOperation::String(StringInvokeOperation::Substring {
+                        value, start, end: Some(end),
+                    }) => write!(f, "invoke String(Substring {{ value: {value:?}, start: {start:?}, end: {end:?} }})")?,
+                    InvokeOperation::Map(MapInvokeOperation::New { placement: MapPlacementV1::Local }) => {
+                        write!(f, "invoke Map(New)")?;
+                    }
+                    _ => write!(f, "invoke {operation:?}")?,
                 }
                 write!(f, " frame={fault_frame} normal={normal_landing:?} fault={fault_landing:?}")
             }

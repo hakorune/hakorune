@@ -4,6 +4,7 @@ typedef struct {
   uint32_t profile;
   int native;
   int direct;
+  int counted_map;
   int observe_objects;
   uint64_t result_site;
   struct hako_lv4_function_index* index;
@@ -318,6 +319,7 @@ static int lv4_direct_scalar_boundaries(const hako_lv4_input* in) {
           lv4_is(op, "kind", "field_set") || lv4_is(op, "kind", "home_release") ||
           lv4_is(op, "kind", "home_release_if_live") || lv4_is(op, "kind", "reclaim_unpublished") ||
           hako_physical_counted_kind(yyjson_get_str(yyjson_obj_get(op, "kind"))) ||
+          (in->counted_map && hako_physical_map_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) ||
           lv4_is(op, "kind", "object_end_if_owned") || lv4_is(op, "kind", "object_field_set") ||
           lv4_is(op, "kind", "object_field_borrow") || lv4_is(op, "kind", "object_field_release") ||
           lv4_is(op, "kind", "string_add") || lv4_is(op, "kind", "string_print") ||
@@ -502,6 +504,18 @@ static int lv4_admit(yyjson_val* root, hako_lv4_input* out, char** error) {
   out->observe_objects = observe && (!strcmp(observe, "1") || !strcmp(observe, "on") ||
       !strcmp(observe, "true") || !strcmp(observe, "yes"));
   if (out->direct) out->profile = 1; /* Explicit fallback store for unselected IDs, never selected pointers. */
+  for (size_t fi = 0; !out->counted_map && fi < yyjson_arr_size(out->functions); fi++) {
+    yyjson_val* blocks = hako_physical_blocks(yyjson_arr_get(out->functions, fi));
+    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
+      yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
+      if (hako_physical_counted_map_new(op)) {
+        out->counted_map = 1;
+        break;
+      }
+    }
+  }
+  if (out->counted_map && (out->native || out->dispatch || out->profile != 1))
+    return set_err_owned(error, "[freeze:contract][published-lifecycle-v4/counted-map-placement]");
   result = out->native ? lv4_native_admit(out) : lv4_indexed_admit(out, error);
   if (result) {
     if (out->dispatch && !lv4_dispatch_admit(out))

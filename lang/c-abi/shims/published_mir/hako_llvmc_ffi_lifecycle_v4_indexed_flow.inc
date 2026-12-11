@@ -19,7 +19,7 @@ static int lv4_indexed_live(hako_lv4_function_index* fn, uint32_t id, int kind,
 static int lv4_indexed_map_readable(hako_lv4_function_index* fn, uint32_t id,
     const hako_lv4_state* state) {
   hako_lv4_value* value = lv4_index_value(fn, id);
-  if (!value || value->kind != LV4_MAP) return 0;
+  if (!value || (value->kind != LV4_MAP && !(value->kind == LV4_COUNTED && value->counted_map))) return 0;
   if (value->origin == -2) return 1;
   return value->origin >= 0 && state[value->origin] == LV4_LIVE;
 }
@@ -367,6 +367,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
          allocation on the shared frame, so `new_box` is admitted there:
          the produced lease is still a caller-owned in-flight handle. */
       if ((fi && !ordinary && !birth) || faulted || state[bi]) return 0;
+      if (hako_physical_counted_map_new(op) && (birth || !in->counted_map)) return 0;
       if (lv4_is(op, "kind", "new_box") && !lv4_layout(in, lv4_u(op, "object_id"))) return 0;
       if (hako_physical_map_kind(yyjson_get_str(yyjson_obj_get(op, "kind"))) &&
           in->profile != LV4_INDEXED_SAFE_MUTEX) return 0;

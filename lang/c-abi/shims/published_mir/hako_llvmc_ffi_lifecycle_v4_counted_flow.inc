@@ -2,8 +2,11 @@ static int lv4_counted_support(const hako_lv4_input* in, hako_lv4_function_index
     hako_lv4_value* source, const hako_lv4_value* dest, const hako_lv4_state* state, uint32_t use) {
   if (!source) return 0;
   if (source->kind == LV4_COUNTED)
-    return source->object_id == dest->object_id && (!source->counted_nullable || dest->counted_nullable) &&
+    return source->counted_map == dest->counted_map &&
+        (dest->counted_map || source->object_id == dest->object_id) &&
+        (!source->counted_nullable || dest->counted_nullable) &&
         state[source->origin] == LV4_LIVE;
+  if (dest->counted_map) return 0;
   hako_lv4_value* root = lv4_value_alias_root(fn, source);
   if (!root || root->kind != LV4_HANDLE) return 0;
   if (lv4_is(root->instruction, "op", "const_null")) return dest->counted_nullable;
@@ -17,7 +20,8 @@ static int lv4_counted_support(const hako_lv4_input* in, hako_lv4_function_index
 static int lv4_counted_step(const hako_lv4_input* in, hako_lv4_function_index* fn,
     yyjson_val* op, uint32_t block, int faulted, hako_lv4_state* state, hako_lv4_state* normal) {
   hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));
-  if (!lv4_counted_class(value, lv4_u(op, "object_id"), yyjson_is_true(yyjson_obj_get(op, "nullable")))) return 0;
+  if (!lv4_counted_class(value, lv4_u(op, "object_id"), yyjson_is_true(yyjson_obj_get(op, "nullable")),
+      hako_physical_counted_map_target(op))) return 0;
   if (lv4_is(op, "kind", "counted_box_retain")) {
     hako_lv4_value* source = lv4_index_value(fn, lv4_u(value->instruction, "src"));
     /* The SSA pointer is captured locally while its checked support is live. */
@@ -25,7 +29,7 @@ static int lv4_counted_step(const hako_lv4_input* in, hako_lv4_function_index* f
         !lv4_counted_support(in, fn, source, value, state, block)) return 0;
     normal[value->origin] = LV4_LIVE;
   } else {
-    if (state[value->origin] != LV4_LIVE || !lv4_complete_end_body(in, op)) return 0;
+    if (state[value->origin] != LV4_LIVE || (!value->counted_map && !lv4_complete_end_body(in, op))) return 0;
     normal[value->origin] = state[value->origin] = 0;
   }
   return 1;

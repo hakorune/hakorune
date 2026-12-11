@@ -60,7 +60,7 @@ static const char* lv4_counted_edge(hako_lv4_function_index* fn, uint32_t predec
     hako_lv4_value* dest = lv4_index_value(fn, lv4_u(ins, "dst"));
     if (!dest || dest->kind != LV4_COUNTED) continue;
     hako_lv4_value* from = lv4_indexed_phi_input(fn, ins, predecessor);
-    if (!lv4_counted_class(from, dest->object_id, dest->counted_nullable) ||
+    if (!lv4_counted_class(from, dest->object_id, dest->counted_nullable, dest->counted_map) ||
         before[from->origin] != LV4_LIVE) return "counted-slot-not-live";
     if (after[from->origin] != LV4_LIVE) return "counted-duplicate-phi-consume";
     after[from->origin] = 0;

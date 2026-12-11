@@ -150,7 +150,7 @@ impl PublishedLifecycleCheckedOperationKindV1 {
                 crate::mir::instruction::DynamicCarrierArrayInvokeOperation::End { .. } => Self::DynamicCarrierArrayEnd,
             }),
             InvokeOperation::Map(operation) => Some(match operation {
-                MapInvokeOperation::New => Self::MapNew,
+                MapInvokeOperation::New { .. } => Self::MapNew,
                 MapInvokeOperation::FieldKeys { .. } => Self::MapFieldKeys,
                 MapInvokeOperation::FieldHas { .. } => Self::MapFieldHas,
                 MapInvokeOperation::FieldGetIndexed { .. } => Self::MapFieldGetIndexed,

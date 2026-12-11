@@ -113,7 +113,12 @@ static int lv4_map_install_commit(hako_lv4_function_index* fn,
 static int lv4_map_install_apply(hako_lv4_function_index* fn, size_t bi,
     yyjson_val* block, yyjson_val* op, hako_lv4_state* state, hako_lv4_state* normal) {
   uint32_t parent = lv4_u(op, "map"), key_id = lv4_u(op, "key");
-  if (!lv4_indexed_live(fn, parent, LV4_MAP, state, 0, 0) ||
+  hako_lv4_value* map = lv4_index_value(fn, parent);
+  int counted = map && map->kind == LV4_COUNTED && map->counted_map;
+  if (!(counted ? lv4_is(op, "kind", "map_install_value") &&
+            lv4_u(op, "value_kind") != NYRT_MAP_VALUE_BORROWED_HANDLE &&
+            lv4_indexed_map_readable(fn, parent, state)
+        : lv4_indexed_live(fn, parent, LV4_MAP, state, 0, 0)) ||
       !lv4_indexed_live(fn, key_id, LV4_KEY, state, 0, 0)) return 0;
   if (lv4_is(op, "kind", "map_install_borrowed_array")) {
     yyjson_val* elements = yyjson_obj_get(op, "elements");
@@ -122,7 +127,8 @@ static int lv4_map_install_apply(hako_lv4_function_index* fn, size_t bi,
     for (size_t i = 0; i < len; i++) {
       yyjson_val* element = yyjson_arr_get(elements, i);
       if (!yyjson_is_uint(element) || yyjson_get_uint(element) > UINT32_MAX ||
-          !lv4_indexed_map_readable(fn, (uint32_t)yyjson_get_uint(element), state)) return 0;
+          !lv4_indexed_map_readable(fn, (uint32_t)yyjson_get_uint(element), state) ||
+          lv4_index_value(fn, (uint32_t)yyjson_get_uint(element))->kind != LV4_MAP) return 0;
     }
   } else if (lv4_is(op, "kind", "map_install_value")) {
     hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));
@@ -147,6 +153,7 @@ static int lv4_map_array_readable(hako_lv4_function_index* fn, yyjson_val* op,
     const hako_lv4_state* state) {
   uint32_t parent = lv4_u(op, "map");
   return lv4_indexed_map_readable(fn, parent, state) &&
+      (lv4_index_value(fn, parent)->kind == LV4_MAP || lv4_is(op, "kind", "map_checked_get")) &&
       lv4_map_support_allowed(fn, state, parent, yyjson_obj_get(op, "utf8"),
           yyjson_obj_get(op, "index"), 0);
 }

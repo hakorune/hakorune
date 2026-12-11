@@ -1,6 +1,6 @@
 //! Physical Map progress in the existing local ledger; Completion owns meaning.
 use super::*;
-use crate::mir::instruction::{InvokeCallResultKind, MapInvokeOperation as Map};
+use crate::mir::instruction::{InvokeCallResultKind, MapInvokeOperation as Map, MapPlacementV1};
 use crate::mir::resolved_semantics::home_new_prefix::{
     LocalCallObservationV1, LocalCallResultClassV1, MapEntryBorrowKindV1,
     MapEntryStoreClassV1 as Store, MapFieldInstallV1,
@@ -15,6 +15,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct MapLocalProgress {
     pub(super) binding: Option<BindingRefV1>,
     pub(super) declaration: Option<SourceBindingSiteV1>,
     pub(super) progress: MapProgress,
+    pub(super) placement: MapPlacementV1,
 }
 #[derive(Debug)]
 pub(super) enum MapProgress {
@@ -367,6 +368,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 binding: Some(binding),
                 declaration: Some(declaration.clone()),
                 progress: MapProgress::Emitting,
+                placement: MapPlacementV1::Local,
             }),
         );
         Ok(())
@@ -454,6 +456,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 binding: local.map(|(binding, _)| binding),
                 declaration: local.map(|(_, declaration)| declaration.clone()),
                 progress: MapProgress::Emitting,
+                placement: flow.placement(),
             }),
         );
         Ok(())
@@ -610,14 +613,19 @@ impl OrdinaryNewClaimLedgerV1 {
         if installs.len() != flow.all_entries().count() {
             return Err(freeze("map-install-count"));
         }
-        for (entry, op) in flow.all_entries().zip(installs) {
+        let constructor_entries = flow.entries().iter().map(|entry| (entry, Ok(*result)));
+        let stores = flow.stores().iter().map(|store| (
+            store.entry(), self.map_local_store_map_value_v1(store),
+        ));
+        for ((entry, receiver), op) in constructor_entries.chain(stores).zip(installs) {
+            let receiver = receiver?;
             match op {
                 Map::InstallIndexed {
                     map, object, value, ..
-                } if *map == *result && self.map_candidate_object(entry, *value)? == *object => {}
+                } if *map == receiver && self.map_candidate_object(entry, *value)? == *object => {}
                 Map::InstallValue {
                     map, value, kind, ..
-                } if *map == *result => {
+                } if *map == receiver => {
                     use crate::mir::instruction::MapValueKind;
                     let source = entry
                         .value_source()
@@ -655,7 +663,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         }
                     }
                 }
-                Map::InstallText { map, utf8, .. } if *map == *result => {
+                Map::InstallText { map, utf8, .. } if *map == receiver => {
                     // The inline payload must be the entry's own sealed
                     // string — no re-read or rewrite downstream.
                     match entry.value_source() {
@@ -664,11 +672,11 @@ impl OrdinaryNewClaimLedgerV1 {
                     }
                 }
                 Map::InstallEmptyArray { map, .. }
-                    if *map == *result
+                    if *map == receiver
                         && entry.store_class()
                             == crate::mir::resolved_semantics::home_new_prefix::MapEntryStoreClassV1::EmptyArray => {}
                 Map::InstallBorrowedArray { map, elements, .. }
-                    if *map == *result
+                    if *map == receiver
                         && entry.store_class()
                             == crate::mir::resolved_semantics::home_new_prefix::MapEntryStoreClassV1::BorrowedArray =>
                 {
@@ -771,5 +779,23 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         Ok(())
+    }
+}
+
+
+pub(super) fn map_cleanup(placement: MapPlacementV1, map: ValueId) -> HomeCleanupActionV1 {
+    match placement {
+        MapPlacementV1::Local => InvokeOperation::Map(Map::End { map }).into(),
+        MapPlacementV1::DirectCounted => super::local_entry::counted_release(
+            crate::mir::instruction::CountedBoxTargetV1::Map, map,
+        ),
+    }
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    pub(crate) fn map_construction_cleanup(
+        &self, site: &OwnedExprSiteV1, map: ValueId,
+    ) -> Result<HomeCleanupActionV1, String> {
+        Ok(map_cleanup(self.map_flow(site)?.placement(), map))
     }
 }

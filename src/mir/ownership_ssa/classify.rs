@@ -48,6 +48,25 @@ pub(super) fn classify(
                             }
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
                         }
+                        Some(MirInstruction::Invoke { operation, normal_landing, .. })
+                            if super::verify::counted::is_counted_map_new(operation) =>
+                        {
+                            if *normal_landing != block.id {
+                                return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
+                            }
+                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
+                        }
+                        Some(MirInstruction::Invoke { operation, .. })
+                            if managed_string_checked_in_module && abi.owner().is_source()
+                            && matches!(operation.normal_result_kind(), Some(
+                                crate::mir::instruction::InvokeNormalResultKind::Map
+                                | crate::mir::instruction::InvokeNormalResultKind::MapKey
+                                | crate::mir::instruction::InvokeNormalResultKind::MapOutcome
+                            )) =>
+                        {
+                            // The module's checked-Map verifier covers these legacy roles.
+                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
+                        }
                         Some(MirInstruction::Invoke {
                             operation: crate::mir::instruction::InvokeOperation::Shared(operation),
                             normal_landing,
