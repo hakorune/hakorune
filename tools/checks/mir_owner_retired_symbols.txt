@@ -30,3 +30,9 @@ Stage1EmitProgramJson
 collect_const_null_sentinels
 emit_program_json_v0_for_current_stage1_build_box_mode
 compat_codegen_receiver
+
+# DL-12 Rust ProgramV0 observations
+bounded_body_snapshot_v0
+read_program_v0_body
+build_snapshot_from_validated_view_v0
+observe_ast_body_v0
