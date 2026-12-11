@@ -519,7 +519,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                                     Err(_) => {}
                                 }
                             }
-                            // WIP: the complete V2/JoinSig + physical product
+                            // WIP: the source-backed Recipe and physical product
                             // must consume this summary before granting After.
                             // A selected source walk never retries or stages
                             // its interior again using the pre-loop snapshot.

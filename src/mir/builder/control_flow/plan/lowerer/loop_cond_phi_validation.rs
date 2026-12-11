@@ -1,5 +1,5 @@
 //! Exact physical Phi closure shared by both Loop entry forms.
-//! Source producers/JoinSig/permission remain with the original caller.
+//! The caller owns the original source producers and edge permissions.
 use super::loop_cond_after_role::freeze;
 use crate::mir::{BasicBlockId, ValueId, MirInstruction, MirFunction};
 use std::collections::{BTreeMap, BTreeSet};

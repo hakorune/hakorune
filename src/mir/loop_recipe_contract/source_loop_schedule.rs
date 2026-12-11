@@ -518,7 +518,7 @@ impl ScheduleCheck<'_, '_> {
                             }
                             self.control.push((frame.prefix.statement().clone(), *item));
                         }
-                        if let Some(result) = super::join_sig::operation_result_v2(operation) { available.insert(result); }
+                        if let Some(result) = operation.result_v2() { available.insert(result); }
                     }
                             if !embedded_calls.is_empty() { return Err(reject("schedule-frame-call-census")); }
                     if matches!(frame.prefix(), Prefix::BindingRebind { frame: rebind, .. }

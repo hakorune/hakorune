@@ -209,6 +209,27 @@ pub(crate) enum LoopOperationExecutionClassV2 {
 }
 
 impl LoopOperationV2 {
+    pub(super) fn result_v2(&self) -> Option<LoopValueKeyV1> {
+        match self {
+            Self::BranchPhi { result, .. }
+            | Self::ReadBinding { result, .. }
+            | Self::ConstI64 { result, .. }
+            | Self::ConstText { result, .. }
+            | Self::ConstNull { result }
+            | Self::BinaryI64 { result, .. }
+            | Self::TextAdd { result, .. }
+            | Self::CompareI64 { result, .. }
+            | Self::DynamicAdd { result, .. }
+            | Self::DynamicSub { result, .. }
+            | Self::DynamicLess { result, .. }
+            | Self::TextEq { result, .. }
+            | Self::BoolExpression { result, .. }
+            | Self::ChildLoopAfter { result, .. } => Some(*result),
+            Self::CallSlot { result, .. } => *result,
+            Self::WriteBinding { .. } => None,
+        }
+    }
+
     /// Exhaustive semantic execution-family projection.
     ///
     /// Adding an operation variant must update this match. Runtime/provider

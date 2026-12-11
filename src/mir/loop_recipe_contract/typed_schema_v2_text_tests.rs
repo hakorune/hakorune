@@ -1,6 +1,5 @@
 //! Wire/logical evidence only; no resolver or physical profile is activated.
 use super::ids::*;
-use super::join_sig::{issue_root_carrier_join_closure_v2, LoopJoinEdgeRoleV1};
 use super::schema_v2::*;
 use super::typed_schema_v2::{LoopRecipeV2RejectReason, LoopRecipeVerifierV2};
 
@@ -81,7 +80,7 @@ fn recipe(text: &str) -> LoopRecipeV2 {
 }
 
 #[test]
-fn const_text_wire_preserves_bytes_and_join_sig_tracks_the_normal_result() {
+fn const_text_wire_preserves_bytes_and_typed_normal_result() {
     for text in ["", "猫🐾", "left\0right"] {
         let input = recipe(text);
         let wire = serde_json::to_string(&input).expect("serialize");
@@ -95,18 +94,11 @@ fn const_text_wire_preserves_bytes_and_join_sig_tracks_the_normal_result() {
             LoopOperationExecutionClassV2::NonFaulting
         );
         let verified = LoopRecipeVerifierV2::verify(decoded).expect("typed Text result");
-        let closure =
-            issue_root_carrier_join_closure_v2(&verified).expect("logical transfers");
-        let transfers = closure.logical_transfer_view().expect("transfer view");
-        let [after] = transfers.afters() else { panic!("expected one After binding") };
-        assert_eq!(after.class(), LoopValueClassV2::Text);
-        let backedge = transfers.boundaries()
-            .iter()
-            .find(|edge| edge.role == LoopJoinEdgeRoleV1::Backedge)
-            .expect("backedge");
-        assert_eq!(backedge.payload.len(), 1);
-        assert_eq!(backedge.payload[0].value, LoopValueKeyV1::new(2));
-        assert_eq!(backedge.payload[0].class, LoopValueClassV2::Text);
+        assert_eq!(verified.as_recipe().values[2].class, LoopValueClassV2::Text);
+        let LoopRecipeItemV2::Operation { operation } = &verified.as_recipe().items[0].item else {
+            panic!("operation")
+        };
+        assert_eq!(operation.result_v2(), Some(LoopValueKeyV1::new(2)));
     }
 }
 
@@ -196,17 +188,16 @@ fn bool_recipe(with_core: bool) -> LoopRecipeV2 {
 #[test]
 fn closed_bool_region_preserves_short_circuit_and_fault_before_one_normal_result() {
     for input in [bool_recipe(false), bool_recipe(true)] {
-    let wire = serde_json::to_string(&input).unwrap();
-    assert_eq!(serde_json::from_str::<LoopRecipeV2>(&wire).unwrap(), input);
-    let LoopRecipeItemV2::Operation { operation } = &input.items[0].item else { unreachable!() };
-    assert_eq!(operation.execution_class_v2(), LoopOperationExecutionClassV2::FaultBeforeNormalResult {
-        family: LoopOperationFaultFamilyV2::BoolExpression, normal_result: LoopValueKeyV1::new(2),
-    });
-    let verified = LoopRecipeVerifierV2::verify(input).unwrap();
-    let closure = issue_root_carrier_join_closure_v2(&verified).unwrap();
-    let transfers = closure.logical_transfer_view().unwrap();
-    assert_eq!(transfers.branches().len(), 1, "Bool's internal merge is not another source If or Break");
-    assert_eq!(transfers.summary_transfers().iter().filter(|edge| edge.role == LoopJoinEdgeRoleV1::Break).count(), 1);
+        let wire = serde_json::to_string(&input).unwrap();
+        assert_eq!(serde_json::from_str::<LoopRecipeV2>(&wire).unwrap(), input);
+        let LoopRecipeItemV2::Operation { operation } = &input.items[0].item else { unreachable!() };
+        assert_eq!(operation.execution_class_v2(), LoopOperationExecutionClassV2::FaultBeforeNormalResult {
+            family: LoopOperationFaultFamilyV2::BoolExpression, normal_result: LoopValueKeyV1::new(2),
+        });
+        let verified = LoopRecipeVerifierV2::verify(input).unwrap();
+        let recipe = verified.as_recipe();
+        assert_eq!(recipe.items.iter().filter(|row| matches!(row.item, LoopRecipeItemV2::If { .. })).count(), 1);
+        assert_eq!(recipe.exits.iter().filter(|row| matches!(row.kind, LoopExitKindV2::Break { .. })).count(), 1);
     }
 }
 

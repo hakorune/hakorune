@@ -105,7 +105,7 @@ fn row(key: u32, item: LoopRecipeItemV2) -> LoopRecipeItemRowV2 {
 #[test]
 fn v2_accepts_one_sided_return_with_parent_fallthrough_structure() {
     LoopRecipeVerifierV2::verify(control_artifact().recipe)
-        .expect("structure is valid without claiming JoinSig authorization");
+        .expect("typed structure is valid");
 }
 
 #[test]

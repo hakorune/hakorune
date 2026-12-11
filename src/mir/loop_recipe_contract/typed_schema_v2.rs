@@ -33,6 +33,10 @@ pub(crate) enum LoopRecipeV2RejectReason {
     UnknownBinding {
         key: LoopBindingKeyV1,
     },
+    BindingNotAvailable {
+        item: LoopItemKeyV1,
+        binding: LoopBindingKeyV1,
+    },
     UnknownValue {
         key: LoopValueKeyV1,
     },
