@@ -180,13 +180,13 @@ static box StringHelpers {
     return -1
   }
 
-  // Trim spaces and tabs (with optional semicolon at end)
+  // Trim spaces and tabs
   trim(s) {
     local i = 0
     local n = s.length()
     loop(i < n && (s.substring(i,i+1) == " " || s.substring(i,i+1) == "\t")) { i = i + 1 }
     local j = n
-    loop(j > i && (s.substring(j-1,j) == " " || s.substring(j-1,j) == "\t" || s.substring(j-1,j) == ";")) { j = j - 1 }
+    loop(j > i && (s.substring(j-1,j) == " " || s.substring(j-1,j) == "\t")) { j = j - 1 }
     return s.substring(i, j)
   }
 

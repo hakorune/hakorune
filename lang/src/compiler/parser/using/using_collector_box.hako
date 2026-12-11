@@ -7,6 +7,7 @@
 // - Pure string scan with shared StringHelpers. Fail-Fastはせず、安全にスキップでループを進める
 
 using selfhost.shared.common.string_helpers as StringHelpers
+using lang.compiler.parser.scan.parser_string_utils_box as ParserStringUtilsBox
 
 static box UsingCollectorBox {
 
@@ -32,7 +33,7 @@ static box UsingCollectorBox {
 
         // Process if line starts with "using "
         if StringHelpers.starts_with(line, k, "using ") == 1 {
-          local rest = StringHelpers.trim(line.substring(k + 6, line.length()))
+          local rest = ParserStringUtilsBox.trim_terminators(line.substring(k + 6, line.length()))
 
           // Split on ' as ' - initialize all variables before conditional use
           local as_pos = StringHelpers.index_of(rest, 0, " as ")
@@ -40,8 +41,8 @@ static box UsingCollectorBox {
           local alias = ""
           local has_alias = 0
           if as_pos >= 0 {
-            target = StringHelpers.trim(rest.substring(0, as_pos))
-            alias = StringHelpers.trim(rest.substring(as_pos + 4, rest.length()))
+            target = ParserStringUtilsBox.trim_terminators(rest.substring(0, as_pos))
+            alias = ParserStringUtilsBox.trim_terminators(rest.substring(as_pos + 4, rest.length()))
             has_alias = 1
           }
 
@@ -129,15 +130,15 @@ static box UsingCollectorBox {
       local k = StringHelpers.skip_ws(line, 0)
 
       if StringHelpers.starts_with(line, k, "using ") == 1 {
-        local rest = StringHelpers.trim(line.substring(k + 6, line.length()))
+        local rest = ParserStringUtilsBox.trim_terminators(line.substring(k + 6, line.length()))
 
         local as_pos = StringHelpers.index_of(rest, 0, " as ")
         local target = rest
         local alias = ""
         local has_alias = 0
         if as_pos >= 0 {
-          target = StringHelpers.trim(rest.substring(0, as_pos))
-          alias = StringHelpers.trim(rest.substring(as_pos + 4, rest.length()))
+          target = ParserStringUtilsBox.trim_terminators(rest.substring(0, as_pos))
+          alias = ParserStringUtilsBox.trim_terminators(rest.substring(as_pos + 4, rest.length()))
           has_alias = 1
         }
 
