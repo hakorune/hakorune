@@ -14,7 +14,7 @@
 
 - `string.rs` contains the C ABI entrypoints and sink glue for string operations.
 - `string_debug.rs` contains opt-in debug logging for string exports.
-- `string_route_policy.rs` contains string export route toggles such as compat slow-path allowance and substring view policy.
+- `string_route_policy.rs` selects substring view storage.
 - `string_search.rs` contains substring search, pair dispatch, and compare helpers.
 - `string_plan.rs` contains the transient text carrier (`TextPlan` / `TextPiece`) and plan constructors.
 - `string_view.rs` contains `StringView` / `StringSpan`, borrowed substring placement, and span resolution.

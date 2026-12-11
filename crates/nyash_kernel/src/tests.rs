@@ -1,6 +1,6 @@
 use super::*;
 use crate::test_support::handle_registry_test_lock;
-use hakorune_runtime::test_support::{with_env_var, with_env_vars};
+use hakorune_runtime::test_support::with_env_var;
 use hakorune_runtime::{
     box_trait::{NyashBox, StringBox},
     boxes::file::FileBox,

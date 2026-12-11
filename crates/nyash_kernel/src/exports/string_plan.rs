@@ -304,12 +304,16 @@ pub(crate) fn insert_const_mid_plan_from_handle<'a>(
     split: i64,
 ) -> TextPlan<'a> {
     if let Some(source_span) = resolve_string_span_from_handle(source_h) {
-        let split = split.clamp(0, source_span.span_bytes_len() as i64) as usize;
+        let split = hakorune_runtime::boxes::string_ops::substring_byte_range(
+            source_span.as_str(), split, Some(split),
+        ).start;
         return TextPlan::from_span(source_span).insert_inline(middle, split);
     }
 
     let source = super::string::to_owned_string_handle_arg(source_h);
-    let split = split.clamp(0, source.len() as i64) as usize;
+    let split = hakorune_runtime::boxes::string_ops::substring_byte_range(
+        &source, split, Some(split),
+    ).start;
     TextPlan::from_owned(source).insert_inline(middle, split)
 }
 

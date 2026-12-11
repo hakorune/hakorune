@@ -6,7 +6,7 @@
 //! representation-neutral carrier that must be ended exactly once.
 
 use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
-use crate::boxes::string_ops::{self, StringIndexMode};
+use crate::boxes::string_ops;
 use crate::boxes::NullBox;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -468,7 +468,7 @@ fn string_length_v1(
         .downcast_ref::<StringBox>()
         .ok_or(DynamicInvocationFailureV1::ArgumentTypeMismatch)?;
     Ok(CarrierPayloadV1::Integer(
-        string.value.chars().count() as i64
+        crate::boxes::string_ops::code_point_count(&string.value) as i64
     ))
 }
 
@@ -490,7 +490,6 @@ fn string_substring_v1(
         &string.value,
         *start,
         Some(*end),
-        StringIndexMode::CodePoint,
     );
     Ok(CarrierPayloadV1::Object(Arc::new(StringBox::new(result))))
 }

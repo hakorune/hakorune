@@ -515,37 +515,6 @@
       }
       // Unboxer (declare opportunistically; low cost)
       #include "hako_llvmc_ffi_selected_dynamic_entry_header.inc"
-      auto int should_skip_string_const_box_for_known_len_use(
-          size_t ii,
-          size_t ilen,
-          yyjson_val* insts,
-          long long reg) {
-        yyjson_val* ins = NULL;
-        yyjson_val* mc = NULL;
-        yyjson_val* cal = NULL;
-        const char* op = NULL;
-        const char* ctype = NULL;
-        const char* mname = NULL;
-        long long recv = 0;
-        long long known_len = 0;
-        if (!reg || ii >= ilen) return 0;
-        if (!get_known_string_len(reg, &known_len)) return 0;
-        ins = yyjson_arr_get(insts, ii);
-        op = ins ? read_str(ins, "op") : NULL;
-        if (!(op && strcmp(op, "mir_call") == 0)) return 0;
-        mc = yyjson_obj_get(ins, "mir_call");
-        cal = mc ? yyjson_obj_get(mc, "callee") : NULL;
-        ctype = cal ? read_str(cal, "type") : NULL;
-        mname = cal ? (read_str(cal, "method") ? read_str(cal, "method")
-                                               : read_str(cal, "name"))
-                    : NULL;
-        recv = cal ? resolve_copy_source_reg(read_int(cal, "receiver")) : 0;
-        if (!(ctype && strcmp(ctype, "Method") == 0 && recv == resolve_copy_source_reg(reg))) {
-          return 0;
-        }
-        return mname && (strcmp(mname, "length") == 0 || strcmp(mname, "size") == 0);
-      }
-
       #include "hako_llvmc_ffi_pure_compile_generic_active_walk.inc"
       if (!hako_llvmc_c1_predecessor_projection_complete_v1(
               &c1_predecessor_projection)) {

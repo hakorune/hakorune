@@ -36,6 +36,16 @@
         int backend_consumer_enabled;
       };
 
+      // Independent validation of the Rust-issued length fact for decoded JSON text.
+      auto long long string_dead_text_region_validate_code_point_count(
+          const char* text, size_t bytes) {
+        long long code_points = 0;
+        for (size_t i = 0; i < bytes; i++) {
+          if (((unsigned char)text[i] & 0xc0) != 0x80) code_points++;
+        }
+        return code_points;
+      }
+
       auto int string_dead_text_region_read_i64(
           yyjson_val* obj,
           const char* key,
@@ -146,7 +156,9 @@
                    "inserted_len_const",
                    &inserted_len_const) &&
                inserted_len_const >= 0 &&
-               (long long)strlen(inserted_text) == inserted_len_const &&
+               string_dead_text_region_validate_code_point_count(
+                   inserted_text,
+                   yyjson_get_len(yyjson_obj_get(plan, "inserted_text"))) == inserted_len_const &&
                string_dead_text_region_read_i64(
                    plan,
                    "accumulator_phi_value",

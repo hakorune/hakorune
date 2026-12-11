@@ -53,8 +53,7 @@ impl StringBox {
     /// Find substring and return position (or -1 if not found)
     pub fn find(&self, search: &str) -> Box<dyn NyashBox> {
         use crate::box_trait::IntegerBox;
-        let mode = crate::boxes::string_ops::index_mode_from_env();
-        let idx = crate::boxes::string_ops::index_of(&self.value, search, None, mode);
+        let idx = crate::boxes::string_ops::index_of(&self.value, search, None);
         Box::new(IntegerBox::new(idx))
     }
 
@@ -112,19 +111,10 @@ impl StringBox {
         }
     }
 
-    /// Get string length
-    ///
-    /// Env gate: NYASH_STR_CP=1 → count Unicode scalar values (chars),
-    /// otherwise use UTF-8 byte length (legacy/default).
+    /// Count Unicode scalar values.
     pub fn length(&self) -> Box<dyn NyashBox> {
         use crate::box_trait::IntegerBox;
-        let use_cp = crate::config::env::string_codepoint_mode();
-        let n = if use_cp {
-            self.value.chars().count() as i64
-        } else {
-            self.value.len() as i64
-        };
-        Box::new(IntegerBox::new(n))
+        Box::new(IntegerBox::new(crate::boxes::string_ops::code_point_count(&self.value) as i64))
     }
 
     /// size() エイリアス（length と同義）
@@ -155,9 +145,9 @@ impl StringBox {
 
     /// Get substring from start to end (exclusive)
     pub fn substring(&self, start: usize, end: usize) -> Box<dyn NyashBox> {
-        let mode = crate::boxes::string_ops::index_mode_from_env();
-        let substring =
-            crate::boxes::string_ops::substring(&self.value, start as i64, Some(end as i64), mode);
+        let start = i64::try_from(start).unwrap_or(i64::MAX);
+        let end = i64::try_from(end).unwrap_or(i64::MAX);
+        let substring = crate::boxes::string_ops::substring(&self.value, start, Some(end));
         Box::new(StringBox::new(substring))
     }
 }

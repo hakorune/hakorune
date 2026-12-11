@@ -14,7 +14,6 @@ mod llvm_provider_flags;
 mod mir_flags;
 mod paths;
 mod runner_flags;
-mod string_flags;
 mod verification_flags;
 mod vm_backend_flags;
 
@@ -32,7 +31,6 @@ pub use llvm_provider_flags::*;
 pub use mir_flags::*;
 pub use paths::*;
 pub use runner_flags::*;
-pub use string_flags::*;
 pub use verification_flags::*;
 pub use vm_backend_flags::*;
 

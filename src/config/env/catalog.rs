@@ -200,12 +200,6 @@ pub fn env_vars() -> Vec<EnvVarMeta> {
         },
         // Runtime (Phase 29ab)
         EnvVarMeta {
-            name: "NYASH_STR_CP",
-            description: "String index mode: 1=codepoint, 0=byte (default)",
-            applies_to: AppliesTo::Runtime,
-            default: Some("0"),
-        },
-        EnvVarMeta {
             name: "NYASH_HOST_HANDLE_ALLOC_POLICY",
             description: "Host handle alloc policy: lifo|none|off|no-reuse",
             applies_to: AppliesTo::Runtime,

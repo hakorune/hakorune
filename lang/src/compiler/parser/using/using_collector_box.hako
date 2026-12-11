@@ -32,7 +32,7 @@ static box UsingCollectorBox {
 
         // Process if line starts with "using "
         if StringHelpers.starts_with(line, k, "using ") == 1 {
-          local rest = StringHelpers.trim(line.substring(k + 6, line.length()))
+          local rest = UsingCollectorBox.trim_directive(line.substring(k + 6, line.length()))
 
           // Split on ' as ' - initialize all variables before conditional use
           local as_pos = StringHelpers.index_of(rest, 0, " as ")
@@ -40,8 +40,8 @@ static box UsingCollectorBox {
           local alias = ""
           local has_alias = 0
           if as_pos >= 0 {
-            target = StringHelpers.trim(rest.substring(0, as_pos))
-            alias = StringHelpers.trim(rest.substring(as_pos + 4, rest.length()))
+            target = UsingCollectorBox.trim_directive(rest.substring(0, as_pos))
+            alias = UsingCollectorBox.trim_directive(rest.substring(as_pos + 4, rest.length()))
             has_alias = 1
           }
 
@@ -129,15 +129,15 @@ static box UsingCollectorBox {
       local k = StringHelpers.skip_ws(line, 0)
 
       if StringHelpers.starts_with(line, k, "using ") == 1 {
-        local rest = StringHelpers.trim(line.substring(k + 6, line.length()))
+        local rest = UsingCollectorBox.trim_directive(line.substring(k + 6, line.length()))
 
         local as_pos = StringHelpers.index_of(rest, 0, " as ")
         local target = rest
         local alias = ""
         local has_alias = 0
         if as_pos >= 0 {
-          target = StringHelpers.trim(rest.substring(0, as_pos))
-          alias = StringHelpers.trim(rest.substring(as_pos + 4, rest.length()))
+          target = UsingCollectorBox.trim_directive(rest.substring(0, as_pos))
+          alias = UsingCollectorBox.trim_directive(rest.substring(as_pos + 4, rest.length()))
           has_alias = 1
         }
 
@@ -206,4 +206,14 @@ static box UsingCollectorBox {
     out = out + "]"
     return out
   }
+  // A directive or alias may carry trailing semicolons.
+  trim_directive(s) {
+    local text = StringHelpers.trim(s)
+    local end = text.length()
+    loop(end > 0 && (text.substring(end - 1, end) == ";" || text.substring(end - 1, end) == " " || text.substring(end - 1, end) == "\t")) {
+      end = end - 1
+    }
+    return text.substring(0, end)
+  }
+
 }

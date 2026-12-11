@@ -1,3 +1,4 @@
+use crate::boxes::string_ops::{code_point_count, substring_byte_range};
 use super::{
     ArrayTextCell, MID_GAP_INITIAL_HEADROOM, MID_GAP_LEFT_OVERSHOOT_LIMIT,
     MID_GAP_RIGHT_COMPACT_MIN,
@@ -57,10 +58,9 @@ pub(super) fn build_mid_gap_from_flat_lenhalf(
     if value.is_empty() || middle.is_empty() {
         return None;
     }
-    let split = value.len() / 2;
-    if !value.is_char_boundary(split) {
-        return None;
-    }
+    let code_points = code_point_count(value);
+    let middle_index = (code_points / 2) as i64;
+    let split = substring_byte_range(value, middle_index, Some(middle_index)).start;
 
     let mut left = String::with_capacity(
         split
@@ -70,7 +70,7 @@ pub(super) fn build_mid_gap_from_flat_lenhalf(
     left.push_str(&value[..split]);
     left.push_str(middle);
     let right = value[split..].to_owned();
-    let out = left.len() + right.len();
+    let out = code_points + code_point_count(middle);
     Some((
         ArrayTextCell::MidGap {
             left,
@@ -121,34 +121,29 @@ pub(super) fn insert_const_mid_lenhalf_mid_gap(
     right_start: &mut usize,
     middle: &str,
 ) -> Option<i64> {
+    let active_right = active_mid_gap_right(right, *right_start);
+    let left_len = code_point_count(left);
+    let total_len = left_len + code_point_count(active_right);
     if middle.is_empty() {
-        return Some((left.len() + active_mid_gap_right(right, *right_start).len()) as i64);
+        return Some(total_len as i64);
     }
-
-    let active_right_len = active_mid_gap_right(right, *right_start).len();
-    let source_len = left.len() + active_right_len;
-    let split = source_len / 2;
-
-    if split <= left.len() {
-        if !left.is_char_boundary(split) {
-            return None;
-        }
-        left.insert_str(split, middle);
+    let split = total_len / 2;
+    if split <= left_len {
+        let split = split as i64;
+        let offset = substring_byte_range(left, split, Some(split)).start;
+        left.insert_str(offset, middle);
     } else {
-        let delta = split - left.len();
+        let delta = (split - left_len) as i64;
+        let offset = substring_byte_range(active_right, delta, Some(delta)).start;
         let start = *right_start;
-        let end = start.checked_add(delta)?;
-        if end > right.len() || !right.is_char_boundary(end) {
-            return None;
-        }
+        let end = start.checked_add(offset)?;
         left.push_str(mid_gap_right_range(right, start, end));
         *right_start = end;
         left.push_str(middle);
         compact_mid_gap_right(right, right_start);
     }
-
     rebalance_mid_gap_left_overshoot(left, right, right_start);
-    Some((left.len() + active_mid_gap_right(right, *right_start).len()) as i64)
+    Some((total_len + code_point_count(middle)) as i64)
 }
 
 #[inline(always)]
@@ -350,27 +345,12 @@ pub(super) fn mid_gap_boundary_contains_four_byte(left: &[u8], right: &[u8], nee
 }
 
 #[inline(always)]
-pub(super) fn insert_const_mid_flat(value: &mut String, middle: &str, split: i64) {
-    if value.is_empty() {
-        value.push_str(middle);
-        return;
-    }
-    if middle.is_empty() {
-        return;
-    }
-    let split = split.clamp(0, value.len() as i64) as usize;
-    if value.is_char_boundary(split) {
-        value.insert_str(split, middle);
-        return;
-    }
-    *value = materialize_insert_const_mid_flat(value.as_str(), middle, split as i64);
-}
-
-#[inline(always)]
 pub(super) fn insert_const_mid_lenhalf_string(value: &mut String, middle: &str) -> i64 {
-    let split = (value.len() / 2) as i64;
-    insert_const_mid_flat(value, middle, split);
-    value.len() as i64
+    let len = code_point_count(value);
+    let split = (len / 2) as i64;
+    let offset = substring_byte_range(value, split, Some(split)).start;
+    value.insert_str(offset, middle);
+    (len + code_point_count(middle)) as i64
 }
 
 #[inline(always)]
@@ -379,28 +359,12 @@ pub(super) fn insert_const_mid_lenhalf_string_byte_boundary_safe(
     middle: &str,
 ) -> i64 {
     debug_assert!(middle.is_ascii());
+    if !value.is_ascii() {
+        return insert_const_mid_lenhalf_string(value, middle);
+    }
     let split = value.len() / 2;
     insert_str_byte_boundary_unchecked(value, split, middle);
     value.len() as i64
-}
-
-#[inline(always)]
-pub(super) fn materialize_insert_const_mid_flat(source: &str, middle: &str, split: i64) -> String {
-    if source.is_empty() {
-        return middle.to_owned();
-    }
-    if middle.is_empty() {
-        return source.to_owned();
-    }
-    let split = split.clamp(0, source.len() as i64) as usize;
-    let prefix = source.get(0..split).unwrap_or("");
-    let suffix = source.get(split..).unwrap_or("");
-    let total = prefix.len() + middle.len() + suffix.len();
-    let mut out = String::with_capacity(total);
-    out.push_str(prefix);
-    out.push_str(middle);
-    out.push_str(suffix);
-    out
 }
 
 #[inline(always)]

@@ -8,7 +8,7 @@ use super::materialize::string_handle_from_owned_with_site;
 use super::{string_len_from_handle, substring_fast_route};
 use super::{substring_len_fast_cache_lookup, substring_len_fast_cache_store};
 use crate::c_string::cstring;
-use crate::exports::string_view::clamp_i64_range;
+use hakorune_runtime::boxes::string_ops::substring_byte_range;
 use crate::plugin::StringPublishSite;
 use crate::plugin::{
     freeze_owned_string_into_slot, with_kernel_text_slot_text, KernelTextSlot, KernelTextSlotState,
@@ -201,7 +201,8 @@ fn piecewise_slot_and_slot_substring_roundtrip() {
         KernelTextSlotState::Empty => true,
         KernelTextSlotState::OwnedBytes | KernelTextSlotState::DeferredConstSuffix => {
             with_kernel_text_slot_text(&slot, |text| {
-                let (slice_start, slice_end) = clamp_i64_range(text.len(), 1, 10);
+                let range = substring_byte_range(text.as_str(), 1, Some(10));
+                let (slice_start, slice_end) = (range.start, range.end);
                 if slice_start == slice_end {
                     next.clear();
                     true
@@ -298,12 +299,21 @@ fn piecewise_slot_matches_direct_across_piece_shapes() {
 }
 
 #[test]
-fn substring_kernel_text_slot_in_place_clears_slot_on_invalid_boundary() {
+fn substring_kernel_text_slot_in_place_uses_code_point_boundaries() {
     let mut slot = KernelTextSlot::empty();
     freeze_owned_string_into_slot(&mut slot, "éclair".to_string());
 
-    assert!(!piecewise::substring_kernel_text_slot_in_place(
+    assert!(piecewise::substring_kernel_text_slot_in_place(
         &mut slot, 1, 4
+    ));
+    assert_eq!(slot.state(), KernelTextSlotState::OwnedBytes);
+    assert_eq!(
+        with_kernel_text_slot_text(&slot, |text| text.to_string()).as_deref(),
+        Some("cla")
+    );
+
+    assert!(piecewise::substring_kernel_text_slot_in_place(
+        &mut slot, 2, 1
     ));
     assert_eq!(slot.state(), KernelTextSlotState::Empty);
     assert!(with_kernel_text_slot_text(&slot, |text| text.len()).is_none());

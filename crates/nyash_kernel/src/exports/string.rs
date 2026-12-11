@@ -16,17 +16,9 @@ pub(crate) use self::string_helpers::{
     string_len_from_handle, to_owned_string_handle_arg,
 };
 
-use crate::exports::string_route_policy::compat_fallback_allowed;
-use crate::exports::string_search::{
-    compare_string_pair_hh, empty_needle_indexof, empty_needle_lastindexof, find_substr_byte_index,
-    rfind_substr_byte_index, search_string_pair_hh,
-};
-use crate::exports::string_view::clamp_i64_range;
-use crate::exports::string_view::{
- resolve_string_span_from_handle,
-
-};
-use crate::hako_forward_bridge;
+use crate::exports::string_search::{compare_string_pair_hh, with_lossy_string_pair};
+use hakorune_runtime::boxes::string_ops::{clamp_range, code_point_count, index_of, last_index_of_from};
+use crate::exports::string_view::resolve_string_span_from_handle;
 use crate::observe;
 use crate::plugin::StringPublishSite;
 use crate::string_debug;
@@ -65,18 +57,6 @@ pub extern "C" fn nyash_string_charcode_at_h_export(handle: i64, idx: i64) -> i6
 #[export_name = "nyash.string.concat_hh"]
 pub extern "C" fn nyash_string_concat_hh_export(a_h: i64, b_h: i64) -> i64 {
     observe::record_str_concat2_route_enter();
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::CONCAT_HH,
-        a_h,
-        b_h,
-        0,
-    ) {
-        observe::record_str_concat2_route_dispatch_hit();
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_freeze_handle("string.concat_hh");
-    }
     concat_pair_fallback(a_h, b_h)
 }
 
@@ -310,18 +290,6 @@ pub extern "C" fn nyash_string_concat3_hhh_export(a_h: i64, b_h: i64, c_h: i64) 
     if let Some(cached) = concat3_fast_cache_lookup(a_h, b_h, c_h) {
         return cached;
     }
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::CONCAT3_HHH,
-        a_h,
-        b_h,
-        c_h,
-    ) {
-        concat3_fast_cache_store(a_h, b_h, c_h, v);
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_freeze_handle("string.concat3_hhh");
-    }
     let v = concat3_fallback(a_h, b_h, c_h);
     if v > 0 {
         concat3_fast_cache_store(a_h, b_h, c_h, v);
@@ -332,17 +300,6 @@ pub extern "C" fn nyash_string_concat3_hhh_export(a_h: i64, b_h: i64, c_h: i64) 
 // String.eq_hh(lhs_h, rhs_h) -> i64 (0/1)
 #[export_name = "nyash.string.eq_hh"]
 pub extern "C" fn nyash_string_eq_hh_export(a_h: i64, b_h: i64) -> i64 {
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::EQ_HH,
-        a_h,
-        b_h,
-        0,
-    ) {
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_error_code("string.eq_hh");
-    }
     let result = compare_string_pair_hh(a_h, b_h, |lhs, rhs| lhs == rhs);
     string_debug::stage1_string_debug_log_eq(a_h, b_h, result);
     result
@@ -366,53 +323,30 @@ pub extern "C" fn nyash_string_substring_len_hii_export(h: i64, start: i64, end:
         return cached;
     }
     if let Some(source_len) = string_len_fast_cache_lookup(h) {
-        let (start, end) = clamp_i64_range(source_len as usize, start, end);
-        let len = end.saturating_sub(start) as i64;
-        substring_len_fast_cache_store(h, start as i64, end as i64, len);
+        let len = clamp_range(source_len as usize, start, Some(end)).len() as i64;
+        substring_len_fast_cache_store(h, start, end, len);
         return len;
     }
     let Some(span) = resolve_string_span_from_handle(h) else {
         return 0;
     };
-    string_len_fast_cache_store(h, span.len() as i64);
-    let (start, end) = clamp_i64_range(span.len(), start, end);
-    let len = end.saturating_sub(start) as i64;
-    substring_len_fast_cache_store(h, start as i64, end as i64, len);
+    let source_len = code_point_count(span.as_str());
+    string_len_fast_cache_store(h, source_len as i64);
+    let len = clamp_range(source_len, start, Some(end)).len() as i64;
+    substring_len_fast_cache_store(h, start, end, len);
     len
 }
 
 // String.indexOf_hh(haystack_h, needle_h) -> i64
 #[export_name = "nyash.string.indexOf_hh"]
 pub extern "C" fn nyash_string_indexof_hh_export(h: i64, n: i64) -> i64 {
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::INDEXOF_HH,
-        h,
-        n,
-        0,
-    ) {
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_error_code("string.indexOf_hh");
-    }
-    search_string_pair_hh(h, n, empty_needle_indexof, find_substr_byte_index)
+    with_lossy_string_pair(h, n, |hay, needle| index_of(hay.as_str(), needle.as_str(), None))
 }
 
 // String.lastIndexOf_hh(haystack_h, needle_h) -> i64
 #[export_name = "nyash.string.lastIndexOf_hh"]
 pub extern "C" fn nyash_string_lastindexof_hh_export(h: i64, n: i64) -> i64 {
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::LASTINDEXOF_HH,
-        h,
-        n,
-        0,
-    ) {
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_error_code("string.lastIndexOf_hh");
-    }
-    search_string_pair_hh(h, n, empty_needle_lastindexof, rfind_substr_byte_index)
+    with_lossy_string_pair(h, n, |hay, needle| last_index_of_from(hay.as_str(), needle.as_str(), None))
 }
 
 // String.contains_hh(haystack_h, needle_h) -> i64 (0/1)
@@ -428,17 +362,6 @@ pub extern "C" fn nyash_string_contains_hh_export(h: i64, n: i64) -> i64 {
 // String.lt_hh(lhs_h, rhs_h) -> i64 (0/1)
 #[export_name = "nyash.string.lt_hh"]
 pub extern "C" fn nyash_string_lt_hh_export(a_h: i64, b_h: i64) -> i64 {
-    if let Some(v) = hako_forward_bridge::call_string_dispatch(
-        hako_forward_bridge::string_ops::LT_HH,
-        a_h,
-        b_h,
-        0,
-    ) {
-        return v;
-    }
-    if !compat_fallback_allowed() {
-        return hako_forward_bridge::hook_miss_error_code("string.lt_hh");
-    }
     compare_string_pair_hh(a_h, b_h, |lhs, rhs| lhs < rhs)
 }
 

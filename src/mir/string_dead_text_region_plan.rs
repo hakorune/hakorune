@@ -196,7 +196,7 @@ fn match_header(
     })?;
     let text_initial = phi_input_from(header, text_phi, preheader_id)?;
     let text_initial_const = const_text(function, def_map, text_initial)?;
-    let base_len_const = text_initial_const.len() as i64;
+    let base_len_const = hakorune_runtime::boxes::string_ops::code_point_count(&text_initial_const) as i64;
 
     let left = match_substring_producer(function, def_map, body, concat.left)?;
     let right = match_substring_producer(function, def_map, body, concat.right)?;
@@ -218,7 +218,7 @@ fn match_header(
     }
 
     let inserted_text = const_text(function, def_map, concat.middle)?;
-    let inserted_len_const = inserted_text.len() as i64;
+    let inserted_len_const = hakorune_runtime::boxes::string_ops::code_point_count(&inserted_text) as i64;
     if const_i64(function, def_map, concat.start)? != 1 {
         return None;
     }
@@ -552,7 +552,9 @@ fn const_len(function: &MirFunction, def_map: &ValueDefMap, len_value: ValueId) 
                 return None;
             }
             sources.into_iter().find_map(|source| {
-                const_text(function, def_map, source).map(|text| text.len() as i64)
+                const_text(function, def_map, source).map(|text| {
+                    super::string_corridor_recognizer::const_string_length(&text)
+                })
             })
         })
     })

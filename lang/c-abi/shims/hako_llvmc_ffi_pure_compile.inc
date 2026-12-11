@@ -519,12 +519,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       #define HAKO_LLVM_READONLY_ATTRS " nounwind readonly willreturn"
       char llpath[1024] = {0};
       FILE* f = NULL;
-      auto int should_skip_string_const_box_for_known_len_use(
-          size_t ii,
-          size_t ilen,
-          yyjson_val* insts,
-          long long reg);
-
       #include "hako_llvmc_ffi_pure_compile_generic_lowering.inc"
       #undef consts
       #undef consts_n
@@ -532,8 +526,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       #undef const_by_reg_present
       #undef str_consts
       #undef str_consts_n
-      #undef known_string_lens
-      #undef known_string_lens_n
       #undef owned_str_consts
       #undef owned_str_consts_n
       #undef str_const_box_skip

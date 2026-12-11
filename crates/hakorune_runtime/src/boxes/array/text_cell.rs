@@ -1,3 +1,4 @@
+use crate::boxes::string_ops::code_point_count;
 use std::cmp::Ordering;
 
 const MID_GAP_RIGHT_COMPACT_MIN: usize = 4096;
@@ -79,12 +80,12 @@ impl ArrayTextCell {
     #[inline(always)]
     pub(super) fn len(&self) -> usize {
         match self {
-            Self::Flat(value) => value.len(),
+            Self::Flat(value) => code_point_count(value),
             Self::MidGap {
                 left,
                 right,
                 right_start,
-            } => left.len() + active_mid_gap_right(right, *right_start).len(),
+            } => code_point_count(left) + code_point_count(active_mid_gap_right(right, *right_start)),
         }
     }
 
@@ -193,6 +194,15 @@ impl ArrayTextCell {
     #[inline(always)]
     pub(super) fn insert_const_mid_lenhalf_byte_boundary_safe(&mut self, middle: &str) -> i64 {
         debug_assert!(middle.is_ascii());
+        let ascii = match self {
+            Self::Flat(value) => value.is_ascii(),
+            Self::MidGap { left, right, right_start } => {
+                left.is_ascii() && active_mid_gap_right(right, *right_start).is_ascii()
+            }
+        };
+        if !ascii {
+            return self.insert_const_mid_lenhalf(middle);
+        }
         match self {
             Self::Flat(value) => {
                 if let Some((next, out)) =

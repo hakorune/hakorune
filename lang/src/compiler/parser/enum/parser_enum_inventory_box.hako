@@ -305,7 +305,12 @@ static box ParserEnumInventoryBox {
       if cursor < n && body.substring(cursor, cursor + 1) == "(" {
         local close = me._find_matching_delim(body, cursor, "(", ")")
         if close < 0 { close = n - 1 }
-        local inner = StringHelpers.trim(body.substring(cursor + 1, close))
+        local payload = StringHelpers.trim(body.substring(cursor + 1, close))
+        local end = payload.length()
+        loop(end > 0 && (payload.substring(end - 1, end) == ";" || payload.substring(end - 1, end) == " " || payload.substring(end - 1, end) == "\t")) {
+          end = end - 1
+        }
+        local inner = payload.substring(0, end)
         if inner != "" && StringHelpers.index_of(inner, 0, ",") < 0 {
           payload_json = "\"" + inner + "\""
         }

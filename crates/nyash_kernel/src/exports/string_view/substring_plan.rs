@@ -7,7 +7,9 @@ use hakorune_runtime::{
 };
 use std::sync::Arc;
 
-use super::{clamp_i64_range, clamp_usize_range, BorrowedSubstringPlan, StringSpan, StringViewBox};
+use hakorune_runtime::boxes::string_ops::substring_byte_range;
+
+use super::{clamp_usize_range, BorrowedSubstringPlan, StringSpan, StringViewBox};
 
 #[inline(always)]
 fn emit_borrowed_substring_plan_trace(
@@ -111,7 +113,8 @@ fn substring_plan_from_string_box(
     obj: &Arc<dyn NyashBox>,
     sb: &StringBox,
 ) -> Option<BorrowedSubstringPlan> {
-    let (st_rel, en_rel) = clamp_i64_range(sb.value.len(), start, end);
+    let range = substring_byte_range(&sb.value, start, Some(end));
+    let (st_rel, en_rel) = (range.start, range.end);
     if st_rel == 0 && en_rel == sb.value.len() {
         return finalize_borrowed_substring_plan(
             handle,
@@ -134,18 +137,6 @@ fn substring_plan_from_string_box(
             BorrowedSubstringPlan::ReturnEmpty,
             "root_empty_span",
             0,
-        );
-    }
-    if sb.value.get(st_rel..en_rel).is_none() {
-        return finalize_borrowed_substring_plan(
-            handle,
-            start,
-            end,
-            view_enabled,
-            "StringBox",
-            BorrowedSubstringPlan::ReturnEmpty,
-            "root_out_of_range",
-            en_rel.saturating_sub(st_rel),
         );
     }
     let span_len = en_rel - st_rel;
@@ -206,7 +197,9 @@ fn substring_plan_from_view_box(
     let base_sb = view.base_obj.as_any().downcast_ref::<StringBox>()?;
     let (parent_st, parent_en) = clamp_usize_range(base_sb.value.len(), view.start, view.end);
     let parent_len = parent_en.saturating_sub(parent_st);
-    let (st_rel, en_rel) = clamp_i64_range(parent_len, start, end);
+    let parent = base_sb.value.get(parent_st..parent_en)?;
+    let range = substring_byte_range(parent, start, Some(end));
+    let (st_rel, en_rel) = (range.start, range.end);
     if st_rel == 0 && en_rel == parent_len {
         return finalize_borrowed_substring_plan(
             handle,
@@ -233,18 +226,6 @@ fn substring_plan_from_view_box(
     }
     let abs_st = parent_st.saturating_add(st_rel);
     let abs_en = parent_st.saturating_add(en_rel);
-    if base_sb.value.get(abs_st..abs_en).is_none() {
-        return finalize_borrowed_substring_plan(
-            handle,
-            start,
-            end,
-            view_enabled,
-            "StringViewBox",
-            BorrowedSubstringPlan::ReturnEmpty,
-            "view_out_of_range",
-            abs_en.saturating_sub(abs_st),
-        );
-    }
     let span_len = abs_en - abs_st;
     let span = StringSpan {
         base_handle: view.base_handle,

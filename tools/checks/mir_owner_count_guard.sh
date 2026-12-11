@@ -56,6 +56,14 @@ for key, introduced in (("shape_len_literal_compares", 256), ("shape_len_matches
     approved.setdefault(key, introduced)
 # DL-8 forbids compiler reexports of the shared runtime.
 approved.setdefault("runtime_reexport_aliases", 0)
+# STR-1 leaves one Rust owner for each text law.
+for key in (
+    "string_code_point_count_owners",
+    "string_substring_clamp_owners",
+    "string_forward_search_owners",
+    "string_backward_search_owners",
+):
+    approved.setdefault(key, 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

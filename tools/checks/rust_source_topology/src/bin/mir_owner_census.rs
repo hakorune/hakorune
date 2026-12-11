@@ -933,6 +933,134 @@ fn runtime_reexport_aliases(root: &Path) -> Result<usize, String> {
     Ok(scan.0)
 }
 
+const STRING_LAWS: &[(&str, &str)] = &[
+    ("string_code_point_count_owners", "production chars().count() sites"),
+    ("string_substring_clamp_owners", "substring functions imposing endpoint bounds"),
+    ("string_forward_search_owners", "indexOf functions using primitive search"),
+    ("string_backward_search_owners", "lastIndexOf functions using primitive search"),
+];
+
+#[derive(Default)]
+struct StringLawSites {
+    counts: [usize; 4],
+}
+
+impl StringLawSites {
+    fn scan_body(&mut self, name: &syn::Ident, body: &syn::Block) {
+        let name = name.to_string().to_ascii_lowercase().replace('_', "");
+        let mut operations = StringLawOperations::default();
+        operations.visit_block(body);
+        self.counts[0] += operations.code_point_counts;
+        if (name.contains("substring") || name == "clamprange")
+            && (operations.position_bounds >= 2 || operations.swaps_endpoints)
+        {
+            self.counts[1] += 1;
+        }
+        if operations.searches && (name.contains("indexof") || name.contains("findsubstr")) {
+            self.counts[if name.contains("lastindexof") || name.contains("rfind") { 3 } else { 2 }] += 1;
+        }
+    }
+}
+
+impl<'ast> Visit<'ast> for StringLawSites {
+    fn visit_item(&mut self, item: &'ast syn::Item) {
+        if !item_test_only(item) {
+            visit::visit_item(self, item);
+        }
+    }
+
+    fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+        self.scan_body(&function.sig.ident, &function.block);
+        visit::visit_item_fn(self, function);
+    }
+
+    fn visit_impl_item_fn(&mut self, function: &'ast syn::ImplItemFn) {
+        if !test_only(&function.attrs) {
+            self.scan_body(&function.sig.ident, &function.block);
+            visit::visit_impl_item_fn(self, function);
+        }
+    }
+}
+
+#[derive(Default)]
+struct StringLawOperations {
+    code_point_counts: usize,
+    position_bounds: usize,
+    swaps_endpoints: bool,
+    searches: bool,
+}
+
+fn direct_slice_endpoint(expr: &Expr) -> bool {
+    match expr {
+        Expr::Path(path) => path.path.get_ident().is_some_and(|name| {
+            matches!(name.to_string().as_str(), "start" | "end" | "from" | "to" | "st" | "en")
+        }),
+        Expr::MethodCall(call) if matches!(call.method.to_string().as_str(), "unwrap_or" | "min" | "max") => {
+            direct_slice_endpoint(&call.receiver)
+        }
+        _ => false,
+    }
+}
+
+impl<'ast> Visit<'ast> for StringLawOperations {
+    fn visit_item(&mut self, _: &'ast syn::Item) {
+        // Nested functions and impl items have their own bodies.
+    }
+
+    fn visit_expr(&mut self, expression: &'ast Expr) {
+        if !expr_test_only(expression) {
+            visit::visit_expr(self, expression);
+        }
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        let method = call.method.to_string();
+        if method == "count"
+            && matches!(&*call.receiver, Expr::MethodCall(source) if source.method == "chars")
+        {
+            self.code_point_counts += 1;
+        }
+        if matches!(method.as_str(), "clamp" | "min" | "max") && direct_slice_endpoint(&call.receiver) {
+            self.position_bounds += 1;
+        }
+        if matches!(method.as_str(), "find" | "rfind" | "starts_with")
+            && call.args.first().is_some_and(|arg| !matches!(arg, Expr::Closure(_)))
+        {
+            self.searches = true;
+        }
+        visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+        if let Expr::Path(path) = &*call.func {
+            if let Some(function) = path.path.segments.last() {
+                if function.ident == "swap" {
+                    self.swaps_endpoints = true;
+                }
+                if function.ident == "memchr" || function.ident == "memrchr" {
+                    self.searches = true;
+                }
+            }
+        }
+        visit::visit_expr_call(self, call);
+    }
+}
+
+fn string_law_counts(root: &Path) -> Result<[usize; 4], String> {
+    let mut paths = Vec::new();
+    for relative in ["src", "crates/hakorune_runtime/src", "crates/nyash_kernel/src"] {
+        files(&root.join(relative), &mut paths, false)?;
+    }
+    paths.sort();
+    let mut sites = StringLawSites::default();
+    for path in paths {
+        let source = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let file = syn::parse_file(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+        sites.visit_file(&file);
+    }
+    Ok(sites.counts)
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("[mir-owner-count] {error}");
@@ -985,6 +1113,9 @@ fn run() -> Result<(), String> {
         "runtime_reexport_aliases\t{}\tvisible use declarations re-exporting hakorune_runtime from src",
         runtime_reexport_aliases(&root)?,
     );
+    for ((key, pattern), count) in STRING_LAWS.iter().zip(string_law_counts(&root)?) {
+        println!("{key}\t{count}\t{pattern}");
+    }
     for (key, pattern) in PATTERNS {
         println!("{key}\t{}\t{pattern}", totals[key]);
     }

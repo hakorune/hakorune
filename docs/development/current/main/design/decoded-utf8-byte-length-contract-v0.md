@@ -20,7 +20,7 @@ field, nor a public method spelling owns the meaning.
 Required laws:
 
 ```text
-reads NYASH_STR_CP = 0
+reads index mode = 0
 aliases length/len/size = 0
 normalization = none
 U+0000 byte length = 1
@@ -110,7 +110,6 @@ Non-authority inventory:
 ```text
 StringBox.length / len / size
 StringBox method slot 300
-NYASH_STR_CP and string_codepoint_mode
 Rust VM String fast/slow dispatch
 ByteCursorBox.len_bytes MVP placeholder
 nyash.string.len_h and nyash.any.length_h
@@ -131,8 +130,7 @@ named `InternalCarrierContractViolation`.
 - implement the smallest analysis/internal executable leaf;
 - count decoded Rust strings by `value.as_bytes().len()`;
 - do not register a Stable public String surface or alias;
-- prove no dependency on `NYASH_STR_CP`, codepoint mode, generic length routes,
-  or C-string APIs.
+- prove independence from generic text length routes and C-string APIs.
 
 U1 closeout:
 
@@ -142,7 +140,7 @@ U1 closeout:
   consume that leaf;
 - contract fixtures cover ASCII, three- and four-byte scalars, combining versus
   precomposed text, embedded NUL, and decoded multibyte text;
-- the focused suite runs with `NYASH_STR_CP` unset and with `NYASH_STR_CP=1`;
+- before the indexing flag was retired, the focused suite ran in both modes;
 - a dedicated guard rejects mode/config, public string surface, generic length,
   C-string, and legacy helper dependencies.
 
@@ -167,8 +165,8 @@ U2 closeout:
   shared capability gate reads it; LLVM/object, PyVM, and Wasm reject the
   capability before reader effects, while `mir-interpreter` remains the sole
   supported first-slice consumer;
-- the HHako wrapper and fixture are green with `NYASH_STR_CP` unset and set to
-  `1`; the runtime-direct fixture covers ASCII, multibyte scalars, combining
+- the HHako wrapper and fixture passed in both former indexing modes;
+  the runtime-direct fixture covers ASCII, multibyte scalars, combining
   versus precomposed text, and embedded NUL.
 
 ### U3 — Independent local `ValidatedTextV0` (complete)
@@ -251,7 +249,7 @@ decoded value   expected bytes
 JSON escapes are measured after strict decoding. Lone surrogates, invalid
 UTF-8, and malformed escapes remain ingress `InvalidInput`.
 
-Run the exact matrix with `NYASH_STR_CP` unset and set to `1`. Add
+Run the exact matrix. Add
 `limit-1 / limit / limit+1` fixtures for 1024 atom bytes, 65536 literal bytes,
 and 4194304 total text bytes using three- and four-byte scalars as well as
 ASCII.
@@ -262,7 +260,7 @@ Stop before implementation claims if any of these occurs:
 
 - HHako calls `length`, `len`, or `size` for the byte witness;
 - the operation shares an existing length method ID, slot, alias, or lowering;
-- `NYASH_STR_CP` can reach the result;
+- an indexing setting can reach the result;
 - a raw-pointer/C-string/`strlen` route is required;
 - Rust-provided counts replace HHako direct computation;
 - carrier mismatch is reported as user `InvalidInput`;

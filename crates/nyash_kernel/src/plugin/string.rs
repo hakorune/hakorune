@@ -77,24 +77,10 @@ pub extern "C" fn nyash_string_concat_is(a: i64, b: *const i8) -> *mut i8 {
 // Exported as: nyash.string.substring_sii(i8* s, i64 start, i64 end) -> i8*
 #[export_name = "nyash.string.substring_sii"]
 pub extern "C" fn nyash_string_substring_sii(s: *const i8, start: i64, end: i64) -> *mut i8 {
-    if s.is_null() {
+    let Some(text) = c_string_text(s) else {
         return std::ptr::null_mut();
-    }
-    let src = c_string_bytes(s);
-    let n = src.len() as i64;
-    let mut st = if start < 0 { 0 } else { start };
-    let mut en = if end < 0 { 0 } else { end };
-    if st > n {
-        st = n;
-    }
-    if en > n {
-        en = n;
-    }
-    if en < st {
-        std::mem::swap(&mut st, &mut en);
-    }
-    let (st_u, en_u) = (st as usize, en as usize);
-    into_c_string_ptr(src[st_u..en_u].to_vec())
+    };
+    string_to_c_string_ptr(hakorune_runtime::boxes::string_ops::substring(text, start, Some(end)))
 }
 
 // Exported as: nyash.string.lastIndexOf_ss(i8* s, i8* needle) -> i64
@@ -106,14 +92,7 @@ pub extern "C" fn nyash_string_lastindexof_ss(s: *const i8, needle: *const i8) -
     let Some(n) = c_string_text(needle) else {
         return -1;
     };
-    if n.is_empty() {
-        return h.len() as i64;
-    }
-    if let Some(pos) = h.rfind(n) {
-        pos as i64
-    } else {
-        -1
-    }
+    hakorune_runtime::boxes::string_ops::last_index_of_from(h, n, None)
 }
 
 // Exported as: nyash.string.indexOf_ss(i8* s, i8* needle) -> i64
@@ -125,39 +104,16 @@ pub extern "C" fn nyash_string_indexof_ss(s: *const i8, needle: *const i8) -> i6
     let Some(n) = c_string_text(needle) else {
         return -1;
     };
-    if n.is_empty() {
-        return 0;
-    }
-    if let Some(pos) = h.find(n) {
-        pos as i64
-    } else {
-        -1
-    }
+    hakorune_runtime::boxes::string_ops::index_of(h, n, None)
 }
 
 // Exported as: nyash.string.length_si(i8* s, i64 mode) -> i64
-// mode: 0 = byte length (UTF-8 bytes), 1 = char length (Unicode scalar count)
+// The second argument is reserved in the existing ABI.
 #[export_name = "nyash.string.length_si"]
-pub extern "C" fn nyash_string_length_si(s: *const i8, mode: i64) -> i64 {
-    if let Some(st) = c_string_text(s) {
-        if mode == 1 {
-            // char count
-            return st.chars().count() as i64;
-        } else {
-            // byte length
-            return st.as_bytes().len() as i64;
-        }
-    }
-    // Fallback: manual byte scan to NUL
-    let mut len: i64 = 0;
-    unsafe {
-        let mut p = s;
-        while *p != 0 {
-            len += 1;
-            p = p.add(1);
-        }
-    }
-    len
+pub extern "C" fn nyash_string_length_si(s: *const i8, _mode: i64) -> i64 {
+    c_string_text(s).map_or(0, |text| {
+        hakorune_runtime::boxes::string_ops::code_point_count(text) as i64
+    })
 }
 
 // Exported as: nyash.string.to_i8p_h(i64 handle) -> i8*
@@ -196,10 +152,13 @@ mod tests {
     }
 
     #[test]
-    fn substring_sii_keeps_byte_slice_contract() {
+    fn substring_sii_uses_code_point_slice_contract() {
         let src = b"line-seed-abcdef\0".as_ptr() as *const i8;
         let out = nyash_string_substring_sii(src, 5, 9);
         assert_eq!(to_string(out), "seed");
+        let src = "aé界z\0".as_ptr() as *const i8;
+        assert_eq!(to_string(nyash_string_substring_sii(src, 1, 3)), "é界");
+        assert_eq!(to_string(nyash_string_substring_sii(src, 3, 1)), "");
     }
 
     #[test]

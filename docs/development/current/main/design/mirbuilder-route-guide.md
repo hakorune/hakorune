@@ -68,6 +68,7 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 
 - 公開 MIR JSON のプロファイルは `src/runner/mir_json_emit/root.rs::JsonEgressProfile` が保持する。`crates/hakorune_mir_json_emit/src/lib.rs::serialize_document` が外枠を書き、`src/runner/json_v1_bridge/transport.rs::validate_canonical_document_from_source` が元の文書契約と照合する。既存 serializer と比べるためだけの外枠の写しを退役した。
 - String の CP 検索は `m/resolved_semantics/core_method_instance_target.rs::checked_code_point_law_v1` が意味を選び、`m/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs` が検索行を書く。独立照合は `m/verification/invoke_string_read.rs::check_text_read`。公開 MIR v2 と C 物理入力の String 読取・共通 Invoke の JSON は `m/portable_string.rs` で同じ表記に写し、双方の受理と所有の検証はそれぞれの入口にある。
+- String の長さ・範囲・検索は同じ CoreMethod の law を使う。定数長は `m/string_corridor_recognizer.rs::const_string_length`、実行時は `crates/hakorune_runtime/src/boxes/string_ops.rs` で計算する。checked と generic AOT の handle/pointer はその同じ関数を呼び、C の定数長の再導出と環境変数の切替を撤去した。
 
 - 呼び先の結果では `m/normal_callable_semantic_package/selected_mapping.rs::direct_result` が元の直接出口を callable ごとに照合し、`callee_result_kind.rs::bind` が結果 kind と別に保持する。Lexical/Direct の Lower は既存の Invoke を書き、`m/verification/invoke_call_edge.rs` が実際の結果 kind を照合する。呼び出しごとの nullable・直接構築の出口探索を削除した。
 

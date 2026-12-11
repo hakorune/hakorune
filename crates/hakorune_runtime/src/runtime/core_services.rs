@@ -163,7 +163,7 @@ impl CoreServices {
 ///
 /// Phase 95.5: 純粋関数設計
 /// - Box を保持せず、純粋関数として実装
-/// - len(s) → s.chars().count() (UTF-8 文字数)
+/// - len(s) → Unicode scalar count
 /// - Phase 96 以降で substring(), concat() など追加予定
 pub struct StringBoxAdapter;
 
@@ -176,7 +176,7 @@ impl StringBoxAdapter {
 impl StringService for StringBoxAdapter {
     fn len(&self, s: &str) -> i64 {
         // Phase 95.5: 文字列長を返す（UTF-8 バイト数ではなく文字数）
-        s.chars().count() as i64
+        crate::boxes::string_ops::code_point_count(s) as i64
     }
 }
 

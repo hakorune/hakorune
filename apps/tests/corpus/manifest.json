@@ -48901,7 +48901,7 @@
     },
     {
       "path": "lang/src/compiler/parser/enum/parser_enum_inventory_box.hako",
-      "sha256": "9bcecc2a9590f1ac9803f0a92022c161539b4a85a902853c2d08c466e2d2ca4a",
+      "sha256": "fd403b424ebfabaf2f81c7c101ac1add850b3df4821e253f2913406e10328e9a",
       "groups": [
         "A",
         "B"
@@ -49201,7 +49201,7 @@
     },
     {
       "path": "lang/src/compiler/parser/using/using_collector_box.hako",
-      "sha256": "c27e2c35002253b8a2dc49830cebe4b70849ae7715ebf14e04193708f8e2a7d2",
+      "sha256": "b9a6639d81af538d28ec9d1dcc2e40f21623b0e904705c5e0dc410049bbe0944",
       "groups": [
         "A",
         "B"
@@ -55404,6 +55404,32 @@
       "cadence": "every",
       "expected": {
         "program_stdout": "-1"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/string/code-point-methods.hako",
+      "sha256": "4b9720bcaec4acf7b8030da97140d429845a833e65b441ae55faa37bc21d136b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "5\né界\n2\n5\n3"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/string/code-point-clamp.hako",
+      "sha256": "03c438d32c9878220cfb4afb35f57ac0668e70e1140016d7c69feecd67a21d6c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\naé界z\né界z"
       }
     },
     {

@@ -598,7 +598,6 @@
           char recv_ab[128];
           char sub_ab[256];
           char rel_ref[64];
-          char start_ref[64];
           recv_ab[0] = '\0';
           sub_ab[0] = '\0';
           append_i64_arg_ref(recv_ab, sizeof(recv_ab), recv, 1);
@@ -622,7 +621,6 @@
                bid,
                ii,
                sub_ab);
-          same_module_function_format_i64_ref(start_ref, sizeof(start_ref), start);
           snprintf(rel_ref, sizeof(rel_ref), "%%indexof_rel_%lld_%zu", bid, ii);
           EMIT("  %s = call i64 @\"nyash.string.indexOf_hh\"(i64 %%indexof_tail_%lld_%zu, i64 %%r%lld)\n",
                rel_ref,
@@ -631,7 +629,12 @@
                resolve_copy_source_reg(needle));
           if (dst) {
             EMIT("  %%indexof_miss_%lld_%zu = icmp slt i64 %s, 0\n", bid, ii, rel_ref);
-            EMIT("  %%indexof_abs_%lld_%zu = add i64 %s, %s\n", bid, ii, rel_ref, start_ref);
+            EMIT("  %%indexof_tail_len_%lld_%zu = call i64 @\"nyash.string.len_fast_h\"(i64 %%indexof_tail_%lld_%zu)\n",
+                 bid, ii, bid, ii);
+            EMIT("  %%indexof_start_%lld_%zu = sub i64 %%indexof_len_%lld_%zu, %%indexof_tail_len_%lld_%zu\n",
+                 bid, ii, bid, ii, bid, ii);
+            EMIT("  %%indexof_abs_%lld_%zu = add i64 %s, %%indexof_start_%lld_%zu\n",
+                 bid, ii, rel_ref, bid, ii);
             EMIT("  %%r%lld = select i1 %%indexof_miss_%lld_%zu, i64 -1, i64 %%indexof_abs_%lld_%zu\n",
                  dst,
                  bid,

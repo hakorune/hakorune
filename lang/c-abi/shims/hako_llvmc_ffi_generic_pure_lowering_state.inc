@@ -8,7 +8,6 @@
 
 struct GenericPureI64Const { long long reg; long long val; };
 struct GenericPureStringConst { long long reg; const char* val; size_t byte_len; };
-struct GenericPureKnownStringLen { long long reg; long long len; };
 struct GenericPureRegMarker { long long reg; };
 struct GenericPureTypeBinding { long long reg; int ty; };
 struct GenericPureCopyAlias { long long reg; long long src; };
@@ -35,7 +34,6 @@ struct BlockPhi { long long bid; struct PhiRec recs[24]; int rec_n; };
 enum {
   GENERIC_PURE_I64_CONST_CAP = 1024,
   GENERIC_PURE_STRING_CONST_CAP = 1024,
-  GENERIC_PURE_KNOWN_STRING_LEN_CAP = 4096,
   GENERIC_PURE_REG_MARKER_CAP = GENERIC_PURE_STRING_CONST_CAP,
   GENERIC_PURE_I64_CONST_BY_REG_CAP = 8192,
   GENERIC_PURE_TYPE_BINDING_CAP = 8192,
@@ -55,8 +53,6 @@ struct GenericPureFunctionLoweringState {
   unsigned char const_by_reg_present[GENERIC_PURE_I64_CONST_BY_REG_CAP];
   struct GenericPureStringConst str_consts[GENERIC_PURE_STRING_CONST_CAP];
   size_t str_consts_n;
-  struct GenericPureKnownStringLen known_string_lens[GENERIC_PURE_KNOWN_STRING_LEN_CAP];
-  size_t known_string_lens_n;
   char* owned_str_consts[GENERIC_PURE_STRING_CONST_CAP];
   size_t owned_str_consts_n;
   struct GenericPureRegMarker str_const_box_skip[GENERIC_PURE_REG_MARKER_CAP];
@@ -105,8 +101,6 @@ reset_generic_pure_function_lowering_state(&lowering_state);
 #define const_by_reg_present lowering_state.const_by_reg_present
 #define str_consts lowering_state.str_consts
 #define str_consts_n lowering_state.str_consts_n
-#define known_string_lens lowering_state.known_string_lens
-#define known_string_lens_n lowering_state.known_string_lens_n
 #define owned_str_consts lowering_state.owned_str_consts
 #define owned_str_consts_n lowering_state.owned_str_consts_n
 #define str_const_box_skip lowering_state.str_const_box_skip

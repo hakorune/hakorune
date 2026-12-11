@@ -432,8 +432,6 @@
         }
         return is_string_concat_chain_consumer_inst(
                    yyjson_arr_get(insts, use_ii), insts, ii + 1, use_ii, final_reg) ||
-                is_string_concat_len_consumer_inst(
-                    yyjson_arr_get(insts, use_ii), final_reg) ||
                 is_string_concat_substring_consumer_inst(
                     yyjson_arr_get(insts, use_ii), final_reg);
       }

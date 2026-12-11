@@ -166,71 +166,6 @@
         return 0;
       }
 
-      auto int known_string_value_len_depth(
-          long long reg,
-          long long* out_len,
-          int depth);
-
-      auto int known_string_concat_chain_len(long long reg, long long* out_len) {
-        long long lhs = 0;
-        long long rhs = 0;
-        long long first = 0;
-        long long second = 0;
-        long long third = 0;
-        long long total = 0;
-        reg = resolve_copy_source_reg(reg);
-        if (!reg) return 0;
-        if (find_string_concat_pair(reg, &lhs, &rhs)) {
-          long long lhs_len = 0;
-          long long rhs_len = 0;
-          if (!known_string_value_len_depth(lhs, &lhs_len, 0)) return 0;
-          if (!known_string_value_len_depth(rhs, &rhs_len, 0)) return 0;
-          total = lhs_len + rhs_len;
-          if (out_len) *out_len = total;
-          return 1;
-        }
-        if (find_string_concat_triple(reg, &first, &second, &third)) {
-          long long first_len = 0;
-          long long second_len = 0;
-          long long third_len = 0;
-          if (!known_string_value_len_depth(first, &first_len, 0)) return 0;
-          if (!known_string_value_len_depth(second, &second_len, 0)) return 0;
-          if (!known_string_value_len_depth(third, &third_len, 0)) return 0;
-          total = first_len + second_len + third_len;
-          if (out_len) *out_len = total;
-          return 1;
-        }
-        return 0;
-      }
-
-      auto int known_string_value_len_depth(
-          long long reg,
-          long long* out_len,
-          int depth) {
-        long long nested_len = 0;
-        const char* text = NULL;
-        reg = resolve_copy_source_reg(reg);
-        if (!reg || depth > 8) return 0;
-        if (get_known_string_len(reg, &nested_len)) {
-          if (out_len) *out_len = nested_len;
-          return 1;
-        }
-        text = get_str_const(reg);
-        if (text != NULL) {
-          if (out_len) *out_len = (long long)strlen(text);
-          return 1;
-        }
-        if (known_string_concat_chain_len(reg, &nested_len)) {
-          if (out_len) *out_len = nested_len;
-          return 1;
-        }
-        return 0;
-      }
-
-      auto int known_string_value_len(long long reg, long long* out_len) {
-        return known_string_value_len_depth(reg, out_len, 0);
-      }
-
       auto const char* string_concat_producer_kind_for_reg(long long reg) {
         long long lhs = 0;
         long long rhs = 0;
@@ -348,37 +283,6 @@
         other = lhs == reg ? rhs : lhs;
         if (is_known_string_concat_operand(other)) return 1;
         return future_reg_becomes_string_operand(insts, start_ii, use_ii, 0, other);
-      }
-
-      auto int is_string_concat_len_consumer_inst(
-          yyjson_val* ins,
-          long long reg) {
-        yyjson_val* mc = NULL;
-        yyjson_val* cal = NULL;
-        yyjson_val* args = NULL;
-        const char* op = read_str(ins, "op");
-        const char* ctype = NULL;
-        const char* mname = NULL;
-        long long recv = 0;
-        long long known_len = 0;
-        if (!(op && !strcmp(op, "mir_call"))) return 0;
-        mc = yyjson_obj_get(ins, "mir_call");
-        cal = mc ? yyjson_obj_get(mc, "callee") : NULL;
-        args = mc ? yyjson_obj_get(mc, "args") : NULL;
-        ctype = cal ? read_str(cal, "type") : NULL;
-        mname = cal ? (read_str(cal, "method") ? read_str(cal, "method")
-                                               : read_str(cal, "name"))
-                    : NULL;
-        recv = cal ? resolve_copy_source_reg(read_int(cal, "receiver")) : 0;
-        if (!(ctype && !strcmp(ctype, "Method"))) return 0;
-        if (!(mname &&
-              (!strcmp(mname, "length") || !strcmp(mname, "len") ||
-               !strcmp(mname, "size")))) {
-          return 0;
-        }
-        if (!(args && yyjson_is_arr(args) && yyjson_arr_size(args) == 0)) return 0;
-        if (recv != resolve_copy_source_reg(reg)) return 0;
-        return known_string_concat_chain_len(recv, &known_len);
       }
 
       auto int resolve_string_concat_chain_terms(

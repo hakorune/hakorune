@@ -1,0 +1,11 @@
+static box Main {
+  main() {
+    local text = "aé界éz"
+    print(text.length())
+    print(text.substring(1, 3))
+    print(text.indexOf("界"))
+    print(text.indexOf("", 99))
+    print(text.lastIndexOf("é"))
+    return 0
+  }
+}

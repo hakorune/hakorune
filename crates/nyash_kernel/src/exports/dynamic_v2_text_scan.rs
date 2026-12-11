@@ -13,7 +13,7 @@ use hakorune_runtime::abi::dynamic_call_slot_wire::{
 use hakorune_runtime::abi::text_scan_aot_export_facts::{
     TEXT_SCAN_CALL_INVALID_OUTPUT_V1, TEXT_SCAN_CALL_OK_V1,
 };
-use hakorune_runtime::boxes::string_ops::{self, StringIndexMode};
+use hakorune_runtime::boxes::string_ops;
 use hakorune_runtime::runtime::{dynamic_v2_lease, host_handles};
 
 fn fault(out: *mut DynamicV2CallOutV1, code: DynamicV2CallFaultCodeV1) -> u32 {
@@ -97,7 +97,7 @@ pub extern "C" fn hako_text_scan_substring_v1(
     let Some(text) = host_handles::with_str_handle_ready(receiver, str::to_owned) else {
         return fault(out, DynamicV2CallFaultCodeV1::InvalidReceiver);
     };
-    let result = string_ops::substring(&text, start, Some(end), StringIndexMode::CodePoint);
+    let result = string_ops::substring(&text, start, Some(end));
     let Ok(published) = dynamic_v2_lease::publish_end_authorized_text(result) else {
         return fault(out, DynamicV2CallFaultCodeV1::Runtime);
     };
@@ -115,7 +115,7 @@ pub extern "C" fn hako_text_scan_index_of_v1(
         return TEXT_SCAN_CALL_INVALID_OUTPUT_V1;
     }
     let Some(value) = host_handles::with_str_pair(receiver, needle, |haystack, needle| {
-        string_ops::index_of(haystack, needle, None, StringIndexMode::CodePoint)
+        string_ops::index_of(haystack, needle, None)
     }) else {
         return fault(out, DynamicV2CallFaultCodeV1::InvalidReceiver);
     };

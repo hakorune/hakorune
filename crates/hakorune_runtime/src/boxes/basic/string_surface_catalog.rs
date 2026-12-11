@@ -337,9 +337,8 @@ impl StringBox {
                         .expect("validated StringBox.substring end")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
                 let substring =
-                    crate::boxes::string_ops::substring(&self.value, start, Some(end), mode);
+                    crate::boxes::string_ops::substring(&self.value, start, Some(end));
                 StringSurfaceInvokeResult::Value(Box::new(StringBox::new(substring)))
             }
             StringMethodId::SubstringFrom => {
@@ -348,8 +347,7 @@ impl StringBox {
                         .expect("validated StringBox.substring start")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
-                let substring = crate::boxes::string_ops::substring(&self.value, start, None, mode);
+                let substring = crate::boxes::string_ops::substring(&self.value, start, None);
                 StringSurfaceInvokeResult::Value(Box::new(StringBox::new(substring)))
             }
             StringMethodId::Concat => {
@@ -369,8 +367,7 @@ impl StringBox {
                         .expect("validated StringBox.indexOf needle")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
-                let idx = crate::boxes::string_ops::index_of(&self.value, &needle, None, mode);
+                let idx = crate::boxes::string_ops::index_of(&self.value, &needle, None);
                 StringSurfaceInvokeResult::Value(Box::new(IntegerBox::new(idx)))
             }
             StringMethodId::IndexOfFrom => {
@@ -384,9 +381,8 @@ impl StringBox {
                         .expect("validated StringBox.indexOf start")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
                 let idx =
-                    crate::boxes::string_ops::index_of(&self.value, &needle, Some(start), mode);
+                    crate::boxes::string_ops::index_of(&self.value, &needle, Some(start));
                 StringSurfaceInvokeResult::Value(Box::new(IntegerBox::new(idx)))
             }
             StringMethodId::Replace => {
@@ -413,8 +409,7 @@ impl StringBox {
                         .expect("validated StringBox.lastIndexOf needle")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
-                let idx = crate::boxes::string_ops::last_index_of(&self.value, &needle, mode);
+                let idx = crate::boxes::string_ops::last_index_of_from(&self.value, &needle, None);
                 StringSurfaceInvokeResult::Value(Box::new(IntegerBox::new(idx)))
             }
             StringMethodId::LastIndexOfFrom => {
@@ -428,12 +423,10 @@ impl StringBox {
                         .expect("validated StringBox.lastIndexOf start")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
                 let idx = crate::boxes::string_ops::last_index_of_from(
                     &self.value,
                     &needle,
                     Some(start),
-                    mode,
                 );
                 StringSurfaceInvokeResult::Value(Box::new(IntegerBox::new(idx)))
             }

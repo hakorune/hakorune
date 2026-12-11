@@ -181,8 +181,7 @@ def lower_method_call(builder, module, box_name, method, receiver, args, dst_vid
         result = None
         # Ultra-fast literal fold in MIRCall route.
         if fast_on and not args and isinstance(literal_recv, str):
-            use_cp = os.environ.get('NYASH_STR_CP') == '1'
-            n = len(literal_recv) if use_cp else len(literal_recv.encode('utf-8'))
+            n = len(literal_recv)
             result = ir.Constant(i64, n)
 
         # SSOT route: delegate StringBox length/len lowering to stringbox module.
@@ -231,7 +230,7 @@ def lower_method_call(builder, module, box_name, method, receiver, args, dst_vid
                 result = builder.call(callee, [recv_h], name="unified_map_entry_count_i64")
 
             if method == "size" and fast_on:
-                mode = ir.Constant(i64, 1 if os.environ.get('NYASH_STR_CP') == '1' else 0)
+                reserved = ir.Constant(i64, 1)
                 fast_strlen = declare("nyrt_string_length", i64, [i8p, i64])
                 ptr = len_ptr_hint
                 if ptr is None and resolver is not None and hasattr(resolver, "is_stringish"):
@@ -242,7 +241,7 @@ def lower_method_call(builder, module, box_name, method, receiver, args, dst_vid
                     except (TypeError, ValueError):
                         pass
                 if ptr is not None:
-                    result = builder.call(fast_strlen, [ptr, mode], name="unified_strlen_si")
+                    result = builder.call(fast_strlen, [ptr, reserved], name="unified_strlen_si")
 
             if result is None:
                 callee = declare("nyash.any.length_h", i64, [i64])

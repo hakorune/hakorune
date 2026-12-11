@@ -1,5 +1,4 @@
-# Known on VT-3 (3d466d9d27) and unchanged in DL-7.
-# Three substring fixtures hit the StableText / StableBox mismatch.
+# STR-1 fixes the StableText / StableBox mismatch behind three substring failures.
 schema_version = 1
 state = "accepted"
 profile = "quick"
@@ -7,14 +6,14 @@ package = "nyash_kernel"
 test_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "-p", "nyash_kernel", "--lib", "--", "--test-threads=1"]
 list_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "-p", "nyash_kernel", "--lib", "--", "--list"]
 environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0" }
-expected_status = "FAILED"
-expected_exit_code = 101
-expected_passed = 380
-expected_failed = 3
+expected_status = "ok"
+expected_exit_code = 0
+expected_passed = 381
+expected_failed = 0
 expected_ignored = 0
 expected_measured = 0
 expected_filtered = 0
 inventory_file = "tools/checks/manifests/cargo_kernel_lib_red_baseline.tests.txt"
-inventory_sha256 = "a3f4c040a276bb7e46adaded68a6138795648c4ecff6bc8f2d26b496e4d7572f"
+inventory_sha256 = "259fcc2c1ea9565defdf29893140110b9d2cb3a04a03c357ab6aae1a95c9fe40"
 failures_file = "tools/checks/manifests/cargo_kernel_lib_red_baseline.failures.txt"
-failures_sha256 = "8e689915fb2af6e6d032a518452293507946a7606edd1be9a618472ed7b76826"
+failures_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

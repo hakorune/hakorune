@@ -1,3 +1,4 @@
+use crate::boxes::string_ops::code_point_count;
 use super::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -162,7 +163,7 @@ impl ArrayBox {
             ArrayStorage::Text(values) => values.get(idx).map(|value| value.len() as i64),
             ArrayStorage::Boxed(items) => items
                 .get(idx)
-                .and_then(|item| item.as_str_fast().map(|value| value.len() as i64)),
+                .and_then(|item| item.as_str_fast().map(|value| code_point_count(value) as i64)),
             ArrayStorage::InlineI64(_)
             | ArrayStorage::InlineBool(_)
             | ArrayStorage::InlineF64(_)
@@ -202,7 +203,7 @@ impl ArrayBox {
                     lengths.push(
                         items
                             .get(idx)
-                            .and_then(|item| item.as_str_fast().map(|value| value.len() as i64))?,
+                            .and_then(|item| item.as_str_fast().map(|value| code_point_count(value) as i64))?,
                     );
                 }
             }
@@ -501,7 +502,7 @@ impl ArrayBox {
             let (updated_len, _kind) = session.update(idx, |value| {
                 if ArrayTextCell::string_contains_literal(value, needle) {
                     ArrayTextCell::append_suffix_to_string(value, suffix);
-                    value.len() as i64
+                    code_point_count(value) as i64
                 } else {
                     0_i64
                 }

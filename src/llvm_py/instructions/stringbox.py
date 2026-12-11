@@ -7,7 +7,7 @@ Phase 134-B: StringBox LLVM Bridge - StringBox 統合モジュール
 
 設計原則:
 - Phase 133 ConsoleLlvmBridge パターンを継承
-- 複雑な最適化パス (NYASH_LLVM_FAST, NYASH_STR_CP) を統合
+- 複雑な最適化パス (NYASH_LLVM_FAST) を統合
 - literal folding, length_cache 等の高度な最適化を含む
 """
 
@@ -239,9 +239,7 @@ def _emit_length(
             lit = resolver.string_literals.get(int(box_vid))
 
         if isinstance(lit, str):
-            # Compute length based on mode
-            use_cp = _codepoint_mode()
-            n = len(lit) if use_cp else len(lit.encode('utf-8'))
+            n = len(lit)
             const_len = ir.Constant(i64, n)
             vmap[dst_vid] = const_len
             _cache_len(const_len)
@@ -303,7 +301,6 @@ def _emit_substring(
     Emit StringBox.substring(start, end) to LLVM IR.
 
     Supports:
-    - NYASH_STR_CP: Code point vs UTF-8 byte mode
     """
     i64 = ir.IntType(64)
     i8p = ir.IntType(8).as_pointer()
@@ -503,16 +500,6 @@ def _emit_indexof(
 
 # Helper functions
 
-def _literal_fold_length(literal_str: str) -> int:
-    """
-    Compute literal StringBox length at compile-time.
-
-    Example: "hello".length() -> 5
-    """
-    use_cp = _codepoint_mode()
-    return len(literal_str) if use_cp else len(literal_str.encode('utf-8'))
-
-
 def _fast_strlen(
     builder: ir.IRBuilder,
     module: ir.Module,
@@ -527,28 +514,17 @@ def _fast_strlen(
     i64 = ir.IntType(64)
     i8p = ir.IntType(8).as_pointer()
 
-    mode = 1 if _codepoint_mode() else 0
-    mode_c = ir.Constant(i64, mode)
+    reserved = ir.Constant(i64, 1)
 
     # Prefer neutral kernel symbol
     callee = _declare(module, "nyrt_string_length", i64, [i8p, i64])
-    result = builder.call(callee, [ptr, mode_c], name="strlen_si")
+    result = builder.call(callee, [ptr, reserved], name="strlen_si")
 
     if dst_vid is not None:
         vmap[dst_vid] = result
         cache_callback(result)
 
     return True
-
-
-def _codepoint_mode() -> bool:
-    """
-    Check NYASH_STR_CP flag to determine code point / UTF-8 byte mode.
-
-    Returns:
-        True if code point mode, False if UTF-8 byte mode
-    """
-    return os.environ.get('NYASH_STR_CP') == '1'
 
 
 # Phase 134-B: Diagnostic helpers
