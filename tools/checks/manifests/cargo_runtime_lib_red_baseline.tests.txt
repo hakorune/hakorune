@@ -230,8 +230,8 @@ boxes::operators::tests::test_string_concatenation
 boxes::operators::tests::test_string_repetition
 boxes::path_box::tests::pathbox_basics
 boxes::string_ops::tests::last_index_of_from_clamps_and_handles_empty_needle
-boxes::string_ops::tests::last_index_of_from_uses_codepoint_position_in_codepoint_mode
-boxes::string_ops::tests::last_index_of_from_uses_start_position_in_byte_mode
+boxes::string_ops::tests::last_index_of_from_uses_codepoint_position_with_multibyte_text
+boxes::string_ops::tests::last_index_of_from_uses_start_position_with_ascii_text
 boxes::task_group_box::tests::add_future_after_cancel_all_is_immediately_cancelled
 boxes::task_group_box::tests::add_future_after_first_failure_is_immediately_cancelled
 boxes::task_group_box::tests::cancel_all_cancels_owned_pending_future

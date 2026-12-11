@@ -87,7 +87,7 @@ exports::string::string_helpers::tests::string_len_fast_cache_keeps_two_recent_h
 exports::string::string_helpers::tests::string_len_fast_export_reads_string_without_seeding_len_cache
 exports::string::string_helpers::tests::substring_fast_cache_invalidates_on_drop_epoch
 exports::string::string_helpers::tests::substring_fast_cache_keeps_two_recent_slices_hot
-exports::string::string_helpers::tests::substring_kernel_text_slot_in_place_clears_slot_on_invalid_boundary
+exports::string::string_helpers::tests::substring_kernel_text_slot_in_place_uses_code_point_boundaries
 exports::string::string_helpers::tests::substring_len_fast_cache_keeps_two_recent_ranges_hot
 exports::string::string_helpers::tests::substring_view_arc_cache_reissues_same_view_object_after_drop_epoch
 exports::string::string_helpers::tests::substring_view_result_seeds_len_cache
@@ -233,7 +233,7 @@ plugin::runtime_data::tests::runtime_data_map_string_value_reuses_live_source_ha
 plugin::runtime_data::tests::runtime_data_scalar_handle_keeps_route_only_contract
 plugin::string::tests::concat_ss_keeps_ascii_contract
 plugin::string::tests::indexof_ss_keeps_ascii_find_contract
-plugin::string::tests::substring_sii_keeps_byte_slice_contract
+plugin::string::tests::substring_sii_uses_code_point_slice_contract
 plugin::value_codec::borrowed_handle::box_impl::tests::ptr_eq_validated_live_source_is_cached_for_current_epoch
 plugin::value_codec::tests::any_arg_to_box_array_fast_profile_recreates_handle_when_source_was_dropped
 plugin::value_codec::tests::any_arg_to_box_array_fast_profile_reuses_live_source_handle_for_string
@@ -353,8 +353,6 @@ tests::string::runtime_data::runtime_data_dispatch_array_set_index_contract
 tests::string::stage1::invoke_by_name_accepts_stage1_using_resolver_module_receiver
 tests::string::stage1::invoke_by_name_stage1_using_resolver_route_is_stubbed_empty_in_kernel_dispatch
 tests::string::string_compare_hh_contract_roundtrip
-tests::string::string_exports_disable_rust_fallback_when_policy_is_off
-tests::string::string_exports_prefer_hako_forward_hook_when_registered
 tests::string::string_indexof_hh_cached_pair_route_roundtrip
 tests::string::string_indexof_lastindexof_invalid_needle_contract
 tests::string::string_indexof_lastindexof_multibyte_contract
