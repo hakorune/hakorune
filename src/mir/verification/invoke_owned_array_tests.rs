@@ -5,11 +5,11 @@ use super::*;
 use crate::mir::instruction::FaultFrameMode;
 use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirFunction, MirType};
 
+fn child_object() -> hakorune_mir_defs::CanonicalObjectIdV1 {
+    hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(1).unwrap()
+}
 fn descriptor(nullable: bool) -> Descriptor {
-    Descriptor::new(
-        hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(1).unwrap(),
-        nullable,
-    )
+    Descriptor::new(child_object(), nullable)
 }
 fn invoke(operation: InvokeOperation, normal: u32, fault: u32) -> MirInstruction {
     MirInstruction::Invoke {
@@ -60,7 +60,7 @@ fn graph() -> MirFunction {
             2,
             invoke(
                 InvokeOperation::NewBox {
-                    object: desc.object(),
+                    object: child_object(),
                 },
                 3,
                 92,
@@ -114,7 +114,7 @@ fn graph() -> MirFunction {
             93,
             invoke(
                 InvokeOperation::HomeRelease {
-                    object: desc.object(),
+                    object: child_object(),
                     value: ValueId(20),
                 },
                 92,
@@ -396,7 +396,7 @@ fn owned_array_borrows_cannot_be_ended_escaped_or_used_after_holder_end() {
         },
         invoke(
             InvokeOperation::HomeReleaseIfLive {
-                object: descriptor(true).object(),
+                object: child_object(),
                 value: ValueId(31),
             },
             1005,
@@ -493,7 +493,7 @@ fn owned_array_completed_call_candidate_cannot_use_unpublished_reclaim() {
     assert_eq!(check(&FunctionVerificationGeometry::new(&function)), Ok(()));
     for operation in [
         InvokeOperation::ReclaimUnpublished {
-            object: descriptor(true).object(),
+            object: child_object(),
             value: ValueId(20),
         },
         InvokeOperation::HomeRelease {
