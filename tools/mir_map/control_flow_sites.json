@@ -78,19 +78,6 @@
     "evidence": "静的callable loopの条件付き本体をthenまたはstepへ分岐"
   },
   {
-    "id": "recursive-recipe-if",
-    "category": "if",
-    "role": "writer",
-    "file": "src/mir/loop_recipe_contract/physical_layout.rs",
-    "sites": [
-      {
-        "line": 547,
-        "code": "transfer: LoopPhysicalTransferV1::Predicate {"
-      }
-    ],
-    "evidence": "recipeのIfを真偽の転送へ変換。recursive_after.rs:287で物理化"
-  },
-  {
     "id": "source-header-visitor",
     "category": "loop-header-phi",
     "role": "forwarder",
@@ -180,40 +167,6 @@
       }
     ],
     "evidence": "元のContinueポートを認定。545行でDriver.headerへ写す"
-  },
-  {
-    "id": "recursive-recipe-break",
-    "category": "loop-break",
-    "role": "writer",
-    "file": "src/mir/loop_recipe_contract/physical_layout.rs",
-    "sites": [
-      {
-        "line": 689,
-        "code": "LoopJoinEdgeRoleV1::Break => {"
-      },
-      {
-        "line": 698,
-        "code": "transfer: LoopPhysicalTransferV1::Jump { target },"
-      }
-    ],
-    "evidence": "target_loopのafter_targetsを独自に解決"
-  },
-  {
-    "id": "recursive-recipe-continue",
-    "category": "loop-continue",
-    "role": "writer",
-    "file": "src/mir/loop_recipe_contract/physical_layout.rs",
-    "sites": [
-      {
-        "line": 681,
-        "code": "let entry = builder.entry_key(exit.target_loop)?;"
-      },
-      {
-        "line": 684,
-        "code": "target: LoopPhysicalTargetV1::Segment(entry),"
-      }
-    ],
-    "evidence": "owner loopの予定上の入口を解決"
   },
   {
     "id": "expression-if-dispatch",
