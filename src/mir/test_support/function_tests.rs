@@ -6,7 +6,12 @@ pub(crate) fn signature(
     return_type: MirType,
     effects: EffectMask,
 ) -> FunctionSignature {
-    crate::mir::test_support::signature(name, params, return_type, effects)
+    FunctionSignature {
+        name,
+        params,
+        return_type,
+        effects,
+    }
 }
 
 pub(crate) fn function(
