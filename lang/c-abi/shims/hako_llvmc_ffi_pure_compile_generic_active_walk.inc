@@ -6,40 +6,9 @@
         char c1_current_llvm_label[96] = {0};
         int c1_provenance_selected =
             program->selected_dynamic && HAKO_LLVMC_C1_PROVENANCE_ENABLED_V1;
-        if (active_combined_region_emitted &&
-            (bid == active_combined_region.header_block ||
-             bid == active_combined_region.edit_block ||
-             bid == active_combined_region.observer_begin_block ||
-             bid == active_combined_region.observer_header_block ||
-             bid == active_combined_region.observer_block ||
-             bid == active_combined_region.observer_store_block ||
-             bid == active_combined_region.observer_latch_block ||
-             bid == active_combined_region.observer_exit_block ||
-             bid == active_combined_region.latch_block)) {
-          emit_block_label(bid);
-          EMIT("  unreachable\n");
-          continue;
-        }
         if (active_region_executor_matched &&
             (bid == active_region_executor.header_block ||
              bid == active_region_executor.body_block)) {
-          emit_block_label(bid);
-          EMIT("  unreachable\n");
-          continue;
-        }
-        if (active_observer_store_len_sum_region_ready &&
-            (bid == active_observer_store_len_sum_region.observer_block ||
-             bid == active_observer_store_len_sum_region.then_store_block ||
-             bid == active_observer_store_len_sum_region.latch_block)) {
-          emit_block_label(bid);
-          EMIT("  unreachable\n");
-          continue;
-        }
-        if (active_observer_store_region_available &&
-            (bid == active_observer_store_region.header_block ||
-             bid == active_observer_store_region.observer_block ||
-             bid == active_observer_store_region.then_store_block ||
-             bid == active_observer_store_region.latch_block)) {
           emit_block_label(bid);
           EMIT("  unreachable\n");
           continue;
@@ -71,34 +40,6 @@
           emit_array_text_region_executor_call(&active_region_executor);
           EMIT("  br label %%bb%lld\n", active_region_executor.exit_block);
           active_region_executor_matched = 1;
-          continue;
-        }
-        if (active_combined_region_available &&
-            !active_combined_region_emitted &&
-            bid == active_combined_region.begin_block) {
-          emit_block_label(bid);
-          emit_array_text_combined_region_call(&active_combined_region);
-          EMIT("  br label %%bb%lld\n", active_combined_region.exit_block);
-          active_combined_region_emitted = 1;
-          continue;
-        }
-        if (active_observer_store_len_sum_region_ready &&
-            !active_observer_store_len_sum_region_emitted &&
-            bid == active_observer_store_len_sum_region.header_block) {
-          emit_block_label(bid);
-          emit_array_text_observer_store_len_sum_region_call(
-              &active_observer_store_len_sum_region);
-          EMIT("  br label %%bb%lld\n", active_observer_store_len_sum_region.exit_block);
-          active_observer_store_len_sum_region_emitted = 1;
-          continue;
-        }
-        if (active_observer_store_region_available &&
-            !active_observer_store_region_emitted &&
-            bid == active_observer_store_region.begin_block) {
-          emit_block_label(bid);
-          emit_array_text_observer_store_region_call(&active_observer_store_region);
-          EMIT("  br label %%bb%lld\n", active_observer_store_region.exit_block);
-          active_observer_store_region_emitted = 1;
           continue;
         }
         if (!active_loop_session_region_emitted &&

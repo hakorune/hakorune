@@ -12,32 +12,6 @@ use crate::mir::{
 
 use crate::mir::test_support::ir::method_call;
 
-fn direct_exact_hotcore_call_plan() -> DirectExactHotCoreCallPlan {
-    DirectExactHotCoreCallPlan {
-        block: BasicBlockId::new(3),
-        instruction_index: 7,
-        caller: "Main.runOne/2".to_string(),
-        callee: "HakoAllocObjectLifecycleHotCore.objectLifecycleSmallAlloc/1".to_string(),
-        box_name: "HakoAllocObjectLifecycleHotCore".to_string(),
-        method: "objectLifecycleSmallAlloc".to_string(),
-        receiver_value: ValueId::new(1),
-        result_value: Some(ValueId::new(9)),
-        receiver_exact: true,
-        same_module: true,
-        dispatch_policy: "static_exact",
-        call_boundary_policy: "thin_direct_call_candidate",
-        return_shape: Some("scalar_i64"),
-        value_demand: "read_scalar",
-        callee_summary_status: "ok",
-        lowering_consumer_enabled: true,
-        generic_method_dispatch: false,
-        dynamic_route: false,
-        boxed_fallback: false,
-        summary: "ok",
-        failure_reason: None,
-    }
-}
-
 fn typed_object_route_plan() -> TypedObjectPlan {
     TypedObjectPlan {
         box_name: "Page".to_string(),
@@ -305,38 +279,4 @@ fn route_decision_reports_typed_object_exact_slot_native_direct_when_integer_lay
     refresh_module_typed_object_exact_slot_route_decisions(&mut module);
     let decision = &module.functions["main"].metadata.route_decisions[0];
     assert_eq!(decision.selected_lowering_form, Some("exact_helper_bridge"));
-}
-
-#[test]
-fn hotcore_call_plan_appends_route_decision() {
-    let mut function = crate::mir::test_support::function(
-        "Main.runOne/2".to_string(),
-        vec![],
-        MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
-    );
-    function
-        .metadata
-        .direct_exact_hotcore_call_plans
-        .push(direct_exact_hotcore_call_plan());
-    let mut module = MirModule::new("route-decision-hotcore-test".to_string());
-    module.add_function(function);
-
-    refresh_module_hotcore_route_decisions(&mut module);
-
-    let function = module.functions.get("Main.runOne/2").expect("function");
-    assert_eq!(function.metadata.route_decisions.len(), 1);
-    let decision = &function.metadata.route_decisions[0];
-    assert_eq!(decision.site_id, "b3.i7");
-    assert_eq!(decision.semantic_op, "MethodCall");
-    assert_eq!(decision.access_kind, "hotcore_call");
-    assert_eq!(decision.preferred_route, "static_exact_call");
-    assert_eq!(decision.selected_route, "static_exact_call");
-    assert_eq!(decision.fallback_route, "generic_method_dispatch");
-    assert_eq!(decision.source_plan_kind, "DirectExactHotCoreCallPlan");
-    assert_eq!(
-        decision.proof_ids,
-        vec!["same_module", "static_exact", "scalar_return"]
-    );
 }

@@ -1,6 +1,5 @@
 use super::route_json::{
     build_extern_call_route_json, build_global_call_route_json, build_lowering_plan_json,
-    build_user_box_method_route_json,
 };
 use crate::mir::function::FunctionMetadata;
 use crate::mir::same_module_fusion_plan::TypedFieldRmwFusionPlan;
@@ -43,16 +42,6 @@ pub(super) fn insert_route_metadata_json(
                 .builtin_global_call_routes
                 .iter()
                 .map(build_global_call_route_json)
-                .collect(),
-        ),
-    );
-    obj.insert(
-        "user_box_method_routes".to_string(),
-        serde_json::Value::Array(
-            metadata
-                .user_box_method_routes
-                .iter()
-                .map(build_user_box_method_route_json)
                 .collect(),
         ),
     );

@@ -6,14 +6,11 @@
  * must consume the selected route instead of re-deciding policy.
  */
 
-mod hotcore;
 mod typed_object;
 
-pub use hotcore::refresh_module_hotcore_route_decisions;
 pub use typed_object::refresh_module_typed_object_exact_slot_route_decisions;
 
 use crate::mir::direct_array_access_plan::{DirectArrayAccessOp, DirectArrayAccessPlan};
-use crate::mir::direct_exact_hotcore_call_plan::DirectExactHotCoreCallPlan;
 use crate::mir::{BasicBlockId, MirFunction};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,8 +27,6 @@ pub struct RouteDecision {
     pub proof_ids: Vec<&'static str>,
     pub miss_reason: Option<&'static str>,
     pub source_plan_kind: &'static str,
-    pub selected_i64_const: Option<i64>,
-    pub selected_bool_const: Option<bool>,
     pub selected_lowering_form: Option<&'static str>,
     pub selected_bridge_symbol: Option<&'static str>,
     pub selected_slot: Option<u32>,
@@ -67,8 +62,6 @@ impl RouteDecision {
             proof_ids: plan.proof_ids().to_vec(),
             miss_reason: None,
             source_plan_kind: "DirectArrayAccessPlan",
-            selected_i64_const: None,
-            selected_bool_const: None,
             selected_lowering_form: None,
             selected_bridge_symbol: None,
             selected_slot: None,
@@ -78,40 +71,6 @@ impl RouteDecision {
         }
     }
 
-    pub(super) fn from_direct_exact_hotcore_call_plan(plan: &DirectExactHotCoreCallPlan) -> Self {
-        let selected_route = if plan.lowering_consumer_enabled {
-            "static_exact_call"
-        } else {
-            "generic_method_dispatch"
-        };
-        let proof_ids = if plan.lowering_consumer_enabled {
-            vec!["same_module", "static_exact", "scalar_return"]
-        } else {
-            Vec::new()
-        };
-        Self {
-            site_id: format!("b{}.i{}", plan.block.as_u32(), plan.instruction_index),
-            block: plan.block,
-            instruction_index: plan.instruction_index,
-            semantic_op: "MethodCall",
-            access_kind: "hotcore_call",
-            preferred_route: "static_exact_call",
-            selected_route,
-            fallback_route: "generic_method_dispatch",
-            fallback_policy: "opportunistic",
-            proof_ids,
-            miss_reason: plan.failure_reason,
-            source_plan_kind: "DirectExactHotCoreCallPlan",
-            selected_i64_const: None,
-            selected_bool_const: None,
-            selected_lowering_form: None,
-            selected_bridge_symbol: None,
-            selected_slot: None,
-            selected_storage: None,
-            receiver_box_name: None,
-            field_id: None,
-        }
-    }
 }
 
 pub fn refresh_function_route_decisions(function: &mut MirFunction) {

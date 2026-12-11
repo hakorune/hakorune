@@ -149,8 +149,6 @@ fn typed_object_exact_slot_route_decision_for_field(
         proof_ids,
         miss_reason: None,
         source_plan_kind: "TypedObjectExactSlotRoute",
-        selected_i64_const: None,
-        selected_bool_const: None,
         selected_lowering_form: Some(if native_direct_ready {
             "native_direct"
         } else {

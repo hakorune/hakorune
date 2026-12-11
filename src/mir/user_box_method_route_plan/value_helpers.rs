@@ -7,15 +7,6 @@ use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirType, ValueId};
 
 pub(crate) fn build_route_result_box_lookup(function: &MirFunction) -> HashMap<ValueId, String> {
     let mut lookup = HashMap::new();
-    for route in &function.metadata.user_box_method_routes {
-        if route.reason().is_none() {
-            if let (Some(value), Some(box_name)) =
-                (route.result_value(), route.target_result_box_name())
-            {
-                lookup.entry(value).or_insert_with(|| box_name.to_string());
-            }
-        }
-    }
     for route in &function.metadata.generic_method_routes {
         if let (Some(value), Some(box_name)) = (
             route.result_value(),
@@ -111,18 +102,10 @@ pub(crate) fn field_box_origin(
 pub(crate) fn route_result_box_name(function: &MirFunction, value: ValueId) -> Option<&str> {
     function
         .metadata
-        .user_box_method_routes
+        .generic_method_routes
         .iter()
-        .find(|route| route.reason().is_none() && route.result_value() == Some(value))
-        .and_then(|route| route.target_result_box_name())
-        .or_else(|| {
-            function
-                .metadata
-                .generic_method_routes
-                .iter()
-                .find(|route| route.result_value() == Some(value))
-                .and_then(generic_method_route_result_box_name)
-        })
+        .find(|route| route.result_value() == Some(value))
+        .and_then(generic_method_route_result_box_name)
         .or_else(|| {
             function
                 .metadata

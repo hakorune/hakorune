@@ -1,7 +1,5 @@
 use crate::mir::route_value_type_publication::{
-    propagate_box_value_types,
-    helper_param_type_publication_policy, route_return_shape_value_type,
-    HelperParamTypePublicationPolicy,
+    propagate_box_value_types, route_return_shape_value_type,
 };
 use crate::mir::value_origin::build_value_def_map;
 use crate::mir::{MirFunction, MirInstruction, MirModule, MirType, ValueId};
@@ -25,66 +23,6 @@ pub(super) fn publish_user_box_param_origin_value_types(
                 continue;
             };
             changed |= publish_function_param_box_type(function, index, &box_name);
-        }
-    }
-    changed
-}
-
-pub(super) fn publish_user_box_route_param_value_types(
-    module: &mut MirModule,
-    param_box_origins: &ParamBoxOriginMap,
-    field_box_origins: &FieldBoxOriginMap,
-) -> bool {
-    let mut facts = Vec::<(String, usize, String)>::new();
-    for function in module.functions.values() {
-        let def_map = build_value_def_map(function);
-        let route_result_lookup = build_route_result_box_lookup(function);
-        for route in function
-            .metadata
-            .user_box_method_routes
-            .iter()
-            .filter(|route| route.reason().is_none())
-        {
-            let target_symbol = route.target_symbol();
-            if helper_param_type_publication_policy(target_symbol, 0)
-                != HelperParamTypePublicationPolicy::PolymorphicInputDoNotPublishFromSingleObservation
-            {
-                facts.push((target_symbol.to_string(), 0, route.box_name().to_string()));
-            }
-            let Some(block) = function.blocks.get(&route.block()) else {
-                continue;
-            };
-            continue;
-        }
-    }
-
-    let mut changed = false;
-    for (function_name, index, box_name) in facts {
-        let Some(function) = module.functions.get_mut(&function_name) else {
-            continue;
-        };
-        changed |= publish_function_param_box_type(function, index, &box_name);
-    }
-    changed
-}
-
-pub(super) fn publish_user_box_route_result_value_types(module: &mut MirModule) -> bool {
-    let mut changed = false;
-    for function in module.functions.values_mut() {
-        let facts = function
-            .metadata
-            .user_box_method_routes
-            .iter()
-            .filter(|route| route.reason().is_none())
-            .filter_map(|route| {
-                Some((
-                    route.result_value()?,
-                    route_return_shape_value_type(route.return_shape())?,
-                ))
-            })
-            .collect::<Vec<_>>();
-        for (value, ty) in facts {
-            changed |= publish_value_type(function, value, ty);
         }
     }
     changed

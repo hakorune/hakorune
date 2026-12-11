@@ -23,13 +23,11 @@ use crate::mir::{
     agg_local_scalarization::AggLocalScalarizationRoute,
     array_rmw_window_plan::ArrayRmwWindowRoute,
     array_string_len_window_plan::ArrayStringLenWindowRoute,
-    array_text_combined_region_plan::ArrayTextCombinedRegionRoute,
     array_text_edit_plan::ArrayTextEditRoute,
     array_text_loop_session_plan::{ArrayTextIndexOfConstRegionPlan, ArrayTextLoopSessionPlan},
     array_text_loopcarry_plan::ArrayTextLoopCarryLenStoreRoute,
     array_text_observer_plan::ArrayTextObserverRoute,
     direct_array_access_plan::DirectArrayAccessPlan,
-    direct_exact_hotcore_call_plan::DirectExactHotCoreCallPlan,
     effect_capability_plan::{CapabilityPlan, EffectPlan},
     effect_summary::EffectSummary,
     exact_numeric_value_facts::{
@@ -65,7 +63,6 @@ use crate::mir::{
     thin_entry::ThinEntryCandidate,
     thin_entry_selection::ThinEntrySelection,
     type_contracts::proof::TypeContractProof,
-    user_box_method_route_plan::UserBoxMethodRoute,
     value_consumer::ValueConsumerFacts,
     value_representation_fact::ValueRepresentationFact,
     MirType, ValueId,
@@ -199,13 +196,6 @@ pub struct FunctionMetadata {
     /// before a later call-plan/lowering consumer is allowed to use it.
     pub hotcore_method_summaries: Vec<HotCoreMethodSummary>,
 
-    /// Report-only call-edge plans for selected direct-exact HotCore calls.
-    ///
-    /// This is not body inlining. It records that an already-known user-box
-    /// method call can be explained as a static exact call candidate before a
-    /// later lowering consumer is allowed to remove generic dispatch.
-    pub direct_exact_hotcore_call_plans: Vec<DirectExactHotCoreCallPlan>,
-
     /// Declaration-local Rune attrs carried from AST/direct MIR routes.
     pub runes: Vec<crate::ast::RuneAttr>,
 
@@ -333,12 +323,6 @@ pub struct FunctionMetadata {
     /// but must not participate in same-module target-shape proof.
     pub builtin_global_call_routes: Vec<GlobalCallRoute>,
 
-    /// Backend-consumable typed user-box method route plans.
-    /// The first accepted route is `birth` as a same-module uniform ABI
-    /// function call; backends must consume this metadata instead of
-    /// rediscovering user-box method semantics from raw names.
-    pub user_box_method_routes: Vec<UserBoxMethodRoute>,
-
     /// Backend-consumable same-module helper fusion plans.
     ///
     /// These rows own selected instruction windows so same-module C shims can
@@ -412,12 +396,6 @@ pub struct FunctionMetadata {
     /// These own edit policy facts such as `source_len / 2` in MIR so backend
     /// shims do not re-prove length/split/substring legality from raw JSON.
     pub array_text_edit_routes: Vec<ArrayTextEditRoute>,
-
-    /// Backend-consumable combined array/text region plans.
-    /// These prove a bounded outer edit loop together with an already-proven
-    /// nested observer-store region. They are metadata-only until lowering
-    /// consumes them as a single begin-site executor contract.
-    pub array_text_combined_regions: Vec<ArrayTextCombinedRegionRoute>,
 
     /// Backend-consumable generic array/text observer route plans.
     /// These own read-side observer legality/provenance/consumer facts in MIR;

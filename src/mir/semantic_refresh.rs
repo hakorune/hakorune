@@ -10,7 +10,6 @@ use super::{
     agg_local_scalarization::refresh_function_agg_local_scalarization_routes,
     array_rmw_window_plan::refresh_function_array_rmw_window_routes,
     array_string_len_window_plan::refresh_function_array_string_len_window_routes,
-    array_text_combined_region_plan::refresh_function_array_text_combined_region_routes,
     array_text_edit_plan::refresh_function_array_text_edit_routes,
     array_text_loop_session_plan::{
         refresh_function_array_text_indexof_const_region_plans,
@@ -21,7 +20,6 @@ use super::{
     boxed_sum_abi_plan::refresh_module_boxed_sum_abi_plans,
     direct_array_access_plan::refresh_function_direct_array_access_plans,
     direct_array_extent_fact::refresh_function_direct_array_extent_facts_with_def_map,
-    direct_exact_hotcore_call_plan::refresh_module_direct_exact_hotcore_call_plans,
     effect_summary::refresh_function_effect_summaries,
     exact_numeric_field_contracts::refresh_module_exact_numeric_runtime_check_contracts,
     exact_numeric_value_facts::refresh_module_exact_numeric_value_facts,
@@ -52,7 +50,7 @@ use super::{
     refresh_function_thin_entry_candidates, refresh_function_thin_entry_selections,
     refresh_function_value_consumer_facts, refresh_module_string_kernel_plans,
     route_decision::{
-        refresh_function_route_decisions, refresh_module_hotcore_route_decisions,
+        refresh_function_route_decisions,
         refresh_module_typed_object_exact_slot_route_decisions,
     },
     route_fixpoint::refresh_module_route_fixpoint,
@@ -66,7 +64,6 @@ use super::{
     typed_object_plan::{
         refresh_module_typed_object_field_value_types, refresh_module_typed_object_plans,
     },
-    user_box_method_route_plan::refresh_function_user_box_method_routes,
     value_origin::build_value_def_map,
     value_representation_fact::refresh_module_value_representation_facts,
     MirFunction, MirInstruction, MirModule,
@@ -136,7 +133,6 @@ fn refresh_function_pre_fixpoint_routes(
     refresh_function_receiver_snapshot_publication_plans(function);
     refresh_function_extern_call_routes(function);
     refresh_function_global_call_routes(function);
-    refresh_function_user_box_method_routes(function);
     refresh_function_hotcore_method_summaries(function);
     refresh_function_array_rmw_window_routes(function);
     refresh_function_array_string_len_window_routes(function);
@@ -145,7 +141,6 @@ fn refresh_function_pre_fixpoint_routes(
     refresh_function_array_text_edit_routes(function);
     refresh_function_array_text_observer_routes(function);
     refresh_function_array_text_indexof_const_region_plans(function);
-    refresh_function_array_text_combined_region_routes(function);
     refresh_function_local_fastpath_facts(function);
 }
 
@@ -254,13 +249,10 @@ pub fn refresh_module_semantic_metadata(module: &mut MirModule) -> Result<(), St
             // Contract refresh may canonicalize legacy array writes into the
             // ArrayElementWrite carrier after the pre-fixpoint route pass.
             // Rebuild the dependent array/text routes once at the final
-            // metadata boundary so observers and combined regions inspect the
+            // metadata boundary so observers inspect the
             // same canonical instructions that backend consumers receive.
             crate::mir::array_text_edit_plan::refresh_module_array_text_edit_routes(module);
             crate::mir::array_text_observer_plan::refresh_module_array_text_observer_routes(module);
-            crate::mir::array_text_combined_region_plan::refresh_module_array_text_combined_region_routes(
-                module,
-            );
         },
     );
     super::compile_timing::trace_stage("semantic.contracts", stage_start.elapsed());
@@ -325,8 +317,6 @@ fn refresh_function_post_fixpoint_consumers(
 }
 
 fn refresh_module_contracts_and_exact_numeric(module: &mut MirModule) {
-    refresh_module_direct_exact_hotcore_call_plans(module);
-    refresh_module_hotcore_route_decisions(module);
     refresh_module_typed_object_exact_slot_route_decisions(module);
     refresh_module_exact_seed_backend_routes(module);
     refresh_module_exact_numeric_value_facts(module);

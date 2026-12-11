@@ -19,12 +19,10 @@
         }
         yyjson_val* entry = find_lowering_plan_entry_for_site(bid, ii);
         struct LoweringPlanGlobalCallView global;
-        struct LoweringPlanUserBoxMethodView user;
         struct LoweringPlanExternCallView external;
         struct LoweringPlanGenericMethodView method;
         const char* symbol = NULL;
         if (read_lowering_plan_global_call_view(entry, &global)) symbol = global.target_symbol;
-        else if (read_lowering_plan_user_box_method_view(entry, &user)) symbol = user.target_symbol;
         else if (read_lowering_plan_extern_call_view(entry, &external)) symbol = external.symbol;
         else if (read_lowering_plan_generic_method_view(entry, &method)) symbol = method.symbol;
         if (!symbol) return 1;

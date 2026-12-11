@@ -373,7 +373,6 @@ Contract:
 | `generic_method_routes` | array | MIR-owned method route facts; backend shims consume these instead of reclassifying method strings |
 | `extern_call_routes` | array | MIR-owned route facts for accepted `externcall` sites; pure-first reads these rows instead of classifying helper names locally |
 | `global_call_routes` | array | MIR-owned global-call route / unsupported route facts |
-| `user_box_method_routes` | array | MIR-owned typed user-box method route facts |
 | `map_lookup_fusion_routes` | array | Compatibility key emitted as an empty array after retirement of the legacy call carrier |
 | `lowering_plan` | array | Flattened backend route entries derived from explicit route facts, including `extern_call_routes`; backends consume these entries as lowering decisions, not as semantic discovery |
 | `sum_placement_facts` | array | Observed sum objectization / local-aggregate facts |

@@ -10,12 +10,10 @@ array_element_write	pub(crate)	none
 array_receiver_proof	pub(crate)	none
 array_rmw_window_plan	pub	none
 array_string_len_window_plan	pub	none
-array_text_combined_region_plan	pub	none
 array_text_edit_plan	pub	none
 array_text_loop_session_plan	pub	none
 array_text_loopcarry_plan	pub	none
 array_text_observer_plan	pub	none
-array_text_observer_region_contract	pub	none
 backend_capability	pub(crate)	none
 basic_block	pub	none
 boxed_sum_abi_plan	pub	none
@@ -39,7 +37,6 @@ definitions	pub	none
 diagnostics	pub	none
 direct_array_access_plan	pub	none
 direct_array_extent_fact	pub	none
-direct_exact_hotcore_call_plan	pub	none
 dynamic_carrier_contract	pub(crate)	none
 dynamic_invocation_contract	pub(crate)	none
 dynamic_operator_contract	pub(crate)	none

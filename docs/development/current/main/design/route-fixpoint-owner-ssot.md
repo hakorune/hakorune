@@ -38,7 +38,7 @@ RouteFixpoint may coordinate these module-level route families:
 ```text
 generic_method_routes
 global_call_routes
-user_box_method_routes
+user-box parameter and field value-type publication
 route-published value_types
 typed object field value_types needed by route planning
 map lookup fusion refreshes that depend on global-call target shapes
@@ -51,7 +51,6 @@ The output is still the existing MIR metadata:
 ```text
 functions[].metadata.generic_method_routes
 functions[].metadata.global_call_routes
-functions[].metadata.user_box_method_routes
 functions[].metadata.lowering_plan
 functions[].metadata.value_types
 ```

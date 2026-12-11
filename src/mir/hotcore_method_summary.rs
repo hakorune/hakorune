@@ -8,7 +8,6 @@
 
 use std::collections::BTreeSet;
 
-use crate::mir::core_method_op::LoweringPlanEmitKind;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{Callee, MirFunction, MirInstruction, MirType};
 
@@ -87,12 +86,6 @@ pub fn refresh_function_hotcore_method_summaries(function: &mut MirFunction) {
         .iter()
         .filter(|route| !direct_array_sites.contains(&(route.block(), route.instruction_index())))
         .count();
-    let nested_direct_exact_call_count = function
-        .metadata
-        .user_box_method_routes
-        .iter()
-        .filter(|route| route.lowering_emit_kind() == LoweringPlanEmitKind::DirectFunctionCall)
-        .count();
     let direct_array_access_plan_count = function.metadata.direct_array_access_plans.len();
     let direct_array_proved_unchecked_count = function
         .metadata
@@ -131,7 +124,7 @@ pub fn refresh_function_hotcore_method_summaries(function: &mut MirFunction) {
             dynamic_route_count,
             boxed_fallback_count,
             nested_call_count,
-            nested_direct_exact_call_count,
+            nested_direct_exact_call_count: 0,
             direct_array_access_plan_count,
             direct_array_proved_unchecked_count,
             summary: if failure_reason.is_none() {

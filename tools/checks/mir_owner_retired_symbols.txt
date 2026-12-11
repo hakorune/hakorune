@@ -44,3 +44,14 @@ PyVmStageDecision
 decide_pyvm_stage
 run_pyvm_harness_lib
 apply_core_wrapper_env
+
+# DL-12: empty callable-route, observer-region, and route-decision transport.
+UserBoxMethodRoute
+direct_exact_hotcore_call_plans
+refresh_function_user_box_method_routes
+ArrayTextCombinedRegionRoute
+array_text_combined_regions
+ArrayTextObserverExecutorContract
+ArrayTextObserverProducerShapeDiagnostic
+selected_i64_const
+selected_bool_const

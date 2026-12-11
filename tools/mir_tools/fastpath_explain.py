@@ -534,7 +534,6 @@ def main() -> int:
     effect_summaries: list[tuple[str, dict[str, Any]]] = []
     receiver_snapshot_plans: list[tuple[str, dict[str, Any]]] = []
     hotcore_summaries: list[tuple[str, dict[str, Any]]] = []
-    hotcore_call_plans: list[tuple[str, dict[str, Any]]] = []
 
     for function in selected:
         name = function_name(function)
@@ -551,10 +550,6 @@ def main() -> int:
         hotcore_summaries.extend(
             (name, row) for row in list_meta(function, "hotcore_method_summaries")
         )
-        hotcore_call_plans.extend(
-            (name, row) for row in list_meta(function, "direct_exact_hotcore_call_plans")
-        )
-
     direct_plans = filter_group(direct_plans, "direct_array_access", selected_group)
     span_plans = filter_group(span_plans, "span_access", selected_group)
     regions = filter_group(regions, "required_fastpath_region", selected_group)
@@ -567,7 +562,6 @@ def main() -> int:
         selected_group,
     )
     hotcore_summaries = filter_group(hotcore_summaries, "hotcore_summary", selected_group)
-    hotcore_call_plans = filter_group(hotcore_call_plans, "hotcore_call", selected_group)
 
     direct_rows = [row for _, row in direct_plans]
     proof_envelope_rows = [row for _, row in proof_envelopes]
@@ -580,7 +574,6 @@ def main() -> int:
     effect_summary_rows = [row for _, row in effect_summaries]
     receiver_snapshot_rows = [row for _, row in receiver_snapshot_plans]
     hotcore_summary_rows = [row for _, row in hotcore_summaries]
-    hotcore_call_rows = [row for _, row in hotcore_call_plans]
 
     direct_op_counts = count_by(direct_rows, "op")
     direct_bounds_counts = count_by(direct_rows, "bounds_policy")
@@ -601,8 +594,6 @@ def main() -> int:
     receiver_snapshot_barrier_counts = count_by(receiver_snapshot_rows, "barrier_policy")
     receiver_snapshot_lifetime_counts = count_by(receiver_snapshot_rows, "lifetime_policy")
     hotcore_summary_status_counts = count_by(hotcore_summary_rows, "summary")
-    hotcore_call_status_counts = count_by(hotcore_call_rows, "summary")
-    hotcore_call_dispatch_counts = count_by(hotcore_call_rows, "dispatch_policy")
     failure_code_counts = count_by(
         [row for row in obligation_rows if str(row.get("status", "")) != "passed"],
         "failure_code",
@@ -620,29 +611,10 @@ def main() -> int:
     )
     route_decision_fast_selected_count = len(route_decision_rows) - route_decision_slow_selected_count
     failed_obligation_count = obligation_status_counts["failed"]
-    hotcore_plan_failure_count = hotcore_summary_status_counts["failed"] + hotcore_call_status_counts["failed"]
-    direct_exact_static_call_lowered_count = sum(
-        1 for row in hotcore_call_rows if bool(row.get("lowering_consumer_enabled"))
-    )
-    direct_exact_plan_lowered_to_fallback_count = sum(
-        1
-        for row in hotcore_call_rows
-        if bool(row.get("lowering_consumer_enabled"))
-        and (
-            bool(row.get("generic_method_dispatch"))
-            or bool(row.get("dynamic_route"))
-            or bool(row.get("boxed_fallback"))
-        )
-    )
-    generic_method_dispatch_count = sum(
-        1 for row in hotcore_call_rows if bool(row.get("generic_method_dispatch"))
-    )
-    dynamic_route_count = sum(1 for row in hotcore_call_rows if bool(row.get("dynamic_route")))
-    boxed_fallback_count = sum(1 for row in hotcore_call_rows if bool(row.get("boxed_fallback")))
+    hotcore_plan_failure_count = hotcore_summary_status_counts["failed"]
     clean = (
         failed_obligation_count == 0
         and hotcore_plan_failure_count == 0
-        and direct_exact_plan_lowered_to_fallback_count == 0
     )
 
     function_plan_counts: Counter[str] = Counter()
@@ -737,15 +709,15 @@ def main() -> int:
         f"hotcore_method_summary_count={len(hotcore_summaries)}",
         f"hotcore_method_summary_ok_count={hotcore_summary_status_counts['ok']}",
         f"hotcore_method_summary_failed_count={hotcore_summary_status_counts['failed']}",
-        f"direct_exact_hotcore_call_plan_count={len(hotcore_call_plans)}",
-        f"direct_exact_hotcore_call_plan_ok_count={hotcore_call_status_counts['ok']}",
-        f"direct_exact_hotcore_call_plan_failed_count={hotcore_call_status_counts['failed']}",
-        f"direct_exact_static_exact_dispatch_count={hotcore_call_dispatch_counts['static_exact']}",
-        f"direct_exact_static_call_lowered_count={direct_exact_static_call_lowered_count}",
-        f"direct_exact_plan_lowered_to_fallback_count={direct_exact_plan_lowered_to_fallback_count}",
-        f"generic_method_dispatch_count={generic_method_dispatch_count}",
-        f"dynamic_route_count={dynamic_route_count}",
-        f"boxed_fallback_count={boxed_fallback_count}",
+        "direct_exact_hotcore_call_plan_count=0",
+        "direct_exact_hotcore_call_plan_ok_count=0",
+        "direct_exact_hotcore_call_plan_failed_count=0",
+        "direct_exact_static_exact_dispatch_count=0",
+        "direct_exact_static_call_lowered_count=0",
+        "direct_exact_plan_lowered_to_fallback_count=0",
+        "generic_method_dispatch_count=0",
+        "dynamic_route_count=0",
+        "boxed_fallback_count=0",
         f"require_clean={bool_text(args.require_clean)}",
         f"clean={bool_text(clean)}",
         "provider_active=0",
@@ -824,43 +796,6 @@ def main() -> int:
                 f"{prefix}_return_kind={summary.get('return_kind', 'unknown')}",
                 f"{prefix}_status={summary.get('summary', 'unknown')}",
                 f"{prefix}_failure_reason={field_text(summary, 'failure_reason', 'none')}",
-            ]
-        )
-
-    for idx, (name, plan) in enumerate(hotcore_call_plans[: max(0, args.topn)]):
-        prefix = f"direct_exact_hotcore_call_{idx}"
-        lines.extend(
-            [
-                f"{prefix}_caller={name}",
-                f"{prefix}_callee={plan.get('callee', 'unknown')}",
-                f"{prefix}_dispatch_policy={plan.get('dispatch_policy', 'unknown')}",
-                f"{prefix}_callee_summary_status={plan.get('callee_summary_status', 'unknown')}",
-                f"{prefix}_lowering_consumer_enabled={bool_text(bool(plan.get('lowering_consumer_enabled')))}",
-                f"{prefix}_status={plan.get('summary', 'unknown')}",
-                f"{prefix}_failure_reason={field_text(plan, 'failure_reason', 'none')}",
-            ]
-        )
-
-    fallback_rows = [
-        (name, row)
-        for name, row in hotcore_call_plans
-        if bool(row.get("lowering_consumer_enabled"))
-        and (
-            bool(row.get("generic_method_dispatch"))
-            or bool(row.get("dynamic_route"))
-            or bool(row.get("boxed_fallback"))
-        )
-    ]
-    for idx, (name, plan) in enumerate(fallback_rows[: max(0, args.topn)]):
-        prefix = f"direct_exact_plan_fallback_{idx}"
-        lines.extend(
-            [
-                f"{prefix}_caller={name}",
-                f"{prefix}_callee={plan.get('callee', 'unknown')}",
-                f"{prefix}_generic_method_dispatch={bool_text(bool(plan.get('generic_method_dispatch')))}",
-                f"{prefix}_dynamic_route={bool_text(bool(plan.get('dynamic_route')))}",
-                f"{prefix}_boxed_fallback={bool_text(bool(plan.get('boxed_fallback')))}",
-                f"{prefix}_failure_reason=direct_exact_plan_lowered_to_fallback",
             ]
         )
 

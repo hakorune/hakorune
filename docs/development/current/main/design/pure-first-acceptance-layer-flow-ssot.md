@@ -67,9 +67,6 @@ lowering_plan_missing:
 unsupported_tier:
   lowering_plan row exists but cannot be emitted by pure-first
 
-typed_user_box_method_contract_missing:
-  user_box_method_routes row exists but reason/proof is not accepted
-
 typed_global_call_contract_missing:
   global_call_routes row exists but reason/proof is not accepted
 
@@ -78,9 +75,6 @@ target_exists=false:
 
 arity_mismatch:
   semantic-route target arity contract does not match the call
-
-target_body_supported=false:
-  semantic-route found the target but not a supported body shape
 
 return_shape_missing:
   route has a result but no return_shape
