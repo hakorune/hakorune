@@ -35,7 +35,7 @@ All boolean contexts must flow through a single internal entry:
 - Lowering: `lower_cond(CondBlockView)` applies:
   - evaluation of `prelude_stmts` (in order)
   - evaluation of `tail_expr` exactly once
-  - truthiness conversion SSOT (`to_bool_vm`)
+  - truthiness conversion under the language rules
   - short-circuit lowering for `&&` / `||` / `not`
 
 SSOT: this is view-only (no algebraic rewrite) and must preserve evaluation order/count.
@@ -58,7 +58,7 @@ then/else or loop body begins.
 
 Boolean contexts use the same truthiness conversion as any other value:
 - `void` / `null` in boolean context is **TypeError** (fail-fast).
-- Otherwise, `to_bool_vm` decides (see `docs/reference/language/types.md`).
+- For other values, see the truthiness rules in `docs/reference/language/types.md`.
 
 This keeps “block last value” and “truthiness” independent, and centralizes the boolean-context contract.
 

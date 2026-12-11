@@ -33,7 +33,7 @@ Related:
 - 目的: **fail-fast の唯一の真実**（truthiness / binop / compare / cast など）。
 - `Unknown` を “許容” しない（未定義は TypeError で落とす）。
 - SSOT（言語仕様）は `docs/reference/language/types.md`。
-  - truthiness（`to_bool_vm`）/ `String + <any>` / `Void/Null` の扱いはここで固定する。
+  - truthiness/ `String + <any>` / `Void/Null` の扱いはここで固定する。
 
 ### 1.3 `TypeView`（解析・観測専用）
 
@@ -106,7 +106,6 @@ pub enum TypeView {
 |----|------|------|------|
 | MirType | ✅ | `src/mir/types.rs` | コード生成/表現で使用（OK）|
 | RuntimeTypeTag | ✅ | `src/backend/runtime_type_tag.rs` | **T2 で導入済み**（VMValue の粗分類） |
-| RuntimeTypeSpec | ✅ | `src/backend/runtime_type_spec.rs` | **T4 で導入済み**（意味論 SSOT） |
 | TypeView | ❌ | なし | **未実装**（T3 で設計、Phase 15+ で必要時に導入） |
 
 ### 5.2 意味論リーク箇所（要除去）
@@ -119,9 +118,7 @@ pub enum TypeView {
 
 | ファイル | 内容 | 状態 |
 |---------|------|------|
-| `src/backend/abi_util.rs` | `to_bool_vm`, `eq_vm`, `tag_of_vm` | ✅ VMValue 直接使用 |
 | `src/backend/runtime_type_tag.rs` | `tag_from_vmvalue`, `tag_to_str` | ✅ VMValue 直接使用 |
-| `src/backend/runtime_type_spec.rs` | `matches_spec`, `spec_from_mir_type` | ✅ MirType 遮断済み |
 | `src/backend/mir_interpreter/handlers/arithmetic.rs` | `handle_binop`, `eval_binop`, `eval_cmp` | ✅ VMValue 直接使用 |
 
 ## 6. 移行ロードマップ（T0-T4）
@@ -152,7 +149,6 @@ pub enum TypeView {
 
 新しい型を追加する際は、以下の主語を確認:
 
-- [ ] **RuntimeTypeSpec**: 意味論判定が必要？ → `runtime_type_spec.rs` に variant 追加
 - [ ] **RuntimeTypeTag**: VMValue の粗分類が必要？ → `runtime_type_tag.rs` に variant 追加
 - [ ] **MirType**: コード生成/表現が必要？ → `mir/types.rs` に variant 追加
 - [ ] **TypeView**: 観測用途が必要？ → 将来実装時に追加（現状なし）
