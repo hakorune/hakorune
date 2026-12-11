@@ -201,7 +201,7 @@ fn piecewise_slot_and_slot_substring_roundtrip() {
         KernelTextSlotState::Empty => true,
         KernelTextSlotState::OwnedBytes | KernelTextSlotState::DeferredConstSuffix => {
             with_kernel_text_slot_text(&slot, |text| {
-                let range = substring_byte_range(text, 1, Some(10));
+                let range = substring_byte_range(text.as_str(), 1, Some(10));
                 let (slice_start, slice_end) = (range.start, range.end);
                 if slice_start == slice_end {
                     next.clear();

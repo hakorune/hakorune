@@ -10,7 +10,7 @@ use crate::plugin::{
     freeze_owned_bytes_with_site, publish_owned_bytes_with_reason_and_site,
     publish_owned_text_handle_with_reason_and_site, PublishReason, StringPublishSite,
 };
-use hakorune_runtime::box_trait::StringBox;
+use hakorune_runtime::box_trait::{NyashBox, StringBox};
 use hakorune_runtime::runtime::host_handles as handles;
 use std::ptr;
 use hakorune_runtime::boxes::string_ops::code_point_count;

@@ -55407,6 +55407,32 @@
       }
     },
     {
+      "path": "apps/tests/corpus/string/code-point-methods.hako",
+      "sha256": "4b9720bcaec4acf7b8030da97140d429845a833e65b441ae55faa37bc21d136b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "5\né界\n2\n5\n3"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/string/code-point-clamp.hako",
+      "sha256": "03c438d32c9878220cfb4afb35f57ac0668e70e1140016d7c69feecd67a21d6c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "0\naé界z\né界z"
+      }
+    },
+    {
       "path": "apps/tests/corpus/vm-smoke/quick/substring_clamp_vm.hako",
       "sha256": "6c77b1709a43926ccae636b42a6837d0f46950a6c060ca16b11686eb6604836a",
       "groups": [
