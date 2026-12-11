@@ -60,33 +60,19 @@ pub mod basic;
 pub mod arithmetic;
 pub mod operators;
 
-pub mod debug_box;
 pub mod integer_box;
 pub mod math_box;
 pub mod path_box;
-pub mod random_box;
 pub mod string_ops;
 pub mod time_box;
 // These boxes use web APIs that require special handling in WASM
-#[cfg(not(target_arch = "wasm32"))]
-pub mod audio_box;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod canvas_event_box;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod canvas_loop_box;
 pub mod console_box;
 // ARCHIVED: JIT Box modules moved to archive/jit-cranelift/ during Phase 15
 pub mod map_box;
 pub mod map_key_domain;
 pub mod map_surface_catalog;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod qr_box;
 pub mod ref_cell_box;
-pub mod sound_box;
 pub mod task_group_box;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod timer_box;
-pub mod token_box;
 
 // Web専用Box群（ブラウザ環境でのみ利用可能）
 #[cfg(target_arch = "wasm32")]
@@ -98,14 +84,7 @@ pub mod egui_box;
 
 // 共通で使う型とトレイトを再エクスポート
 // pub use integer_box::IntegerBox; // レガシー実装、box_trait::IntegerBoxを使用すること
-#[cfg(not(target_arch = "wasm32"))]
-pub use audio_box::AudioBox;
-#[cfg(not(target_arch = "wasm32"))]
-pub use canvas_event_box::CanvasEventBox;
-#[cfg(not(target_arch = "wasm32"))]
-pub use canvas_loop_box::CanvasLoopBox;
 pub use console_box::ConsoleBox;
-pub use debug_box::DebugBox;
 // ARCHIVED: JIT Box imports moved to archive/jit-cranelift/ during Phase 15
 pub use map_box::MapBox;
 pub use map_surface_catalog::{
@@ -114,15 +93,8 @@ pub use map_surface_catalog::{
 };
 pub use math_box::{FloatBox, MathBox};
 pub use path_box::PathBox;
-#[cfg(not(target_arch = "wasm32"))]
-pub use qr_box::QRBox;
-pub use random_box::RandomBox;
-pub use sound_box::SoundBox;
 pub use task_group_box::TaskGroupBox;
 pub use time_box::{DateTimeBox, TimeBox};
-#[cfg(not(target_arch = "wasm32"))]
-pub use timer_box::TimerBox;
-pub use token_box::TokenBox;
 
 // EguiBoxの再エクスポート（非WASM環境のみ）
 #[cfg(all(feature = "gui", not(target_arch = "wasm32")))]
@@ -141,12 +113,9 @@ pub mod buffer;
 pub mod file;
 pub mod future;
 pub mod http;
-pub mod http_message_box;
-pub mod http_server_box;
 pub mod json;
 pub mod regex;
 pub mod result;
-pub mod socket_box;
 pub mod stream;
 
 // P2P通信Box群 (NEW! - Completely rewritten)
@@ -161,12 +130,9 @@ pub use buffer::BufferBox;
 pub use file::FileBox;
 pub use future::{FutureBox, FutureWeak, NyashFutureBox};
 pub use http::HttpClientBox;
-pub use http_message_box::{HTTPRequestBox, HTTPResponseBox};
-pub use http_server_box::HTTPServerBox;
 pub use json::JSONBox;
 pub use regex::RegexBox;
 pub use result::{NyashResultBox, ResultBox};
-pub use socket_box::SocketBox;
 pub use stream::{NyashStreamBox, StreamBox};
 
 // P2P通信Boxの再エクスポート
