@@ -127,7 +127,6 @@ LLVM lowerers must use shared dispatch helper (`runtime_data_dispatch.py`) and f
 
 Implemented in:
 - `src/llvm_py/instructions/mir_call/method_call.py`
-- `src/llvm_py/instructions/mir_call_legacy.py`
 - shared helper: `src/llvm_py/instructions/mir_call/runtime_data_dispatch.py`
 
 ## E2E Contract Fixture

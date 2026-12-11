@@ -1,8 +1,7 @@
 """
 Shared collection-style method lowering for MIR call lowerers.
 
-This module owns the common `get/push/set/has/clear` route order shared by
-`method_call.py` and `mir_call_legacy.py`.
+This module owns the collection method dispatch order used by `method_call.py`.
 """
 
 from typing import Any, Callable, Dict, List, Optional

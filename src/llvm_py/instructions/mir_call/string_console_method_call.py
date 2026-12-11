@@ -1,8 +1,7 @@
 """
 Shared string/console method lowering for MIR call lowerers.
 
-This module owns the common string search/slice route plus console/log
-compat wrapper shared by `method_call.py` and `mir_call_legacy.py`.
+This module owns string search, slicing, and console logging for `method_call.py`.
 """
 
 from typing import Callable, List, Optional
