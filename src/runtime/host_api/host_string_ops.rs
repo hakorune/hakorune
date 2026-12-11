@@ -18,7 +18,7 @@ pub(super) fn dispatch_call_slot(
     let string_box = recv_arc
         .as_any()
         .downcast_ref::<hakorune_runtime::box_trait::StringBox>()?;
-    let out = VMValue::Integer(string_box.value.len() as i64);
+    let out = VMValue::Integer(hakorune_runtime::boxes::string_ops::code_point_count(&string_box.value) as i64);
     let buf = tlv_encode_one(&out);
     Some(encode_out(out_ptr, out_len, &buf))
 }

@@ -112,19 +112,10 @@ impl StringBox {
         }
     }
 
-    /// Get string length
-    ///
-    /// Env gate: NYASH_STR_CP=1 → count Unicode scalar values (chars),
-    /// otherwise use UTF-8 byte length (legacy/default).
+    /// Count Unicode scalar values.
     pub fn length(&self) -> Box<dyn NyashBox> {
         use crate::box_trait::IntegerBox;
-        let use_cp = crate::config::env::string_codepoint_mode();
-        let n = if use_cp {
-            self.value.chars().count() as i64
-        } else {
-            self.value.len() as i64
-        };
-        Box::new(IntegerBox::new(n))
+        Box::new(IntegerBox::new(crate::boxes::string_ops::code_point_count(&self.value) as i64))
     }
 
     /// size() エイリアス（length と同義）

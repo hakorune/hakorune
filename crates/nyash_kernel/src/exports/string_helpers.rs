@@ -45,7 +45,8 @@ pub(crate) use self::concat::const_adapter::{
 pub(crate) use self::materialize::{
     string_len_from_handle, to_owned_string_handle_arg,
 };
-use crate::c_string::c_string_bytes;
+use crate::c_string::c_string_text;
+use hakorune_runtime::boxes::string_ops::code_point_count;
 
 // Native string helper routines.
 // These stay below semantic ownership and keep raw copy/search/materialize
@@ -65,7 +66,7 @@ pub(super) fn string_length_from_ptr(ptr: *const i8, _mode: i64) -> i64 {
     if ptr.is_null() {
         return 0;
     }
-    c_string_bytes(ptr).len() as i64
+    c_string_text(ptr).map_or(0, |text| code_point_count(text) as i64)
 }
 
 #[inline(always)]
@@ -96,7 +97,7 @@ pub(super) fn string_len_export_impl(handle: i64) -> i64 {
 pub(super) fn string_len_fast_export_impl(handle: i64) -> i64 {
     if handle > 0 {
         if let Some(fast_len) = handles::with_text_read_session_ready(|session| {
-            session.str_handle(handle as u64, |text| text.len() as i64)
+            session.str_handle(handle as u64, |text| code_point_count(text) as i64)
         })
         .flatten()
         {
@@ -287,7 +288,7 @@ pub(crate) fn substring_fast_route(h: i64, start: i64, end: i64) -> i64 {
             source_box_id,
         } => {
             observe::record_birth_placement_borrow_view();
-            let len = span.len() as i64;
+            let len = code_point_count(span.as_str()) as i64;
             observe::record_birth_backend_publish_reason_explicit_api();
             let result_obj: Arc<dyn NyashBox> = Arc::new(span.into_view_box());
             let handle = issue_fresh_handle(result_obj.clone());

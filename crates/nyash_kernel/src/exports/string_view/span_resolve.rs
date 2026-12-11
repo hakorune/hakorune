@@ -190,7 +190,9 @@ pub(super) fn resolve_string_span_from_view(view: &StringViewBox) -> Option<Stri
 
 #[inline(always)]
 pub(super) fn string_len_from_handle(handle: i64) -> Option<i64> {
-    resolve_string_span_from_handle(handle).map(|span| span.len() as i64)
+    resolve_string_span_from_handle(handle).map(|span| {
+        hakorune_runtime::boxes::string_ops::code_point_count(span.as_str()) as i64
+    })
 }
 
 #[inline(always)]

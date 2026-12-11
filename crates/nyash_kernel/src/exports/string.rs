@@ -374,8 +374,9 @@ pub extern "C" fn nyash_string_substring_len_hii_export(h: i64, start: i64, end:
     let Some(span) = resolve_string_span_from_handle(h) else {
         return 0;
     };
-    string_len_fast_cache_store(h, span.len() as i64);
-    let (start, end) = clamp_i64_range(span.len(), start, end);
+    let source_len = hakorune_runtime::boxes::string_ops::code_point_count(span.as_str());
+    string_len_fast_cache_store(h, source_len as i64);
+    let (start, end) = clamp_i64_range(source_len, start, end);
     let len = end.saturating_sub(start) as i64;
     substring_len_fast_cache_store(h, start as i64, end as i64, len);
     len

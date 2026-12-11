@@ -13,6 +13,7 @@ use crate::plugin::{
 use hakorune_runtime::box_trait::StringBox;
 use hakorune_runtime::runtime::host_handles as handles;
 use std::ptr;
+use hakorune_runtime::boxes::string_ops::code_point_count;
 
 #[inline(always)]
 pub(crate) fn string_len_from_handle(handle: i64) -> Option<i64> {
@@ -49,10 +50,10 @@ pub(crate) fn string_len_from_handle(handle: i64) -> Option<i64> {
             return None;
         };
         if let Some(sb) = obj.as_any().downcast_ref::<StringBox>() {
-            return Some(sb.value.len() as i64);
+            return Some(code_point_count(&sb.value) as i64);
         }
         let view = obj.as_any().downcast_ref::<StringViewBox>()?;
-        Some(view.end.saturating_sub(view.start) as i64)
+        Some(code_point_count(view.as_str_fast()?) as i64)
     }) {
         observe::record_str_len_route_fast_str_hit();
         if observe::len_route_matches_latest_fresh_handle(handle) {
@@ -70,7 +71,7 @@ pub(crate) fn string_len_from_handle(handle: i64) -> Option<i64> {
         return Some(view_len);
     }
     let fast_len = handles::with_text_read_session(|session| {
-        session.str_handle(handle as u64, |text| text.len() as i64)
+        session.str_handle(handle as u64, |text| code_point_count(text) as i64)
     });
     if fast_len.is_some() {
         observe::record_str_len_route_fast_str_hit();
@@ -144,10 +145,10 @@ pub(crate) fn string_is_empty_from_handle(handle: i64) -> Option<bool> {
             return None;
         };
         if let Some(sb) = obj.as_any().downcast_ref::<StringBox>() {
-            return Some(sb.value.len() as i64);
+            return Some(code_point_count(&sb.value) as i64);
         }
         let view = obj.as_any().downcast_ref::<StringViewBox>()?;
-        Some(view.end.saturating_sub(view.start) as i64)
+        Some(code_point_count(view.as_str_fast()?) as i64)
     }) {
         let empty = view_len == 0;
         string_len_fast_cache_store(handle, view_len);
@@ -162,7 +163,7 @@ pub(crate) fn string_is_empty_from_handle(handle: i64) -> Option<bool> {
         return Some(empty);
     }
     let fast_len = handles::with_text_read_session(|session| {
-        session.str_handle(handle as u64, |text| text.len() as i64)
+        session.str_handle(handle as u64, |text| code_point_count(text) as i64)
     });
     if fast_len.is_some() {
         let empty = fast_len.unwrap_or_default() == 0;
@@ -195,7 +196,7 @@ pub(crate) fn string_is_empty_from_handle(handle: i64) -> Option<bool> {
 
 #[inline(always)]
 pub(crate) fn string_handle_from_owned_with_site(value: String, site: StringPublishSite) -> i64 {
-    let len = value.len();
+    let len = code_point_count(&value);
     if len == 0 {
         return shared_empty_string_handle();
     }

@@ -1,5 +1,10 @@
 //! Shared string indexing helpers (byte vs codepoint).
 
+/// Count Unicode scalar values in UTF-8 text.
+pub fn code_point_count(text: &str) -> usize {
+    text.chars().count()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StringIndexMode {
     Byte,
@@ -64,7 +69,7 @@ fn index_of_codepoints(haystack: &str, needle: &str, start: Option<i64>) -> i64 
         .find(needle)
         .map(|rel| {
             let abs = byte_start + rel;
-            haystack[..abs].chars().count() as i64
+            code_point_count(&haystack[..abs]) as i64
         })
         .unwrap_or(-1)
 }
@@ -90,7 +95,7 @@ fn last_index_of_bytes(haystack: &str, needle: &str, start: Option<i64>) -> i64 
 }
 
 fn last_index_of_codepoints(haystack: &str, needle: &str, start: Option<i64>) -> i64 {
-    let len = haystack.chars().count();
+    let len = code_point_count(haystack);
     let pos = start.unwrap_or(len as i64).max(0).min(len as i64) as usize;
     if needle.is_empty() {
         return pos as i64;
@@ -120,7 +125,7 @@ fn substring_bytes(haystack: &str, start: i64, end: Option<i64>) -> String {
 }
 
 fn substring_codepoints(haystack: &str, start: i64, end: Option<i64>) -> String {
-    let len = haystack.chars().count() as i64;
+    let len = code_point_count(haystack) as i64;
     let start = start.max(0).min(len) as usize;
     let end = end.unwrap_or(len).max(start as i64).min(len) as usize;
     let chars: Vec<char> = haystack.chars().collect();

@@ -468,7 +468,7 @@ fn string_length_v1(
         .downcast_ref::<StringBox>()
         .ok_or(DynamicInvocationFailureV1::ArgumentTypeMismatch)?;
     Ok(CarrierPayloadV1::Integer(
-        string.value.chars().count() as i64
+        crate::boxes::string_ops::code_point_count(&string.value) as i64
     ))
 }
 

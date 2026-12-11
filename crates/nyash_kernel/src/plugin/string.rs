@@ -136,28 +136,12 @@ pub extern "C" fn nyash_string_indexof_ss(s: *const i8, needle: *const i8) -> i6
 }
 
 // Exported as: nyash.string.length_si(i8* s, i64 mode) -> i64
-// mode: 0 = byte length (UTF-8 bytes), 1 = char length (Unicode scalar count)
+// The second argument is reserved in the existing ABI.
 #[export_name = "nyash.string.length_si"]
-pub extern "C" fn nyash_string_length_si(s: *const i8, mode: i64) -> i64 {
-    if let Some(st) = c_string_text(s) {
-        if mode == 1 {
-            // char count
-            return st.chars().count() as i64;
-        } else {
-            // byte length
-            return st.as_bytes().len() as i64;
-        }
-    }
-    // Fallback: manual byte scan to NUL
-    let mut len: i64 = 0;
-    unsafe {
-        let mut p = s;
-        while *p != 0 {
-            len += 1;
-            p = p.add(1);
-        }
-    }
-    len
+pub extern "C" fn nyash_string_length_si(s: *const i8, _mode: i64) -> i64 {
+    c_string_text(s).map_or(0, |text| {
+        hakorune_runtime::boxes::string_ops::code_point_count(text) as i64
+    })
 }
 
 // Exported as: nyash.string.to_i8p_h(i64 handle) -> i8*

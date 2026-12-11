@@ -382,7 +382,7 @@ pub(super) unsafe fn snapshot_borrowed_text(
 #[export_name = "nyash.string.code_point_count_v1"]
 pub unsafe extern "C" fn code_point_count(value: *const Operand, out: *mut i64) -> u32 {
     if out.is_null() || !out.is_aligned() { return Status::InvalidContract as u32; }
-    let count = unsafe { with_text_operands([Some(value)], |[text]| text.map(|text| text.chars().count())) };
+    let count = unsafe { with_text_operands([Some(value)], |[text]| text.map(string_ops::code_point_count)) };
     let Some(count) = count.ok().flatten().and_then(|count| i64::try_from(count).ok()) else {
         return Status::InvalidContract as u32;
     };

@@ -374,9 +374,5 @@ pub(crate) fn string_source_identity(
 }
 
 pub(crate) fn const_string_length(text: &str) -> i64 {
-    if hakorune_runtime::config::env::string_codepoint_mode() {
-        text.chars().count() as i64
-    } else {
-        text.len() as i64
-    }
+    hakorune_runtime::boxes::string_ops::code_point_count(text) as i64
 }
