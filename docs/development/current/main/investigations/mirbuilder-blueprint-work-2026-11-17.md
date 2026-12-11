@@ -375,7 +375,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| DL-8 | RT-1b の後片付け: `src` の `pub use hakorune_runtime::...` の付け替え 36 か所(同じ物に名前 2 つ)の呼び手を `hakorune_runtime::` へ直して付け替えを消す。RT-1b の付録の整理 3 行(宣言表の注入、旧 `new`、env の担当表)も | 予定(次) |
+| DL-8 | RT-1b の後片付け: `src` の `pub use hakorune_runtime::...` の付け替え 36 か所(同じ物に名前 2 つ)の呼び手を `hakorune_runtime::` へ直して付け替えを消す。RT-1b の付録の整理 3 行(宣言表の注入、旧 `new`、env の担当表)も。戻らないように `src` の `pub use hakorune_runtime` を 0 で数える行を ratchet へ | 実行中(main `61c4cca804` から) |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。kernel の既知の失敗(concat の結果を substring すると空、DL-7 で記録)も直す。出力が変わる入力は一覧にしてユーザーへ | 予定 |
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
