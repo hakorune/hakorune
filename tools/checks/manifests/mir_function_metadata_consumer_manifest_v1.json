@@ -563,7 +563,7 @@
      "src/mir/value_consumer.rs"
     ],
     "anchors": [
-     "src/mir/string_direct_set_window_plan.rs:422:value_consumer_facts",
+     "src/mir/string_direct_set_window_plan.rs:420:value_consumer_facts",
      "src/mir/value_consumer.rs:203:value_consumer_facts"
     ],
     "count": 2,
@@ -733,7 +733,7 @@
      "src/mir/range_index_fact.rs"
     ],
     "anchors": [
-     "src/mir/range_index_fact.rs:366:loop_range_facts"
+     "src/mir/range_index_fact.rs:355:loop_range_facts"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -796,7 +796,7 @@
      "src/mir/range_index_fact.rs"
     ],
     "anchors": [
-     "src/mir/direct_array_extent_fact.rs:302:counting_loop_facts",
+     "src/mir/direct_array_extent_fact.rs:300:counting_loop_facts",
      "src/mir/range_index_fact.rs:41:counting_loop_facts"
     ],
     "count": 2
@@ -1583,7 +1583,7 @@
     ],
     "anchors": [
      "src/mir/effect_summary.rs:49:effect_summaries",
-     "src/mir/receiver_snapshot_publication_plan.rs:121:effect_summaries"
+     "src/mir/receiver_snapshot_publication_plan.rs:119:effect_summaries"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -1640,7 +1640,7 @@
      "src/mir/receiver_snapshot_publication_plan.rs"
     ],
     "anchors": [
-     "src/mir/receiver_snapshot_publication_plan.rs:153:receiver_snapshot_publication_plans"
+     "src/mir/receiver_snapshot_publication_plan.rs:151:receiver_snapshot_publication_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -2741,7 +2741,7 @@
      "src/mir/verification/string_kernel.rs"
     ],
     "anchors": [
-     "src/mir/exact_seed_backend_route.rs:151:string_kernel_plans",
+     "src/mir/exact_seed_backend_route.rs:141:string_kernel_plans",
      "src/mir/string_kernel_plan.rs:608:string_kernel_plans"
     ],
     "count": 3,
