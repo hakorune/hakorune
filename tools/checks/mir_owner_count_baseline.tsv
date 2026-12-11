@@ -30,3 +30,7 @@ static_incoming_source_entries	1
 branch_binding_join_entries	1
 function_binding_ssa_constructors	1
 runtime_reexport_aliases	0
+string_code_point_count_owners	1
+string_substring_clamp_owners	1
+string_forward_search_owners	1
+string_backward_search_owners	1
