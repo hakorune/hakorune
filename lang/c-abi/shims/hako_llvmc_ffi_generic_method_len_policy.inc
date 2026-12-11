@@ -114,7 +114,6 @@
           long long recv,
           const struct GenericMethodEmitPlan* plan,
           const char* ab) {
-        long long known_len = 0;
         long long substring_start = 0;
         long long substring_end = 0;
         long long resolved_recv = resolve_copy_source_reg(recv);
@@ -139,29 +138,6 @@
           case HAKO_LLVMC_GENERIC_METHOD_LEN_ROUTE_STRING_LEN:
             if (emit_string_len_window_from_placement_effect_routes(
                     f, dst, resolved_recv)) {
-              return 1;
-            }
-            if (known_string_value_len(resolved_recv, &known_len)) {
-              if (dst) {
-                fprintf(f, "  %%r%lld = add i64 0, %lld\n", dst, known_len);
-                set_type(dst, T_I64);
-                put_const(dst, known_len);
-                remember_string_length_call(dst, recv);
-              }
-              if (hako_llvmc_route_trace_enabled()) {
-                char extra[128];
-                snprintf(
-                    extra,
-                    sizeof(extra),
-                    "recv=%lld len=%lld",
-                    resolved_recv,
-                    known_len);
-                hako_llvmc_emit_route_trace(
-                    "string_len_corridor",
-                    "hit",
-                    "known_string_len",
-                    extra);
-              }
               return 1;
             }
             if (hako_llvmc_string_corridor_read_plan_window(

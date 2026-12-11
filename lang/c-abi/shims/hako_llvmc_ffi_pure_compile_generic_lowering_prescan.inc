@@ -58,7 +58,6 @@
             if (box_type && strcmp(box_type, "StringBox") == 0 && sval) {
               size_t byte_len = invocation->static_v2.frame ? yyjson_get_len(yyjson_obj_get(vobj, "value")) : strlen(sval);
               put_str_const(dst, sval, byte_len);
-              put_known_string_len(dst, (long long)byte_len);
               set_type(dst, T_I64);
               set_scan_origin(dst, ORG_STRING);
               set_origin(dst, ORG_STRING);
@@ -123,12 +122,6 @@
                 if (dst) {
                   set_scan_origin(dst, ORG_STRING);
                   set_origin(dst, ORG_STRING);
-                  {
-                    long long known_len = 0;
-                    if (get_known_string_len(arg0, &known_len)) {
-                      put_known_string_len(dst, known_len);
-                    }
-                  }
                 }
               }
             } else if (tname && find_typed_object_plan_index(root, tname, &typed_plan_index)) {
@@ -214,12 +207,6 @@
               }
               generic_pure_publish_reg_metadata(dst);
             }
-            if (dst && src) {
-              long long known_len = 0;
-              if (get_known_string_len(src, &known_len)) {
-                put_known_string_len(dst, known_len);
-              }
-            }
           } else if (strcmp(op, "variant_make")==0) {
             if (!publish_variant_binding_from_instruction(ins)) {
               note_pure_unsupported_shape(
@@ -257,16 +244,6 @@
               else set_type(dst, T_I64);
               if (then_scan != ORG_NONE && then_scan == else_scan) set_scan_origin(dst, then_scan);
               if (then_org != ORG_NONE && then_org == else_org) set_origin(dst, then_org);
-              if ((then_scan == ORG_STRING && then_scan == else_scan) ||
-                  (then_org == ORG_STRING && then_org == else_org)) {
-                long long then_len = 0;
-                long long else_len = 0;
-                if (get_known_string_len(then_val, &then_len) &&
-                    get_known_string_len(else_val, &else_len) &&
-                    then_len == else_len) {
-                  put_known_string_len(dst, then_len);
-                }
-              }
             }
           } else if (strcmp(op, "typeop")==0) {
             long long dst = read_int(ins, "dst");
@@ -290,7 +267,6 @@
             long long recv = cal ? read_int(cal, "receiver") : 0;
             long long a0 = 0;
             long long a1 = 0;
-            long long known_len = 0;
             if (dst) {
               generic_pure_publish_reg_metadata(dst);
             }
@@ -319,32 +295,17 @@
                 goto GEN_ABORT;
               }
             }
-            if (dst && ctype && !strcmp(ctype, "Method") && recv &&
-                get_scan_origin(recv) == ORG_STRING) {
-              if (mname && !strcmp(mname, "substring") &&
-                  known_string_window_len(a0, a1, &known_len)) {
-                set_type(dst, T_I64);
-                set_scan_origin(dst, ORG_STRING);
-                set_origin(dst, ORG_STRING);
-                put_known_string_len(dst, known_len);
-              } else if (mname &&
-                         (!strcmp(mname, "length") || !strcmp(mname, "len") ||
-                          !strcmp(mname, "size")) &&
-                         get_known_string_len(recv, &known_len)) {
-                put_const(dst, known_len);
-                set_type(dst, T_I64);
-              }
-            } else if (dst && ctype && !strcmp(ctype, "Extern") && mname) {
-              if ((!strcmp(mname, "nyash.string.substring_hii") ||
+            if (dst && ctype && mname &&
+                ((!strcmp(ctype, "Method") && !strcmp(mname, "substring") &&
+                  recv && get_scan_origin(recv) == ORG_STRING) ||
+                 (!strcmp(ctype, "Extern") &&
+                  (!strcmp(mname, "nyash.string.substring_hii") ||
                    !strcmp(mname, "nyash.string.substring_concat_hhii") ||
                    !strcmp(mname, "nyash.string.substring_concat3_hhhii") ||
-                   !strcmp(mname, "nyash.string.piecewise_subrange_hsiii")) &&
-                  known_string_window_len(a0, a1, &known_len)) {
-                set_type(dst, T_I64);
-                set_scan_origin(dst, ORG_STRING);
-                set_origin(dst, ORG_STRING);
-                put_known_string_len(dst, known_len);
-              }
+                   !strcmp(mname, "nyash.string.piecewise_subrange_hsiii"))))) {
+              set_type(dst, T_I64);
+              set_scan_origin(dst, ORG_STRING);
+              set_origin(dst, ORG_STRING);
             }
             scan_mir_call_need_flags(
                 blocks,
@@ -372,8 +333,6 @@
                  generic_pure_value_has_string_origin(rhs))) {
               const char* lhs_const = get_str_const(lhs);
               const char* rhs_const = get_str_const(rhs);
-              long long lhs_len = 0;
-              long long rhs_len = 0;
               if (lhs_const && rhs_const) {
                 char* folded = concat_owned_string_consts(lhs_const, get_str_const_len(lhs), rhs_const, get_str_const_len(rhs));
                 if (folded && put_str_const_owned(dst, folded, get_str_const_len(lhs) + get_str_const_len(rhs))) {
@@ -381,7 +340,6 @@
                     set_type(dst, T_I64);
                     set_scan_origin(dst, ORG_STRING);
                     set_origin(dst, ORG_STRING);
-                    put_known_string_len(dst, (long long)get_str_const_len(dst));
                   }
                   needs.string_const_box = 1;
                   continue;
@@ -391,12 +349,6 @@
               if (dst) {
                 set_scan_origin(dst, ORG_STRING);
                 set_origin(dst, ORG_STRING);
-                if (generic_pure_value_has_string_origin(lhs) &&
-                    generic_pure_value_has_string_origin(rhs) &&
-                    get_known_string_len(lhs, &lhs_len) &&
-                    get_known_string_len(rhs, &rhs_len)) {
-                  put_known_string_len(dst, lhs_len + rhs_len);
-                }
               }
             } else if (dst && bop &&
                        has_const(lhs, &lhs_const_val) &&
@@ -432,19 +384,14 @@
         for (int pi = 0; pi < phi_n; pi++) {
           for (int ri = 0; ri < phis[pi].rec_n; ri++) {
             struct PhiRec* pr = &phis[pi].recs[ri];
-            long long same_len = -1;
-            int all_known = 1;
-            int is_string_phi = 0;
             int all_typed_object = pr->in_n > 0;
             int typed_plan_index = -1;
             if (!pr->dst) continue;
             for (int ii = 0; ii < pr->in_n; ii++) {
               int in_typed_plan_index = -1;
-              long long in_len = 0;
               long long in_reg = pr->in[ii].val_reg;
               if (!in_reg) {
                 all_typed_object = 0;
-                all_known = 0;
                 continue;
               }
               if (!get_typed_object_binding(in_reg, &in_typed_plan_index)) {
@@ -454,20 +401,6 @@
               } else if (typed_plan_index != in_typed_plan_index) {
                 all_typed_object = 0;
               }
-              if (!(get_scan_origin(in_reg) == ORG_STRING || get_origin(in_reg) == ORG_STRING)) {
-                all_known = 0;
-                continue;
-              }
-              is_string_phi = 1;
-              if (!get_known_string_len(in_reg, &in_len)) {
-                all_known = 0;
-                continue;
-              }
-              if (same_len < 0) same_len = in_len;
-              else if (same_len != in_len) {
-                all_known = 0;
-                continue;
-              }
             }
             if (all_typed_object && typed_plan_index >= 0) {
               int current_plan_index = -1;
@@ -475,16 +408,6 @@
                   current_plan_index != typed_plan_index) {
                 generic_pure_publish_i64_origin(pr->dst, ORG_TYPED_OBJECT);
                 set_typed_object_binding(pr->dst, typed_plan_index);
-                changed = 1;
-              }
-            }
-            if (!(get_scan_origin(pr->dst) == ORG_STRING || get_origin(pr->dst) == ORG_STRING)) {
-              continue;
-            }
-            if (is_string_phi && all_known && same_len >= 0) {
-              long long cur_len = 0;
-              if (!get_known_string_len(pr->dst, &cur_len) || cur_len != same_len) {
-                put_known_string_len(pr->dst, same_len);
                 changed = 1;
               }
             }
@@ -527,10 +450,6 @@
           continue;
         }
         if (!use_insts || !yyjson_is_arr(use_insts)) continue;
-        if (should_skip_string_const_box_for_known_len_use(use_ii, use_ilen, use_insts, effective_reg)) {
-          mark_hoisted_string_const_box_skip(reg);
-          continue;
-        }
         if (should_skip_string_const_box_for_concat_suffix((size_t)-1, use_ilen, use_insts, effective_reg) ||
             should_skip_string_const_box_for_insert_mid_window((size_t)-1, use_ilen, use_insts, effective_reg)) {
           mark_hoisted_string_const_box_skip(reg);

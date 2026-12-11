@@ -55,20 +55,6 @@
         return 1;
       }
 
-      auto void remember_substring_result_known_len(
-          long long dst,
-          long long start_reg,
-          long long end_reg) {
-        long long start_const = 0;
-        long long end_const = 0;
-        if (dst &&
-            has_const(resolve_copy_source_reg(start_reg), &start_const) &&
-            has_const(resolve_copy_source_reg(end_reg), &end_const) &&
-            end_const >= start_const) {
-          put_known_string_len(dst, end_const - start_const);
-        }
-      }
-
       auto int emit_string_substring_concat_call(
           FILE* f,
           size_t ii,
@@ -104,7 +90,6 @@
           set_origin(dst, ORG_STRING);
           set_scan_origin(dst, ORG_STRING);
           remember_string_substring_call(dst, recv, a0, a1);
-          remember_substring_result_known_len(dst, a0, a1);
         } else {
           fprintf(
               f,
@@ -209,7 +194,6 @@
           long long dst,
           long long source_h,
           long long middle_reg,
-          long long split_len,
           long long start,
           long long end,
           const char* route_reason) {
@@ -233,7 +217,8 @@
         }
         {
           char tail[64];
-          snprintf(tail, sizeof(tail), ", i64 %lld", split_len);
+          // An append splits at the clamped end of the receiver.
+          snprintf(tail, sizeof(tail), ", i64 %lld", (long long)INT64_MAX);
           strncat(ab, tail, sizeof(ab) - strlen(ab) - 1);
         }
         if (start) append_i64_arg_ref(ab, sizeof(ab), start, 0);
@@ -247,18 +232,16 @@
         set_origin(dst, ORG_STRING);
         set_scan_origin(dst, ORG_STRING);
         remember_string_substring_call(dst, recv, start, end);
-        remember_substring_result_known_len(dst, start, end);
         if (hako_llvmc_route_trace_enabled()) {
           snprintf(
               route_extra,
               sizeof(route_extra),
-              "ii=%zu recv=%lld dst=%lld source=%lld middle=%lld split_len=%lld start=%lld end=%lld",
+              "ii=%zu recv=%lld dst=%lld source=%lld middle=%lld start=%lld end=%lld",
               ii,
               recv,
               dst,
               source_h,
               middle_reg,
-              split_len,
               start,
               end);
           hako_llvmc_emit_route_trace(
@@ -397,7 +380,6 @@
         long long piecewise_split = 0;
         long long const_suffix_source = 0;
         long long const_suffix_middle = 0;
-        long long const_suffix_split_len = 0;
         long long concat_first = 0;
         long long concat_second = 0;
         long long concat_third = 0;
@@ -423,7 +405,6 @@
         if (resolved_recv &&
             find_deferred_const_suffix_kernel_slot(
                 resolved_recv, &const_suffix_source, &const_suffix_middle) &&
-            known_string_value_len(const_suffix_source, &const_suffix_split_len) &&
             emit_const_suffix_piecewise_subrange_call(
                 f,
                 ii,
@@ -431,7 +412,6 @@
                 dst,
                 const_suffix_source,
                 const_suffix_middle,
-                const_suffix_split_len,
                 a0,
                 a1,
                 "const_suffix_deferred_producer")) {
@@ -531,7 +511,6 @@
           set_origin(dst, ORG_STRING);
           set_scan_origin(dst, ORG_STRING);
           remember_string_substring_call(dst, recv, a0, a1);
-          remember_substring_result_known_len(dst, a0, a1);
         } else {
           fprintf(f, "  call i64 @\"nyash.string.substring_hii\"(%s)\n", ab);
         }

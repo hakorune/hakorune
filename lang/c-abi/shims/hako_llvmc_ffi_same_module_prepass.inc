@@ -319,7 +319,6 @@
           if (same_module_function_read_string_const(ins, &sval)) {
             size_t byte_len = invocation->static_v2.frame ? yyjson_get_len(yyjson_obj_get(yyjson_obj_get(ins, "value"), "value")) : strlen(sval);
             put_str_const(dst, sval, byte_len);
-            put_known_string_len(dst, (long long)byte_len);
             same_module_function_publish_i64_origin(dst, ORG_STRING);
             return 1;
           }
