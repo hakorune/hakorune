@@ -17,12 +17,12 @@ use hakorune_runtime::boxes::array::{ArrayOwnedSlotDescriptor, ArrayOwnedSlotErr
 #[link_section = ".nyash.array_owned_profile.v1"]
 static COUNTED_MAP_PROFILE: [u8; 4] = NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1.to_le_bytes();
 
-type End = unsafe extern "C" fn(*mut c_void, i64, u64) -> u32;
+pub(in crate::exports::fault) type End = unsafe extern "C" fn(*mut c_void, i64, u64) -> u32;
 
 /// Immutable, live AOT constant. The address and every field are bound at claim
 /// and rechecked at append/read/End. C must not mutate or retire this constant.
 #[repr(C)]
-pub(super) struct Descriptor {
+pub(in crate::exports::fault) struct Descriptor {
     pub profile: u32,
     pub nullable: u32,
     pub type_id: i64,
@@ -64,7 +64,7 @@ unsafe fn descriptor(
     ))
 }
 
-fn counted_map_type_id() -> i64 {
+pub(in crate::exports::fault) fn counted_map_type_id() -> i64 {
     use super::super::checked_map::MapStorage;
     // The counted-Map profile uses the target-compiled payload layout as its
     // type identity, in a separate namespace from indexed object IDs.

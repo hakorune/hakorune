@@ -178,35 +178,50 @@ pub unsafe extern "C" fn has(
     }
 }
 
-/// Nullable nonowning indexed-object snapshot. Missing writes zero; wrong
-/// payload/class Faults without touching out. The live identity check is not a
-/// source lifetime proof: no Call/Return/claim or End authority is granted.
-#[export_name = "nyash.map.checked_borrow_indexed_v1"]
+/// Checked nonowning child read. The existing indexed profile retains its
+/// nullable result; a missing counted Map child records the source Get Fault.
+#[export_name = hakorune_runtime::nyrt_map_counted_read_symbol_v1!()]
 pub unsafe extern "C" fn borrow_indexed(
     frame: *mut c_void, profile: u32, site: u64, map_ptr: *mut c_void,
     bytes: *const u8, len: usize, type_id: i64, out: *mut i64,
 ) -> u32 {
-    if profile != 1 || type_id <= 0
-        || store::check_indexed_profile(TypedObjectStoreBackend::SafeMutex).is_err() {
-        return Status::InvalidContract as u32;
-    }
+    use hakorune_runtime::abi::fault_abi_v1::{
+        NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1 as COUNTED_MAP,
+        NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1 as INDEXED,
+    };
+    use hakorune_runtime::boxes::map_box::checked::MapResidenceIdentity;
+    let valid = match profile {
+        INDEXED => type_id > 0 && store::check_indexed_profile(TypedObjectStoreBackend::SafeMutex).is_ok(),
+        COUNTED_MAP => type_id == super::super::checked_array::owned::counted_map_type_id(),
+        _ => false,
+    };
+    if !valid { return Status::InvalidContract as u32; }
     let (map, key) = match unsafe { admit_read(frame, site, map_ptr, bytes, len, out) } {
         Ok(value) => value, Err(status) => return status,
     };
-    // read_indexed releases its Map guard before taking the object guard.
-    // Never hold Map -> object locks against field installation's reverse order.
-    match map.read_indexed(&key) {
-        Ok(None) => { unsafe { out.write(0) }; Status::Normal as u32 },
-        Ok(Some((handle, actual_type))) if actual_type == type_id => {
+    // The Map lock is released before validating a SafeMutex identity.
+    let value = match (profile, map.read_residence(&key)) {
+        (INDEXED, Ok(None)) => 0,
+        (COUNTED_MAP, Ok(None)) =>
+            return unsafe { failed(frame, site, MAP_SCALAR_MISSING_REASON) },
+        (INDEXED, Ok(Some(MapResidenceIdentity::Indexed { handle, type_id: actual })))
+            if actual == type_id =>
+        {
             match store::validate_checked_indexed_identity(TypedObjectStoreBackend::SafeMutex, handle, type_id) {
-                Ok(()) => { unsafe { out.write(handle) }; Status::Normal as u32 },
-                Err(CheckedStorageError::AllocationOrStorageUnavailable) => unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
-                Err(_) => Status::InvalidContract as u32,
+                Ok(()) => handle,
+                Err(CheckedStorageError::AllocationOrStorageUnavailable) =>
+                    return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
+                Err(_) => return Status::InvalidContract as u32,
             }
-        },
-        Ok(Some(_)) => unsafe { failed(frame, site, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1) },
-        Err(error) => unsafe { read_error(frame, site, error) },
-    }
+        }
+        (COUNTED_MAP, Ok(Some(MapResidenceIdentity::CountedMap { value, type_id: actual })))
+            if actual == type_id => value,
+        (_, Ok(Some(_))) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_IDENTITY_MISMATCH_V1) },
+        (_, Err(error)) => return unsafe { read_error(frame, site, error) },
+        _ => return Status::InvalidContract as u32,
+    };
+    unsafe { out.write(value) };
+    Status::Normal as u32
 }
 
 unsafe fn read_error(frame: *mut c_void, site: u64, error: CheckedMapError) -> u32 {

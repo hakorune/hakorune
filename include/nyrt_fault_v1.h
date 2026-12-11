@@ -421,6 +421,11 @@ uint32_t nyrt_map_checked_install_indexed_v1(void *, uint32_t, uint64_t, void *,
  * Immutable descriptor is retained on commit; rejection leaves caller Home intact.
  * The legacy indexed entry above remains numeric/NoHook only. */
 uint32_t nyrt_map_checked_install_indexed_end_v1(void *, uint32_t, uint64_t, void *, void *, int64_t, int64_t, const NyrtDynamicFieldEndDescriptorV1 *, void *) __asm__("nyash.map.checked_install_indexed_end_v1");
+/* Counted Map child: the immutable descriptor uses COUNTED_MAP, a nonnull
+ * candidate header and the complete End callback. Normal alone transfers the
+ * caller's acquired share. End the detached old value through the outcome. */
+uint32_t nyrt_map_checked_install_residence_v2(void *, uint32_t, uint64_t, void *, void *, int64_t, const NyrtArrayOwnedDescriptorV1 *, void *)
+    __asm__(NYRT_MAP_COUNTED_INSTALL_SYMBOL_V1);
 /* Borrowed Array payload. `elements` points to `len` live Map storage
  * pointers owned by the caller's MapLocal cleanup; the installed residence
  * never ends those child Maps. */
@@ -438,13 +443,7 @@ uint32_t nyrt_map_checked_install_value_v1(void *, uint32_t, uint64_t, void *, v
  * The key is validated UTF-8 caller input — no key storage is consumed.
  * The read never ends, moves, or borrows the map lease. */
 uint32_t nyrt_map_checked_get_i64_v1(void *, uint64_t, void *, const uint8_t *, size_t, int64_t *) __asm__("nyash.map.checked_get_i64_v1");
-/* Presence is kind-independent and writes exactly 0/1. Indexed borrow writes
- * zero for missing, or the existing nonowning handle of the requested type.
- * Wrong payload/class records Fault101; every failure leaves out unchanged.
- * UTF-8 keys share key_prepare normalization. Neither read issues a Home or
- * exposes the complete-End descriptor. Caller must keep the SAME Map entry
- * and holder live; instantaneous native identity validation is not that proof.
- * Indexed borrow supports only profile1 (SafeMutex) and positive type ids. */
+/* Presence is kind-independent and writes exactly 0/1. */
 uint32_t nyrt_map_checked_has_v1(void *, uint64_t, void *, const uint8_t *, size_t, int64_t *) __asm__("nyash.map.checked_has_v1");
 /* Checked native Map pointer -> fresh, sorted public-text keys Array handle.
  * Map/payloads are unchanged. Normal alone publishes out; the source-selected
@@ -452,7 +451,14 @@ uint32_t nyrt_map_checked_has_v1(void *, uint64_t, void *, const uint8_t *, size
  * This never accepts a legacy MapBox host handle. */
 uint32_t nyrt_map_checked_keys_v1(void *, uint64_t, void *, int64_t *)
     __asm__("nyash.map.checked_keys_v1");
-uint32_t nyrt_map_checked_borrow_indexed_v1(void *, uint32_t, uint64_t, void *, const uint8_t *, size_t, int64_t, int64_t *) __asm__("nyash.map.checked_borrow_indexed_v1");
+/* Borrow by child profile. Indexed SafeMutex with a positive type ID writes
+ * zero for missing. COUNTED_MAP with the canonical Map type ID records Fault
+ * 114 for missing. Normal on a present key publishes its nonowning value.
+ * Wrong stored class/type records Fault 101 and failures leave out unchanged.
+ * UTF-8 keys share key_prepare normalization. The caller must keep the same
+ * entry and holder live up to the synchronous read or acquisition of a share. */
+uint32_t nyrt_map_checked_borrow_indexed_v1(void *, uint32_t, uint64_t, void *, const uint8_t *, size_t, int64_t, int64_t *)
+    __asm__(NYRT_MAP_COUNTED_READ_SYMBOL_V1);
 /* T2-alpha borrowed read descriptors. Storage is caller-owned and fresh; the
  * descriptors carry no End authority and are consumed only by the next read.
  * The selected lifecycle emitter allocates these with the target Map storage

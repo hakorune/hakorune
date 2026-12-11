@@ -10,7 +10,7 @@ use hakorune_runtime::typed_array_contract_spec::{ArrayElementContractSpec, Exac
 use std::{ffi::c_void, sync::Arc};
 
 #[path = "fault_checked_array_owned.rs"]
-mod owned;
+pub(super) mod owned;
 
 #[path = "fault_checked_array_carrier.rs"]
 mod carrier;

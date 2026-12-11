@@ -23,9 +23,15 @@ GROUPS = {
 }
 
 
-def load_groups() -> list[list[tuple[str, int, str, str]]]:
+def load_manifest() -> tuple[list[list[tuple[str, int, str, str]]], dict[str, str]]:
     with (ROOT / SPEC).open("rb") as source:
         manifest = tomllib.load(source)
+    residence = manifest.pop("map_counted_residence", None)
+    if (not isinstance(residence, dict)
+            or residence.keys() != {"INSTALL_SYMBOL", "READ_SYMBOL", "ARCHIVE_SECTION"}
+            or any(not isinstance(value, str) or not re.fullmatch(r"\.?nyash\.[a-z0-9_.]+", value)
+                   for value in residence.values())):
+        raise SystemExit(f"{SPEC}: invalid Map counted residence capability")
     if manifest.pop("schema_version", None) != 1 or manifest.keys() != GROUPS.keys():
         raise SystemExit(f"{SPEC}: invalid Fault ABI schema")
     groups = []
@@ -43,14 +49,14 @@ def load_groups() -> list[list[tuple[str, int, str, str]]]:
             seen.add(value)
             entries.append((f"NYRT_{prefix}_{name}_V1", value, rust_type, c_suffix))
         groups.append(entries)
-    return groups
+    return groups, residence
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    groups = load_groups()
+    groups, residence = load_manifest()
     notice = f"Generated from {SPEC} by tools/fault_abi_codegen.py."
     rust = "\n\n".join("\n".join(f"pub const {name}: {ty} = {value};"
                                  for name, value, ty, _ in group) for group in groups)
@@ -63,6 +69,13 @@ def main() -> int:
         )
         for key, group in zip(GROUPS, groups)
     )
+    for field, value in residence.items():
+        name = f"NYRT_MAP_COUNTED_{field}_V1"
+        macro = name.lower()
+        rust += (f'\n\n#[macro_export]\nmacro_rules! {macro} {{\n'
+                 f'    () => {{ "{value}" }};\n}}\n'
+                 f'pub const {name}: &str = {macro}!();')
+        c += f'\n#define {name} "{value}"'
     outputs = {
         RUST_OUT: f"//! {notice}\n\n{rust}\n",
         C_OUT: (f"/* {notice} */\n"

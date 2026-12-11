@@ -57,5 +57,8 @@
 #define NYRT_FAULT_INVALID_CONTRACT_VALUE_V1 2
 
 #define NYRT_PROCESS_FAULT_EXIT_V1 70
+#define NYRT_MAP_COUNTED_INSTALL_SYMBOL_V1 "nyash.map.checked_install_residence_v2"
+#define NYRT_MAP_COUNTED_READ_SYMBOL_V1 "nyash.map.checked_borrow_indexed_v1"
+#define NYRT_MAP_COUNTED_ARCHIVE_SECTION_V1 ".nyash.map_counted_residence.v1"
 
 #endif

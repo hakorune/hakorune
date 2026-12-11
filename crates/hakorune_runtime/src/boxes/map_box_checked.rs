@@ -88,6 +88,12 @@ impl MapEndContext<'_> {
     }
 }
 
+/// The stored child identity, supplied by the residence that owns its End.
+pub enum MapResidenceIdentity {
+    Indexed { handle: i64, type_id: i64 },
+    CountedMap { value: i64, type_id: i64 },
+}
+
 /// A physical obligation, not a NyashBox. End consumes the attempt on either outcome.
 pub trait CanonicalMapResidence: Send + Sync {
     fn end(self: Box<Self>, context: &mut MapEndContext<'_>);
@@ -96,7 +102,7 @@ pub trait CanonicalMapResidence: Send + Sync {
     /// Called under the Map guard: implementations must not reenter storage.
     /// The runtime validates identity after releasing that guard; the source
     /// borrow interval must separately keep this exact entry and holder live.
-    fn indexed_identity(&self) -> Option<(i64, i64)> { None }
+    fn identity(&self) -> Option<MapResidenceIdentity> { None }
 }
 
 /// Read-only text result from a checked Map. A present non-text value is a
@@ -422,15 +428,15 @@ impl CheckedMap {
         Ok(keys)
     }
 
-    /// Snapshot the identity of an owned indexed residence without cloning or
-    /// moving it. A plain borrowed-handle payload is deliberately not indexed.
-    pub fn read_indexed(&self, key: &MapKeyDomain) -> Result<Option<(i64, i64)>, CheckedMapError> {
+    /// Read the stored identity in one lookup. The caller separately proves
+    /// that the holder and the entry support the whole borrow.
+    pub fn read_residence(&self, key: &MapKeyDomain) -> Result<Option<MapResidenceIdentity>, CheckedMapError> {
         let state = self.state.lock().map_err(|_| CheckedMapError::StorageUnavailable)?;
         if state.phase != Phase::Live { return Err(CheckedMapError::InvalidState); }
         match state.entries.get(key) {
             None => Ok(None),
             Some(Entry { payload: CheckedMapPayload::Residence(value), .. }) =>
-                value.indexed_identity().map(Some).ok_or(CheckedMapError::ProjectionUnavailable),
+                value.identity().map(Some).ok_or(CheckedMapError::ProjectionUnavailable),
             Some(_) => Err(CheckedMapError::ProjectionUnavailable),
         }
     }
