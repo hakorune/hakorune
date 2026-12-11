@@ -33,7 +33,6 @@ pub mod operator_traits;
 pub mod providers;
 pub mod runtime;
 pub mod test_support;
-pub mod type_abi;
 #[path = "core/type_box.rs"]
 pub mod type_box;
 pub mod typed_array_contract_spec;
