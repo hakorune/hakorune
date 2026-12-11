@@ -117,8 +117,18 @@ pub(crate) struct CallableValueSourceV1<'core, 'result, 'completed> {
 }
 
 impl CallableValueSourceV1<'_, '_, '_> {
-    pub(crate) fn is_builtin_map(&self) -> bool {
-        matches!(self.result, CallableValueResultV1::BuiltinMap)
+    /// The use must name the LOCAL that lends the Map's existing share.
+    pub(crate) fn builtin_map_lender(
+        &self,
+        ledger: &CallableSemanticSourceLedgerView<'_>,
+    ) -> Option<BindingRefV1> {
+        if !matches!(self.result, CallableValueResultV1::BuiltinMap) {
+            return None;
+        }
+        match ledger.variable_ref(&self.use_site) {
+            Some(ResolvedLexicalRefV1::Local(binding)) => Some(binding),
+            _ => None,
+        }
     }
 
     pub(crate) fn is_text(&self) -> bool {

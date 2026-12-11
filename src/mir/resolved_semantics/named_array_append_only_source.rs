@@ -106,6 +106,21 @@ pub(crate) struct NamedArrayAppendOnlySourceV1 {
     returned_values: Box<[SourceExprSiteV1]>,
 }
 impl NamedArrayAppendOnlySourceV1 {
+    /// One counted slot class covers the entire holder.
+    pub(in crate::mir) fn has_counted_map_appends(
+        ledger: &CallableSemanticSourceLedgerView<'_>,
+        binding: super::BindingRefV1,
+        lends_map: impl Fn(&SourceExprSiteV1, &VerifiedResolvedMethodCallSourceV1) -> bool,
+    ) -> bool {
+        let mut pushes = ledger.method_calls().filter(|(_, call)| {
+            call.receiver()
+                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
+                && named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)
+        });
+        pushes.next().is_some_and(|(site, call)| lends_map(site, call))
+            && pushes.all(|(site, call)| lends_map(site, call))
+    }
+
     pub(crate) fn construction(&self) -> &NamedArrayConstructionSourceV1 {
         &self.construction
     }
@@ -260,9 +275,8 @@ impl NamedArrayAppendOnlySourceV1 {
             let proof = ledger.value_source_at(call.arguments().first()?.site(), core_result, result_sources)?;
             Some((site, proof))
         }).collect();
-        let map_holder = direct_calls().any(|(site, call)| {
-            named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)
-                && original_values.get(site).is_some_and(|source| source.is_builtin_map())
+        let map_holder = Self::has_counted_map_appends(ledger, binding, |site, _| {
+            original_values.get(site).is_some_and(|source| source.builtin_map_lender(ledger).is_some())
         });
         let construction_order = match construction.construction().node().segments() {
             [SourcePathSegmentV1::Body(order), SourcePathSegmentV1::Initializer(_)] => Some(*order),
@@ -360,14 +374,11 @@ impl NamedArrayAppendOnlySourceV1 {
                     let text_copy = has_text_marker || proof.is_some_and(|proof| proof.is_text());
                     let carrier_producer = proof.filter(|proof| proof.is_plain_carrier())
                         .map(|proof| proof.producer.clone());
-                    let map_binding = proof.filter(|proof| proof.is_builtin_map())
-                        .and_then(|_| match ledger.variable_ref(argument.site()) {
-                            Some(ResolvedLexicalRefV1::Local(binding)) => Some(binding),
-                            _ => None,
-                        });
-                    if map_holder && map_binding.is_none() {
-                        return Err(E::CandidateSource);
-                    }
+                    let map_binding = if map_holder {
+                        proof.and_then(|proof| proof.builtin_map_lender(ledger))
+                    } else {
+                        None
+                    };
                     let null_candidate =
                         match (text_copy || carrier_producer.is_some() || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
                             (true, _, _) => false,
