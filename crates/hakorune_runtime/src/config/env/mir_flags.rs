@@ -1,6 +1,5 @@
 //! Runtime garbage-collection and tracing settings.
 
-use super::env_bool;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 // ---- Phase 12: Nyash ABI (vtable) toggles ----
@@ -14,25 +13,6 @@ pub fn gc_trace() -> bool {
         .ok()
         .as_deref()
         .is_some_and(super::env_value_is_enabled)
-}
-
-pub fn runtime_checkpoint_trace() -> bool {
-    env_bool("NYASH_RUNTIME_CHECKPOINT_TRACE")
-}
-
-pub fn gc_barrier_strict() -> bool {
-    std::env::var("NYASH_GC_BARRIER_STRICT").ok().as_deref() == Some("1")
-}
-
-/// Return 0 (off) to 3 (max) for `NYASH_GC_TRACE`.
-pub fn gc_trace_level() -> u8 {
-    match gc_trace_env().ok().as_deref() {
-        Some("1") => 1,
-        Some("2") => 2,
-        Some("3") => 3,
-        Some(_) => 1,
-        None => 0,
-    }
 }
 
 const GC_MODE_CACHE_UNSET: u8 = u8::MAX;

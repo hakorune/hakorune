@@ -108,29 +108,6 @@ pub fn set_from_runtime(rt: &crate::runtime::nyash_runtime::NyashRuntime) {
     }
 }
 
-pub fn set_gc(gc: Arc<dyn GcHooks>) {
-    if let Ok(mut st) = state().write() {
-        st.gc = Some(gc);
-        publish_runtime_fast_flags(&st);
-    }
-}
-pub fn set_scheduler(s: Arc<dyn Scheduler>) {
-    if let Ok(mut st) = state().write() {
-        st.sched = Some(s);
-        publish_runtime_fast_flags(&st);
-    }
-}
-/// Set the current task group's cancellation token (scaffold).
-pub fn set_current_group_token(tok: CancellationToken) {
-    if let Ok(mut st) = state().write() {
-        if let Some(current) = st.token_stack.last_mut() {
-            *current = tok;
-        } else {
-            st.cur_token = Some(tok);
-        }
-    }
-}
-
 /// Get the current task group's cancellation token (no-op default).
 pub fn current_group_token() -> CancellationToken {
     if let Ok(st) = state().read() {
@@ -223,13 +200,6 @@ pub fn pop_context_binding(expected_name: &str) -> Result<(), String> {
     Err("[context/snapshot-state-poisoned]".to_string())
 }
 
-pub fn current_context_snapshot() -> crate::runtime::context_snapshot::ContextSnapshot {
-    if let Ok(st) = state().read() {
-        return crate::runtime::context_snapshot::ContextSnapshot::new(st.context_stack.clone());
-    }
-    crate::runtime::context_snapshot::ContextSnapshot::default()
-}
-
 pub fn context_snapshot_for_future(
     fut: &crate::boxes::future::FutureBox,
 ) -> Option<crate::runtime::context_snapshot::ContextSnapshot> {
@@ -237,41 +207,6 @@ pub fn context_snapshot_for_future(
         .read()
         .ok()
         .and_then(|st| st.future_context_snapshots.get(&fut.box_id()).cloned())
-}
-
-/// Join all currently registered futures with a coarse timeout guard.
-pub fn join_all_registered_futures(timeout_ms: u64) {
-    use std::time::{Duration, Instant};
-    let deadline = Instant::now() + Duration::from_millis(timeout_ms);
-    loop {
-        let mut all_ready = true;
-        // purge + readiness check under single state lock (short critical sections)
-        if let Ok(mut st) = state().write() {
-            st.futures.retain(|fw| fw.is_ready().is_some());
-            st.strong.retain(|f| !f.ready());
-            for fw in st.futures.iter() {
-                if let Some(ready) = fw.is_ready() {
-                    if !ready {
-                        all_ready = false;
-                        break;
-                    }
-                }
-            }
-        }
-        if all_ready {
-            break;
-        }
-        if Instant::now() >= deadline {
-            break;
-        }
-        safepoint_and_poll();
-        crate::runtime::ring0::get_global_ring0().thread.yield_now();
-    }
-    // Final sweep
-    if let Ok(mut st) = state().write() {
-        st.strong.retain(|f| !f.ready());
-        st.futures.retain(|fw| matches!(fw.is_ready(), Some(false)));
-    }
 }
 
 /// Push the current structured `task_scope` scaffold.
@@ -349,22 +284,6 @@ pub fn spawn_task(name: &str, f: Box<dyn FnOnce() + Send + 'static>) -> bool {
         }
     }
     // Fallback inline execution
-    f();
-    false
-}
-
-/// Spawn a task bound to a cancellation token when available (skeleton).
-pub fn spawn_task_with_token(
-    name: &str,
-    token: crate::runtime::scheduler::CancellationToken,
-    f: Box<dyn FnOnce() + Send + 'static>,
-) -> bool {
-    if let Ok(st) = state().read() {
-        if let Some(sched) = st.sched.as_ref() {
-            sched.spawn_with_token(name, token, f);
-            return true;
-        }
-    }
     f();
     false
 }

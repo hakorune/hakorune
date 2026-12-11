@@ -15,7 +15,6 @@ use wasm_bindgen::prelude::*;
 #[path = "ast/mod.rs"]
 pub mod ast; // using historical ast.rs
 pub mod box_callable;
-pub mod aggregate_storage_plan;
 pub mod analysis;
 pub mod array_receiver_representation_source;
 pub mod boxes;

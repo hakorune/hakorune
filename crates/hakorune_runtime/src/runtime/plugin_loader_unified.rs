@@ -12,20 +12,6 @@ use crate::config::nyash_toml_v2::NyashConfigV2;
 use crate::runtime::get_global_ring0;
 use crate::runtime::plugin_loader_v2::PluginLoaderV2;
 
-/// Opaque library handle (by name for now)
-#[derive(Clone, Debug)]
-pub struct PluginLibraryHandle {
-    pub name: String,
-}
-
-/// Box type descriptor
-#[derive(Clone, Debug)]
-pub struct PluginBoxType {
-    pub lib: String,
-    pub name: String,
-    pub type_id: u32,
-}
-
 /// Resolved method handle
 #[derive(Clone, Debug)]
 pub struct MethodHandle {

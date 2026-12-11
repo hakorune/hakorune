@@ -523,16 +523,6 @@ pub fn with_handle_ready<R>(h: u64, f: impl FnOnce(Option<&Arc<dyn NyashBox>>) -
     Some(reg.with_handle(h, f))
 }
 
-/// Borrow an object handle only when the registry is already initialized.
-#[inline(always)]
-pub fn with_object_handle_ready<R>(
-    handle: ObjectHandle,
-    f: impl FnOnce(Option<&Arc<dyn NyashBox>>) -> R,
-) -> Option<R> {
-    let reg = REG.get()?;
-    Some(reg.with_object_handle(handle, f))
-}
-
 #[inline(always)]
 pub fn with_handle_caller<R>(
     h: u64,
@@ -673,24 +663,6 @@ pub(crate) fn take_checked_box(
 #[inline(always)]
 pub fn drop_epoch() -> u64 {
     DROP_EPOCH.load(Ordering::Relaxed)
-}
-
-/// Stable report fields for ARC-RETIRE-004 host-handle identity seam.
-pub fn host_handle_identity_report_fields() -> &'static [(&'static str, &'static str)] {
-    &[
-        ("external_host_abi_changed", "0"),
-        ("object_handle_contract_used_by_host_handles", "1"),
-        ("host_handle_identity_generation", "legacy_unversioned"),
-        (
-            "dynamic_v2_lease_identity_generation",
-            "slot_monotonic_nonwrapping",
-        ),
-        ("borrowed_access_preserved", "1"),
-        ("identity_snapshot_available", "1"),
-        ("host_handle_backing_arc_replaced", "0"),
-        ("host_handle_text_payload_arc_replaced", "1"),
-        ("arc_hot_path_retirement_started", "0"),
-    ]
 }
 
 #[cfg(test)]

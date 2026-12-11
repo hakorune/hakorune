@@ -32,20 +32,6 @@ impl MethodSignature {
         }
     }
 
-    pub fn with_types<N: Into<Arc<str>>>(
-        name: N,
-        parameters: Vec<String>,
-        parameter_types: Vec<Arc<TypeBox>>,
-        return_type: Arc<TypeBox>,
-    ) -> Self {
-        Self {
-            name: name.into(),
-            parameters,
-            parameter_types,
-            return_type,
-            is_static: false,
-        }
-    }
 }
 
 /// 🔥 TypeBox - 型情報をBoxとして表現
@@ -173,11 +159,6 @@ impl TypeBox {
     /// ジェネリクス型かどうか
     pub fn is_generic(&self) -> bool {
         !self.type_parameters.is_empty()
-    }
-
-    /// 具体化されたジェネリクス型かどうか
-    pub fn is_concrete_generic(&self) -> bool {
-        !self.concrete_types.is_empty()
     }
 
     /// 型名を完全表示（ジェネリクス対応）
@@ -349,67 +330,6 @@ impl TypeRegistry {
         self.types.get(name).map(Arc::clone)
     }
 
-    /// 型互換性チェック
-    pub fn is_compatible(&self, from_type: &str, to_type: &str) -> bool {
-        if from_type == to_type {
-            return true;
-        }
-
-        if let Some(chain) = self.inheritance_chains.get(from_type) {
-            chain.contains(&to_type.to_string())
-        } else {
-            false
-        }
-    }
-
-    /// すべての型名を取得
-    pub fn get_all_type_names(&self) -> Vec<String> {
-        self.types.keys().map(|k| k.as_ref().to_string()).collect()
-    }
-
-    /// ジェネリクス型をインスタンス化
-    pub fn instantiate_generic(
-        &mut self,
-        base_type: &str,
-        concrete_types: &[&str],
-    ) -> Result<Arc<TypeBox>, String> {
-        let base = self
-            .get_type(base_type)
-            .ok_or_else(|| format!("Base type '{}' not found", base_type))?;
-
-        if !base.is_generic() {
-            return Err(format!("Type '{}' is not generic", base_type));
-        }
-
-        if base.type_parameters.len() != concrete_types.len() {
-            return Err(format!(
-                "Generic type '{}' expects {} type parameters, got {}",
-                base_type,
-                base.type_parameters.len(),
-                concrete_types.len()
-            ));
-        }
-
-        // 新しい具体化型を作成
-        let mut concrete_type = (*base).clone();
-        concrete_type.name = format!("{}_{}", base_type, concrete_types.join("_")).into();
-        concrete_type.concrete_types.clear();
-
-        // 具体型を設定
-        for (i, param) in base.type_parameters.iter().enumerate() {
-            let concrete = self
-                .get_type(concrete_types[i])
-                .ok_or_else(|| format!("Concrete type '{}' not found", concrete_types[i]))?;
-            concrete_type.set_concrete_type(param, concrete);
-        }
-
-        let result = Arc::new(concrete_type);
-
-        // レジストリに登録
-        self.register_type(Arc::clone(&result));
-
-        Ok(result)
-    }
 }
 
 /// TypeBoxビルダー - 便利な構築関数
@@ -440,12 +360,6 @@ impl TypeBoxBuilder {
     /// 親型を設定
     pub fn parent(mut self, parent: Arc<TypeBox>) -> Self {
         self.type_box.set_parent(parent);
-        self
-    }
-
-    /// 型パラメータを追加
-    pub fn type_param(mut self, param: &str) -> Self {
-        self.type_box.add_type_parameter(param);
         self
     }
 

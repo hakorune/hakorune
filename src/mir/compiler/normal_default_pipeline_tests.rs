@@ -522,69 +522,6 @@ fn post_macro_whole_file_seal_accepts_program_and_rejects_non_program() {
 }
 
 #[test]
-fn selfhost_macro_preexpand_fixes_anonymous_source_and_empty_imports() {
-    let program =
-        VerifiedPostMacroWholeFileProgramV1::seal(program()).expect("Program must seal once");
-    let request = NormalCompileRequestV1::for_selfhost_macro_preexpand(program);
-    let (_, source, imports, admission, _, _) = request.into_parts();
-
-    assert_eq!(source.source_file(), None);
-    assert!(imports.is_empty());
-    assert_eq!(
-        admission,
-        NormalCompileAdmissionV1::SelfhostMacroPreexpandProgramNoImports
-    );
-}
-
-#[test]
-fn vm_post_macro_requests_preserve_source_and_imports() {
-    for (case_name, alias, target, make_request, source_file, expected_admission) in [
-        (
-            "vm_hako_post_macro_preserves_named_source_and_exact_imports",
-            "Alias",
-            "Target",
-            NormalCompileRequestV1::for_vm_hako_post_macro as fn(_, &str, _) -> _,
-            "vm-hako.hako",
-            NormalCompileAdmissionV1::VmHakoPostMacroProgramWithImports,
-        ),
-        (
-            "vm_keep_post_macro_preserves_named_source_and_exact_imports",
-            "KeepAlias",
-            "KeepTarget",
-            NormalCompileRequestV1::for_vm_keep_post_macro,
-            "vm-keep.hako",
-            NormalCompileAdmissionV1::VmKeepPostMacroProgramWithImports,
-        ),
-    ] {
-        println!("case: {case_name}");
-        let program =
-            VerifiedPostMacroWholeFileProgramV1::seal(program()).expect("Program must seal once");
-        let imports = HashMap::from([(alias.to_owned(), target.to_owned())]);
-        let request = make_request(program, source_file, imports.clone());
-        let (_, source, actual_imports, admission, _, _) = request.into_parts();
-
-        assert_eq!(source.source_file(), Some(source_file));
-        assert_eq!(actual_imports, imports);
-        assert_eq!(admission, expected_admission);
-    }
-}
-
-#[test]
-fn vm_fallback_post_macro_preserves_named_source_and_empty_imports() {
-    let program =
-        VerifiedPostMacroWholeFileProgramV1::seal(program()).expect("Program must seal once");
-    let request = NormalCompileRequestV1::for_vm_fallback_post_macro(program, "fallback.hako");
-    let (_, source, imports, admission, _, _) = request.into_parts();
-
-    assert_eq!(source.source_file(), Some("fallback.hako"));
-    assert!(imports.is_empty());
-    assert_eq!(
-        admission,
-        NormalCompileAdmissionV1::VmFallbackPostMacroProgramNoImports
-    );
-}
-
-#[test]
 fn direct_i64_field_return_reaches_completed_entry_contract() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {

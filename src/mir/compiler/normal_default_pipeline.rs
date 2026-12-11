@@ -47,10 +47,6 @@ enum NormalCompileAdmissionV1 {
     MinimalMirJsonNoImports,
     ReplProgramNoBuilderImports,
     Stage1DirectPostMacroProgramNoImports,
-    SelfhostMacroPreexpandProgramNoImports,
-    VmHakoPostMacroProgramWithImports,
-    VmFallbackPostMacroProgramNoImports,
-    VmKeepPostMacroProgramWithImports,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -373,55 +369,6 @@ impl NormalCompileRequestV1 {
             source_file,
             HashMap::new(),
             NormalCompileAdmissionV1::Stage1DirectPostMacroProgramNoImports,
-        )
-    }
-
-    pub(crate) fn for_selfhost_macro_preexpand(
-        program: VerifiedPostMacroWholeFileProgramV1,
-    ) -> Self {
-        Self::from_prepared(
-            program.program,
-            None,
-            HashMap::new(),
-            NormalCompileAdmissionV1::SelfhostMacroPreexpandProgramNoImports,
-        )
-    }
-
-    pub(crate) fn for_vm_hako_post_macro(
-        program: VerifiedPostMacroWholeFileProgramV1,
-        source_file: &str,
-        imports: HashMap<String, String>,
-    ) -> Self {
-        Self::from_prepared(
-            program.program,
-            Some(source_file),
-            imports,
-            NormalCompileAdmissionV1::VmHakoPostMacroProgramWithImports,
-        )
-    }
-
-    pub(crate) fn for_vm_fallback_post_macro(
-        program: VerifiedPostMacroWholeFileProgramV1,
-        source_file: &str,
-    ) -> Self {
-        Self::from_prepared(
-            program.program,
-            Some(source_file),
-            HashMap::new(),
-            NormalCompileAdmissionV1::VmFallbackPostMacroProgramNoImports,
-        )
-    }
-
-    pub(crate) fn for_vm_keep_post_macro(
-        program: VerifiedPostMacroWholeFileProgramV1,
-        source_file: &str,
-        imports: HashMap<String, String>,
-    ) -> Self {
-        Self::from_prepared(
-            program.program,
-            Some(source_file),
-            imports,
-            NormalCompileAdmissionV1::VmKeepPostMacroProgramWithImports,
         )
     }
 

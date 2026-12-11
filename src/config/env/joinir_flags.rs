@@ -39,11 +39,6 @@ pub fn joinir_dev_enabled() -> bool {
     env_bool("NYASH_JOINIR_DEV") || joinir_debug_level() > 0
 }
 
-/// LoopForm normalize flag (NYASH_LOOPFORM_NORMALIZE=1).
-pub fn loopform_normalize() -> bool {
-    std::env::var("NYASH_LOOPFORM_NORMALIZE").ok().as_deref() == Some("1")
-}
-
 /// JoinIR debug logging enabled check (SSOT).
 ///
 /// Uses the numeric debug level:

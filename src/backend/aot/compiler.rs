@@ -91,41 +91,6 @@ impl AotCompiler {
         Ok(precompiled_bytes)
     }
 
-    /// Compile MIR directly to precompiled native code (convenience method)
-    pub fn compile_mir_to_native(&mut self, mir_module: MirModule) -> Result<Vec<u8>, AotError> {
-        let wasm_bytes = self.compile_mir_to_wasm(mir_module)?;
-        self.precompile_wasm(&wasm_bytes)
-    }
-
-    /// Load and execute a precompiled module (for testing)
-    pub fn execute_precompiled(&self, precompiled_bytes: &[u8]) -> Result<i32, AotError> {
-        // Deserialize the precompiled module
-        let module = unsafe {
-            Module::deserialize(&self.wasmtime_engine, precompiled_bytes).map_err(|e| {
-                AotError::WasmtimeError(format!("Failed to deserialize module: {}", e))
-            })?
-        };
-
-        // Create instance and execute
-        let mut store = wasmtime::Store::new(&self.wasmtime_engine, ());
-        let instance = wasmtime::Instance::new(&mut store, &module, &[])
-            .map_err(|e| AotError::RuntimeError(format!("Failed to create instance: {}", e)))?;
-
-        // Look for main function or default export
-        let main_func = instance
-            .get_typed_func::<(), i32>(&mut store, "main")
-            .or_else(|_| instance.get_typed_func::<(), i32>(&mut store, "_start"))
-            .or_else(|_| instance.get_typed_func::<(), i32>(&mut store, "run"))
-            .map_err(|e| AotError::RuntimeError(format!("No main function found: {}", e)))?;
-
-        // Execute the function
-        let result = main_func
-            .call(&mut store, ())
-            .map_err(|e| AotError::RuntimeError(format!("Execution failed: {}", e)))?;
-
-        Ok(result)
-    }
-
     /// Validate a WASM module before precompilation
     pub fn validate_wasm(&self, wasm_bytes: &[u8]) -> Result<(), AotError> {
         Module::validate(&self.wasmtime_engine, wasm_bytes)
@@ -136,16 +101,6 @@ impl AotCompiler {
     /// Get compilation statistics
     pub fn get_stats(&self) -> AotStats {
         self.stats.clone()
-    }
-
-    /// Reset statistics
-    pub fn reset_stats(&mut self) {
-        self.stats = AotStats {
-            wasm_size: 0,
-            precompiled_size: 0,
-            compilation_time_ms: 0,
-            optimization_level: self.stats.optimization_level.clone(),
-        };
     }
 
     /// Get compression ratio (precompiled size / WASM size)

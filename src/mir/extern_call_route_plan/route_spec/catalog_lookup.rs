@@ -71,7 +71,3 @@ pub fn classify_extern_call_route(name: &str, argc: usize) -> Option<ExternCallR
         .find(|spec| spec.arity() == argc && spec.accepts_symbol(normalized))
         .map(ExternCallRouteSpec::kind)
 }
-
-pub fn is_hostbridge_extern_invoke_symbol(name: &str, argc: usize) -> bool {
-    classify_extern_call_route(name, argc) == Some(ExternCallRouteKind::HostBridgeExternInvoke)
-}

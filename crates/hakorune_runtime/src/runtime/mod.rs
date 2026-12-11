@@ -79,24 +79,20 @@ pub use core_box_ids::{CoreBoxCategory, CoreBoxId, CoreMethodId}; // Phase 87: �
 pub use plugin_config::PluginConfig;
 pub use plugin_host::CoreInitError; // Phase 92: CoreServices 初期化エラー
 pub use plugin_loader_unified::{
-    get_global_plugin_host, init_global_plugin_host, MethodHandle, PluginBoxType, PluginHost,
-    PluginLibraryHandle,
+    get_global_plugin_host, init_global_plugin_host, MethodHandle, PluginHost,
 };
 pub use plugin_loader_v2::{get_global_loader_v2, init_global_loader_v2, PluginLoaderV2};
 pub use ring0::{get_global_ring0, init_global_ring0, Ring0Context}; // Phase 88: Ring0 公開 API
 pub use runtime_profile::RuntimeProfile; // Phase 109: RuntimeProfile enum
 pub mod cache_versions;
 pub mod context_snapshot;
-pub use context_snapshot::{
-    context_snapshot_report_fields, ContextBindingSnapshot, ContextSnapshot,
-};
+pub use context_snapshot::{ContextBindingSnapshot, ContextSnapshot};
 pub use gc::{BarrierKind, GcHooks};
-pub use host_handles::host_handle_identity_report_fields;
 pub use nyash_runtime::{NyashRuntime, NyashRuntimeBuilder};
 pub use object_identity::{
-    object_identity_contract_report_fields, BoxIdentity, BuiltinIdentity, FiniOwner,
+    BoxIdentity, FiniOwner,
     ObjectGeneration, ObjectHandle, ObjectIdentityDescriptor, ObjectIdentityKind,
-    PluginInstanceIdentity, RootVisibility, WeakObjectHandle,
+    RootVisibility, WeakObjectHandle,
 };
 pub use scheduler::{Scheduler, SingleThreadScheduler, WorkerPoolScheduler};
 pub use thread_registry::{
@@ -113,13 +109,6 @@ pub fn init_core_plugin_host(host: plugin_host::PluginHost) {
     GLOBAL_CORE_PLUGIN_HOST
         .set(Arc::new(host))
         .expect("[Phase 95] CorePluginHost already initialized");
-}
-
-pub fn get_core_plugin_host() -> Arc<plugin_host::PluginHost> {
-    GLOBAL_CORE_PLUGIN_HOST
-        .get()
-        .expect("[Phase 95] CorePluginHost not initialized")
-        .clone()
 }
 
 /// Phase 98: Safe accessor that returns None if not initialized
@@ -142,57 +131,6 @@ macro_rules! console_println {
             eprintln!($($arg)*);
         }
     };
-}
-
-/// Runtime 初期化（Phase 112: Ring0Registry-aware initialization）
-///
-/// Phase 94: フォールバック削除 - 常に実際の Box を使用
-/// Phase 95: global に登録して get_core_plugin_host() でアクセス可能に
-/// Phase 109: RuntimeProfile に基づく条件付き初期化
-/// Phase 112: Ring0Registry による profile-aware Ring0Context 構築
-///
-/// # Responsibility Separation (Phase 112)
-///
-/// - **initialize_runtime**: 環境変数から profile を読む（唯一の env reader）、Ring0Registry.build() 呼び出し
-/// - **Ring0Registry**: profile に応じた Ring0Context 実装選択
-/// - **PluginHost**: profile を引数として受け取り、provider 初期化を実行（initialization hub）
-///
-/// # Profile behavior
-///
-/// - **Default**: FileBox provider 必須（Fail-Fast）、全 core services 有効、StdFs 使用
-/// - **NoFs**: FileBox provider optional（NoFsFileIo stub）、core services のみ有効、NoFsApi 使用
-///
-/// # Ring0 initialization flow (Phase 112)
-///
-/// 1. RuntimeProfile::from_env() で profile 読み込み（env 読み込み唯一の場所）
-/// 2. Ring0Registry::build(profile) で Ring0Context 構築
-/// 3. init_global_ring0() で GLOBAL_RING0 に登録
-/// 4. PluginHost 初期化時に get_global_ring0() で取得
-pub fn initialize_runtime(ring0: std::sync::Arc<Ring0Context>) -> Result<(), CoreInitError> {
-    use crate::box_factory::builtin::BuiltinBoxFactory;
-    use crate::box_factory::UnifiedBoxRegistry;
-
-    // Phase 109/112: Read RuntimeProfile from environment (this layer only)
-    let profile = RuntimeProfile::from_env();
-
-    let mut registry = UnifiedBoxRegistry::with_env_policy();
-
-    // Phase 94: BuiltinBoxFactory を登録して core_required Boxes を提供
-    registry.register(std::sync::Arc::new(BuiltinBoxFactory::new()));
-
-    // Phase 109: PluginHost acts as initialization hub (handles FileBox provider)
-    let plugin_host = plugin_host::PluginHost::with_core_from_registry_optional(
-        ring0,
-        &registry,
-        plugin_host::CoreServicesConfig::all_enabled(),
-        &profile,
-    )?;
-    plugin_host.ensure_core_initialized();
-
-    // Phase 95: global に登録
-    init_core_plugin_host(plugin_host);
-
-    Ok(())
 }
 
 pub mod provider_diagnostics;

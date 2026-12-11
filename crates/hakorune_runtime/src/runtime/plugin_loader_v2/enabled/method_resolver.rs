@@ -24,14 +24,4 @@ impl PluginLoaderV2 {
             .unwrap_or(false)
     }
 
-    /// Resolve (type_id, method_id, returns_result) for a box_type.method
-    pub fn resolve_method_handle(
-        &self,
-        box_type: &str,
-        method_name: &str,
-    ) -> BidResult<(u32, u32, bool)> {
-        let plan =
-            super::method_route_plan::resolve_method_call_plan(self, box_type, method_name, 0)?;
-        Ok((plan.type_id, plan.method_id, plan.returns_result))
-    }
 }

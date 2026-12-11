@@ -269,18 +269,4 @@ impl<'a> PreludeManagerBox<'a> {
         MergeStrategy::Text
     }
 
-    /// 🚀 自動戦略選択で統合を実行するにゃ！
-    pub fn merge_auto(
-        &self,
-        source: &str,
-        filename: &str,
-        prelude_paths: &[String],
-    ) -> Result<MergeResult, String> {
-        let strategy = self.select_strategy(prelude_paths.len());
-
-        match strategy {
-            MergeStrategy::Text => self.merge_text(source, filename, prelude_paths),
-            MergeStrategy::Ast => self.merge_ast(source, filename, prelude_paths),
-        }
-    }
 }

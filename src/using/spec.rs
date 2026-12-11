@@ -1,22 +1,5 @@
 //! Using specification models (skeleton)
 
-#[derive(Debug, Clone)]
-pub enum UsingTarget {
-    /// Logical package name (to be resolved via nyash.toml)
-    Package(String),
-    /// Source file path (absolute or relative)
-    SourcePath(String),
-    /// Dynamic library path (plugin)
-    DylibPath(String),
-}
-
-#[derive(Debug, Clone)]
-pub struct UsingSpec {
-    pub target: UsingTarget,
-    pub alias: Option<String>,
-    pub expose: Option<Vec<String>>, // planned
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PackageKind {
     Package,

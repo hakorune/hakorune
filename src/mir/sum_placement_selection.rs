@@ -10,7 +10,7 @@
 use super::{
     sum_placement::{SumPlacementFact, SumPlacementState},
     thin_entry::ThinEntrySurface,
-    BasicBlockId, MirFunction, MirModule, ValueId,
+    BasicBlockId, MirFunction, ValueId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,12 +118,6 @@ const MANIFEST_ROWS: &[SumPlacementManifestRow] = &[
             "variant.project still reads through the compat/runtime outer box because the current variant source crosses an objectization barrier",
     },
 ];
-
-pub fn refresh_module_sum_placement_selections(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_sum_placement_selections(function);
-    }
-}
 
 pub fn refresh_function_sum_placement_selections(function: &mut MirFunction) {
     let facts = function.metadata.sum_placement_facts.clone();

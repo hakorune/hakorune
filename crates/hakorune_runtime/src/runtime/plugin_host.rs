@@ -52,22 +52,6 @@ impl CoreServicesConfig {
     }
 }
 
-/// Plugin の基本情報
-#[derive(Debug, Clone)]
-pub struct PluginDescriptor {
-    pub name: String,
-    pub version: String,
-    pub capabilities: Vec<String>, // "json", "http", "cli" など
-}
-
-/// Nyash Plugin の trait
-///
-/// Phase 109: PluginRegistry skeleton removed (was Phase 92 placeholder)
-pub trait NyashPlugin: Send + Sync {
-    fn descriptor(&self) -> PluginDescriptor;
-    // Note: register() method signature will be redesigned when actual plugin system is implemented
-}
-
 use super::core_services::CoreServices;
 use super::ring0::Ring0Context;
 
@@ -395,18 +379,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_plugin_descriptor() {
-        let desc = PluginDescriptor {
-            name: "test_plugin".to_string(),
-            version: "1.0.0".to_string(),
-            capabilities: vec!["json".to_string()],
-        };
-        assert_eq!(desc.name, "test_plugin");
-        assert_eq!(desc.version, "1.0.0");
-        assert_eq!(desc.capabilities.len(), 1);
-    }
-
-    #[test]
     fn test_core_services_all_fields() {
         // Phase 94: 実際の registry を使用してテスト
         use crate::box_factory::builtin::BuiltinBoxFactory;
@@ -452,25 +424,6 @@ mod tests {
         let _console = &plugin_host.core.console;
 
         // 全フィールドが存在することを確認
-    }
-
-    struct DummyPlugin;
-    impl NyashPlugin for DummyPlugin {
-        fn descriptor(&self) -> PluginDescriptor {
-            PluginDescriptor {
-                name: "dummy".to_string(),
-                version: "0.1.0".to_string(),
-                capabilities: vec![],
-            }
-        }
-    }
-
-    #[test]
-    fn test_plugin_trait_implementation() {
-        let plugin = DummyPlugin;
-        let desc = plugin.descriptor();
-        assert_eq!(desc.name, "dummy");
-        assert_eq!(desc.version, "0.1.0");
     }
 
     #[test]

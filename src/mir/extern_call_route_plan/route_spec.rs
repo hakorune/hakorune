@@ -1,7 +1,7 @@
 mod catalog_lookup;
 
 pub use catalog_lookup::{
-    classify_extern_call_route, is_hostbridge_extern_invoke_symbol, normalize_extern_symbol,
+    classify_extern_call_route, normalize_extern_symbol,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -672,7 +672,3 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         accepts_void_result: false,
     },
 ];
-
-pub fn extern_call_route_specs() -> &'static [ExternCallRouteSpec] {
-    EXTERN_CALL_ROUTE_SPECS
-}

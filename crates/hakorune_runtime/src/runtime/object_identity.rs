@@ -159,21 +159,6 @@ pub enum FiniOwner {
     Host,
 }
 
-/// Builtin object identity payload.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct BuiltinIdentity {
-    pub box_id: u64,
-    pub type_name: &'static str,
-}
-
-/// Plugin object identity payload.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct PluginInstanceIdentity {
-    pub type_id: u32,
-    pub instance_id: u32,
-    pub fini_method_id: Option<u32>,
-}
-
 /// Read-only descriptor that ties identity to root and finalization ownership.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ObjectIdentityDescriptor {
@@ -200,19 +185,6 @@ impl ObjectIdentityDescriptor {
     }
 }
 
-/// Stable report fields for ARC-RETIRE-003.
-pub fn object_identity_contract_report_fields() -> &'static [(&'static str, &'static str)] {
-    &[
-        ("object_handle_contract_defined", "1"),
-        ("object_handle_zero_is_invalid", "1"),
-        ("box_identity_generation_defined", "1"),
-        ("weak_object_handle_generation_check_required", "1"),
-        ("object_identity_root_visibility_defined", "1"),
-        ("object_identity_fini_owner_defined", "1"),
-        ("typeabi_identity_truth_count", "0"),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,10 +206,4 @@ mod tests {
         assert!(a.generation().is_versioned());
     }
 
-    #[test]
-    fn report_contract_stays_explicit() {
-        let fields = object_identity_contract_report_fields();
-        assert!(fields.contains(&("object_handle_contract_defined", "1")));
-        assert!(fields.contains(&("typeabi_identity_truth_count", "0")));
-    }
 }

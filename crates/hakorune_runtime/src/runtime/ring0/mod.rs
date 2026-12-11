@@ -90,8 +90,7 @@ impl Ring0Registry {
 
 /// Phase 88: デフォルト Ring0Context を作成
 ///
-/// Phase 112 以降は、initialize_runtime() を通じて
-/// Ring0Registry::build(profile) 経由で初期化されることが推奨。
+/// Ring0Registry::build(profile) 経由で初期化する。
 ///
 /// この関数は直接呼び出しに対する互換性レイヤーとして保持。
 pub fn default_ring0() -> Ring0Context {

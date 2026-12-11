@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::target_collection::{
-    method_target_symbol, parse_method_symbol, UserBoxMethodTargetFacts,
+    parse_method_symbol, UserBoxMethodTargetFacts,
 };
 use super::{
     BoxOriginInference, FieldBoxOriginKey, FieldBoxOriginMap, ParamBoxOriginKey, ParamBoxOriginMap,

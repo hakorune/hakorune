@@ -169,12 +169,6 @@ impl MapBox {
         Box::new(StringBox::new(&format!("Set key: {}", key_str)))
     }
 
-    /// 値を取得（未存在キーは None）
-    pub fn get_opt(&self, key: Box<dyn NyashBox>) -> Option<Box<dyn NyashBox>> {
-        let key_str = key.to_string_box().value;
-        self.get_opt_key_str(&key_str)
-    }
-
     /// 値を取得
     pub fn get(&self, key: Box<dyn NyashBox>) -> Box<dyn NyashBox> {
         let key_str = key.to_string_box().value;
@@ -338,13 +332,6 @@ impl MapBox {
     pub fn clear(&self) -> Box<dyn NyashBox> {
         self.clear_entries();
         Box::new(StringBox::new("Map cleared"))
-    }
-
-    /// 各要素に対して関数を実行
-    pub fn forEach(&self, _callback: Box<dyn NyashBox>) -> Box<dyn NyashBox> {
-        // 簡易実装：callbackの実行はスキップ
-        let count = self.data.read().unwrap().len();
-        Box::new(StringBox::new(&format!("Iterated over {} items", count)))
     }
 
     /// JSON文字列に変換

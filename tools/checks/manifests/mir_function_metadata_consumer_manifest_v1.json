@@ -392,7 +392,6 @@
      "src/mir/builder/ops/logical_shortcircuit.rs",
      "src/mir/builder/ops/unary.rs",
      "src/mir/builder/ordinary_new_admission.rs",
-     "src/mir/builder/origin/infer.rs",
      "src/mir/builder/phi_completion/connection.rs",
      "src/mir/builder/phi_completion/mod.rs",
      "src/mir/builder/phi_type_publication/commit.rs",
@@ -455,7 +454,7 @@
      "src/mir/array_receiver_proof.rs:111:value_types",
      "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 92
+    "count": 91
    },
    "backend_consumer": {
     "role": "selected_observed",

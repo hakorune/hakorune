@@ -42,49 +42,49 @@
     },
     {
       "evidence": "impl BoxCore for MissingBox {",
-      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:29:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:26:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 29,
+      "line": 26,
       "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl NyashBox for MissingBox {",
-      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:48:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:45:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 48,
+      "line": 45,
       "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "\"MissingBox\"",
-      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:50:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:47:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 50,
+      "line": 47,
       "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "BoolBox::new(other.as_any().downcast_ref::<MissingBox>().is_some())",
-      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:63:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:60:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 63,
+      "line": 60,
       "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "impl Display for MissingBox {",
-      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:67:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/missing_box.rs:64:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 67,
+      "line": 64,
       "source_path": "crates/hakorune_runtime/src/boxes/missing_box.rs",
       "token": "MissingBox"
     },
     {
       "evidence": "pub use missing_box::MissingBox;",
-      "evidence_id": "crates/hakorune_runtime/src/boxes/mod.rs:155:MissingBox",
+      "evidence_id": "crates/hakorune_runtime/src/boxes/mod.rs:120:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 155,
+      "line": 120,
       "source_path": "crates/hakorune_runtime/src/boxes/mod.rs",
       "token": "MissingBox"
     },
@@ -665,70 +665,6 @@
       "token": "weak_to_strong"
     },
     {
-      "evidence": "assert!(!eq_vm(&first, &VMValue::Void));",
-      "evidence_id": "src/backend/abi_util.rs:132:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 132,
-      "source_path": "src/backend/abi_util.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": "VMValue::Void => Err(\"Void in boolean context\".to_string()),",
-      "evidence_id": "src/backend/abi_util.rs:21:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 21,
-      "source_path": "src/backend/abi_util.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": "// Treat BoxRef(NullBox/VoidBox/MissingBox) as equal to runtime Void for compatibility.",
-      "evidence_id": "src/backend/abi_util.rs:62:MissingBox",
-      "evidence_kind": "null_like_box",
-      "line": 62,
-      "source_path": "src/backend/abi_util.rs",
-      "token": "MissingBox"
-    },
-    {
-      "evidence": ".downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()",
-      "evidence_id": "src/backend/abi_util.rs:67:MissingBox",
-      "evidence_kind": "null_like_box",
-      "line": 67,
-      "source_path": "src/backend/abi_util.rs",
-      "token": "MissingBox"
-    },
-    {
-      "evidence": ".downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()",
-      "evidence_id": "src/backend/abi_util.rs:74:MissingBox",
-      "evidence_kind": "null_like_box",
-      "line": 74,
-      "source_path": "src/backend/abi_util.rs",
-      "token": "MissingBox"
-    },
-    {
-      "evidence": "VMValue::Void => name == \"VoidBox\" || name == \"NullBox\",",
-      "evidence_id": "src/backend/runtime_type_spec.rs:118:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 118,
-      "source_path": "src/backend/runtime_type_spec.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": "VMValue::Void => true,",
-      "evidence_id": "src/backend/runtime_type_spec.rs:31:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 31,
-      "source_path": "src/backend/runtime_type_spec.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": ".downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()",
-      "evidence_id": "src/backend/runtime_type_spec.rs:36:MissingBox",
-      "evidence_kind": "null_like_box",
-      "line": 36,
-      "source_path": "src/backend/runtime_type_spec.rs",
-      "token": "MissingBox"
-    },
-    {
       "evidence": "VMValue::Void => RuntimeTypeTag::Void,",
       "evidence_id": "src/backend/runtime_type_tag.rs:28:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
@@ -738,30 +674,30 @@
     },
     {
       "evidence": "(VMValue::Void, VMValue::Void) => true,",
-      "evidence_id": "src/backend/vm_types.rs:103:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:102:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 103,
-      "source_path": "src/backend/vm_types.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": "VMValue::Void => Box::new(VoidBox::new()),",
-      "evidence_id": "src/backend/vm_types.rs:136:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 136,
+      "line": 102,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void => \"void\".to_string(),",
-      "evidence_id": "src/backend/vm_types.rs:157:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:124:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 157,
+      "line": 124,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void => Some(VMValue::Void),",
+      "evidence_id": "src/backend/vm_types.rs:153:VMValue::Void",
+      "evidence_kind": "runtime_value_carrier",
+      "line": 153,
+      "source_path": "src/backend/vm_types.rs",
+      "token": "VMValue::Void"
+    },
+    {
+      "evidence": "VMValue::Void => Ok(false),",
       "evidence_id": "src/backend/vm_types.rs:186:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
       "line": 186,
@@ -769,58 +705,50 @@
       "token": "VMValue::Void"
     },
     {
-      "evidence": "VMValue::Void => Ok(false),",
-      "evidence_id": "src/backend/vm_types.rs:219:VMValue::Void",
-      "evidence_kind": "runtime_value_carrier",
-      "line": 219,
-      "source_path": "src/backend/vm_types.rs",
-      "token": "VMValue::Void"
-    },
-    {
       "evidence": "VMValue::Void",
-      "evidence_id": "src/backend/vm_types.rs:238:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:205:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 238,
+      "line": 205,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "ConstValue::Null => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:263:ConstValue::Null",
+      "evidence_id": "src/backend/vm_types.rs:230:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 263,
+      "line": 230,
       "source_path": "src/backend/vm_types.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "ConstValue::Null => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:263:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:230:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 263,
+      "line": 230,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "ConstValue::Void => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:264:ConstValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:231:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 264,
+      "line": 231,
       "source_path": "src/backend/vm_types.rs",
       "token": "ConstValue::Void"
     },
     {
       "evidence": "ConstValue::Void => VMValue::Void,",
-      "evidence_id": "src/backend/vm_types.rs:264:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:231:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 264,
+      "line": 231,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
     {
       "evidence": "VMValue::Void => write!(f, \"Void\"),",
-      "evidence_id": "src/backend/vm_types.rs:81:VMValue::Void",
+      "evidence_id": "src/backend/vm_types.rs:80:VMValue::Void",
       "evidence_kind": "runtime_value_carrier",
-      "line": 81,
+      "line": 80,
       "source_path": "src/backend/vm_types.rs",
       "token": "VMValue::Void"
     },
@@ -847,38 +775,6 @@
       "line": 49,
       "source_path": "src/backend/wasm/codegen/tests.rs",
       "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "/// Enable NullBox/MissingBox observation path (no behavior change by default).",
-      "evidence_id": "src/config/env/mir_flags.rs:74:MissingBox",
-      "evidence_kind": "null_like_box",
-      "line": 74,
-      "source_path": "src/config/env/mir_flags.rs",
-      "token": "MissingBox"
-    },
-    {
-      "evidence": "pub fn block_postfix_catch() -> bool {",
-      "evidence_id": "src/config/env/parser_flags.rs:133:postfix_catch",
-      "evidence_kind": "catch_profile_surface",
-      "line": 133,
-      "source_path": "src/config/env/parser_flags.rs",
-      "token": "postfix_catch"
-    },
-    {
-      "evidence": "pub fn expr_postfix_catch() -> bool {",
-      "evidence_id": "src/config/env/parser_flags.rs:154:postfix_catch",
-      "evidence_kind": "catch_profile_surface",
-      "line": 154,
-      "source_path": "src/config/env/parser_flags.rs",
-      "token": "postfix_catch"
-    },
-    {
-      "evidence": "let value = env.get(\"test\");",
-      "evidence_id": "src/core/environment.rs:395:env.get",
-      "evidence_kind": "provider_optional_or_missing",
-      "line": 395,
-      "source_path": "src/core/environment.rs",
-      "token": "env.get"
     },
     {
       "evidence": "pub(crate) fn expr_postfix_catch() -> bool {",
@@ -2274,17 +2170,17 @@
     },
     {
       "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/user_box_method_route_plan/target_collection.rs:134:ConstValue::Null",
+      "evidence_id": "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 134,
+      "line": 130,
       "source_path": "src/mir/user_box_method_route_plan/target_collection.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/user_box_method_route_plan/target_collection.rs:134:ConstValue::Void",
+      "evidence_id": "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 134,
+      "line": 130,
       "source_path": "src/mir/user_box_method_route_plan/target_collection.rs",
       "token": "ConstValue::Void"
     },
@@ -2538,17 +2434,17 @@
     },
     {
       "evidence": "let callee = crate::mir::Callee::Extern(\"nyash.env.get\".into());",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:337:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:326:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 337,
+      "line": 326,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "\"nyash.env.get\",",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:392:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:381:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 392,
+      "line": 381,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
@@ -2892,8 +2788,6 @@
       "backend_policy": "",
       "current_carrier": "postfix_catch",
       "evidence_refs": [
-        "src/config/env/parser_flags.rs:133:postfix_catch",
-        "src/config/env/parser_flags.rs:154:postfix_catch",
         "src/frontend_env.rs:14:postfix_catch",
         "src/frontend_env.rs:6:postfix_catch",
         "src/runner/modes/macro_child/transforms/postfix.rs:82:postfix_catch"
@@ -2920,15 +2814,14 @@
         "crates/hakorune_runtime/src/boxes/missing_box.rs:13:MissingBox",
         "crates/hakorune_runtime/src/boxes/missing_box.rs:17:MissingBox",
         "crates/hakorune_runtime/src/boxes/missing_box.rs:1:MissingBox",
-        "crates/hakorune_runtime/src/boxes/missing_box.rs:29:MissingBox",
-        "crates/hakorune_runtime/src/boxes/missing_box.rs:48:MissingBox",
-        "crates/hakorune_runtime/src/boxes/missing_box.rs:50:MissingBox",
-        "crates/hakorune_runtime/src/boxes/missing_box.rs:63:MissingBox",
-        "crates/hakorune_runtime/src/boxes/missing_box.rs:67:MissingBox",
-        "crates/hakorune_runtime/src/boxes/mod.rs:155:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:26:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:45:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:47:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:60:MissingBox",
+        "crates/hakorune_runtime/src/boxes/missing_box.rs:64:MissingBox",
+        "crates/hakorune_runtime/src/boxes/mod.rs:120:MissingBox",
         "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:47:MissingBox",
-        "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox",
-        "src/config/env/mir_flags.rs:74:MissingBox"
+        "crates/hakorune_runtime/src/runtime/core_box_ids/box_id.rs:85:MissingBox"
       ],
       "layer": "implementation",
       "migration_action": "",
@@ -3036,14 +2929,13 @@
       "backend_policy": "",
       "current_carrier": "env.get",
       "evidence_refs": [
-        "src/core/environment.rs:395:env.get",
         "src/llvm_py/instructions/extern_normalize.py:41:env.get",
         "src/llvm_py/instructions/extern_normalize.py:42:env.get",
         "src/llvm_py/instructions/externcall.py:249:env.get",
         "src/llvm_py/instructions/externcall.py:252:env.get",
         "src/llvm_py/instructions/externcall.py:94:env.get",
-        "src/runner/mir_json_emit/io.rs:337:env.get",
-        "src/runner/mir_json_emit/io.rs:392:env.get",
+        "src/runner/mir_json_emit/io.rs:326:env.get",
+        "src/runner/mir_json_emit/io.rs:381:env.get",
         "src/stage1/program_json_v0/brand_checker.rs:272:env.get"
       ],
       "layer": "implementation",
@@ -3167,7 +3059,7 @@
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:57:ConstValue::Null",
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:76:ConstValue::Null",
         "src/mir/user_box_method_route_plan/return_shape.rs:279:ConstValue::Null",
-        "src/mir/user_box_method_route_plan/target_collection.rs:134:ConstValue::Null",
+        "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Null",
         "src/mir/verification/invoke_null_compare.rs:161:ConstValue::Null",
         "src/mir/verification/invoke_null_compare.rs:59:ConstValue::Null",
         "src/mir/verification/invoke_owned_array.rs:73:ConstValue::Null"
@@ -3276,8 +3168,8 @@
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:76:ConstValue::Void",
         "src/mir/user_box_method_route_plan/return_shape.rs:279:ConstValue::Null",
         "src/mir/user_box_method_route_plan/return_shape.rs:279:ConstValue::Void",
-        "src/mir/user_box_method_route_plan/target_collection.rs:134:ConstValue::Null",
-        "src/mir/user_box_method_route_plan/target_collection.rs:134:ConstValue::Void",
+        "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Null",
+        "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Void",
         "src/mir/verification/barrier.rs:48:ConstValue::Void",
         "src/mir/verification/invoke_null_compare.rs:161:ConstValue::Null",
         "src/mir/verification/invoke_null_compare.rs:59:ConstValue::Null",
@@ -3331,7 +3223,7 @@
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:57:ConstValue::Void",
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:76:ConstValue::Void",
         "src/mir/user_box_method_route_plan/return_shape.rs:279:ConstValue::Void",
-        "src/mir/user_box_method_route_plan/target_collection.rs:134:ConstValue::Void",
+        "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Void",
         "src/mir/verification/barrier.rs:48:ConstValue::Void"
       ],
       "layer": "mir",
@@ -3757,8 +3649,7 @@
       "backend_policy": "",
       "current_carrier": "VMValue::Void",
       "evidence_refs": [
-        "src/backend/runtime_type_spec.rs:118:VMValue::Void",
-        "src/backend/vm_types.rs:263:VMValue::Void"
+        "src/backend/vm_types.rs:230:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -3778,8 +3669,7 @@
       "backend_policy": "",
       "current_carrier": "VMValue::Void",
       "evidence_refs": [
-        "src/backend/runtime_type_spec.rs:118:VMValue::Void",
-        "src/backend/vm_types.rs:263:VMValue::Void"
+        "src/backend/vm_types.rs:230:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -3798,17 +3688,14 @@
       "backend_policy": "",
       "current_carrier": "VMValue::Void",
       "evidence_refs": [
-        "src/backend/abi_util.rs:132:VMValue::Void",
-        "src/backend/abi_util.rs:21:VMValue::Void",
-        "src/backend/runtime_type_spec.rs:31:VMValue::Void",
         "src/backend/runtime_type_tag.rs:28:VMValue::Void",
-        "src/backend/vm_types.rs:103:VMValue::Void",
-        "src/backend/vm_types.rs:157:VMValue::Void",
+        "src/backend/vm_types.rs:102:VMValue::Void",
+        "src/backend/vm_types.rs:124:VMValue::Void",
+        "src/backend/vm_types.rs:153:VMValue::Void",
         "src/backend/vm_types.rs:186:VMValue::Void",
-        "src/backend/vm_types.rs:219:VMValue::Void",
-        "src/backend/vm_types.rs:238:VMValue::Void",
-        "src/backend/vm_types.rs:264:VMValue::Void",
-        "src/backend/vm_types.rs:81:VMValue::Void"
+        "src/backend/vm_types.rs:205:VMValue::Void",
+        "src/backend/vm_types.rs:231:VMValue::Void",
+        "src/backend/vm_types.rs:80:VMValue::Void"
       ],
       "layer": "runtime_backend",
       "migration_action": "",
@@ -3825,68 +3712,9 @@
     },
     {
       "backend_policy": "",
-      "current_carrier": "BoxRef(MissingBox)",
-      "evidence_refs": [
-        "src/backend/abi_util.rs:62:MissingBox"
-      ],
-      "layer": "runtime_backend",
-      "migration_action": "",
-      "operation": "missing_box",
-      "outcome_branch": "equality_boxing",
-      "owner": "",
-      "owner_domain": "compatibility",
-      "profile": "implementation",
-      "review_status": "pending",
-      "semantic_class": "",
-      "site_id": "runtime_backend.compatibility.missing_box.equality_boxing",
-      "site_kind": "compatibility_adapter",
-      "target_carrier": ""
-    },
-    {
-      "backend_policy": "",
-      "current_carrier": "BoxRef(MissingBox)",
-      "evidence_refs": [
-        "src/backend/abi_util.rs:67:MissingBox",
-        "src/backend/abi_util.rs:74:MissingBox",
-        "src/backend/runtime_type_spec.rs:36:MissingBox"
-      ],
-      "layer": "runtime_backend",
-      "migration_action": "",
-      "operation": "missing_box",
-      "outcome_branch": "missing_box_observation",
-      "owner": "",
-      "owner_domain": "compatibility",
-      "profile": "implementation",
-      "review_status": "pending",
-      "semantic_class": "",
-      "site_id": "runtime_backend.compatibility.missing_box.missing_box_observation",
-      "site_kind": "internal_sentinel",
-      "target_carrier": ""
-    },
-    {
-      "backend_policy": "",
-      "current_carrier": "VMValue::Void",
-      "evidence_refs": [
-        "src/backend/vm_types.rs:136:VMValue::Void"
-      ],
-      "layer": "runtime_backend",
-      "migration_action": "",
-      "operation": "vmvalue_void",
-      "outcome_branch": "equality_boxing",
-      "owner": "",
-      "owner_domain": "compatibility",
-      "profile": "implementation",
-      "review_status": "pending",
-      "semantic_class": "",
-      "site_id": "runtime_backend.compatibility.vmvalue_void.equality_boxing",
-      "site_kind": "internal_sentinel",
-      "target_carrier": ""
-    },
-    {
-      "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "src/backend/vm_types.rs:263:ConstValue::Null",
+        "src/backend/vm_types.rs:230:ConstValue::Null",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Null",
         "src/backend/wasm/codegen/tests.rs:49:ConstValue::Null"
       ],
@@ -3908,8 +3736,8 @@
       "backend_policy": "",
       "current_carrier": "mixed",
       "evidence_refs": [
-        "src/backend/vm_types.rs:263:ConstValue::Null",
-        "src/backend/vm_types.rs:264:ConstValue::Void",
+        "src/backend/vm_types.rs:230:ConstValue::Null",
+        "src/backend/vm_types.rs:231:ConstValue::Void",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Null",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Void",
         "src/backend/wasm/codegen/tests.rs:49:ConstValue::Null"
@@ -3931,7 +3759,7 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Void",
       "evidence_refs": [
-        "src/backend/vm_types.rs:264:ConstValue::Void",
+        "src/backend/vm_types.rs:231:ConstValue::Void",
         "src/backend/wasm/codegen/instructions.rs:163:ConstValue::Void"
       ],
       "layer": "runtime_backend",

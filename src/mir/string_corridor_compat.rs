@@ -8,35 +8,7 @@
  */
 
 use super::string_corridor::{StringCorridorCarrier, StringCorridorFact};
-use crate::mir::string_corridor_names::{
-    is_len_method_name, is_runtime_len_export, is_runtime_slice_export, is_slice_method_name,
-    is_stringish_box_name,
-};
-
-pub(crate) fn infer_compat_from_method(
-    box_name: &str,
-    method: &str,
-    arity: usize,
-) -> Option<StringCorridorFact> {
-    let is_runtime_data_string_facade = box_name == "RuntimeDataBox";
-    let is_stringish = is_stringish_box_name(box_name);
-
-    match arity {
-        0 | 1 if is_len_method_name(method) && (is_stringish || is_runtime_data_string_facade) => {
-            Some(StringCorridorFact::str_len(
-                StringCorridorCarrier::MethodCall,
-            ))
-        }
-        2 | 3
-            if is_slice_method_name(method) && (is_stringish || is_runtime_data_string_facade) =>
-        {
-            Some(StringCorridorFact::str_slice(
-                StringCorridorCarrier::MethodCall,
-            ))
-        }
-        _ => None,
-    }
-}
+use crate::mir::string_corridor_names::{is_runtime_len_export, is_runtime_slice_export};
 
 pub(crate) fn infer_compat_from_runtime_export(name: &str) -> Option<StringCorridorFact> {
     if is_runtime_slice_export(name) {
@@ -56,15 +28,6 @@ pub(crate) fn infer_compat_from_runtime_export(name: &str) -> Option<StringCorri
 mod tests {
     use super::*;
     use crate::mir::string_corridor::{StringCorridorOp, StringCorridorRole};
-
-    #[test]
-    fn compat_method_recovery_accepts_runtime_data_substring() {
-        let fact = infer_compat_from_method("RuntimeDataBox", "substring", 2)
-            .expect("substring compat fact");
-        assert_eq!(fact.op, StringCorridorOp::StrSlice);
-        assert_eq!(fact.role, StringCorridorRole::BorrowProducer);
-        assert_eq!(fact.carrier, StringCorridorCarrier::MethodCall);
-    }
 
     #[test]
     fn compat_runtime_export_recovery_accepts_substring_helper() {

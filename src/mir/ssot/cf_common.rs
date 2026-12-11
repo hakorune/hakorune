@@ -1,6 +1,6 @@
 use crate::ast::Span;
 use crate::mir::{
-    BasicBlockId, CompareOp, MirFunction, MirInstruction, MirType, SpannedInstruction, ValueId,
+    BasicBlockId, MirFunction, MirInstruction, MirType, SpannedInstruction, ValueId,
 };
 
 /// Shared packet/prepared block append. Callers own permission, sealing and CFG
@@ -19,20 +19,6 @@ pub(in crate::mir) fn append_instruction_core(
         None => block.set_terminator(instruction),
     }
     Ok(())
-}
-
-/// Emit a MIR Compare instruction into the current block (function-level SSOT helper)
-pub fn emit_compare_func(
-    f: &mut MirFunction,
-    cur_bb: BasicBlockId,
-    dst: ValueId,
-    op: CompareOp,
-    lhs: ValueId,
-    rhs: ValueId,
-) {
-    if let Some(bb) = f.get_block_mut(cur_bb) {
-        bb.add_instruction(MirInstruction::Compare { dst, op, lhs, rhs });
-    }
 }
 
 /// Insert a PHI instruction at block head (after existing PHIs) with normalized inputs order.

@@ -14,8 +14,6 @@ mod host_string_ops;
 
 // ===== TLS: current VM pointer during plugin invoke =====
 // VM-legacy feature removed - provide stubs only
-pub fn set_current_vm(_ptr: *mut ()) {}
-pub fn clear_current_vm() {}
 
 #[cfg_attr(all(not(test), feature = "c-abi-export"), no_mangle)]
 pub extern "C" fn nyrt_host_call_name(

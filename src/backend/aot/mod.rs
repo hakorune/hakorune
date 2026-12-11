@@ -27,25 +27,6 @@ impl AotBackend {
         Ok(Self { compiler, config })
     }
 
-    /// Create AOT backend with custom configuration
-    pub fn with_config(config: AotConfig) -> Result<Self, AotError> {
-        let compiler = AotCompiler::new(&config)?;
-
-        Ok(Self { compiler, config })
-    }
-
-    /// Compile MIR module to standalone native executable
-    pub fn compile_to_executable<P: AsRef<Path>>(
-        &mut self,
-        mir_module: MirModule,
-        output_path: P,
-    ) -> Result<(), AotError> {
-        // For now, just create a .cwasm precompiled module
-        // TODO: Implement full standalone executable generation
-        let cwasm_path = output_path.as_ref().with_extension("cwasm");
-        self.compile_to_precompiled(mir_module, cwasm_path)
-    }
-
     /// Compile MIR module to .cwasm precompiled module
     pub fn compile_to_precompiled<P: AsRef<Path>>(
         &mut self,

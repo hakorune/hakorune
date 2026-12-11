@@ -8,7 +8,6 @@ mod dump;
 pub mod joinir_dev;
 pub mod stage1;
 
-mod box_factory_flags;
 mod builder_flags;
 mod joinir_flags;
 mod llvm_provider_flags;
@@ -28,7 +27,6 @@ pub use dump::rust_mir_dump_path;
 pub use joinir_dev::*;
 pub use stage1::*;
 
-pub use box_factory_flags::*;
 pub use builder_flags::*;
 pub use joinir_flags::*;
 pub use llvm_provider_flags::*;
@@ -59,14 +57,6 @@ impl NyashEnv {
             // ARCHIVED: JIT config during Phase 15
             // jit: crate::jit::config::JitConfig::from_env(),
             overrides: BTreeMap::new(),
-        }
-    }
-    /// Apply current struct values into process environment
-    pub fn apply_env(&self) {
-        // ARCHIVED: JIT config during Phase 15
-        // self.jit.apply_env();
-        for (k, v) in &self.overrides {
-            std::env::set_var(k, v);
         }
     }
 }

@@ -193,24 +193,4 @@ impl MirFunction {
         }
     }
 
-    /// Set jump terminator if block is not already terminated.
-    /// Helper for JSON v0 Bridge and loop lowering.
-    pub fn set_jump_terminator(
-        &mut self,
-        bb_id: BasicBlockId,
-        target: BasicBlockId,
-    ) -> Result<(), String> {
-        if let Some(bb) = self.get_block_mut(bb_id) {
-            if !bb.is_terminated() {
-                bb.set_terminator(MirInstruction::Jump {
-                    target,
-                    edge_args: None,
-                });
-            }
-            Ok(())
-        } else {
-            Err(format!("Block {:?} not found", bb_id))
-        }
-    }
-
 }

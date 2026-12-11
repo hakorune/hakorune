@@ -291,28 +291,20 @@ pub use string_kernel_plan::{
     derive_string_kernel_plan, infer_string_kernel_text_consumer,
     refresh_function_string_kernel_plans, refresh_module_string_kernel_plans,
 };
-pub use sum_placement::{refresh_function_sum_placement_facts, refresh_module_sum_placement_facts};
-pub use sum_placement_layout::{
-    refresh_function_sum_placement_layouts, refresh_module_sum_placement_layouts,
-};
-pub use sum_placement_selection::{
-    refresh_function_sum_placement_selections, refresh_module_sum_placement_selections,
-};
+pub use sum_placement::refresh_function_sum_placement_facts;
+pub use sum_placement_layout::refresh_function_sum_placement_layouts;
+pub use sum_placement_selection::refresh_function_sum_placement_selections;
 pub use thin_entry::{
     refresh_function_thin_entry_candidates, refresh_module_thin_entry_candidates,
 };
-pub use thin_entry_selection::{
-    refresh_function_thin_entry_selections, refresh_module_thin_entry_selections,
-};
+pub use thin_entry_selection::refresh_function_thin_entry_selections;
 pub use types::{
     BarrierOp, BinaryOp, CompareOp, ConstValue, MirType, TypeOpKind, UnaryOp, WeakRefOp,
 };
 pub use user_box_method_route_plan::{
     refresh_function_user_box_method_routes, refresh_module_user_box_method_routes,
 };
-pub use value_consumer::{
-    refresh_function_value_consumer_facts, refresh_module_value_consumer_facts,
-};
+pub use value_consumer::refresh_function_value_consumer_facts;
 pub use value_id::ValueId;
 pub use verification::MirVerifier;
 pub use verification_types::VerificationError;

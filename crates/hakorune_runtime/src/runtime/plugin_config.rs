@@ -3,8 +3,6 @@
 //! シンプルな実装から始める - 必要最小限の機能のみ
 
 use std::collections::HashMap;
-use std::fs;
-use std::path::Path;
 
 /// プラグイン設定
 #[derive(Debug, Default)]
@@ -15,13 +13,6 @@ pub struct PluginConfig {
 }
 
 impl PluginConfig {
-    /// nyash.tomlを読み込む
-    pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self, String> {
-        let content =
-            fs::read_to_string(path).map_err(|e| format!("Failed to read nyash.toml: {}", e))?;
-
-        Self::parse(&content)
-    }
 
     /// 設定文字列をパース（シンプル版）
     ///

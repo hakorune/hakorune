@@ -69,14 +69,6 @@ pub fn parser_rune_enabled() -> bool {
     true
 }
 
-/// Unified parser gate for declaration metadata annotations during the compat window.
-///
-/// Canonical syntax is `@rune ...`, while `opt-annotations` remains a compat alias gate
-/// until the legacy surface is retired.
-pub fn parser_metadata_annotations_enabled() -> bool {
-    parser_rune_enabled() || parser_opt_annotations_enabled()
-}
-
 pub fn nyash_parser_stage3_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_PARSER_STAGE3")
 }
@@ -113,46 +105,12 @@ pub fn parser_stage3_enabled() -> bool {
     true
 }
 
-/// Parser compatibility gate for legacy `try` statement surface syntax.
-///
-/// Default: ON (compatibility preserved during migration).
-/// Disable explicitly via `NYASH_FEATURES=no-try-compat` to enforce postfix
-/// `catch/cleanup` only.
-pub fn parser_try_compat_enabled() -> bool {
-    if feature_enabled(["notrycompat"]) {
-        return false;
-    }
-    true
-}
-
-/// Parser gate for Block‑Postfix Catch acceptance
-/// Enabled when either NYASH_BLOCK_CATCH=1 or syntax-3 gate is on.
-/// Phase 15.5 allows parsing a standalone `{ ... }` block optionally followed by
-/// a single `catch (...) { ... }` and/or `finally { ... }`, which is folded into
-/// ASTNode::TryCatch with the preceding block as the try body.
-pub fn block_postfix_catch() -> bool {
-    block_catch_enabled()
-}
-
 pub fn block_catch_enabled() -> bool {
     std::env::var("NYASH_BLOCK_CATCH").as_deref() == Ok("1") || parser_stage3_enabled()
 }
 
-/// Parser gate for method-level postfix catch/finally acceptance on method definitions.
-/// Enabled when either NYASH_METHOD_CATCH=1 or syntax-3 gate is on.
-pub fn method_catch() -> bool {
-    method_catch_enabled()
-}
-
 pub fn method_catch_enabled() -> bool {
     std::env::var("NYASH_METHOD_CATCH").as_deref() == Ok("1") || parser_stage3_enabled()
-}
-
-/// Parser gate for expression-level postfix catch/cleanup acceptance.
-/// Enabled when syntax-3 gate is on (NYASH_FEATURES=stage3 or legacy aliases). Separate gate can
-/// be introduced in future if needed, but we keep minimal toggles now.
-pub fn expr_postfix_catch() -> bool {
-    parser_stage3_enabled()
 }
 
 /// Parser gate for Unified Members (stored/computed/once/birth_once).
@@ -167,15 +125,6 @@ pub fn unified_members() -> bool {
     }
 }
 
-/// Unicode decode toggle for string literals (\uXXXX, optional surrogate pairs).
-/// Enabled when either HAKO_PARSER_DECODE_UNICODE=1 or NYASH_PARSER_DECODE_UNICODE=1.
-/// Default: OFF (for strict backward compatibility).
-pub fn parser_decode_unicode() -> bool {
-    env_flag("HAKO_PARSER_DECODE_UNICODE")
-        .or_else(|| env_flag("NYASH_PARSER_DECODE_UNICODE"))
-        .unwrap_or(false)
-}
-
 /// Entry policy: allow top-level `main` resolution in addition to `Main.main`.
 /// Default: true (prefer `Main.main` when both exist; otherwise accept `main`).
 pub fn entry_allow_toplevel_main() -> bool {
@@ -188,19 +137,8 @@ pub fn entry_allow_toplevel_main() -> bool {
     }
 }
 
-/// Macro pre-expand mode for selfhost (NYASH_MACRO_SELFHOST_PRE_EXPAND).
-/// Returns "1", "auto", or None.
-pub fn macro_selfhost_pre_expand() -> Option<String> {
-    std::env::var("NYASH_MACRO_SELFHOST_PRE_EXPAND").ok()
-}
-
 pub fn scopebox_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_SCOPEBOX_ENABLE")
-}
-
-/// ScopeBox enable flag (NYASH_SCOPEBOX_ENABLE=1).
-pub fn scopebox_enable() -> bool {
-    scopebox_env().ok().as_deref() == Some("1")
 }
 
 /// Static box parser trace gate (NYASH_PARSER_TRACE_STATIC=1).

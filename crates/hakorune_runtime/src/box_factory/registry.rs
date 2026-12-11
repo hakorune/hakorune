@@ -55,14 +55,6 @@ impl UnifiedBoxRegistry {
         self.policy
     }
 
-    /// Set factory policy and rebuild cache to reflect new priorities
-    pub fn set_policy(&mut self, policy: FactoryPolicy) {
-        if self.policy != policy {
-            self.policy = policy;
-            self.rebuild_cache();
-        }
-    }
-
     /// Rebuild type cache based on current policy
     fn rebuild_cache(&mut self) {
         let factory_order = self.get_factory_order_by_policy();

@@ -85,68 +85,6 @@ pub struct DeclaredWeakFieldStore {
     slots: Mutex<Vec<WeakSlotState>>,
 }
 
-pub const CONTRACT_VIOLATION_TAG: &str = "[type/weak_field_contract_violation]";
-pub const BASE_NOT_INSTANCE_TAG: &str = "[type/weak_field_contract_base_not_instance]";
-pub const RUNTIME_LAYOUT_MISSING_TAG: &str = "[type/weak_field_contract_runtime_layout_missing]";
-
-pub struct WeakFieldRuntime;
-
-impl WeakFieldRuntime {
-    pub fn write_contract(
-        instance: &crate::instance_v2::InstanceBox,
-        expected_schema_fingerprint: &str,
-        field_index: u32,
-        value: WeakSlotState,
-    ) -> Result<(), String> {
-        let store = instance.declared_weak_fields();
-        if store.layout().schema_fingerprint != expected_schema_fingerprint {
-            return Err(format!(
-                "{} expected={} actual={}",
-                RUNTIME_LAYOUT_MISSING_TAG,
-                expected_schema_fingerprint,
-                store.layout().schema_fingerprint
-            ));
-        }
-        store.write(field_index, value)
-    }
-
-    pub fn write_dynamic(
-        instance: &crate::instance_v2::InstanceBox,
-        field_name: &str,
-        value: WeakSlotState,
-    ) -> Result<bool, String> {
-        let store = instance.declared_weak_fields();
-        let Some(field_index) = store.layout().field_index(field_name) else {
-            return Ok(false);
-        };
-        let Some(field) = store.layout().field(field_index) else {
-            return Err(format!("{} field={field_name}", RUNTIME_LAYOUT_MISSING_TAG));
-        };
-        if field.kind != DeclaredFieldKind::Weak {
-            return Ok(false);
-        }
-        store.write(field_index, value)?;
-        Ok(true)
-    }
-
-    pub fn read_dynamic(
-        instance: &crate::instance_v2::InstanceBox,
-        field_name: &str,
-    ) -> Result<Option<WeakSlotState>, String> {
-        let store = instance.declared_weak_fields();
-        let Some(field_index) = store.layout().field_index(field_name) else {
-            return Ok(None);
-        };
-        let Some(field) = store.layout().field(field_index) else {
-            return Err(format!("{} field={field_name}", RUNTIME_LAYOUT_MISSING_TAG));
-        };
-        if field.kind != DeclaredFieldKind::Weak {
-            return Ok(None);
-        }
-        store.read(field_index).map(Some)
-    }
-}
-
 impl DeclaredWeakFieldStore {
     pub fn new(layout: Arc<DeclaredFieldLayout>) -> Self {
         Self {

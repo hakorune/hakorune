@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use super::thin_entry::{ThinEntryPreferredEntry, ThinEntrySurface, ThinEntryValueClass};
 use super::thin_entry_selection::{ThinEntrySelection, ThinEntrySelectionState};
 use super::value_origin::{build_value_def_map, resolve_value_origin};
-use super::{BasicBlockId, MirFunction, MirInstruction, MirModule, ValueId};
+use super::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SumPlacementState {
@@ -125,12 +125,6 @@ struct SumRootAnalysis {
     tag_reads: usize,
     project_reads: usize,
     barriers: BTreeSet<SumObjectizationBarrier>,
-}
-
-pub fn refresh_module_sum_placement_facts(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_sum_placement_facts(function);
-    }
 }
 
 pub fn refresh_function_sum_placement_facts(function: &mut MirFunction) {

@@ -52,17 +52,6 @@ impl ContextSnapshot {
     }
 }
 
-pub fn context_snapshot_report_fields() -> Vec<(&'static str, &'static str)> {
-    vec![
-        ("context_snapshot_runtime_enabled", "1"),
-        ("context_snapshot_explicit_scope_only", "1"),
-        ("context_snapshot_implicit_root_propagation", "0"),
-        ("context_snapshot_program_json_enabled", "0"),
-        ("context_snapshot_mir_lowering_enabled", "0"),
-        ("context_snapshot_llvm_enabled", "0"),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,18 +80,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn context_snapshot_report_fields_keep_lowering_closed() {
-        assert_eq!(
-            context_snapshot_report_fields(),
-            vec![
-                ("context_snapshot_runtime_enabled", "1"),
-                ("context_snapshot_explicit_scope_only", "1"),
-                ("context_snapshot_implicit_root_propagation", "0"),
-                ("context_snapshot_program_json_enabled", "0"),
-                ("context_snapshot_mir_lowering_enabled", "0"),
-                ("context_snapshot_llvm_enabled", "0"),
-            ]
-        );
-    }
 }

@@ -35,11 +35,6 @@ pub fn unsupported_mode(mode: &str) -> String {
     format!("Unsupported mode: {}. Use 'r', 'w', or 'a'", mode)
 }
 
-/// Read not supported by provider
-pub fn read_not_supported() -> String {
-    "Read not supported by FileBox provider".to_string()
-}
-
 /// Write not supported by provider
 pub fn write_not_supported() -> String {
     "Write not supported by FileBox provider".to_string()
@@ -48,11 +43,6 @@ pub fn write_not_supported() -> String {
 /// No provider available
 pub fn no_provider_available() -> String {
     "No provider available".to_string()
-}
-
-/// FileHandleBox opened in read mode (cannot write)
-pub fn opened_in_read_mode() -> String {
-    "FileHandleBox opened in read mode".to_string()
 }
 
 /// Read-only provider error message

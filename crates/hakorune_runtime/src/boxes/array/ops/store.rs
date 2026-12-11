@@ -4,11 +4,6 @@ use crate::box_trait::{BoolBox, IntegerBox, NyashBox};
 use crate::boxes::FloatBox;
 
 impl ArrayBox {
-    /// インデックス(i64)へ整数値を設定し、成功可否を返す（AOT integer route 用）
-    #[inline(always)]
-    pub fn try_set_index_i64_integer(&self, idx: i64, value: i64) -> bool {
-        self.slot_store_i64_raw(idx, value)
-    }
 
     /// インデックス(i64)で要素を設定し、成功可否を返す（FFI/Kernel hot path 用）
     pub fn try_set_index_i64(&self, idx: i64, value: Box<dyn NyashBox>) -> bool {

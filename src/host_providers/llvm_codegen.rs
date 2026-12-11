@@ -12,8 +12,6 @@ pub struct Opts {
 mod capi_transport;
 mod defaults;
 mod lifecycle_invocation;
-mod ll_emit_compare_driver;
-mod ll_emit_compare_source;
 mod published_mir_object;
 mod runtime_abi_descriptor;
 mod transport_io;

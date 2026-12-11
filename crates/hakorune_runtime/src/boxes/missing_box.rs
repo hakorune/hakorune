@@ -21,9 +21,6 @@ impl MissingBox {
         }
     }
 
-    pub fn is_missing(&self) -> bool {
-        true
-    }
 }
 
 impl BoxCore for MissingBox {

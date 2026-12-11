@@ -41,11 +41,6 @@ pub fn using_is_prod() -> bool {
     using_profile().eq_ignore_ascii_case("prod")
 }
 
-/// True when using profile is ci.
-pub fn using_is_ci() -> bool {
-    using_profile().eq_ignore_ascii_case("ci")
-}
-
 /// True when using profile is dev (default).
 pub fn using_is_dev() -> bool {
     using_profile().eq_ignore_ascii_case("dev")

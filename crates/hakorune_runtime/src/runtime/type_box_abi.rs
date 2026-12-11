@@ -39,9 +39,6 @@ impl NyrtValue {
     }
 }
 
-/// Nyash ABI のメソッド関数ポインタ（雛形）
-pub type NyrtMethodFn = fn(instance: u64, argc: usize, argv: *const NyrtValue) -> NyrtValue;
-
 /// スロット定義（雛形）
 #[derive(Clone, Copy)]
 pub struct MethodEntry {

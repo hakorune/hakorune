@@ -1,6 +1,6 @@
 //! Runtime type tag (entry classification for runtime type identity)
 //!
-//! This is NOT the semantic SSOT. Semantic logic lives in runtime_type_spec.rs.
+//! These tags describe the runtime representation.
 //! SSOT: docs/reference/language/types.md (Decision: provisional)
 
 use crate::backend::vm_types::VMValue;

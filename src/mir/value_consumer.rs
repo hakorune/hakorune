@@ -6,8 +6,7 @@
  */
 
 use super::{
-    string_corridor_recognizer::match_method_set_call, MirFunction, MirInstruction, MirModule,
-    ValueId,
+    string_corridor_recognizer::match_method_set_call, MirFunction, MirInstruction, ValueId,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -210,12 +209,6 @@ pub fn refresh_function_value_consumer_facts(function: &mut MirFunction) {
             facts.direct_set_consumer.then_some((value, facts))
         })
         .collect();
-}
-
-pub fn refresh_module_value_consumer_facts(module: &mut MirModule) {
-    for function in module.functions.values_mut() {
-        refresh_function_value_consumer_facts(function);
-    }
 }
 
 #[cfg(test)]

@@ -9,16 +9,6 @@ pub fn macro_paths() -> Option<String> {
     std::env::var("NYASH_MACRO_PATHS").ok()
 }
 
-/// Parse comma-separated macro paths into Vec
-pub fn macro_paths_vec() -> Option<Vec<String>> {
-    macro_paths().map(|s| {
-        s.split(',')
-            .map(|p| p.trim().to_string())
-            .filter(|p| !p.is_empty())
-            .collect()
-    })
-}
-
 /// NYASH_MACRO_BOX_NY mode enable
 pub fn macro_box_ny() -> bool {
     std::env::var("NYASH_MACRO_BOX_NY").ok().as_deref() == Some("1")
@@ -99,11 +89,6 @@ pub fn macro_box() -> bool {
 /// NYASH_TEST_RUN enable
 pub fn test_run() -> bool {
     std::env::var("NYASH_TEST_RUN").ok().as_deref() != Some("1")
-}
-
-/// NYASH_TEST_ARGS_DEFAULTS enable
-pub fn test_args_defaults() -> bool {
-    std::env::var("NYASH_TEST_ARGS_DEFAULTS").ok().as_deref() == Some("1")
 }
 
 /// NYASH_TEST_FILTER pattern
