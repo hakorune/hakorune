@@ -90,7 +90,6 @@
 | `NYASH_ENABLE_USING` | bool | true | Enable using system | 高 |
 | `HAKO_ENABLE_USING` | bool | true | (非推奨) Use NYASH_ENABLE_USING | 低 |
 | `NYASH_RESOLVE_TRACE` | bool | false | Trace name resolution | 低 |
-| `NYASH_STR_CP` | bool | false | String copy semantics | 低 |
 | `NYASH_BLOCK_CATCH` | bool | false | Block catch support | 低 |
 
 ### C. JoinIR系 (16個)

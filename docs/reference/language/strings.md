@@ -8,22 +8,17 @@ Status: Design committed. This document defines how Hakorune treats text vs byte
 - Bytes are not text. Byte operations live in a separate `ByteCursorBox` and byte‑level instructions.
 - Conversions are explicit.
 
-## Implementation Note (Current Runtime)
+## Runtime indexing
 
-The Rust runtime currently supports a legacy performance/compatibility switch:
-
-- Default: **byte** indexing for `length/indexOf/lastIndexOf/substring`
-- `NYASH_STR_CP=1`: **code point** indexing for the same APIs
-
-This applies to both primitive `String` and `StringBox` paths. Long-term, the language-level SSOT is CP semantics; the env toggle exists to keep migrations reversible while the VM/runner paths are being unified.
+String length, substring, and forward and backward search use Unicode code
+points across compiler and runtime entry points. Byte offsets are internal to
+UTF-8 storage and explicitly byte-oriented operations.
 
 ## Selected canonical String length
 
 The existing `StringLen/0 -> CodePointCount` source law is connected to the
 normal `StringLength` MIR row. It counts Unicode code points, including combining
-marks separately; it does not count bytes or grapheme clusters. This path does
-not consult `NYASH_STR_CP`. The legacy byte/compatibility APIs above remain a
-separate boundary.
+marks separately; it does not count bytes or grapheme clusters. The handle and pointer entry points use the same unit.
 
 The common expression evaluator borrows the receiver once and sends the I64
 result to the existing consumer. Length itself has no source Fault edge and
@@ -36,12 +31,11 @@ remain. The runtime borrows Text without cloning its full backing.
 
 The existing `StringIndexOf/1 -> CodePointSearchFromZero` source law selects a
 normal `StringIndexOf` row. It returns the Unicode code-point position, 0 for
-an empty needle and -1 for absence, independently of `NYASH_STR_CP`. Combining
+an empty needle and -1 for absence. Combining
 marks count separately and supplementary-plane characters count once. Both
 receiver and needle are evaluated once in source order. The read borrows both
 backings without cloning or changing ownership; concatenation, calls and End
-retain their existing Fault and cleanup responsibilities. This transport change
-leaves the byte-oriented compatibility API in place.
+retain their existing Fault and cleanup responsibilities.
 
 The selected canonical `indexOf/2` and both `lastIndexOf` arities use the same
 CP indexing. An empty needle returns the clamped starting position.
