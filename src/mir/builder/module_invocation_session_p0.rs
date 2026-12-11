@@ -212,20 +212,20 @@ fn snapshot_installs_all_explicit_builder_inputs() {
 
 #[test]
 fn invocation_debug_policy_survives_ambient_flip() {
-    let policy_a = crate::test_support::with_env_vars(&debug_policy_updates(true), || {
+    let policy_a = hakorune_runtime::test_support::with_env_vars(&debug_policy_updates(true), || {
         let live = MirBuilder::new();
         let config = BuilderInvocationConfigV1::snapshot_for_raw(&live, None);
         let mut session = ModuleBuilderInvocationSessionV1::open(&live, config);
         debug_policy_bits(*session.builder_mut().comp_ctx.emit_debug_policy())
     });
-    let policy_b = crate::test_support::with_env_vars(&debug_policy_updates(false), || {
+    let policy_b = hakorune_runtime::test_support::with_env_vars(&debug_policy_updates(false), || {
         let live = MirBuilder::new();
         let config = BuilderInvocationConfigV1::snapshot_for_raw(&live, None);
         let mut session = ModuleBuilderInvocationSessionV1::open(&live, config);
         debug_policy_bits(*session.builder_mut().comp_ctx.emit_debug_policy())
     });
 
-    crate::test_support::with_env_vars(&debug_policy_updates(false), || {
+    hakorune_runtime::test_support::with_env_vars(&debug_policy_updates(false), || {
         assert_eq!(policy_a, [true, true, true, true, true, true, true, true]);
         assert_eq!(
             policy_b,

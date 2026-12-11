@@ -13,7 +13,7 @@ pub(crate) fn debug_parse_local() -> bool {
 }
 
 pub(crate) fn cli_verbose_enabled() -> bool {
-    crate::config::env::cli_verbose_level_from_env() > 0
+    hakorune_runtime::config::env::cli_verbose_level_from_env() > 0
 }
 
 pub(crate) fn expr_postfix_catch() -> bool {

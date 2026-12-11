@@ -1,8 +1,6 @@
 use crate::parser::ParseError;
 use crate::tokenizer::TokenizeError;
 
-pub use hakorune_runtime::runtime::provider_diagnostics::*;
-
 /// Print a parse error with enriched context (source excerpt + caret + origin mapping).
 pub fn print_parse_error_with_context(filename: &str, src: &str, err: &ParseError) {
     eprintln!("❌ Parse error in {}: {}", filename, err);

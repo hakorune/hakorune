@@ -235,7 +235,7 @@ impl MirBuilder {
     ) -> Result<Option<PreparedSameModuleHelperSetterInlineV1>, String> {
         if !is_inlineable_same_module_helper_key(owner, method, args.len()) {
             if crate::config::env::builder_static_call_trace() {
-                crate::runtime::get_global_ring0().log.info(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                     "[same-module-helper-inline] reject allowlist owner={} method={} arity={}",
                     owner,
                     method,
@@ -253,7 +253,7 @@ impl MirBuilder {
         )?
         else {
             if crate::config::env::builder_static_call_trace() {
-                crate::runtime::get_global_ring0().log.info(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                     "[same-module-helper-inline] reject missing-declaration owner={} method={} arity={}",
                     owner,
                     method,
@@ -264,7 +264,7 @@ impl MirBuilder {
         };
         if helper.params.len() != args.len() {
             if crate::config::env::builder_static_call_trace() {
-                crate::runtime::get_global_ring0().log.info(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                     "[same-module-helper-inline] reject arity-mismatch func={} helper_params={} args={}",
                     helper.function_name,
                     helper.params.len(),
@@ -275,7 +275,7 @@ impl MirBuilder {
         }
         if !is_inlineable_same_module_helper_body(&helper.body) {
             if crate::config::env::builder_static_call_trace() {
-                crate::runtime::get_global_ring0().log.info(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                     "[same-module-helper-inline] reject body-shape func={}",
                     helper.function_name
                 ));
@@ -304,7 +304,7 @@ impl MirBuilder {
         }
 
         if crate::config::env::builder_static_call_trace() {
-            crate::runtime::get_global_ring0().log.info(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                 "[same-module-helper-inline] accept func={} receiver={:?} args={}",
                 helper.function_name,
                 receiver.map(|v| v.0),
@@ -322,7 +322,7 @@ impl MirBuilder {
     ) -> Result<Option<PreparedSameModuleHelperSetterInlineV1>, String> {
         let Some(box_name) = self.infer_same_module_helper_receiver_box_name(object_value) else {
             if crate::config::env::builder_static_call_trace() {
-                crate::runtime::get_global_ring0().log.info(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                     "[same-module-helper-inline] reject receiver-box-miss receiver=%{} method={}",
                     object_value.0, method
                 ));
@@ -330,7 +330,7 @@ impl MirBuilder {
             return Ok(None);
         };
         if crate::config::env::builder_static_call_trace() {
-            crate::runtime::get_global_ring0().log.info(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
                 "[same-module-helper-inline] candidate receiver=%{} box={} method={} arity={}",
                 object_value.0,
                 box_name,

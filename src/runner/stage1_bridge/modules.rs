@@ -104,7 +104,7 @@ fn cache_file_path() -> PathBuf {
             return PathBuf::from(trimmed);
         }
     }
-    if let Some(root) = crate::config::env::hako_root() {
+    if let Some(root) = hakorune_runtime::config::env::hako_root() {
         return Path::new(&root)
             .join("target")
             .join(".cache")
@@ -447,7 +447,7 @@ pub(super) fn collect_module_env_lists() -> Stage1ModuleEnvLists {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
     use std::collections::BTreeMap;
 
     fn command_env_map(cmd: &Command) -> BTreeMap<String, String> {

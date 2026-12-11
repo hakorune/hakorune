@@ -81,7 +81,7 @@ fn owner_eq_condition() -> ASTNode {
 }
 
 fn builder(name: &str) -> MirBuilder {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test(name.to_string());
     builder

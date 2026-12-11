@@ -97,7 +97,7 @@ fn plan_using_strip(
     let using_ctx = runner.init_using_context();
     let prod = crate::config::env::using_is_prod();
     let strict = crate::config::env::using_strict();
-    let verbose = crate::config::env::cli_verbose() || crate::config::env::resolve_trace();
+    let verbose = hakorune_runtime::config::env::cli_verbose() || crate::config::env::resolve_trace();
     let ctx_dir = std::path::Path::new(filename).parent();
 
     let mut kept_lines: Vec<String> = Vec::new();

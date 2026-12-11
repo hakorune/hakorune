@@ -4,9 +4,9 @@ use crate::mir::{MirInstruction, ValueId};
 
 #[test]
 fn normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = "static box Main { main(args) { return 0 } }";
-    let request = crate::test_support::with_env_vars(
+    let request = hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_SCRIPT_ARGS_JSON", Some(r#"["request-time"]"#)),
             ("HAKO_SCRIPT_ARGS_JSON", None),
@@ -17,7 +17,7 @@ fn normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time() {
             NormalCompileRequestV1::for_mir_mode(ast, None, HashMap::new()).expect("App request")
         },
     );
-    let selected = crate::test_support::with_env_vars(
+    let selected = hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_SCRIPT_ARGS_JSON", Some(r#"["ingress-time"]"#)),
             ("HAKO_SCRIPT_ARGS_JSON", Some(r#"["must-not-win"]"#)),
@@ -35,7 +35,7 @@ fn normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time() {
     assert!(!selected_dump.contains("request-time"), "{selected_dump}");
     assert!(!selected_dump.contains("must-not-win"), "{selected_dump}");
 
-    let malformed = crate::test_support::with_env_vars(
+    let malformed = hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_SCRIPT_ARGS_JSON", Some("{malformed}")),
             ("HAKO_SCRIPT_ARGS_JSON", Some(r#"["must-stay-masked"]"#)),
@@ -58,7 +58,7 @@ fn normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time() {
         "{malformed_dump}"
     );
 
-    let hako_fallback = crate::test_support::with_env_vars(
+    let hako_fallback = hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_SCRIPT_ARGS_JSON", None),
             ("HAKO_SCRIPT_ARGS_JSON", Some(r#"["hako-fallback"]"#)),
@@ -83,7 +83,7 @@ fn normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time() {
         for artifact_source in [source, "static box Main { main(other, args) { return 0 } }",
             "box Token {} static box Main { main(args) { local token = new Token() print(\"argv-body\") return 0 } }"] {
             for snapshot in [r#"[]"#, r#"["alpha","猫","x\u0000y",""]"#] {
-                crate::test_support::with_env_vars(
+                hakorune_runtime::test_support::with_env_vars(
                     &[
                         ("NYASH_MACRO_DISABLE", Some("1")),
                         ("NYASH_SCRIPT_ARGS_JSON", Some(snapshot)),

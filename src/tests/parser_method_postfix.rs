@@ -1,5 +1,5 @@
 use crate::parser::NyashParser;
-use crate::tests::helpers::env::with_env_vars;
+use hakorune_runtime::test_support::with_env_vars;
 
 fn with_stage3_member_postfix<R>(f: impl FnOnce() -> R) -> R {
     with_env_vars(

@@ -44,8 +44,8 @@ pub(super) fn published_request(source: &str) -> NormalCompileRequestV1 {
 
 #[test]
 fn published_consumer_runs_once_and_propagates_failure_without_retry() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = "static box Main { main() { return me.helper(2) } helper(value: i64): i64 { return value } }";
         let mut compiler = MirCompiler::with_options(false);
         let mut calls = 0;
@@ -155,8 +155,8 @@ fn private_root_binding_preserves_exact_identity_without_changing_admission() {
 
 #[test]
 fn published_consumer_does_not_consume_explicit_compatibility() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let result = compiler
             .compile_normal_with_published(
@@ -175,8 +175,8 @@ fn published_consumer_does_not_consume_explicit_compatibility() {
 
 #[test]
 fn published_consumer_admits_lifecycle_only_after_final_artifact_preparation() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let callbacks = std::cell::Cell::new(0);
         let result = compiler.compile_normal_with_published(
@@ -240,7 +240,7 @@ fn callable_source_requests_preserve_program_and_caller() {
         ),
     ] {
         println!("case: {case_name}");
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             let parsed = NyashParser::parse_normal_callable_program_with_build_config(
                 "static box Scan { run(x) { return x } }",
                 crate::parser::ParserBuildConfig::default(),
@@ -269,7 +269,7 @@ fn callable_source_requests_preserve_program_and_caller() {
 
 #[test]
 fn callable_source_request_carries_parser_composite_ready_token() {
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             "static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)",
             crate::parser::ParserBuildConfig::default(),
@@ -294,7 +294,7 @@ fn callable_source_request_carries_parser_composite_ready_token() {
 
 #[test]
 fn compatibility_origin_moves_through_request_and_prepared_root() {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
@@ -356,8 +356,8 @@ fn llvm_request_transports_one_invocation_target_capability_without_reissuing_it
 
 #[test]
 fn normal_ingress_materializes_required_callable_main_without_changing_script() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_BUILD_STATIC_MAIN_ENTRY", "1", || {
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_BUILD_STATIC_MAIN_ENTRY", "1", || {
         let app = NyashParser::parse_from_string(
             "static box Main { helper() { return 1 } main(p0) { return p0 } }",
         )
@@ -394,8 +394,8 @@ fn published_app_main_retains_static_callee_definition() {
              static box Main { main() { return Helpers.helper(2) } }", false, "Helpers", "app-main-qualified-sibling.hako", "Helpers.helper/1", None),
             ] {
                 println!("case: {case_name}");
-                    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+                    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             text,
             crate::parser::ParserBuildConfig::default(),
@@ -586,8 +586,8 @@ fn vm_fallback_post_macro_preserves_named_source_and_empty_imports() {
 
 #[test]
 fn direct_i64_field_return_reaches_completed_entry_contract() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = "box Pair { left: i64 right: i64 birth(left, right) { me.left = left me.right = right } } static box Main { main() { local pair = new Pair(10, 20) return pair.left } }";
         let mut compiler = MirCompiler::with_options(false);
         compiler.compile_normal_with_published(published_request(source), |view, _| -> Result<(), String> {
@@ -604,8 +604,8 @@ fn direct_i64_field_return_reaches_completed_entry_contract() {
 
 #[test]
 fn explicit_bare_return_retains_unit_source_before_physical_stop() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = "box Pair { left: i64 right: i64 birth(left, right) { me.left = left me.right = right } } static box Main { main() { local pair = new Pair(10, 20) return } }";
         let mut compiler = MirCompiler::with_options(false);
         compiler.compile_normal_with_published(published_request(source), |view, _| -> Result<(), String> {

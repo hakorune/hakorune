@@ -5,8 +5,13 @@
 Hakorune / Hako の主要な環境変数をカテゴリ別に整理するよ。`適用経路` はどのパスで効くかを示す。
 `HAKO_*` がある項目は新規利用の優先名で、対応する `NYASH_*` は互換 alias として残すよ。
 新しい product-name spelling として `HAKORUNE_*` を追加する場合は、
-必ず `src/config/env.rs` の alias helper 経由にして、`NYASH_*`
+必ず `crates/hakorune_runtime/src/config/env.rs` の alias helper 経由にして、`NYASH_*`
 compat を直接読む実装を増やさないこと。
+
+| 担当 | 読み口 | 主な設定 |
+| --- | --- | --- |
+| コンパイラと CLI | `src/config/env.rs` | パーサと MIR ビルダー、Stage1 起動、`HAKO_BIN`、`hako.toml` の `[env]` の適用 |
+| 共有 runtime | `crates/hakorune_runtime/src/config/env.rs` | 共通の env 読み取りと優先名、`HAKO_ROOT`、起動時の `NYASH_NYRT_*`、GC、プラグイン、文字列の方針 |
 
 - Rust AST: Rust パーサ直通（例: `--dump-mir`。compile-only の入口）
 - JSON v0/phase-1 compatibility: Stage1 の明示的な出力ルート
@@ -55,7 +60,7 @@ NyRT exact-EXE startup の centralization priority は
 `docs/development/current/main/design/nyrt-startup-env-centralization-priority-ssot.md`
 を参照する。ここでは優先順位の説明だけを固定し、実装順を暗黙に
 拡張しない。P0 の `NYASH_NYRT_SILENT_RESULT` は
-`src/config/env/stage1.rs` の shared helper で扱い、NyRT entry tail と
+`crates/hakorune_runtime/src/config/env/nyrt.rs` の shared helper で扱い、NyRT entry tail と
 phase-1 compatibility bridge defaults は同じ helper を通す。
 P0 の landed slice は
 `docs/development/current/main/design/nyrt-startup-env-p0-centralization-ssot.md`
@@ -186,7 +191,7 @@ Throw surface policy:
 
 | 変数 | デフォルト | 適用経路 | 説明 |
 | --- | --- | --- | --- |
-| `HAKO_ROOT=/path/to/repo` | unset | Any | リポジトリルートのヒント（パス解決・ツール用途）。未指定なら自動推定。`src/config/env` の alias helper 経由で読み、空文字は unset 扱い |
+| `HAKO_ROOT=/path/to/repo` | unset | Any | リポジトリルートのヒント（パス解決・ツール用途）。未指定なら自動推定。`hakorune_runtime::config::env::hako_root` 経由で読み、空文字は unset 扱い |
 | `NYASH_ROOT=/path/to/repo` | unset | Any | `HAKO_ROOT` の互換 alias。`HAKO_ROOT` が非空ならそちらが優先 |
 | `NYASH_WASM_ROUTE_POLICY=default\|legacy\|legacy-wasm-rust` | `default` | WASM (`--backend wasm`) | WASM 出力 route policy。`default`/`legacy-wasm-rust` のみ受理し、無効値は fail-fast（`[freeze:contract][wasm/route-policy]`）。 |
 | `NYASH_WASM_ROUTE_TRACE=1` | OFF | WASM (`--backend wasm`) | route 決定時に1行の観測ログを出す（`[wasm/route-trace] policy=<...> plan=<...> shape_id=<...>`）。 |
@@ -315,7 +320,7 @@ NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
-| `HAKO_BIN` | `./target/release/hakorune` | hakorune バイナリのパス。`src/config/env` の alias helper 経由で読み、空文字は unset 扱い |
+| `HAKO_BIN` | `./target/release/hakorune` | hakorune バイナリのパス。`hakorune_runtime::config::env::hako_root` 経由で読み、空文字は unset 扱い |
 | `NYASH_BIN` | `./target/release/hakorune` | `HAKO_BIN` の互換 alias。`HAKO_BIN` が非空ならそちらが優先 |
 | `NYASH_LLVM_COMPILER` | `crate` | `tools/build_llvm.sh` のローカル mode selector。`harness` または `crate`。mainline backend boundary の ny-llvmc path truth には使わない |
 | `NYASH_NY_LLVM_COMPILER` | `target/release/ny-llvmc` | ny-llvmc バイナリのパス。backend-zero thin boundary / selfhost / phase-1 compatibility helper で使う path truth |

@@ -8,7 +8,7 @@ fn intrinsic_array_untyped_source_exe_and_linked_object() {
     std::thread::Builder::new()
         .stack_size(32 * 1024 * 1024)
         .spawn(|| {
-            crate::runtime::ring0::ensure_global_ring0_initialized();
+            hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
             for (case, source, allocations, writes) in [
                 ("empty", "local a = []\nreturn 30", 1, 0),
                 ("populated", "local a = [10, 20]\nreturn 30", 1, 2),
@@ -125,7 +125,7 @@ fn intrinsic_array_untyped_source_exe_and_linked_object() {
 
 #[test]
 fn intrinsic_and_named_source_construction_stay_distinct() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = "local literal = []\nlocal named = new ArrayBox()\nreturn 30";
     let ast = crate::parser::NyashParser::parse_from_string(source).unwrap();
     let request = NormalCompileRequestV1::for_mir_mode(ast, None, Default::default()).unwrap();
@@ -230,7 +230,7 @@ fn numeric_typed_array_materialized_source_keeps_one_claim_and_backend_stop() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for element in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"] {
         let source = format!("local a: Array<{element}> = [10, 20]\nreturn 30");
         let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
@@ -353,7 +353,7 @@ fn typed_array_source_lifecycle_consumes_real_prefix_and_stops_unknown_children(
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (text, expected_error) in [
         ("local n = 30\nlocal a: Array<i64> = [10]\nlocal alias = a\nlocal b: Array<u8> = [20]\nreturn 30", None),
         ("local s = \"x\"\nlocal a: Array<i64> = []\nreturn 30", Some("caller-prefix-capability")),
@@ -389,7 +389,7 @@ fn typed_array_real_source_requires_explicit_root_completion() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (text, reason) in [
         ("local a: Array<i64> = []", Some("root-terminal-unissued")),
         (
@@ -446,8 +446,8 @@ fn selected_typed_array_published_requires_runtime_before_artifacts() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var(
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var(
         "HAKO_TYPED_OBJECT_STORE",
         "not-a-selected-script-profile",
         || {

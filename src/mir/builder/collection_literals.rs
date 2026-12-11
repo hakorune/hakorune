@@ -394,10 +394,10 @@ mod tests {
 
     #[test]
     fn selected_map_is_independent_of_unified_call_mode() {
-        let off = crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
+        let off = hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
             lower_selected_map_and_check_its_entries()
         });
-        let on = crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        let on = hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             lower_selected_map_and_check_its_entries()
         });
         assert_eq!(off, on);

@@ -1,10 +1,10 @@
 use crate::mir::{Callee, MirCompiler, MirInstruction};
 use crate::parser::NyashParser;
-use crate::test_support::ScopedTestConfig;
+use hakorune_runtime::test_support::ScopedTestConfig;
 
 #[test]
 fn mir_preserves_rune_hint_inline_as_inline_plan_metadata() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -40,7 +40,7 @@ static box Main {
 
 #[test]
 fn mir_preserves_rune_inline_prefer_as_inline_plan_metadata() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -76,7 +76,7 @@ static box Main {
 
 #[test]
 fn mir_preserves_rune_hint_hot_as_inline_plan_metadata_without_inline_request() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -113,7 +113,7 @@ static box Main {
 
 #[test]
 fn mir_preserves_rune_lowering_inline_required_as_inline_plan_metadata() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -152,7 +152,7 @@ static box Main {
 
 #[test]
 fn mir_preserves_rune_inline_required_as_inline_plan_metadata() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"
@@ -191,7 +191,7 @@ static box Main {
 
 #[test]
 fn mir_optimizer_consumes_verified_profile_allocator_fast_required_inline() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let _guard = ScopedTestConfig::set("NYASH_FEATURES", "rune");
     let ast = NyashParser::parse_from_string(
         r#"

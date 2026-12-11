@@ -32,7 +32,7 @@ impl RejectReason {
 
 pub(super) fn log_reject(reason: RejectReason) {
     if crate::config::env::is_joinir_debug() {
-        crate::runtime::get_global_ring0().log.debug(&format!(
+        hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
             "[plan/reject] box=match_return_facts reason={} handoff=out_of_scope",
             reason.tag()
         ));

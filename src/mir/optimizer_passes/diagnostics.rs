@@ -21,7 +21,7 @@ pub fn diagnose_unlowered_type_ops(
         if count > 0 {
             stats.diagnostics_reported += count;
             if diag_on {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[OPT][DIAG] Function '{}' has {} unlowered type-op calls",
                     fname, count
@@ -68,7 +68,7 @@ pub fn diagnose_legacy_instructions(
         if count > 0 {
             stats.diagnostics_reported += count;
             if diag_on {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.warn(&format!(
                     "[OPT][DIAG] Function '{}' has {} legacy MIR ops: unify to Core‑13 (TypeOp/WeakRef/Barrier/BoxCall)",
                     fname, count

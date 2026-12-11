@@ -1,4 +1,3 @@
-use crate::config::env;
 use crate::using::errors::UsingError;
 use crate::using::policy::UsingPolicy;
 use crate::using::spec::{PackageKind, UsingPackage};
@@ -113,7 +112,7 @@ fn locate_toml_paths() -> Vec<PathBuf> {
     if let Some(local) = find_preferred_toml(Path::new(".")) {
         paths.push(local);
     }
-    if let Some(root) = env::hako_root() {
+    if let Some(root) = hakorune_runtime::config::env::hako_root() {
         if let Some(root_manifest) = find_preferred_toml(Path::new(&root)) {
             if !paths
                 .iter()

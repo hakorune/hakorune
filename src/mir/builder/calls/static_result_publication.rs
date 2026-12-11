@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn source_string_and_bool_publication_preserves_exact_result_type() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             for (result, expected) in [("\"猫\"", MirType::String), ("true", MirType::Bool)] {
                 let mut builder = builder("string_publication/0");
                 let demand = source_result_demand(result);
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn successful_physical_receipt_publishes_integer_once() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder("static_result_publication/0");
             let destination = builder.alloc_value_for_test();
             let emission = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn publication_rejects_existing_type_before_second_write() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder("static_result_publication_duplicate/0");
             let destination = builder.alloc_value_for_test();
             builder
@@ -261,7 +261,7 @@ mod tests {
 
     #[test]
     fn failed_physical_call_cannot_create_publication() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder("static_result_publication_failure/0");
             let destination = builder.alloc_value_for_test();
             builder.function_state.current_block = None;

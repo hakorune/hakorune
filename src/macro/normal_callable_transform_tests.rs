@@ -19,7 +19,7 @@ fn parse(source: &str) -> ParsedNormalCallableProgramV1 {
 
 #[test]
 fn disabled_macro_keeps_static_source_backed() {
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let transformed = transform_normal_callable_program_v1(parse(
             "static box ParserScanLoopBox { skip_while(a, b, c, d) { return b } }",
         ))
@@ -33,7 +33,7 @@ fn disabled_macro_keeps_static_source_backed() {
 
 #[test]
 fn source_backed_default_derive_rejects_root_authority_loss() {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
@@ -68,7 +68,7 @@ fn parser_compatibility_remains_typed_before_macro_execution() {
 
 #[test]
 fn enabled_macro_with_no_actual_test_tail_stays_source_backed() {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
@@ -89,7 +89,7 @@ fn enabled_macro_with_no_actual_test_tail_stays_source_backed() {
 
 #[test]
 fn source_backed_test_harness_tail_rejects_root_authority_loss() {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
@@ -111,7 +111,7 @@ fn source_backed_test_harness_tail_rejects_root_authority_loss() {
 
 #[test]
 fn composite_ready_test_tail_rejects_compatibility_loss() {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),

@@ -7,8 +7,8 @@
 
 use crate::backend::runtime_type_tag::{tag_from_vmvalue, tag_to_str};
 use crate::backend::VMValue;
-use crate::box_trait::{BoolBox, IntegerBox, StringBox};
-use crate::boxes::null_box::NullBox;
+use hakorune_runtime::box_trait::{BoolBox, IntegerBox, StringBox};
+use hakorune_runtime::boxes::null_box::NullBox;
 use std::sync::Arc;
 
 /// Convert a VMValue to boolean using unified, fail-fast semantics (Phase 275 A1).
@@ -56,7 +56,7 @@ pub fn eq_vm(a: &VMValue, b: &VMValue) -> bool {
         (String(x), String(y)) => x == y,
         (Void, Void) => true,
         (Integer(x), Float(y)) | (Float(y), Integer(x)) => {
-            crate::runtime::semantics::int_float_eq(*x, *y)
+            hakorune_runtime::runtime::semantics::int_float_eq(*x, *y)
         }
         (BoxRef(ax), BoxRef(by)) => Arc::ptr_eq(ax, by),
         // Treat BoxRef(NullBox/VoidBox/MissingBox) as equal to runtime Void for compatibility.
@@ -64,17 +64,17 @@ pub fn eq_vm(a: &VMValue, b: &VMValue) -> bool {
             NullBox::check_null(bx.as_ref())
                 || bx
                     .as_any()
-                    .downcast_ref::<crate::boxes::missing_box::MissingBox>()
+                    .downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()
                     .is_some()
         }
         (Void, BoxRef(bx)) => {
             NullBox::check_null(bx.as_ref())
                 || bx
                     .as_any()
-                    .downcast_ref::<crate::boxes::missing_box::MissingBox>()
+                    .downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()
                     .is_some()
         }
-        (WeakBox(wa), WeakBox(wb)) => crate::runtime::weak_ref_value::target_token_eq(wa, wb),
+        (WeakBox(wa), WeakBox(wb)) => hakorune_runtime::runtime::weak_ref_value::target_token_eq(wa, wb),
         _ => false,
     }
 }
@@ -89,7 +89,7 @@ pub fn tag_of_vm(v: &VMValue) -> &'static str {
 mod tests {
     use super::*;
     use crate::backend::vm_types::ExactNumericRuntimeValue;
-    use crate::box_trait::NyashBox;
+    use hakorune_runtime::box_trait::NyashBox;
 
     #[test]
     fn eq_vm_accepts_exact_numeric_and_dynamic_integer_same_value() {

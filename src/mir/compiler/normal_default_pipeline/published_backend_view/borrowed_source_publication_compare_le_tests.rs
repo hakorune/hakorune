@@ -2,8 +2,8 @@
 use super::*;
 #[test]
 fn current_owner_forwarded_i64_emits_one_physical_static_packet() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "static box SizeClassBox { normalize_size(size) { if size <= 0 { return 1 } return size } size_to_bin(size) { local n = me.normalize_size(size) return 0 } } static box Main { main() { local n = SizeClassBox.size_to_bin(7) return n } }";
         MirCompiler::with_options(false).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
             require_artifact_verification(verification);
@@ -30,8 +30,8 @@ fn current_owner_forwarded_i64_emits_one_physical_static_packet() {
 }
 #[test]
 fn forwarded_formals_do_not_prove_a_static_callee_result_abi() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = r#"
             static box Main {
                 pick(a, b) {
@@ -57,8 +57,8 @@ fn forwarded_formals_do_not_prove_a_static_callee_result_abi() {
 
 #[test]
 fn borrowed_less_equal_publishes_both_sides_shared_carrier_and_original_alias() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for condition in ["p <= 0", "0 <= p", "p <= p", "alias <= 0", "0 <= alias"] {
             let prefix = if condition.contains("alias") {
                 "local first = p local alias = first"
@@ -97,8 +97,8 @@ fn borrowed_less_equal_publishes_both_sides_shared_carrier_and_original_alias() 
 
 #[test]
 fn borrowed_less_equal_normal_consumers_require_executed_dominating_guard() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for consumer in [
             "me.total = me.total + p",
             "me.sizes.set(0, p)",
@@ -146,8 +146,8 @@ fn borrowed_less_equal_normal_consumers_require_executed_dominating_guard() {
 
 #[test]
 fn borrowed_checked_integer_return_publishes_original_exit_and_compare() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             for (label, parameters, body, arguments, arity) in [
                 ("formal", "p", "if p <= 0 { return 0 } return p", "15", 1),
@@ -231,8 +231,8 @@ fn borrowed_checked_integer_return_publishes_original_exit_and_compare() {
 
 #[test]
 fn original_static_return_uses_verified_borrowed_arguments() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (method, caller, callee, source_kind) in [
             ("flag(b) { if b { return 4 } return 5 }", "Main.flag(true)", "Main.flag/1", 2),
             ("a(p): i64 { return 0 }", "me.a(1)", "Main.a/1", 1),

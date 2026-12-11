@@ -1,6 +1,6 @@
 use crate::mir::optimizer_stats::OptimizationStats;
 use crate::mir::MirModule;
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 
 /// MIR optimization passes
 pub struct MirOptimizer {

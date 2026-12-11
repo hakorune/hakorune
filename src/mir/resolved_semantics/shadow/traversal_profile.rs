@@ -47,7 +47,7 @@ impl ShadowTraversalProfileV1 {
                                 )
                                 && declared_type_names[0].as_deref().is_some_and(|name| {
                                     matches!(
-                                        crate::typed_array_contract_spec::parse_annotation(name),
+                                        hakorune_runtime::typed_array_contract_spec::parse_annotation(name),
                                         Ok(Some(_))
                                     )
                                 })))

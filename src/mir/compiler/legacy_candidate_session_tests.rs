@@ -338,7 +338,7 @@ fn typed_root_return_rejection_keeps_the_published_builder() {
         crate::parser::ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(rejected) = transformed
@@ -472,7 +472,7 @@ fn rejected_loop_body_rolls_back_emitted_phis_and_reuses_compiler() {
 
 #[test]
 fn nonmain_static_box_failure_discards_candidate_and_reuses_live_compiler() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let failing = NyashParser::parse_from_string(
         "static box Helpers { value() { return missing } } static box Main { main() { return 0 } }",
     )
@@ -546,7 +546,7 @@ fn explicit_imports_commit_only_with_the_finished_normal_candidate() {
 
 #[test]
 fn normal_pipeline_matches_legacy_compatibility_for_general_module() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Fixture {
   selected() { return 1 }
@@ -665,7 +665,7 @@ fn normal_typed_failure_keeps_live_builder_reusable_without_retry() {
 
 #[test]
 fn normal_typed_errors_match_legacy_program_stages_exactly() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for source in [
         r#"
             static box Main { main() {} }

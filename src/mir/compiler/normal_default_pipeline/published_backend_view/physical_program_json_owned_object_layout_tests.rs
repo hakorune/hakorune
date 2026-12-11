@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn owned_object_layout_keeps_ignored_null_only_declared_parent() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             for scratch in [true, false] {
                 let body = if scratch {
@@ -68,7 +68,7 @@ fn owned_object_layout_keeps_ignored_null_only_declared_parent() {
     });
     // Direct placement preserves the original declaration/slot plan and has
     // a distinct wire ABI, while unselected runtime stores remain v1.
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[("NYASH_MACRO_DISABLE", Some("1")), ("HAKO_TYPED_OBJECT_STORE", Some("direct_v0:Pair"))],
         || {
             let source = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/apps/ownership-move-min/main.hako"));
@@ -96,8 +96,8 @@ fn owned_object_layout_keeps_ignored_null_only_declared_parent() {
 
 #[test]
 fn owned_object_layout_publishes_self_referential_child_tuple() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             let text = "box Node { left: Node\nright: Node\nvalue: i64
                 birth(left, right, value) {
@@ -168,7 +168,7 @@ fn owned_object_layout_publishes_self_referential_child_tuple() {
 
 #[test]
 fn owned_object_layout_publishes_constructed_child_canonical_tuple() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/apps/ownership-child-typed-min/main.hako"));
     let compile = |text: &str, optimize| MirCompiler::with_options(optimize)
         .compile_normal_with_published(request(text), |view, verification| -> Result<String, String> {
@@ -179,7 +179,7 @@ fn owned_object_layout_publishes_constructed_child_canonical_tuple() {
             if optimize { crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(view, &input)?; }
             emit_lifecycle_physical_abi_json(&input)
         });
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             let text = "box Leaf { flag: i64 birth() { me.flag = 0 } }
                 box Parent { child: Leaf birth() { me.child = new Leaf() } }
@@ -240,14 +240,14 @@ fn owned_object_layout_publishes_constructed_child_canonical_tuple() {
             }
         }
     });
-    crate::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1")),
+    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1")),
         ("HAKO_TYPED_OBJECT_STORE", None)], || {
         let text = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/apps/ownership-tree-bench-typed/main.hako"));
         let crate::mir::compiler::normal_default_pipeline::NormalPublishedCompileOutcome::Consumed(wire) = compile(text, true).unwrap()
             else { panic!("canonical typed factory publication required"); };
         std::fs::write(std::env::temp_dir().join("hako-issued-typed-binary-trees.json"), wire).unwrap();
     });
-    crate::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1")),
+    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1")),
         ("HAKO_TYPED_OBJECT_STORE", Some("direct_v0:Leaf,Parent"))], || {
         let provider = "box Leaf { flag: i64 birth() { me.flag = 0 } }
             box Parent { first: Leaf second: Leaf birth() { me.first = new Leaf() me.second = new Leaf() } }
@@ -258,7 +258,7 @@ fn owned_object_layout_publishes_constructed_child_canonical_tuple() {
             std::fs::write(std::env::temp_dir().join(format!("hako-issued-direct-{name}.json")), wire).unwrap();
         }
     });
-    crate::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1")),
+    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MACRO_DISABLE", Some("1")),
         ("HAKO_TYPED_OBJECT_STORE", Some("direct_v0:TreeNode"))], || {
         let tree = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/apps/ownership-tree-typed-min/main.hako"));
         let crate::mir::compiler::normal_default_pipeline::NormalPublishedCompileOutcome::Consumed(wire) = compile(tree, true).unwrap()

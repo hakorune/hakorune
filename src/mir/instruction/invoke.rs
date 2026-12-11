@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
-use crate::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
+use hakorune_runtime::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
+use hakorune_runtime::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
 use crate::mir::definitions::MirCall;
 use crate::mir::{Effect, EffectMask, ValueId};
 

@@ -3,9 +3,7 @@
 //! This module groups all VM execution and backend selection flags.
 //! Use this for IDE autocomplete to discover VM/backend flags easily.
 
-use super::{env_bool, env_flag, warn_alias_once};
-
-pub use hakorune_runtime::config::env::{vm_compat_fallback_allowed, vm_route_trace};
+use hakorune_runtime::config::env::{env_bool, env_flag, warn_alias_once};
 
 // ---- LLVM harness toggle (llvmlite) ----
 pub fn llvm_harness_env() -> Result<String, std::env::VarError> {
@@ -16,7 +14,7 @@ fn llvm_harness_flag() -> Option<bool> {
     llvm_harness_env()
         .ok()
         .as_deref()
-        .map(super::env_value_is_enabled)
+        .map(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 pub fn llvm_use_harness() -> bool {
@@ -50,7 +48,7 @@ pub fn llvm_harness_child_nyrt_precheck_bypass() -> bool {
 ///
 /// This is diagnostic-only and unset by default.
 pub fn llvm_pipeline_report_out() -> Option<String> {
-    super::env_string("NYASH_LLVM_PIPELINE_REPORT_OUT")
+    hakorune_runtime::config::env::env_string("NYASH_LLVM_PIPELINE_REPORT_OUT")
 }
 
 pub const DEFAULT_LLVM_OPT_LEVEL: &str = "1";

@@ -33,7 +33,7 @@ fn package() -> VerifiedNormalCallableSemanticPackageV1 {
         ParserBuildConfig::default(),
     )
     .expect("named-array source");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("source-backed transform")
     });

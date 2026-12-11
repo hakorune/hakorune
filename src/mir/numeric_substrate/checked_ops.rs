@@ -1,5 +1,5 @@
-use super::exact_values::ExactNumericConstValue;
-use super::target::NumericSignedness;
+use hakorune_runtime::numeric_contract::exact_values::ExactNumericConstValue;
+use hakorune_runtime::numeric_contract::target::NumericSignedness;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExactNumericArithmeticOp {

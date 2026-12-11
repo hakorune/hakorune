@@ -341,7 +341,7 @@ impl MirBuilder {
                 let object_value = lower_method_call_receiver_v1(self, port, input)?;
 
                 if crate::config::env::builder_static_call_trace() {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[P287-DEBUG] After build_expression: object_value={:?}",
                         object_value

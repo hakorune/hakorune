@@ -2,7 +2,7 @@ use crate::mir::{MirCompiler, MirModule};
 use crate::parser::NyashParser;
 
 fn compile_source(source: &str) -> MirModule {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(source).expect("parse compound assignment source");
     let mut compiler = MirCompiler::with_options(false);
     compiler
@@ -90,8 +90,8 @@ static box Main {
 
 #[test]
 fn unsupported_compound_index_rejects_before_store_lowering() {
-    crate::tests::helpers::env::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "basic", || {
-        let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "basic", || {
+        let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let ast = NyashParser::parse_from_string(
             r#"
 static box Main {

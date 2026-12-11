@@ -23,7 +23,7 @@ impl NyashRunner {
     /// - NYASH_PLUGIN_OVERRIDE_TYPES: No longer auto-set (use policy instead)
     pub(crate) fn init_runtime_and_plugins(&self, groups: &crate::cli::CliGroups) {
         // Check if plugins are disabled (SSOT)
-        let plugins_disabled = crate::config::env::disable_plugins();
+        let plugins_disabled = hakorune_runtime::config::env::disable_plugins();
 
         // Unified registry (always initialize)
         runtime::init_global_unified_registry();
@@ -34,21 +34,21 @@ impl NyashRunner {
             crate::runner::box_index::refresh_box_index();
         } else {
             // Gate/CI often runs with plugins disabled for hermeticity; avoid noise unless asked.
-            if crate::config::env::debug_plugin() || crate::config::env::cli_verbose_enabled() {
-                crate::runtime::get_global_ring0()
+            if hakorune_runtime::config::env::debug_plugin() || hakorune_runtime::config::env::cli_verbose_enabled() {
+                hakorune_runtime::runtime::get_global_ring0()
                     .log
                     .warn("[plugins] Skipping plugin initialization (NYASH_DISABLE_PLUGINS=1)");
             }
         }
 
         // Deprecation warnings for old ENV variables
-        if crate::config::env::use_plugin_builtins_env().is_ok() {
-            crate::runtime::get_global_ring0().log.warn(
+        if hakorune_runtime::config::env::use_plugin_builtins_env().is_ok() {
+            hakorune_runtime::runtime::get_global_ring0().log.warn(
                 "[warn] NYASH_USE_PLUGIN_BUILTINS is deprecated. Use NYASH_BOX_FACTORY_POLICY instead.",
             );
         }
-        if crate::config::env::plugin_override_types_env().is_ok() {
-            crate::runtime::get_global_ring0().log.warn(
+        if hakorune_runtime::config::env::plugin_override_types_env().is_ok() {
+            hakorune_runtime::runtime::get_global_ring0().log.warn(
                 "[warn] NYASH_PLUGIN_OVERRIDE_TYPES is deprecated. Use NYASH_BOX_FACTORY_POLICY instead.",
             );
         }
@@ -101,7 +101,7 @@ impl NyashRunner {
         }
 
         // Provider verify (受け口): env で warn/strict のみ動作（未設定時は無処理）
-        match crate::runtime::provider_verify::verify_from_env() {
+        match hakorune_runtime::runtime::provider_verify::verify_from_env() {
             Ok(()) => {}
             Err(e) => {
                 eprintln!("❌ {}", e);
@@ -111,6 +111,6 @@ impl NyashRunner {
 
         // Provider Lock — lock after registry and plugins are initialized (受け口)
         // Default: no-op behavior change. Exposed for future verify→lock sequencing.
-        crate::runtime::provider_lock::lock_providers();
+        hakorune_runtime::runtime::provider_lock::lock_providers();
     }
 }

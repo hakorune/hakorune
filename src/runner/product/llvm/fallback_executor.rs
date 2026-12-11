@@ -40,8 +40,8 @@ Tip: tools/run_llvm_harness.sh <program.hako>"
             ));
         }
 
-        crate::console_println!("🔧 Mock LLVM Backend Execution:");
-        crate::console_println!("   Build with --features llvm for real backend.");
+        hakorune_runtime::console_println!("🔧 Mock LLVM Backend Execution:");
+        hakorune_runtime::console_println!("   Build with --features llvm for real backend.");
 
         // NamingBox SSOT: Select entry (arity-aware, Main.main → main fallback)
         let entry =
@@ -52,11 +52,11 @@ Tip: tools/run_llvm_harness.sh <program.hako>"
                 if let Some(term) = &block.terminator {
                     match term {
                         MirInstruction::Return { value: Some(_) } => {
-                            crate::console_println!("✅ Mock exit code: 42");
+                            hakorune_runtime::console_println!("✅ Mock exit code: 42");
                             return Ok(42);
                         }
                         MirInstruction::Return { value: None } => {
-                            crate::console_println!("✅ Mock exit code: 0");
+                            hakorune_runtime::console_println!("✅ Mock exit code: 0");
                             return Ok(0);
                         }
                         _ => {}
@@ -65,7 +65,7 @@ Tip: tools/run_llvm_harness.sh <program.hako>"
             }
         }
 
-        crate::console_println!("✅ Mock exit code: 0");
+        hakorune_runtime::console_println!("✅ Mock exit code: 0");
         Ok(0)
     }
 }

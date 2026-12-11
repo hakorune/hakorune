@@ -25,7 +25,7 @@ impl MirBuilder {
                     let def_blocks = crate::mir::function::cfg::compute_def_blocks(func);
 
                     if !def_blocks.contains_key(&value_id) {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!(
                             "[call/arg_build:undefined_value] fn={} bb={:?} var_name={} v=%{} ast=Variable span=n/a next={}",
                             func.signature.name,

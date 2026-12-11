@@ -673,7 +673,7 @@ impl BindingValueObservationV2 {
         use crate::mir::builder::stmts::CompletedLocalBindingV1;
         use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1 as Producer;
         use crate::mir::{ConstValue, MirInstruction, MirType};
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let mut builder = crate::mir::builder::MirBuilder::new();
         builder.enter_function_for_test("checked_source_points/0".into());
         let mut state = CallableSemanticLoweringState::from_exact_source(input).unwrap();

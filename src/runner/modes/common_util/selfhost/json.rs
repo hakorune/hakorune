@@ -25,7 +25,7 @@ pub fn parse_mir_json_v0_line(line: &str) -> Result<MirModule, String> {
 }
 
 fn strict_or_dev_enabled() -> bool {
-    crate::config::env::joinir_dev::strict_enabled() || crate::config::env::joinir_dev_enabled()
+    hakorune_runtime::config::env::joinir_dev::strict_enabled() || crate::config::env::joinir_dev_enabled()
 }
 
 fn legacy_callsite_reject_message(line: &str) -> Option<String> {
@@ -79,7 +79,7 @@ fn detect_legacy_callsite_emit(
 mod tests {
     use super::parse_mir_json_v0_line;
     use crate::mir::{BasicBlockId, Callee, MirInstruction};
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     fn legacy_boxcall_fixture() -> &'static str {
         r#"{"functions":[{"name":"main","blocks":[{"id":0,"instructions":[{"op":"boxcall","dst":2,"box":1,"method":"id","args":[]},{"op":"ret","value":2}]}]}]}"#

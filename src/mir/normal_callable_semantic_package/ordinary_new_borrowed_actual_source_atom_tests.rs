@@ -7,7 +7,7 @@ fn borrowed_source_atoms_preserve_literal_tags_signed_site_and_unsupported_spell
     let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
         "box Token {} box Transport { probe(a,b,c,d,e,f,g): i64 { return 0 } } static box Main { main() { local s = new Transport() local out = s.probe(7,true,null,-7,\"no\",7+1,new Token()) return 0 } }", crate::parser::ParserBuildConfig::default(),
     ).unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {

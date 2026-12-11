@@ -590,8 +590,8 @@ fn ordinary_new_fault_continuation_is_source_owned_and_not_normal_completion() {
 
 #[test]
 fn ordinary_new_local_completion_reaches_package_finish_for_two_destinations() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         for text in [
             "box Page { birth() { } } static box Main { main() { local first = new Page() local second = new Page() return 0 } }",
             "box Page { left: i64\nright: i64\nbirth(a, b) { me.left = a\nme.right = b } } static box Main { main() { local a = 7\nlocal b = 9\nlocal first = new Page(a, b)\nlocal second = new Page(b, a)\nreturn 0 } }",

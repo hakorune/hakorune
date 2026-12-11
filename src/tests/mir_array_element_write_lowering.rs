@@ -3,7 +3,7 @@ use crate::parser::NyashParser;
 
 #[test]
 fn all_static_array_write_surfaces_lower_to_explicit_operation() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {

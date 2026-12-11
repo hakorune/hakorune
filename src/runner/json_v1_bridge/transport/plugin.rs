@@ -7,11 +7,11 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::shape::{array, error, fields, id, string, transport_type};
-use crate::box_callable::model::PluginCallableDeclarationV1;
-use crate::box_callable::providers::plugin_declarations::{
+use hakorune_runtime::box_callable::model::PluginCallableDeclarationV1;
+use hakorune_runtime::box_callable::providers::plugin_declarations::{
     resolve_plugin_toml, SelectedPluginConfigV1,
 };
-use crate::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
+use hakorune_runtime::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
 use crate::mir::instruction::PluginInvokeV1;
 use crate::mir::instruction::plugin_wire;
 use crate::mir::{MirType, ValueId};
@@ -52,7 +52,7 @@ impl PluginTable {
         let (config, registry) = if let Some(source) = source {
             (Arc::clone(&source.config), Arc::clone(&source.registry))
         } else {
-            if crate::config::env::disable_plugins() {
+            if hakorune_runtime::config::env::disable_plugins() {
                 return Err(error("plugins-disabled"));
             }
             let selection = SelectedPluginConfigV1::load(Path::new(&resolve_plugin_toml()))?;

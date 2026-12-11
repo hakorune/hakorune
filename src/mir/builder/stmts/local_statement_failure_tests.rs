@@ -162,7 +162,7 @@ fn specialized_and_completion_failures_keep_bindings_and_allow_reuse() {
         &["x", "ys", "recovered"],
         false,
         None,
-        crate::typed_array_contract_spec::UNSUPPORTED_ELEMENT_TAG,
+        hakorune_runtime::typed_array_contract_spec::UNSUPPORTED_ELEMENT_TAG,
     );
 
     assert_failure_and_reuse(

@@ -30,8 +30,8 @@ fn request_from_text(text: &str) -> NormalCompileRequestV1 {
 
 #[test]
 fn finalized_mul_nonviews_keep_original_producers_and_reject_mutations() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for expression in [
             "p * 2",
             "2 * p",
@@ -192,8 +192,8 @@ fn finalized_mul_nonviews_keep_original_producers_and_reject_mutations() {
 
 #[test]
 fn finalized_source_loop_rejects_initial_bin_and_normal_fault_target() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let original = include_str!("../../../../lang/src/hako_alloc/memory/size_class_box.hako");
         let text = format!(
             "{original}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(4194304) }} }}"

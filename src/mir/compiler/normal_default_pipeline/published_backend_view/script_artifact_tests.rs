@@ -5,8 +5,8 @@ use crate::mir::compiler::MirCompiler;
 
 #[test]
 fn script_array_reaches_published_callback_and_rejects_callable_admission() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             for terminal in ["return 30", "return"] {
                 let source = format!("local first: Array<i64> = [10, 20]\nlocal alias = first\nlocal second: Array<u8> = []\n{terminal}");
@@ -49,8 +49,8 @@ fn script_array_reaches_published_callback_and_rejects_callable_admission() {
 
 #[test]
 fn script_artifact_view_rejects_missing_key_and_entry_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(
                 published_request("local a: Array<i64> = [10, 20]\nreturn 30"),

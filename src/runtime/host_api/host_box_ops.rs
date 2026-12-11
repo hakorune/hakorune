@@ -1,24 +1,24 @@
 use crate::backend::VMValue;
-use crate::box_trait::{NyashBox, VoidBox};
-use crate::value::NyashValue;
+use hakorune_runtime::box_trait::{NyashBox, VoidBox};
+use hakorune_runtime::value::NyashValue;
 use std::sync::Arc;
 
 use super::common::{encode_out, tlv_encode_one};
 
 fn vmvalue_to_box(value: VMValue) -> Box<dyn NyashBox> {
     match value {
-        VMValue::Integer(i) => Box::new(crate::box_trait::IntegerBox::new(i)),
+        VMValue::Integer(i) => Box::new(hakorune_runtime::box_trait::IntegerBox::new(i)),
         VMValue::ExactNumeric(value) => match i64::try_from(value.value) {
-            Ok(i) => Box::new(crate::box_trait::IntegerBox::new(i)),
-            Err(_) => Box::new(crate::box_trait::StringBox::new(&value.value.to_string())),
+            Ok(i) => Box::new(hakorune_runtime::box_trait::IntegerBox::new(i)),
+            Err(_) => Box::new(hakorune_runtime::box_trait::StringBox::new(&value.value.to_string())),
         },
-        VMValue::Float(f) => Box::new(crate::boxes::math_box::FloatBox::new(f)),
-        VMValue::Bool(b) => Box::new(crate::box_trait::BoolBox::new(b)),
-        VMValue::String(s) => Box::new(crate::box_trait::StringBox::new(s)),
+        VMValue::Float(f) => Box::new(hakorune_runtime::boxes::math_box::FloatBox::new(f)),
+        VMValue::Bool(b) => Box::new(hakorune_runtime::box_trait::BoolBox::new(b)),
+        VMValue::String(s) => Box::new(hakorune_runtime::box_trait::StringBox::new(s)),
         VMValue::BoxRef(b) => b.share_box(),
         VMValue::Future(future_box) => Box::new(future_box),
         VMValue::WeakBox(weak_box) => {
-            match crate::runtime::weak_ref_value::upgrade_usable_target(&weak_box) {
+            match hakorune_runtime::runtime::weak_ref_value::upgrade_usable_target(&weak_box) {
                 Some(strong_ref) => strong_ref.share_box(),
                 None => Box::new(VoidBox::new()),
             }
@@ -72,7 +72,7 @@ pub(super) fn dispatch_call_name(
 ) -> Option<i32> {
     let inst = recv_arc
         .as_any()
-        .downcast_ref::<crate::instance_v2::InstanceBox>()?;
+        .downcast_ref::<hakorune_runtime::instance_v2::InstanceBox>()?;
 
     let code = match method {
         "getField" if !argv.is_empty() => {
@@ -86,7 +86,7 @@ pub(super) fn dispatch_call_name(
         }
         "setField" if argv.len() >= 2 => {
             let field = field_name_from_arg(&argv[0]);
-            crate::runtime::global_hooks::gc_barrier(crate::runtime::gc::BarrierKind::Write);
+            hakorune_runtime::runtime::global_hooks::gc_barrier(hakorune_runtime::runtime::gc::BarrierKind::Write);
             if let Some(value) = vmvalue_to_setfield_value(argv[1].clone()) {
                 let _ = inst.set_field_ng(field, value);
             }
@@ -109,7 +109,7 @@ pub(super) fn dispatch_call_slot(
     if (1..=4).contains(&selector_id) {
         let inst = recv_arc
             .as_any()
-            .downcast_ref::<crate::instance_v2::InstanceBox>()?;
+            .downcast_ref::<hakorune_runtime::instance_v2::InstanceBox>()?;
         let code = match selector_id {
             1 if !argv.is_empty() => {
                 let field = field_name_from_arg(&argv[0]);
@@ -154,7 +154,7 @@ pub(super) fn dispatch_call_slot(
 
     let map = recv_arc
         .as_any()
-        .downcast_ref::<crate::boxes::map_box::MapBox>()?;
+        .downcast_ref::<hakorune_runtime::boxes::map_box::MapBox>()?;
 
     let code = match selector_id {
         200 | 201 => {

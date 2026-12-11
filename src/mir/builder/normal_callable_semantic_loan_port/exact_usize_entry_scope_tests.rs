@@ -21,7 +21,7 @@ fn scope(mode: &str) -> Result<(), String> {
         ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
@@ -250,8 +250,8 @@ fn selected_exact_usize_source_entry_rejects_foreign_type_and_carriers_before_pr
 
 #[test]
 fn selected_exact_usize_wrapper_survives_real_source_finalization_with_exact_facts() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             let parsed = NyashParser::parse_normal_callable_program_with_build_config(
                 "static box Width { scalar(p) { return 0 } wrapper(p: usize) { return me.scalar(p) } } static box Main { main() { return 0 } }",

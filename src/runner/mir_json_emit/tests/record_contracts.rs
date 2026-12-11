@@ -4,7 +4,7 @@ use crate::parser::NyashParser;
 
 #[test]
 fn mir_json_exports_fresh_record_carrier_and_operations() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 record Point {
   x: i64

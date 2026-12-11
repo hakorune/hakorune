@@ -10,8 +10,8 @@ use super::*;
 /// borrowed tagged representation on the callee parameter.
 #[test]
 fn null_compare_publishes_the_dedicated_physical_row() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, condition, argument) in [
             ("hi", "handle == null", "5"),
             ("swapped", "null == handle", "5"),
@@ -117,8 +117,8 @@ fn null_compare_publishes_the_dedicated_physical_row() {
 /// producer as its sibling operand.
 #[test]
 fn me_object_field_read_publishes_object_get_and_null_compare() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for declared in ["Node?", "Node"] {
         for (suffix, compare, predicate) in [("eq", "l == null", "eq"), ("ne", "l != null", "ne")] {
             let text = format!(
@@ -296,8 +296,8 @@ fn me_object_field_read_publishes_object_get_and_null_compare() {
 /// independently verified original input receipts.
 #[test]
 fn non_null_equalities_use_their_original_publication_contract() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (prefix, condition, contract, argument) in [
             ("", "handle != null", None, "5"),
             ("", "handle == 0", Some("dynamic_scalar_equality_lhs"), "5"),

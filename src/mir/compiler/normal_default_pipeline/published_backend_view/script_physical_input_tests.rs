@@ -30,8 +30,8 @@ fn rows(json: &Value) -> Vec<&Value> {
 
 #[test]
 fn script_physical_input_uses_retained_specs_results_and_native_cleanup() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             for (tag, spec) in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"]
                 .iter()
@@ -138,8 +138,8 @@ fn script_physical_input_uses_retained_specs_results_and_native_cleanup() {
 
 #[test]
 fn script_physical_write_representation_preserves_distinct_primitive_payloads() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             MirCompiler::with_options(optimize)
                 .compile_normal_with_published(
@@ -175,8 +175,8 @@ fn script_physical_write_representation_preserves_distinct_primitive_payloads() 
 
 #[test]
 fn script_physical_input_rejects_foreign_missing_and_drifted_handoff_correspondence() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(true)
             .compile_normal_with_published(
                 published_request("local a: Array<i64> = [10, 0.0]\nreturn 30"),
@@ -193,7 +193,7 @@ fn script_physical_input_rejects_foreign_missing_and_drifted_handoff_corresponde
                                 root.metadata.typed_array_contract_sources[0]
                                     .element_spec
                                     .element =
-                                    crate::typed_array_contract_spec::ExactArrayElementType::U8
+                                    hakorune_runtime::typed_array_contract_spec::ExactArrayElementType::U8
                             }
                             1 | 2 => {
                                 let row = root

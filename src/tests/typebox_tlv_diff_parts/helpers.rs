@@ -1,8 +1,8 @@
-use crate::box_trait::NyashBox;
-use crate::runtime::plugin_loader_unified::PluginHost;
+use hakorune_runtime::box_trait::NyashBox;
+use hakorune_runtime::runtime::plugin_loader_unified::PluginHost;
 // Helper: read-lock the global plugin host and pass immutable ref to closure
 pub(super) fn with_host<R>(f: impl FnOnce(&PluginHost) -> R) -> R {
-    let host = crate::runtime::get_global_plugin_host();
+    let host = hakorune_runtime::runtime::get_global_plugin_host();
     let guard = host.read().expect("plugin host RwLock poisoned");
     f(&*guard)
 }
@@ -43,14 +43,14 @@ pub(super) fn inv_void(
 }
 
 pub(super) fn ensure_host() {
-    let _ = crate::runtime::init_global_plugin_host("nyash.toml");
+    let _ = hakorune_runtime::runtime::init_global_plugin_host("nyash.toml");
 }
 
 pub(super) fn create_plugin_instance(box_type: &str) -> (String, u32, Box<dyn NyashBox>) {
     let bx = with_host(|h| h.create_box(box_type, &[]).expect("create_box"));
     if let Some(p) = bx
         .as_any()
-        .downcast_ref::<crate::runtime::plugin_loader_v2::PluginBoxV2>()
+        .downcast_ref::<hakorune_runtime::runtime::plugin_loader_v2::PluginBoxV2>()
     {
         (box_type.to_string(), p.instance_id(), bx)
     } else {

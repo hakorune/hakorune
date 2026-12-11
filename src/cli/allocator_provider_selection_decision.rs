@@ -1,6 +1,6 @@
 use super::diagnostic_output::{finish_result, one_line_option_text, read_labeled_file};
 use super::CliConfig;
-use crate::runtime::allocator_provider_registry::{
+use hakorune_runtime::runtime::allocator_provider_registry::{
     validate_allocator_provider_selection_decision_from_text,
     AllocatorProviderSelectionDecisionStatus,
 };

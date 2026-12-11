@@ -45,8 +45,8 @@ fn main_instructions(json: &serde_json::Value) -> Vec<serde_json::Value> {
 /// `h` stays caller-owned for the checked release.
 #[test]
 fn null_and_nullable_actuals_publish_their_wire_forms() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         // The literal-null case needs no nullable-return producer: `release`
         // is a borrowed-formal callee and `s.release(null)` exercises the
         // tag-0 pair on its own. The nullable case keeps the full
@@ -152,8 +152,8 @@ fn null_and_nullable_actuals_publish_their_wire_forms() {
 /// unclaimed producer still reject before publication.
 #[test]
 fn non_null_domains_keep_their_own_tags() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, argument, kind) in [
             ("zero", "0", serde_json::json!(1)),
             ("false", "false", serde_json::json!(2)),

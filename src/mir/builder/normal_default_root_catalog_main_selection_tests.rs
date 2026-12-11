@@ -8,7 +8,7 @@ use crate::parser::{BuildMode, NyashParser, ParserBuildConfig};
 
 #[test]
 fn artifact_validation_rejects_selected_ordinary_child_symbol_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source("box Page {} static box Main { main() { return me.helper(2) } helper(value: i64): i64 { return value } }", ParserBuildConfig::default());
     let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
@@ -87,7 +87,7 @@ gate Build.test {
 
 #[test]
 fn actual_string_helpers_general_result_row_reaches_its_first_loop_carrier() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let source = NyashParser::parse_from_string(include_str!(concat!(
             "../../../lang/src/shared/common/",
             "string_helpers.hako"
@@ -171,7 +171,7 @@ fn main0_loop_variants_publish_one_main_through_collector() {
         ),
     ] {
         println!("case: {case_name}");
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let source = callable_source(source_text, ParserBuildConfig::default());
         let completed = session()
             .complete_normal_default_program_root_catalog_lifecycle(
@@ -225,7 +225,7 @@ fn main0_loop_variants_publish_one_main_through_collector() {
 
 #[test]
 fn non_profile_app_main_declines_selection_and_keeps_legacy_wrapper() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     // Observation-only selection must leave the one-shot loan intact for the
     // legacy wrapper when the bounded If/Continue profile does not match.
     let source = callable_source(
@@ -289,7 +289,7 @@ fn main0_bound_variants_stay_on_the_canonical_route() {
         ),
     ] {
         println!("case: {case_name}");
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         // A different bound literal keeps the same source/PHI guarantees.
         let source = callable_source(source_text, ParserBuildConfig::default());
         let completed = session()

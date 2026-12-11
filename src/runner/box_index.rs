@@ -81,7 +81,7 @@ impl BoxIndex {
                 }
             }
         }
-        let host = crate::runtime::get_global_plugin_host();
+        let host = hakorune_runtime::runtime::get_global_plugin_host();
         if let Ok(h) = host.read() {
             if let Some(cfg) = h.config_ref() {
                 for (lib, def) in &cfg.libraries {

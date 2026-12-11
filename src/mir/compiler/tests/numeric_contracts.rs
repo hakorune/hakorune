@@ -3,7 +3,7 @@
 use super::*;
 
 fn assert_legacy_birth_global_boundary(source: &str, expectation: &str) {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(source).expect("parse");
     let mut compiler = MirCompiler::with_options(false);
     let error = { compiler.compile(ast) }.expect_err(expectation);
@@ -35,7 +35,7 @@ static box Main {
 
 #[test]
 fn compile_preserves_exact_numeric_signature_facts() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 static box Main {
@@ -88,7 +88,7 @@ static box Main {
 
 #[test]
 fn compile_publishes_declared_method_param_types_to_signature() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(
         r#"
 box Scanner {

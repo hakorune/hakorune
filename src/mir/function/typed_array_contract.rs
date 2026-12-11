@@ -1,6 +1,6 @@
 use super::types::ArrayStateTermId;
 use crate::mir::{LocalSlotId, ValueId};
-use crate::typed_array_contract_spec::ArrayElementContractSpec;
+use hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec;
 
 pub const TYPED_ARRAY_EXACT_NUMERIC_CAPABILITY: &str = "typed_array_exact_numeric_state_guard_v1";
 

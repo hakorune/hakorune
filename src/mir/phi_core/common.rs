@@ -25,13 +25,13 @@ pub fn debug_verify_phi_inputs(
     let mut seen = HashSet::new();
     for (pred, _v) in inputs.iter() {
         if *pred == merge_bb {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[phi/check][bad-self] merge={:?} pred={:?}",
                 merge_bb, pred
             ));
         }
         if !seen.insert(*pred) {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[phi/check][dup] merge={:?} pred={:?}",
                 merge_bb, pred
             ));
@@ -43,7 +43,7 @@ pub fn debug_verify_phi_inputs(
         for pred in &block.predecessors {
             let has = inputs.iter().any(|(bb, _)| bb == pred);
             if !has {
-                crate::runtime::get_global_ring0().log.debug(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                     "[phi/check][missing] merge={:?} pred={:?}",
                     merge_bb, pred
                 ));

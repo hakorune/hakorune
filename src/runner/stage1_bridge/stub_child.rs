@@ -43,7 +43,7 @@ pub(super) fn prepare_or_log(
     args_result: &Stage1Args,
 ) -> Result<PreparedStage1StubChild, i32> {
     prepare(groups, args_result).map_err(|message| {
-        crate::runtime::get_global_ring0().log.error(&message);
+        hakorune_runtime::runtime::get_global_ring0().log.error(&message);
         97
     })
 }
@@ -180,7 +180,7 @@ mod tests {
     use crate::cli::{
         BackendConfig, CliGroups, DebugConfig, EmitConfig, InputConfig, ParserPipeConfig,
     };
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
     use std::ffi::OsStr;
     use std::ffi::OsString;
     use tempfile::tempdir;

@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn declared_read_result_keeps_local_support_through_field_publication() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let reborrow = "box Leaf { value: i64 birth() { me.value = 7 } identity(p: Leaf): Leaf from p { return p } } static box Main { main() { local p = new Leaf() local first = p.identity(p) local q = p.identity(first) return q.value } }";
         let direct_formal = "box Leaf { value: i64 birth() { me.value = 7 } a(p: Leaf): Leaf from p { return p } pick(n: i64, p: Leaf): Leaf from p { return me.a(p) } } static box Main { main() { local p = new Leaf() local result = p.pick(1, p) if result == null { return 0 } return result.value } }";
         let nullable = "box Leaf { value: i64 birth() { me.value = 7 } identity(p: Leaf): Leaf from p { return p } maybe(n: i64, p: Leaf): Leaf from p { if n == 0 { return null } return p } } static box Main { main() { local p = new Leaf() local first = p.maybe(N, p) local q = p.identity(first) if q == null { return 0 } return q.value } }";

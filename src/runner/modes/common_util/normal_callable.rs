@@ -207,7 +207,7 @@ mod tests {
 
     #[test]
     fn compatibility_source_stays_on_the_explicit_ast_lane() {
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("NYASH_MACRO_DISABLE", Some("0")),
                 ("NYASH_MACRO_ENABLE", Some("1")),

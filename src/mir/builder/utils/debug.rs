@@ -24,7 +24,7 @@ pub(in crate::mir::builder) fn builder_debug_log(msg: &str) {
                 return;
             }
         }
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!("[BUILDER] {}", msg));
     }
 }

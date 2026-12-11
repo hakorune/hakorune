@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn selected_script_executes_three_located_direct_expression_bodies() {
-        let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let statements = vec![
             ASTNode::BlockExpr {
                 prelude_stmts: vec![ASTNode::If {
@@ -400,7 +400,7 @@ print(1)
             ),
         ] {
             println!("case: {case_name}");
-            let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+            let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
             let legacy_ast = NyashParser::parse_from_string(source).expect("legacy Script source");
             let normal_ast = NyashParser::parse_from_string(source).expect("normal Script source");
             let mut legacy_compiler = MirCompiler::with_options(false);
@@ -420,7 +420,7 @@ print(1)
 
     #[test]
     fn selected_sync_script_box_keeps_the_runtime_rejection_and_reuses_compiler() {
-        let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let source = "sync box Sync { } print(1)";
         let legacy_ast = NyashParser::parse_from_string(source).expect("legacy sync Script source");
         let normal_ast = NyashParser::parse_from_string(source).expect("normal sync Script source");
@@ -458,7 +458,7 @@ print(1)
 
     #[test]
     fn selected_script_catalog_failure_discards_candidate_and_reuses_compiler() {
-        let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let failing = NyashParser::parse_from_string(
             "static box Helpers { value() { return missing } } print(1)",
         )

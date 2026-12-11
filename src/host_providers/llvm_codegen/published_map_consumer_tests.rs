@@ -13,8 +13,8 @@ use std::process::Command;
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_map_consumer_exe_probe_observes_returned_map_and_fault_release() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };

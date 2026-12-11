@@ -1,7 +1,7 @@
 use super::{
     exact_numeric_type_for_value_fact, ExactNumericValueFact, ExactNumericValueFactSource,
 };
-use crate::mir::numeric_substrate::NumericSignedness;
+use hakorune_runtime::numeric_contract::target::NumericSignedness;
 use crate::mir::{BasicBlockId, BinaryOp, MirFunction, MirInstruction, ValueId};
 use std::collections::BTreeMap;
 

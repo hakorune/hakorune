@@ -7,8 +7,8 @@ use std::process::Command;
 fn qualified_static_helper_rejects_declared_contract_drift() {
     let source = "static box Helpers { checked_pair(i: i64, j: i64): i64 { return i + j } }
                   static box Main { main() { return Helpers.checked_pair(0, 0) } }";
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(published_request(source), |view, _| {
                 let input = view.issue_lifecycle_physical_abi_input()?;
@@ -55,7 +55,7 @@ fn accepted_variable_recurrence_fixtures_reach_exe_with_final_values() {
         .name("accepted-var-exe-acceptance".to_owned())
         .stack_size(32 * 1024 * 1024)
         .spawn(|| {
-            crate::test_support::with_env_vars(
+            hakorune_runtime::test_support::with_env_vars(
                 &[
                     ("NYASH_MACRO_DISABLE", Some("1")),
                     ("NYASH_NY_LLVM_COMPILER", Some("target/release/ny-llvmc")),
@@ -81,7 +81,7 @@ fn accepted_variable_recurrence_fixtures_reach_exe_with_final_values() {
                         required_files.iter().all(|path| path.is_file()) && llvm18_available,
                         "explicit VAR EXE acceptance requires LLVM18, target/release/ny-llvmc, its FFI library, and the lifecycle-kernel archive"
                     );
-                    crate::runtime::ring0::ensure_global_ring0_initialized();
+                    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
                     let directory = tempfile::tempdir().expect("EXE acceptance temp directory");
                     let executable = directory.path().join("variable-recurrence");
                     let cases = [
@@ -171,8 +171,8 @@ fn accepted_variable_recurrence_fixtures_reach_exe_with_final_values() {
 
 #[test]
 fn file_ingress_rejects_bare_static_loop_prefix() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for bound in [0, 1, 3] {
             let source = format!("static box Main {{ main() {{ return 0 }} int_to_str(n: i64): i64 {{ local value = to_i64(n) local i = 0 loop(i < {bound}) {{ i = i + 1 }} return value }} to_i64(value: i64): i64 {{ return value }} }}");
             let mut compiler = MirCompiler::with_options(false);
@@ -186,8 +186,8 @@ fn file_ingress_rejects_bare_static_loop_prefix() {
 
 #[test]
 fn optimized_pair_root_with_callable_loop_child_reaches_physical_abi() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = "box Pair { left: i64 right: i64 birth(left, right) { me.left = left me.right = right } } static box Main { main() { local pair = new Pair(10, 20) return pair.left + pair.right } int_to_str(n: i64): i64 { local value = n local i = 0 loop(i < 3) { i = i + 1 } return value } }";
         let mut compiler = MirCompiler::new();
         compiler
@@ -278,8 +278,8 @@ fn callable_source_return_in_body_loop_reads_bind_header_phi_dst() {
 }
 
 fn callable_source_return_in_body_loop_reads_bind_header_phi_dst_inner() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         // find/3 shape: a carrier read inside the loop body must resolve the
         // header phi dst — the baseline replayed the pre-loop entry value.
         // The checked source loop keeps the body call and its early return.
@@ -364,8 +364,8 @@ fn callable_source_loop_exit_read_binds_after_phi_dst() {
 }
 
 fn callable_source_loop_exit_read_binds_after_phi_dst_inner() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         // Post-loop carrier read: `return matched` after the loop must bind
         // the after-merge phi dst — not the body's last writer, not the
         // init.  index_of shape: an if/else inside the body rebinds the

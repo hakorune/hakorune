@@ -1,7 +1,7 @@
 #[test]
 fn selected_new_arguments_reach_birth_in_issued_order() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             "box Page { birth(integer, boolean, local_value) { } }
              static box Main { main() {
@@ -174,8 +174,8 @@ fn selected_new_rejects_unbound_and_call_expression_arguments() {
 
 #[test]
 fn selected_new_rejects_nontrivial_argument_before_raw_descent() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             "box Page { birth(value) { } }
              static box Main { main() {
@@ -232,8 +232,8 @@ fn selected_new_arguments_admit_null_literal() {
 
 #[test]
 fn selected_new_null_argument_reaches_birth_call() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             "box Page { birth(value) { } }
              static box Main { main() {
@@ -334,8 +334,8 @@ fn selected_new_arguments_admit_entry_receiver_i64_field() {
 /// the ledger row.
 #[test]
 fn selected_new_i64_field_argument_materializes_object_field_get() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             "box Node {
                  value: i64

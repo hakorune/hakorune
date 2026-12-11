@@ -5,11 +5,11 @@ use std::ops::ControlFlow;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
-use crate::box_callable::providers::plugin_declarations::{
+use hakorune_runtime::box_callable::model::{PluginCallableDeclarationV1, PluginValueTypeV1};
+use hakorune_runtime::box_callable::providers::plugin_declarations::{
     resolve_plugin_toml, SelectedPluginConfigV1,
 };
-use crate::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
+use hakorune_runtime::box_callable::{BoxCallableKey, BoxCallableRegistry, BoxCallableRole};
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
 use crate::mir::resolved_semantics::{BindingRefV1, SourceExprSiteV1, SourcePathSegmentV1};
@@ -35,7 +35,7 @@ impl NewSourceTargetV1 {
             Ok(Some(row)) => Self::Ordinary(row.clone()),
             Err(_) => Self::Duplicate,
             Ok(None) if coverage.declares_non_ordinary_box(class) => Self::Missing { can_select_external: false },
-            Ok(None) if crate::box_trait::is_builtin_box(class) => Self::Builtin,
+            Ok(None) if hakorune_runtime::box_trait::is_builtin_box(class) => Self::Builtin,
             Ok(None) => Self::Missing { can_select_external: true },
         }
     }
@@ -75,7 +75,7 @@ pub(super) fn issue_local_new_targets_v1(
 ) -> Result<(BTreeMap<u32, NewSourceTargetsV1>, BTreeMap<u32, PluginSourceCallsV1>), String> {
     let mut targets_by_slot = BTreeMap::new();
     let mut calls_by_slot = BTreeMap::new();
-    let plugins_enabled = !crate::config::env::disable_plugins();
+    let plugins_enabled = !hakorune_runtime::config::env::disable_plugins();
     let coverage = batch.ordinary_box_coverage();
     let mut config = None;
     let mut registry = None;

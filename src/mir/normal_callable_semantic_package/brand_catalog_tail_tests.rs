@@ -157,8 +157,8 @@ fn birth_semantic_row_issues_distinct_non_global_publication_key() {
 
 #[test]
 fn birth_fixed_source_retains_definition_through_normal_publication() {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = NyashParser::parse_normal_callable_program_with_build_config(
             include_str!("../../../apps/typed-object-birth-min/main.hako"),
             ParserBuildConfig::default(),

@@ -4,7 +4,7 @@ mod tests {
     use crate::parser::NyashParser;
 
     fn build(source: &str) -> Result<(), String> {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let ast = NyashParser::parse_from_string(source).expect("parse");
         let mut compiler = MirCompiler::with_options(false);
         compiler.compile(ast).map(|_| ())

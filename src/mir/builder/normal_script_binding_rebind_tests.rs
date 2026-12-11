@@ -60,7 +60,7 @@ fn grouped_rebind_program(rhs: ASTNode, include_print: bool) -> ASTNode {
 
 fn assert_selected_parity(source: &str, hint: &str) {
     let program = NyashParser::parse_from_string(source).expect("assignment source");
-    crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         let legacy = MirCompiler::with_options(false)
             .compile_with_source(program.clone(), Some(hint))
             .expect("legacy assignment");
@@ -159,7 +159,7 @@ fn prior_local_variable_compound_assignment_rebinds_the_script_ledger() {
 }
 
 fn assert_selected_program_parity(program: ASTNode, hint: &str) {
-    crate::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
+    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
         let legacy = MirCompiler::with_options(false)
             .compile_with_source(program.clone(), Some(hint))
             .expect("legacy assignment");

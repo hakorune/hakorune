@@ -6,7 +6,7 @@ use crate::parser::initial_callable_program_source::InitialCallableProgramSource
 use crate::parser::ParserBuildConfig;
 
 fn generated() -> OpenParserPostpassProductV1 {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_ENABLE", Some("1")),
             ("NYASH_MACRO_DISABLE", Some("0")),

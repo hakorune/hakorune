@@ -38,8 +38,8 @@ fn borrowed_call_results_publish_grounded_chains_in_both_orders() {
         ),
     ] {
         println!("case: {case_name}");
-        crate::runtime::ring0::ensure_global_ring0_initialized();
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             for reverse in [false, true] {
                 for annotated in [false, true] {
                     let result = if annotated { ": i64" } else { "" };
@@ -93,8 +93,8 @@ fn borrowed_call_results_publish_grounded_chains_in_both_orders() {
 
 #[test]
 fn borrowed_stored_child_call_results_publish_original_receivers() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (body, variant) in [
             (
                 "if p == null { return 7 } return p.value",
@@ -198,8 +198,8 @@ fn borrowed_stored_child_call_results_publish_original_receivers() {
 
 #[test]
 fn borrowed_stored_child_callee_fault_publishes_original_scratch_birth() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Leaf { flag: i64 birth() { me.flag = 0 }
             read(p: Item): i64 { local scratch = new Scratch() return 5 } }
             box Scratch { flag: i64 birth() { me.flag = 0 } }
@@ -232,8 +232,8 @@ fn borrowed_stored_child_callee_fault_publishes_original_scratch_birth() {
 
 #[test]
 fn borrowed_static_local_original_cohort_publishes_receiver_free_and_forwarded_calls() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, actual) in [
             ("integer", "7"),
             ("negative", "-7"),
@@ -267,8 +267,8 @@ fn borrowed_static_local_original_cohort_publishes_receiver_free_and_forwarded_c
 
 #[test]
 fn borrowed_static_mixed_scalar_original_cohort_publishes_exact_ordinal_carriers() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "static box Layout { pick(p, q: i64) { return q } } box Heap { lookup(size) { local q = 9 local k = Layout.pick(size, q) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) local a = Layout.pick(8, 9) return 0 } }";
         for optimize in [false, true] {
             MirCompiler::with_options(optimize).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
@@ -289,8 +289,8 @@ fn borrowed_static_mixed_scalar_original_cohort_publishes_exact_ordinal_carriers
 
 #[test]
 fn borrowed_static_guard_original_cohort_publishes_all_calls_with_prior_home_cleanup() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "static box Layout { pick(p) { if p > 0 { return 1 } return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) local a = Layout.pick(8) return 0 } }";
         for optimize in [false, true] {
             MirCompiler::with_options(optimize).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
@@ -317,8 +317,8 @@ fn borrowed_static_guard_original_cohort_publishes_all_calls_with_prior_home_cle
 #[test]
 fn owned_call_results_publish_original_child_handle_contracts() {
     publish_nullable_owned_receiver_cases();
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for typed in [true, false] {
             let formal = if typed { "size: i64" } else { "size" };
             for received in [false, true] {
@@ -391,7 +391,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
             ("NYASH_ALLOW_USING_FILE", Some("1")), ("NYASH_ENABLE_USING", Some("1")),
             ("NYASH_OPERATOR_BOX_ALL", Some("0")), ("NYASH_MACRO_DISABLE", Some("1")),
         ]).collect();
-        crate::test_support::with_env_vars(&env_updates, || {
+        hakorune_runtime::test_support::with_env_vars(&env_updates, || {
         for optimize in [false, true] {
             let filename = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("apps/mimalloc-lite/main.hako");
             let code = std::fs::read_to_string(&filename).unwrap();
@@ -774,8 +774,8 @@ fn owned_call_results_publish_original_child_handle_contracts() {
 
 #[test]
 fn current_static_zero_original_source_publishes_invoke_without_generic_call() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "static box Layout { word() { return 8 } run(p) { local a = me.word() local b = Layout.word() return 0 } } static box Main { main() { local r = Layout.run(7) return r } }";
         for optimize in [false, true] {
             MirCompiler::with_options(optimize).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
@@ -800,8 +800,8 @@ fn current_static_zero_original_source_publishes_invoke_without_generic_call() {
 
 
 fn publish_nullable_owned_receiver_cases() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let branch_source = r#"
             box Token { birth() { } ping(): i64 { return 0 } }
             box Shop {

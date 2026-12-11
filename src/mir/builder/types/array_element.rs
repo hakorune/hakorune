@@ -41,13 +41,13 @@ pub(in crate::mir::builder) fn observe_array_write_call(
 
     let user_args = user_args(builder, *receiver, args_with_optional_receiver);
     let Some(method_id) =
-        crate::boxes::array::ArrayMethodId::from_name_and_arity(method, user_args.len())
+        hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, user_args.len())
     else {
         return;
     };
     let value_arg = match method_id {
-        crate::boxes::array::ArrayMethodId::Push => user_args.first().copied(),
-        crate::boxes::array::ArrayMethodId::Set | crate::boxes::array::ArrayMethodId::Insert => {
+        hakorune_runtime::boxes::array::ArrayMethodId::Push => user_args.first().copied(),
+        hakorune_runtime::boxes::array::ArrayMethodId::Set | hakorune_runtime::boxes::array::ArrayMethodId::Insert => {
             user_args.get(1).copied()
         }
         _ => None,
@@ -81,15 +81,15 @@ pub(in crate::mir::builder) fn annotate_array_element_result(
 
     let user_args = user_args(builder, *receiver, args_with_optional_receiver);
     let Some(method_id) =
-        crate::boxes::array::ArrayMethodId::from_name_and_arity(method, user_args.len())
+        hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, user_args.len())
     else {
         return;
     };
     if !matches!(
         method_id,
-        crate::boxes::array::ArrayMethodId::Get
-            | crate::boxes::array::ArrayMethodId::Pop
-            | crate::boxes::array::ArrayMethodId::Remove
+        hakorune_runtime::boxes::array::ArrayMethodId::Get
+            | hakorune_runtime::boxes::array::ArrayMethodId::Pop
+            | hakorune_runtime::boxes::array::ArrayMethodId::Remove
     ) {
         return;
     }

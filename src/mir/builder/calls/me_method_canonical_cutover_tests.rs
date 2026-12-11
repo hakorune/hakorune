@@ -192,7 +192,7 @@ fn lower_static_target(
 
 #[test]
 fn static_current_owner_target_is_taken_before_header_and_arguments() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder("Helpers.caller/0");
         let mut port = ArgumentPort::default();
         let error = lower_static_target(&mut builder, &mut port, "target", vec![integer(1)], 2)
@@ -205,7 +205,7 @@ fn static_current_owner_target_is_taken_before_header_and_arguments() {
 
 #[test]
 fn static_current_owner_lowers_source_arguments_once_without_receiver_prefix() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder("Helpers.caller/0");
         let mut port = ArgumentPort::default();
         let result = lower_static_target(
@@ -284,7 +284,7 @@ fn outside_static_current_owner_preserves_declared_instance_sibling() {
 
 #[test]
 fn static_current_owner_argument_failure_does_not_emit_retry_or_fallback() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder("Helpers.caller/0");
         let mut port = ArgumentPort {
             fail_at: Some(1),

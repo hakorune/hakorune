@@ -22,8 +22,8 @@ fn request(source: &str) -> NormalCompileRequestV1 {
 
 #[test]
 fn final_view_issues_complete_pair_program_in_root_then_birth_order() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let result = compiler.compile_normal_with_published(
             request(include_str!(
@@ -107,8 +107,8 @@ fn final_view_issues_complete_pair_program_in_root_then_birth_order() {
 
 #[test]
 fn nested_ordinary_call_chain_emits_per_function_call_rows() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
         let result = compiler.compile_normal_with_published(
             request(

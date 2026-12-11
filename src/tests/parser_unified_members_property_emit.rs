@@ -288,7 +288,7 @@ box Lazy {
 
 #[test]
 fn property_then_explicit_collision_reports_both_source_sites() {
-    let error = crate::tests::helpers::env::with_env_var(
+    let error = hakorune_runtime::test_support::with_env_var(
         "NYASH_ENABLE_UNIFIED_MEMBERS",
         "1",
         || {

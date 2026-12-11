@@ -9,7 +9,7 @@ use super::{
 /// caller arguments with declared fields through the common packet writer.
 #[test]
 fn nullable_receiver_arguments_require_completed_source_object_contract() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for formal in ["flag: i64", "flag"] {
         for (fields, admitted) in [("init { v }", false), ("v: i64", true)] {
             let text = format!(
@@ -103,7 +103,7 @@ static box Main {{
 /// a nullable call; wire representation alone cannot authorize comparison.
 #[test]
 fn nullable_receiver_call_rejects_concrete_non_i64_local_argument() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"
 box Probe {
@@ -149,7 +149,7 @@ static box Main {
 /// publication tests and the received-Birth final-consumer mutations.
 #[test]
 fn nullable_result_into_unsupported_new_stays_unavailable() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = r#"
 box Token {}
 box Holder {
@@ -220,7 +220,7 @@ static box Main {
 /// terminal `return r` type-checks.
 #[test]
 fn lexical_i64_instance_call_emits_lifecycle_invoke() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"
 box Pool {
@@ -293,7 +293,7 @@ static box Main {
 /// binding group (the inner call owns no destination binding).
 #[test]
 fn lexical_i64_call_result_argument_emits_ordered_invokes() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"
 box Pool {
@@ -408,7 +408,7 @@ static box Main {
 /// declaration (never a layout guess).
 #[test]
 fn local_field_read_emits_object_field_get_scalar() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"
 box Pool {
@@ -472,7 +472,7 @@ static box Main {
 /// `Box("Page")` from the sealed declaration — never `Integer`.
 #[test]
 fn local_field_read_emits_chained_alias_object_field_get() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"
 box Page {

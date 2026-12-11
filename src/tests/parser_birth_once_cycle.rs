@@ -2,7 +2,7 @@ use crate::parser::NyashParser;
 
 #[test]
 fn birth_once_cycle_is_detected_inside_arrow_return_expression() {
-    let err = crate::tests::helpers::env::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
+    let err = hakorune_runtime::test_support::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
         NyashParser::parse_from_string(
             r#"
 box CyclicBirthOnce {

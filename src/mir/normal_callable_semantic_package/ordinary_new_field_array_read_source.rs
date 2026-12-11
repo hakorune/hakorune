@@ -161,8 +161,8 @@ impl CheckedFieldArrayAccessSourceV1 {
                 let row = source.manifest.row();
                 source.append_target.is_none() && source.method.owner() == owner && source.method.site() == self.call.site()
                     && source.method.receiver_site() == self.receiver.site() && source.method.arity() == 0
-                    && crate::boxes::array::ArrayMethodId::from_name_and_arity(source.method.selector(), source.method.arity() as usize)
-                        == Some(crate::boxes::array::ArrayMethodId::Length)
+                    && hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(source.method.selector(), source.method.arity() as usize)
+                        == Some(hakorune_runtime::boxes::array::ArrayMethodId::Length)
                     && row.op == crate::mir::core_method_op::CoreMethodOp::ArrayLen
                     && row.receiver_box == "ArrayBox" && row.effect == Effect::PureRead && row.result_kind == ResultKind::I64Value
                     && source.manifest.arity() == 0 && source.manifest.semantic_law_for_arity() == Some(Law::ArrayCount)
@@ -174,8 +174,8 @@ impl CheckedFieldArrayAccessSourceV1 {
                 source.append_target.is_none() && source.method.owner() == owner && source.method.site() == self.call.site()
                     && source.method.receiver_site() == self.receiver.site() && source.method.arity() == 1
                     && source.method.arguments().len() == 1 && source.method.arguments()[0].ordinal() == 0
-                    && crate::boxes::array::ArrayMethodId::from_name_and_arity(source.method.selector(), 1)
-                        == Some(crate::boxes::array::ArrayMethodId::Get)
+                    && hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(source.method.selector(), 1)
+                        == Some(hakorune_runtime::boxes::array::ArrayMethodId::Get)
                     && source.manifest.row().op == crate::mir::core_method_op::CoreMethodOp::ArrayGet
                     && source.manifest.row().receiver_box == "ArrayBox" && source.manifest.row().effect == Effect::PureRead
                     && source.manifest.row().result_kind == ResultKind::Dynamic && source.manifest.arity() == 1
@@ -416,7 +416,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_read(
     writers: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
     let Some(method) = input.function().method_call_source_v1(call_site) else { return Ok(None) };
-    use crate::boxes::array::ArrayMethodId;
+    use hakorune_runtime::boxes::array::ArrayMethodId;
     let (op, arity) = match ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize) {
         Some(ArrayMethodId::Length) => (crate::mir::core_method_op::CoreMethodOp::ArrayLen, 0),
         Some(ArrayMethodId::Get) if method.arguments().len() == 1 && method.arguments()[0].ordinal() == 0 =>
@@ -500,8 +500,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_count(
     writers: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
     let Some(method) = input.function().method_call_source_v1(call_site) else { return Ok(None); };
-    if crate::boxes::array::ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize)
-        != Some(crate::boxes::array::ArrayMethodId::Length) { return Ok(None); }
+    if hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize)
+        != Some(hakorune_runtime::boxes::array::ArrayMethodId::Length) { return Ok(None); }
     capture_exact_read(input, caller, call_site, selected, batch, constructors, writers)
 }
 
@@ -513,8 +513,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_text_append(
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
     let Some(method) = input.function().method_call_source_v1(call_site) else { return Ok(None) };
     if caller.namespace() != SameModuleCallableNamespaceV1::InstanceBoxMethod || caller.owner() != box_source.name()
-        || crate::boxes::array::ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize)
-            != Some(crate::boxes::array::ArrayMethodId::Push) { return Ok(None); }
+        || hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize)
+            != Some(hakorune_runtime::boxes::array::ArrayMethodId::Push) { return Ok(None); }
     let Some(shape) = input.body_shape() else { return Ok(None) };
     let Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) = shape.expression_shape(method.receiver_site()) else { return Ok(None) };
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| freeze("array-read/source-loan"))?;

@@ -252,7 +252,7 @@ fn refresh_function_preserves_typed_stable_length_relation() {
 
 #[test]
 fn refresh_function_records_stable_length_scalar_on_substring_only_benchmark() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/benchmarks/bench_kilo_micro_substring_only.hako"
@@ -315,7 +315,7 @@ fn refresh_function_records_stable_length_scalar_on_substring_only_benchmark() {
 
 #[test]
 fn refresh_function_records_stable_length_scalar_on_len_substring_views_benchmark() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/benchmarks/bench_kilo_micro_len_substring_views.hako"

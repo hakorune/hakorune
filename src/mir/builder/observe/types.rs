@@ -5,7 +5,7 @@
 //! TypeRegistry の移行なしに観測ラインを確保する小粒ガードだよ。
 
 use crate::mir::{MirType, ValueId};
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 use std::sync::OnceLock;
 
 fn enabled() -> bool {

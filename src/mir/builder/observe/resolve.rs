@@ -1,6 +1,6 @@
 use super::super::MirBuilder;
 use crate::mir::definitions::call_unified::TypeCertainty;
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
@@ -24,7 +24,7 @@ pub(crate) fn emit_try_lazy<F>(builder: &mut MirBuilder, build: F)
 where
     F: FnOnce(&mut MirBuilder) -> serde_json::Value,
 {
-    crate::debug::hub::emit_lazy("resolve", "try", || {
+    hakorune_runtime::debug::hub::emit_lazy("resolve", "try", || {
         let fn_name = builder
             .function_state
             .current_function
@@ -42,7 +42,7 @@ where
     F: FnOnce(&mut MirBuilder) -> serde_json::Value,
 {
     record_kpi_certainty(certainty);
-    crate::debug::hub::emit_lazy("resolve", "choose", || {
+    hakorune_runtime::debug::hub::emit_lazy("resolve", "choose", || {
         let fn_name = builder
             .function_state
             .current_function

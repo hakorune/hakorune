@@ -3,10 +3,11 @@
 use super::{MirBuilder, ValueId};
 use crate::ast::LiteralValue;
 use crate::mir::exact_numeric_value_facts::ExactNumericConstFact;
-use crate::mir::numeric_substrate::{
+use hakorune_runtime::numeric_contract::exact_values::{
     exact_numeric_const_from_i128, exact_numeric_mir_type_from_declared_name,
-    ExactNumericConversionError, NumericTarget,
+    ExactNumericConversionError,
 };
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 
 impl MirBuilder {
     /// Source-scoped plain Integer completion through the same Const owner.

@@ -5,7 +5,7 @@ use super::{
     strict_authority_program_json_v0_source_rejection,
 };
 use std::collections::BTreeSet;
-use crate::test_support::ScopedTestConfig;
+use hakorune_runtime::test_support::ScopedTestConfig;
 
 fn with_features<R>(features: Option<&str>, f: impl FnOnce() -> R) -> R {
     let _guard = ScopedTestConfig::apply(&[("NYASH_FEATURES", features)]);

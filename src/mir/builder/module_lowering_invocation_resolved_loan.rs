@@ -45,7 +45,7 @@ impl ModuleLoweringPortV1<'_> {
             let backend_contract = if let Some(target) = backend_target {
                 Some(crate::mir::compiler::pinned_text_backend_frame::issue_pinned_text_backend_frame_contract_v1(
                     &loan,
-                    crate::runtime::text_formal_residence::residence_abi_layout_v1(),
+                    hakorune_runtime::runtime::text_formal_residence::residence_abi_layout_v1(),
                     target,
                 )
                 .map_err(|_| {

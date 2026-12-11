@@ -59,7 +59,7 @@ pub(crate) fn emit_mir_json_seed(
     drop(document);
     let (physical_time, link_time) =
         crate::host_providers::llvm_codegen::emit_portable_string_exe(&root, output, nyrt, libs)?;
-    if crate::config::env::cli_verbose_enabled() {
+    if hakorune_runtime::config::env::cli_verbose_enabled() {
         eprintln!(
             "MIR seed timing ms: read={:.3} parse={:.3} verify={:.3} physical_codegen={:.3} link={:.3}",
             file_time.as_secs_f64() * 1000.0,
@@ -80,8 +80,8 @@ pub(crate) fn execute_loaded_mir_module(
     super::dump::maybe_dump_mir(module);
     crate::runner::child_env::pre_run_reset_oob_if_strict();
     let rc = runner.execute_mir_module_quiet_exit(module);
-    if crate::config::env::oob_strict_fail() && crate::runtime::observe::oob_seen() {
-        crate::runtime::get_global_ring0()
+    if crate::config::env::oob_strict_fail() && hakorune_runtime::runtime::observe::oob_seen() {
+        hakorune_runtime::runtime::get_global_ring0()
             .log
             .error("[gate-c][oob-strict] Out-of-bounds observed → exit(1)");
         return 1;
@@ -92,8 +92,8 @@ pub(crate) fn execute_loaded_mir_module(
 fn core_direct_requested() -> bool {
     // Grace-period tombstone intent. Both historical spellings share one terminal;
     // no route selection or execution is performed from this flag.
-    crate::config::env::env_bool("HAKO_CORE_DIRECT")
-        || crate::config::env::env_bool("NYASH_CORE_DIRECT")
+    hakorune_runtime::config::env::env_bool("HAKO_CORE_DIRECT")
+        || hakorune_runtime::config::env::env_bool("NYASH_CORE_DIRECT")
 }
 
 fn core_direct_retired() -> i32 {
@@ -105,7 +105,7 @@ fn core_direct_retired() -> i32 {
 mod tests {
     use super::execute_mir_json_text;
     use super::NyashRunner;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     fn core_direct_env_off() -> ScopedTestConfig {
         ScopedTestConfig::apply(&[("HAKO_CORE_DIRECT", Some("0")), ("NYASH_CORE_DIRECT", Some("0"))])

@@ -14,7 +14,7 @@ pub(super) fn callable_source(
 ) -> PreparedNormalDefaultProgramRootV1 {
     let parsed = NyashParser::parse_normal_callable_program_with_build_config(source, config)
         .expect("normal callable source");
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("exact callable transform")
     });
@@ -37,7 +37,7 @@ pub(super) fn session_for_mode(repl_mode: bool) -> ModuleBuilderInvocationSessio
 
 #[test]
 fn artifact_validation_rejects_uncovered_sibling_and_empty_birth() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     use crate::mir::{
         BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction,
         MirType, ValueId,
@@ -113,7 +113,7 @@ fn artifact_validation_rejects_uncovered_sibling_and_empty_birth() {
 
 #[test]
 fn artifact_validation_rejects_exact_read_drift_and_birth_reentry() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     use crate::mir::{MirInstruction, ValueId};
     for mutation in ["base", "dst", "field", "missing", "duplicate", "birth"] {
         let source = callable_source(
@@ -194,7 +194,7 @@ fn artifact_validation_rejects_exact_read_drift_and_birth_reentry() {
 
 #[test]
 fn artifact_validation_rejects_terminal_add_operand_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         include_str!("../../../apps/typed-object-birth-min/main.hako"),
         ParserBuildConfig::default(),
@@ -235,7 +235,7 @@ fn artifact_validation_rejects_terminal_add_operand_drift() {
 
 #[test]
 fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (source, expected_app_mode) in [
         ("42", false),
         ("static box Main { main() { return 0 } }", true),
@@ -261,7 +261,7 @@ fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
 
 #[test]
 fn source_backed_print_producer_publishes_typed_builtin_row() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let print_source = callable_source("print(42)", ParserBuildConfig::default());
     let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
@@ -356,7 +356,7 @@ fn assert_source_backed_root_catalog_symbol(text: &str, symbol: &str, expectatio
 
 #[test]
 fn source_backed_app_main_root_uses_cataloged_scope() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     assert_source_backed_root_catalog_symbol(
         "static box Main { main() { return 0 } }",
         "main",
@@ -366,7 +366,7 @@ fn source_backed_app_main_root_uses_cataloged_scope() {
 
 #[test]
 fn source_backed_app_main_direct_call_consumes_affine_loan() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "static box Main { main() { return me.helper(2) } helper(value: i64): i64 { return value } }",
         ParserBuildConfig::default(),
@@ -441,7 +441,7 @@ fn source_backed_app_main_direct_call_consumes_affine_loan() {
 
 #[test]
 fn source_backed_app_main_qualified_static_call_uses_canonical_owner() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "static box Helpers { run(value: i64): i64 { return value } } static box Main { main() { return Helpers.run(2) } }",
         ParserBuildConfig::default(),
@@ -492,7 +492,7 @@ fn source_backed_app_main_qualified_static_call_uses_canonical_owner() {
 
 #[test]
 fn closed_app_omits_uncalled_static_method_before_physical_publication() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = "static box Helpers {
             live(value: i64): i64 { return value }
             dead(value: i64): i64 { return value }
@@ -523,7 +523,7 @@ fn closed_app_omits_uncalled_static_method_before_physical_publication() {
 
 #[test]
 fn source_backed_declared_instance_me_method_emits_mandatory_receiver_call() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "box Probe { wrap(value) { return value } run() { return me.wrap(7) } } static box Main { main() { return 0 } }",
         ParserBuildConfig::default(),
@@ -682,7 +682,7 @@ fn catalog_failure_follows_prepare_and_retains_source() {
 
 #[test]
 fn source_bound_static_result_owner_reaches_the_raw_terminal() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let source = NyashParser::parse_from_string(
             r#"
                 static box StringHelpers {

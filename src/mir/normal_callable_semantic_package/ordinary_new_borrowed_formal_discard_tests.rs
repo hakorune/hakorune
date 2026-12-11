@@ -16,7 +16,7 @@ fn original_request(text: &str) -> crate::mir::NormalCompileRequestV1 {
     let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
         text, crate::parser::ParserBuildConfig::default()).unwrap();
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", ||
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", ||
             crate::r#macro::transform_normal_callable_program_v1(parsed)).unwrap()
         else { panic!("original source"); };
     crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
@@ -153,7 +153,7 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
         assert!(ledger.take_lexical_instance_call(call.owner(), call.site().site()).is_err());
     }
 
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (case, (parameters, prefix, arguments, body)) in [
         ("n: i64", "", "7", "print(n)"),
         ("left: i64, right: i64", "local before = 1", "before, 7", "local scratch = left print(right)"),
@@ -163,7 +163,7 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
         let arity = if parameters.is_empty() { 0 } else { parameters.split(',').count() };
         let text = format!("box Transport {{ birth() {{ }} touch({parameters}) {{ {body} }} }} static box Main {{ main() {{ local recv = new Transport() {prefix} recv.touch({arguments}) return 0 }} }}");
         let request = original_request(&text);
-        let compiled = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let compiled = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             crate::mir::MirCompiler::with_options(false).compile_normal_with_published(request, |view, _| {
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 let wire = crate::mir::emit_lifecycle_physical_abi_json(&input)?;
@@ -187,7 +187,7 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
     for returned in ["true", "false"] {
         let text = bool_discard_source(returned);
         let request = original_request(&text);
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             crate::mir::MirCompiler::with_options(false).compile_normal_with_published(request, |view, _| {
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 let wire = crate::mir::emit_lifecycle_physical_abi_json(&input)?;
@@ -230,7 +230,7 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
             me.left = new Transport() me.right = new Transport() me.left.touch() me.right.touch()
         } } static box Main { main() { local pair = new Pair() return 0 } }";
     let request = original_request(text);
-    let compiled = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let compiled = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::mir::MirCompiler::with_options(false).compile_normal_with_published(request, |view, _| {
             let input = view.issue_lifecycle_physical_abi_input()?;
             let program = input.program();
@@ -308,7 +308,7 @@ fn selected_discard_failure_is_terminal_without_strict_retry() {
     for use_site in ["local value = recv.touch() return 0", "return recv.touch()"] {
         let source = format!("box Transport {{ birth() {{ }} touch() {{ print(7) }} }} static box Main {{ main() {{ local recv = new Transport() {use_site} }} }}");
         let request = original_request(&source);
-        let compiled = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let compiled = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             crate::mir::MirCompiler::with_options(false).compile_normal_with_published(request, |view, _|
                 view.issue_lifecycle_physical_abi_input().map(|_| ()))
         });

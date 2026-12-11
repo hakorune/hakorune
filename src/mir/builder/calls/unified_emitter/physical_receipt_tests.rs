@@ -47,7 +47,7 @@ fn emitted_callee(builder: &MirBuilder) -> Callee {
 
 #[test]
 fn canonical_snapshot_preserves_runtime_static_global_target() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("methodize_canonical/0");
 
         UnifiedCallEmitterBox::emit_unified_call(
@@ -69,7 +69,7 @@ fn canonical_snapshot_preserves_runtime_static_global_target() {
 
 #[test]
 fn typed_core_ignores_disabled_profile_without_legacy_reentry() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
         let mut builder = builder_with_entry("physical_core_profile_independent/0");
 
         UnifiedCallEmitterBox::emit_unified_call(
@@ -96,7 +96,7 @@ fn typed_core_ignores_disabled_profile_without_legacy_reentry() {
 
 #[test]
 fn generic_value_call_receipt_matches_the_emitted_final_destination() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("physical_receipt_success/0");
         builder.recursion_depth = 7;
         let destination = builder.alloc_value_for_test();
@@ -120,7 +120,7 @@ fn generic_value_call_receipt_matches_the_emitted_final_destination() {
 
 #[test]
 fn failed_generic_call_emission_issues_no_receipt() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("physical_receipt_failure/0");
         builder.recursion_depth = 7;
         let destination = builder.alloc_value_for_test();
@@ -150,8 +150,8 @@ fn failed_generic_call_emission_issues_no_receipt() {
 
 #[test]
 fn unified_depth_overflow_restores_entry_depth_without_publication() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("unified_depth_overflow/0");
         builder.recursion_depth = 100;
 
@@ -173,7 +173,7 @@ fn unified_depth_overflow_restores_entry_depth_without_publication() {
 
 #[test]
 fn early_string_rewrite_never_becomes_a_generic_value_receipt() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("physical_receipt_early_rewrite/0");
         let receiver = builder.alloc_value_for_test();
         let destination = builder.alloc_value_for_test();
@@ -219,7 +219,7 @@ fn user_methods_and_equals_use_canonical_method_terminal() {
         ),
     ] {
         println!("case: {case_name}");
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder_with_entry(symbol);
             let receiver = builder.alloc_value_for_test();
             let arguments = (0..arity).map(|_| builder.alloc_value_for_test()).collect();
@@ -254,7 +254,7 @@ fn user_methods_and_equals_use_canonical_method_terminal() {
 
 #[test]
 fn boxcall_route_never_becomes_a_generic_value_receipt() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder_with_entry("physical_receipt_boxcall/0");
         let receiver = builder.alloc_value_for_test();
         let destination = builder.alloc_value_for_test();
@@ -283,7 +283,7 @@ fn boxcall_route_never_becomes_a_generic_value_receipt() {
 
 #[test]
 fn receipt_requirement_rejects_unified_disabled_without_legacy_fallback() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
         let mut receipt_builder = builder_with_entry("physical_receipt_disabled/0");
         let destination = receipt_builder.alloc_value_for_test();
 
@@ -327,7 +327,7 @@ fn receipt_requirement_rejects_unified_disabled_without_legacy_fallback() {
 
 #[test]
 fn ordinary_value_call_under_disabled_profile_mints_canonical_value_callee() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
         let mut ordinary_builder = builder_with_entry("physical_receipt_value_parity/0");
         let destination = ordinary_builder.alloc_value_for_test();
         ordinary_builder

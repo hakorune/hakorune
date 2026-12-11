@@ -18,10 +18,10 @@ pub(in crate::mir::builder) fn emit(builder: &mut MirBuilder, state: &mut Callab
     let field = source.field()?;
     let (value_id, prefix, relations) = match (&value, source.borrowed()) {
         (FieldWriteValueV1::Lexical(read), Some(formal)) => {
-            let ty = crate::mir::numeric_substrate::exact_numeric_mir_type_from_declared_name(
-                formal.field_source().declared_type_name(), crate::mir::numeric_substrate::NumericTarget::host())
+            let ty = hakorune_runtime::numeric_contract::exact_values::exact_numeric_mir_type_from_declared_name(
+                formal.field_source().declared_type_name(), hakorune_runtime::numeric_contract::target::NumericTarget::host())
                 .ok_or_else(|| freeze("borrowed-field-write/numeric-declaration"))?;
-            if crate::mir::numeric_substrate::exact_numeric_type_requires_dynamic_integer_range_check(&ty)
+            if hakorune_runtime::numeric_contract::exact_values::exact_numeric_type_requires_dynamic_integer_range_check(&ty)
                 && formal.field_source().declared_type_name() != Some("usize")
             { return Err(freeze("borrowed-field-write/exact-range-check-unavailable")); }
             let (binding, _, site) = formal.value();

@@ -5,7 +5,7 @@
  */
 
 use super::{MirFunction, MirModule};
-use crate::debug::log as dlog;
+use hakorune_runtime::debug::log as dlog;
 use crate::mir::verification_types::VerificationError;
 
 /// Collect errors from a `Result<(), Vec<VerificationError>>` into a target vec.
@@ -194,7 +194,7 @@ impl MirVerifier {
                 // 簡易ログとして出力し、どの関数で支配関係が崩れているかを
                 // 追いやすくしている（箱理論の観測レイヤー強化）。
                 if std::env::var("NYASH_BREAKFINDER_SSA_TRACE").ok().as_deref() == Some("1") {
-                    let log = crate::runtime::get_global_ring0().log.clone();
+                    let log = hakorune_runtime::runtime::get_global_ring0().log.clone();
                     // 1) BreakFinderBox / LoopSSA 向けの詳細ログ
                     if function.signature.name.starts_with("BreakFinderBox.")
                         || function.signature.name.starts_with("LoopSSA.")
@@ -397,7 +397,7 @@ impl MirVerifier {
             Ok(())
         } else {
             if dlog::on("NYASH_DEBUG_VERIFIER") {
-                let log = crate::runtime::get_global_ring0().log.clone();
+                let log = hakorune_runtime::runtime::get_global_ring0().log.clone();
                 log.debug(&format!(
                     "[VERIFY] {} errors in function {}",
                     local_errors.len(),
@@ -644,7 +644,7 @@ mod tests {
 
     #[test]
     fn strict_policy_ignores_compatibility_verifier_switches() {
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("NYASH_STAGEB_DEV_VERIFY", Some("0")),
                 ("NYASH_VERIFY_ALLOW_NO_PHI", Some("1")),

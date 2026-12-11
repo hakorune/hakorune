@@ -63,7 +63,7 @@ impl<'a> CalleeResolverBox<'a> {
                 // 🔍 Debug: trace box_name resolution
                 let trace_enabled = crate::config::env::builder_callee_resolve_trace();
                 if trace_enabled {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[callee-resolve] receiver=%{} method={}",
                         receiver.0, method
@@ -98,7 +98,7 @@ impl<'a> CalleeResolverBox<'a> {
                 );
 
                 if trace_enabled {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[callee-resolve]   inferred_box_name: {}",
                         inferred_box_type
@@ -185,7 +185,7 @@ impl<'a> CalleeResolverBox<'a> {
             let from_origin = self.value_origin_newbox.get(&receiver).cloned();
 
             if trace_enabled {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0
                     .log
                     .debug(&format!("[callee-resolve]   from_type: {:?}", from_type));
@@ -198,7 +198,7 @@ impl<'a> CalleeResolverBox<'a> {
             // 型情報（MirType）がある場合はそれを優先し、無い場合のみ origin にフォールバックする。
             from_type.or(from_origin).unwrap_or_else(|| {
                 if trace_enabled {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug("[callee-resolve]   FALLBACK: UnknownBox");
                 }
                 "UnknownBox".to_string()

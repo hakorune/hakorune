@@ -20,7 +20,7 @@ fn try_closed_package(
         crate::parser::ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
@@ -186,8 +186,8 @@ fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
         literals.push(value);
     }
     literals.sort();
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(&child, crate::parser::ParserBuildConfig::default()).unwrap();
         let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("original source lost") };
         let outcome = crate::mir::MirCompiler::with_options(false).compile_normal_with_published(

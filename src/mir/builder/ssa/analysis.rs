@@ -3,7 +3,7 @@ use crate::mir::{MirInstruction, ValueId};
 
 #[inline]
 pub(crate) fn strict_planner_required() -> bool {
-    crate::config::env::joinir_dev::strict_enabled()
+    hakorune_runtime::config::env::joinir_dev::strict_enabled()
         && crate::config::env::joinir_dev::planner_required_enabled()
 }
 

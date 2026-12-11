@@ -3,11 +3,11 @@
 //! These transport rows are serialized by the MIR JSON emitter.
 
 #[cfg(test)]
-use crate::abi::text_scan_aot_export_facts::{
-    TextScanAotEntryIdV1, TextScanValueLaneV1, TextScanCallAbiFactV1, TextScanCallOutParameterV1, TextScanCallParameterTypeV1,
-    TextScanCallTransportReturnV1, TextScanLeaseCapabilityV1, TEXT_SCAN_CALL_ABI_REVISION_V1,
-    TEXT_SCAN_CALL_OUT_WIRE_REVISION_V2, TEXT_SCAN_SYMBOL_INDEX_OF_V1,
-    TEXT_SCAN_SYMBOL_SUBSTRING_V1,
+use hakorune_runtime::abi::text_scan_aot_export_facts::{
+    TextScanAotEntryIdV1, TextScanCallAbiFactV1, TextScanCallOutParameterV1,
+    TextScanCallParameterTypeV1, TextScanCallTransportReturnV1, TextScanLeaseCapabilityV1,
+    TextScanValueLaneV1, TEXT_SCAN_CALL_ABI_REVISION_V1, TEXT_SCAN_CALL_OUT_WIRE_REVISION_V2,
+    TEXT_SCAN_SYMBOL_INDEX_OF_V1, TEXT_SCAN_SYMBOL_SUBSTRING_V1,
 };
 use crate::mir::a_prime_i64_formal_representation::APrimeI64FormalPhysicalRepresentationProjectionV1;
 use crate::mir::a_prime_i64_physical_receipt::APrimeI64LaneV1;

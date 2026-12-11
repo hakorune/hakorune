@@ -58,10 +58,10 @@ fn validation_rejects_missing_extra_and_drifted_carriers() {
 }
 
 fn assert_selected_usize_target_range() {
-    use crate::mir::numeric_substrate::{
+    use hakorune_runtime::numeric_contract::exact_values::{
         exact_numeric_value_from_dynamic_integer as check, ExactNumericConversionError as Error,
-        NumericResolvedWidth,
     };
+    use hakorune_runtime::numeric_contract::target::NumericResolvedWidth;
     let contract = selected_usize_return_contract("usize").unwrap();
     for name in ["u8", "u16", "u32", "u64", "isize"] {
         assert!(selected_usize_return_contract(name).is_none(), "{name}");

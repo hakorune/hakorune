@@ -1,5 +1,6 @@
 use crate::mir::function::{MirParamDecl, ParameterEntryContract, ParameterEntryContractKind};
-use crate::mir::numeric_substrate::{exact_numeric_mir_type_from_declared_name, NumericTarget};
+use hakorune_runtime::numeric_contract::exact_values::exact_numeric_mir_type_from_declared_name;
+use hakorune_runtime::numeric_contract::target::NumericTarget;
 use crate::mir::type_contracts::guarantee_matrix::exact_numeric_parameter_entry_contract_is_active;
 use crate::mir::MirFunction;
 use std::collections::BTreeSet;

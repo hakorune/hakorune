@@ -40,7 +40,7 @@ fn emit_program_json_out_path_ref(groups: &CliGroups) -> Option<&String> {
 mod tests {
     use super::{emit_program_json_v0_requested, ProgramJsonEmitRequest};
     use crate::cli::CliConfig;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
 
     #[test]
     fn emit_program_json_v0_requested_reports_exact_flag_presence() {

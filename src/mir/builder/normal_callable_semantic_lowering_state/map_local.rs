@@ -194,7 +194,7 @@ pub(in crate::mir) fn validate_map_local_annotation(
 ) -> Result<(), String> {
     if crate::mir::type_contracts::local_slot::is_exact_numeric_local_type(annotation)
         || annotation
-            .map(crate::typed_array_contract_spec::parse_annotation)
+            .map(hakorune_runtime::typed_array_contract_spec::parse_annotation)
             .transpose()?
             .flatten()
             .is_some()

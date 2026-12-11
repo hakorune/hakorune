@@ -26,7 +26,7 @@ fn final_source_with_config(
 ) -> VerifiedFinalCallableProgramSourceV1 {
     let parsed = NyashParser::parse_normal_callable_program_with_build_config(source, config)
         .expect("normal callable source");
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
             .expect("exact callable transform");
         let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed

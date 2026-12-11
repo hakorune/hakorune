@@ -2,7 +2,7 @@ use crate::ast::{
     ASTNode, BoxMethodGeneratedProvenanceV1, BoxMethodProvenanceV1, BoxMethodSourceSelectionV1,
 };
 use crate::parser::{BuildMode, NyashParser, ParseError, ParserBuildConfig};
-use crate::tests::helpers::env::with_env_vars;
+use hakorune_runtime::test_support::with_env_vars;
 use crate::tests::helpers::parser::{find_box, parse_ok};
 
 fn method_names(source: &str, box_name: &str) -> Vec<String> {

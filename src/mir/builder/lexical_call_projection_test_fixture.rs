@@ -22,7 +22,7 @@ pub(in crate::mir) fn fixture() -> (
         crate::parser::ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
@@ -326,7 +326,7 @@ fn artifact_fixture_checked(
         ModuleBuilderInvocationSessionV1, NormalRuntimeInputSnapshotV1,
         PreparedNormalDefaultProgramRootV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let text = if simplify {
         "box Pool { birth() {} wrap(x: i64): i64 { return x } give(x: i64): i64 { return x } child(): i64 { local peer = new Pool() local r = peer.give(peer.wrap(9)) return 0 } } static box Main { main() { local pool = new Pool() local r = pool.give(pool.wrap(9)) local c = pool.child() return 0 } }"
     } else {
@@ -337,7 +337,7 @@ fn artifact_fixture_checked(
         crate::parser::ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
@@ -558,13 +558,13 @@ pub(in crate::mir) fn document_completion_fixture(
         ModuleBuilderInvocationSessionV1, NormalRuntimeInputSnapshotV1,
         PreparedNormalDefaultProgramRootV1,
     };
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
         text,
         crate::parser::ParserBuildConfig::default(),
     )
     .unwrap();
-    let transformed = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
     });
     let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {

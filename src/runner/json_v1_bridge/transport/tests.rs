@@ -105,7 +105,7 @@ fn fixture() -> MirModule {
 fn emit(module: &MirModule) -> Value {
     // The emit reads the profile selectors from the process environment: pin them unset under
     // the shared test lock so a concurrent selector-mutation window cannot change the profile.
-    let wire = crate::test_support::with_env_vars(
+    let wire = hakorune_runtime::test_support::with_env_vars(
         &[("NYASH_JSON_SCHEMA_V1", None), ("NYASH_MIR_UNIFIED_CALL", None), ("HAKO_MIR_BUILDER_METHODIZE", None)],
         || crate::runner::mir_json_emit::emit_mir_json_string_for_unpublished_candidate(module),
     )
@@ -253,8 +253,8 @@ fn canonical_document_transport_rejects_independent_wire_corruption() {
 #[test]
 fn canonical_document_transport_preserves_original_size_class_published_image() {
     std::thread::Builder::new().stack_size(32 * 1024 * 1024).spawn(|| {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             let original = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("lang/src/hako_alloc/memory/size_class_box.hako")).unwrap();
             let source = format!("{original}\nstatic box Main {{ main() {{ return 0 }} }}");
             let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(&source, crate::parser::ParserBuildConfig::default()).unwrap();

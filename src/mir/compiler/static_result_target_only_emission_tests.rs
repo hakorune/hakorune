@@ -22,13 +22,13 @@ static box Main {
 "#;
 
 fn compile(source: &str) -> crate::mir::MirCompileResult {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let parsed = NyashParser::parse_normal_callable_program_with_build_config(
         source,
         ParserBuildConfig::default(),
     )
     .expect("fixture parses");
-    let source = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let source = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let transformed =
             crate::r#macro::transform_normal_callable_program_v1(parsed)
                 .expect("source-backed transform");

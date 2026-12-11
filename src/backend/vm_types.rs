@@ -5,10 +5,10 @@
  * Kept separate to thin vm.rs and allow reuse across helpers.
  */
 
-use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
-use crate::boxes::null_box::NullBox;
+use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox, VoidBox};
+use hakorune_runtime::boxes::null_box::NullBox;
 use crate::mir::ConstValue;
-use crate::runtime::VMBoxRefCarrierMigrationPlan;
+use hakorune_runtime::runtime::VMBoxRefCarrierMigrationPlan;
 use std::sync::{Arc, Weak};
 
 /// Type mismatch while interpreting a shared runtime value.
@@ -61,7 +61,7 @@ pub enum VMValue {
     Float(f64),
     Bool(bool),
     String(String),
-    Future(crate::boxes::future::FutureBox),
+    Future(hakorune_runtime::boxes::future::FutureBox),
     Void,
     BoxRef(Arc<dyn NyashBox>),
     /// Phase 285A0: Weak reference to a Box (non-owning)
@@ -104,7 +104,7 @@ impl PartialEq for VMValue {
             (VMValue::Future(_), VMValue::Future(_)) => false,
             (VMValue::BoxRef(_), VMValue::BoxRef(_)) => false,
             (VMValue::WeakBox(a), VMValue::WeakBox(b)) => {
-                crate::runtime::weak_ref_value::target_token_eq(a, b)
+                hakorune_runtime::runtime::weak_ref_value::target_token_eq(a, b)
             }
             _ => false,
         }
@@ -129,14 +129,14 @@ impl VMValue {
                 Ok(i) => Box::new(IntegerBox::new(i)),
                 Err(_) => Box::new(StringBox::new(&value.value.to_string())),
             },
-            VMValue::Float(f) => Box::new(crate::boxes::FloatBox::new(*f)),
+            VMValue::Float(f) => Box::new(hakorune_runtime::boxes::FloatBox::new(*f)),
             VMValue::Bool(b) => Box::new(BoolBox::new(*b)),
             VMValue::String(s) => Box::new(StringBox::new(s)),
             VMValue::Future(f) => Box::new(f.clone()),
             VMValue::Void => Box::new(VoidBox::new()),
             VMValue::BoxRef(arc_box) => arc_box.share_box(),
             VMValue::WeakBox(weak) => {
-                if let Some(arc) = crate::runtime::weak_ref_value::upgrade_usable_target(weak) {
+                if let Some(arc) = hakorune_runtime::runtime::weak_ref_value::upgrade_usable_target(weak) {
                     arc.share_box()
                 } else {
                     Box::new(VoidBox::new())
@@ -157,7 +157,7 @@ impl VMValue {
             VMValue::Void => "void".to_string(),
             VMValue::BoxRef(arc_box) => arc_box.to_string_box().value,
             VMValue::WeakBox(weak) => {
-                if crate::runtime::weak_ref_value::upgrade_usable_target(weak).is_some() {
+                if hakorune_runtime::runtime::weak_ref_value::upgrade_usable_target(weak).is_some() {
                     "WeakRef(alive)".to_string()
                 } else {
                     "WeakRef(dead)".to_string()
@@ -181,7 +181,7 @@ impl VMValue {
     pub fn upgrade_weak(&self) -> Option<VMValue> {
         match self {
             VMValue::WeakBox(weak) => {
-                crate::runtime::weak_ref_value::upgrade_usable_target(weak).map(VMValue::BoxRef)
+                hakorune_runtime::runtime::weak_ref_value::upgrade_usable_target(weak).map(VMValue::BoxRef)
             }
             VMValue::Void => Some(VMValue::Void),
             _ => None,
@@ -204,7 +204,7 @@ impl VMValue {
                 }
                 if let Some(ib) = b
                     .as_any()
-                    .downcast_ref::<crate::boxes::integer_box::IntegerBox>()
+                    .downcast_ref::<hakorune_runtime::boxes::integer_box::IntegerBox>()
                 {
                     return Ok(ib.value != 0);
                 }
@@ -228,10 +228,10 @@ impl VMValue {
     }
 
     /// Convert from NyashBox to VMValue
-    pub fn from_nyash_box(nyash_box: Box<dyn crate::box_trait::NyashBox>) -> VMValue {
+    pub fn from_nyash_box(nyash_box: Box<dyn hakorune_runtime::box_trait::NyashBox>) -> VMValue {
         if nyash_box
             .as_any()
-            .downcast_ref::<crate::boxes::null_box::NullBox>()
+            .downcast_ref::<hakorune_runtime::boxes::null_box::NullBox>()
             .is_some()
         {
             // Treat NullBox as Void in VMValue to align with `null` literal semantics
@@ -244,7 +244,7 @@ impl VMValue {
             VMValue::String(string_box.value.clone())
         } else if let Some(future_box) = nyash_box
             .as_any()
-            .downcast_ref::<crate::boxes::future::FutureBox>()
+            .downcast_ref::<hakorune_runtime::boxes::future::FutureBox>()
         {
             VMValue::Future(future_box.clone())
         } else {
@@ -269,7 +269,7 @@ impl From<&ConstValue> for VMValue {
 #[cfg(test)]
 mod boxref_carrier_tests {
     use super::VMValue;
-    use crate::runtime::VMBoxRefCarrier;
+    use hakorune_runtime::runtime::VMBoxRefCarrier;
 
     #[test]
     fn vmvalue_boxref_reports_arc_to_object_handle_migration_plan() {

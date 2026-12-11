@@ -3,7 +3,7 @@
 //! This module groups all parser and language feature flags.
 //! Use this for IDE autocomplete to discover parser flags easily.
 
-use super::{env_flag, warn_alias_once};
+use hakorune_runtime::config::env::{env_flag, warn_alias_once};
 
 pub fn parser_features_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_FEATURES")
@@ -97,7 +97,7 @@ pub fn parser_stage3_enabled() -> bool {
     if let Some(v) = nyash_parser_stage3_env()
         .ok()
         .as_deref()
-        .map(super::env_value_is_enabled)
+        .map(hakorune_runtime::config::env::env_value_is_enabled)
     {
         warn_alias_once("NYASH_PARSER_STAGE3", "NYASH_FEATURES=stage3");
         return v;
@@ -105,7 +105,7 @@ pub fn parser_stage3_enabled() -> bool {
     if let Some(v) = hako_parser_stage3_env()
         .ok()
         .as_deref()
-        .map(super::env_value_is_enabled)
+        .map(hakorune_runtime::config::env::env_value_is_enabled)
     {
         warn_alias_once("HAKO_PARSER_STAGE3", "NYASH_FEATURES=stage3");
         return v;

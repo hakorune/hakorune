@@ -16,7 +16,7 @@ where
     builder.recursion_depth += 1;
     let current_depth = builder.recursion_depth;
     if current_depth > MAX_RAW_EXPRESSION_RECURSION_DEPTH {
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0
             .log
             .error("\n[FATAL] ============================================");

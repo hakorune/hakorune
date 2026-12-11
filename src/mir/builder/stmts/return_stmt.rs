@@ -5,7 +5,7 @@ use crate::mir::builder::control_flow::plan::facts::match_return_facts::check_ma
 use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
 pub(in crate::mir::builder) fn check_match_return_before_value(value: &ASTNode) -> Result<(), String> {
-    check_match_return_source(value, crate::config::env::joinir_dev::strict_enabled())
+    check_match_return_source(value, hakorune_runtime::config::env::joinir_dev::strict_enabled())
         .map_err(|freeze| freeze.to_string())
 }
 

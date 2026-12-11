@@ -1,6 +1,8 @@
 //! Runner demo helpers (moved out of mod.rs to reduce file size)
 use nyash_rust::ast::ASTNode;
-use nyash_rust::box_trait::{AddBox, BoolBox, BoxCore, IntegerBox, NyashBox, StringBox, VoidBox};
+use hakorune_runtime::box_trait::{
+    AddBox, BoolBox, BoxCore, IntegerBox, NyashBox, StringBox, VoidBox,
+};
 // use nyash_rust::interpreter::NyashInterpreter; // Legacy interpreter removed
 use nyash_rust::parser::NyashParser;
 use nyash_rust::tokenizer::NyashTokenizer;

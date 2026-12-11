@@ -71,7 +71,7 @@ fn ordinary_arithmetic_propagates_selected_reentry_failure_before_consumer_appen
     let original = OriginalScalarAppendV1::fixture_for_correspondence_test(&mut builder, left);
     // Both flags expose the competing generic undefined-value diagnostic.
     // Share the existing process-state lock with the sibling mutation test.
-    let _config = crate::test_support::ScopedTestConfig::apply(&[
+    let _config = hakorune_runtime::test_support::ScopedTestConfig::apply(&[
         ("HAKO_JOINIR_STRICT", Some("1")),
         ("HAKO_JOINIR_PLANNER_REQUIRED", Some("1")),
     ]);
@@ -360,8 +360,8 @@ fn copy_of_binary_retains_actual_append_and_ordered_children() {
 }
 #[test]
 fn selected_child_emission_failure_publishes_no_parent_cache_or_relation() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_vars(
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("HAKO_JOINIR_STRICT", Some("1")),
             ("HAKO_JOINIR_PLANNER_REQUIRED", Some("1")),

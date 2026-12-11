@@ -34,7 +34,7 @@ fn collect_compound_assignments<'a>(node: &'a ASTNode, out: &mut Vec<&'a ASTNode
 
 #[test]
 fn c199_compound_assignment_parses_default_surface() {
-    crate::tests::helpers::env::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "basic", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "basic", || {
         let ast = NyashParser::parse_from_string(c199_source()).expect("C199 parse");
         let mut assignments = Vec::new();
         collect_compound_assignments(&ast, &mut assignments);
@@ -85,7 +85,7 @@ fn c199_compound_assignment_parses_default_surface() {
 
 #[test]
 fn c199_compound_assignment_respects_sugar_off() {
-    crate::tests::helpers::env::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "none", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "none", || {
         NyashParser::parse_from_string(
             r#"
 static box Main {
@@ -103,7 +103,7 @@ static box Main {
 
 #[test]
 fn compound_assignment_keeps_side_effecting_place_once() {
-    crate::tests::helpers::env::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "basic", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_SYNTAX_SUGAR_LEVEL", "basic", || {
         let ast = NyashParser::parse_from_string(
             r#"
 static box Main {

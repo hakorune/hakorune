@@ -30,7 +30,7 @@ fn wasm_demo_min_fixture_compile_to_wasm_contract() {
 
 #[test]
 fn wasm_demo_unsupported_boundary_fails_fast_contract() {
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
 
     let fixture =
         wasm_common::fixture_path("apps/tests/phase29cc_wsm02d_demo_unsupported_boundary_min.hako");
@@ -56,7 +56,7 @@ fn wasm_demo_unsupported_boundary_fails_fast_contract() {
 
 #[test]
 fn wasm_demo_wat2wasm_ascii_guard_contract() {
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let backend = WasmBackend::new();
     let err = backend
         .convert_wat_to_wasm("(module (func (export \"main\") (result i32) i32.const 0 ;; あ))")
@@ -67,7 +67,7 @@ fn wasm_demo_wat2wasm_ascii_guard_contract() {
 
 #[test]
 fn wasm_demo_wat2wasm_invalid_wat_contract() {
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let backend = WasmBackend::new();
     let err = backend
         .convert_wat_to_wasm("(module (func")

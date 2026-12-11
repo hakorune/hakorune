@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn exact_i64_publication_is_one_shot() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder();
             let destination = builder.alloc_value_for_test();
             let emission = builder
@@ -115,7 +115,7 @@ mod tests {
 
     #[test]
     fn non_exact_representation_is_rejected_before_publication() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder();
             let destination = builder.alloc_value_for_test();
             let emission = builder
@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn duplicate_destination_is_rejected_as_typed_error() {
-        crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
             let mut builder = builder();
             let destination = builder.alloc_value_for_test();
             builder

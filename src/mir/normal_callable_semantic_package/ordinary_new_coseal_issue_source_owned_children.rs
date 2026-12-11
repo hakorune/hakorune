@@ -218,7 +218,7 @@ pub(super) fn owned_field_children_of(
                                 return None;
                             }
                         };
-                        if name == "ArrayBox" || crate::box_trait::is_builtin_box(name) {
+                        if name == "ArrayBox" || hakorune_runtime::box_trait::is_builtin_box(name) {
                             visiting.remove(&object);
                             return None;
                         }

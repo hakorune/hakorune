@@ -630,7 +630,7 @@ where
 }
 
 fn replay_function_call_trace(builder: &MirBuilder, name: &str) {
-    if !crate::config::env::cli_verbose() {
+    if !hakorune_runtime::config::env::cli_verbose() {
         return;
     }
     let current_function = builder
@@ -639,7 +639,7 @@ fn replay_function_call_trace(builder: &MirBuilder, name: &str) {
         .as_ref()
         .map(|function| function.signature.name.as_str())
         .unwrap_or("<none>");
-    let ring0 = crate::runtime::get_global_ring0();
+    let ring0 = hakorune_runtime::runtime::get_global_ring0();
     ring0.log.debug(&format!(
         "[builder] function-call name={} static_ctx={} in_fn={}",
         name,

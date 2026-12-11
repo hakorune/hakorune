@@ -1,19 +1,12 @@
 //! Path resolution helpers (SSOT for env-derived paths).
 
-use super::{env_string_trimmed_with_alias, warn_alias_once};
-
-pub use hakorune_runtime::config::env::{nyrt_entry_exe_dir, nyrt_entry_current_dir_display, nyrt_entry_apply_windows_path_shaping, hako_root};
+use hakorune_runtime::config::env::{env_string_trimmed_with_alias, warn_alias_once};
 
 fn env_string_trimmed(key: &str) -> Option<String> {
     std::env::var(key)
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-}
-
-/// Compatibility wrapper for existing callers.
-pub fn nyash_root() -> Option<String> {
-    hako_root()
 }
 
 /// Ensure both preferred and compatibility root variables are visible to child
@@ -56,6 +49,9 @@ pub fn nyash_bin() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use hakorune_runtime::config::env::{
+        hako_root, nyrt_entry_current_dir_display, nyrt_entry_exe_dir,
+    };
 
     #[test]
     fn entry_path_helpers_have_current_process_context() {
@@ -65,21 +61,20 @@ mod tests {
 
     #[test]
     fn hako_root_prefers_primary_and_trims_value() {
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("HAKO_ROOT", Some("  /tmp/hakorune-root  ")),
                 ("NYASH_ROOT", Some("/tmp/legacy-root")),
             ],
             || {
                 assert_eq!(hako_root(), Some("/tmp/hakorune-root".to_string()));
-                assert_eq!(nyash_root(), Some("/tmp/hakorune-root".to_string()));
             },
         );
     }
 
     #[test]
     fn hako_root_uses_legacy_alias_when_primary_empty() {
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("HAKO_ROOT", Some("   ")),
                 ("NYASH_ROOT", Some(" /tmp/legacy-root ")),
@@ -92,7 +87,7 @@ mod tests {
 
     #[test]
     fn hako_bin_prefers_primary_and_keeps_legacy_wrapper() {
-        crate::test_support::with_env_vars(
+        hakorune_runtime::test_support::with_env_vars(
             &[
                 ("HAKO_BIN", Some(" target/release/hakorune ")),
                 ("NYASH_BIN", Some("target/release/nyash")),

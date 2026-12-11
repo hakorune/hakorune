@@ -40,7 +40,7 @@ fn has_function(module: &super::MirModule, name: &str) -> bool {
 
 #[test]
 fn raw_compatibility_root_families_use_the_collector_terminal() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let instance_constructor = lower_raw_compat(
         "box Worker { birth(value) { return value } }\nstatic box Main { main() { return 0 } }",
         CallableMainMaterializationPolicyV1::Omitted,

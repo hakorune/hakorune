@@ -6,7 +6,7 @@ use nyash_rust::config::env as env_config;
 use nyash_rust::runner::NyashRunner;
 
 fn maybe_enable_stack_overflow_backtrace() {
-    if env_config::env_string("NYASH_DEBUG_STACK_OVERFLOW").as_deref() != Some("1") {
+    if hakorune_runtime::config::env::env_string("NYASH_DEBUG_STACK_OVERFLOW").as_deref() != Some("1") {
         return;
     }
     #[cfg(not(windows))]
@@ -67,7 +67,7 @@ fn main() {
     maybe_enable_stack_overflow_backtrace();
 
     let verify_json = env_config::verify_json_env();
-    if verify_json.is_some() && env_config::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM") {
+    if verify_json.is_some() && hakorune_runtime::config::env::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM") {
         eprintln!("[force-hv1/retired]");
         std::process::exit(1);
     }
@@ -75,8 +75,8 @@ fn main() {
         // Minimal runner (no plugin init here); config parse is cheap and has no side effects.
         let cfg = CliConfig::parse();
         let runner = NyashRunner::new(cfg);
-        if env_config::cli_verbose_enabled() {
-            let ring0 = nyash_rust::runtime::get_global_ring0();
+        if hakorune_runtime::config::env::cli_verbose_enabled() {
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug("[hv1-direct] early-exit (main)");
         }
         let rc = nyash_rust::runner::core_executor::execute_json_artifact(&runner, &json);
@@ -95,7 +95,7 @@ fn main() {
         "NYASH_NY_COMPILER_USE_PY",
         "NYASH_SELFHOST_INLINE_FORCE",
     ] {
-        if env_config::env_bool(key) {
+        if hakorune_runtime::config::env::env_bool(key) {
             clap::Error::raw(
                 clap::error::ErrorKind::UnknownArgument,
                 format!("unexpected environment option '{key}' found\n"),
@@ -106,14 +106,14 @@ fn main() {
     // Parse command-line arguments
     let config = CliConfig::parse();
     // Ensure Ring0 before any deprecation logging path that may call get_global_ring0().
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     if invoked_as_legacy_nyash() {
-        let ring0 = nyash_rust::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0
             .log
             .warn("[deprecate] 'nyash' binary is deprecated. Please use 'hakorune'.");
-        let allow_legacy = env_config::env_string("HAKO_ALLOW_NYASH").as_deref() == Some("1")
-            || env_config::env_string("NYASH_ALLOW_NYASH").as_deref() == Some("1");
+        let allow_legacy = hakorune_runtime::config::env::env_string("HAKO_ALLOW_NYASH").as_deref() == Some("1")
+            || hakorune_runtime::config::env::env_string("NYASH_ALLOW_NYASH").as_deref() == Some("1");
         if !allow_legacy {
             std::process::exit(2);
         }
@@ -183,7 +183,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
 
-    use nyash_rust::box_trait::{NyashBox, StringBox};
+    use hakorune_runtime::box_trait::{NyashBox, StringBox};
 
     #[test]
     fn test_main_functionality() {

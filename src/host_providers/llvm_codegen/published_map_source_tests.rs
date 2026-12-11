@@ -6,8 +6,8 @@ use std::process::Command;
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_map_source_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut sources = vec!["static box Main { main() { local m = %{} return 30 } }".to_owned()];
         for definition in ["box Page {}", "box Page { birth() {} }"] {
             for body in [
@@ -130,8 +130,8 @@ fn issued_map_source_direct_exe_and_linked_object_exit_30() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -209,8 +209,8 @@ fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -290,8 +290,8 @@ fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -368,8 +368,8 @@ fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_3
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -442,8 +442,8 @@ fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -518,8 +518,8 @@ fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_three_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };

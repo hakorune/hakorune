@@ -23,7 +23,7 @@ impl MirBuilder {
             ASTNode::Me { .. } => "Me",
             _ => "Other",
         };
-        crate::runtime::get_global_ring0().log.info(&format!(
+        hakorune_runtime::runtime::get_global_ring0().log.info(&format!(
             "[builder] method-call object kind={} method={}",
             kind, method
         ));
@@ -102,7 +102,7 @@ impl MirBuilder {
         if def_blocks.contains_key(&value) {
             return;
         }
-        crate::runtime::get_global_ring0().log.error(&format!(
+        hakorune_runtime::runtime::get_global_ring0().log.error(&format!(
             "[call/arg_build:undefined_value] fn={} bb={:?} arg_idx={} v=%{} ast={} span={:?} next={}",
             function.signature.name,
             self.function_state.current_block,

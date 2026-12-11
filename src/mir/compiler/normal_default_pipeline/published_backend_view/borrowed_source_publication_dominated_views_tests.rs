@@ -4,8 +4,8 @@
 /// and the condition consumes the one checked comparison result.
 #[test]
 fn checked_compare_view_publishes_from_original_source() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, sibling, argument) in [
             ("hi", "me.limit", "15"),
             ("lo", "me.limit", "5"),
@@ -103,8 +103,8 @@ fn checked_compare_view_publishes_from_original_source() {
 /// range check is the sole write-side authority.
 #[test]
 fn dominated_add_view_publishes_from_original_source() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, argument) in [
             ("hi", "5"),
             ("over", "20"),
@@ -261,8 +261,8 @@ fn reject_drifted_compare_view(input: &super::super::PublishedLifecyclePhysicalA
 /// own append-at-end contract; index 3 on an empty array is the bounds arm.
 #[test]
 fn dominated_set_view_publishes_from_original_source() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, index, argument) in [
             ("ok", "0", "5"),
             ("over", "0", "20"),

@@ -168,8 +168,8 @@ fn provider_static_call_argument_seals_target_and_literal_actuals() {
         box Page { s: i64 birth(a, b) { me.s = a } }
         box Parent { child: Page = new Page(0, LayoutBox.class_size(0)) birth() { } }
         static box Main { main() { local parent = new Parent() return 0 } }";
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             text, crate::parser::ParserBuildConfig::default()).unwrap();
         let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =

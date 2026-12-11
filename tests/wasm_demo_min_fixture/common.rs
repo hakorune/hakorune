@@ -5,7 +5,7 @@ use nyash_rust::parser::NyashParser;
 use std::fs;
 
 pub(crate) fn compile_fixture_to_wat_direct(rel: &str) -> String {
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let mir_module = compile_fixture_to_mir_module(rel);
     let mut wasm_backend = WasmBackend::new();
     wasm_backend
@@ -14,7 +14,7 @@ pub(crate) fn compile_fixture_to_wat_direct(rel: &str) -> String {
 }
 
 pub(crate) fn compile_fixture_to_mir_module(rel: &str) -> nyash_rust::mir::MirModule {
-    let _ = nyash_rust::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let fixture = wasm_common::fixture_path(rel);
     let source = fs::read_to_string(&fixture).expect("fixture should be readable");
     let ast = NyashParser::parse_from_string(&source).expect("fixture should parse");

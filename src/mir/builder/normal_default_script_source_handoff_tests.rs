@@ -5,7 +5,7 @@ use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalRuntimeInpu
 use crate::parser::ParserBuildConfig;
 
 fn completed(source: &str) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     session()
         .complete_normal_default_program_root_catalog_lifecycle(
             callable_source(source, ParserBuildConfig::default()),

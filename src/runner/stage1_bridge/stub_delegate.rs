@@ -16,7 +16,7 @@ pub(super) fn run_status(mut prepared: PreparedStage1StubChild) -> i32 {
     match prepared.command.status() {
         Ok(status) => status.code().unwrap_or(1),
         Err(error) => {
-            crate::runtime::get_global_ring0()
+            hakorune_runtime::runtime::get_global_ring0()
                 .log
                 .error(&format!("[stage1-cli] failed to spawn stub: {}", error));
             97
@@ -44,7 +44,7 @@ mod tests {
 
     #[test]
     fn run_status_maps_spawn_failure_to_97() {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let prepared = PreparedStage1StubChild {
             command: Command::new("/definitely-missing-stage1-stub-binary"),
             trace_summary: "missing-binary".to_string(),

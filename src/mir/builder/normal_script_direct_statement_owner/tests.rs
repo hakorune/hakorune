@@ -97,7 +97,7 @@ fn compare_normal_and_legacy(root: ASTNode, name: &str) {
 
 #[test]
 fn direct_expression_roots_keep_full_legacy_outcomes_and_spans() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let literal = integer(1, 11);
     let variable = ASTNode::Variable {
         name: "missing".to_owned(),
@@ -265,7 +265,7 @@ fn direct_expression_roots_keep_full_legacy_outcomes_and_spans() {
 
 #[test]
 fn selected_unsupported_statements_keep_exact_legacy_rejection_and_reuse() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (index, statement) in selected_unsupported_statements().into_iter().enumerate() {
         compare_normal_and_legacy(statement, &format!("unsupported-script-{index}.hako"));
     }

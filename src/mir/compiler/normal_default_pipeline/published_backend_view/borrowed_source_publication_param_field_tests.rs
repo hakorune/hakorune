@@ -10,8 +10,8 @@ use super::*;
 /// never picks up a release or end obligation — the caller still owns it.
 #[test]
 fn guarded_formal_field_read_publishes_object_view() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, callee_body, caller) in [
             (
                 "handle",
@@ -185,8 +185,8 @@ fn guarded_formal_field_read_publishes_object_view() {
 ///   received nullable binding (`pa-trivial-handlearg-alias`).
 #[test]
 fn parameter_field_frontiers_stay_fail_closed() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, callee_sig, callee_body, caller_tail, stop) in [
             (
                 "pa-guarded-nullarg",

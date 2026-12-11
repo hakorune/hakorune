@@ -1,6 +1,6 @@
 use super::helpers::*;
-use crate::box_trait::{IntegerBox, NyashBox, StringBox};
-use crate::boxes::array::ArrayBox;
+use hakorune_runtime::box_trait::{IntegerBox, NyashBox, StringBox};
+use hakorune_runtime::boxes::array::ArrayBox;
 
 #[test]
 #[ignore = "MIR13 parity: MapBox TLV vs TypeBox under unified BoxCall/TypeOp pending"]

@@ -5,8 +5,8 @@ use crate::mir::{BasicBlock, ConstValue};
 
 #[test]
 fn stored_child_finishing_rejects_missing_duplicate_and_drifted_receiver_reads() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Item { value: i64 birth() { me.value = 5 } }
             box Leaf { flag: i64 birth() { me.flag = 0 }
                 read(p: Item) { if p == null { return 7 } return p.value } }
@@ -143,8 +143,8 @@ fn rearm_children(ledger: &OrdinaryNewClaimLedgerV1, original: &crate::mir::MirM
 
 #[test]
 fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (text, symbol, dynamic) in [(None, "Transport.read/1", false),
             (Some(include_str!("../../../../apps/typed-object-method-min/main.hako")), "Pair.sum/0", false),
             (Some("box Counter { n: i64 other: i64 birth(capacity) { me.n = capacity me.other = 9 } read() { return me.n } }
@@ -382,8 +382,8 @@ fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits() {
 
 #[test]
 fn indexed_root_field_storage_requires_both_same_site_owners() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Page { slot: i64 birth() { me.slot = 7 } }
             static box Main {
                 main() { local page = new Page() local ignored = Main.helper() return page.slot }

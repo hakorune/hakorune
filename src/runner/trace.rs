@@ -1,12 +1,12 @@
 //! Runner tracing helpers (verbose-guarded)
 
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 
 #[macro_export]
 macro_rules! cli_v {
     ($($arg:tt)*) => {{
-        if crate::config::env::cli_verbose() {
-            crate::runtime::get_global_ring0().log.debug(&format!($($arg)*));
+        if hakorune_runtime::config::env::cli_verbose() {
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!($($arg)*));
         }
     }};
 }

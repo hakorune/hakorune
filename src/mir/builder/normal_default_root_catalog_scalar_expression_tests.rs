@@ -5,7 +5,7 @@ use crate::mir::{MirInstruction, MirType};
 use crate::parser::ParserBuildConfig;
 
 fn lower(body: &str) -> crate::mir::MirModule {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         &format!(
             "box Pool {{ size: i64 = 0 birth() {{ }} }}
@@ -333,7 +333,7 @@ fn text_condition_keeps_short_circuit_and_final_source_operation() {
 
 #[test]
 fn explicit_scalar_copy_uses_plain_main_source_and_rejects_unproved_payloads() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for body in [
         "local other = 9 local original = 5 local value = copy original + 2 return copy value + other",
         "if copy true { return 7 } return 0",

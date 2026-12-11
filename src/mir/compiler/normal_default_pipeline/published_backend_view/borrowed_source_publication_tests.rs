@@ -24,8 +24,8 @@ fn request(text: &str) -> NormalCompileRequestV1 {
 
 #[test]
 fn borrowed_original_source_publishes_all_continuations_and_closed_domains() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (domain, argument, prefix, kind) in [
             ("zero", "0", "", 1),
             ("negative", "-7", "", 1),
@@ -73,8 +73,8 @@ fn borrowed_original_source_publishes_all_continuations_and_closed_domains() {
 
 #[test]
 fn borrowed_original_forwarded_copy_and_entry_receiver_publish_without_producer_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (suffix, prefix, argument, kind, formal, actual) in [
             (
                 "forwarded",
@@ -270,8 +270,8 @@ fn reject_changed_module(module: &crate::mir::MirModule,
 
 #[test]
 fn pure_scalar_read_root_publishes_without_calls_and_rejects_return_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let called = std::cell::Cell::new(false);
         MirCompiler::with_options(false).compile_normal_with_published(
             request("static box Main {\n main() {\n local n = 1 + 2\n return n\n }\n }"),
@@ -320,7 +320,7 @@ mod static_input;
 
 #[test]
 fn diagnostic_verification_uses_original_loans_for_the_emitted_protocol() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let compatibility = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/apps/tests/corpus/bool-result/in/j3d.hako"
@@ -332,7 +332,7 @@ fn diagnostic_verification_uses_original_loans_for_the_emitted_protocol() {
             "/lang/src/hako_alloc/memory/size_class_box.hako"
         ))
     );
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for source in [compatibility, mixed.as_str()] {
             MirCompiler::with_options(false)
                 .compile_normal(request(source))
@@ -345,12 +345,12 @@ fn diagnostic_verification_uses_original_loans_for_the_emitted_protocol() {
 
 #[test]
 fn original_signed_ordering_keeps_its_checked_entry_view() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/apps/tests/corpus/compare-normalize-fix/probes/matrix-mixed-ge-if.hako"
     ));
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(request(source), |view, verification| {
                 require_artifact_verification(verification);
@@ -367,8 +367,8 @@ fn original_signed_ordering_keeps_its_checked_entry_view() {
 
 #[test]
 fn original_untyped_ordering_checks_the_tag_after_both_operands() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = r#"box Counter {
   limit: i64
   birth() { me.limit = 10 }
@@ -414,8 +414,8 @@ static box Main {
 
 #[test]
 fn original_nominal_arguments_preserve_declared_nullability() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (declaration, actual) in [("Item", "item"), ("Item", "null"), ("Item?", "null")] {
             let home = if actual == "item" { "local item = new Item()" } else { "" };
             let source = format!("box Item {{ value: i64 birth() {{ me.value = 5 }} }}

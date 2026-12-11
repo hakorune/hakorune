@@ -385,7 +385,7 @@ mod tests {
 
     #[test]
     fn explicit_profile_conflicts_with_legacy_no_try_feature() {
-        crate::test_support::with_env_vars(&[("NYASH_FEATURES", Some("no-try-compat"))], || {
+        hakorune_runtime::test_support::with_env_vars(&[("NYASH_FEATURES", Some("no-try-compat"))], || {
             let config = CliConfig {
                 grammar_profile_explicit: true,
                 ..CliConfig::default()
@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn implicit_canonical_ignores_legacy_no_try_feature_as_profile_authority() {
-        crate::test_support::with_env_vars(&[("NYASH_FEATURES", Some("no-try-compat"))], || {
+        hakorune_runtime::test_support::with_env_vars(&[("NYASH_FEATURES", Some("no-try-compat"))], || {
             assert_eq!(
                 maybe_reject_grammar_profile_legacy_env_conflict(&CliConfig::default()),
                 None

@@ -1,4 +1,4 @@
-pub use hakorune_runtime::test_support::*;
+use hakorune_runtime::test_support::with_env_vars;
 
 /// `HAKO_MIR_BUILDER_METHODIZE` pinned unset. Tests that drive module
 /// ingress pin the retired selector so a concurrent selector-mutation

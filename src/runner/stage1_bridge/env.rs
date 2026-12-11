@@ -36,7 +36,7 @@ pub(super) fn configure_stage1_env(cmd: &mut Command, config: Stage1ChildEnvConf
 mod tests {
     use super::{configure_stage1_env, Stage1ChildEnvConfig};
     use crate::runner::stage1_bridge::modules::Stage1ModuleEnvLists;
-    use crate::test_support::ScopedTestConfig;
+    use hakorune_runtime::test_support::ScopedTestConfig;
     use std::collections::BTreeMap;
     use std::process::Command;
 

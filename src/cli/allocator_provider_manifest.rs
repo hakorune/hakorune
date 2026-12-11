@@ -1,6 +1,6 @@
 use super::diagnostic_output::{finish_result, read_labeled_file};
 use super::CliConfig;
-use crate::runtime::allocator_provider_manifest::{
+use hakorune_runtime::runtime::allocator_provider_manifest::{
     parse_allocator_provider_manifest_text,
     validate_allocator_provider_combined_dry_run_from_manifest_texts,
     AllocatorProviderCombinedDryRunStatus, AllocatorProviderManifestStatus,

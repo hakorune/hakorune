@@ -7,8 +7,8 @@ use super::selected_loop_actual_tests::selected_request;
 #[test]
 fn original_scalar_append_observer_retains_three_source_operations() {
     use crate::mir::resolved_semantics::OwnedExprSiteV1;
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
             let mut compiler = MirCompiler::with_options(optimize);
             compiler

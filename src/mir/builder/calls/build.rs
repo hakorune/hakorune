@@ -206,7 +206,7 @@ impl MirBuilder {
         const MAX_METHOD_DEPTH: usize = 100;
         self.recursion_depth += 1;
         if self.recursion_depth > MAX_METHOD_DEPTH {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.error(&format!(
                 "[FATAL] build_method_call recursion depth exceeded {}",
                 MAX_METHOD_DEPTH
@@ -341,7 +341,7 @@ mod raw_from_route_tests {
 
     #[test]
     fn method_depth_overflow_restores_entry_depth_without_publication() {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("method_depth_overflow/0".to_string());
         builder.recursion_depth = 100;
@@ -366,7 +366,7 @@ mod raw_from_route_tests {
 
     #[test]
     fn method_call_error_restores_nonzero_entry_depth() {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("method_depth_error/0".to_string());
         builder.recursion_depth = 7;

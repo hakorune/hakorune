@@ -5,8 +5,8 @@
  * Everything is Box哲学 + 所有権システム = 完璧なスコープ管理
  */
 
-use crate::box_trait::{NyashBox, VoidBox};
-use crate::finalization::BoxFinalizer;
+use hakorune_runtime::box_trait::{NyashBox, VoidBox};
+use hakorune_runtime::finalization::BoxFinalizer;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use thiserror::Error;
@@ -261,7 +261,7 @@ impl PythonCompatEnvironment {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::box_trait::{BoolBox, IntegerBox, StringBox};
+    use hakorune_runtime::box_trait::{BoolBox, IntegerBox, StringBox};
 
     #[test]
     fn test_global_environment() {

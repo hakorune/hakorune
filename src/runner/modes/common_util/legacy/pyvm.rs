@@ -5,7 +5,7 @@ pub(crate) fn resolve_runner_path() -> Option<std::path::PathBuf> {
     if runner.exists() {
         return Some(runner);
     }
-    if let Some(root) = crate::config::env::hako_root() {
+    if let Some(root) = hakorune_runtime::config::env::hako_root() {
         let alt = std::path::Path::new(&root).join(PYVM_RUNNER_PATH);
         if alt.exists() {
             return Some(alt);

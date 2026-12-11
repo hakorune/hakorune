@@ -128,7 +128,7 @@ impl MirBuilder {
         // Branch
         let pre_branch_bb = self.current_block()?;
         if crate::config::env::stageb_dev_verify_enabled()
-            && crate::config::env::joinir_dev::strict_enabled()
+            && hakorune_runtime::config::env::joinir_dev::strict_enabled()
             && crate::config::env::joinir_dev::planner_required_enabled()
         {
             if let Some(func) = self.function_state.current_function.as_ref() {
@@ -194,7 +194,7 @@ impl MirBuilder {
         if trace_if {
             for (name, &pre_v) in pre_if_var_map.iter() {
                 if let Some(&phi_val) = self.function_state.variable_ctx.variable_map.get(name) {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[if-trace] then-entry phi var={} pre={:?} -> dst={:?}",
                         name, pre_v, phi_val
@@ -229,7 +229,7 @@ impl MirBuilder {
         if trace_if {
             for (name, &pre_v) in pre_if_var_map.iter() {
                 if let Some(&phi_val) = self.function_state.variable_ctx.variable_map.get(name) {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[if-trace] else-entry phi var={} pre={:?} -> dst={:?}",
                         name, pre_v, phi_val

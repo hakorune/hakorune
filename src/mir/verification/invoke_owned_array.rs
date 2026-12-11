@@ -345,7 +345,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
                                     std::ptr::eq(row, instruction).then_some((*id, index))
                                 })
                         });
-                        crate::runtime::get_global_ring0().log.debug(&format!(
+                        hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                             "[owned-array/holder-use] function={} site={site:?} root=%{} instruction={instruction:?}",
                             self.function.signature.name, root.0));
                     }

@@ -9,8 +9,8 @@ use super::*;
 /// result annotation is manufactured.
 #[test]
 fn unannotated_borrowed_i64_result_publishes_call_forms() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (label, callee_body, tail, kind) in [
             ("direct-return", "return 0", "return s.release(5)", 1),
             (
@@ -153,8 +153,8 @@ fn unannotated_borrowed_i64_result_publishes_call_forms() {
 
 #[test]
 fn static_direct_return_records_one_root_invoke() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "static box Layout { word() { return 8 } relay() { return me.word() } } static box Main { main() { return 0 } }";
         MirCompiler::with_options(false)
             .compile_normal_for_mir_json(request(text), |view, verification| -> Result<(), String> {

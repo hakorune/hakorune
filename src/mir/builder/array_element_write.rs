@@ -156,18 +156,18 @@ impl MirBuilder {
         &mut self, dst: Option<ValueId>, receiver: ValueId, method: &str, args: &[ValueId],
     ) -> Result<Option<CompletedArrayElementWriteV1>, String> {
         let Some(method_id) =
-            crate::boxes::array::ArrayMethodId::from_name_and_arity(method, args.len())
+            hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, args.len())
         else {
             return Ok(None);
         };
         let (kind, index, value) = match method_id {
-            crate::boxes::array::ArrayMethodId::Push => {
+            hakorune_runtime::boxes::array::ArrayMethodId::Push => {
                 (ArrayElementWriteKind::Push, None, args[0])
             }
-            crate::boxes::array::ArrayMethodId::Set => {
+            hakorune_runtime::boxes::array::ArrayMethodId::Set => {
                 (ArrayElementWriteKind::Set, Some(args[0]), args[1])
             }
-            crate::boxes::array::ArrayMethodId::Insert => {
+            hakorune_runtime::boxes::array::ArrayMethodId::Insert => {
                 (ArrayElementWriteKind::Insert, Some(args[0]), args[1])
             }
             _ => return Ok(None),
@@ -258,8 +258,8 @@ impl MirBuilder {
         method: &str,
         args: &[ValueId],
     ) -> Result<bool, String> {
-        if crate::boxes::array::ArrayMethodId::from_name_and_arity(method, args.len())
-            != Some(crate::boxes::array::ArrayMethodId::Get)
+        if hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, args.len())
+            != Some(hakorune_runtime::boxes::array::ArrayMethodId::Get)
         {
             return Ok(false);
         }

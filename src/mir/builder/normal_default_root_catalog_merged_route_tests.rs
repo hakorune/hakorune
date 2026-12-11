@@ -25,7 +25,7 @@ fn run_on_test_thread(name: &str, body: impl FnOnce() + Send + 'static) {
 /// terminal before parser publication.
 #[test]
 fn merged_parser_static_inventory_probe() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let env_updates: Vec<(&'static str, Option<&'static str>)> =
         crate::test_support::JOINIR_DEFAULT_MODE
             .into_iter()
@@ -36,7 +36,7 @@ fn merged_parser_static_inventory_probe() {
                 ("NYASH_MACRO_DISABLE", Some("1")),
             ])
             .collect();
-    crate::test_support::with_env_vars(&env_updates, || {
+    hakorune_runtime::test_support::with_env_vars(&env_updates, || {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let filename = root.join("lang/src/compiler/parser/program/parser_program_box.hako");
         let code = std::fs::read_to_string(&filename).expect("parser program source");

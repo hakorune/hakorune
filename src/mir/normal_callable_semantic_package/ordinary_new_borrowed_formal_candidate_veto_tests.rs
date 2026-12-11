@@ -130,7 +130,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             ("NYASH_ALLOW_USING_FILE", Some("1")), ("NYASH_ENABLE_USING", Some("1")),
             ("NYASH_OPERATOR_BOX_ALL", Some("0")), ("NYASH_MACRO_DISABLE", Some("1")),
         ]).collect();
-        crate::test_support::with_env_vars(&env_updates, || {
+        hakorune_runtime::test_support::with_env_vars(&env_updates, || {
             use crate::mir::builder::{NormalRootExecutionConsumerV1, SelectedNormalCallableKeyV1};
             use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::caller_key_for_function;
             use crate::mir::resolved_semantics::{FunctionSemanticResolverSessionV1, SourcePathSegmentV1};

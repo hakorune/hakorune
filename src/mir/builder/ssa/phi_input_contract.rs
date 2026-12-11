@@ -30,7 +30,7 @@ pub(crate) fn check_phi_input_contract(
             } else {
                 (crate::mir::BasicBlockId(0).0, ValueId(0).0)
             };
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!("[phi_input_contract:skip_unwired] fn={} use_bb={:?} v=%{} phi_def_bb={:?} inputs={} phi0_pred={:?} phi0_in=%{}",
                 fn_name, use_bb, value.0, phi_def_bb, phi_inputs.len(), phi0_pred, phi0_in
             ));
@@ -47,7 +47,7 @@ pub(crate) fn check_phi_input_contract(
         if let Some(block) = func.blocks.get(&phi_def_bb) {
             if !block.is_sealed() {
                 if crate::config::env::joinir_dev::debug_enabled() {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!("[phi_input_contract:skip_provisional] fn={} use_bb={:?} v=%{} phi_def_bb={:?} preds={} inputs=0 sealed=false",
                         fn_name, use_bb, value.0, phi_def_bb, pred_list.len()
                     ));

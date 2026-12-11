@@ -96,7 +96,7 @@ impl<'lookup> PreparedUnifiedCallPostSuccessV1<'lookup> {
         }
         if let Some(signature) = self.signature {
             if crate::config::env::builder_debug_annotation() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[annotation] dst=%{} func_name={}",
                     signature.destination.0, signature.function_name

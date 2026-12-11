@@ -48,7 +48,7 @@ impl<'a> UsingResolutionBox<'a> {
         let config = UsingConfig {
             prod: crate::config::env::using_is_prod(),
             strict: crate::config::env::using_strict(),
-            verbose: crate::config::env::cli_verbose() || crate::config::env::resolve_trace(),
+            verbose: hakorune_runtime::config::env::cli_verbose() || crate::config::env::resolve_trace(),
             allow_file_using: crate::config::env::allow_using_file(),
         };
 

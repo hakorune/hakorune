@@ -4,7 +4,7 @@
 
 pub fn pre_run_reset_oob_if_strict() {
     if crate::config::env::oob_strict_fail() {
-        crate::runtime::observe::reset();
+        hakorune_runtime::runtime::observe::reset();
     }
 }
 
@@ -19,7 +19,7 @@ pub fn apply_core_wrapper_env(cmd: &mut std::process::Command) {
     cmd.env_remove("NYASH_USE_NY_COMPILER");
     cmd.env_remove("NYASH_CLI_VERBOSE");
     // Enforce quiet JSON capture (allow override for debug)
-    if crate::config::env::json_only_flag().is_none() {
+    if hakorune_runtime::config::env::json_only_flag().is_none() {
         cmd.env("NYASH_JSON_ONLY", "1");
     }
     // Restrict environment to avoid plugin/using drift

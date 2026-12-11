@@ -27,7 +27,7 @@ fn builder(name: &str) -> MirBuilder {
 
 #[test]
 fn raw_binary_child_depth_failure_restores_parent_depth() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let mut builder = builder("binary_raw_depth_failure/0");
     builder.recursion_depth = 199;
 

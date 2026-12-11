@@ -14,7 +14,7 @@ static PATH_CACHE: Lazy<Mutex<HashMap<String, Vec<String>>>> =
 /// Uses runtime::modules_registry snapshot (name -> path token) and scans files.
 pub fn suggest_using_for_symbol(symbol: &str) -> Vec<String> {
     let mut results: Vec<String> = Vec::new();
-    let snap = crate::runtime::modules_registry::snapshot_names_and_strings();
+    let snap = hakorune_runtime::runtime::modules_registry::snapshot_names_and_strings();
     let wanted = symbol.trim();
     if wanted.is_empty() {
         return results;

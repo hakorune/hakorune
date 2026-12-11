@@ -207,7 +207,7 @@ pub(super) fn write_mir_json_root(
         let bytes = json.as_bytes();
         writer.write_all(bytes).and_then(|()| writer.flush())
             .map_err(|e| format!("write mir json: {}", e))?;
-        if crate::config::env::cli_verbose_enabled() {
+        if hakorune_runtime::config::env::cli_verbose_enabled() {
             use sha2::{Digest, Sha256};
             eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(bytes));
         }

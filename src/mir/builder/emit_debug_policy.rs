@@ -23,7 +23,7 @@ impl BuilderEmitDebugPolicySnapshotV1 {
     pub(in crate::mir::builder) fn from_environment() -> Self {
         Self {
             joinir_debug: crate::config::env::joinir_dev::debug_enabled(),
-            joinir_strict: crate::config::env::joinir_dev::strict_enabled(),
+            joinir_strict: hakorune_runtime::config::env::joinir_dev::strict_enabled(),
             joinir_dev: crate::config::env::joinir_dev_enabled(),
             joinir_planner_required: crate::config::env::joinir_dev::planner_required_enabled(),
             local_ssa_trace: crate::config::env::builder_local_ssa_trace(),

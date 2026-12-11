@@ -312,8 +312,8 @@ fn native_array_availability_reads_defined_symbols_from_actual_archives() {
 fn bound_pair_input_checks_runtime_before_serialization_and_ignores_array_symbols() {
     use super::super::lifecycle_invocation::LifecycleInvocationInputV1;
     use crate::mir::{MirCompiler, NormalCompileRequestV1};
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
             include_str!("../../../apps/typed-object-birth-min/main.hako"),
             crate::parser::ParserBuildConfig::default(),
@@ -375,8 +375,8 @@ fn bound_pair_input_checks_runtime_before_serialization_and_ignores_array_symbol
 fn assert_script_input_binding(archive: &Path, available: bool) {
     use super::super::lifecycle_invocation::LifecycleInvocationInputV1;
     use crate::mir::{MirCompiler, NormalCompileRequestV1};
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for terminal in ["return 30", "return"] {
             let parsed =
                 crate::parser::NyashParser::parse_normal_callable_program_with_build_config(

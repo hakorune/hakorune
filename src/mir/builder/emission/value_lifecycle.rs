@@ -14,7 +14,7 @@ use crate::mir::{MirFunction, MirType, ValueId};
 use std::collections::HashSet;
 
 fn strict_or_dev_planner_required() -> bool {
-    let strict_or_dev = crate::config::env::joinir_dev::strict_enabled()
+    let strict_or_dev = hakorune_runtime::config::env::joinir_dev::strict_enabled()
         || crate::config::env::joinir_dev_enabled();
     strict_or_dev && crate::config::env::joinir_dev::planner_required_enabled()
 }

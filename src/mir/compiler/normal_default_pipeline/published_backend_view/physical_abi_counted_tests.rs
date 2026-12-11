@@ -252,7 +252,7 @@ fn save(directory: Option<&Path>, name: &str, content: impl AsRef<[u8]>) {
 }
 
 pub(super) fn direct_counted_publication_and_mutations() {
-    crate::test_support::with_env_vars(
+    hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("1")),
             ("HAKO_TYPED_OBJECT_STORE", Some("direct_v0:Pair")),

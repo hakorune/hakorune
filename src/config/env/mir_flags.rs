@@ -3,9 +3,7 @@
 //! This module groups all MIR feature flags and environment variable controls.
 //! Use this for IDE autocomplete to discover MIR flags easily.
 
-use super::env_bool;
-
-pub use hakorune_runtime::config::env::{gc_trace_env, gc_trace, runtime_checkpoint_trace, gc_barrier_strict, gc_trace_level, gc_mode, reset_gc_mode_cache, gc_mode_typed, gc_metrics, gc_collect_sp_interval, gc_collect_alloc_bytes};
+use hakorune_runtime::config::env::env_bool;
 
 // ---- MIR PHI / PHI-less (edge-copy) mode ----
 /// Enable MIR PHI non-generation for Bridge compatibility mode only.

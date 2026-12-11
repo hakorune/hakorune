@@ -48,7 +48,7 @@ fn ambient_skip_nyrt_precheck() -> bool {
 fn default_nyrt_dir() -> String {
     crate::config::env::emit_exe_nyrt_env()
         .ok()
-        .or_else(|| crate::config::env::hako_root().map(|r| format!("{}/target/release", r)))
+        .or_else(|| hakorune_runtime::config::env::hako_root().map(|r| format!("{}/target/release", r)))
         .unwrap_or_else(|| "target/release".to_string())
 }
 

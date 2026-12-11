@@ -3,8 +3,7 @@
 //! This module groups all `using` system and namespace flags.
 //! Use this for IDE autocomplete to discover using/namespace flags easily.
 
-use super::env_bool;
-use super::warn_alias_once;
+use hakorune_runtime::config::env::{env_bool, warn_alias_once};
 
 pub fn nyash_enable_using_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_ENABLE_USING")
@@ -70,7 +69,7 @@ pub fn using_ast_requested() -> bool {
     using_ast_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(hakorune_runtime::config::env::env_value_is_enabled)
 }
 
 /// Determine whether AST prelude merge for `using` is enabled.

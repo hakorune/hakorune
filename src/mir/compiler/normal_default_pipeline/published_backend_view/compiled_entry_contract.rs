@@ -202,7 +202,7 @@ impl CompiledEntryBirthV1 {
 pub(crate) struct CompiledEntryArrayClaimV1<'module> {
     pub(crate) array: ValueId,
     pub(crate) contract_id: &'module str,
-    pub(crate) spec: crate::typed_array_contract_spec::ArrayElementContractSpec,
+    pub(crate) spec: hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

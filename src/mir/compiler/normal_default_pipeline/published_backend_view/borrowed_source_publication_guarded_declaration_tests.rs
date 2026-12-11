@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn guarded_zero_call_declaration_publishes_original_entry_and_rejects_drift() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for (text, arity) in [
             ("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }", 1),
             ("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(token: Token, size) { if token == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }", 2),
@@ -67,8 +67,8 @@ fn guarded_zero_call_declaration_publishes_original_entry_and_rejects_drift() {
 
 #[test]
 fn source_bool_terminal_publishes_original_result_through_final() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "box Handle { block_id: i64 birth() { me.block_id = 0 } } box Transport { flag: i64 birth() { me.flag = 0 } probe(p: Handle) { if p == null { return false } return true } } box Parent { child: Transport birth() { me.child = new Transport() } run(p: Handle) { if p == null { return false } return me.child.probe(p) } qualified() { local h = new Handle() return me.run(h) } } static box Main { main() { return 0 } }";
         MirCompiler::with_options(false).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
             require_artifact_verification(verification);

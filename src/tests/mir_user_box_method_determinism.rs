@@ -6,7 +6,7 @@ mod tests {
     use std::sync::Once;
 
     fn compile_counter_step_chain() -> crate::mir::MirCompileResult {
-        crate::runtime::ring0::ensure_global_ring0_initialized();
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         std::env::set_var("NYASH_FEATURES", "stage3");
         let src = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),

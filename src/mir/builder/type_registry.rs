@@ -5,7 +5,7 @@
 //! 🔄 戻せる: NYASH_TYPE_REGISTRY_TRACE=1 で詳細ログ
 
 use crate::mir::{MirType, ValueId};
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::runtime::get_global_ring0;
 use std::collections::HashMap;
 
 /// 型情報追跡エントリ（デバッグ用）

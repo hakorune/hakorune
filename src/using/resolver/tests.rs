@@ -25,7 +25,7 @@ fn write_file(path: &Path, content: &str) {
 
 #[test]
 fn populate_from_toml_merges_root_modules_into_local_manifest() {
-    let _env = crate::test_support::ScopedTestConfig::capture(["HAKO_ROOT", "NYASH_ROOT"]);
+    let _env = hakorune_runtime::test_support::ScopedTestConfig::capture(["HAKO_ROOT", "NYASH_ROOT"]);
     let original_dir = std::env::current_dir().expect("cwd");
 
     let root_dir = unique_temp_dir("root");
@@ -86,7 +86,7 @@ fn populate_from_toml_merges_root_modules_into_local_manifest() {
 
 #[test]
 fn populate_from_toml_prefers_local_module_override_over_root_manifest() {
-    let _env = crate::test_support::ScopedTestConfig::capture(["HAKO_ROOT", "NYASH_ROOT"]);
+    let _env = hakorune_runtime::test_support::ScopedTestConfig::capture(["HAKO_ROOT", "NYASH_ROOT"]);
     let original_dir = std::env::current_dir().expect("cwd");
 
     let root_dir = unique_temp_dir("override_root");

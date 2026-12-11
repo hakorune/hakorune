@@ -20,7 +20,7 @@ impl MirBuilder {
 
         if let Some(imported_box_name) = self.comp_ctx.resolve_imported_static_box(obj_name) {
             if crate::config::env::builder_static_call_trace() {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[P287-DEBUG] resolve_static_receiver_box_name: imported alias {} -> {}",
                     obj_name, imported_box_name
@@ -35,7 +35,7 @@ impl MirBuilder {
             .variable_map
             .contains_key(obj_name);
         if crate::config::env::builder_static_call_trace() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[P287-DEBUG] resolve_static_receiver_box_name: obj_name={}, is_local_var={}",
                 obj_name, is_local_var

@@ -201,7 +201,7 @@ fn is_user_object_field(field: &UserBoxFieldDecl) -> bool {
         name != "ArrayBox"
             && crate::mir::declared_type_storage::exact_numeric_storage_for_declared_type(name)
                 .is_none()
-            && !crate::box_trait::is_builtin_box(name)
+            && !hakorune_runtime::box_trait::is_builtin_box(name)
     })
 }
 

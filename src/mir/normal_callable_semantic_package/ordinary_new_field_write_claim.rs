@@ -68,7 +68,7 @@ impl ObjectFieldClassSourceV1 {
         Some((field, self.declaration.as_ref()?.1.as_deref()))
     }
     pub(crate) fn field(&self) -> Option<hakorune_mir_defs::CanonicalFieldRefV1> {
-        if self.inventory.opaque || self.inventory.value_incomplete || crate::box_trait::is_builtin_box(self.class()) { return None; }
+        if self.inventory.opaque || self.inventory.value_incomplete || hakorune_runtime::box_trait::is_builtin_box(self.class()) { return None; }
         let (field, declared) = self.declaration.as_ref()?;
         (declared.as_deref() == Some(self.class())).then_some(*field)
     }
@@ -79,7 +79,7 @@ impl ObjectFieldClassSourceV1 {
     ) -> Option<hakorune_mir_defs::CanonicalFieldRefV1> {
         if self.inventory.opaque || self.inventory.value_incomplete
             || self.inventory.unattributed_fields.contains(name)
-            || crate::box_trait::is_builtin_box(self.class()) { return None; }
+            || hakorune_runtime::box_trait::is_builtin_box(self.class()) { return None; }
         let (field, declared) = self.declaration.as_ref()?;
         if declared.is_some() { return None; }
         let mut writers = self.inventory.writes.iter().filter(|row|
@@ -373,7 +373,7 @@ impl OrdinaryNewFieldWriteClaimsV1 {
         Ok(())
     }
     pub(crate) fn get(&self, key: &(Box<str>, Box<str>)) -> Option<&Box<str>> {
-        self.object_classes.get(key).filter(|source| !crate::box_trait::is_builtin_box(source.class())).map(|source| &source.class)
+        self.object_classes.get(key).filter(|source| !hakorune_runtime::box_trait::is_builtin_box(source.class())).map(|source| &source.class)
     }
     pub(crate) fn object_sources(&self) -> &ObjectFieldClassSourcesV1 { &self.object_classes }
     pub(super) fn array_source(&self, owner_box: &str, name: &str) -> Option<Rc<ObjectFieldClassSourceV1>> {
@@ -713,7 +713,7 @@ impl OriginalFieldWriterInventoryV1 {
                     match &write.object_store {
                         ObservedFieldStoreV1::Construction(class)
                             if class.as_ref() == "ArrayBox"
-                                || !crate::box_trait::is_builtin_box(class.as_ref()) =>
+                                || !hakorune_runtime::box_trait::is_builtin_box(class.as_ref()) =>
                         {
                             residences.insert(key, OwnedFieldResidenceV1::Provider(class.clone()));
                         }

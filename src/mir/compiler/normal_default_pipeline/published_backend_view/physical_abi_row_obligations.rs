@@ -12,7 +12,7 @@ pub(super) fn issue_usize_returns<'module>(
     program: &PublishedLifecyclePhysicalProgramV1<'module>,
     process_result_site: u64,
 ) -> Result<Vec<PublishedUsizeReturnV1<'module>>, String> {
-    use crate::mir::numeric_substrate::NumericTarget;
+    use hakorune_runtime::numeric_contract::target::NumericTarget;
     use crate::mir::type_contracts::return_exit::{
         selected_usize_return_numeric_type, validate_return_exit_contract,
     };

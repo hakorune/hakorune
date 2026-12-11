@@ -4,12 +4,12 @@ use super::tests::request;
 use crate::mir::compiler::normal_default_pipeline::MirCompiler;
 
 fn compile(field_type: &str, members: &str, main_body: &str) -> Result<(), String> {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = format!(
         "box Tag {{\n  name: {field_type}\n  n: i64\n  birth(name: {field_type}, n: i64) {{ me.name = name  me.n = n }}\n{members}\n}}\n\
          static box Main {{\n  main() {{\n    local t = new Tag(\"abc\", 3)\n    {main_body}\n  }}\n}}\n"
     );
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(request(&source), |view, _| {
                 view.issue_lifecycle_physical_abi_input().map(|_| ())
@@ -73,13 +73,13 @@ fn nullable_text_field_read_is_refused_by_name() {
 /// spelling mismatch; the two spelling errors keep `BirthStoreOwnershipMismatch`.
 #[test]
 fn take_birth_refusals_split_unconnected_from_spelling() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let compile_node = |node: &str| {
         let source = format!(
             "box Leaf {{\n  value: i64\n  birth(value) {{ me.value = value }}\n  get(): i64 {{ return me.value }}\n}}\n{node}\n\
              static box Main {{\n  main() {{\n    local leaf = new Leaf(1)\n    local n = new Node(move leaf)\n    return n.v\n  }}\n}}\n"
         );
-        crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             MirCompiler::with_options(false)
                 .compile_normal_with_published(request(&source), |_, _| Ok::<(), String>(()))
                 .map(|_| ())
@@ -104,11 +104,11 @@ fn take_birth_refusals_split_unconnected_from_spelling() {
 /// An unplanned `move` argument names the real reason its emission was not prepared.
 #[test]
 fn unplanned_move_names_the_unprepared_emission_cause() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = "box Leaf {\n  value: i64\n  birth(value) { me.value = value }\n}\n\
         box Holder { keep: Leaf  birth(take k: Leaf) { me.keep = move k } }\n\
         static box Main { main() { local x = new Leaf(1)  local h = new Holder(move x)  local y = new Leaf(2)  h.keep = move y  return 4 } }";
-    let error = crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    let error = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         MirCompiler::with_options(false)
             .compile_normal_with_published(request(source), |_, _| Ok::<(), String>(()))
             .map(|_| ())

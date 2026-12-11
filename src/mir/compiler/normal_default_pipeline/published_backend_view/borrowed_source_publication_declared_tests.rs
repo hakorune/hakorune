@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn declared_and_forwarding_only_domains_publish_exact_class_layouts() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for shape in [
             "declared",
             "declared-copy",

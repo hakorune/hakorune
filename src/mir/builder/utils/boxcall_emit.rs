@@ -39,7 +39,7 @@ impl super::super::MirBuilder {
         box_val: super::super::ValueId,
         method: &str,
     ) -> Option<super::super::MirType> {
-        use crate::runtime::{CoreBoxId, CoreMethodId};
+        use hakorune_runtime::runtime::{CoreBoxId, CoreMethodId};
 
         // 1. box_val の型を取得
         let box_ty = self.function_state.type_ctx.value_types.get(&box_val)?;
@@ -86,7 +86,7 @@ impl super::super::MirBuilder {
 
         // 6. 未知のメソッド → Unknown として登録（None を返すとPhiTypeResolverが使えない）
         if crate::config::env::builder_boxcall_type_debug() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.debug(&format!(
                 "[boxcall_type] unknown method {}.{} → Unknown",
                 box_name, method
@@ -192,7 +192,7 @@ impl super::super::MirBuilder {
                 method.as_str(),
                 "parse" | "substring" | "has_errors" | "length"
             ) {
-                let ring0 = crate::runtime::get_global_ring0();
+                let ring0 = hakorune_runtime::runtime::get_global_ring0();
                 ring0.log.debug(&format!(
                     "[boxcall-decision] method={} bb={:?} recv=%{} class_hint={:?} route_boxcall={}",
                     method,
@@ -283,7 +283,7 @@ impl super::super::MirBuilder {
                             .insert(d, ret_ty.clone());
 
                         if crate::config::env::builder_boxcall_type_trace() {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.debug(&format!(
                                 "[boxcall_type] registered %{} = BoxCall(%{}, {}) → {:?}",
                                 d.0, box_val.0, method, ret_ty

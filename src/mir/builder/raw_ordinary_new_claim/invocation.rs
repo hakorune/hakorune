@@ -563,7 +563,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             source.require_same_ledger_v1(ledger)?;
         }
         self.check_new_emission_scope(&site)?;
-        if crate::runtime::CoreBoxId::from_name(class) != Some(crate::runtime::CoreBoxId::Array)
+        if hakorune_runtime::runtime::CoreBoxId::from_name(class) != Some(hakorune_runtime::runtime::CoreBoxId::Array)
             || argument_count != 0
             || field_count != 0
         {

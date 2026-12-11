@@ -226,7 +226,7 @@ fn disconnected_static_and_me_global_terminals_preserve_semantic_target_and_argu
 
 #[test]
 fn static_global_receipt_matches_the_successful_physical_call_destination() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder("terminal_global_receipt/0");
         let left = crate::mir::builder::emission::constant::emit_integer(&mut builder, 3).unwrap();
         let right = crate::mir::builder::emission::constant::emit_integer(&mut builder, 4).unwrap();
@@ -260,7 +260,7 @@ fn static_global_receipt_matches_the_successful_physical_call_destination() {
 
 #[test]
 fn static_global_receipt_publishes_the_owned_typed_target() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder("terminal_global_receipt_typed_target/0");
         let target = static_target("TerminalCatalogOwner", "call", 0);
         let expected = target.clone();
@@ -287,7 +287,7 @@ fn static_global_receipt_publishes_the_owned_typed_target() {
 
 #[test]
 fn static_global_receipt_rejects_disabled_unified_without_legacy_retry() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
         let mut receipt_builder = builder("terminal_global_receipt_disabled/0");
         let error = emit_static_global_value_terminal_with_receipt_v1(
             &mut receipt_builder,
@@ -304,7 +304,7 @@ fn static_global_receipt_rejects_disabled_unified_without_legacy_retry() {
 
 #[test]
 fn failed_static_global_call_emission_issues_no_receipt() {
-    crate::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
+    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
         let mut builder = builder("terminal_global_receipt_failure/0");
         builder.function_state.current_block = None;
         let error = emit_static_global_value_terminal_with_receipt_v1(

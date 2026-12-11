@@ -2,7 +2,7 @@ use crate::mir::{MirCompiler, MirVerifier};
 use crate::parser::NyashParser;
 
 fn compile_and_verify(source: &str) {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let ast = NyashParser::parse_from_string(source).expect("parse parameter identity fixture");
     let mut compiler = MirCompiler::with_options(false);
     let result = compiler

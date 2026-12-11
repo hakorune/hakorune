@@ -55,7 +55,7 @@ fn validates_typed_carrier_against_write_sites() {
 
 #[test]
 fn source_if_and_loop_writes_preserve_one_local_slot() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {
@@ -108,7 +108,7 @@ static box Main {
 
 #[test]
 fn optimizer_preserves_runtime_contract_write() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {
@@ -136,7 +136,7 @@ static box Main {
 
 #[test]
 fn shadowed_exact_locals_keep_distinct_contract_slots() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Main {
   main() {
@@ -182,7 +182,7 @@ static box Main {
 
 #[test]
 fn contract_initializer_evaluates_call_once() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = r#"
 static box Helper {
   value() { return 7 }

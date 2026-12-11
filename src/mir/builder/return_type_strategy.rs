@@ -69,7 +69,7 @@ pub(super) fn infer_return_type_from_phi(
                 &builder.function_state.type_ctx.value_types,
             ) {
                 if crate::config::env::builder_p3d_debug() {
-                    crate::runtime::get_global_ring0().log.debug(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                         "[lifecycle/p3d] {} type inferred via known return definition: {:?}",
                         function.signature.name, mt
                     ));
@@ -84,7 +84,7 @@ pub(super) fn infer_return_type_from_phi(
             );
             if let Some(mt) = phi_resolver.resolve(value) {
                 if crate::config::env::builder_p4_debug() {
-                    crate::runtime::get_global_ring0().log.debug(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                         "[lifecycle/p4] {} type inferred via PhiTypeResolver: {:?}",
                         function.signature.name, mt
                     ));
@@ -101,7 +101,7 @@ pub(super) fn infer_return_type_from_phi(
                 &builder.function_state.type_ctx.value_types,
             ) {
                 if crate::config::env::builder_p3c_debug() {
-                    crate::runtime::get_global_ring0().log.debug(&format!(
+                    hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                         "[lifecycle/p3c] {} type inferred via GenericTypeResolver: {:?}",
                         function.signature.name, mt
                     ));
@@ -124,7 +124,7 @@ pub(super) fn infer_return_type_from_phi(
                 // `ordinary-new/local-commit/artifact-source-unavailable`). Debug
                 // and release builds therefore behave alike: warn, keep the Unknown
                 // sentinel, and let the owning rejection speak.
-                crate::runtime::get_global_ring0().log.warn(&format!(
+                hakorune_runtime::runtime::get_global_ring0().log.warn(&format!(
                     "[phase84-5/warning] Type inference failed for {:?} in {}, using Unknown sentinel",
                     value, function.signature.name
                 ));

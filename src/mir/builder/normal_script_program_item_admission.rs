@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn selected_unsupported_boundary_preserves_source_order_diagnostics() {
-        let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         for (index, statements) in [
             vec![
                 ASTNode::Break {
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn selected_direct_print_keeps_function_typeop_parity() {
-        let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let print = ASTNode::Print {
             expression: Box::new(ASTNode::FunctionCall {
                 name: "isType".to_owned(),

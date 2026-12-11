@@ -14,8 +14,8 @@ use std::process::Command;
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_map_read_source_exe_probe_observes_get_contract_and_end() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
@@ -233,8 +233,8 @@ fn issued_map_read_source_exe_probe_observes_get_contract_and_end() {
 #[test]
 #[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_map_argument_source_exe_probe_observes_borrowed_read_and_caller_end() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         use crate::runner::modes::common_util::normal_callable::{
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };

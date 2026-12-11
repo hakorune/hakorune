@@ -6,8 +6,8 @@
 
 use super::printer_helpers;
 use super::{BasicBlock, MirFunction, MirInstruction, MirModule, MirType, ValueId};
-use crate::debug::log as dlog;
-use crate::runtime::get_global_ring0;
+use hakorune_runtime::debug::log as dlog;
+use hakorune_runtime::runtime::get_global_ring0;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 

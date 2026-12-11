@@ -6,8 +6,8 @@ use crate::mir::compiler::normal_default_pipeline::{MirCompiler, NormalCompileRe
 
 #[test]
 fn borrowed_carrier_writer_refuses_both_parameter_and_actual_encoding() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = "static box Helpers { read_k(m: MapBox): i64 { return m.get(\"k\") } } static box Main { main() { return read_k(%{\"k\" => 7}) } }";
         let request = |text: &str| {
             let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
@@ -166,7 +166,7 @@ fn borrowed_carrier_writer_refuses_both_parameter_and_actual_encoding() {
 
 #[test]
 fn borrowed_incoming_rejects_metadata_spoof_and_unit_handle_result_before_filter() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     // The existing fixture owns its environment lock; do not reacquire it.
     {
         let (module, handoff) =

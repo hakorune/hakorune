@@ -3,7 +3,7 @@ use super::super::MirBuilder;
 /// Phase 287 P5: Trace helper for toString normalization debugging
 fn trace_tostring(msg: impl std::fmt::Display) {
     if crate::config::env::builder_static_call_trace() {
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!("[P287-BOXCALL] {}", msg));
     }
 }

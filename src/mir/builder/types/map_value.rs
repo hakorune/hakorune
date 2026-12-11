@@ -29,20 +29,20 @@ pub(in crate::mir::builder) fn observe_map_write_call(
     }
 
     let user_args = user_args(*receiver, args_with_optional_receiver);
-    let Some(method_id) = crate::boxes::MapMethodId::from_name_and_arity(method, user_args.len())
+    let Some(method_id) = hakorune_runtime::boxes::MapMethodId::from_name_and_arity(method, user_args.len())
     else {
         return;
     };
 
     match method_id {
-        crate::boxes::MapMethodId::Set => {
+        hakorune_runtime::boxes::MapMethodId::Set => {
             let key_arg = user_args.first().copied();
             let value_arg = user_args.get(1).copied();
             let key_literal = key_arg.and_then(|value| string_literal(builder, value));
             let next_type = value_arg.and_then(|value| concrete_value_type(builder, value));
             merge_map_value_fact(builder, *receiver, key_literal, next_type);
         }
-        crate::boxes::MapMethodId::Delete | crate::boxes::MapMethodId::Clear => {
+        hakorune_runtime::boxes::MapMethodId::Delete | hakorune_runtime::boxes::MapMethodId::Clear => {
             clear_map_facts(builder, *receiver);
         }
         _ => {}
@@ -69,11 +69,11 @@ pub(in crate::mir::builder) fn annotate_map_get_result(
     }
 
     let user_args = user_args(*receiver, args_with_optional_receiver);
-    let Some(method_id) = crate::boxes::MapMethodId::from_name_and_arity(method, user_args.len())
+    let Some(method_id) = hakorune_runtime::boxes::MapMethodId::from_name_and_arity(method, user_args.len())
     else {
         return;
     };
-    if method_id != crate::boxes::MapMethodId::Get {
+    if method_id != hakorune_runtime::boxes::MapMethodId::Get {
         return;
     }
 

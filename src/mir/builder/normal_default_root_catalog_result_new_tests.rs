@@ -4,7 +4,7 @@ use crate::parser::ParserBuildConfig;
 
 #[test]
 fn artifact_child_accepts_return_position_new_under_its_result_claim() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         "box Point {
   x: i64
@@ -39,7 +39,7 @@ static box Main {
 
 #[test]
 fn artifact_root_return_position_new_reaches_the_truthful_next_boundary() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     // Root `return new <plain-i64 box>` is admitted by the claim lane — the
     // lifecycle sites are owned, so the observed terminal is the next
     // truthful boundary (the root/entry result ABI has no handle arm yet),
@@ -90,7 +90,7 @@ static box Main {
 
 #[test]
 fn artifact_child_rejects_retained_unavailable_commit_before_lifecycle_coverage() {
-    crate::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (body, cause) in [
         ("me.x = v + 1", "StoreValueUnsupported"),
         ("me.x = v me.x = v", "ReplacementStoreUnsupported"),

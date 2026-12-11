@@ -30,7 +30,7 @@ mod module_lifecycle_ingress_tests;
 /// parallel selector-mutation test cannot leak an invalid value into the
 /// window (`ScopedTestConfig` serializes pinned readers against writers).
 fn prepare_module_pinned(builder: &mut MirBuilder) -> Result<(), String> {
-    crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
         builder.prepare_module_for_test()
     })
 }
@@ -574,7 +574,7 @@ fn instance_box_declaration_lifecycle_stops_after_exact_dirty_prefix() {
 }
 #[test]
 fn verified_main_expansion_lowers_helpers_in_order_before_body() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let root = NyashParser::parse_from_string(
         "static box Main { zeta(value) { return value } alpha() { return 1 } main() { return 0 } }",
     )
@@ -604,7 +604,7 @@ fn verified_main_expansion_lowers_helpers_in_order_before_body() {
 }
 #[test]
 fn verified_main_lowers_required_helpers_then_main_before_body() {
-    let _ = crate::runtime::ring0::ensure_global_ring0_initialized();
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source =
         "static box Main { zeta(value) { return value } alpha() { return 1 } main() { return 0 } }";
     let root = NyashParser::parse_from_string(source).expect("verified Main source");

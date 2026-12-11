@@ -30,10 +30,10 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
         RuntimeTypeSpec::Void => match value {
             VMValue::Void => true,
             VMValue::BoxRef(bx) => {
-                crate::boxes::null_box::NullBox::check_null(bx.as_ref())
+                hakorune_runtime::boxes::null_box::NullBox::check_null(bx.as_ref())
                     || bx
                         .as_any()
-                        .downcast_ref::<crate::boxes::missing_box::MissingBox>()
+                        .downcast_ref::<hakorune_runtime::boxes::missing_box::MissingBox>()
                         .is_some()
             }
             _ => false,
@@ -42,7 +42,7 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
             VMValue::Bool(_) => true,
             VMValue::BoxRef(bx) => bx
                 .as_any()
-                .downcast_ref::<crate::box_trait::BoolBox>()
+                .downcast_ref::<hakorune_runtime::box_trait::BoolBox>()
                 .is_some(),
             _ => false,
         },
@@ -50,7 +50,7 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
             VMValue::Integer(_) => true,
             VMValue::BoxRef(bx) => bx
                 .as_any()
-                .downcast_ref::<crate::box_trait::IntegerBox>()
+                .downcast_ref::<hakorune_runtime::box_trait::IntegerBox>()
                 .is_some(),
             _ => false,
         },
@@ -58,7 +58,7 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
             VMValue::Float(_) => true,
             VMValue::BoxRef(bx) => bx
                 .as_any()
-                .downcast_ref::<crate::boxes::FloatBox>()
+                .downcast_ref::<hakorune_runtime::boxes::FloatBox>()
                 .is_some(),
             _ => false,
         },
@@ -66,7 +66,7 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
             VMValue::String(_) => true,
             VMValue::BoxRef(bx) => bx
                 .as_any()
-                .downcast_ref::<crate::box_trait::StringBox>()
+                .downcast_ref::<hakorune_runtime::box_trait::StringBox>()
                 .is_some(),
             _ => false,
         },
@@ -79,7 +79,7 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
                 VMValue::BoxRef(bx) => {
                     if let Some(inst) = bx
                         .as_any()
-                        .downcast_ref::<crate::instance_v2::InstanceBox>()
+                        .downcast_ref::<hakorune_runtime::instance_v2::InstanceBox>()
                     {
                         inst.class_name == "ArrayBox"
                     } else {
@@ -94,7 +94,7 @@ pub fn matches_spec(value: &VMValue, spec: &RuntimeTypeSpec) -> bool {
                 // User-defined boxes are represented as InstanceBox (type_name is not stable for user boxes).
                 if let Some(inst) = bx
                     .as_any()
-                    .downcast_ref::<crate::instance_v2::InstanceBox>()
+                    .downcast_ref::<hakorune_runtime::instance_v2::InstanceBox>()
                 {
                     if inst.class_name == *name {
                         return true;

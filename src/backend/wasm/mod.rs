@@ -177,7 +177,7 @@ impl WasmBackend {
     /// Convert WAT text to WASM binary with proper UTF-8 handling
     pub fn convert_wat_to_wasm(&self, wat_source: &str) -> Result<Vec<u8>, WasmError> {
         // Debug: Print WAT source for analysis
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.debug(&format!(
             "[wasm/wat2wasm] source length={}",
             wat_source.len()

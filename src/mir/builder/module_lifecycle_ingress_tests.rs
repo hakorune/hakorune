@@ -4,7 +4,7 @@ use crate::mir::{ConstValue, MirBuilder, MirInstruction, MirType};
 #[test]
 fn mirbuilder_minimal_literal_integer_path_smoke() {
     let mut builder = MirBuilder::new();
-    crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
         builder.prepare_module_for_test().expect("module shell");
     });
     let literal = builder
@@ -36,7 +36,7 @@ fn mirbuilder_minimal_literal_integer_path_smoke() {
 #[test]
 fn module_ingress_retires_explicit_methodize_before_mutation() {
     let mut builder = MirBuilder::new();
-    crate::test_support::with_env_var("HAKO_MIR_BUILDER_METHODIZE", "1", || {
+    hakorune_runtime::test_support::with_env_var("HAKO_MIR_BUILDER_METHODIZE", "1", || {
         let error = builder
             .prepare_module_for_test()
             .expect_err("retired explicit methodize must fail at ingress");
@@ -46,7 +46,7 @@ fn module_ingress_retires_explicit_methodize_before_mutation() {
 }
 
 fn assert_normal_ingress_rejects_methodize_without_mutation(selector: &str, token: &str) {
-    crate::test_support::with_env_var("HAKO_MIR_BUILDER_METHODIZE", selector, || {
+    hakorune_runtime::test_support::with_env_var("HAKO_MIR_BUILDER_METHODIZE", selector, || {
         let mut builder = MirBuilder::new();
         let error = builder
             .prepare_normal_default_module()
@@ -64,7 +64,7 @@ fn normal_default_ingress_retires_explicit_methodize_before_mutation() {
 #[test]
 fn module_ingress_accepts_canonical_unset_and_zero() {
     for value in [None, Some("0")] {
-        crate::test_support::with_env_vars(&[("HAKO_MIR_BUILDER_METHODIZE", value)], || {
+        hakorune_runtime::test_support::with_env_vars(&[("HAKO_MIR_BUILDER_METHODIZE", value)], || {
             let mut builder = MirBuilder::new();
             builder
                 .prepare_normal_default_module()

@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::{
     SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, VerifiedResolvedScriptV1,
     VerifiedScriptRootDemandWindowV1,
 };
-use crate::typed_array_contract_spec::{parse_annotation, ArrayElementContractSpec};
+use hakorune_runtime::typed_array_contract_spec::{parse_annotation, ArrayElementContractSpec};
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "normal_script_array_root_terminal.rs"]
 pub(super) mod root_terminal;

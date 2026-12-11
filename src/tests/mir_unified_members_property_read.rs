@@ -3,8 +3,8 @@ use crate::mir::{Callee, MirCompiler, MirInstruction, MirModule, ValueId};
 use crate::parser::NyashParser;
 
 fn compile_src(src: &str) -> MirModule {
-    let _ring0 = crate::runtime::ring0::ensure_global_ring0_initialized();
-    crate::tests::helpers::env::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_ENABLE_UNIFIED_MEMBERS", "1", || {
         let ast: ASTNode = NyashParser::parse_from_string(src).expect("parse ok");
         let mut compiler = MirCompiler::with_options(false);
         compiler.compile(ast).expect("compile ok").module

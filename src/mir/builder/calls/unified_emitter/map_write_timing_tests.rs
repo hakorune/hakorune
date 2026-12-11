@@ -69,7 +69,7 @@ fn install_map_set_inputs(builder: &mut MirBuilder) -> (ValueId, ValueId, ValueI
 
 #[test]
 fn terminal_boxcall_set_failure_publishes_no_map_fact_residual() {
-    crate::test_support::with_env_var(UNIFIED_CALL_ENV, "off", || {
+    hakorune_runtime::test_support::with_env_var(UNIFIED_CALL_ENV, "off", || {
         let mut builder = builder_with_entry("map_write_boxcall_failure/0");
         let (receiver, key, value) = install_map_set_inputs(&mut builder);
         builder.function_state.current_block = None;
@@ -93,7 +93,7 @@ fn terminal_boxcall_set_failure_publishes_no_map_fact_residual() {
 
 #[test]
 fn terminal_boxcall_set_success_observes_only_the_semantic_source_receiver() {
-    crate::test_support::with_env_var(UNIFIED_CALL_ENV, "off", || {
+    hakorune_runtime::test_support::with_env_var(UNIFIED_CALL_ENV, "off", || {
         let mut builder = builder_with_entry("map_write_boxcall_success/0");
         let (receiver, key, value) = install_map_set_inputs(&mut builder);
 
@@ -119,7 +119,7 @@ fn boxcall_delegation_success_retains_source_and_local_receiver_coverage() {
     // fact set — pin it explicitly so a concurrent env mutation elsewhere can
     // never interleave a different mode (PROCESS_STATE_LOCK serializes all
     // env-mutating tests).
-    crate::test_support::with_env_var(UNIFIED_CALL_ENV, "1", || {
+    hakorune_runtime::test_support::with_env_var(UNIFIED_CALL_ENV, "1", || {
         let mut builder = builder_with_entry("map_write_boxcall_delegate_success/0");
         let (receiver, key, value) = install_map_set_inputs(&mut builder);
 

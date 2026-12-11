@@ -404,7 +404,7 @@ impl MeCallPolicyBox {
             return Err(Self::me_arity_error(symbol, expected, provided, instance));
         }
         if crate::config::env::builder_static_call_trace() {
-            crate::runtime::get_global_ring0().log.warn(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.warn(&format!(
                 "[me-call] arity mismatch ({}): {}: declared {} params, got {} {}",
                 shape, symbol, expected, provided, provided_shape
             ));
@@ -452,7 +452,7 @@ impl MirBuilder {
         Completion: StaticMethodCallCompletionV1,
     {
         if crate::config::env::joinir_dev::debug_enabled() {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[handle_static_method_call] ENTRY: box_name={} method={}",
                 box_name, method
             ));
@@ -489,7 +489,7 @@ impl MirBuilder {
         // Build argument values
         let arg_values = completion.lower_all(self)?;
         if crate::config::env::builder_static_call_trace() {
-            crate::runtime::get_global_ring0()
+            hakorune_runtime::runtime::get_global_ring0()
                 .log
                 .info(&format!("[builder] static-call {}", func_name));
         }
@@ -589,7 +589,7 @@ impl MirBuilder {
         arguments: &[ASTNode],
     ) -> Result<PreparedStandardMethodExecutionV1, String> {
         if crate::config::env::joinir_dev::debug_enabled() {
-            crate::runtime::get_global_ring0().log.debug(&format!(
+            hakorune_runtime::runtime::get_global_ring0().log.debug(&format!(
                 "[handle_standard_method_call] ENTRY: method={} object=%{}",
                 method, object_value.0
             ));

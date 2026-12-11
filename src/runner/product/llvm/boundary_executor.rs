@@ -59,7 +59,7 @@ pub(super) fn run_emitted_executable(exe_out: &str) -> Result<i32, LlvmRunError>
             if !stdout_text.is_empty() {
                 print!("{}", stdout_text);
             }
-            crate::console_println!("✅ LLVM (harness) execution completed (exit={})", code);
+            hakorune_runtime::console_println!("✅ LLVM (harness) execution completed (exit={})", code);
             Ok(code)
         }
         Err(e) => Err(LlvmRunError::fatal(format!("run executable error: {}", e))),

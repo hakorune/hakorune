@@ -23,7 +23,7 @@ pub fn gather_core_required_providers() -> Vec<String> {
 /// - If env `NYASH_PLUGIN_OVERRIDE_TYPES` is set, use it (comma-separated).
 /// - Otherwise, return a conservative default set used in VM paths.
 pub fn gather_required_providers() -> Vec<String> {
-    if let Ok(list) = crate::config::env::plugin_override_types_env() {
+    if let Ok(list) = hakorune_runtime::config::env::plugin_override_types_env() {
         let mut v: Vec<String> = list
             .split(',')
             .map(|s| s.trim().to_string())
@@ -46,7 +46,7 @@ pub fn gather_required_providers() -> Vec<String> {
 
 /// Return missing providers by checking the unified registry.
 pub fn detect_missing_providers(required: &[String]) -> Vec<String> {
-    let reg = nyash_rust::runtime::get_global_registry();
+    let reg = hakorune_runtime::runtime::get_global_registry();
     let mut missing: Vec<String> = Vec::new();
     for t in required {
         if reg.get_provider(t).is_none() {
@@ -59,7 +59,7 @@ pub fn detect_missing_providers(required: &[String]) -> Vec<String> {
 /// Emit hints for specific provider types.
 fn emit_hints_for(missing: &[String]) {
     if missing.iter().any(|t| t == "FileBox") {
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0
             .log
             .warn("[plugin/hint] FileBox plugin is required for file I/O (new FileBox/open/read).");
@@ -79,7 +79,7 @@ fn emit_hints_for(missing: &[String]) {
 pub fn check_and_report(strict: bool, quiet_pipe: bool, label: &str) {
     // When plugins are explicitly disabled (hermetic gates, analyzer runs),
     // missing plugin providers are expected; keep stderr clean unless strict fails.
-    if crate::config::env::disable_plugins() {
+    if hakorune_runtime::config::env::disable_plugins() {
         return;
     }
 
@@ -99,7 +99,7 @@ pub fn check_and_report(strict: bool, quiet_pipe: bool, label: &str) {
             .collect();
 
         if !core_missing.is_empty() {
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.error(&format!(
                 "❌ {} plugin-first strict: missing CORE providers: {:?}",
                 label, core_missing
@@ -114,7 +114,7 @@ pub fn check_and_report(strict: bool, quiet_pipe: bool, label: &str) {
         } else {
             // Strict mode but only non-core providers missing (e.g., FileBox, MapBox)
             // Log warning but continue
-            let ring0 = crate::runtime::get_global_ring0();
+            let ring0 = hakorune_runtime::runtime::get_global_ring0();
             ring0.log.warn(&format!(
                 "[plugin/missing] {} providers not loaded (non-core): {:?}",
                 label, missing
@@ -123,7 +123,7 @@ pub fn check_and_report(strict: bool, quiet_pipe: bool, label: &str) {
             emit_hints_for(&missing);
         }
     } else {
-        let ring0 = crate::runtime::get_global_ring0();
+        let ring0 = hakorune_runtime::runtime::get_global_ring0();
         ring0.log.warn(&format!(
             "[plugin/missing] {} providers not loaded: {:?}",
             label, missing

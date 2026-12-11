@@ -63,7 +63,7 @@ fn parsed_box(source: &str) -> ASTNode {
 
 fn seeded_static_box_caller() -> MirBuilder {
     let mut builder = MirBuilder::new();
-    crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
         builder.prepare_module_for_test()
     })
     .expect("module shell");
@@ -306,7 +306,7 @@ fn raw_nonmain_static_box_failure_keeps_inner_state_and_primary_error() {
 #[test]
 fn raw_lambda_rejects_before_capture_or_closure_publication() {
     let mut builder = MirBuilder::new();
-    crate::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
+    hakorune_runtime::test_support::with_env_vars(&crate::test_support::METHODIZE_SELECTOR_UNSET, || {
         builder.prepare_module_for_test()
     })
     .expect("module shell");

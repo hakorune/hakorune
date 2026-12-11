@@ -7,7 +7,7 @@
  */
 
 
-use crate::mir::numeric_substrate::{
+use hakorune_runtime::numeric_contract::target::{
     classify_numeric_type_name, NumericKind, NumericResolvedWidth, NumericSignedness, NumericTarget,
 };
 

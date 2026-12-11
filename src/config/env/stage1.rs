@@ -1,8 +1,6 @@
 //! Phase-1 compatibility / selfhost CLI environment helpers (SSOT).
 
-use super::env_bool;
-
-pub use hakorune_runtime::config::env::nyrt::*;
+use hakorune_runtime::config::env::{env_bool, env_value_is_enabled};
 
 /// Primary toggle: enable phase-1 compatibility stub routing.
 pub fn enabled() -> bool {
@@ -11,11 +9,11 @@ pub fn enabled() -> bool {
         || emit_program_json_env()
             .ok()
             .as_deref()
-            .is_some_and(super::env_value_is_enabled)
+            .is_some_and(env_value_is_enabled)
         || emit_mir_json_env()
             .ok()
             .as_deref()
-            .is_some_and(super::env_value_is_enabled)
+            .is_some_and(env_value_is_enabled)
 }
 
 /// Recursion guard when the phase-1 compatibility stub calls back into the runner.
@@ -23,7 +21,7 @@ pub fn child_invocation() -> bool {
     stage1_cli_child_env()
         .ok()
         .as_deref()
-        .is_some_and(super::env_value_is_enabled)
+        .is_some_and(env_value_is_enabled)
 }
 
 /// Phase-1 compatibility mode hint (emit-program / emit-mir / run).
@@ -267,9 +265,16 @@ pub fn binary_only_run_direct_enabled() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use hakorune_runtime::config::env::nyrt::{
+        nyrt_entry_path_prep_mode, nyrt_gc_alloc_threshold_bytes,
+        nyrt_gc_collect_alloc_bytes, nyrt_gc_collect_sp_interval, nyrt_gc_metrics_json_enabled,
+        nyrt_gc_metrics_text_enabled, nyrt_llvm_auto_safepoint_enabled, nyrt_minimal_startup_enabled,
+        nyrt_plugin_host_mode, nyrt_ring0_init_mode, nyrt_runtime_build_mode, nyrt_runtime_hooks_mode,
+        nyrt_silent_result_enabled, nyrt_silent_result_present, NyrtAutoOffMode,
+    };
     #[test]
     fn nyrt_silent_result_helper_tracks_presence_and_truthiness() {
-        let _env = crate::test_support::ScopedTestConfig::apply(&[("NYASH_NYRT_SILENT_RESULT", None)]);
+        let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[("NYASH_NYRT_SILENT_RESULT", None)]);
 
         assert!(!nyrt_silent_result_present());
         assert!(!nyrt_silent_result_enabled());
@@ -281,7 +286,7 @@ mod tests {
 
     #[test]
     fn nyrt_gc_metrics_helpers_track_shared_cluster_values() {
-        let _env = crate::test_support::ScopedTestConfig::apply(&[
+        let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[
             ("NYASH_GC_METRICS_JSON", None),
             ("NYASH_GC_METRICS", None),
             ("NYASH_GC_COLLECT_SP", None),
@@ -314,7 +319,7 @@ mod tests {
 
     #[test]
     fn nyrt_startup_mode_helpers_parse_auto_and_off_contracts() {
-        let _env = crate::test_support::ScopedTestConfig::apply(&[
+        let _env = hakorune_runtime::test_support::ScopedTestConfig::apply(&[
             ("HAKO_NYRT_PLUGIN_HOST", None),
             ("NYASH_NYRT_RUNTIME_HOOKS", None),
             ("NYASH_NYRT_RUNTIME_BUILD", None),

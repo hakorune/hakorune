@@ -285,7 +285,7 @@ impl MirBuilder {
                 // CRITICAL: Copy専用トレース（LocalSSA調査用）
                 if let MirInstruction::Copy { dst, src } = &instruction {
                     if emit_debug_policy.local_ssa_trace() {
-                        let ring0 = crate::runtime::get_global_ring0();
+                        let ring0 = hakorune_runtime::runtime::get_global_ring0();
                         ring0.log.debug(&format!(
                             "[emit-inst] fn={} bb={:?} COPY %{} <- %{}",
                             current_fn_name,
@@ -312,7 +312,7 @@ impl MirBuilder {
                             ..
                         } = callee
                         {
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.debug(&format!(
                                 "[emit-inst] fn={} bb={:?} Call {}.{} recv=%{}",
                                 current_fn_name,
@@ -339,7 +339,7 @@ impl MirBuilder {
                                 .filter(|(_, &vid)| vid == *r)
                                 .map(|(k, _)| k.clone())
                                 .collect();
-                            let ring0 = crate::runtime::get_global_ring0();
+                            let ring0 = hakorune_runtime::runtime::get_global_ring0();
                             ring0.log.debug(&format!(
                                 "[builder/recv-trace] fn={} bb={:?} method={}.{} recv=%{} aliases={:?}",
                                 current_fn_name,
@@ -353,7 +353,7 @@ impl MirBuilder {
                     }
                 }
                 if emit_debug_policy.builder_debug_enabled() {
-                    let ring0 = crate::runtime::get_global_ring0();
+                    let ring0 = hakorune_runtime::runtime::get_global_ring0();
                     ring0.log.debug(&format!(
                         "[BUILDER] emit @bb{} -> {}",
                         block_id,

@@ -370,8 +370,8 @@ pub(crate) fn resolve_birth_provider(
     let construction = birth_ledger
         .construction_source(store.value_site())
         .ok_or(E::ProviderShape)?;
-    if crate::runtime::CoreBoxId::from_name(construction.class())
-        != Some(crate::runtime::CoreBoxId::Array)
+    if hakorune_runtime::runtime::CoreBoxId::from_name(construction.class())
+        != Some(hakorune_runtime::runtime::CoreBoxId::Array)
         || !construction.arguments().is_empty()
         || !construction.field_initializers().is_empty()
     {

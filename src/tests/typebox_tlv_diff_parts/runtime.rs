@@ -73,8 +73,8 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
                 "open",
                 id1,
                 &[
-                    Box::new(crate::box_trait::StringBox::new(&path_str)),
-                    Box::new(crate::box_trait::StringBox::new("w")),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new(&path_str)),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new("w")),
                 ],
             )
             .expect("open tlv");
@@ -83,7 +83,7 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
                 &bt1,
                 "write",
                 id1,
-                &[Box::new(crate::box_trait::StringBox::new("hello"))],
+                &[Box::new(hakorune_runtime::box_trait::StringBox::new("hello"))],
             )
             .expect("write tlv");
         let _ = h
@@ -95,8 +95,8 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
                 "open",
                 id1,
                 &[
-                    Box::new(crate::box_trait::StringBox::new(&path_str)),
-                    Box::new(crate::box_trait::StringBox::new("r")),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new(&path_str)),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new("r")),
                 ],
             )
             .expect("open2 tlv");
@@ -115,8 +115,8 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
                 "open",
                 id2,
                 &[
-                    Box::new(crate::box_trait::StringBox::new(&path_str)),
-                    Box::new(crate::box_trait::StringBox::new("w")),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new(&path_str)),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new("w")),
                 ],
             )
             .expect("open tb");
@@ -125,7 +125,7 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
                 &bt2,
                 "write",
                 id2,
-                &[Box::new(crate::box_trait::StringBox::new("hello"))],
+                &[Box::new(hakorune_runtime::box_trait::StringBox::new("hello"))],
             )
             .expect("write tb");
         let _ = h
@@ -137,8 +137,8 @@ fn filebox_rw_close_tmpdir_tlv_vs_typebox() {
                 "open",
                 id2,
                 &[
-                    Box::new(crate::box_trait::StringBox::new(&path_str)),
-                    Box::new(crate::box_trait::StringBox::new("r")),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new(&path_str)),
+                    Box::new(hakorune_runtime::box_trait::StringBox::new("r")),
                 ],
             )
             .expect("open2 tb");
