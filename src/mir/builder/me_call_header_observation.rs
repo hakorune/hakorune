@@ -193,12 +193,12 @@ mod tests {
         fn insert(&mut self, symbol: &str, params: Vec<MirType>) {
             self.signatures.insert(
                 symbol.to_string(),
-                FunctionSignature {
-                    name: symbol.to_string(),
+                crate::mir::test_support::signature(
+                    symbol.to_string(),
                     params,
-                    return_type: MirType::Void,
-                    effects: EffectMask::PURE,
-                },
+                    MirType::Void,
+                    EffectMask::PURE,
+                ),
             );
         }
     }

@@ -2,22 +2,18 @@ use super::instruction::InstructionPlacementV1;
 use super::{CanonicalCfgErrorV1, CanonicalCfgSessionV1};
 use crate::mir::builder::MirBuilder;
 use crate::mir::{
-    BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
+    BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType,
     ValueId,
 };
 
-fn block(id: u32) -> BasicBlockId {
-    BasicBlockId::new(id)
-}
+use crate::mir::test_support::ir::block;
 
 fn function(block_count: u32) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "canonical_cfg_test/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "canonical_cfg_test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         block(0),
     );
     for id in 1..block_count {

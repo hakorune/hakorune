@@ -1,20 +1,13 @@
 use super::*;
 use crate::mir::compiler::normal_default_pipeline::{MirCompiler, NormalCompileRequestV1};
 use crate::mir::compiler::published_backend_view::PublishedLifecyclePhysicalFunctionRoleV1;
-use crate::parser::NyashParser;
 use std::collections::HashMap;
 
 pub(super) fn request(source: &str) -> NormalCompileRequestV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source(
         source,
         crate::parser::ParserBuildConfig::default(),
-    )
-    .expect("exact callable parse");
-    let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-        .expect("exact callable transform");
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("source identity must remain intact")
-    };
+    );
     NormalCompileRequestV1::for_mir_mode_callable_source(source, None, HashMap::new())
 }
 

@@ -1,12 +1,10 @@
 // Physical consumer witnesses only; source acceptance has separate host tests.
 pub(super) fn intrinsic_array_module() -> MirModule {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::WRITE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::WRITE,
         BasicBlockId::new(0),
     );
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

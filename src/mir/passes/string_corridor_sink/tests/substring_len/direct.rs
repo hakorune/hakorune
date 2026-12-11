@@ -33,20 +33,20 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
     ] {
         println!("case: {case_name}");
         let mut module = MirModule::new(module_name.to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![
                 MirType::Box(receiver_box.to_string()),
                 MirType::Integer,
                 MirType::Integer,
             ],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-        block.instructions.push(method_call(
+        block.add_instruction(method_call(
             ValueId(3),
             ValueId(0),
             receiver_box,
@@ -54,17 +54,15 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
             vec![ValueId(1), ValueId(2)],
             MirType::Box(receiver_box.to_string()),
         ));
-        block.instruction_spans.push(Span::unknown());
         let mut length_receiver = ValueId(3);
         for &alias in aliases {
-            block.instructions.push(MirInstruction::Copy {
+            block.add_instruction(MirInstruction::Copy {
                 src: length_receiver,
                 dst: alias,
             });
-            block.instruction_spans.push(Span::unknown());
             length_receiver = alias;
         }
-        block.instructions.push(method_call(
+        block.add_instruction(method_call(
             length_value,
             length_receiver,
             receiver_box,
@@ -72,7 +70,6 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
             vec![],
             MirType::Integer,
         ));
-        block.instruction_spans.push(Span::unknown());
         block.set_terminator(MirInstruction::Return {
             value: Some(length_value),
         });
@@ -123,20 +120,20 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
 #[test]
 fn keeps_substring_when_result_has_multiple_uses() {
     let mut module = MirModule::new("substring_len_multiuse".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![
             MirType::Box("StringBox".to_string()),
             MirType::Integer,
             MirType::Integer,
         ],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(3),
         ValueId(0),
         "StringBox",
@@ -144,8 +141,7 @@ fn keeps_substring_when_result_has_multiple_uses() {
         vec![ValueId(1), ValueId(2)],
         MirType::Box("StringBox".to_string()),
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(4),
         ValueId(3),
         "StringBox",
@@ -153,8 +149,7 @@ fn keeps_substring_when_result_has_multiple_uses() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(method_call(
+    block.add_instruction(method_call(
         ValueId(5),
         ValueId(3),
         "StringBox",
@@ -162,7 +157,6 @@ fn keeps_substring_when_result_has_multiple_uses() {
         vec![],
         MirType::Integer,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(4)),
     });

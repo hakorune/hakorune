@@ -1,8 +1,8 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{
-    BasicBlock, BinaryOp, Callee, CompareOp, ConstValue, EffectMask, FunctionSignature,
-    MirFunction, MirInstruction, MirType, ValueId,
+    BasicBlock, BinaryOp, Callee, CompareOp, ConstValue, EffectMask, MirFunction, MirInstruction,
+    MirType, ValueId,
 };
 
 #[test]
@@ -138,12 +138,12 @@ fn keeps_get_dead_when_source_only_feeds_same_slot_const_suffix_store() {
 
 
 fn test_function(return_type: MirType) -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("ArrayBox".to_string()), MirType::Integer],
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("ArrayBox".to_string()), MirType::Integer],
         return_type,
-        effects: EffectMask::PURE,
-    };
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     function

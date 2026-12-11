@@ -331,8 +331,8 @@ mod tests {
     use super::*;
     use crate::mir::function::{CountingLoopFact, LoopRangeFact};
     use crate::mir::{
-        BasicBlock, BasicBlockId, BinaryOp, CompareOp, ConstValue, EffectMask, FunctionSignature,
-        MirFunction, MirInstruction, MirType, ValueId,
+        BasicBlock, BasicBlockId, BinaryOp, CompareOp, ConstValue, EffectMask, MirFunction,
+        MirInstruction, MirType, ValueId,
     };
 
     pub(crate) fn refresh_function_range_index_facts(function: &mut MirFunction) {
@@ -340,17 +340,7 @@ mod tests {
         refresh_function_range_index_facts_with_def_map(function, &def_map);
     }
 
-    fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
-            BasicBlockId::new(0),
-        )
-    }
+    use crate::mir::test_support::ir::make_function;
 
     #[test]
     fn refresh_maps_loop_range_fact_to_range_index_fact() {

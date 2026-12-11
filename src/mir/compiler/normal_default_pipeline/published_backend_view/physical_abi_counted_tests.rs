@@ -270,17 +270,7 @@ pub(super) fn direct_counted_publication_and_mutations() {
                 }
                 static box Main { main() { return Helpers.probe() } }";
 
-            let parsed =
-                crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                    source_text,
-                    Default::default(),
-                )
-                .unwrap();
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-            else {
-                panic!("source");
-            };
+            let source = crate::mir::test_support::callable_source(source_text, Default::default());
             MirCompiler::with_options(false).compile_normal_with_published(
                 NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
                 |view, verification| -> Result<(), String> {
@@ -427,12 +417,7 @@ pub(super) fn counted_map_rejects_invalid_slots_independently_of_source_emission
             }
         }
     "#;
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-        source_text, Default::default(),
-    ).unwrap();
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    else { panic!("source"); };
+    let source = crate::mir::test_support::callable_source(source_text, Default::default());
     MirCompiler::with_options(false).compile_normal_with_published(
         NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
         |view, verification| -> Result<(), String> {
@@ -510,12 +495,7 @@ const REPEATED_SLOT: &str = include_str!(concat!(
 fn with_counted_array_program(text: &str, check: impl FnOnce(&PublishedMirBackendView<'_>)) {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-            text, Default::default(),
-        ).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else { panic!("source"); };
+        let source = crate::mir::test_support::callable_source(text, Default::default());
         MirCompiler::with_options(false).compile_normal_with_published(
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
             |view, verification| -> Result<(), String> {

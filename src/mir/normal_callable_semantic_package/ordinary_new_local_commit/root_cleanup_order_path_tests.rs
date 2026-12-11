@@ -4,7 +4,7 @@ use super::{origin, RootHomeCleanupOrderV1};
 use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::{
-    BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
+    BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType,
     ValueId,
 };
 
@@ -23,13 +23,11 @@ fn fixture() -> (
     let full = vec![origin(1), origin(2)];
     let order =
         RootHomeCleanupOrderV1::from_sequences(full.clone(), &[full[1].clone()], &full).unwrap();
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "ordered".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "ordered".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(10),
     );
     function

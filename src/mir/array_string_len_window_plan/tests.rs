@@ -1,7 +1,7 @@
 use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::{
-    BasicBlock, BinaryOp, Callee, ConstValue, EffectMask, FunctionSignature, MirType,
+    BasicBlock, BinaryOp, Callee, ConstValue, EffectMask, MirType,
 };
 
 #[test]
@@ -181,12 +181,12 @@ fn rejects_substring_arg_source_use_when_receiver_is_not_source() {
 }
 
 fn test_function(array_param_type: MirType) -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![array_param_type, MirType::Integer],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![array_param_type, MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     function

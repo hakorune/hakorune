@@ -8,7 +8,7 @@ use crate::mir::string_corridor_placement::{
 };
 use crate::mir::{
     BasicBlock, BasicBlockId, BinaryOp, Callee, CompareOp, ConstValue, EffectMask,
-    FunctionSignature, MirFunction, MirInstruction, MirType, ValueId,
+    MirFunction, MirInstruction, MirType, ValueId,
 };
 
 use super::{
@@ -25,13 +25,11 @@ fn make_loop_function() -> MirFunction {
     let header = BasicBlockId::new(18);
     let body = BasicBlockId::new(19);
     let exit = BasicBlockId::new(21);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: Vec::new(),
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "main".to_string(),
+        Vec::new(),
+        MirType::Integer,
+        EffectMask::PURE,
         entry,
     );
 

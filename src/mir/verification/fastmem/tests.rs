@@ -4,15 +4,15 @@ use crate::mir::function::{FastMemRegionMetadata, FastMemRegionOrigin};
 use crate::mir::instruction::{FastMemRegionId, MemOpAccess, MemOpKind};
 use crate::mir::types::BinaryOp;
 use crate::mir::{Callee, EffectMask, MirInstruction};
-use crate::mir::{FunctionSignature, MirType};
+use crate::mir::{MirType};
 
 fn test_function(instructions: Vec<MirInstruction>) -> MirFunction {
-    let signature = FunctionSignature {
-        name: "Main.fastmem/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "Main.fastmem/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata

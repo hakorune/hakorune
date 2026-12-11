@@ -3,7 +3,7 @@ use super::{
     uniform_phi,
 };
 use crate::mir::{
-    BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirCompiler, MirFunction,
+    BasicBlock, BasicBlockId, ConstValue, EffectMask, MirCompiler, MirFunction,
     MirInstruction, MirType,
 };
 use crate::parser::NyashParser;
@@ -34,13 +34,11 @@ fn uniform_phi_fallback_requires_one_incoming_type() {
     let left = BasicBlockId::new(1);
     let right = BasicBlockId::new(2);
     let merge = BasicBlockId::new(3);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "ArrayProcessor.process/1".into(),
-            params: vec![],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "ArrayProcessor.process/1".into(),
+        vec![],
+        MirType::Unknown,
+        EffectMask::PURE,
         entry,
     );
     function.add_block(BasicBlock::new(left));

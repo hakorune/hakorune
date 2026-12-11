@@ -6,7 +6,7 @@ use crate::mir::generic_method_route_plan::test_support::{array_get, array_get_i
 use crate::mir::range_index_fact::refresh_function_range_index_facts;
 use crate::mir::{
     BasicBlock, BasicBlockId, BinaryOp, Callee, CompareOp, ConstValue, EffectMask,
-    FunctionSignature, MirFunction, MirInstruction, MirType,
+    MirFunction, MirInstruction, MirType,
 };
 
 mod caller_precondition;
@@ -19,37 +19,16 @@ fn make_function() -> MirFunction {
 }
 
 fn make_named_function(name: &str, params: Vec<MirType>) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: name.to_string(),
-            params,
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        name.to_string(),
+        params,
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }
 
-fn method_call(
-    dst: Option<u32>,
-    box_name: &str,
-    method: &str,
-    receiver: u32,
-    args: Vec<u32>,
-) -> MirInstruction {
-    MirInstruction::call(
-        dst.map(ValueId::new),
-        Callee::Method {
-            box_name: box_name.to_string(),
-            method: method.to_string(),
-            receiver: Some(ValueId::new(receiver)),
-            certainty: TypeCertainty::Known,
-            box_kind: CalleeBoxKind::RuntimeData,
-        },
-        args.into_iter().map(ValueId::new).collect(),
-        EffectMask::PURE,
-    )
-}
+use crate::mir::test_support::ir::method_call;
 
 fn array_set(site: u32, dst: Option<u32>, receiver: u32, index: u32, value: u32) -> MirInstruction {
     MirInstruction::ArrayElementWrite {

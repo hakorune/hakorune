@@ -1,5 +1,5 @@
 use super::*;
-use crate::mir::{BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+use crate::mir::{BasicBlock, BasicBlockId, EffectMask, MirFunction, MirType};
 
 #[test]
 fn frame_is_issued_once_and_root_selection_precedes_materialization() {
@@ -13,13 +13,11 @@ fn frame_is_issued_once_and_root_selection_precedes_materialization() {
         }
         let mut builder = MirBuilder::new();
         let entry = BasicBlockId::new(0);
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "frame_test".into(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::CONTROL,
-            },
+        let mut function = crate::mir::test_support::function(
+            "frame_test".into(),
+            vec![],
+            MirType::Void,
+            EffectMask::CONTROL,
             entry,
         );
         function.add_block(BasicBlock::new(entry));

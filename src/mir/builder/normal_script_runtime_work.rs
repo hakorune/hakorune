@@ -210,7 +210,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
-    use crate::ast::{DeclarationAttrs, LiteralValue, Span};
+    use crate::ast::{DeclarationAttrs, Span};
     use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
     use crate::parser::NyashParser;
 
@@ -241,12 +241,7 @@ mod tests {
         }
     }
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     #[test]
     fn selected_script_executes_three_located_direct_expression_bodies() {

@@ -1,16 +1,11 @@
 use super::*;
-use crate::ast::{LiteralValue, Span};
+use crate::ast::{Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::builder::calls::{AssociatedMethodCallArgumentsV1, RawLegacyMethodCallInputV1};
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::parser::NyashParser;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn instruction_count(builder: &MirBuilder) -> usize {
     builder

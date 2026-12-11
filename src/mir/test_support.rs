@@ -1,5 +1,21 @@
 //! Shared test-only fixtures for MIR lifecycle boundary tests.
 
+#[path = "test_support/ast_tests.rs"]
+pub(crate) mod ast;
+#[path = "test_support/ir_tests.rs"]
+pub(crate) mod ir;
+#[path = "test_support/source_sites_tests.rs"]
+pub(crate) mod source_sites;
+#[path = "test_support/function_tests.rs"]
+mod function_tests;
+pub(crate) use function_tests::{function, signature};
+
+#[path = "test_support/callable_source_tests.rs"]
+mod callable_source_tests;
+pub(crate) use callable_source_tests::{
+    callable_source, callable_source_without_macros, callable_source_without_macros_with_config,
+};
+
 use super::a_prime_i64_physical_receipt::{
     APrimeI64BackendFamilyV1, APrimeI64CallArgumentReceiptV1, APrimeI64CallEdgeReceiptV1,
     APrimeI64LaneV1, APrimeI64ParameterReceiptV1, APrimeI64PhysicalReceiptV1,

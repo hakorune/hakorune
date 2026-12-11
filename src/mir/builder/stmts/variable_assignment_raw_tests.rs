@@ -1,21 +1,11 @@
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
-use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
+use crate::ast::{ASTNode, BinaryOperator, Span};
 use crate::mir::{BindingId, ConstValue, MirBuilder, MirInstruction, ValueId};
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn binary(left: ASTNode, right: ASTNode) -> ASTNode {
     ASTNode::BinaryOp {

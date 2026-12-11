@@ -523,14 +523,10 @@ mod tests {
             assert_eq!(plan.operator(), CompareOp::Eq);
             let [left, right] = plan.operands().unwrap();
 
-            let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                source, crate::parser::ParserBuildConfig::default(),
-            ).expect("file source");
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-            else {
-                panic!("expected source-backed file ingress");
-            };
+            let source = crate::mir::test_support::callable_source(
+                source,
+                crate::parser::ParserBuildConfig::default(),
+            );
             let request = NormalCompileRequestV1::for_mir_mode_callable_source(
                 source, None, Default::default(),
             );

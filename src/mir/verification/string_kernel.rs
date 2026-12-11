@@ -288,7 +288,7 @@ mod tests {
         StringKernelPlanRetainedForm,
     };
     use crate::mir::{
-        BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirInstruction, MirType, ValueId,
+        BasicBlockId, ConstValue, EffectMask, MirInstruction, MirType, ValueId,
     };
 
     fn slot_text_function() -> MirFunction {
@@ -312,12 +312,12 @@ mod tests {
             )
         }
 
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Box("StringBox".to_string())],
-            return_type: MirType::Box("RuntimeDataBox".to_string()),
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Box("StringBox".to_string())],
+            MirType::Box("RuntimeDataBox".to_string()),
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function
             .blocks
@@ -363,12 +363,12 @@ mod tests {
     }
 
     fn explicit_publish_function() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Box("StringBox".to_string())],
-            return_type: MirType::Box("RuntimeDataBox".to_string()),
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Box("StringBox".to_string())],
+            MirType::Box("RuntimeDataBox".to_string()),
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function
             .blocks

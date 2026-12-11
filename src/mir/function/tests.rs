@@ -3,12 +3,12 @@ use crate::mir::{BasicBlockId, EffectMask, MirType};
 
 #[test]
 fn test_function_creation() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer, MirType::Float],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer, MirType::Float],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
 
     let entry_block = BasicBlockId::new(0);
     let function = MirFunction::new(signature.clone(), entry_block);
@@ -39,12 +39,12 @@ fn test_function_creation() {
 fn test_module_creation() {
     let mut module = MirModule::new("test_module".to_string());
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
 
     let function = MirFunction::new(signature, BasicBlockId::new(0));
     module.add_function(function);
@@ -108,13 +108,11 @@ fn selected_dynamic_metadata_pair_observation_is_linear_and_fail_closed() {
 #[test]
 fn checked_function_publication_rejects_duplicate_without_replacement() {
     let mut module = MirModule::new("checked-publication".to_string());
-    let first = MirFunction::new(
-        FunctionSignature {
-            name: "same/0".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let first = crate::mir::test_support::function(
+        "same/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(1),
     );
     let duplicate = MirFunction::new(first.signature.clone(), BasicBlockId::new(2));
@@ -132,12 +130,12 @@ fn checked_function_publication_rejects_duplicate_without_replacement() {
 #[test]
 fn atomic_function_batch_rejects_before_any_function_is_inserted() {
     let module = MirModule::new("atomic-publication".to_string());
-    let signature = FunctionSignature {
-        name: "same/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "same/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let first = MirFunction::new(signature.clone(), BasicBlockId::new(1));
     let duplicate = MirFunction::new(signature, BasicBlockId::new(2));
 
@@ -152,12 +150,12 @@ fn atomic_function_batch_rejects_before_any_function_is_inserted() {
 #[test]
 fn atomic_function_batch_preserves_existing_module_on_late_collision() {
     let mut module = MirModule::new("atomic-existing".to_string());
-    let signature = |name: &str| FunctionSignature {
-        name: name.to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = |name: &str| crate::mir::test_support::signature(
+        name.to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     module.add_function(MirFunction::new(
         signature("existing/0"),
         BasicBlockId::new(1),

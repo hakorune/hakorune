@@ -36,7 +36,7 @@ pub fn apply_post_dce_transforms(module: &mut MirModule) -> usize {
 mod tests {
     use super::*;
     use crate::mir::{
-        BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirModule,
+        BasicBlockId, EffectMask, MirFunction, MirInstruction, MirModule,
         MirType, ValueId,
     };
 
@@ -56,16 +56,16 @@ mod tests {
         ] {
             println!("case: {case_name}");
             let mut module = MirModule::new(module_name);
-            let signature = FunctionSignature {
-                name: "main".to_string(),
-                params: vec![
+            let signature = crate::mir::test_support::signature(
+                "main".to_string(),
+                vec![
                     MirType::Box("StringBox".to_string()),
                     MirType::Integer,
                     MirType::Integer,
                 ],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            };
+                MirType::Integer,
+                EffectMask::PURE,
+            );
             let mut function = MirFunction::new(signature, BasicBlockId(0));
             let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
             block.instructions.push(MirInstruction::call(

@@ -13,7 +13,7 @@ use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, SourceExprSiteV1, SourcePathV1,
 };
 use crate::mir::ValueId;
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 
 const SOURCE: &str = r#"
 static box Scan {
@@ -28,18 +28,10 @@ static box Scan {
 "#;
 
 fn package() -> VerifiedNormalCallableSemanticPackageV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         SOURCE,
         ParserBuildConfig::default(),
-    )
-    .expect("named-array source");
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("source-backed transform")
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("named-array fixture must remain source-backed")
-    };
+    );
     let brands = crate::analysis::brand_program_declaration_catalog::
         issue_brand_program_declaration_catalog_v1(source.ast())
         .expect("brand catalog");

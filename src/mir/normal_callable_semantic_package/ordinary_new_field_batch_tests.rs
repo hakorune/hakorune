@@ -296,13 +296,11 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
             &descriptor,
         )
         .unwrap();
-    let mut function = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "qualified_field_state".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "qualified_field_state".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        crate::mir::EffectMask::CONTROL,
         crate::mir::BasicBlockId(0),
     );
     function

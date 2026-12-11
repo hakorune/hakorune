@@ -2,7 +2,7 @@ use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::{FaultFrameMode, InvokeCallResultKind, MapInvokeOperation as Map};
-use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType, ValueId};
+use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType, ValueId};
 
 fn invoke(operation: Map, normal: u32, fault: u32) -> MirInstruction {
     MirInstruction::Invoke {
@@ -14,13 +14,11 @@ fn invoke(operation: Map, normal: u32, fault: u32) -> MirInstruction {
 }
 
 fn graph(populated: bool) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "opaque_map".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "opaque_map".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId(0),
     );
     let mut rows = vec![
@@ -484,13 +482,11 @@ fn empty_array_install_consumes_the_key_and_carries_no_operands() {
 /// it on both landing chains. Whether the edge may borrow at all is the
 /// sealed callee-corroboration question this fixture isolates.
 fn map_argument_call_function(callee: Callee, result: InvokeCallResultKind) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "map_argument_call".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "map_argument_call".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId::new(0),
     );
     let mut entry = BasicBlock::new(BasicBlockId(0));
@@ -599,13 +595,11 @@ fn map_argument_borrow_rides_a_corroborated_call_edge() {
     MirVerifier::new().verify_function(&function).unwrap();
     let mut module = MirModule::new("map_argument_handoff".into());
     module.add_function(function);
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: callee_key.mir_symbol_projection(),
-            params: vec![MirType::Box("MapBox".into())],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut callee = crate::mir::test_support::function(
+        callee_key.mir_symbol_projection(),
+        vec![MirType::Box("MapBox".into())],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId::new(0),
     );
     callee

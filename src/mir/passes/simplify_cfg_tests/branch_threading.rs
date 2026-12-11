@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn threads_branch_through_empty_jump_trampoline() {
     let mut module = MirModule::new("simplify_cfg_jump_thread".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -40,11 +40,10 @@ fn threads_branch_through_empty_jump_trampoline() {
     function.add_block(middle);
 
     let mut dispatcher = BasicBlock::new(BasicBlockId(4));
-    dispatcher.instructions.push(MirInstruction::Debug {
+    dispatcher.add_instruction(MirInstruction::Debug {
         value: ValueId(0),
         message: "keep dispatcher non-threadable".to_string(),
     });
-    dispatcher.instruction_spans.push(Span::unknown());
     dispatcher.set_terminator(MirInstruction::Branch {
         condition: ValueId(0),
         then_bb: BasicBlockId(5),
@@ -55,11 +54,10 @@ fn threads_branch_through_empty_jump_trampoline() {
     function.add_block(dispatcher);
 
     let mut anchor_then = BasicBlock::new(BasicBlockId(5));
-    anchor_then.instructions.push(MirInstruction::Debug {
+    anchor_then.add_instruction(MirInstruction::Debug {
         value: ValueId(0),
         message: "anchor then".to_string(),
     });
-    anchor_then.instruction_spans.push(Span::unknown());
     anchor_then.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(2),
         edge_args: None,
@@ -67,11 +65,10 @@ fn threads_branch_through_empty_jump_trampoline() {
     function.add_block(anchor_then);
 
     let mut anchor_else = BasicBlock::new(BasicBlockId(6));
-    anchor_else.instructions.push(MirInstruction::Debug {
+    anchor_else.add_instruction(MirInstruction::Debug {
         value: ValueId(0),
         message: "anchor else".to_string(),
     });
-    anchor_else.instruction_spans.push(Span::unknown());
     anchor_else.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(2),
         edge_args: None,
@@ -112,12 +109,12 @@ fn threads_branch_through_empty_jump_trampoline() {
 #[test]
 fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecessor() {
     let mut module = MirModule::new("simplify_cfg_jump_thread_phi_target".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -125,11 +122,10 @@ fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecess
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(11),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Branch {
             condition: ValueId(0),
             then_bb: BasicBlockId(1),
@@ -147,11 +143,10 @@ fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecess
     function.add_block(trampoline);
 
     let mut else_block = BasicBlock::new(BasicBlockId(2));
-    else_block.instructions.push(MirInstruction::Const {
+    else_block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: ConstValue::Integer(22),
     });
-    else_block.instruction_spans.push(Span::unknown());
     else_block.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(3),
         edge_args: None,
@@ -159,12 +154,11 @@ fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecess
     function.add_block(else_block);
 
     let mut final_block = BasicBlock::new(BasicBlockId(3));
-    final_block.instructions.push(MirInstruction::Phi {
+    final_block.add_instruction(MirInstruction::Phi {
         dst: ValueId(3),
         inputs: vec![(BasicBlockId(1), ValueId(1)), (BasicBlockId(2), ValueId(2))],
         type_hint: Some(MirType::Integer),
     });
-    final_block.instruction_spans.push(Span::unknown());
     final_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });
@@ -218,12 +212,12 @@ fn threads_branch_through_empty_jump_trampoline_and_rewrites_final_phi_predecess
 #[test]
 fn threads_branch_through_empty_jump_trampoline_and_drops_dead_edge_args() {
     let mut module = MirModule::new("simplify_cfg_jump_thread_edge_args".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -231,11 +225,10 @@ fn threads_branch_through_empty_jump_trampoline_and_drops_dead_edge_args() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(11),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Branch {
             condition: ValueId(0),
             then_bb: BasicBlockId(1),
@@ -286,12 +279,12 @@ fn threads_branch_through_empty_jump_trampoline_and_drops_dead_edge_args() {
 #[test]
 fn keeps_branch_trampoline_when_threaded_arm_edge_args_would_cross_final_phi() {
     let mut module = MirModule::new("simplify_cfg_jump_thread_edge_args_phi_guard".to_string());
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Bool],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId(0));
 
     {
@@ -299,11 +292,10 @@ fn keeps_branch_trampoline_when_threaded_arm_edge_args_would_cross_final_phi() {
             .blocks
             .get_mut(&BasicBlockId(0))
             .expect("entry block");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: ConstValue::Integer(11),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Branch {
             condition: ValueId(0),
             then_bb: BasicBlockId(1),
@@ -324,11 +316,10 @@ fn keeps_branch_trampoline_when_threaded_arm_edge_args_would_cross_final_phi() {
     function.add_block(trampoline);
 
     let mut else_block = BasicBlock::new(BasicBlockId(2));
-    else_block.instructions.push(MirInstruction::Const {
+    else_block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: ConstValue::Integer(22),
     });
-    else_block.instruction_spans.push(Span::unknown());
     else_block.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(3),
         edge_args: None,
@@ -336,12 +327,11 @@ fn keeps_branch_trampoline_when_threaded_arm_edge_args_would_cross_final_phi() {
     function.add_block(else_block);
 
     let mut final_block = BasicBlock::new(BasicBlockId(3));
-    final_block.instructions.push(MirInstruction::Phi {
+    final_block.add_instruction(MirInstruction::Phi {
         dst: ValueId(3),
         inputs: vec![(BasicBlockId(1), ValueId(1)), (BasicBlockId(2), ValueId(2))],
         type_hint: Some(MirType::Integer),
     });
-    final_block.instruction_spans.push(Span::unknown());
     final_block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });

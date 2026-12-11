@@ -1,17 +1,15 @@
 use super::*;
 use crate::mir::instruction::InvokeOperation;
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction};
+use crate::mir::{BasicBlockId, EffectMask, MirFunction};
 
 #[test]
 fn site_allocator_counts_invoke_terminators_and_standalone_writes_together() {
     let mut builder = MirBuilder::new();
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "array_site_allocator".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::WRITE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "array_site_allocator".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::WRITE,
         BasicBlockId::new(0),
     );
     let block = function.get_block_mut(BasicBlockId::new(0)).unwrap();

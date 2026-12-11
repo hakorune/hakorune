@@ -338,19 +338,19 @@ mod tests {
     use super::*;
     use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
     use crate::mir::{
-        BasicBlockId, BinaryOp, Callee, ConstValue, EffectMask, FunctionSignature, MirInstruction,
+        BasicBlockId, BinaryOp, Callee, ConstValue, EffectMask, MirInstruction,
         MirType, ValueId,
     };
 
     #[test]
     fn refresh_module_semantic_metadata_populates_string_and_storage_metadata() {
         let mut module = MirModule::new("semantic_refresh_test".to_string());
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Box("StringBox".to_string())],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Box("StringBox".to_string())],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .metadata
@@ -394,13 +394,11 @@ mod tests {
     #[test]
     fn refresh_module_semantic_metadata_replays_generic_methods_after_global_shapes() {
         let mut module = MirModule::new("semantic_refresh_global_method_test".to_string());
-        let mut coerce = MirFunction::new(
-            FunctionSignature {
-                name: "Helper.coerce/1".to_string(),
-                params: vec![MirType::Integer],
-                return_type: MirType::String,
-                effects: EffectMask::PURE,
-            },
+        let mut coerce = crate::mir::test_support::function(
+            "Helper.coerce/1".to_string(),
+            vec![MirType::Integer],
+            MirType::String,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         coerce.params = vec![ValueId::new(1)];
@@ -421,13 +419,11 @@ mod tests {
             value: Some(ValueId::new(3)),
         });
 
-        let mut debug_len = MirFunction::new(
-            FunctionSignature {
-                name: "Helper.debug_len/1".to_string(),
-                params: vec![MirType::String],
-                return_type: MirType::String,
-                effects: EffectMask::PURE,
-            },
+        let mut debug_len = crate::mir::test_support::function(
+            "Helper.debug_len/1".to_string(),
+            vec![MirType::String],
+            MirType::String,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         debug_len.params = vec![ValueId::new(1)];

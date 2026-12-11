@@ -4,17 +4,15 @@ use super::{
 };
 use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
 use crate::mir::resolved_semantics::FunctionOwnerIssuerV1;
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 fn draft(symbol: &str, arity: usize) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: symbol.to_string(),
-            params: vec![MirType::Integer; arity],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        symbol.to_string(),
+        vec![MirType::Integer; arity],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

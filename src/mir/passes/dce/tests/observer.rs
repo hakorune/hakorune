@@ -4,12 +4,12 @@ use super::*;
 fn test_dce_keeps_debug_observer_and_operand_live() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_observed = ValueId(1);
@@ -17,21 +17,18 @@ fn test_dce_keeps_debug_observer_and_operand_live() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_observed,
             value: ConstValue::Integer(123),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_dead,
             value: ConstValue::Integer(999),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Debug {
+        bb0.add_instruction(MirInstruction::Debug {
             value: v_observed,
             message: "observe".to_string(),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 

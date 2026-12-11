@@ -15,7 +15,7 @@ use super::recursive_child_lowering_rawport_tests::{
 };
 use crate::mir::module_invocation_identity::ModuleInvocationBrandV1;
 use crate::mir::{
-    BasicBlockId, Effect, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirInstruction, MirModule,
+    BasicBlockId, Effect, EffectMask, MirBuilder, MirFunction, MirInstruction, MirModule,
     MirType,
 };
 
@@ -73,12 +73,12 @@ fn raw_invocation_port_reborrows_one_collector_backed_header_view() {
 #[test]
 fn headerport_annotation_matches_legacy_module_signature_without_ambient_module() {
     let symbol = "Prefix.f/1";
-    let signature = FunctionSignature {
-        name: symbol.to_owned(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Box("Result".to_owned()),
-        effects: EffectMask::READ.add(Effect::ReadHeap),
-    };
+    let signature = crate::mir::test_support::signature(
+        symbol.to_owned(),
+        vec![MirType::Integer],
+        MirType::Box("Result".to_owned()),
+        EffectMask::READ.add(Effect::ReadHeap),
+    );
     let mut legacy = MirBuilder::new();
     legacy.enter_function_for_test("headerport_annotation/0".to_owned());
     legacy.current_module = Some(MirModule::new("legacy-header-module".to_owned()));
@@ -123,13 +123,11 @@ fn explicit_header_authority_survives_unified_call_post_success() {
     let symbol = "Prefix.f/1";
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("headerport_call/0".to_owned());
-    let stale = MirFunction::new(
-        FunctionSignature {
-            name: symbol.to_owned(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let stale = crate::mir::test_support::function(
+        symbol.to_owned(),
+        vec![MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     builder.current_module = Some(MirModule::new("stale-call-module".to_owned()));
@@ -194,13 +192,11 @@ fn raw_invocation_me_header_ignores_stale_module_signature() {
         .current_module
         .as_mut()
         .unwrap()
-        .add_function(MirFunction::new(
-            FunctionSignature {
-                name: "Prefix.f/1".to_string(),
-                params: vec![MirType::Box("Prefix".to_string()), MirType::Integer],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        .add_function(crate::mir::test_support::function(
+            "Prefix.f/1".to_string(),
+            vec![MirType::Box("Prefix".to_string()), MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId(0),
         ));
     let mut invocation = ModuleLoweringInvocationV1::with_collector(&mut builder, collector());
@@ -227,13 +223,11 @@ fn raw_invocation_header_miss_does_not_retry_stale_current_module() {
         .current_module
         .as_mut()
         .unwrap()
-        .add_function(MirFunction::new(
-            FunctionSignature {
-                name: symbol.to_string(),
-                params: vec![MirType::Box("Ghost".to_string()), MirType::Integer],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        .add_function(crate::mir::test_support::function(
+            symbol.to_string(),
+            vec![MirType::Box("Ghost".to_string()), MirType::Integer],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId(0),
         ));
     let instructions_before = instructions(&builder);

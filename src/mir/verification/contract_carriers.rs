@@ -64,18 +64,16 @@ fn collect_carrier_error(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+    use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 
     #[test]
     fn direct_verifier_guard_rejects_missing_return_carrier() {
         let mut module = MirModule::new("direct-bypass".to_string());
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Main.answer/0".to_string(),
-                params: Vec::new(),
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Main.answer/0".to_string(),
+            Vec::new(),
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.metadata.declared_return_type_name = Some("i64".to_string());
@@ -90,13 +88,11 @@ mod tests {
     #[test]
     fn facade_refresh_satisfies_direct_verifier_guard() {
         let mut module = MirModule::new("facade".to_string());
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Main.answer/0".to_string(),
-                params: Vec::new(),
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Main.answer/0".to_string(),
+            Vec::new(),
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.metadata.declared_return_type_name = Some("i64".to_string());

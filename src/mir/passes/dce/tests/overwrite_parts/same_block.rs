@@ -4,12 +4,12 @@ use super::*;
 fn test_dce_prunes_overwritten_local_field_set_in_same_block() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -19,43 +19,37 @@ fn test_dce_prunes_overwritten_local_field_set_in_same_block() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_old,
             value: ConstValue::Integer(1),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_new,
             value: ConstValue::Integer(2),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldSet {
+        bb0.add_instruction(MirInstruction::FieldSet {
             base: v_box,
             field: "child".to_string(),
             value: v_old,
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldSet {
+        bb0.add_instruction(MirInstruction::FieldSet {
             base: v_box,
             field: "child".to_string(),
             value: v_new,
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldGet {
+        bb0.add_instruction(MirInstruction::FieldGet {
             dst: v_read,
             base: v_box,
             field: "child".to_string(),
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return {
             value: Some(v_read),
         });
@@ -98,12 +92,12 @@ fn test_dce_prunes_overwritten_local_field_set_in_same_block() {
 fn test_dce_keeps_local_field_set_when_same_field_is_read_before_overwrite() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -113,43 +107,37 @@ fn test_dce_keeps_local_field_set_when_same_field_is_read_before_overwrite() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_old,
             value: ConstValue::Integer(1),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_new,
             value: ConstValue::Integer(2),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldSet {
+        bb0.add_instruction(MirInstruction::FieldSet {
             base: v_box,
             field: "child".to_string(),
             value: v_old,
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldGet {
+        bb0.add_instruction(MirInstruction::FieldGet {
             dst: v_read,
             base: v_box,
             field: "child".to_string(),
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::FieldSet {
+        bb0.add_instruction(MirInstruction::FieldSet {
             base: v_box,
             field: "child".to_string(),
             value: v_new,
             declared_type: Some(MirType::Integer),
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return {
             value: Some(v_read),
         });

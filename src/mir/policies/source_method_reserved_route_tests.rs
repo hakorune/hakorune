@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode};
 
 use super::source_method_reserved_route::{
     classify_source_method_reserved_route_v1, MirDebugMethodV1, ReplIntrinsicMethodV1,
@@ -6,26 +6,11 @@ use super::source_method_reserved_route::{
     SourceMethodReservedRouteFailureV1 as Failure,
 };
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.into()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 #[test]
 fn fastmem_is_context_bound_and_precedes_other_routes() {

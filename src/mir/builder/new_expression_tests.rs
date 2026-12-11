@@ -16,12 +16,7 @@ fn record_builder() -> MirBuilder {
     builder
 }
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn route_name(prepared: &PreparedRawNewExpressionV1) -> &'static str {
     match &prepared.route {

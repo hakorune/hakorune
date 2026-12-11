@@ -3,29 +3,27 @@ use super::*;
 #[test]
 fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
     let mut module = MirModule::new("stage1_buildbox_emit_program_json".to_string());
-    let signature = FunctionSignature {
-        name: "caller/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "caller/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     let block = func
         .blocks
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(1),
         value: crate::mir::ConstValue::String("source".to_string()),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Void,
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(3)),
         Callee::Global(crate::mir::test_global_target(
             "BuildBox.emit_program_json_v0/2".to_string(),
@@ -33,7 +31,6 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
         vec![ValueId(1), ValueId(2)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });
@@ -69,32 +66,31 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
 #[test]
 fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
     let mut module = MirModule::new("mcl5_global_suffix".to_string());
-    let callee_sig = FunctionSignature {
-        name: "RewriteKnownMini.run/1".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let callee_sig = crate::mir::test_support::signature(
+        "RewriteKnownMini.run/1".to_string(),
+        vec![MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     module.add_function(MirFunction::new(callee_sig, BasicBlockId(0)));
 
-    let signature = FunctionSignature {
-        name: "mcl5_global_suffix/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "mcl5_global_suffix/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     let block = func
         .blocks
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(2),
         value: crate::mir::ConstValue::Integer(7),
     });
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(3)),
         Callee::Global(crate::mir::test_global_target(
             "RewriteKnownMini.run".to_string(),
@@ -102,7 +98,6 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
         vec![ValueId(2)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(3)),
     });
@@ -131,20 +126,20 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
 #[test]
 fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
     let mut module = MirModule::new("mcl6_runtime_receiver".to_string());
-    let user_callee_sig = FunctionSignature {
-        name: "JsonNodeInstance.length/0".to_string(),
-        params: vec![MirType::Box("JsonNodeInstance".to_string())],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let user_callee_sig = crate::mir::test_support::signature(
+        "JsonNodeInstance.length/0".to_string(),
+        vec![MirType::Box("JsonNodeInstance".to_string())],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     module.add_function(MirFunction::new(user_callee_sig, BasicBlockId(0)));
 
-    let signature = FunctionSignature {
-        name: "main/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     func.metadata
         .value_types
@@ -154,7 +149,7 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
 
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(11)),
         Callee::Global(crate::mir::test_global_target(
             "JsonNodeInstance.length/0".to_string(),
@@ -162,7 +157,6 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
         vec![ValueId(10)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(11)),
     });
@@ -198,19 +192,19 @@ fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
 #[test]
 fn mcl4_no_legacy_callsite_variants_after_rcl3() {
     let mut module = MirModule::new("mcl4".to_string());
-    let signature = FunctionSignature {
-        name: "mcl4/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::IO,
-    };
+    let signature = crate::mir::test_support::signature(
+        "mcl4/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::IO,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
 
     let block = func
         .blocks
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(10)),
         Callee::Method {
             box_name: "StringBox".to_string(),
@@ -222,14 +216,12 @@ fn mcl4_no_legacy_callsite_variants_after_rcl3() {
         vec![ValueId(3)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         None,
         Callee::Extern("env.console.log".to_string()),
         vec![ValueId(10)],
         EffectMask::IO,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return { value: None });
     module.add_function(func);
 

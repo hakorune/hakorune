@@ -1,22 +1,14 @@
 use super::*;
-use crate::parser::NyashParser;
 
 #[test]
 fn mixed_source_reaches_semantic_package_without_compatibility_retry() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             "static box Helpers { helper(value: i64): i64 { return value } }\n\
              static box Main { main() { return Helpers.helper(2) } }",
             crate::parser::ParserBuildConfig::default(),
-        )
-        .expect("same-brand mixed source");
-        let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact source transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("mixed source must remain source-backed")
-        };
+        );
         let result = MirCompiler::with_options(false)
             .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
                 source,

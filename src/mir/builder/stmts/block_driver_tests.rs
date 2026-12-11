@@ -2,7 +2,7 @@ use super::block_driver::{
     drive_legacy_block_with_result_v1, legacy_block_value_v1, LegacyBlockDescentPortV1,
 };
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode, Span};
 use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_statement_v1, RecursiveChildLoweringPortV1,
 };
@@ -62,19 +62,9 @@ impl LegacyBlockDescentPortV1 for RecordingAstChildPortV1 {
     }
 }
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn local(name: &str, value: ASTNode) -> ASTNode {
     ASTNode::Local {

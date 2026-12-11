@@ -2,8 +2,8 @@ use super::*;
 use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
 use crate::mir::edge_args::JumpArgsLayout;
 use crate::mir::{
-    BasicBlock, BasicBlockId, Callee, ConstValue, EdgeArgs, EffectMask, FunctionSignature,
-    MirFunction, MirInstruction, MirType, ValueId,
+    BasicBlock, BasicBlockId, Callee, ConstValue, EdgeArgs, EffectMask, MirFunction,
+    MirInstruction, MirType, ValueId,
 };
 
 fn bb(raw: u32) -> BasicBlockId {
@@ -18,16 +18,14 @@ fn function(
     parameter_kinds: &[MirOwnershipKindV1],
     blocks: u32,
 ) -> (MirFunction, OwnershipFunctionAbiV1) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "ownership_ssa_test/0".into(),
-            params: parameter_kinds
+    let mut function = crate::mir::test_support::function(
+        "ownership_ssa_test/0".into(),
+        parameter_kinds
                 .iter()
                 .map(|_| MirType::Box("OwnedTestBox".into()))
                 .collect(),
-            return_type: MirType::Box("OwnedTestBox".into()),
-            effects: EffectMask::PURE,
-        },
+        MirType::Box("OwnedTestBox".into()),
+        EffectMask::PURE,
         bb(0),
     );
     for raw in 1..blocks {

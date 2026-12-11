@@ -3,7 +3,7 @@ use crate::mir::builder::{
     VerifiedSameModuleCallableDeclarationCatalogV1,
 };
 use crate::mir::resolved_semantics::{ShadowMethodCallReceiverV0, SourceExprSiteV1};
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 
 use super::{
     CurrentOwnerStaticCallTargetErrorV1, StaticImportAliasViewErrorV1,
@@ -73,25 +73,13 @@ box Caller {
 }
 "#;
 
-fn catalog(source: &str) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
-    let ast = NyashParser::parse_from_string(source).expect("whole-source inventory fixture");
-    VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(&ast)
-        .expect("whole-source declaration catalog")
-}
+use crate::mir::test_support::source_sites::catalog;
 
 fn app_catalog(source: &str) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         source,
         ParserBuildConfig::default(),
-    )
-    .expect("closed App source");
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact App callable transform")
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("closed App must remain source-backed")
-    };
+    );
     let source = NormalRootExecutionConsumerV1::consume_once(source)
         .expect("App root execution")
         .into_consumed_source();

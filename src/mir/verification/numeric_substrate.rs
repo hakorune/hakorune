@@ -72,7 +72,7 @@ mod tests {
         ExactNumericRuntimeCheckContract, ExactNumericRuntimeCheckContractKind,
     };
     use crate::mir::{
-        BasicBlockId, BinaryOp, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlockId, BinaryOp, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirModule, MirType, UserBoxFieldDecl, ValueId,
     };
 
@@ -91,12 +91,12 @@ mod tests {
     }
 
     fn field_set_function(value: i64) -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let entry = BasicBlockId::new(0);
         let mut function = MirFunction::new(signature, entry);
         let object = function.next_value_id();
@@ -124,12 +124,12 @@ mod tests {
     }
 
     fn field_set_function_with_copies(value: i64) -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let entry = BasicBlockId::new(0);
         let mut function = MirFunction::new(signature, entry);
         let object = function.next_value_id();
@@ -167,12 +167,12 @@ mod tests {
     }
 
     fn field_set_on_box_param_function(value: i64) -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Box("Page".to_string())],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Box("Page".to_string())],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let entry = BasicBlockId::new(0);
         let mut function = MirFunction::new(signature, entry);
         let object_param = function.params[0];
@@ -195,12 +195,12 @@ mod tests {
     }
 
     fn field_set_param_value_function() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let entry = BasicBlockId::new(0);
         let mut function = MirFunction::new(signature, entry);
         let value_param = function.params[0];
@@ -258,12 +258,12 @@ mod tests {
     }
 
     fn field_set_binop_value_function() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let entry = BasicBlockId::new(0);
         let mut function = MirFunction::new(signature, entry);
         let object = function.next_value_id();
@@ -303,12 +303,12 @@ mod tests {
     }
 
     fn field_set_call_value_function() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let entry = BasicBlockId::new(0);
         let mut function = MirFunction::new(signature, entry);
         let object = function.next_value_id();

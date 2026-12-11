@@ -11,22 +11,15 @@ use crate::mir::builder::{
 };
 use crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_with_brand_catalog_v1;
 use crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1;
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 use std::{collections::BTreeMap, rc::Rc};
 
 fn scope(mode: &str) -> Result<(), String> {
     let text = "box Transport { birth() { } probe(p: usize): i64 { return 0 } } static box Main { main() { return 0 } }";
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         text,
         ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("source-backed fixture")
-    };
+    );
     let brands = crate::analysis::brand_program_declaration_catalog::issue_brand_program_declaration_catalog_v1(source.ast()).unwrap();
     let source = NormalRootExecutionConsumerV1::consume_once(source)
         .unwrap()
@@ -253,16 +246,10 @@ fn selected_exact_usize_wrapper_survives_real_source_finalization_with_exact_fac
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
-            let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+            let source = crate::mir::test_support::callable_source(
                 "static box Width { scalar(p) { return 0 } wrapper(p: usize) { return me.scalar(p) } } static box Main { main() { return 0 } }",
                 ParserBuildConfig::default(),
-            ).unwrap();
-            let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap();
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                transformed
-            else {
-                panic!("source-preserving fixture")
-            };
+            );
             let request =
                 crate::mir::compiler::NormalCompileRequestV1::for_mir_mode_callable_source(
                     source,

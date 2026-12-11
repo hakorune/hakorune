@@ -1,13 +1,11 @@
 use super::*;
 
 fn arbitrary_map_return_function(name: &str) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: name.to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        name.to_string(),
+        vec![MirType::Unknown],
+        MirType::Unknown,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];

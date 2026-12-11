@@ -130,20 +130,10 @@ mod tests {
         StringKernelPlanPublicationContract, StringKernelPlanRetainedForm,
         StringKernelPlanVerifierOwner,
     };
-    use crate::mir::{EffectMask, FunctionSignature, MirType};
+    use crate::mir::{EffectMask, MirType};
     use hakorune_mir_core::BasicBlockId;
 
-    fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
-            BasicBlockId::new(0),
-        )
-    }
+    use crate::mir::test_support::ir::make_function;
 
     #[test]
     fn exact_seed_backend_route_selects_substring_concat_loop_payload() {

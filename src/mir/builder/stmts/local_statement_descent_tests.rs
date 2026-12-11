@@ -201,12 +201,7 @@ impl RecursiveChildLoweringPortV1 for RecordingRawAstPortV1 {
     }
 }
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn local_input(
     variables: &[&str],

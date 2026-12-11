@@ -183,16 +183,11 @@ impl super::MirBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::{LiteralValue, Span};
+    use crate::ast::{Span};
     use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
     use crate::mir::{BindingId, MirBuilder, MirInstruction};
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
     fn variable(name: &str) -> ASTNode {
         ASTNode::Variable {

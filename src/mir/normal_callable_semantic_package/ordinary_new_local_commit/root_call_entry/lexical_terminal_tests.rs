@@ -8,7 +8,7 @@ use crate::mir::normal_callable_semantic_package::{
     OrdinaryNewClaimLedgerV1, RootCallDispositionV1,
 };
 use crate::mir::resolved_semantics::SourceStmtSiteV1;
-use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirFunction, MirType};
+use crate::mir::{BasicBlock, EffectMask, MirFunction, MirType};
 use std::rc::Rc;
 
 type Fixture = (
@@ -63,13 +63,11 @@ pub(super) fn function(
     packet: &EmittedLexicalCallProjectionV1,
     arguments: &[Binding],
 ) -> (MirFunction, Binding, Vec<Binding>) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "terminal-projection".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "terminal-projection".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let frame = (
@@ -562,13 +560,11 @@ fn direct_terminal_missing_sealed_source_cannot_validate_plain_entry() {
         .unwrap()
         .clone();
     ledger.normal_return_dispositions.as_mut().unwrap().clear();
-    let function = crate::mir::MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "missing-direct-source".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Box("Token".into()),
-            effects: crate::mir::EffectMask::PURE,
-        },
+    let function = crate::mir::test_support::function(
+        "missing-direct-source".into(),
+        vec![],
+        crate::mir::MirType::Box("Token".into()),
+        crate::mir::EffectMask::PURE,
         BasicBlockId(0),
     );
     let entry = RootHomeExitEntry::Plain {

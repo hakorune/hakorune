@@ -12,12 +12,7 @@ use super::function_control::{
     SealedFunctionExitDispositionV1, VerifiedFunctionCompletionV1,
 };
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
 fn return_stmt(value: Option<ASTNode>) -> ASTNode {
     ASTNode::Return {
@@ -40,12 +35,7 @@ fn null_literal() -> ASTNode {
     }
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn local(name: &str, value: ASTNode) -> ASTNode {
     ASTNode::Local {

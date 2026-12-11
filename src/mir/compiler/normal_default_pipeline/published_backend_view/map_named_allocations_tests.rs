@@ -2,20 +2,18 @@
 use super::super::{map_value_domains::ValueDomain, PublishedMirBackendView};
 use super::*;
 use crate::mir::{
-    BasicBlockId, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction, MirModule,
+    BasicBlockId, Callee, ConstValue, EffectMask, MirFunction, MirModule,
     MirType,
 };
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn function(name: &str, params: usize) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: name.into(),
-            params: vec![MirType::Integer; params],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        name.into(),
+        vec![MirType::Integer; params],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

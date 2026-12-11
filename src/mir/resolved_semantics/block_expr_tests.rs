@@ -1,7 +1,7 @@
 use crate::mir::resolved_semantics::owner_forest_tests::child_for_definition;
 use std::collections::BTreeMap;
 
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, Span};
 
 use super::expression_source::ResolvedExpressionSourceInventoryV1;
 use super::ids::{FunctionOwnerIdV1, FunctionOwnerIssuerV1, RegionId, ScopeId};
@@ -55,19 +55,9 @@ fn function(body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int;
 
-fn var(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable as var;
 
 fn local(name: &str, initial: ASTNode) -> ASTNode {
     ASTNode::Local {

@@ -1,13 +1,8 @@
-use crate::ast::{ASTNode, DeclarationAttrs, FieldDecl, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, FieldDecl, Span};
 use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use std::collections::HashMap;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn record_declaration(name: &str, fields: Vec<FieldDecl>) -> ASTNode {
     ASTNode::BoxDeclaration {

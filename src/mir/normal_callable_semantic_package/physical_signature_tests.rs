@@ -1,26 +1,11 @@
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
 use crate::mir::normal_callable_semantic_package::physical_signature::PhysicalCallableLaneRoleV1;
 use crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1;
-use crate::parser::{NyashParser, ParserBuildConfig, VerifiedFinalCallableProgramSourceV1};
+use crate::parser::{ParserBuildConfig};
 
 use super::issue_normal_callable_semantic_package_v1;
 
-fn final_source(source: &str) -> VerifiedFinalCallableProgramSourceV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
-        source,
-        ParserBuildConfig::default(),
-    )
-    .expect("physical signature source");
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("source-backed transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must remain source-backed")
-        };
-        source
-    })
-}
+use crate::mir::test_support::callable_source_without_macros as final_source;
 
 fn issue(source: &str) -> super::VerifiedNormalCallableSemanticPackageV1 {
     let mut resolver = FunctionSemanticResolverSessionV1::new(940).expect("resolver");

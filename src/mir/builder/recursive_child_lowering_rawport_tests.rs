@@ -28,16 +28,11 @@ use super::recursive_child_lowering::{
 use crate::ast::{ASTNode, BinaryOperator, CheckItem, FieldDecl, LiteralValue, Span};
 use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1};
 use crate::mir::{
-    BasicBlockId, BindingId, Effect, EffectMask, FunctionSignature, MirBuilder, MirFunction,
+    BasicBlockId, BindingId, Effect, EffectMask, MirBuilder, MirFunction,
     MirInstruction, MirType,
 };
 use crate::parser::NyashParser;
-pub(super) fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+pub(super) use crate::mir::test_support::ast::integer as int;
 fn variable(name: &str) -> ASTNode {
     ASTNode::Variable {
         name: name.to_owned(),
@@ -53,12 +48,7 @@ pub(super) fn new_expr(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
         span: Span::unknown(),
     }
 }
-fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.to_string()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string;
 fn boolean(value: bool) -> ASTNode {
     ASTNode::Literal {
         value: LiteralValue::Bool(value),
@@ -89,13 +79,11 @@ pub(super) fn collector() -> ModuleDraftCollectorV1 {
 }
 pub(super) fn collector_with_return_type(return_type: MirType) -> ModuleDraftCollectorV1 {
     let mut collector = ModuleDraftCollectorV1::default();
-    let function = MirFunction::new(
-        FunctionSignature {
-            name: "Prefix.f/1".to_string(),
-            params: vec![MirType::Integer],
-            return_type,
-            effects: EffectMask::READ.add(Effect::ReadHeap),
-        },
+    let function = crate::mir::test_support::function(
+        "Prefix.f/1".to_string(),
+        vec![MirType::Integer],
+        return_type,
+        EffectMask::READ.add(Effect::ReadHeap),
         BasicBlockId(0),
     );
     collector
@@ -114,13 +102,11 @@ pub(super) fn collector_with_return_type(return_type: MirType) -> ModuleDraftCol
 
 pub(super) fn birth_collector() -> ModuleDraftCollectorV1 {
     let mut collector = ModuleDraftCollectorV1::default();
-    let function = MirFunction::new(
-        FunctionSignature {
-            name: "Prefix.birth/1".to_owned(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::READ.add(Effect::ReadHeap),
-        },
+    let function = crate::mir::test_support::function(
+        "Prefix.birth/1".to_owned(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::READ.add(Effect::ReadHeap),
         BasicBlockId(0),
     );
     collector
@@ -158,13 +144,7 @@ fn check(expression: ASTNode) -> ASTNode {
     }
 }
 
-fn field(object: ASTNode, name: &str) -> ASTNode {
-    ASTNode::FieldAccess {
-        object: Box::new(object),
-        field: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::field;
 
 fn function_call(name: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::FunctionCall {

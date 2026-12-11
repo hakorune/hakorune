@@ -185,16 +185,16 @@ mod tests {
         ThinEntryValueClass,
     };
     use crate::mir::thin_entry_selection::{ThinEntrySelection, ThinEntrySelectionState};
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirType, ValueId};
+    use crate::mir::{BasicBlockId, EffectMask, MirType, ValueId};
 
     #[test]
     fn refresh_function_collects_folded_agg_local_routes() {
-        let signature = FunctionSignature {
-            name: "test_func".to_string(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "test_func".to_string(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.sum_placement_layouts = vec![SumPlacementLayout {
             block: BasicBlockId::new(0),

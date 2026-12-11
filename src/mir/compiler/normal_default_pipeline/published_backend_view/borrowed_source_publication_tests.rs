@@ -5,16 +5,7 @@ use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
 use crate::mir::compiler::normal_default_pipeline::{MirCompiler, NormalCompileRequestV1};
 
 fn request(text: &str) -> NormalCompileRequestV1 {
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-        text,
-        crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    else {
-        panic!("source-backed")
-    };
+    let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
     NormalCompileRequestV1::for_mir_mode_callable_source(
         source,
         None,

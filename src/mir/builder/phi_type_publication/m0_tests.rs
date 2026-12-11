@@ -2,7 +2,7 @@ use crate::mir::builder::emission::phi_lifecycle::{self, PhiTxn};
 use crate::mir::builder::ssa::local;
 use crate::mir::builder::MirBuilder;
 use crate::mir::{
-    BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirType,
+    BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType,
     ValueId,
 };
 
@@ -24,13 +24,11 @@ fn timing_builder() -> (MirBuilder, PhiTimingIds) {
     let else_block = BasicBlockId::new(2);
     let merge_block = BasicBlockId::new(3);
     let consumer_block = BasicBlockId::new(4);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "phi_type_publication_m0/1".to_string(),
-            params: vec![MirType::Box(OWNER.to_string())],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "phi_type_publication_m0/1".to_string(),
+        vec![MirType::Box(OWNER.to_string())],
+        MirType::Void,
+        EffectMask::PURE,
         entry,
     );
     let receiver = function.next_value_id();

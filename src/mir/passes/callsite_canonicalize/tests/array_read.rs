@@ -10,19 +10,15 @@ fn array_method_get(receiver: ValueId, certainty: TypeCertainty) -> Callee {
     }
 }
 
-fn entry_block(func: &mut MirFunction) -> &mut crate::mir::BasicBlock {
-    func.blocks
-        .get_mut(&BasicBlockId(0))
-        .expect("entry block exists")
-}
+use crate::mir::test_support::ir::entry_block;
 
 fn new_test_function() -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     MirFunction::new(signature, BasicBlockId(0))
 }
 
@@ -46,17 +42,14 @@ fn array_read_call_fixture(
     let mut func = new_test_function();
     let block = entry_block(&mut func);
     if let Some(instruction) = before_index {
-        block.instructions.push(instruction);
-        block.instruction_spans.push(Span::unknown());
+        block.add_instruction(instruction);
     }
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(1),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
     if let Some(instruction) = after_index {
-        block.instructions.push(instruction);
-        block.instruction_spans.push(Span::unknown());
+        block.add_instruction(instruction);
     }
     block
         .instructions
@@ -148,11 +141,10 @@ fn non_arraybox_receiver_classes_stay_untouched() {
         let mut module = MirModule::new(format!("array_read_{box_name}"));
         let mut func = new_test_function();
         let block = entry_block(&mut func);
-        block.instructions.push(MirInstruction::Const {
+        block.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
             value: crate::mir::ConstValue::Integer(0),
         });
-        block.instruction_spans.push(Span::unknown());
         block
             .instructions
             .push(MirInstruction::Call(crate::mir::definitions::MirCall {
@@ -229,11 +221,10 @@ fn canonicalized_read_reaches_the_sole_published_consumer() {
     let mut module = MirModule::new("array_read_view".to_string());
     let mut func = new_test_function();
     let block = entry_block(&mut func);
-    block.instructions.push(MirInstruction::Const {
+    block.add_instruction(MirInstruction::Const {
         dst: ValueId(1),
         value: crate::mir::ConstValue::Integer(0),
     });
-    block.instruction_spans.push(Span::unknown());
     block
         .instructions
         .push(MirInstruction::Call(crate::mir::definitions::MirCall {

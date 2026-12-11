@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, DeclarationAttrs, Span};
 use crate::mir::core_method_op::CoreMethodOp;
 use crate::mir::core_method_result_kind::{
     issue_core_method_manifest_row_ref_v2, CORE_METHOD_MANIFEST_BRAND_V2,
@@ -27,19 +27,9 @@ fn function(body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn method_call(object: ASTNode, method: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::MethodCall {

@@ -23,7 +23,7 @@ pub(crate) fn enforce_weak_field_backend_supported(
 mod tests {
     use super::*;
     use crate::mir::{
-        BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirInstruction,
+        BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction,
         MirType, UserBoxFieldDecl, ValueId,
     };
 
@@ -57,13 +57,11 @@ mod tests {
     fn module_with_dynamic_alias_write() -> MirModule {
         let mut module = module_with_weak_declaration();
         let entry = BasicBlockId::new(0);
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Main.dynamic/2".to_string(),
-                params: vec![MirType::Unknown, MirType::Unknown],
-                return_type: MirType::Void,
-                effects: EffectMask::WRITE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Main.dynamic/2".to_string(),
+            vec![MirType::Unknown, MirType::Unknown],
+            MirType::Void,
+            EffectMask::WRITE,
             entry,
         );
         function.params = vec![ValueId::new(0), ValueId::new(1)];

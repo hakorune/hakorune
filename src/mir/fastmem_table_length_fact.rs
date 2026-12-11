@@ -77,18 +77,10 @@ mod tests {
     use super::*;
     use crate::mir::function::{FastMemTableLengthFact, FastMemTableLengthPolicyKind};
     use crate::mir::instruction::FastMemRegionId;
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+    use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 
     fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "Main.fastmem/0".to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
-            BasicBlockId::new(0),
-        )
+        crate::mir::test_support::ir::empty_i64_function("Main.fastmem/0")
     }
 
     fn length_fact(fact_id: u32, table_value: ValueId) -> FastMemTableLengthFact {

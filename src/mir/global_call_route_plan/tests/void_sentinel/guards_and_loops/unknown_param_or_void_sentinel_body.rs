@@ -8,13 +8,11 @@ fn refresh_module_global_call_routes_accepts_void_typed_unknown_param_or_void_se
         Some(ValueId::new(20)),
         vec![ValueId::new(1)],
     );
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.pass_or_null/1".to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        "Helper.pass_or_null/1".to_string(),
+        vec![MirType::Unknown],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];

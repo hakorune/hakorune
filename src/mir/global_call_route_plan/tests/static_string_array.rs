@@ -22,13 +22,11 @@ fn method_call(
 }
 
 fn static_string_array_function(name: &str) -> MirFunction {
-    let mut callee = MirFunction::new(
-        FunctionSignature {
-            name: name.to_string(),
-            params: vec![],
-            return_type: MirType::Box("ArrayBox".to_string()),
-            effects: EffectMask::PURE,
-        },
+    let mut callee = crate::mir::test_support::function(
+        name.to_string(),
+        vec![],
+        MirType::Box("ArrayBox".to_string()),
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

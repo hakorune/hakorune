@@ -1,5 +1,5 @@
 use crate::mir::resolved_semantics::owner_forest_tests::child_for_definition;
-use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, Span};
 
 use super::{
     FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1, OwnedExprSiteV1, ResolvedLexicalRefV1,
@@ -10,19 +10,9 @@ fn expr_site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
     SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int;
 
 fn local(name: &str, initializer: ASTNode) -> ASTNode {
     ASTNode::Local {

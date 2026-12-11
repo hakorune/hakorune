@@ -101,21 +101,19 @@ fn plan_from_effect_summary(summary: &EffectSummary) -> Option<ReceiverSnapshotP
 mod tests {
     use super::*;
     use crate::mir::{
-        effect_summary::EffectSummary, BasicBlockId, EffectMask, FunctionSignature, MirFunction,
+        effect_summary::EffectSummary, BasicBlockId, EffectMask, MirFunction,
         MirType,
     };
 
     fn function_with_summary(summary: EffectSummary) -> MirFunction {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: summary.method.clone(),
-                params: vec![
+        let mut function = crate::mir::test_support::function(
+            summary.method.clone(),
+            vec![
                     MirType::Box("ProofQueue".to_string()),
                     MirType::Box("ProofPage".to_string()),
                 ],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.metadata.effect_summaries.push(summary);

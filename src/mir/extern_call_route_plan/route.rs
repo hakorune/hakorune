@@ -197,7 +197,7 @@ mod tests {
     use super::super::route_spec::classify_extern_call_route;
     use super::*;
     use crate::mir::{
-        BasicBlock, Callee, ConstValue, EffectMask, FunctionSignature, MirInstruction, MirModule,
+        BasicBlock, Callee, ConstValue, EffectMask, MirInstruction, MirModule,
         MirType,
     };
 
@@ -206,13 +206,11 @@ mod tests {
         args: Vec<ValueId>,
         dst: Option<ValueId>,
     ) -> MirFunction {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "main".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));

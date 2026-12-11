@@ -126,7 +126,7 @@ impl MirBuilder {
 #[cfg(test)]
 mod tests {
     use crate::mir::{
-        BasicBlockId, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirType,
+        BasicBlockId, EffectMask, MirBuilder, MirFunction, MirType,
     };
 
     use super::LegacyFunctionPayloadSessionErrorV1;
@@ -143,13 +143,11 @@ mod tests {
     }
 
     fn draft(symbol: &str) -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: symbol.to_owned(),
-                params: Vec::new(),
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            symbol.to_owned(),
+            Vec::new(),
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

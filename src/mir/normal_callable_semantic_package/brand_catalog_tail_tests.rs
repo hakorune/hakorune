@@ -159,17 +159,10 @@ fn birth_semantic_row_issues_distinct_non_global_publication_key() {
 fn birth_fixed_source_retains_definition_through_normal_publication() {
     let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             include_str!("../../../apps/typed-object-birth-min/main.hako"),
             ParserBuildConfig::default(),
-        )
-        .expect("birth source with explicitly migrated i64 field contracts");
-        let transformed =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).expect("birth transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("birth fixture must retain source authority")
-        };
+        );
         let result = crate::mir::MirCompiler::with_options(false)
             .compile_normal(
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(

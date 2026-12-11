@@ -3,7 +3,7 @@ use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::*;
 use crate::ast::LiteralValue;
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction};
+use crate::mir::{BasicBlockId, EffectMask, MirFunction};
 use crate::parser::NyashParser;
 
 fn span() -> crate::ast::Span {
@@ -295,12 +295,12 @@ fn prepared_body_invocation_owns_scope_first_return_and_missing_return() {
 
 #[test]
 fn infer_same_module_helper_receiver_box_name_follows_phi_inputs_without_hint() {
-    let signature = FunctionSignature {
-        name: "HakoAllocObjectLifecycleFacade.objectLifecycleSmallAlloc/1".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "HakoAllocObjectLifecycleFacade.objectLifecycleSmallAlloc/1".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let block = function
         .get_block_mut(BasicBlockId::new(0))

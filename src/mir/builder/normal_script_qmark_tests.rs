@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode, Span};
 use crate::mir::builder::PreparedNormalDefaultProgramRootV1;
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1,
@@ -8,12 +8,7 @@ use crate::mir::resolved_semantics::{
     VerifiedScriptRootDemandWindowV1,
 };
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn root_qmark(operand: ASTNode) -> ASTNode {
     ASTNode::QMarkPropagate {

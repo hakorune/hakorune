@@ -46,18 +46,16 @@ mod tests {
     use super::*;
     use crate::mir::extern_call_route_plan::{ExternCallRoute, ExternCallRouteSite};
     use crate::mir::{
-        BasicBlockId, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlockId, Callee, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirType, ValueId,
     };
 
     fn module_with_capability() -> MirModule {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Main.kind/0".to_string(),
-                params: vec![],
-                return_type: MirType::Box("StringBox".to_string()),
-                effects: EffectMask::IO,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Main.kind/0".to_string(),
+            vec![],
+            MirType::Box("StringBox".to_string()),
+            EffectMask::IO,
             BasicBlockId::new(0),
         );
         let block = function.entry_block;

@@ -223,17 +223,15 @@ fn validated_roots_with_auxiliary(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BinaryOp, ConstValue, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BinaryOp, ConstValue, EffectMask, MirType};
 
     #[test]
     fn required_roots_reject_missing_foreign_or_conflicting_originals() {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "scalar-roots/0".into(),
-                params: vec![],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "scalar-roots/0".into(),
+            vec![],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId(0),
         );
         let block = function.blocks.get_mut(&BasicBlockId(0)).unwrap();

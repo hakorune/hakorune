@@ -5,13 +5,11 @@ fn string_void_compare_guard_keeps_direct_string_route() {
     let mut module = MirModule::new("global_call_direct_child_string_void_guard_test".to_string());
     let caller =
         make_function_with_global_call_args("Helper.wrapper/0", Some(ValueId::new(20)), vec![]);
-    let mut wrapper = MirFunction::new(
-        FunctionSignature {
-            name: "Helper.wrapper/0".to_string(),
-            params: vec![],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
+    let mut wrapper = crate::mir::test_support::function(
+        "Helper.wrapper/0".to_string(),
+        vec![],
+        MirType::Unknown,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let wrapper_entry = wrapper.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

@@ -16,16 +16,10 @@ fn stored_child_finishing_rejects_missing_duplicate_and_drifted_receiver_reads()
                 second(p: Item) { return me.right.read(p) } }
             static box Main { main() { local parent = new Parent() local item = new Item()
                 local ignored = parent.second(item) return parent.first(item) } }";
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             text,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("original source")
-        };
+        );
         let request =
             NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
         MirCompiler::with_options(false).compile_normal_with_published(request, |view, _| -> Result<(), String> {
@@ -93,16 +87,7 @@ fn request(text: Option<&str>) -> NormalCompileRequestV1 {
         box Transport { flag: i64 birth() { me.flag = 0 }
             read(p: Item?): i64 { if p == null { return 7 } return p.value } }
         static box Main { main() { local recv = new Transport() return recv.read(null) } }");
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-        text,
-        crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    else {
-        panic!("original source")
-    };
+    let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
     NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
 }
 

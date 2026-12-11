@@ -5,16 +5,14 @@ use super::module_draft_collector::{
     DraftPublicationPolicyV1, FunctionDraftKeyV1, ModuleDraftAdmissionErrorV1,
     ModuleDraftCollectorV1,
 };
-use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType};
+use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
 
 fn draft(symbol: &str, arity: usize, return_type: MirType) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: symbol.to_owned(),
-            params: vec![MirType::Integer; arity],
-            return_type,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        symbol.to_owned(),
+        vec![MirType::Integer; arity],
+        return_type,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

@@ -1,13 +1,11 @@
 use super::*;
 
 fn build_i64_coerce_helper(name: &str) -> MirFunction {
-    let mut helper = MirFunction::new(
-        FunctionSignature {
-            name: name.to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut helper = crate::mir::test_support::function(
+        name.to_string(),
+        vec![MirType::Unknown],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     helper.params = vec![ValueId::new(1)];
@@ -53,13 +51,11 @@ fn push_global_call(block: &mut BasicBlock, dst: u32, name: &str, args: Vec<Valu
 }
 
 fn build_local_int_probe(name: &str, coerce_name: &str) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: name.to_string(),
-            params: vec![MirType::Unknown, MirType::Unknown, MirType::Unknown],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        name.to_string(),
+        vec![MirType::Unknown, MirType::Unknown, MirType::Unknown],
+        MirType::Unknown,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)];
@@ -114,13 +110,11 @@ fn build_local_int_probe(name: &str, coerce_name: &str) -> MirFunction {
 }
 
 fn build_local_bool_probe(name: &str, int_probe_name: &str, coerce_name: &str) -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: name.to_string(),
-            params: vec![MirType::Unknown, MirType::Unknown, MirType::Unknown],
-            return_type: MirType::Unknown,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        name.to_string(),
+        vec![MirType::Unknown, MirType::Unknown, MirType::Unknown],
+        MirType::Unknown,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)];

@@ -1,8 +1,7 @@
 """
 RuntimeDataBox method dispatch helpers for MIR call lowering.
 
-This module keeps RuntimeDataBox method-to-kernel symbol mapping in one place
-to avoid drift between method_call and mir_call_legacy lowerers.
+This module owns the mapping from RuntimeDataBox methods to kernel symbols.
 Array receiver specialized routing (AS-03/03b/03c) is selected here as well.
 """
 

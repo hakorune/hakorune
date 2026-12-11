@@ -33,16 +33,14 @@ pub(crate) fn enforce(module: &MirModule, backend: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirFunction, MirType, ValueId};
+    use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType, ValueId};
 
     fn module_with_owned_copy() -> MirModule {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "ownership/1".into(),
-                params: vec![MirType::Box("OwnedTestBox".into())],
-                return_type: MirType::Void,
-                effects: EffectMask::WRITE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "ownership/1".into(),
+            vec![MirType::Box("OwnedTestBox".into())],
+            MirType::Void,
+            EffectMask::WRITE,
             BasicBlockId::new(0),
         );
         function

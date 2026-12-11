@@ -8,12 +8,12 @@ fn ucm1_keeps_typed_user_box_global_target_without_method_repair() {
         .user_box_decls
         .insert("Counter".to_string(), vec!["value".to_string()]);
 
-    let signature = FunctionSignature {
-        name: "ucm1_global/0".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "ucm1_global/0".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
     func.metadata
         .value_types
@@ -23,13 +23,12 @@ fn ucm1_keeps_typed_user_box_global_target_without_method_repair() {
         .blocks
         .get_mut(&BasicBlockId(0))
         .expect("entry block exists");
-    block.instructions.push(MirInstruction::call(
+    block.add_instruction(MirInstruction::call(
         Some(ValueId(4)),
         Callee::Global(crate::mir::test_global_target("Counter.step/0".to_string())),
         vec![ValueId(1)],
         EffectMask::PURE,
     ));
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(4)),
     });

@@ -1,15 +1,10 @@
 use super::*;
-use crate::ast::{DeclarationAttrs, LiteralValue, Span};
+use crate::ast::{DeclarationAttrs, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use std::collections::HashMap;
 
 
-fn literal(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as literal;
 
 fn function(name: &str) -> ASTNode {
     ASTNode::FunctionDeclaration {

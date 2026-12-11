@@ -21,13 +21,11 @@ fn birth_route_module(
         fields: Vec::new(),
     });
 
-    let mut birth = MirFunction::new(
-        FunctionSignature {
-            name: format!("{box_name}.birth/0"),
-            params: vec![MirType::Box(box_name.to_string())],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut birth = crate::mir::test_support::function(
+        format!("{box_name}.birth/0"),
+        vec![MirType::Box(box_name.to_string())],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     birth.params = vec![ValueId::new(0)];
@@ -44,13 +42,11 @@ fn birth_route_module(
     });
     birth.add_block(birth_block);
 
-    let mut main = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut main = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));

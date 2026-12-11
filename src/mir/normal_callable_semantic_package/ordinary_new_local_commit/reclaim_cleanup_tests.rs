@@ -4,7 +4,7 @@ use crate::mir::instruction::FaultFrameMode;
 use crate::mir::normal_callable_semantic_package::{
     ConstructionStoreRhsV1, OrdinaryNewConstructorDispositionV1,
 };
-use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
 
 #[test]
 fn reclaim_rejects_coordinated_duplicate_field_cleanup_after_healthy_control() {
@@ -58,13 +58,11 @@ fn reclaim_rejects_coordinated_duplicate_field_cleanup_after_healthy_control() {
     let frame = ValueId(1);
     let result = ValueId(2);
     let local = ValueId(3);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "root".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "root".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId(0),
     );
     let enter = MirInstruction::FaultFrameEnter {

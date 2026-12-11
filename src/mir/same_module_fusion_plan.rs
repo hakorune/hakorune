@@ -260,17 +260,15 @@ fn emitted_instruction_index(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
 
     #[test]
     fn emits_typed_field_rmw_plan_row_without_backend_scan() {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Counter.add/1".to_string(),
-                params: vec![MirType::Box("Counter".to_string()), MirType::Integer],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Counter.add/1".to_string(),
+            vec![MirType::Box("Counter".to_string()), MirType::Integer],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));
@@ -324,13 +322,11 @@ mod tests {
 
     #[test]
     fn emits_result_capsule_reset_batch_plan_row_without_backend_scan() {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Result.reset/0".to_string(),
-                params: vec![MirType::Box("ResultCapsule".to_string())],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Result.reset/0".to_string(),
+            vec![MirType::Box("ResultCapsule".to_string())],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));

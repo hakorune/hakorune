@@ -269,7 +269,7 @@ fn borrowed_compare_reuse_coverage_requires_original_source_and_same_records() {
 
 #[test]
 fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
-    use crate::mir::{EffectMask, FunctionSignature, MirFunction, MirType};
+    use crate::mir::{EffectMask, MirFunction, MirType};
     let (ledger, owner, site) = fixture("p > q");
     let loan = ledger
         .comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Gt))
@@ -287,13 +287,11 @@ fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
         )
         .unwrap();
     let record = ledger.observe_comparison_append_v1(loan, &completed).unwrap();
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "consumer_groups/0".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "consumer_groups/0".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         record.original().0,
     );
     let branch = (

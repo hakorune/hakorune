@@ -6,13 +6,11 @@ use crate::mir::types::ConstValue;
 use crate::mir::{EffectMask, MirInstruction, ValueId};
 pub(super) fn allocation_invoke_function() -> crate::mir::MirFunction {
     use crate::mir::{BasicBlock, BasicBlockId, FunctionSignature, MirFunction, MirType};
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "invoke_control_test".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "invoke_control_test".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::CONTROL,
         BasicBlockId::new(0),
     );
     let mut entry = BasicBlock::new(BasicBlockId::new(0));
@@ -700,13 +698,11 @@ fn object_field_read_admits_numeric_fields_and_rejects_other_types() {
         }
     }
     fn read_function(ordinal: usize) -> MirFunction {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: format!("read_field_{ordinal}"),
-                params: vec![MirType::Box("Page".into())],
-                return_type: MirType::Integer,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            format!("read_field_{ordinal}"),
+            vec![MirType::Box("Page".into())],
+            MirType::Integer,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));

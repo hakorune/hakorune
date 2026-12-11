@@ -1,12 +1,10 @@
 fn null_read_function(carrier: ConstValue) -> crate::mir::MirFunction {
-    use crate::mir::{BasicBlockId, FunctionSignature, MirFunction, MirType};
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "null_read/0".into(),
-            params: vec![],
-            return_type: MirType::Bool,
-            effects: EffectMask::READ,
-        },
+    use crate::mir::{BasicBlockId, MirFunction, MirType};
+    let mut function = crate::mir::test_support::function(
+        "null_read/0".into(),
+        vec![],
+        MirType::Bool,
+        EffectMask::READ,
         BasicBlockId(0),
     );
     let block = function.blocks.get_mut(&BasicBlockId(0)).unwrap();

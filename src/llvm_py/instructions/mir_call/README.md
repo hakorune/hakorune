@@ -44,8 +44,7 @@ This directory is the modular lowering route for `mir_call` in LLVM Python backe
 
 - `string_console_method_call.py`
   - owns the shared `substring/indexOf/lastIndexOf/log` route order.
-  - `method_call.py` and `mir_call_legacy.py` consume it so string/console lowering
-    does not drift while length/size specialization remains owner-local to the modern route.
+  - `method_call.py` uses it for string and console operations and handles length and size directly.
 
 - `direct_box_method.py`
   - owns known-box direct lowering only.
@@ -66,8 +65,3 @@ This keeps call hot-trace counters (`resolve_*_call`) consistent across routes.
 - It is a utility for print argument conversion (`box.from_i64 -> to_i8p_h` path).
 - It accepts optional resolver maps (`vmap/preds/block_end_values/bb_map`) so callers can
   stay on the same strict call-resolution contract as route modules.
-
-## Legacy relation
-
-- `src/llvm_py/instructions/mir_call_legacy.py` remains as compatibility copy.
-- Legacy `_resolve_arg` paths are also created via `make_call_arg_resolver(...)` so route-local drift is minimized.

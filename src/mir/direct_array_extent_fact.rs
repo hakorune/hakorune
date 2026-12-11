@@ -245,7 +245,7 @@ mod tests {
     use crate::mir::generic_method_route_plan::refresh_function_generic_method_routes;
     use crate::mir::range_index_fact::refresh_function_range_index_facts;
     use crate::mir::{
-        BasicBlock, Callee, ConstValue, EffectMask, FunctionSignature, MirFunction, MirType,
+        BasicBlock, Callee, ConstValue, EffectMask, MirFunction, MirType,
     };
 
     fn refresh_function_direct_array_extent_facts(function: &mut MirFunction) {
@@ -254,13 +254,11 @@ mod tests {
     }
 
     fn make_function() -> MirFunction {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "Page.reset/0".to_string(),
-                params: vec![MirType::Box("Page".to_string())],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "Page.reset/0".to_string(),
+            vec![MirType::Box("Page".to_string())],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.params = vec![ValueId::new(0)];

@@ -1,7 +1,7 @@
 use crate::mir::verification::MirVerifier;
 use crate::mir::verification_types::VerificationError;
 use crate::mir::{
-    BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+    BasicBlock, BasicBlockId, ConstValue, EffectMask, MirFunction,
     MirInstruction, MirType, ValueId,
 };
 
@@ -10,13 +10,11 @@ fn block(index: u32) -> BasicBlockId {
 }
 
 fn function() -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: "phi-edge-verifier/0".to_owned(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        "phi-edge-verifier/0".to_owned(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         block(0),
     )
 }

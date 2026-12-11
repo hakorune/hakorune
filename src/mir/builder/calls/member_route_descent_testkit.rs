@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::{MirBuilder, MirType, TypeOpKind, ValueId};
 use crate::parser::NyashParser;
@@ -14,34 +14,13 @@ use super::extern_calls::EnvMethodSpec;
 use super::method_call_descent::{MethodCallDescentPortV1, MethodCallSyntaxViewV1};
 use super::method_call_terminal::MethodCallValueTerminalPortV1;
 
-pub(super) fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+pub(super) use crate::mir::test_support::ast::integer;
 
-pub(super) fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.to_string()),
-        span: Span::unknown(),
-    }
-}
+pub(super) use crate::mir::test_support::ast::string;
 
-pub(super) fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+pub(super) use crate::mir::test_support::ast::variable;
 
-pub(super) fn field(object: ASTNode, name: &str) -> ASTNode {
-    ASTNode::FieldAccess {
-        object: Box::new(object),
-        field: name.to_string(),
-        span: Span::unknown(),
-    }
-}
+pub(super) use crate::mir::test_support::ast::field;
 
 pub(super) struct RouteInput {
     pub receiver: ASTNode,

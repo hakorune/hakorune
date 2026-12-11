@@ -15,7 +15,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
     LocalCallArgumentV1, LocalCallObservationV1, LocalCallResultClassV1,
 };
 use crate::mir::resolved_semantics::{FunctionSemanticResolverSessionV1, SourceBindingSiteV1};
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 
 /// Issue the semantic package with injected `using` alias rows — the
 /// same channel `using_import_boxes` feeds in the production lane.
@@ -26,18 +26,10 @@ fn issue_with_import_rows(
     super::VerifiedNormalCallableSemanticPackageV1,
     super::NormalCallableSemanticPackageIssueV1,
 > {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         source,
         ParserBuildConfig::default(),
-    )
-    .expect("normal callable source");
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform")
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("fixture must remain source-backed")
-    };
+    );
     let catalog =
         crate::analysis::brand_program_declaration_catalog::issue_brand_program_declaration_catalog_v1(
             source.ast(),

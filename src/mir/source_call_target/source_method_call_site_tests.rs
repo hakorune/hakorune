@@ -1,13 +1,10 @@
 use crate::ast::ASTNode;
 use crate::mir::builder::{
-    CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1,
     VerifiedSameModuleCallableDeclarationCatalogV1,
 };
 use crate::mir::resolved_semantics::{
-    project_source_body_node_v1, ProjectedSourceNodeV1, SourceExprSiteV1, SourceNodeSiteV1,
-    SourcePathSegmentV1,
+    project_source_body_node_v1, ProjectedSourceNodeV1, SourceExprSiteV1, SourcePathSegmentV1,
 };
-use crate::parser::NyashParser;
 
 use super::source_method_call_site::checked_method_call_arity_for_test;
 use super::*;
@@ -32,36 +29,13 @@ static box Wrapper {
 }
 "#;
 
-fn parse(source: &str) -> ASTNode {
-    NyashParser::parse_from_string(source).expect("source MethodCall fixture must parse")
-}
+use crate::mir::test_support::source_sites::parse;
 
-fn catalog(root: &ASTNode) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
-    VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(root)
-        .expect("declaration catalog must seal")
-}
+use crate::mir::test_support::source_sites::catalog_from_ast as catalog;
 
-fn key(
-    declarations: &VerifiedSameModuleCallableDeclarationCatalogV1,
-    owner: &str,
-    method: &str,
-    arity: usize,
-) -> CanonicalSameModuleCallableKeyV1 {
-    declarations
-        .declaration_for(
-            SameModuleCallableNamespaceV1::StaticBoxMethod,
-            owner,
-            method,
-            arity,
-        )
-        .unwrap_or_else(|| panic!("missing declaration {owner}.{method}/{arity}"))
-        .key()
-        .clone()
-}
+use crate::mir::test_support::source_sites::static_key as key;
 
-fn site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
-    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
-}
+use crate::mir::test_support::source_sites::site;
 
 fn return_value_site() -> SourceExprSiteV1 {
     site(vec![

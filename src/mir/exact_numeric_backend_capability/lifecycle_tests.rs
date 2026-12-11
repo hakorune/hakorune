@@ -5,16 +5,10 @@ use crate::mir::{BasicBlockId, MirCompiler, NormalCompileRequestV1, ValueId};
 fn issued_pair_covers_exact_contracts_without_opening_generic_obj() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source(
             include_str!("../../../apps/typed-object-birth-min/main.hako"),
             crate::parser::ParserBuildConfig::default(),
-        )
-        .unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-        else {
-            panic!("source")
-        };
+        );
         MirCompiler::with_options(true)
             .compile_normal_with_published(
                 NormalCompileRequestV1::for_mir_mode_callable_source(

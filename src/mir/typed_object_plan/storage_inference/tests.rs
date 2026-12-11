@@ -1,8 +1,8 @@
 use super::value_analysis::box_origin_for_value;
 use super::*;
 use crate::mir::{
-    BasicBlock, BasicBlockId, BinaryOp, Callee, ConstValue, EffectMask, FunctionSignature,
-    MirFunction, MirInstruction, MirType, UserBoxFieldDecl, ValueId,
+    BasicBlock, BasicBlockId, BinaryOp, Callee, ConstValue, EffectMask, MirFunction,
+    MirInstruction, MirType, UserBoxFieldDecl, ValueId,
 };
 use std::collections::BTreeMap;
 
@@ -93,12 +93,12 @@ fn build_typed_object_plans_infers_untyped_i64_and_handle_fields() {
         ],
     );
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::NewBox {
@@ -150,12 +150,12 @@ fn build_typed_object_plans_uses_phi_value_type_before_input_walk() {
         }],
     );
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     let block_id = BasicBlockId::new(0);
@@ -204,12 +204,12 @@ fn build_typed_object_plans_uses_phi_value_type_before_input_walk() {
 
 #[test]
 fn box_origin_for_value_uses_phi_value_type_before_input_walk() {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     let block_id = BasicBlockId::new(0);
@@ -273,17 +273,15 @@ fn build_typed_object_plans_infers_birth_param_field_storage_from_newbox_args() 
         ],
     );
 
-    let mut birth = MirFunction::new(
-        FunctionSignature {
-            name: "Page.birth/2".to_string(),
-            params: vec![
+    let mut birth = crate::mir::test_support::function(
+        "Page.birth/2".to_string(),
+        vec![
                 MirType::Box("Page".to_string()),
                 MirType::Unknown,
                 MirType::Unknown,
             ],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     birth.params = vec![ValueId::new(0), ValueId::new(1), ValueId::new(2)];
@@ -314,13 +312,11 @@ fn build_typed_object_plans_infers_birth_param_field_storage_from_newbox_args() 
     });
     birth.add_block(birth_block);
 
-    let mut main = MirFunction::new(
-        FunctionSignature {
-            name: "main".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut main = crate::mir::test_support::function(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     let mut main_block = BasicBlock::new(BasicBlockId::new(0));
@@ -361,12 +357,12 @@ fn build_typed_object_plans_accepts_observed_empty_user_box() {
         .user_box_field_decls
         .insert("Worker".to_string(), Vec::new());
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::NewBox {
@@ -397,12 +393,12 @@ fn build_typed_object_plans_rejects_conflicting_untyped_storage() {
         }],
     );
 
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![],
-        return_type: MirType::Integer,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![],
+        MirType::Integer,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::NewBox {

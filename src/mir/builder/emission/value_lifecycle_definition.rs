@@ -274,20 +274,18 @@ mod tests {
     };
     use crate::mir::builder::type_context::TypeContext;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirFunction,
+        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirFunction,
         MirInstruction, MirType, ValueId,
     };
     use hakorune_mir_core::MirValueKind;
     use std::collections::{BTreeMap, BTreeSet};
 
     fn function_with_parameter_and_const() -> MirFunction {
-        let mut function = MirFunction::new(
-            FunctionSignature {
-                name: "value-lifecycle-definition/1".to_string(),
-                params: vec![MirType::Integer],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "value-lifecycle-definition/1".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function

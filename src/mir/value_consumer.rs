@@ -216,7 +216,7 @@ mod tests {
     use super::*;
     use crate::ast::Span;
     use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
-    use crate::mir::{BasicBlockId, EffectMask, FunctionSignature, MirType};
+    use crate::mir::{BasicBlockId, EffectMask, MirType};
 
     fn method_call(
         dst: Option<ValueId>,
@@ -239,13 +239,11 @@ mod tests {
     }
 
     fn make_function() -> MirFunction {
-        MirFunction::new(
-            FunctionSignature {
-                name: "main".to_string(),
-                params: vec![MirType::Box("RuntimeDataBox".to_string())],
-                return_type: MirType::Void,
-                effects: EffectMask::PURE,
-            },
+        crate::mir::test_support::function(
+            "main".to_string(),
+            vec![MirType::Box("RuntimeDataBox".to_string())],
+            MirType::Void,
+            EffectMask::PURE,
             BasicBlockId::new(0),
         )
     }

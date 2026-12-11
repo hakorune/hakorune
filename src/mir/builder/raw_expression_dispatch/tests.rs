@@ -1,5 +1,5 @@
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
-use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
+use crate::ast::{ASTNode, BinaryOperator, Span};
 use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
 use crate::mir::{MirBuilder, MirInstruction, MirType, ValueId};
 use crate::parser::NyashParser;
@@ -16,19 +16,9 @@ use crate::mir::builder::raw_invocation_source_transport::{
 };
 use crate::mir::builder::module_draft_collector::CompletedDraftSignatureViewV1;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.into(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn add(left: ASTNode, right: ASTNode) -> ASTNode {
     ASTNode::BinaryOp {

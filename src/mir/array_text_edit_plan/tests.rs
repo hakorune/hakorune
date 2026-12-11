@@ -1,6 +1,6 @@
 use super::*;
 use crate::mir::definitions::call_unified::{Callee, CalleeBoxKind, TypeCertainty};
-use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, EffectMask, MirType};
 
 
 #[test]
@@ -83,12 +83,12 @@ fn array_text_edit_insert_mid_preserves_destination_and_length_route() {
 }
 
 fn test_function() -> MirFunction {
-    let signature = FunctionSignature {
-        name: "main".to_string(),
-        params: vec![MirType::Box("ArrayBox".to_string()), MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "main".to_string(),
+        vec![MirType::Box("ArrayBox".to_string()), MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     function

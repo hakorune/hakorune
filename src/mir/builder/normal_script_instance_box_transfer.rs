@@ -198,7 +198,6 @@ mod tests {
         FunctionSemanticResolverSessionV1, ScriptRootSemanticDispositionV1,
         ScriptTransferredBoundaryV1,
     };
-    use crate::parser::NyashParser;
 
     #[test]
     fn exact_instance_box_coverage_becomes_one_transferred_script_boundary() {
@@ -208,19 +207,10 @@ box Holder {
     get(value) { return value }
 }
 "#;
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
             source,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .expect("callable source");
-        let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-            crate::r#macro::transform_normal_callable_program_v1(parsed)
-                .expect("exact callable transform")
-        });
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must stay source-backed")
-        };
+        );
         let mut resolver = FunctionSemanticResolverSessionV1::new(142).unwrap();
         let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
             &mut resolver,
@@ -267,19 +257,10 @@ box Holder {
     get(value) { return value }
 }
 "#;
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
             source,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .expect("callable source");
-        let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-            crate::r#macro::transform_normal_callable_program_v1(parsed)
-                .expect("exact callable transform")
-        });
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must stay source-backed")
-        };
+        );
         let mut resolver = FunctionSemanticResolverSessionV1::new(143).unwrap();
         let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
             &mut resolver,
@@ -308,20 +289,10 @@ box Holder {
             "box Holder { init(value) { return value } }",
             "box Holder<T> { init(value) { return value } }",
         ] {
-            let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+            let source = crate::mir::test_support::callable_source_without_macros_with_config(
                 source,
                 crate::parser::ParserBuildConfig::default(),
-            )
-            .expect("callable source");
-            let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-                crate::r#macro::transform_normal_callable_program_v1(parsed)
-                    .expect("exact callable transform")
-            });
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                transformed
-            else {
-                panic!("fixture must stay source-backed")
-            };
+            );
             let mut resolver = FunctionSemanticResolverSessionV1::new(144).unwrap();
             let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
             &mut resolver,
@@ -380,19 +351,10 @@ box Holder {
     #[test]
     fn physical_constructor_cohort_rejects_foreign_constructor_row() {
         let source = r#"box Holder { init(value) { return value } }"#;
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
             source,
             crate::parser::ParserBuildConfig::default(),
-        )
-        .expect("callable source");
-        let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-            crate::r#macro::transform_normal_callable_program_v1(parsed)
-                .expect("exact callable transform")
-        });
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must stay source-backed")
-        };
+        );
         let mut resolver = FunctionSemanticResolverSessionV1::new(145).unwrap();
         let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
             &mut resolver,

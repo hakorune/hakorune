@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, ParamDecl, RuneAttr, Span};
 use crate::mir::builder::NormalRootExecutionConsumerV1;
-use crate::parser::{NyashParser, ParserBuildConfig, VerifiedFinalCallableProgramSourceV1};
+use crate::parser::{NyashParser};
 
 use super::*;
 
@@ -102,22 +102,7 @@ fn scalar() -> ASTNode {
     }
 }
 
-fn final_source(source: &str) -> VerifiedFinalCallableProgramSourceV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
-        source,
-        ParserBuildConfig::default(),
-    )
-    .expect("normal callable source");
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let transformed = crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform");
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed
-        else {
-            panic!("fixture must remain source-backed")
-        };
-        source
-    })
-}
+use crate::mir::test_support::callable_source_without_macros as final_source;
 
 #[test]
 fn seals_static_rows_with_complete_header_and_body_pairing() {

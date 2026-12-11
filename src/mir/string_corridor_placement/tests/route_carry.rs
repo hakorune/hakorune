@@ -1,5 +1,4 @@
 use super::common::*;
-use crate::ast::Span;
 
 #[test]
 fn borrowed_slice_plan_keeps_publication_contract_for_insert_mid_substring_route() {
@@ -88,7 +87,7 @@ fn refresh_function_carries_corridor_candidates_across_narrow_phi_route() {
     });
 
     let header = function.blocks.get_mut(&BasicBlockId(1)).expect("header");
-    header.instructions.push(MirInstruction::Phi {
+    header.add_instruction(MirInstruction::Phi {
         dst: ValueId(21),
         inputs: vec![
             (BasicBlockId(0), ValueId(0)),
@@ -96,7 +95,6 @@ fn refresh_function_carries_corridor_candidates_across_narrow_phi_route() {
         ],
         type_hint: Some(MirType::Box("RuntimeDataBox".to_string())),
     });
-    header.instruction_spans.push(Span::unknown());
     header.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(2),
         edge_args: None,
@@ -150,12 +148,11 @@ fn refresh_function_carries_corridor_candidates_across_narrow_phi_route() {
     });
 
     let latch = function.blocks.get_mut(&BasicBlockId(3)).expect("latch");
-    latch.instructions.push(MirInstruction::Phi {
+    latch.add_instruction(MirInstruction::Phi {
         dst: ValueId(22),
         inputs: vec![(BasicBlockId(2), ValueId(36))],
         type_hint: Some(MirType::Box("RuntimeDataBox".to_string())),
     });
-    latch.instruction_spans.push(Span::unknown());
     latch.set_terminator(MirInstruction::Jump {
         target: BasicBlockId(1),
         edge_args: None,

@@ -1,7 +1,7 @@
 //! Final-MIR counterexamples for a nonempty retained source inventory.
 use super::*;
 use crate::mir::normal_callable_semantic_package::{OwnedFieldChildKindV1, OwnedFieldChildV1};
-use crate::mir::{BasicBlock, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, EffectMask, MirType};
 
 #[test]
 fn prior_committed_cleanup_rejects_missing_reordered_and_duplicate_fields() {
@@ -16,13 +16,11 @@ fn prior_committed_cleanup_rejects_missing_reordered_and_duplicate_fields() {
     let frame = ValueId::new(1);
     let head = BasicBlockId::new(0);
     let tail = BasicBlockId::new(6);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "retained_partial_cleanup".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::WRITE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "retained_partial_cleanup".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::WRITE,
         head,
     );
     for (index, child) in fields.iter().enumerate() {
@@ -115,13 +113,11 @@ fn object_fault_discharge_rejects_foreign_child_base_frame_and_field() {
     let frame = ValueId(1);
     let head = BasicBlockId(0);
     let tail = BasicBlockId(3);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "object_fault_discharge".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::WRITE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "object_fault_discharge".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::WRITE,
         head,
     );
     let mut block = BasicBlock::new(head);

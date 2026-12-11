@@ -15,20 +15,7 @@ static box Helpers {
 static box Foreign { target(x) { return x } }
 "#;
 
-fn static_key(
-    declarations: &crate::mir::builder::VerifiedSameModuleCallableDeclarationCatalogV1,
-    owner: &str,
-    method: &str,
-    arity: usize,
-) -> crate::mir::builder::CanonicalSameModuleCallableKeyV1 {
-    key(
-        declarations,
-        SameModuleCallableNamespaceV1::StaticBoxMethod,
-        owner,
-        method,
-        arity,
-    )
-}
+use crate::mir::test_support::source_sites::static_key;
 
 #[test]
 fn seals_current_owner_static_target_from_exact_site() {

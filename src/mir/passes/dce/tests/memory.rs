@@ -14,12 +14,12 @@ fn private_carrier_load_module(
 ) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
         return_type,
-        effects: EffectMask::PURE,
-    };
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -27,20 +27,17 @@ fn private_carrier_load_module(
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
         for instruction in instructions {
-            bb0.instructions.push(instruction);
-            bb0.instruction_spans.push(Span::unknown());
+            bb0.add_instruction(instruction);
         }
         bb0.set_terminator(MirInstruction::Return { value: returned });
     }
@@ -113,12 +110,12 @@ fn test_dce_keeps_live_load_from_private_carrier_root() {
 fn test_dce_keeps_load_when_private_carrier_escapes_via_call() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -128,34 +125,29 @@ fn test_dce_keeps_load_when_private_carrier_escapes_via_call() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_func,
             value: ConstValue::Integer(0),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::call(
+        bb0.add_instruction(MirInstruction::call(
             None,
             Callee::Extern("observe_ptr".to_string()),
             vec![v_ptr],
             EffectMask::READ,
         ));
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_loaded,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 
@@ -184,12 +176,12 @@ fn test_dce_keeps_load_when_private_carrier_escapes_via_call() {
 fn test_dce_keeps_dead_load_when_same_private_carrier_has_store() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -199,32 +191,27 @@ fn test_dce_keeps_dead_load_when_same_private_carrier_has_store() {
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Const {
+        bb0.add_instruction(MirInstruction::Const {
             dst: v_value,
             value: ConstValue::Integer(7),
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Store {
+        bb0.add_instruction(MirInstruction::Store {
             value: v_value,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::Load {
+        bb0.add_instruction(MirInstruction::Load {
             dst: v_loaded,
             ptr: v_ptr,
         });
-        bb0.instruction_spans.push(Span::unknown());
         bb0.set_terminator(MirInstruction::Return { value: None });
     }
 
@@ -295,12 +282,12 @@ fn private_carrier_overwritten_store_module(
 ) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = FunctionSignature {
-        name: "test/0".to_string(),
-        params: vec![],
+    let sig = crate::mir::test_support::signature(
+        "test/0".to_string(),
+        vec![],
         return_type,
-        effects: EffectMask::PURE,
-    };
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
@@ -308,20 +295,17 @@ fn private_carrier_overwritten_store_module(
 
     {
         let bb0 = func.blocks.get_mut(&BasicBlockId(0)).unwrap();
-        bb0.instructions.push(MirInstruction::NewBox {
+        bb0.add_instruction(MirInstruction::NewBox {
             dst: v_box,
             target: crate::mir::ConstructionTarget::Named("Point".to_string()),
             args: vec![],
         });
-        bb0.instruction_spans.push(Span::unknown());
-        bb0.instructions.push(MirInstruction::RefNew {
+        bb0.add_instruction(MirInstruction::RefNew {
             dst: v_ptr,
             box_val: v_box,
         });
-        bb0.instruction_spans.push(Span::unknown());
         for instruction in instructions {
-            bb0.instructions.push(instruction);
-            bb0.instruction_spans.push(Span::unknown());
+            bb0.add_instruction(instruction);
         }
         bb0.set_terminator(MirInstruction::Return { value: returned });
     }

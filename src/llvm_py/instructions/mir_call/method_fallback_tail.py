@@ -1,9 +1,8 @@
 """
 Shared method-call fallback orchestrator for MIR call lowerers.
 
-This module owns the direct-known-box check so `method_call.py` and
-`mir_call_legacy.py` do not keep duplicate route-order logic. Unsupported
-unknown method calls now fail fast instead of falling back to by-name.
+This module owns the direct-known-box check for `method_call.py`. Unknown
+method calls fail fast.
 """
 
 from typing import Callable, List, Optional

@@ -8,7 +8,7 @@ use crate::ast::FieldDecl;
 use crate::mir::builder::emission::phi_lifecycle;
 use crate::mir::builder::ssa::local;
 use crate::mir::builder::MirBuilder;
-use crate::mir::function::{FunctionSignature, MirFunction};
+use crate::mir::function::{MirFunction};
 use crate::mir::{
     BasicBlock, BasicBlockId, ConstValue, EffectMask, MirInstruction, MirType, ValueId,
 };
@@ -83,13 +83,11 @@ fn receiver_parameter(builder: &mut MirBuilder, owner: &str) -> ValueId {
 
 fn explicit_unknown_parameter_builder() -> (MirBuilder, ValueId) {
     let entry = BasicBlockId::new(0);
-    let function = MirFunction::new(
-        FunctionSignature {
-            name: "fact0_temporal_explicit_parameter/1".to_string(),
-            params: vec![MirType::Unknown],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let function = crate::mir::test_support::function(
+        "fact0_temporal_explicit_parameter/1".to_string(),
+        vec![MirType::Unknown],
+        MirType::Void,
+        EffectMask::PURE,
         entry,
     );
     let parameter = function.params[0];
@@ -297,13 +295,11 @@ fn phi_builder() -> (MirBuilder, PhiIds) {
     let else_block = BasicBlockId::new(2);
     let merge_block = BasicBlockId::new(3);
     let consumer_block = BasicBlockId::new(4);
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "fact0_temporal_phi/1".to_string(),
-            params: vec![MirType::Box(RECEIVER_OWNER.to_string())],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "fact0_temporal_phi/1".to_string(),
+        vec![MirType::Box(RECEIVER_OWNER.to_string())],
+        MirType::Void,
+        EffectMask::PURE,
         entry,
     );
     let receiver = function.next_value_id();

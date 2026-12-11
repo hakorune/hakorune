@@ -170,11 +170,10 @@ fn provider_static_call_argument_seals_target_and_literal_actuals() {
         static box Main { main() { local parent = new Parent() return 0 } }";
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-            text, crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-            else { panic!("original provider source lost"); };
+        let source = crate::mir::test_support::callable_source(
+            text,
+            crate::parser::ParserBuildConfig::default(),
+        );
         let outcome = crate::mir::MirCompiler::with_options(false).compile_normal_with_published(
             crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
                 .for_closed_app_executable(),

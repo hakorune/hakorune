@@ -1,23 +1,13 @@
-use crate::ast::{ASTNode, LiteralValue, Span};
+use crate::ast::{ASTNode, Span};
 
 use super::source_method_typeop_route::{
     classify_source_method_typeop_route_v1, SourceMethodTypeOpDispositionV1 as Disposition,
     SourceMethodTypeOpKindV1 as Kind,
 };
 
-fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.into()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string;
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn string_box(value: &str) -> ASTNode {
     ASTNode::New {

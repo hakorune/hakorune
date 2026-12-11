@@ -382,7 +382,7 @@ fn instruction_mentions_value_root(
 mod tests {
     use super::*;
     use crate::mir::array_string_len_window_plan::refresh_function_array_string_len_window_routes;
-    use crate::mir::function::{FunctionSignature, RangeIndexFact, RangeIndexFactOriginKind};
+    use crate::mir::function::{RangeIndexFact, RangeIndexFactOriginKind};
     use crate::mir::{BasicBlock, Callee, EffectMask, MirType};
     use hakorune_mir_ir::{CalleeBoxKind, TypeCertainty};
 
@@ -436,12 +436,12 @@ mod tests {
     }
 
     fn test_function_with_array_get_len_loop() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "test".to_string(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "test".to_string(),
+            vec![],
+            MirType::Integer,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId::new(0));
 
         let header_id = BasicBlockId::new(1);

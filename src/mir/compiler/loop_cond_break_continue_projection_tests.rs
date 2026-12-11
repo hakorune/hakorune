@@ -13,12 +13,7 @@ fn variable(name: &str) -> ASTNode {
     }
 }
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn boolean(value: bool) -> ASTNode {
     ASTNode::Literal {

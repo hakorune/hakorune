@@ -153,12 +153,7 @@ mod raw_scopebox_route_tests {
         }
     }
 
-    fn variable(name: &str) -> ASTNode {
-        ASTNode::Variable {
-            name: name.to_string(),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::variable;
 
     fn enum_match(temp_name: &str) -> ASTNode {
         ASTNode::EnumMatchExpr {

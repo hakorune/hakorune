@@ -55,12 +55,7 @@ impl RecursiveChildLoweringPortV1 for CountingPortV1 {
     }
 }
 
-fn integer(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer;
 
 fn typeop(receiver: ASTNode) -> ASTNode {
     ASTNode::MethodCall {

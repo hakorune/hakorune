@@ -1,4 +1,3 @@
-use crate::mir::builder::SameModuleCallableNamespaceV1;
 
 use super::test_support::*;
 use super::*;
@@ -17,20 +16,7 @@ static box Caller {
 }
 "#;
 
-fn static_key(
-    declarations: &crate::mir::builder::VerifiedSameModuleCallableDeclarationCatalogV1,
-    owner: &str,
-    method: &str,
-    arity: usize,
-) -> crate::mir::builder::CanonicalSameModuleCallableKeyV1 {
-    key(
-        declarations,
-        SameModuleCallableNamespaceV1::StaticBoxMethod,
-        owner,
-        method,
-        arity,
-    )
-}
+use crate::mir::test_support::source_sites::static_key;
 
 #[test]
 fn seals_direct_canonical_qualified_target_from_exact_route_facts() {

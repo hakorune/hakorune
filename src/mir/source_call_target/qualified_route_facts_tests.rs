@@ -1,13 +1,10 @@
-use crate::ast::ASTNode;
 use crate::mir::builder::{
-    CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1,
-    VerifiedSameModuleCallableDeclarationCatalogV1,
+    CanonicalSameModuleCallableKeyV1, VerifiedSameModuleCallableDeclarationCatalogV1,
 };
 use crate::mir::policies::source_method_reserved_route::{
     SourceMethodReservedRouteDispositionV1, SourceMethodReservedRouteFailureV1,
 };
-use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1};
-use crate::parser::NyashParser;
+use crate::mir::resolved_semantics::{SourceExprSiteV1, SourcePathSegmentV1};
 
 use super::*;
 
@@ -31,41 +28,15 @@ static box Caller {
 }
 "#;
 
-fn parse(source: &str) -> ASTNode {
-    NyashParser::parse_from_string(source).expect("route fact fixture must parse")
-}
+use crate::mir::test_support::source_sites::parse;
 
-fn catalog(root: &ASTNode) -> VerifiedSameModuleCallableDeclarationCatalogV1 {
-    VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(root).unwrap()
-}
+use crate::mir::test_support::source_sites::catalog_from_ast as catalog;
 
-fn key(
-    declarations: &VerifiedSameModuleCallableDeclarationCatalogV1,
-    method: &str,
-    arity: usize,
-) -> CanonicalSameModuleCallableKeyV1 {
-    declarations
-        .declaration_for(
-            SameModuleCallableNamespaceV1::StaticBoxMethod,
-            "Caller",
-            method,
-            arity,
-        )
-        .unwrap()
-        .key()
-        .clone()
-}
+use crate::mir::test_support::source_sites::caller_static_key as key;
 
-fn site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
-    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
-}
+use crate::mir::test_support::source_sites::site;
 
-fn return_site() -> SourceExprSiteV1 {
-    site(vec![
-        SourcePathSegmentV1::Body(0),
-        SourcePathSegmentV1::Value,
-    ])
-}
+use crate::mir::test_support::source_sites::return_site;
 
 fn call<'catalog>(
     declarations: &'catalog VerifiedSameModuleCallableDeclarationCatalogV1,

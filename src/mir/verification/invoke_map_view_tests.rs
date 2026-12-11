@@ -3,7 +3,7 @@ use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 use crate::mir::instruction::{FaultFrameMode, InvokeOperation, MapInvokeOperation as Map};
 use crate::mir::{
-    BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirInstruction, MirType,
+    BasicBlock, BasicBlockId, ConstValue, EffectMask, MirInstruction, MirType,
     ValueId,
 };
 
@@ -17,13 +17,11 @@ fn invoke(operation: Map, normal: u32, fault: u32) -> MirInstruction {
 }
 
 fn array_index_text_view_graph() -> MirFunction {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "array_index_text_view".into(),
-            params: vec![],
-            return_type: MirType::Integer,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "array_index_text_view".into(),
+        vec![],
+        MirType::Integer,
+        EffectMask::CONTROL,
         BasicBlockId(0),
     );
     let blocks = [

@@ -7,7 +7,7 @@ use super::{
     FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1, ResolvedLexicalRefV1,
     SourceExprSiteV1, SourceNodeSiteV1, SourceStmtSiteV1, SourcePathSegmentV1 as P, VerifiedResolvedFunctionV1,
 };
-use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, LiteralValue, Span, UnaryOperator};
+use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, Span, UnaryOperator};
 use std::sync::Arc;
 
 fn var() -> ASTNode {
@@ -16,12 +16,7 @@ fn var() -> ASTNode {
         span: Span::unknown(),
     }
 }
-fn int(value: i64) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Integer(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::integer as int;
 fn set(value: ASTNode) -> ASTNode {
     ASTNode::Assignment {
         target: Box::new(var()),

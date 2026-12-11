@@ -7,13 +7,7 @@ mod scalar_tests;
 
 fn compile_initializer_source(text: &str) -> Result<crate::mir::MirModule, String> {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-        text,
-        crate::parser::ParserBuildConfig::default(),
-    ).unwrap();
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    else { panic!("original source"); };
+    let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
     let request = crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
         source, None, Default::default(),
     );
@@ -315,17 +309,10 @@ fn owned_text_initializer_publishes_the_same_physical_packet_and_home() {
         let parameters = if methods.is_empty() { "" } else { "args" };
         let text = format!("{methods} static box Main {{ main({parameters}) {{ {prefix} local text = {initializer} {suffix} return 0 }} }}");
         for optimize in [false, true] {
-            let parsed =
-                crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                    &text,
-                    crate::parser::ParserBuildConfig::default(),
-                )
-                .unwrap();
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-            else {
-                panic!("original source")
-            };
+            let source = crate::mir::test_support::callable_source(
+                &text,
+                crate::parser::ParserBuildConfig::default(),
+            );
             let result = crate::mir::MirCompiler::with_options(optimize).compile_normal_with_published(
             crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()).for_closed_app_executable(),
             |view, verification| {

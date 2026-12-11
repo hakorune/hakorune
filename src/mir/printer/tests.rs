@@ -16,7 +16,7 @@ use crate::mir::thin_entry::{
 };
 use crate::mir::thin_entry_selection::{ThinEntrySelection, ThinEntrySelectionState};
 use crate::mir::{
-    BasicBlockId, Callee, EffectMask, FunctionSignature, MirFunction, MirInstruction, MirModule,
+    BasicBlockId, Callee, EffectMask, MirFunction, MirInstruction, MirModule,
     MirType, ValueId,
 };
 use std::collections::BTreeMap;
@@ -34,12 +34,12 @@ fn test_empty_module_printing() {
 
 #[test]
 fn test_function_printing() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
 
     let function = MirFunction::new(signature, BasicBlockId::new(0));
     let printer = MirPrinter::new();
@@ -81,12 +81,12 @@ fn test_verbose_printing() {
 
 #[test]
 fn test_verbose_printing_shows_string_corridor_facts() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.metadata.string_corridor_facts.insert(
         ValueId::new(1),
@@ -127,12 +127,12 @@ fn test_verbose_printing_shows_string_corridor_facts() {
 
 #[test]
 fn test_verbose_printing_shows_storage_classes() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
@@ -158,12 +158,12 @@ fn test_verbose_printing_shows_storage_classes() {
 
 #[test]
 fn test_verbose_printing_shows_thin_entry_candidates() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
@@ -191,12 +191,12 @@ fn test_verbose_printing_shows_thin_entry_candidates() {
 
 #[test]
 fn test_verbose_printing_shows_thin_entry_selections() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
@@ -226,12 +226,12 @@ fn test_verbose_printing_shows_thin_entry_selections() {
 
 #[test]
 fn test_verbose_printing_shows_sum_placement_facts() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
@@ -279,12 +279,12 @@ fn test_verbose_printing_shows_sum_placement_facts() {
 
 #[test]
 fn test_verbose_printing_shows_sum_placement_selections() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
@@ -326,12 +326,12 @@ fn test_verbose_printing_shows_sum_placement_selections() {
 
 #[test]
 fn test_verbose_printing_shows_sum_placement_layouts() {
-    let signature = FunctionSignature {
-        name: "test_func".to_string(),
-        params: vec![MirType::Integer],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "test_func".to_string(),
+        vec![MirType::Integer],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata

@@ -1,4 +1,4 @@
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 
 #[path = "brand_catalog_test_support.rs"]
 mod fixture;
@@ -596,14 +596,7 @@ fn ordinary_new_local_completion_reaches_package_finish_for_two_destinations() {
             "box Page { birth() { } } static box Main { main() { local first = new Page() local second = new Page() return 0 } }",
             "box Page { left: i64\nright: i64\nbirth(a, b) { me.left = a\nme.right = b } } static box Main { main() { local a = 7\nlocal b = 9\nlocal first = new Page(a, b)\nlocal second = new Page(b, a)\nreturn 0 } }",
         ] {
-        let parsed = NyashParser::parse_normal_callable_program_with_build_config(
-            text,
-            ParserBuildConfig::default(),
-        ).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-            crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else {
-                panic!("source authority lost");
-            };
+        let source = crate::mir::test_support::callable_source(text, ParserBuildConfig::default());
         let result = crate::mir::MirCompiler::with_options(false).compile_normal(
             crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
                 source, None, Default::default()),

@@ -1,14 +1,12 @@
 use super::*;
-use crate::mir::{BasicBlock, ConstValue, EffectMask, FunctionSignature, MirType};
+use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
 
 pub(super) fn fixture() -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "physical-boundary".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "physical-boundary".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let frame = MirInstruction::FaultFrameEnter {
@@ -431,13 +429,11 @@ fn join_fixture(
     phi: bool,
     non_phi_first: bool,
 ) -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "physical-boundary-join".into(),
-            params: vec![],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "physical-boundary-join".into(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     let mut entry = BasicBlock::new(BasicBlockId(0));
@@ -503,13 +499,11 @@ fn join_fixture(
 mod loop_after_tests;
 
 fn threaded_return_fixture() -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut function = MirFunction::new(
-        FunctionSignature {
-            name: "threaded-return-boundary".into(),
-            params: vec![MirType::Integer, MirType::Integer],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "threaded-return-boundary".into(),
+        vec![MirType::Integer, MirType::Integer],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId(0),
     );
     function.params = vec![ValueId(1), ValueId(2)];

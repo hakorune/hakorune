@@ -64,12 +64,7 @@ mod tests {
     use super::check_match_return_source;
     use crate::ast::{ASTNode, LiteralValue, Span};
 
-    fn lit_int(n: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(n),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::integer as lit_int;
 
     #[test]
     fn match_return_facts_strict_rejects_non_literal_arm() {

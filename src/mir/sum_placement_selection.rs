@@ -166,13 +166,11 @@ mod tests {
 
     #[test]
     fn refresh_function_binds_local_aggregate_and_compat_sum_selections() {
-        let mut function = MirFunction::new(
-            crate::mir::FunctionSignature {
-                name: "test_func".to_string(),
-                params: vec![],
-                return_type: crate::mir::MirType::Void,
-                effects: crate::mir::EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "test_func".to_string(),
+            vec![],
+            crate::mir::MirType::Void,
+            crate::mir::EffectMask::PURE,
             BasicBlockId::new(0),
         );
         function.metadata.sum_placement_facts = vec![

@@ -17,17 +17,15 @@ fn records_runtime_data_set_from_declared_direct_array_i64_field_origin() {
         }],
     });
 
-    let mut reset = MirFunction::new(
-        FunctionSignature {
-            name: "Page.reset/2".to_string(),
-            params: vec![
+    let mut reset = crate::mir::test_support::function(
+        "Page.reset/2".to_string(),
+        vec![
                 MirType::Box("Page".to_string()),
                 MirType::Integer,
                 MirType::Integer,
             ],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        },
+        MirType::Void,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     );
     reset.params = vec![ValueId::new(0), ValueId::new(1), ValueId::new(2)];

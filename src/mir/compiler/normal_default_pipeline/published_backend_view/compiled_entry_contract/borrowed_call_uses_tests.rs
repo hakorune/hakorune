@@ -5,17 +5,10 @@ use crate::mir::CompareOp;
 
 pub(super) fn fixture() -> (FunctionUses, MirFunction, MirInstruction) {
     let text = "box Transport { birth() {} probe(p): i64 { return 0 } forward(q): i64 { local alias = q local recv = new Transport() local out = recv.probe(alias) return 0 } } static box Main { main() { local recv = new Transport() local out = recv.forward(true) return 0 } }";
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         text,
         crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("source-backed");
-    };
+    );
     let brands = crate::analysis::brand_program_declaration_catalog::issue_brand_program_declaration_catalog_v1(source.ast()).unwrap();
     let source = crate::mir::builder::NormalRootExecutionConsumerV1::consume_once(source)
         .unwrap()
@@ -32,13 +25,11 @@ pub(super) fn fixture() -> (FunctionUses, MirFunction, MirInstruction) {
         .materialize_with_ledger(owner, &row, &arguments, &ledger)
         .unwrap();
     let entry = ledger.borrowed_ordinary_entry_values_v1(owner).unwrap();
-    let mut function = MirFunction::new(
-        crate::mir::FunctionSignature {
-            name: "Transport.forward/1".into(),
-            params: vec![crate::mir::MirType::Unknown],
-            return_type: crate::mir::MirType::Integer,
-            effects: crate::mir::EffectMask::PURE,
-        },
+    let mut function = crate::mir::test_support::function(
+        "Transport.forward/1".into(),
+        vec![crate::mir::MirType::Unknown],
+        crate::mir::MirType::Integer,
+        crate::mir::EffectMask::PURE,
         BasicBlockId(0),
     );
     function.params = entry.iter().map(|(_, _, value)| *value).collect();

@@ -182,10 +182,13 @@ mod tests {
     fn declared_builder() -> MirBuilder {
         let mut builder = MirBuilder::new();
         let entry = crate::mir::BasicBlockId::new(0);
-        let mut function = crate::mir::MirFunction::new(crate::mir::FunctionSignature {
-            name: "assignment_receipt".into(), params: vec![], return_type: crate::mir::MirType::Void,
-            effects: crate::mir::EffectMask::PURE,
-        }, entry);
+        let mut function = crate::mir::test_support::function(
+            "assignment_receipt".into(),
+            vec![],
+            crate::mir::MirType::Void,
+            crate::mir::EffectMask::PURE,
+            entry,
+        );
         function.add_block(crate::mir::BasicBlock::new(entry));
         builder.function_state.current_function = Some(function);
         builder.function_state.current_block = Some(entry);

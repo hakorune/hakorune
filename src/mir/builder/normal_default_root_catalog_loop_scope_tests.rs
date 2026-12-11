@@ -30,18 +30,10 @@ fn run_on_test_thread(name: &str, body: impl FnOnce() + Send + 'static) {
 }
 
 fn source_backed_root(source: &str) -> PreparedNormalDefaultProgramRootV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         source,
         ParserBuildConfig::default(),
-    )
-    .expect("source-backed source");
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("source-backed transform")
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("fixture must remain source-backed")
-    };
+    );
     PreparedNormalDefaultProgramRootV1::from_callable_source(source)
 }
 

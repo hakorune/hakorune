@@ -6,21 +6,13 @@ use crate::mir::source_call_target::{
     ScriptDirectStaticCallCoverageIssueV1, ScriptDirectStaticCallLookupErrorV1,
     VerifiedScriptCallCoverageDispositionV1, VerifiedScriptNonDirectCallReasonV1,
 };
-use crate::parser::{NyashParser, ParserBuildConfig};
+use crate::parser::{ParserBuildConfig};
 
 fn make_package(source: &str, session_id: u32) -> VerifiedNormalCallableSemanticPackageV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         source,
         ParserBuildConfig::default(),
-    )
-    .expect("normal callable source");
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed)
-            .expect("exact callable transform")
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("fixture must remain source-backed")
-    };
+    );
     let mut resolver =
         FunctionSemanticResolverSessionV1::new(session_id).expect("resolver session");
     issue_normal_callable_semantic_package_v1(&mut resolver, source).expect("semantic package")
@@ -189,17 +181,10 @@ fn make_selected_app_package(
     text: &str,
     selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1,
 ) -> VerifiedNormalCallableSemanticPackageV1 {
-    let parsed = NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         text,
         ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("source-backed App")
-    };
+    );
     let brand = crate::analysis::brand_program_declaration_catalog::issue_brand_program_declaration_catalog_v1(source.ast()).unwrap();
     let consumed = crate::mir::builder::NormalRootExecutionConsumerV1::consume_once(source)
         .unwrap()

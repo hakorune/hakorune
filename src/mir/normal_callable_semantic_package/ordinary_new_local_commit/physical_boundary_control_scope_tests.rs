@@ -2,10 +2,13 @@
 use super::*;
 
 fn scalar_control_fixture(with_cycle: bool) -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut original = MirFunction::new(FunctionSignature {
-        name: "control-boundary".into(), params: vec![MirType::Bool, MirType::Bool],
-        return_type: MirType::Integer, effects: EffectMask::PURE,
-    }, BasicBlockId(0));
+    let mut original = crate::mir::test_support::function(
+        "control-boundary".into(),
+        vec![MirType::Bool, MirType::Bool],
+        MirType::Integer,
+        EffectMask::PURE,
+        BasicBlockId(0),
+    );
     original.params = vec![ValueId(1), ValueId(2)];
     let mut entry = BasicBlock::new(BasicBlockId(0));
     entry.add_instruction(MirInstruction::Copy { dst: ValueId(5), src: ValueId(1) });

@@ -15,17 +15,10 @@ fn try_closed_package(
     String,
 > {
     use crate::mir::builder::NormalRootExecutionConsumerV1;
-    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
         source,
         crate::parser::ParserBuildConfig::default(),
-    )
-    .unwrap();
-    let transformed = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-    });
-    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
-        panic!("original source-backed program");
-    };
+    );
     let catalog = crate::analysis::brand_program_declaration_catalog::issue_brand_program_declaration_catalog_v1(source.ast()).unwrap();
     let source = NormalRootExecutionConsumerV1::consume_once(source)
         .unwrap()
@@ -188,8 +181,10 @@ fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
     literals.sort();
     let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
-        let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(&child, crate::parser::ParserBuildConfig::default()).unwrap();
-        let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap() else { panic!("original source lost") };
+        let source = crate::mir::test_support::callable_source(
+            &child,
+            crate::parser::ParserBuildConfig::default(),
+        );
         let outcome = crate::mir::MirCompiler::with_options(false).compile_normal_with_published(
             crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()).for_closed_app_executable(),
             |view, verification| {

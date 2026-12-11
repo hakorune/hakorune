@@ -246,41 +246,38 @@ fn merge_phi_base_relations(lhs: PhiBaseRelation, rhs: PhiBaseRelation) -> PhiBa
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::Span;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature, MirType,
+        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType,
     };
 
     fn build_phi_function() -> MirFunction {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         function.add_block(BasicBlock::new(BasicBlockId(1)));
         function.add_block(BasicBlock::new(BasicBlockId(2)));
         function.add_block(BasicBlock::new(BasicBlockId(3)));
 
         let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(10),
             value: ConstValue::Integer(1),
         });
-        entry.instruction_spans.push(Span::unknown());
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(11),
             value: ConstValue::Integer(2),
         });
-        entry.instruction_spans.push(Span::unknown());
         entry.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(1),
             edge_args: None,
         });
 
         let header = function.blocks.get_mut(&BasicBlockId(1)).expect("header");
-        header.instructions.push(MirInstruction::Phi {
+        header.add_instruction(MirInstruction::Phi {
             dst: ValueId(21),
             inputs: vec![
                 (BasicBlockId(0), ValueId(4)),
@@ -288,8 +285,7 @@ mod tests {
             ],
             type_hint: Some(MirType::Integer),
         });
-        header.instruction_spans.push(Span::unknown());
-        header.instructions.push(MirInstruction::Phi {
+        header.add_instruction(MirInstruction::Phi {
             dst: ValueId(31),
             inputs: vec![
                 (BasicBlockId(0), ValueId(10)),
@@ -297,30 +293,27 @@ mod tests {
             ],
             type_hint: Some(MirType::Integer),
         });
-        header.instruction_spans.push(Span::unknown());
         header.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(2),
             edge_args: None,
         });
 
         let body = function.blocks.get_mut(&BasicBlockId(2)).expect("body");
-        body.instructions.push(MirInstruction::Copy {
+        body.add_instruction(MirInstruction::Copy {
             dst: ValueId(36),
             src: ValueId(10),
         });
-        body.instruction_spans.push(Span::unknown());
         body.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(3),
             edge_args: None,
         });
 
         let latch = function.blocks.get_mut(&BasicBlockId(3)).expect("latch");
-        latch.instructions.push(MirInstruction::Phi {
+        latch.add_instruction(MirInstruction::Phi {
             dst: ValueId(22),
             inputs: vec![(BasicBlockId(2), ValueId(36))],
             type_hint: Some(MirType::Integer),
         });
-        latch.instruction_spans.push(Span::unknown());
         latch.set_terminator(MirInstruction::Jump {
             target: BasicBlockId(1),
             edge_args: None,
@@ -376,29 +369,27 @@ mod tests {
 
     #[test]
     fn infer_phi_base_relation_memoizes_shared_binary_phi_dag() {
-        let signature = FunctionSignature {
-            name: "main".to_string(),
-            params: vec![MirType::Integer],
-            return_type: MirType::Void,
-            effects: EffectMask::PURE,
-        };
+        let signature = crate::mir::test_support::signature(
+            "main".to_string(),
+            vec![MirType::Integer],
+            MirType::Void,
+            EffectMask::PURE,
+        );
         let mut function = MirFunction::new(signature, BasicBlockId(0));
         let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
-        entry.instructions.push(MirInstruction::Const {
+        entry.add_instruction(MirInstruction::Const {
             dst: ValueId(10),
             value: ConstValue::Integer(1),
         });
-        entry.instruction_spans.push(Span::unknown());
 
         let mut carried = ValueId(10);
         for idx in 0..16 {
             let dst = ValueId(100 + idx);
-            entry.instructions.push(MirInstruction::Phi {
+            entry.add_instruction(MirInstruction::Phi {
                 dst,
                 inputs: vec![(BasicBlockId(0), carried), (BasicBlockId(0), carried)],
                 type_hint: Some(MirType::Integer),
             });
-            entry.instruction_spans.push(Span::unknown());
             carried = dst;
         }
 

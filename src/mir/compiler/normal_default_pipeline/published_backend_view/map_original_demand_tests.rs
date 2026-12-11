@@ -2,21 +2,19 @@
 use super::super::PublishedMirBackendView;
 use super::*;
 use crate::mir::{
-    BasicBlockId, Callee, ConstValue, ConstructionTarget, EffectMask, FunctionSignature,
-    MirFunction, MirModule, MirType, ValueId,
+    BasicBlockId, Callee, ConstValue, ConstructionTarget, EffectMask, MirFunction, MirModule,
+    MirType, ValueId,
 };
 use hakorune_mir_defs::{
     CanonicalBuiltinGlobalV1, CanonicalGlobalTargetV1, CanonicalSameModuleCallableKeyV1,
 };
 
 fn function(name: &str, params: usize) -> MirFunction {
-    MirFunction::new(
-        FunctionSignature {
-            name: name.into(),
-            params: vec![MirType::Integer; params],
-            return_type: MirType::Integer,
-            effects: EffectMask::PURE,
-        },
+    crate::mir::test_support::function(
+        name.into(),
+        vec![MirType::Integer; params],
+        MirType::Integer,
+        EffectMask::PURE,
         BasicBlockId::new(0),
     )
 }

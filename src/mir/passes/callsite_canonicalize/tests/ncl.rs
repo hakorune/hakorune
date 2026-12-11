@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn ncl1_externalizes_inline_newclosure_body() {
     let mut module = MirModule::new("ncl1".to_string());
-    let signature = FunctionSignature {
-        name: "ncl1/0".to_string(),
-        params: vec![],
-        return_type: MirType::Void,
-        effects: EffectMask::PURE,
-    };
+    let signature = crate::mir::test_support::signature(
+        "ncl1/0".to_string(),
+        vec![],
+        MirType::Void,
+        EffectMask::PURE,
+    );
     let mut func = MirFunction::new(signature, BasicBlockId(0));
 
     let block = func
@@ -19,7 +19,7 @@ fn ncl1_externalizes_inline_newclosure_body() {
         value: crate::ast::LiteralValue::Integer(1),
         span: Span::unknown(),
     }];
-    block.instructions.push(MirInstruction::NewClosure {
+    block.add_instruction(MirInstruction::NewClosure {
         dst: ValueId(11),
         params: vec!["x".to_string()],
         body_id: None,
@@ -27,7 +27,6 @@ fn ncl1_externalizes_inline_newclosure_body() {
         captures: vec![],
         me: None,
     });
-    block.instruction_spans.push(Span::unknown());
     block.set_terminator(MirInstruction::Return { value: None });
     module.add_function(func);
 

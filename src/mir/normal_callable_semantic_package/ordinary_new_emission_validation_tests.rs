@@ -1,6 +1,6 @@
 use super::*;
 use crate::mir::resolved_semantics::SourceBindingSiteV1;
-use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature};
+use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask};
 
 const INTEGER: crate::mir::ValueId = crate::mir::ValueId(10);
 const BOOLEAN: crate::mir::ValueId = crate::mir::ValueId(11);
@@ -70,13 +70,11 @@ pub(super) fn fixture() -> EmissionFixture {
         .is_ok());
     let (_, reclaim) = ledger.begin_new_emission(&site).expect("begin emission");
     let reclaim = reclaim.expect("Birth reclaim origin");
-    let mut function = crate::mir::MirFunction::new(
-        FunctionSignature {
-            name: "new_emission_validation".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: EffectMask::CONTROL,
-        },
+    let mut function = crate::mir::test_support::function(
+        "new_emission_validation".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        EffectMask::CONTROL,
         BasicBlockId::new(0),
     );
     let frame = crate::mir::MirInstruction::FaultFrameEnter {
@@ -248,13 +246,11 @@ fn ordinary_new_finalizer_rejects_residual_emission() {
     let claim = ledger.try_take(&site, "Page", 2).unwrap().unwrap();
     assert!(ledger.prepare_new_emission(&claim).unwrap().is_ok());
     ledger.begin_new_emission(&site).expect("emission begun");
-    let function = crate::mir::MirFunction::new(
-        FunctionSignature {
-            name: "residual_new_emission".into(),
-            params: vec![],
-            return_type: crate::mir::MirType::Void,
-            effects: EffectMask::CONTROL,
-        },
+    let function = crate::mir::test_support::function(
+        "residual_new_emission".into(),
+        vec![],
+        crate::mir::MirType::Void,
+        EffectMask::CONTROL,
         BasicBlockId::new(1),
     );
     assert!(ledger

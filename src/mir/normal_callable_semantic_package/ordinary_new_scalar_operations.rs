@@ -49,13 +49,11 @@ impl OriginalScalarAppendV1 {
             .build_source_scalar_with_divisor_from_values_recorded(operator, left, right, None)
             .unwrap();
         let entry = builder.current_block_for_test().unwrap();
-        let mut function = MirFunction::new(
-            crate::mir::FunctionSignature {
-                name: "correspondence/0".into(),
-                params: vec![],
-                return_type: crate::mir::MirType::Integer,
-                effects: crate::mir::EffectMask::PURE,
-            },
+        let mut function = crate::mir::test_support::function(
+            "correspondence/0".into(),
+            vec![],
+            crate::mir::MirType::Integer,
+            crate::mir::EffectMask::PURE,
             entry,
         );
         function.blocks.get_mut(&entry).unwrap().instructions =
