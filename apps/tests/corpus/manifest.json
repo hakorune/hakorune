@@ -48901,7 +48901,7 @@
     },
     {
       "path": "lang/src/compiler/parser/enum/parser_enum_inventory_box.hako",
-      "sha256": "9bcecc2a9590f1ac9803f0a92022c161539b4a85a902853c2d08c466e2d2ca4a",
+      "sha256": "1ec611fb139d132585a31ea79c85b95e391d5733b753e00f1b168b10a0a7e306",
       "groups": [
         "A",
         "B"
@@ -49201,7 +49201,7 @@
     },
     {
       "path": "lang/src/compiler/parser/using/using_collector_box.hako",
-      "sha256": "c27e2c35002253b8a2dc49830cebe4b70849ae7715ebf14e04193708f8e2a7d2",
+      "sha256": "18920532e7bcb6aa86a1432ace4c15b2e3c8a866d51c6d16f05d129cea07cefa",
       "groups": [
         "A",
         "B"
@@ -53137,7 +53137,7 @@
     },
     {
       "path": "lang/src/shared/common/string_ops.hako",
-      "sha256": "6d06e4737fc7ff0eb2994d0a05927af7b907de96d699e44792e29299927cbd0f",
+      "sha256": "cefd3aa0a66674bb383e8a4a1d7850b073a4c2766a4c8fa217449fa4d73a1a46",
       "groups": [
         "B"
       ],
