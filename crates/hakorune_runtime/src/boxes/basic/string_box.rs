@@ -53,8 +53,7 @@ impl StringBox {
     /// Find substring and return position (or -1 if not found)
     pub fn find(&self, search: &str) -> Box<dyn NyashBox> {
         use crate::box_trait::IntegerBox;
-        let mode = crate::boxes::string_ops::index_mode_from_env();
-        let idx = crate::boxes::string_ops::index_of(&self.value, search, None, mode);
+        let idx = crate::boxes::string_ops::index_of(&self.value, search, None);
         Box::new(IntegerBox::new(idx))
     }
 

@@ -10,11 +10,6 @@ static box StringOps {
     if needle == null { return -1 }
     local s = "" + text
     local p = "" + needle
-    if pos < 0 { pos = 0 }
-    local n = s.length()
-    if pos >= n { return -1 }
-    local m = p.length()
-    if m <= 0 { return pos }
     return s.indexOf(p, pos)
   }
 }

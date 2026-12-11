@@ -17,11 +17,8 @@ pub(crate) use self::string_helpers::{
 };
 
 use crate::exports::string_route_policy::compat_fallback_allowed;
-use crate::exports::string_search::{
-    compare_string_pair_hh, empty_needle_indexof, empty_needle_lastindexof, find_substr_byte_index,
-    rfind_substr_byte_index, search_string_pair_hh,
-};
-use hakorune_runtime::boxes::string_ops::{clamp_range, code_point_count};
+use crate::exports::string_search::{compare_string_pair_hh, with_lossy_string_pair};
+use hakorune_runtime::boxes::string_ops::{clamp_range, code_point_count, index_of, last_index_of_from};
 use crate::exports::string_view::resolve_string_span_from_handle;
 use crate::hako_forward_bridge;
 use crate::observe;
@@ -391,7 +388,7 @@ pub extern "C" fn nyash_string_indexof_hh_export(h: i64, n: i64) -> i64 {
     if !compat_fallback_allowed() {
         return hako_forward_bridge::hook_miss_error_code("string.indexOf_hh");
     }
-    search_string_pair_hh(h, n, empty_needle_indexof, find_substr_byte_index)
+    with_lossy_string_pair(h, n, |hay, needle| index_of(hay.as_str(), needle.as_str(), None))
 }
 
 // String.lastIndexOf_hh(haystack_h, needle_h) -> i64
@@ -408,7 +405,7 @@ pub extern "C" fn nyash_string_lastindexof_hh_export(h: i64, n: i64) -> i64 {
     if !compat_fallback_allowed() {
         return hako_forward_bridge::hook_miss_error_code("string.lastIndexOf_hh");
     }
-    search_string_pair_hh(h, n, empty_needle_lastindexof, rfind_substr_byte_index)
+    with_lossy_string_pair(h, n, |hay, needle| last_index_of_from(hay.as_str(), needle.as_str(), None))
 }
 
 // String.contains_hh(haystack_h, needle_h) -> i64 (0/1)

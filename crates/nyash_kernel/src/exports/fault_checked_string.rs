@@ -9,7 +9,7 @@ use hakorune_runtime::abi::fault_abi_v1::{
 use super::{Diagnostic, FaultFrame, Status};
 use hakorune_runtime::runtime::dynamic_invocation::{DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1};
 use hakorune_runtime::runtime::dynamic_v2_lease as lease;
-use hakorune_runtime::boxes::string_ops::{self, StringIndexMode};
+use hakorune_runtime::boxes::string_ops;
 use std::{ffi::c_void, io::Write, num::NonZeroU64};
 
 use hakorune_runtime::abi::fault_abi_v1::NYRT_STRING_STATIC_TEXT_V1 as STATIC_TEXT;
@@ -396,7 +396,7 @@ pub unsafe extern "C" fn code_point_index_of(
     value: *const Operand, needle: *const Operand, out: *mut i64,
 ) -> u32 {
     unsafe { read_text_pair_i64(value, needle, out, |value, needle|
-        string_ops::index_of(value, needle, None, StringIndexMode::CodePoint)) }
+        string_ops::index_of(value, needle, None)) }
 }
 
 /// Borrow only; an empty needle returns the clamped code-point start.
@@ -404,13 +404,8 @@ pub unsafe extern "C" fn code_point_index_of(
 pub unsafe extern "C" fn code_point_index_of_from(
     value: *const Operand, needle: *const Operand, from: i64, out: *mut i64,
 ) -> u32 {
-    unsafe { read_text_pair_i64(value, needle, out, |value, needle| {
-        if needle.is_empty() {
-            from.clamp(0, value.chars().count() as i64)
-        } else {
-            string_ops::index_of(value, needle, Some(from), StringIndexMode::CodePoint)
-        }
-    }) }
+    unsafe { read_text_pair_i64(value, needle, out, |value, needle|
+        string_ops::index_of(value, needle, Some(from))) }
 }
 
 /// Borrow only; find the last match beginning at or before the clamped CP start.
@@ -419,7 +414,7 @@ pub unsafe extern "C" fn code_point_last_index_of_from(
     value: *const Operand, needle: *const Operand, from: i64, out: *mut i64,
 ) -> u32 {
     unsafe { read_text_pair_i64(value, needle, out, |value, needle|
-        string_ops::last_index_of_from(value, needle, Some(from), StringIndexMode::CodePoint)) }
+        string_ops::last_index_of_from(value, needle, Some(from))) }
 }
 
 unsafe fn read_text_pair_i64(

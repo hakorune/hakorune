@@ -6,7 +6,7 @@
 //! representation-neutral carrier that must be ended exactly once.
 
 use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
-use crate::boxes::string_ops::{self, StringIndexMode};
+use crate::boxes::string_ops;
 use crate::boxes::NullBox;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -490,7 +490,6 @@ fn string_substring_v1(
         &string.value,
         *start,
         Some(*end),
-        StringIndexMode::CodePoint,
     );
     Ok(CarrierPayloadV1::Object(Arc::new(StringBox::new(result))))
 }

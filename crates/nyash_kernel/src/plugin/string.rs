@@ -92,14 +92,7 @@ pub extern "C" fn nyash_string_lastindexof_ss(s: *const i8, needle: *const i8) -
     let Some(n) = c_string_text(needle) else {
         return -1;
     };
-    if n.is_empty() {
-        return h.len() as i64;
-    }
-    if let Some(pos) = h.rfind(n) {
-        pos as i64
-    } else {
-        -1
-    }
+    hakorune_runtime::boxes::string_ops::last_index_of_from(h, n, None)
 }
 
 // Exported as: nyash.string.indexOf_ss(i8* s, i8* needle) -> i64
@@ -111,14 +104,7 @@ pub extern "C" fn nyash_string_indexof_ss(s: *const i8, needle: *const i8) -> i6
     let Some(n) = c_string_text(needle) else {
         return -1;
     };
-    if n.is_empty() {
-        return 0;
-    }
-    if let Some(pos) = h.find(n) {
-        pos as i64
-    } else {
-        -1
-    }
+    hakorune_runtime::boxes::string_ops::index_of(h, n, None)
 }
 
 // Exported as: nyash.string.length_si(i8* s, i64 mode) -> i64
