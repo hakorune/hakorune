@@ -526,6 +526,22 @@ impl FinalizedRootSourceHandoffV1 {
                             result.push(binding);
                         }
                     }
+                    if let Some(descriptor) = array.counted_slot_descriptor_v1() {
+                        // A saved Get and other Homes' Fault paths borrow this
+                        // holder's End obligation from the same finalized ledger.
+                        for original in self.ledger.lifecycle_bindings(owner)? {
+                            let MirInstruction::Invoke {
+                                operation: InvokeOperation::OwnedArray(operation), ..
+                            } = &original.1 else { continue; };
+                            if operation.descriptor() != descriptor {
+                                continue;
+                            }
+                            let binding = projection.required_effect_binding(function, &original)?;
+                            if !result.contains(&binding) {
+                                result.push(binding);
+                            }
+                        }
+                    }
                     if let Some(array) = text_array {
                         // The finalized owner has checked the exact allocation and
                         // recorded cleanup groups, including expression Fault and

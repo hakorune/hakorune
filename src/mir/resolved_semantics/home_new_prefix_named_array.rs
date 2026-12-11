@@ -22,6 +22,7 @@ pub(crate) enum NamedArrayHomeObservationV1 {
         call: OwnedExprSiteV1,
         candidate: OwnedExprSiteV1,
         value_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
+        counted_support: Option<LiveHomeV1>,
         availability: Result<(), HomePrefixUnavailableV1>,
         prior_homes: Box<[LiveHomeV1]>,
         covered_statements: Box<[SourceStmtSiteV1]>,
@@ -81,7 +82,11 @@ pub(super) fn observe_initializer<E>(
     }
     let prefix = match unavailable.as_ref() {
         Some(issue) => Err(issue.clone()),
-        None => issue_new_fault_continuation_v1(input, site)
+        None => if source.owns_counted_maps_v1() {
+            crate::mir::resolved_control_flow::issue_scoped_local_new_fault_continuation_v1(input, site)
+        } else {
+            issue_new_fault_continuation_v1(input, site)
+        }
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
             .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, homes, &[], outward_fault)),
     };
@@ -105,6 +110,7 @@ pub(super) fn observe_append<E>(
     unavailable: &mut Option<HomePrefixUnavailableV1>,
     calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut std::collections::BTreeSet<OwnedExprSiteV1>,
+    maps: &mut [MapHomeObservation],
     fields: &mut impl HomeFieldSourceConsultV1<E>,
     borrow: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -177,6 +183,11 @@ pub(super) fn observe_append<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     }
+    let counted_support = source.append_map_binding_v1(&call).and_then(|binding|
+        locals.prepare_counted_map_share_v1(binding, homes, maps));
+    if source.owns_counted_maps_v1() && counted_support.is_none() {
+        unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+    }
     let value_evaluation = if source.owns_plain_values_v1() && unavailable.is_none() {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         let evaluation = match crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(input, original, 0) {
@@ -221,6 +232,7 @@ pub(super) fn observe_append<E>(
         call,
         candidate,
         value_evaluation,
+        counted_support,
         availability: unavailable.as_ref().cloned().map_or(Ok(()), Err),
         // Match expression/Call source order; the unwind owner reverses once.
         prior_homes,

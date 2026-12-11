@@ -13,6 +13,7 @@ use crate::mir::resolved_semantics::{
     detect_field_residence_claim, resolve_birth_provider, seal_field_residence_requirement,
     verify_field_residence_relations, CallableSemanticSourceLedgerView,
     CoreMethodInstanceTargetIssuerV1, NamedArrayConstructionRequirementV1,
+    NamedArrayConstructionSourceV1,
     NamedArrayFieldResidenceIssueV1, NamedArrayFieldResidenceObjectV1,
     NamedArrayRequirementIssueV1, NamedArrayRequirementV1, NamedArrayResultDemandV1,
     ResolvedLoopPlacementV1, ResolverCoreMethodCallableContractIssuerV1, SourceExprSiteV1,
@@ -124,6 +125,16 @@ pub(crate) fn issue_source_bound_core_method_calls_with_named_arrays_v1(
                         && matches!(call.arguments(), [argument] if argument.site() == append.candidate())))
         }) {
             continue;
+        }
+        // A proved Map producer leaves this site to the holder's owned-slot
+        // recipe. That recipe still has to prove all its uses and the live share.
+        if let Some(argument) = call.arguments().first() {
+            if NamedArrayConstructionSourceV1::issue(ledger, call, ordinary, brands).is_ok()
+                && ledger.value_source_at(argument.site(), &|_| None, result_sources)
+                    .is_some_and(|source| source.is_builtin_map())
+            {
+                continue;
+            }
         }
         let nested_source = call
             .arguments()

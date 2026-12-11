@@ -39,6 +39,21 @@ pub(crate) fn issue_new_fault_continuation_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
+    issue_local_new_fault_continuation_v1(input, site, false)
+}
+
+pub(crate) fn issue_scoped_local_new_fault_continuation_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+) -> Result<NewFaultContinuationV1, &'static str> {
+    issue_local_new_fault_continuation_v1(input, site, true)
+}
+
+fn issue_local_new_fault_continuation_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+    allow_scoped_initializer: bool,
+) -> Result<NewFaultContinuationV1, &'static str> {
     use crate::mir::resolved_semantics::SourceBindingSiteV1;
     let function = input.function();
     if input.owner() != function.owner()
@@ -58,7 +73,8 @@ pub(crate) fn issue_new_fault_continuation_v1(
         return Err("source-not-new");
     }
     let mut relations = function.local_value_writes(input.body_shape())
-        .filter(|write| write.value == site.site() && write.is_direct_root());
+        .filter(|write| write.value == site.site()
+            && (write.is_direct_root() || (allow_scoped_initializer && write.replacement.is_none())));
     let relation = relations.next().ok_or("initializer-missing")?;
     if relations.next().is_some()
         || !matches!(relation.declaration, SourceBindingSiteV1::Local { .. })
@@ -66,25 +82,11 @@ pub(crate) fn issue_new_fault_continuation_v1(
     {
         return Err("initializer-relation-mismatch");
     }
-    let scope = function
-        .exact_scope_containing(site.site().node())
-        .ok_or("source-scope-missing")?;
-    let roots = function.lowering_roots();
-    let target = roots.function_pair().region();
-    if scope != roots.body_pair().scope()
-        || target != function.function_region()
-        || function
-            .region(roots.body_pair().region())
-            .and_then(|row| row.parent())
-            != Some(target)
-    {
+    let continuation = issue_outward_new_fault_continuation_v1(input, site)?;
+    if !allow_scoped_initializer && !continuation.crossed_scopes.is_empty() {
         return Err("outward-function-target-mismatch");
     }
-    Ok(NewFaultContinuationV1 {
-        site: site.clone(),
-        target_function: target,
-        crossed_scopes: Box::default(),
-    })
+    Ok(continuation)
 }
 
 /// Prove that `scope` descends from the root body scope through verified
@@ -143,7 +145,7 @@ pub(crate) fn issue_result_new_fault_continuation_v1(
     if !matches!(located.node(), ASTNode::New { .. }) {
         return Err("source-not-new");
     }
-    issue_destinationless_new_fault_v1(input, site)
+    issue_outward_new_fault_continuation_v1(input, site)
 }
 
 /// A Shared payload is the exact New operand of one original Local initializer.
@@ -168,10 +170,10 @@ pub(crate) fn issue_shared_new_fault_continuation_v1(
         || !matches!(input.source().expr_at(site).map_err(|_| "source-site-missing")?.node(), ASTNode::New { .. }) {
         return Err("shared-initializer-mismatch");
     }
-    issue_destinationless_new_fault_v1(input, site)
+    issue_outward_new_fault_continuation_v1(input, site)
 }
 
-fn issue_destinationless_new_fault_v1(
+fn issue_outward_new_fault_continuation_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {

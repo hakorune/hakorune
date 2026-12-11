@@ -56,6 +56,9 @@ impl PreparedOwnedArrayConstructionV1 {
     pub(crate) fn descriptor(&self) -> crate::mir::instruction::OwnedArraySlotDescriptorV1 {
         match &self.authority {
             ArrayConstructionAuthorityV1::Typed(recipe) => recipe.slot_descriptor_v1(),
+            ArrayConstructionAuthorityV1::Named(source) if source.owns_counted_maps_v1() => {
+                crate::mir::instruction::OwnedArraySlotDescriptorV1::counted_map(false)
+            }
             ArrayConstructionAuthorityV1::Named(_) => {
                 unreachable!("dynamic-profile Array has no object descriptor")
             }
@@ -66,8 +69,8 @@ impl PreparedOwnedArrayConstructionV1 {
     ) -> &crate::mir::resolved_semantics::ResolvedInitializerRelationV1 {
         &self.relation
     }
-    pub(crate) fn has_typed_recipe(&self) -> bool {
-        matches!(&self.authority, ArrayConstructionAuthorityV1::Typed(_))
+    pub(crate) fn uses_owned_slots_v1(&self) -> bool {
+        self.typed_recipe().is_some() || self.named_holder_source().is_some_and(|source| source.owns_counted_maps_v1())
     }
     pub(in crate::mir::normal_callable_semantic_package) fn typed_recipe(
         &self,
@@ -94,6 +97,8 @@ impl PreparedOwnedArrayConstructionV1 {
     ) -> Result<Self, String> {
         let drift = if source.owns_plain_values_v1() {
             "text-array/construction-source-drift"
+        } else if source.owns_counted_maps_v1() {
+            "owned-array/counted-map-construction-source-drift"
         } else if source.is_exact_empty_transfer_v1() {
             "empty-array-transfer/construction-source-drift"
         } else {
@@ -226,6 +231,7 @@ enum OwnedArrayAppendAuthorityV1 {
         receiver: crate::mir::resolved_semantics::SourceExprSiteV1,
         candidate: OwnedExprSiteV1,
         value_evaluation: Option<Rc<CheckedExpressionEvaluationV1>>,
+        counted_support: Option<LiveHomeV1>,
         prior_homes: Box<[LiveHomeV1]>,
         covered_statements: Box<[SourceStmtSiteV1]>,
     },
@@ -255,11 +261,11 @@ impl OwnedArrayAppendSourceLoanV1 {
 
     pub(crate) fn matches_append_observation_v1(&self, actual: &Observation) -> bool {
         matches!((&self.authority, actual),
-            (OwnedArrayAppendAuthorityV1::Observed { holder, candidate, value_evaluation, prior_homes, covered_statements, .. },
+            (OwnedArrayAppendAuthorityV1::Observed { holder, candidate, value_evaluation, counted_support, prior_homes, covered_statements, .. },
              Observation::Append { source, call, candidate: actual_candidate, value_evaluation: actual_evaluation,
-                 availability: Ok(()), prior_homes: actual_homes, covered_statements: actual_statements })
+                 counted_support: actual_support, availability: Ok(()), prior_homes: actual_homes, covered_statements: actual_statements })
                 if source == holder && call == &self.site && actual_candidate == candidate
-                && actual_evaluation == value_evaluation && actual_homes == prior_homes
+                && actual_evaluation == value_evaluation && actual_support == counted_support && actual_homes == prior_homes
                 && actual_statements == covered_statements)
     }
     pub(crate) fn requires_text_marker_v1(&self) -> bool {
@@ -269,6 +275,13 @@ impl OwnedArrayAppendSourceLoanV1 {
     pub(crate) fn borrows_value_carrier_v1(&self) -> bool {
         self.observed_holder_v1()
             .is_some_and(|holder| holder.append_carrier_producer_v1(&self.site).is_some())
+    }
+
+    pub(crate) fn counted_support_v1(&self) -> Option<&LiveHomeV1> {
+        match &self.authority {
+            OwnedArrayAppendAuthorityV1::Observed { counted_support, .. } => counted_support.as_ref(),
+            OwnedArrayAppendAuthorityV1::Typed(_) => None,
+        }
     }
 
     pub(crate) fn value_evaluation_v1(&self) -> Option<&Rc<CheckedExpressionEvaluationV1>> {
@@ -303,7 +316,11 @@ impl OwnedArrayAppendSourceLoanV1 {
     pub(crate) fn descriptor(
         &self,
     ) -> Option<crate::mir::instruction::OwnedArraySlotDescriptorV1> {
-        self.typed_recipe().map(|recipe| recipe.slot_descriptor_v1())
+        if self.counted_support_v1().is_some() {
+            Some(crate::mir::instruction::OwnedArraySlotDescriptorV1::counted_map(false))
+        } else {
+            self.typed_recipe().map(|recipe| recipe.slot_descriptor_v1())
+        }
     }
     pub(crate) fn receiver(&self) -> &crate::mir::resolved_semantics::SourceExprSiteV1 {
         match &self.authority {
@@ -379,7 +396,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
         }
         if let Some(observation) = observed {
             let Observation::Append {
-                source, call, candidate, availability, value_evaluation, prior_homes, covered_statements,
+                source, call, candidate, availability, value_evaluation, counted_support, prior_homes, covered_statements,
             } = observation else {
                 return Err("[freeze:contract][owned-array/carrier-append-purpose]".into());
             };
@@ -389,7 +406,10 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
             if &call != site
                 || source.binding().owner() != site.owner()
                 || source.append_candidate(&call).as_ref() != Some(&candidate)
-                || !source.owns_plain_values_v1() || value_evaluation.is_none()
+                || !(source.owns_plain_values_v1() && value_evaluation.is_some()
+                    || source.owns_counted_maps_v1() && matches!(&counted_support, Some(support)
+                        if source.append_map_binding_v1(&call) == Some(support.binding())
+                            && prior_homes.contains(support)))
             {
                 return Err("[freeze:contract][owned-array/carrier-append-source-drift]".into());
             }
@@ -398,7 +418,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
                 .map_err(|_| "[freeze:contract][owned-array/carrier-append-unavailable]")?;
             found = Some(OwnedArrayAppendSourceLoanV1 {
                 authority: OwnedArrayAppendAuthorityV1::Observed {
-                    holder: source, receiver, candidate, value_evaluation, prior_homes, covered_statements,
+                    holder: source, receiver, candidate, value_evaluation, counted_support, prior_homes, covered_statements,
                 },
                 site: site.clone(),
             });

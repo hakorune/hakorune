@@ -41,6 +41,10 @@ impl OwnedArrayLocalProgress {
     pub(super) fn descriptor(&self) -> OwnedArraySlotDescriptorV1 {
         self.source.descriptor()
     }
+    pub(super) fn counted_slot_descriptor_v1(&self) -> Option<OwnedArraySlotDescriptorV1> {
+        self.source.named_holder_source()?.owns_counted_maps_v1().then(|| self.descriptor())
+    }
+
     pub(super) fn initializer(&self) -> Option<ValueId> {
         match self.progress {
             Progress::Emitted {
@@ -186,6 +190,7 @@ impl OrdinaryNewClaimLedgerV1 {
         [
             NamedArrayHolderSourceLoanV1::owns_plain_values_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
             NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1,
+            NamedArrayHolderSourceLoanV1::owns_counted_maps_v1,
         ].into_iter().find_map(|accept| self.named_array_source_v1(site, accept))
     }
 
@@ -205,13 +210,8 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let site = source.site();
         if let Some(holder) = source.named_holder_source() {
-            let (accepts, drift): (fn(&NamedArrayHolderSourceLoanV1) -> bool, _) = if holder.owns_plain_values_v1() {
-                (NamedArrayHolderSourceLoanV1::owns_plain_values_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool, "owned-array-foreign-text-source")
-            } else {
-                (NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1, "owned-array-foreign-empty-transfer-source")
-            };
-            if self.named_array_source_v1(&site, accepts).is_none_or(|(original, _)| original != *holder) {
-                return Err(freeze(drift));
+            if self.named_construction_source_v1(&site).is_none_or(|(original, _)| original != *holder) {
+                return Err(freeze("owned-array-foreign-named-source"));
             }
         } else {
             let recipes = self.array_holder_lifecycles.borrow();
@@ -245,17 +245,10 @@ impl OrdinaryNewClaimLedgerV1 {
         // The original New prefix is already newest-first. The existing lender
         // consumes oldest-first live sets and reverses exactly once.
         let prior_homes: Vec<_> = if let Some(holder) = source.named_holder_source() {
-            let (accepts, missing, drift): (fn(&NamedArrayHolderSourceLoanV1) -> bool, _, _) = if holder.is_exact_empty_transfer_v1() {
-                (NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1 as fn(&NamedArrayHolderSourceLoanV1) -> bool,
-                    "owned-array-empty-transfer-prefix-missing", "owned-array-empty-transfer-prefix-drift")
-            } else {
-                (NamedArrayHolderSourceLoanV1::owns_plain_values_v1,
-                    "owned-array-carrier-prefix-missing", "owned-array-carrier-prefix-drift")
-            };
-            let (original, prefix) = self.named_array_source_v1(&source.site(), accepts)
-                .ok_or_else(|| freeze(missing))?;
+            let (original, prefix) = self.named_construction_source_v1(&source.site())
+                .ok_or_else(|| freeze("owned-array-named-prefix-missing"))?;
             if &original != holder {
-                return Err(freeze(drift));
+                return Err(freeze("owned-array-named-prefix-drift"));
             }
             prefix.prior_homes().to_vec()
         } else {
@@ -351,7 +344,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     fault_landing,
                 } if matches!(operation,
                     InvokeOperation::OwnedArray(Array::Claim { array: actual, descriptor })
-                        if row.source.has_typed_recipe()
+                        if row.source.uses_owned_slots_v1()
                             && actual == array && *descriptor == row.descriptor())
                     || matches!(operation,
                     InvokeOperation::DynamicCarrierArray(CarrierArray::Claim { array: actual })
@@ -541,7 +534,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(&construction) else {
             return Err(freeze("owned-array-holder-not-claimed"));
         };
-        if row.source.plain_value_source_v1() != Some(holder)
+        if row.source.named_holder_source() != Some(holder)
         {
             return Err(freeze("owned-array-holder-drift"));
         }
@@ -579,7 +572,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
                     source, call, ..
                 } if call == site && source.binding().owner() == site.owner()
-                    && source.owns_plain_values_v1())
+                    && (source.owns_plain_values_v1() || source.owns_counted_maps_v1()))
         });
         let Some(observation) = matches.next() else {
             return Ok(None);

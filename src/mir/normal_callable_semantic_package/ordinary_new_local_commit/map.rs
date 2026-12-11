@@ -245,6 +245,14 @@ impl OrdinaryNewClaimLedgerV1 {
                         MapHomeObservation::FieldGet(frame) => {
                             self.map_field_get_consumed_v1(frame)
                         }
+                        MapHomeObservation::SlotMapStore(store) => {
+                            match store.support() {
+                                crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired { site, .. } =>
+                                    matches!(rows.get(site), Some(LocalCommitV1::Counted(row))
+                                        if row.map_store_sites.contains(store.call())),
+                                _ => false,
+                            }
+                        }
                         MapHomeObservation::Unavailable { .. } => false,
                     };
                     consumed
@@ -787,7 +795,7 @@ pub(super) fn map_cleanup(placement: MapPlacementV1, map: ValueId) -> HomeCleanu
     match placement {
         MapPlacementV1::Local => InvokeOperation::Map(Map::End { map }).into(),
         MapPlacementV1::DirectCounted => super::local_entry::counted_release(
-            crate::mir::instruction::CountedBoxTargetV1::Map, map,
+            crate::mir::instruction::CountedBoxTargetV1::Map, map, false,
         ),
     }
 }

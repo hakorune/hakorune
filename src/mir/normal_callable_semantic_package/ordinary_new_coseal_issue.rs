@@ -393,6 +393,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         .map(std::sync::Arc::as_ref)
                 };
                 let named_array_result_sources = crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                    builtin_map_shape: input.body_shape(),
                     dynamic: dynamic_source_calls,
                     static_result: Some(&static_result),
                     completed_static: None,

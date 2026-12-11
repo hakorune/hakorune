@@ -58,7 +58,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &HomesV1,
-    maps: &mut [MapHomeObservation],
+    maps: &mut Vec<MapHomeObservation>,
 ) -> bool {
     if !matches!(statement.node(), ASTNode::MethodCall { .. }) {
         return false;
@@ -106,22 +106,23 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
     let Some(support) = live.iter().find(|home| home.binding() == binding).cloned() else {
         return false;
     };
-    let Some(origin) = locals.map_origin(binding) else {
+    let flow = locals.map_origin(binding).and_then(|origin| {
+        maps.iter_mut().find_map(|observation| match observation {
+            MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
+            _ => None,
+        })
+    });
+    if flow.is_none() && !(locals.is_counted_slot_map_v1(binding)
+        && matches!(&support, LiveHomeV1::Acquired { .. })) {
         return false;
-    };
-    let Some(flow) = maps.iter_mut().find_map(|observation| match observation {
-        MapHomeObservation::Complete(flow) if flow.site() == origin => Some(flow),
-        _ => None,
-    }) else {
-        return false;
-    };
-    // Equal keys follow the literal key law: the earlier entry is displaced.
-    let displaced = flow
-        .all_entries()
+    }
+    // The source constructor can establish which earlier entry was displaced.
+    // A Map from a slot uses the checked runtime Outcome for that decision.
+    let displaced = flow.as_ref().and_then(|flow| flow.all_entries()
         .filter(|entry| entry.key == *key)
         .last()
-        .map(|entry| entry.site.clone());
-    flow.stores.push(MapLocalStoreV1 {
+        .map(|entry| entry.site.clone()));
+    let store = MapLocalStoreV1 {
         statement: statement.site().clone(),
         call: OwnedExprSiteV1::new(input.owner(), site),
         receiver: row.receiver_site().clone(),
@@ -134,6 +135,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
             displaced,
         },
         homes: live,
-    });
+    };
+    if let Some(flow) = flow {
+        flow.stores.push(store);
+    } else {
+        maps.push(MapHomeObservation::SlotMapStore(store));
+    }
     true
 }

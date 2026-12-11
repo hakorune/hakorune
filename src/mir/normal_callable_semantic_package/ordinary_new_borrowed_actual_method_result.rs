@@ -432,6 +432,15 @@ impl OriginalCoreOperandRequestV1 {
         input: ResolvedFunctionLoweringInputV1<'_>,
         method: &Arc<VerifiedResolvedMethodCallSourceV1>,
     ) -> Option<Self> {
+        Self::checked_with_local_map_v1(input, method, None)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn checked_with_local_map_v1(
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        method: &Arc<VerifiedResolvedMethodCallSourceV1>,
+        live_map: Option<BindingRefV1>,
+    ) -> Option<Self> {
         use crate::mir::resolved_semantics::{
             ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1 as Receiver,
         };
@@ -471,7 +480,7 @@ impl OriginalCoreOperandRequestV1 {
             Receiver::Lexical(ResolvedLexicalRefV1::Local(binding))
                 if lookup_core_method_result_row_v2("MapBox", method.selector(), method.arity())
                     .is_some_and(|row| row.op == CoreMethodOp::MapGet)
-                    && input
+                    && (live_map == Some(binding) || input
                         .function()
                         .expression_source()
                         .sole_initializer(binding)
@@ -482,7 +491,7 @@ impl OriginalCoreOperandRequestV1 {
                                 shape.expression_shape(site),
                                 Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::MapLiteral { .. })
                             )
-                        }) =>
+                        })) =>
             {
                 Some(binding)
             }

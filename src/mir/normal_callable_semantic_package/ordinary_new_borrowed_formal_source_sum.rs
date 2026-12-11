@@ -200,6 +200,34 @@ struct ClosedOriginalCoreSourceV1 {
     i64: Box<[SourceValueSumV1]>,
 }
 impl ClosedOriginalCoreSourceV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn for_counted_map_read_v1(
+        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        method: std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
+        binding: crate::mir::resolved_semantics::BindingRefV1,
+    ) -> Option<Rc<Self>> {
+        use crate::mir::normal_callable_semantic_package::core_method_source::MapReceiverEvidenceV1;
+        use crate::mir::resolved_semantics::{ResolvedLiteralSourceV1, source_value_class::SourceValueAlternativeV1 as Alt};
+        let request = OriginalCoreOperandRequestV1::checked_with_local_map_v1(input, &method, Some(binding))?;
+        if request.local_map() != Some(binding) {
+            return None;
+        }
+        let key = method.arguments().first()?;
+        if !matches!(input.function().expression_source().literal(key.site()), Some(ResolvedLiteralSourceV1::String(_))) {
+            return None;
+        }
+        Some(Rc::new(Self {
+            result: SourceValueSumV1([Alt::SignedI64].into_iter().collect()),
+            method,
+            request,
+            map_receiver: Some(MapReceiverEvidenceV1::Local(binding)),
+            receiver_core: None,
+            field_array_access: None,
+            local_array: None,
+            text: Box::new([SourceValueSumV1([Alt::Text].into_iter().collect())]),
+            i64: Box::new([]),
+        }))
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn for_named_array_read_v1(
         holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
         method: std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,

@@ -152,22 +152,62 @@ pub(in crate::mir::builder) fn emit_counted_binding_v1(
     let fault = fault_landing_for(
         builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings,
     )?;
+    let source = match &effect.array_read {
+        Some(read) => {
+            let receiver = state.take_exact_lexical_read(effect.site.owner(), read.receiver.node(), effect.support)
+                .map_err(|issue| issue.to_string())?;
+            if receiver.value_for(effect.site.owner(), read.receiver.node(), effect.support)
+                .map_err(|issue| issue.to_string())? != source
+            {
+                return Err(freeze("counted-binding/array-read-receiver"));
+            }
+            let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
+            let index = crate::mir::builder::emission::constant::emit_integer(builder, read.index)?;
+            bindings.push((block, MirInstruction::Const {
+                dst: index, value: crate::mir::ConstValue::Integer(read.index),
+            }));
+            use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
+            super::invoke_operation::emit(
+                builder, frame, InvokeOperation::OwnedArray(Array::Get {
+                    array: source, descriptor: OwnedArraySlotDescriptorV1::counted_map(false), index,
+                }), fault, &mut bindings,
+            )?.0.ok_or_else(|| freeze("counted-binding/array-read-result"))?
+        }
+        None => source,
+    };
+    let (value, _, _) = emit_share_retain_v1(builder, frame, fault, source, effect.object, effect.nullable, &mut bindings)?;
+    if effect.array_read.is_some() {
+        builder.function_state.type_ctx.value_types.insert(value, MirType::Box("MapBox".into()));
+    }
+    Ok(EmittedCountedBindingV1 { value, effect, bindings })
+}
+
+pub(super) fn emit_share_retain_v1(
+    builder: &mut MirBuilder,
+    frame: ValueId,
+    fault: BasicBlockId,
+    source: ValueId,
+    object: crate::mir::instruction::CountedBoxTargetV1,
+    nullable: bool,
+    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<(ValueId, (BasicBlockId, MirInstruction), (BasicBlockId, MirInstruction)), String> {
     let value = builder.next_value_id();
     let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
     let copy = MirInstruction::Copy { dst: value, src: source };
     builder.emit_instruction(copy.clone())?;
-    bindings.push((block, copy));
+    bindings.push((block, copy.clone()));
     crate::mir::builder::metadata::propagate::propagate(builder, source, value);
     super::invoke_operation::emit(
         builder,
         frame,
         InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Retain {
-            object: effect.object, value, nullable: false,
+            object, value, nullable,
         }),
         fault,
-        &mut bindings,
+        bindings,
     )?;
-    Ok(EmittedCountedBindingV1 { value, effect, bindings })
+    let retain = bindings.last().cloned().ok_or_else(|| freeze("retain-binding"))?;
+    Ok((value, (block, copy), retain))
 }
 
 pub(in crate::mir::builder) fn emit_shared_initializer_v1(

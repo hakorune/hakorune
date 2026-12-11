@@ -78,6 +78,7 @@ type OriginalStaticResultProofV1<'row> = (
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct CallableValueResultSourcesV1<'row, 'completed> {
+    pub(crate) builtin_map_shape: Option<&'row super::VerifiedResolvedBodyShapeInventoryV1>,
     pub(crate) dynamic: &'row [crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
     pub(crate) static_result: Option<&'row dyn Fn(
         &SourceExprSiteV1,
@@ -89,6 +90,7 @@ pub(crate) struct CallableValueResultSourcesV1<'row, 'completed> {
 
 #[derive(Debug)]
 pub(crate) enum CallableValueResultV1<'core, 'result, 'completed> {
+    BuiltinMap,
     Text(Option<&'core super::VerifiedResolverCoreMethodCallableContractV1>),
     Scalar {
         kind: CallableScalarKindV1,
@@ -115,6 +117,10 @@ pub(crate) struct CallableValueSourceV1<'core, 'result, 'completed> {
 }
 
 impl CallableValueSourceV1<'_, '_, '_> {
+    pub(crate) fn is_builtin_map(&self) -> bool {
+        matches!(self.result, CallableValueResultV1::BuiltinMap)
+    }
+
     pub(crate) fn is_text(&self) -> bool {
         use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
         match self.result {
@@ -251,6 +257,14 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.expression_source().initializers()
     }
 
+    pub(crate) fn read_reaches_initializer_v1(
+        &self, site: &SourceExprSiteV1, binding: BindingRefV1, initializer: &SourceExprSiteV1,
+    ) -> bool {
+        let Some(flow) = self.function.expression_source().value_flow() else { return false; };
+        matches!(flow.read(site, binding).and_then(|value| flow.origin(value)),
+            Some(super::source_value_flow::SourceValueOriginV1::Expression(origin)) if origin == initializer)
+    }
+
     /// Original result producer and its reaching use. None means the
     /// resolver has insufficient evidence. No operand execution is granted.
     pub(crate) fn value_source_at<'core, 'result, 'completed>(
@@ -293,6 +307,12 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         use CallableScalarKindV1 as Scalar;
         use CallableValueResultV1 as Result;
 
+        if result_sources.builtin_map_shape.is_some_and(|shape| {
+            shape.owner() == self.owner() &&
+                matches!(shape.expression_shape(site), Some(super::BodyExpressionShapeV1::MapLiteral { .. }))
+        }) {
+            return Some(evidence(Result::BuiltinMap));
+        }
         if let Some(value) = self.literal_source(site) {
             let kind = match value {
                 Literal::String(_) => return Some(evidence(Result::Text(None))),

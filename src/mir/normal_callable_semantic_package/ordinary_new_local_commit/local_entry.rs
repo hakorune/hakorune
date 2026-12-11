@@ -24,6 +24,8 @@ pub(in crate::mir::normal_callable_semantic_package) struct CountedBindingLocalV
     declaration: Option<SourceBindingSiteV1>,
     local: ValueId,
     pub(super) bindings: Vec<(BasicBlockId, MirInstruction)>,
+    initializer_bindings: usize,
+    pub(super) map_store_sites: std::collections::BTreeSet<OwnedExprSiteV1>,
 }
 
 impl CountedBindingLocalV1 {
@@ -52,7 +54,54 @@ impl CountedBindingLocalV1 {
         if effect != self.effect || source.root().initializer().map(|row| row.declaration_site()) != self.declaration.as_ref() {
             return Err(freeze("counted-binding/source-drift"));
         }
+        for (block, instruction) in self.bindings.iter().skip(self.initializer_bindings) {
+            if !super::physical_boundary::check_binding(function, projection, *block, instruction)? {
+                return Err(freeze("map-store-physical-drift"));
+            }
+        }
         let retain = self.retain()?;
+        let support = if let Some(read) = &effect.array_read {
+            use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
+            let required = |original: &(BasicBlockId, MirInstruction), what: &str| {
+                match projection {
+                    Some(projection) => projection.required_recorded_binding(original, what),
+                    None if super::physical_boundary::check_binding(function, None, original.0, &original.1)? => Ok(original.clone()),
+                    None => Err(freeze(what)),
+                }
+            };
+            let mut ops = self.bindings.iter().filter(|(_, instruction)| matches!(instruction,
+                MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get { .. }), .. }));
+            let original = ops.next().ok_or_else(|| freeze("counted-binding/array-read-missing"))?;
+            let MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(Array::Get {
+                array, descriptor, index,
+            }), fault_frame, fault_landing, normal_landing } = &original.1
+            else { unreachable!("filtered Array Get"); };
+            if *array != support || *descriptor != OwnedArraySlotDescriptorV1::counted_map(false)
+                || *normal_landing != retain.0 || ops.next().is_some()
+            {
+                return Err(freeze("counted-binding/array-read-drift"));
+            }
+            required(&(original.0, MirInstruction::Const {
+                dst: *index, value: crate::mir::ConstValue::Integer(read.index),
+            }), "counted-binding/array-index-drift")?;
+            let (_, actual) = required(original, "counted-binding/array-read-drift")?;
+            if !matches!(&retain.1, MirInstruction::Invoke { fault_frame: frame, fault_landing: fault, .. }
+                if frame == fault_frame && fault == fault_landing)
+                || !matches!(actual, MirInstruction::Invoke { .. })
+            {
+                return Err(freeze("counted-binding/array-read-fault-drift"));
+            }
+            let mut results = self.bindings.iter().filter_map(|(block, ins)| match ins {
+                MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == original.0 && block == normal_landing => Some((*dst, (*block, ins.clone()))),
+                _ => None,
+            });
+            let (value, result) = results.next().ok_or_else(|| freeze("counted-binding/array-read-result"))?;
+            if results.next().is_some() {
+                return Err(freeze("counted-binding/array-read-result-drift"));
+            }
+            required(&result, "counted-binding/array-read-result-drift")?;
+            value
+        } else { support };
         let copy = MirInstruction::Copy { dst: self.local, src: support };
         if !self.bindings.contains(&(retain.0, copy.clone())) {
             return Err(freeze("counted-binding/copy-drift"));
@@ -75,7 +124,7 @@ impl CountedBindingLocalV1 {
         } = &invoke else {
             return Err(freeze("counted-binding/retain-drift"));
         };
-        if *object != effect.object || *value != self.local || *nullable || normal_landing == fault_landing
+        if *object != effect.object || *value != self.local || *nullable != effect.nullable || normal_landing == fault_landing
             || function.get_block(block).and_then(|row| row.terminator.as_ref()) != Some(&invoke)
         {
             return Err(freeze("counted-binding/retain-drift"));
@@ -424,7 +473,7 @@ impl LocalCommitV1 {
             )]),
             Self::Counted(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.effect.destination),
-                counted_release(row.effect.object, row.local),
+                counted_release(row.effect.object, row.local, row.effect.nullable),
             )]),
             Self::Shared(row) => Box::new([(
                 root_home::RootHomeReleaseSubjectV1::Binding(row.binding),
@@ -516,7 +565,13 @@ impl OrdinaryNewClaimLedgerV1 {
             let rows = self.local_commits.borrow();
             let row = installed_source_home(&rows, home)
                 .map_err(|_| freeze("counted-binding/support-not-installed"))?;
-            if row.counted_target() != Some(effect.object) || !row.end_available() {
+            let has_support = if let Some(read) = &effect.array_read {
+                matches!(row, LocalCommitV1::OwnedArray(_))
+                    && row.local() == Some(self.live_named_array_holder_value_v1(&read.holder)?)
+            } else {
+                row.counted_target() == Some(effect.object)
+            };
+            if !has_support || !row.end_available() {
                 return Err(freeze("counted-binding/support-drift"));
             }
             row.local().ok_or_else(|| freeze("counted-binding/support-not-installed"))?
@@ -531,7 +586,10 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         use std::collections::btree_map::Entry;
         let site = effect.site.clone();
-        let row = CountedBindingLocalV1 { effect, declaration, local, bindings };
+        let row = CountedBindingLocalV1 {
+            effect, declaration, local, initializer_bindings: bindings.len(), bindings,
+            map_store_sites: Default::default(),
+        };
         row.validate(self, function, None)?;
         match self.local_commits.borrow_mut().entry(site) {
             Entry::Vacant(entry) => {
@@ -548,7 +606,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let (_, effect, _) = self.counted_binding_source_v1(owner, statement)?
             .ok_or_else(|| freeze("counted-binding/source-missing"))?;
         match self.local_commits.borrow().get(&effect.site) {
-            Some(LocalCommitV1::Counted(row)) if row.effect == effect => Ok(row.bindings.clone()),
+            Some(LocalCommitV1::Counted(row)) if row.effect == effect => {
+                Ok(row.bindings[..row.initializer_bindings].to_vec())
+            }
             _ => Err(freeze("counted-binding/receipt-missing")),
         }
     }
@@ -756,13 +816,9 @@ impl DynamicCarrierResidencePacketV1 {
 pub(super) fn counted_release(
     object: crate::mir::instruction::CountedBoxTargetV1,
     value: ValueId,
+    nullable: bool,
 ) -> HomeCleanupActionV1 {
-    use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, ObjectEndStepV1};
-    let end = match object {
-        CountedBoxTargetV1::Object(_) => Box::new([ObjectEndStepV1::ReleaseOuter]) as Box<[_]>,
-        CountedBoxTargetV1::Map => Box::new([]),
-    };
-    InvokeOperation::CountedBox(CountedBoxInvokeOperation::Release {
-        object, value, nullable: false, end,
-    }).into()
+    InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::release_share(
+        object, value, nullable,
+    )).into()
 }

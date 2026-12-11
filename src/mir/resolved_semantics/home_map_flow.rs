@@ -210,6 +210,7 @@ pub(crate) enum MapHomeObservation {
     /// Normal source delta for a checked procedural field install, not a Map allocation.
     FieldInstall(std::rc::Rc<MapFieldInstallV1>),
     FieldGet(std::rc::Rc<MapFieldGetLocalV1>),
+    SlotMapStore(MapLocalStoreV1),
     Unavailable {
         site: OwnedExprSiteV1,
     },
@@ -220,13 +221,14 @@ impl MapHomeObservation {
             Self::Complete(row) => row.site(),
             Self::FieldInstall(row) => row.site(),
             Self::FieldGet(row) => row.site(),
+            Self::SlotMapStore(row) => row.call(),
             Self::Unavailable { site } => site,
         }
     }
     pub(crate) fn complete(&self) -> Option<&MapHomeFlow> {
         match self {
             Self::Complete(row) => Some(row),
-            Self::FieldGet(_) | Self::FieldInstall(_) | Self::Unavailable { .. } => None,
+            Self::FieldGet(_) | Self::FieldInstall(_) | Self::SlotMapStore(_) | Self::Unavailable { .. } => None,
         }
     }
 }

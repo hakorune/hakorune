@@ -21,7 +21,7 @@ pub(crate) fn issue_taken_new_fault_continuation_v1(
     {
         return Err("call-argument-new-source-mismatch");
     }
-    issue_destinationless_new_fault_v1(input, site)
+    issue_outward_new_fault_continuation_v1(input, site)
 }
 
 pub(crate) fn verify_function_completion_with_new_homes_and_argument_observations_v1<E>(

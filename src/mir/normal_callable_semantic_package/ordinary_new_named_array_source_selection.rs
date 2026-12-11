@@ -181,7 +181,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
                 let push = OwnedExprSiteV1::new(input.owner(), source.appends()[0].call().clone());
                 return Err(refuse(format!("[freeze:contract][array-holder/append-source]: {issue:?} at {push:?}")));
             }
-            Ok(source) if source.is_value_append() => {
+            Ok(source) if source.is_value_append() || source.is_counted_map_append_v1() => {
                 return Ok(Some(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_append_only(
                     identity,
                     std::rc::Rc::new(source),

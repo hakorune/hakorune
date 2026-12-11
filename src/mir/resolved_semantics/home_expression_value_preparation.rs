@@ -66,7 +66,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
             }
             super::super::super::local_call_flow::issue_source_expression_call_v1(
                 input, &source, site, homes,
-                locals.named_array_read_source_v1(&source, site, homes),
+                locals.local_aggregate_read_source_v1(&source, site, homes),
                 &mut |binding| locals.field_alias_call_path(binding), actuals,
             )
         },
