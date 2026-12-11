@@ -210,18 +210,21 @@ impl PublishedObjectStorageProfileV1 {
     }
 
     pub(crate) fn from_runtime_name(value: Option<&str>) -> Result<Self, String> {
-        match value {
-            None | Some("") | Some("safe_mutex") => Ok(Self::SafeMutex),
-            Some("single_thread_exact") => Ok(Self::SingleThreadExact),
-            Some(other) if other.starts_with("direct_v0:") => {
-                let names: Box<[Box<str>]> = other[10..].split(',').map(Box::<str>::from).collect();
-                if names.is_empty() || names.iter().any(|name| name.is_empty() || name.trim() != name.as_ref()) {
-                    return Err("[freeze:contract][direct-placement] explicit declaration selectors required".into());
-                }
-                Ok(Self::DirectV0(names))
+        use hakorune_runtime::config::storage_modes::{TypedObjectModeError, TypedObjectStore};
+
+        match TypedObjectStore::from_name(value) {
+            Ok(TypedObjectStore::SafeMutex) => Ok(Self::SafeMutex),
+            Ok(TypedObjectStore::SingleThreadExact) => Ok(Self::SingleThreadExact),
+            Ok(TypedObjectStore::DirectV0(names)) => {
+                Ok(Self::DirectV0(names.split(',').map(Box::<str>::from).collect()))
             }
-            Some(other) => Err(format!(
-                "[freeze:contract][published-lifecycle/storage-profile] unsupported profile: {other}"
+            Err(TypedObjectModeError::InvalidSelectors) => {
+                Err("[freeze:contract][direct-placement] explicit declaration selectors required".into())
+            }
+            Ok(TypedObjectStore::PinnedArenaExact | TypedObjectStore::DirectSlotExact)
+            | Err(TypedObjectModeError::Unsupported) => Err(format!(
+                "[freeze:contract][published-lifecycle/storage-profile] unsupported profile: {}",
+                value.unwrap_or_default()
             )),
         }
     }

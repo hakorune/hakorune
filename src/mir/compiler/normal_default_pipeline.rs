@@ -524,9 +524,17 @@ impl MirCompiler {
             .map_err(|error| error.to_string())?;
         let selected_normal_admission = request.uses_selected_published_admission();
         use published_backend_view::PublishedObjectStorageProfileV1;
-        let profile_name = hakorune_runtime::config::env::typed_object_store_env();
-        let direct_requested = profile_name.as_deref().is_some_and(|name| name.starts_with("direct_v0"));
-        let profile = PublishedObjectStorageProfileV1::from_runtime_name(profile_name.as_deref());
+        use hakorune_runtime::config::storage_modes::{typed_object_store_env, TypedObjectStore};
+        let profile_name = typed_object_store_env();
+        let raw_name = profile_name.as_deref().ok();
+        let direct_requested = TypedObjectStore::requests_direct_placement(raw_name);
+        let profile = match profile_name {
+            Err(std::env::VarError::NotUnicode(_)) => Err(
+                "[freeze:contract][published-lifecycle/storage-profile] unsupported profile: <non-UTF-8>"
+                    .into(),
+            ),
+            _ => PublishedObjectStorageProfileV1::from_runtime_name(raw_name),
+        };
         let selectors = match &profile {
             Ok(PublishedObjectStorageProfileV1::DirectV0(names)) => names.as_ref(),
             _ => &[],

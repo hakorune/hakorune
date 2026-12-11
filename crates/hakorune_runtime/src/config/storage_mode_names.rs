@@ -1,0 +1,11 @@
+// Generated from crates/hakorune_runtime/src/config/storage_modes.toml by tools/storage_modes_codegen.py.
+pub const TYPED_OBJECT_ENV: &str = "HAKO_TYPED_OBJECT_STORE";
+pub const TYPED_OBJECT_SAFE_MUTEX: &str = "safe_mutex";
+pub const TYPED_OBJECT_SINGLE_THREAD_EXACT: &str = "single_thread_exact";
+pub const TYPED_OBJECT_PINNED_ARENA_EXACT: &str = "pinned_arena_exact";
+pub const TYPED_OBJECT_DIRECT_SLOT_EXACT: &str = "direct_slot_exact";
+pub const TYPED_OBJECT_DIRECT_V0: &str = "direct_v0";
+pub const ARRAY_SLOT_ENV: &str = "HAKO_ARRAY_SLOT_STORE";
+pub const ARRAY_SLOT_SAFE_RWLOCK: &str = "safe_rwlock";
+pub const ARRAY_SLOT_SINGLE_THREAD_EXACT: &str = "single_thread_exact";
+pub const ARRAY_SLOT_DIRECT_ARRAY_I64_EXACT: &str = "direct_array_i64_exact";

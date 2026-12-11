@@ -225,8 +225,8 @@ direct-v0 bridge policy:
 | `NYASH_SCHED_TRACE=1` | OFF | Any | Scheduler poll の移動/実行数をトレース |
 | `NYASH_SCHED_POLL_IN_SAFEPOINT=1` | `1` | Any | `safepoint_and_poll()` で `sched.poll()` を呼ぶかを制御（`0` で無効、許容値以外は fail-fast） |
 | `NYASH_HOST_HANDLE_ALLOC_POLICY=lifo\|none\|off\|no-reuse` | `lifo` | Any | host handle 再利用 policy。`lifo` は現行挙動、`none/off/no-reuse` は drop 後の handle 再利用を無効化（fresh 発番のみ）。 |
-| `HAKO_TYPED_OBJECT_STORE={safe_mutex\|single_thread_exact\|direct_v0:Type[,Type...]}` | `safe_mutex` | canonical EXE placement / diagnostic | `safe_mutex` は既定store、`single_thread_exact` は明示診断用store。`direct_v0:` は宣言名をcanonical IDへ一度解決し、検証済みlayoutの対象だけを直接配置するコンパイルprofile。現在はLinux x86_64のi64 field・NoHook型に限定し、生成・read/write・move・Endを接続。未対応の型・引数境界・所有結果返却は名前付き拒否。非選択型は既定store、未指定時は従来どおり。 |
-| `HAKO_ARRAY_SLOT_STORE={safe_rwlock\|direct_array_i64_exact}` | `safe_rwlock` | NyRT exact-EXE / diagnostic | ArrayBox index-backed i64 slot helper backend。`safe_rwlock` は既定の `ArrayBox` `RwLock<ArrayStorage>` route、`direct_array_i64_exact` は exact-EXE/perf 診断専用 DirectArrayI64 fast lane。無効値は fail-fast。 |
+| `HAKO_TYPED_OBJECT_STORE={safe_mutex\|single_thread_exact\|direct_v0:Type[,Type...]}` | `safe_mutex` | canonical EXE placement / diagnostic | `safe_mutex` は既定store、`single_thread_exact` は明示診断用store。`direct_v0:` は宣言名をcanonical IDへ一度解決し、検証済みlayoutの対象だけを直接配置するコンパイルprofile。現在はLinux x86_64のi64 field・NoHook型に限定し、生成・read/write・move・Endを接続。未対応の型・引数境界・所有結果返却は名前付き拒否。非選択型は checked indexed の既定store。未指定時は従来どおり。 |
+| `HAKO_ARRAY_SLOT_STORE={safe_rwlock\|single_thread_exact\|direct_array_i64_exact}` | `safe_rwlock` | NyRT exact-EXE / diagnostic | ArrayBox index-backed i64 slot helper backend。`safe_rwlock` は既定の `ArrayBox` `RwLock<ArrayStorage>` route、`direct_array_i64_exact` は exact-EXE/perf 診断専用 DirectArrayI64 fast lane。無効値は fail-fast。 |
 
 補足:
 - `NYASH_SCHED_POLL_IN_SAFEPOINT` は `NYASH_GC_MODE` とは独立。
@@ -234,7 +234,9 @@ direct-v0 bridge policy:
 - `NYASH_SCHED_POLL_IN_SAFEPOINT=0` は perf/診断向けの明示トグル。
 - 許容値: `0|1|off|on|false|true`（それ以外は `[freeze:contract][sched/poll_in_safepoint]`）。
 - `HAKO_TYPED_OBJECT_STORE=single_thread_exact` は exact-EXE/perf 診断の明示ゲート。通常ランナーや threaded runtime の既定挙動を変える用途には使わない。
-- `HAKO_ARRAY_SLOT_STORE=direct_array_i64_exact` は exact-EXE/perf 診断の明示ゲート。index-backed i64 `ArrayBox` helper の床を見る用途で、通常ランナーや threaded runtime の既定挙動を変える用途には使わない。旧メモの `single_thread_exact` は historical name として扱い、current LLVM Python lowering / tests では使わない。
+- `HAKO_ARRAY_SLOT_STORE=direct_array_i64_exact` は exact-EXE/perf 診断の明示ゲート。index-backed i64 `ArrayBox` helper の床を見る用途で、通常ランナーや threaded runtime の既定挙動を変える用途には使わない。`single_thread_exact` は kernel の slot helper の診断設定で、LLVM バックエンドはこの値で direct-array の命令を発行しない。
+- `HAKO_TYPED_OBJECT_STORE` の `pinned_arena_exact` と `direct_slot_exact` は legacy kernel の診断用。正規の lifecycle では `[freeze:contract][published-lifecycle/storage-profile]` で拒否する。有効な `direct_v0:…` の indexed 側は checked API の safe profile だけで扱う。
+- 空の値は未指定と同じ。legacy kernel の backend で使用できない値は `[freeze:contract][typed-object-store/backend]` または `[freeze:contract][array-slot-store/backend]` で拒否する。checked API では既存の `InvalidContract` を返す。
 
 ---
 

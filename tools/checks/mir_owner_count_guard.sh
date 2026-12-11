@@ -69,6 +69,9 @@ approved.setdefault("counted_box_retain_writers", 1)
 approved.setdefault("counted_box_release_writers", 1)
 approved.setdefault("counted_map_placement_writers", 1)
 approved.setdefault("checked_map_end_writers", 1)
+# DL-10 binds authored storage names and the two existing plugin policy functions.
+approved.setdefault("storage_mode_name_owners", 6)
+approved.setdefault("plugin_fallback_policy_owners", 2)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
@@ -93,6 +96,33 @@ for line in sys.argv[2].splitlines():
         raise SystemExit(f'[mir-owner-count] duplicate actual key: {key}')
     actual[key] = int(value)
     print(f'[mir-owner-count] {key}: {value} (baseline {baseline.get(key, "MISSING")}) — {pattern}')
+root = pathlib.Path(sys.argv[5]).parent
+runtime = root / "crates/hakorune_runtime/src"
+kernel = root / "crates/nyash_kernel/src"
+rust_paths = [path for directory in (root / "src", runtime, kernel)
+              for path in directory.rglob("*.rs")]
+policy_definition = re.compile(
+    r"\bfn\s+(?:vm_compat_fallback_allowed|plugin_compat_fallback_enabled)\s*\("
+)
+storage_read = re.compile(
+    r'(?:\b(?:var|var_os|env_string|getenv|environ\.get)\(\s*|'
+    r'\bconst\s+\w+\s*:\s*&str\s*=\s*)"HAKO_(?:TYPED_OBJECT|ARRAY_SLOT)_STORE"'
+)
+c_paths = (root / "lang/c-abi/shims").rglob("*.inc")
+python_paths = (root / "src/llvm_py/instructions").rglob("*.py")
+modes = re.compile(r'(?m)^env\s*=\s*"HAKO_(?:TYPED_OBJECT|ARRAY_SLOT)_STORE"')
+table_owners = sum(bool(modes.search(path.read_text())) for path in (runtime / "config").rglob("*.toml"))
+projection = runtime / "config/storage_mode_names.rs"
+literal_owners = sum(
+    bool(storage_read.search(path.read_text()))
+    for path in (*rust_paths, *c_paths, *python_paths) if path != projection
+)
+actual["storage_mode_name_owners"] = table_owners + literal_owners
+actual["plugin_fallback_policy_owners"] = sum(
+    len(policy_definition.findall(path.read_text())) for path in rust_paths
+)
+for key in ("storage_mode_name_owners", "plugin_fallback_policy_owners"):
+    print(f"[mir-owner-count] {key}: {actual[key]} (baseline {baseline.get(key, 'MISSING')})")
 if baseline.keys() != actual.keys():
     raise SystemExit(f'[mir-owner-count] metric keys differ: baseline-only={sorted(baseline.keys()-actual.keys())}, actual-only={sorted(actual.keys()-baseline.keys())}')
 failed = False

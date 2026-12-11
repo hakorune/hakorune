@@ -1,7 +1,10 @@
 // Runtime/GC exports.
 
-use super::typed_object_store_backend::{typed_object_store_env, TYPED_OBJECT_STORE_ENV};
-use crate::plugin::array_slot_backend::{array_slot_store_env, ARRAY_SLOT_STORE_ENV};
+use hakorune_runtime::config::storage_modes::{
+    array_slot_store_env, typed_object_store_env, ArraySlotStore, TypedObjectStore,
+    ARRAY_SLOT_DIRECT_ARRAY_I64_EXACT, ARRAY_SLOT_ENV, TYPED_OBJECT_DIRECT_SLOT_EXACT,
+    TYPED_OBJECT_ENV,
+};
 
 const REQUIRE_TYPED_OBJECT_DIRECT_SLOT_EXACT: i64 = 1;
 const REQUIRE_ARRAY_DIRECT_I64_EXACT: i64 = 2;
@@ -11,9 +14,10 @@ fn backend_mode_env_error(
     key: &str,
     expected: &str,
     value: Result<String, std::env::VarError>,
+    admitted: impl FnOnce(&str) -> bool,
 ) -> Option<String> {
     match value {
-        Ok(actual) if actual == expected => None,
+        Ok(actual) if admitted(&actual) => None,
         Ok(actual) => Some(format!(
             "[freeze:contract][direct-exact/runtime-mode] {context} expected {key}={expected} got={actual}"
         )),
@@ -45,9 +49,10 @@ fn backend_modes_error(flags: i64) -> Option<String> {
     if flags & REQUIRE_TYPED_OBJECT_DIRECT_SLOT_EXACT != 0 {
         if let Some(message) = backend_mode_env_error(
             "typed_object_store",
-            TYPED_OBJECT_STORE_ENV,
-            "direct_slot_exact",
+            TYPED_OBJECT_ENV,
+            TYPED_OBJECT_DIRECT_SLOT_EXACT,
             typed_object_store_env(),
+            |value| TypedObjectStore::from_name(Some(value)) == Ok(TypedObjectStore::DirectSlotExact),
         ) {
             return Some(message);
         }
@@ -55,9 +60,10 @@ fn backend_modes_error(flags: i64) -> Option<String> {
     if flags & REQUIRE_ARRAY_DIRECT_I64_EXACT != 0 {
         if let Some(message) = backend_mode_env_error(
             "array_slot_store",
-            ARRAY_SLOT_STORE_ENV,
-            "direct_array_i64_exact",
+            ARRAY_SLOT_ENV,
+            ARRAY_SLOT_DIRECT_ARRAY_I64_EXACT,
             array_slot_store_env(),
+            |value| ArraySlotStore::from_name(Some(value)) == Some(ArraySlotStore::DirectArrayI64Exact),
         ) {
             return Some(message);
         }

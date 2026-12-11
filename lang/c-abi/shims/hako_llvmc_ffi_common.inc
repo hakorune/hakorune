@@ -77,6 +77,8 @@ static const char* hako_llvmc_backend_compile_recipe(void) {
   return getenv("HAKO_BACKEND_COMPILE_RECIPE");
 }
 
+#include "hako_storage_mode_names.inc"
+
 /* Invocation-local physical settings. */
 struct HakoLlvmcAllocationConfig {
   int runtime_flags;
@@ -92,12 +94,12 @@ enum HakoLlvmcIngressProfile {
 
 static struct HakoLlvmcAllocationConfig hako_llvmc_capture_allocation_config(void) {
   struct HakoLlvmcAllocationConfig config = {0};
-  const char* typed_store = getenv("HAKO_TYPED_OBJECT_STORE");
-  const char* array_store = getenv("HAKO_ARRAY_SLOT_STORE");
-  if (typed_store && strcmp(typed_store, "direct_slot_exact") == 0) {
+  const char* typed_store = getenv(HAKO_STORAGE_TYPED_OBJECT_ENV);
+  const char* array_store = getenv(HAKO_STORAGE_ARRAY_SLOT_ENV);
+  if (typed_store && strcmp(typed_store, HAKO_STORAGE_TYPED_OBJECT_DIRECT_SLOT_EXACT) == 0) {
     config.runtime_flags |= HAKO_LLVMC_RUNTIME_MODE_REQUIRES_DIRECT_SLOT_EXACT;
   }
-  if (array_store && strcmp(array_store, "direct_array_i64_exact") == 0) {
+  if (array_store && strcmp(array_store, HAKO_STORAGE_ARRAY_SLOT_DIRECT_ARRAY_I64_EXACT) == 0) {
     config.runtime_flags |= HAKO_LLVMC_RUNTIME_MODE_REQUIRES_DIRECT_ARRAY_I64_EXACT;
   }
   return config;
