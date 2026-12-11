@@ -2,7 +2,7 @@
 //!
 //! This owner co-seals two already-issued products: the direct-static result
 //! bundle owns target/representation, while the Script continuation owns the
-//! exact destination.  It deliberately stops before Recipe keys, JoinSig,
+//! exact destination.  It deliberately stops before Recipe keys,
 //! ValueId, MIR type, or physical publication.
 
 use std::collections::BTreeMap;

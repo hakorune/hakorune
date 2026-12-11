@@ -19,6 +19,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("counted_box_release_writers", "CountedBoxInvokeOperation::Release expression constructors"),
     ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
     ("static_incoming_source_entries", "fn incoming_source or incoming_source_in_census in the static claim owner"),
+    ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
     ("incoming_call_contract_owners", "ExprStruct BorrowedIncomingCallDraftV1 (including aliases)"),
@@ -481,6 +482,12 @@ impl Census<'_> {
                 if self.path.ends_with("qualified_static_incoming_source.rs") =>
             {
                 self.hit("static_incoming_source_entries", sig.ident.span());
+            }
+            "join" if self.path.ends_with("resolved_semantics/source_value_flow.rs") => {
+                self.hit("loop_value_join_owners", sig.ident.span());
+            }
+            "issue_root_carrier_join_closure_v2" => {
+                self.hit("loop_value_join_owners", sig.ident.span());
             }
             "merge_modified_vars" | "merge_modified_vars_multi" | "merge_branch_bindings" => {
                 self.hit("branch_binding_join_entries", sig.ident.span());

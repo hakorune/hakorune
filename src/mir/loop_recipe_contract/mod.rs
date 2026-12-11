@@ -5,7 +5,6 @@
 // Caller-zero typed source-backed After boundary; no allocation or CFG.
 // Caller-zero V2 physical-ID-free layout input transport.
 // Caller-zero source-backed CompareI64 producer relation transport.
-// Caller-zero source-block validation for JoinSig If continuation targets.
 // Caller-zero source-backed condition operand inventory transport.
 // Caller-zero source-backed initial-index seed transport; no physical effect.
 // Caller-zero source-backed StringLen target realization; no physical Call.
@@ -15,10 +14,8 @@
 // Caller-zero source-segment allocation demand; synthetic After is separate.
 mod error;
 mod ids;
-mod join_sig;
 // Canonical draft builder: single key allocator + source-anchor co-recorder.
 // Main0 Continue and the selected variable-bound Mul producer use this owner.
-mod join_sig_branch;
 mod producer_id;
 // Caller-zero source-to-Recipe/Join Return binding; no physical effect.
 // Caller-zero product-first JOINIR input façade; no physical consumer.
@@ -67,6 +64,9 @@ mod producer_id_migration_tests;
 mod typed_schema_v2_text_tests;
 
 #[cfg(test)]
+mod typed_schema_v2_read_only_inputs_tests;
+
+#[cfg(test)]
 #[path = "typed_schema_v2_tests.rs"]
 mod typed_schema_v2_tests;
 
@@ -83,16 +83,6 @@ mod typed_schema_v2_structure_tests;
 pub(crate) use ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopCarrierKeyV1, LoopExitKeyV1, LoopItemKeyV1,
     LoopNodeKeyV1, LoopValueKeyV1,
-};
-pub(crate) use join_sig::{
-    LoopJoinClosureRejectV2, LoopJoinLogicalTransferRejectV2,
-    LoopJoinLogicalTransferViewV2, VerifiedLoopJoinClosureV2,
-};
-#[cfg(test)]
-pub(crate) use join_sig::{
-    LoopJoinBranchArmTransferRefV2, LoopJoinBranchArmV2, LoopJoinBranchExitTargetV2,
-    LoopJoinEdgeRoleV1, LoopJoinExitOccurrenceV1, LoopJoinPayloadV2,
-    LoopJoinPortV1, LoopJoinSigRejectReasonV1,
 };
 pub(crate) use producer_id::LoopRecipeProducerIdV1;
 pub(crate) use schema::{

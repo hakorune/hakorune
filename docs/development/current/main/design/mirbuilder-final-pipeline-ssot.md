@@ -1082,7 +1082,7 @@ evidenceはRelatedに列挙したsource owner／taskにある。この文書は�
 ## Loop specialization navigation
 
 この文書は全compilerの順序だけを所有する。Loop固有の再帰
-Facts/Recipe/JoinSig/Verify/Lower順序は
+Resolve の合流・Recipe・Lower・Verify の順序は
 `joinir-loop-selfhost-recipe-pipeline-ssot.md`、post-Recipeのphysical
 demand/session境界は`loop-common-physical-demand-and-session-ssot.md`が
 所有する。現在実行中のbounded profileとexact rowは
@@ -1090,7 +1090,7 @@ demand/session境界は`loop-common-physical-demand-and-session-ssot.md`が
 
 ### Delegated Loop boundary
 
-Loop-specific selected initializer, parameter/result carrier, JoinSig,
+Loop-specific selected initializer, parameter/result carrier,
 physical-demand/session, A-prime, and common-physicalizer rules are owned only
 by:
 
@@ -1102,7 +1102,7 @@ This global pipeline retains only the ordering law:
 
 ```text
 source/package semantic program
--> verified Recipe and JoinSig
+-> verified Recipe with Resolve’s sealed predecessor and producer rows
 -> Builder-free physical demand
 -> session-local ValueId/BasicBlockId realization
 -> DraftSeal

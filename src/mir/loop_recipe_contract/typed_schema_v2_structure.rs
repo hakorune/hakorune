@@ -4,7 +4,7 @@
 //! the neutral tree/use/preorder invariants already required by V1.
 
 use super::ids::{LoopBlockKeyV1, LoopExitKeyV1, LoopItemKeyV1, LoopNodeKeyV1};
-use super::schema_v2::{LoopConditionV2, LoopExitKindV2, LoopRecipeItemV2, LoopRecipeV2};
+use super::schema_v2::{LoopConditionV2, LoopExitKindV2, LoopOperationV2, LoopRecipeItemV2, LoopRecipeV2};
 use super::typed_schema_v2::LoopRecipeV2RejectReason as Reject;
 
 pub(super) fn check_control_structure(recipe: &LoopRecipeV2) -> Result<(), Reject> {
@@ -101,6 +101,17 @@ fn check_exact_uses(recipe: &LoopRecipeV2) -> Result<(), Reject> {
                     }
                     mark_exit(&mut exit_uses, *exit)?;
                     terminated = true;
+                }
+                LoopRecipeItemV2::Operation {
+                    operation: LoopOperationV2::ReadBinding { binding, .. },
+                } => {
+                    let carrier = recipe.carriers.iter().any(|row| {
+                        row.binding == *binding
+                            && is_ancestor_or_self(recipe, block.owner_loop, row.owner_loop)
+                    });
+                    if !carrier && !recipe.read_only_inputs.iter().any(|row| row.binding == *binding) {
+                        return Err(Reject::BindingNotAvailable { item: *item_key, binding: *binding });
+                    }
                 }
                 LoopRecipeItemV2::Operation { .. } => {}
             }
