@@ -596,8 +596,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     const char* const keys[] = {"kind", map ? "builtin_target" : "object_id", "value", "nullable", "site", "end"};
     int release = !strcmp(kind, "counted_box_release");
     return !native && hako_physical_exact_keys(operation, keys, release ? 6 : 5) &&
-        (map ? yyjson_is_false(yyjson_obj_get(operation, "nullable")) &&
-            (!release || yyjson_arr_size(yyjson_obj_get(operation, "end")) == 0)
+        (map ? (!release || yyjson_arr_size(yyjson_obj_get(operation, "end")) == 0)
           : hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) &&
             hako_physical_layout_has_object(layouts, object_id)) &&
         hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
