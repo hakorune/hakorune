@@ -435,8 +435,6 @@ mir::builder::emission::constant_type::tests::conflicting_exact_destination_reje
 mir::builder::emission::constant_type::tests::every_canonical_const_variant_has_one_exact_type
 mir::builder::emission::constant_type::tests::matching_exact_destination_is_idempotent
 mir::builder::emission::constant_type::tests::missing_or_stored_unknown_destination_prepares_exact_publication
-mir::builder::emission::loop_operation::tests::ast_free_i64_operations_publish_canonical_types
-mir::builder::emission::loop_operation::tests::missing_i64_operand_rejects_before_instruction
 mir::builder::emission::phi_lifecycle_tests::a_fully_patched_transaction_commits_once_without_rollback
 mir::builder::emission::phi_lifecycle_tests::abort_retains_every_cleanup_failure_with_the_primary_error
 mir::builder::emission::phi_lifecycle_tests::abort_rolls_back_every_pending_phi_when_cleanup_succeeds

@@ -371,7 +371,6 @@
      "src/mir/builder/collection_literals.rs",
      "src/mir/builder/decls.rs",
      "src/mir/builder/emission/constant.rs",
-     "src/mir/builder/emission/loop_operation.rs",
      "src/mir/builder/emission/value_lifecycle.rs",
      "src/mir/builder/emission/value_lifecycle_definition.rs",
      "src/mir/builder/exprs_check.rs",
@@ -454,7 +453,7 @@
      "src/mir/array_receiver_proof.rs:111:value_types",
      "src/mir/builder/array_element_write.rs:115:value_types"
     ],
-    "count": 91
+    "count": 90
    },
    "backend_consumer": {
     "role": "selected_observed",

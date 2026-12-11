@@ -151,8 +151,6 @@ mod module_finalization_candidate_p0; // HEADERPORT0-I0-MODULEFINAL0-CANDIDATE0-
 mod module_invocation_identity; // Compiler-issued identity and token re-exports
 #[cfg(test)]
 mod module_invocation_owner_chain;
-#[cfg(test)]
-mod normal_module_transaction; // NORMAL-MODULE-TX0-L0 disconnected schema
 mod module_invocation_session; // Shared isolated Builder transaction
 mod pinned_text_invocation_binding; // Session-owned pinned-Text target/brand ingress
 pub(in crate::mir::builder) use module_invocation_session::UnpublishedCallableLoopRootScopeV1;
