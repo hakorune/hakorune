@@ -1,6 +1,11 @@
 //! Physical append-only ownership state. Source/final owners authorize its use;
 //! neither a numeric handle nor this descriptor establishes source ownership.
 use super::{ArrayBox, ArrayStorage};
+use crate::abi::fault_abi_v1::{
+    NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1,
+    NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1,
+};
+use std::thread::{self, ThreadId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ArrayOwnedSlotDescriptor {
@@ -41,6 +46,7 @@ enum Phase {
 pub(super) struct ArrayOwnedObjectStorage {
     // Live/Ending always have a real child contract. None is terminal-only.
     descriptor: Option<ArrayOwnedSlotDescriptor>,
+    owner_thread: Option<ThreadId>,
     slots: Vec<i64>,
     phase: Phase,
 }
@@ -83,8 +89,15 @@ impl ArrayOwnedObjectStorage {
     pub(super) fn capacity(&self) -> usize {
         self.slots.capacity()
     }
-    fn live(&self, descriptor: ArrayOwnedSlotDescriptor) -> Result<(), ArrayOwnedSlotError> {
-        if self.phase != Phase::Live || self.descriptor != Some(descriptor) {
+    fn admit(
+        &self,
+        descriptor: ArrayOwnedSlotDescriptor,
+        phase: Phase,
+    ) -> Result<(), ArrayOwnedSlotError> {
+        if self.phase != phase
+            || self.descriptor != Some(descriptor)
+            || self.owner_thread.is_some_and(|owner| owner != thread::current().id())
+        {
             return Err(ArrayOwnedSlotError::InvalidContract);
         }
         Ok(())
@@ -105,6 +118,7 @@ impl ArrayBox {
         // child descriptor. All claimed and compatibility mutations stay closed.
         state.storage = ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(ArrayOwnedObjectStorage {
             descriptor: None,
+            owner_thread: None,
             slots: Vec::new(),
             phase: Phase::Ended,
         }));
@@ -125,7 +139,7 @@ impl ArrayBox {
         }
         let contents = std::mem::replace(&mut state.storage,
             ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(ArrayOwnedObjectStorage {
-                descriptor: None, slots: Vec::new(), phase: Phase::Ended,
+                descriptor: None, owner_thread: None, slots: Vec::new(), phase: Phase::Ended,
             })));
         drop(state);
         // Release detached Text storage outside the state gate.
@@ -140,7 +154,10 @@ impl ArrayBox {
     ) -> Result<(), ArrayOwnedSlotError> {
         if descriptor.identity == 0
             || descriptor.end_address == 0
-            || !matches!(descriptor.profile, 1 | 2)
+            || !matches!(descriptor.profile,
+                NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1
+                    | NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1
+                    | NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1)
             || descriptor.type_id <= 0
         {
             return Err(ArrayOwnedSlotError::InvalidContract);
@@ -150,12 +167,14 @@ impl ArrayBox {
             return Err(ArrayOwnedSlotError::InvalidContract);
         }
         match &state.storage {
-            ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(slots)) => return slots.live(descriptor),
+            ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(slots)) => return slots.admit(descriptor, Phase::Live),
             ArrayStorage::Boxed(items) if items.is_empty() => {}
             _ => return Err(ArrayOwnedSlotError::InvalidContract),
         }
         state.storage = ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(ArrayOwnedObjectStorage {
             descriptor: Some(descriptor),
+            owner_thread: (descriptor.profile == NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1)
+                .then(|| thread::current().id()),
             slots: Vec::new(),
             phase: Phase::Live,
         }));
@@ -173,13 +192,17 @@ impl ArrayBox {
         let ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(slots)) = &mut state.storage else {
             return Err(ArrayOwnedSlotError::InvalidContract);
         };
-        slots.live(descriptor)?;
-        // Checked indexed object handles are negative; host registry handles
-        // are positive and must never be interpreted as this representation.
-        if candidate > 0
-            || (candidate == 0 && !descriptor.nullable)
-            || (candidate != 0 && slots.slots.contains(&candidate))
-        {
+        slots.admit(descriptor, Phase::Live)?;
+        // Indexed ownership is affine. A counted slot instead consumes a
+        // separately verified share, so equal addresses may occur in multiple slots.
+        let valid = if candidate == 0 {
+            descriptor.nullable
+        } else if descriptor.profile == NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1 {
+            candidate > 0
+        } else {
+            candidate < 0 && !slots.slots.contains(&candidate)
+        };
+        if !valid {
             return Err(ArrayOwnedSlotError::InvalidContract);
         }
         slots
@@ -200,7 +223,7 @@ impl ArrayBox {
         let ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(slots)) = &state.storage else {
             return Err(ArrayOwnedSlotError::InvalidContract);
         };
-        slots.live(descriptor)?;
+        slots.admit(descriptor, Phase::Live)?;
         Ok(usize::try_from(index)
             .ok()
             .and_then(|index| slots.slots.get(index))
@@ -218,7 +241,7 @@ impl ArrayBox {
         let ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(slots)) = &mut state.storage else {
             return Err(ArrayOwnedSlotError::InvalidContract);
         };
-        slots.live(descriptor)?;
+        slots.admit(descriptor, Phase::Live)?;
         slots.phase = Phase::Ending;
         Ok(std::mem::take(&mut slots.slots))
     }
@@ -231,8 +254,8 @@ impl ArrayBox {
         let ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(slots)) = &mut state.storage else {
             return Err(ArrayOwnedSlotError::InvalidContract);
         };
-        if slots.descriptor != Some(descriptor) || slots.phase != Phase::Ending || !slots.slots.is_empty()
-        {
+        slots.admit(descriptor, Phase::Ending)?;
+        if !slots.slots.is_empty() {
             return Err(ArrayOwnedSlotError::InvalidContract);
         }
         slots.phase = Phase::Ended;

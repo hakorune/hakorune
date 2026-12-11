@@ -1,11 +1,21 @@
 //! Physical source-issued object-slot descriptor. The published caller owns
 //! transfer authorization; identity validation here cannot invent that authority.
-use hakorune_runtime::abi::fault_abi_v1::{NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1};
+use hakorune_runtime::abi::fault_abi_v1::{
+    NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1,
+    NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1,
+    NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1,
+};
 use super::*;
 use crate::exports::typed_object_store_backend::{
     check_indexed_profile, validate_checked_indexed_identity, TypedObjectStoreBackend,
 };
 use hakorune_runtime::boxes::array::{ArrayOwnedSlotDescriptor, ArrayOwnedSlotError};
+
+// Private archive capability consumed before lifecycle link. Its value is
+// issued by the same ABI table as the runtime's profile dispatch.
+#[used]
+#[link_section = ".nyash.array_owned_profile.v1"]
+static COUNTED_MAP_PROFILE: [u8; 4] = NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1.to_le_bytes();
 
 type End = unsafe extern "C" fn(*mut c_void, i64, u64) -> u32;
 
@@ -21,18 +31,22 @@ pub(super) struct Descriptor {
 
 unsafe fn descriptor(
     raw: *const Descriptor,
-) -> Result<(ArrayOwnedSlotDescriptor, TypedObjectStoreBackend, End), Status> {
+) -> Result<(ArrayOwnedSlotDescriptor, Option<TypedObjectStoreBackend>, End), Status> {
     if raw.is_null() {
         return Err(Status::InvalidContract);
     }
     // Trusted aligned immutable constant, not an untrusted address validator.
     let value = unsafe { &*raw };
     let profile = match value.profile {
-        1 => TypedObjectStoreBackend::SafeMutex,
-        2 => TypedObjectStoreBackend::SingleThreadExact,
+        NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1 => Some(TypedObjectStoreBackend::SafeMutex),
+        NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1 => Some(TypedObjectStoreBackend::SingleThreadExact),
+        NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1
+            if value.type_id == counted_map_type_id() => None,
         _ => return Err(Status::InvalidContract),
     };
-    check_indexed_profile(profile).map_err(|_| Status::InvalidContract)?;
+    if let Some(backend) = profile {
+        check_indexed_profile(backend).map_err(|_| Status::InvalidContract)?;
+    }
     if value.nullable > 1 || value.type_id <= 0 {
         return Err(Status::InvalidContract);
     }
@@ -48,6 +62,23 @@ unsafe fn descriptor(
         profile,
         end,
     ))
+}
+
+fn counted_map_type_id() -> i64 {
+    use super::super::checked_map::MapStorage;
+    // The counted-Map profile uses the target-compiled payload layout as its
+    // type identity, in a separate namespace from indexed object IDs.
+    ((std::mem::size_of::<MapStorage>() as i64) << 32)
+        | std::mem::align_of::<MapStorage>() as i64
+}
+
+fn valid_child(indexed: Option<TypedObjectStoreBackend>, type_id: i64, value: i64) -> bool {
+    value == 0 || match indexed {
+        Some(backend) => validate_checked_indexed_identity(backend, value, type_id).is_ok(),
+        // Direct child provenance belongs to the independently checked caller.
+        // This check never interprets a caller-provided integer as memory.
+        None => value > 0,
+    }
 }
 
 /// Same live/exclusive frame and immutable descriptor contract for all entries.
@@ -87,8 +118,7 @@ pub unsafe extern "C" fn append(
         Ok(value) => value,
         Err(status) => return status as u32,
     };
-    if candidate != 0 && validate_checked_indexed_identity(profile, candidate, key.type_id).is_err()
-    {
+    if !valid_child(profile, key.type_id, candidate) {
         return Status::InvalidContract as u32;
     }
     match with_array_box_direct(handle, |array| array.append_owned_slot(key, candidate)) {
@@ -129,7 +159,7 @@ pub unsafe extern "C" fn get(
         Some(Ok(value)) => value,
         _ => return Status::InvalidContract as u32,
     };
-    if value != 0 && validate_checked_indexed_identity(profile, value, key.type_id).is_err() {
+    if !valid_child(profile, key.type_id, value) {
         return Status::InvalidContract as u32;
     }
     unsafe { out.write(value) };
