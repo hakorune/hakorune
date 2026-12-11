@@ -15,6 +15,8 @@ Related:
 
 # Loop Common Physical Demand and Session SSOT
 
+> **JS-1:** Resolve owns the incoming values and predecessor sets. The existing Recipe and writer carry those source rows into the physical graph, and verification checks the graph. This supersedes the older JoinSig authority described below. See the [MirBuilder blueprint](mirbuilder-blueprint.md#19-古い-loop-の図との対応).
+
 > **注意(2026-11-17、メンテナ決定):** この文書には、[MirBuilder の設計図](mirbuilder-blueprint.md) が上書きした所がある。特に「loop の家族・route・Recipe が、source を受け付けるかを決める」という記述と、段の順(`Facts -> RoutePolicy -> Recipe -> ...`)は、もう設計ではない。食い違う時は、設計図が勝つ。
 
 ## Current Capsule

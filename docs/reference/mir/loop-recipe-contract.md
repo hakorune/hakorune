@@ -44,6 +44,7 @@ a typed rejection. It checks these relations.
   arms of its source branch.
 - Carrier bindings and entry values agree with the declared classes and
   scope. Read-only input relations agree with the binding and input tables.
+  A binding read requires a carrier in scope or a declared read-only input.
 - Block, item, loop, and exit ownership agree. Nested loop parentage and
   exit targets follow the control structure, and unreachable items are
   rejected. [Control structure checks](../../../src/mir/loop_recipe_contract/typed_schema_v2_structure.rs)

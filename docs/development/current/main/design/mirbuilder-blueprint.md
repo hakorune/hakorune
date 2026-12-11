@@ -374,7 +374,7 @@ v1 の大きさの「5〜9 万行」は、**設計の予算としての仮説**�
 | RoutePolicy(Accept / Reject) | 形に名前を付けるだけ。**受け付けるかは決めない** | 直す(7 節) |
 | LoopRecipeContract(家族ごと) | 一般の loop の契約 1 つ(条件・本体・戻り・出口・渡す値)。家族ごとの recipe は最適化だけ | 直す |
 | CfgSkeletonLowering | 段 3 の制御 | 残す |
-| JoinSig / ContinuationSig | 段 3 の、合流と出口の値の受け渡し | 残す |
+| JoinSig / ContinuationSig | 段 2 の Resolve が前任辺ごとの値を決め、段 3 がその結果を読む | Resolve の合流へ一本化 |
 | PhiMaterializer | 作業場 | 残す |
 | StructuralVerifier | 段 5 の検証 a | 残す |
 | CfgCleanup | 検証の後の最適化 | 残す |
@@ -402,7 +402,7 @@ Lower(下ろす)                          ← 1 本の再帰、1 つの作業場
   ├ Expression   入口は 1 つ。結果 = 続きがあるか + 値 + 型 + 責任
   ├ Call         形は 1 つ。入力を 1 つ評価 → すぐ守る → 次へ。Call/Invoke を 1 つ
   ├ Place/Stmt   置き場を決める → 式を下ろす → 書く
-  ├ Control      CfgSkeleton(形は見分けない)+ JoinSig/ContinuationSig
+  ├ Control      CfgSkeleton + Resolve が確定した合流・出口の値
   └ Ownership    1 つの規則を、全部の操作に使う
   → 書きかけの関数 + 対応の記録
  ↓
