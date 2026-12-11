@@ -220,6 +220,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | N-4(12 月) | 束縛の今の値と if・loop の合流を `ssa/binding` 1 つに(置き場 3 → 1) | 済(`b525bd571b`、N-4・4b、統合 `1406fbb096`、束 24): 合流値の持ち主 3→1、if・短絡の入口 2→1、関数 SSA の作業場 2→1、root の全体 PHI 修復 2→1。両腕が return する合流は前駆にしない。1,171 本で止まる差 0。`src` 本体 −279 |
 | RT-0 | runtime の中の compiler の古い道をきれいに消す(ユーザー 2026-12-11、互換の箱は残さない) | 済(`9326571a07`、統合 `1406fbb096`、束 24): `BuildBox`→Rust helper の決まり、名前で compiler を呼ぶ枝、loader の compat codegen、公開の `nyash.stage1.emit_program_json_v0_h`、`.hako` の delegate を消した。740 本で差 0。`src` 本体 −1,588・test −1,077、退役 test 51 本 |
 | RT-1 | runtime の archive から compiler を外す(ユーザー OK 2026-12-11) | 済(`b457c08d42`、統合 `1406fbb096`、束 24): `crates/hakorune_runtime` へ移し kernel→compiler 1→0、archive 560→57MB、EXE 生成 1.63→0.27 秒。束 24 の全件: 止まる差は公開 JSON の byte 3(保存 JSON からの実行は一致か両側同じ拒否)、実行 2,565 本一致、期待 200/612/0、全件 14:39→5:45。site graph は `54c39a1f81` で runtime を走査 |
+| DL-8 | RT-1b の後片付け(同じ物の 2 つ目の名前を消す) | 済(`0eb99fdb3f`、統合 `1df2630d7a`): `src` の `pub use hakorune_runtime` 36→0、ratchet に 0 の行(足すと赤)。読み手 0 の宣言表の注入と旧 `InstanceBox::new` を退役。672 本で MIR・公開 JSON・physical program・実行の差 0。本体 −145・test +100。責務ごとに 5 commit |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -375,7 +376,6 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| DL-8 | RT-1b の後片付け: `src` の `pub use hakorune_runtime::...` の付け替え 36 か所(同じ物に名前 2 つ)の呼び手を `hakorune_runtime::` へ直して付け替えを消す。RT-1b の付録の整理 3 行(宣言表の注入、旧 `new`、env の担当表)も。戻らないように `src` の `pub use hakorune_runtime` を 0 で数える行を ratchet へ | 実行中(main `61c4cca804` から) |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | STR-1 | 文字列を code point 1 本に(ユーザー OK 2026-12-10: `NYASH_STR_CP` を退役)。古い handle の export(byte・逆の範囲を入れ替える、C の generic の呼び手 15)を決まり(`strings.md:165` 逆は空)へ。共有の `StringHelpers.trim` は空白だけ、`;` は parser の側で(呼び手ごとの振る舞いは同じ)。kernel の既知の失敗(concat の結果を substring すると空、DL-7 で記録)も直す。出力が変わる入力は一覧にしてユーザーへ | 予定 |
 | MR-0〜3 | 共有を数える Box 1 つで(ユーザー OK 2026-12-10、Astra に 2 回相談)。数の正は Box の頭の数。MR-0: user Box の `local b = a` で本番の道から Retain/Release(公開の追加 0)→ MR-1: Map の 2 つの持ち分(export 0)→ MR-2: 配列の既存 v1 の 4 本と 4 項目のまま、子の profile 値 1 つ → MR-3: Map の中の Map(export 1 本)。公開 MIR は v3(命令 0)。引数は +1 しない(呼び手が持って貸す)。Shared の token は後で寄せる | 予定(N-2 の後) |
