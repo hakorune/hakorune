@@ -6,8 +6,9 @@ static int lv4_counted_support(const hako_lv4_input* in, hako_lv4_function_index
         (dest->counted_map || source->object_id == dest->object_id) &&
         (!source->counted_nullable || dest->counted_nullable) &&
         state[source->origin] == LV4_LIVE;
-  if (dest->counted_map) return 0;
   hako_lv4_value* root = lv4_value_alias_root(fn, source);
+  if (dest->counted_map) return dest->counted_nullable && root && root->counted_map &&
+      lv4_slot_borrow_readable(in, fn, root, state, use);
   if (!root || root->kind != LV4_HANDLE) return 0;
   if (lv4_is(root->instruction, "op", "const_null")) return dest->counted_nullable;
   if (!root->object_id_set || root->object_id != dest->object_id || root->origin < 0 ||

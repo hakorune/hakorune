@@ -249,7 +249,10 @@ static int lv4_index_seed(const hako_lv4_input* in,
     if (!block || !op) return 0;
     value->kind = lv4_operation_result(op);
     value->origin = (int)block->ordinal;
-    if (lv4_is(op, "kind", "new_box") || lv4_is(op, "kind", "array_owned_get") || lv4_is(op, "kind", "shared_new") || lv4_is(op, "kind", "shared_clone") || lv4_is(op, "kind", "shared_borrow")) {
+    if (lv4_is(op, "kind", "array_owned_get") && hako_physical_counted_map_target(op)) {
+      value->counted_map = 1;
+      value->counted_nullable = 1;
+    } else if (lv4_is(op, "kind", "new_box") || lv4_is(op, "kind", "array_owned_get") || lv4_is(op, "kind", "shared_new") || lv4_is(op, "kind", "shared_clone") || lv4_is(op, "kind", "shared_borrow")) {
       value->object_id = lv4_u(op, "object_id"); value->object_id_set = 1;
     } else if (lv4_is(op, "kind", "object_field_borrow")) {
       value->object_id = lv4_u(op, "expected_object_id"); value->object_id_set = 1;

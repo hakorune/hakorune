@@ -31,7 +31,15 @@ static void lv4_map_emit_view(FILE* f, const hako_lv4_input* in,
         "  %%%s_header = inttoptr i64 %%v%u to ptr\n"
         "  %%%s = getelementptr i8, ptr %%%s_header, i64 %llu\n",
         name, id, name, name, (unsigned long long)lv4_direct_map_offset(session));
-    snprintf(operand, 64, "%%%s", name);
+    if (value->counted_nullable) {
+      fprintf(f,
+          "  %%%s_live = icmp ne i64 %%v%u, 0\n"
+          "  %%%s_view = select i1 %%%s_live, ptr %%%s, ptr null\n",
+          name, id, name, name, name);
+      snprintf(operand, 64, "%%%s_view", name);
+    } else {
+      snprintf(operand, 64, "%%%s", name);
+    }
   } else {
     snprintf(operand, 64, "%%v%u", id);
   }

@@ -385,11 +385,17 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     static const char* const holder[] = {"kind", "array", "object_id", "nullable", "site"};
     static const char* const append[] = {"kind", "array", "object_id", "nullable", "site", "value"};
     static const char* const get[] = {"kind", "array", "object_id", "nullable", "site", "index"};
+    static const char* const map_holder[] = {"kind", "array", "builtin_target", "nullable", "site"};
+    static const char* const map_append[] = {"kind", "array", "builtin_target", "nullable", "site", "value"};
+    static const char* const map_get[] = {"kind", "array", "builtin_target", "nullable", "site", "index"};
     int push = !strcmp(kind, "array_owned_append"), read = !strcmp(kind, "array_owned_get");
-    if (native || !hako_physical_exact_keys(operation, push ? append : read ? get : holder, push || read ? 6 : 5) ||
+    int map = hako_physical_counted_map_target(operation);
+    const char* const* keys = map ? (push ? map_append : read ? map_get : map_holder) :
+        (push ? append : read ? get : holder);
+    if (native || !hako_physical_exact_keys(operation, keys, push || read ? 6 : 5) ||
         !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) ||
-        !hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) ||
-        !hako_physical_layout_has_object(layouts, object_id) ||
+        (!map && (!hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) ||
+         !hako_physical_layout_has_object(layouts, object_id))) ||
         !yyjson_is_bool(yyjson_obj_get(operation, "nullable")) ||
         !hako_physical_u32(yyjson_obj_get(operation, "array"), &value) ||
         !hako_physical_value_available_at(function, value, block, index)) return 0;

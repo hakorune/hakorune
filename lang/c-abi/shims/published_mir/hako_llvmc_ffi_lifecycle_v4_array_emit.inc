@@ -39,7 +39,8 @@ static void lv4_shared_emit_call(FILE* f, yyjson_val* op, uint32_t block, unsign
   fprintf(f, ")\n");
 }
 
-static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in) {
+static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in,
+    const hako_llvmc_lifecycle_target_session_v2* abi) {
   fprintf(f,
       "declare i32 @\"nyash.array.checked_owned_claim_v1\"(ptr, i64, i64, ptr)\n"
       "declare i32 @\"nyash.array.checked_owned_append_v1\"(ptr, i64, i64, ptr, i64)\n"
@@ -47,21 +48,31 @@ static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in) {
       "declare i32 @\"nyash.array.checked_owned_end_v1\"(ptr, i64, i64, ptr)\n"
       "declare i32 @\"nyash.array.checked_carrier_claim_v1\"(ptr, i64, i64, ptr)\n"
       "declare i32 @\"nyash.array.checked_carrier_end_v1\"(ptr, i64, i64, ptr)\n");
-  for (size_t li = 0; li < in->layout_count; li++) {
-    uint32_t object = in->layouts[li].id;
+  for (size_t li = 0; li < in->layout_count + (size_t)in->counted_map; li++) {
+    int map = li == in->layout_count;
+    uint32_t object = map ? 0 : in->layouts[li].id;
     for (unsigned nullable = 0; nullable < 2; nullable++) {
       int needed = 0;
       for (size_t fi = 0; fi < in->index_count && !needed; fi++) {
         hako_lv4_function_index* fn = &in->index[fi];
         for (size_t bi = 0; bi < fn->block_count; bi++) {
           yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
-          if (lv4_owned_array_kind(op) && lv4_u(op, "object_id") == object &&
+          if (lv4_owned_array_kind(op) && hako_physical_counted_map_target(op) == map &&
+              (map || lv4_u(op, "object_id") == object) &&
               (unsigned)yyjson_get_bool(yyjson_obj_get(op, "nullable")) == nullable) {
             needed = 1; break;
           }
         }
       }
-      if (needed) fprintf(f,
+      if (!needed) continue;
+      if (map) {
+        uint64_t type_id = (uint64_t)abi->map_size << 32 | abi->map_align;
+        fprintf(f, "@hako_array_owned_map_%u = private constant { i32, i32, i64, ptr } "
+            "{ i32 %u, i32 %u, i64 %llu, ptr @hako_lifecycle_end_map }, align 8\n",
+            nullable, NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, nullable, (unsigned long long)type_id);
+        continue;
+      }
+      fprintf(f,
           "@hako_array_owned_%u_%u = private constant { i32, i32, i64, ptr } "
           "{ i32 %u, i32 %u, i64 %llu, ptr @hako_lifecycle_end_%u }, align 8\n",
           object, nullable, in->profile, nullable,
@@ -95,9 +106,11 @@ static void lv4_owned_array_emit_call(FILE* f, yyjson_val* op,
   const char* kind = lv4_is(op, "kind", "array_owned_claim") ? "claim" :
       lv4_is(op, "kind", "array_owned_append") ? "append" :
       lv4_is(op, "kind", "array_owned_get") ? "get" : "end";
-  fprintf(f, "@\"nyash.array.checked_owned_%s_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, ptr @hako_array_owned_%u_%u",
-      kind, site, lv4_u(op, "array"), lv4_u(op, "object_id"),
-      yyjson_get_bool(yyjson_obj_get(op, "nullable")) ? 1u : 0u);
+  unsigned nullable = yyjson_is_true(yyjson_obj_get(op, "nullable"));
+  fprintf(f, "@\"nyash.array.checked_owned_%s_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, ptr @hako_array_owned_",
+      kind, site, lv4_u(op, "array"));
+  if (hako_physical_counted_map_target(op)) fprintf(f, "map_%u", nullable);
+  else fprintf(f, "%u_%u", lv4_u(op, "object_id"), nullable);
   if (lv4_is(op, "kind", "array_owned_append"))
     fprintf(f, ", i64 %%v%u", lv4_u(op, "value"));
   if (lv4_is(op, "kind", "array_owned_get"))
