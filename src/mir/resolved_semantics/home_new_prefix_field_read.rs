@@ -281,6 +281,7 @@ pub(crate) struct LocalFieldReadRequestV1 {
     pub(crate) receiver: BindingRefV1,
     pub(crate) home: BindingRefV1,
     pub(crate) home_acquisition: Option<OwnedExprSiteV1>,
+    pub(crate) construction_origin: Option<(BindingRefV1, OwnedExprSiteV1)>,
     /// Exact owning handle and payload construction for a Shared read.
     pub(crate) shared_support: Option<(OwnedExprSiteV1, OwnedExprSiteV1)>,
     pub(crate) alias_class: Option<Box<str>>,
@@ -305,6 +306,12 @@ pub(crate) struct LocalFieldReadRequestV1 {
 }
 
 impl LocalFieldReadRequestV1 {
+    pub(crate) fn construction_home(&self) -> (BindingRefV1, Option<&OwnedExprSiteV1>) {
+        self.construction_origin.as_ref().map(|(binding, site)| (*binding, Some(site)))
+            .unwrap_or((self.home, self.home_acquisition.as_ref()))
+    }
+
+
     /// A source obligation only. The field batch must independently prove its
     /// complete constructor child relation before admitting this observation.
     pub(crate) fn is_nullable_object_comparison_v1(
@@ -410,6 +417,7 @@ pub(super) fn field_read_request(
         receiver,
         home,
         home_acquisition: locals.home_acquisition(home).cloned(),
+        construction_origin: locals.counted_construction_origin(home),
         shared_support,
         alias_class,
         nullable,

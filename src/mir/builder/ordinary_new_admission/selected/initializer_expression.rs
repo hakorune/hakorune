@@ -5,6 +5,8 @@ use crate::mir::normal_callable_semantic_package::{
     ExpressionEmissionV1, LexicalInstanceCallDispositionRowV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1;
+use crate::mir::resolved_semantics::home_new_prefix::AcquireBoxShareV1;
+use crate::mir::resolved_semantics::SourceBindingSiteV1;
 use crate::mir::resolved_semantics::OwnedExprSiteV1;
 use std::rc::Rc;
 type Binding = (BasicBlockId, MirInstruction);
@@ -16,6 +18,11 @@ pub(in crate::mir::builder) enum PendingInitializerExpressionV1 {
     Move {
         ordinal: u32,
         value: ValueId,
+    },
+    Counted {
+        ordinal: u32,
+        acquisition: EmittedCountedBindingV1,
+        declaration: SourceBindingSiteV1,
     },
     Shared {
         ordinal: u32,
@@ -33,7 +40,8 @@ impl PendingInitializerExpressionV1 {
         match self {
             Self::Expression(p) => p.ordinal(),
             Self::StoredMapGet(p) => p.ordinal(),
-            Self::Move { ordinal, .. } | Self::Shared { ordinal, .. } => *ordinal,
+            Self::Move { ordinal, .. } | Self::Shared { ordinal, .. }
+            | Self::Counted { ordinal, .. } => *ordinal,
         }
     }
     pub(in crate::mir::builder) fn value(&self) -> ValueId {
@@ -41,6 +49,7 @@ impl PendingInitializerExpressionV1 {
             Self::Expression(p) => p.value(),
             Self::StoredMapGet(p) => p.value(),
             Self::Move { value, .. } | Self::Shared { value, .. } => *value,
+            Self::Counted { acquisition, .. } => acquisition.value,
         }
     }
     pub(in crate::mir::builder) fn placement(
@@ -50,7 +59,10 @@ impl PendingInitializerExpressionV1 {
         match self {
             Self::Expression(p) => p.placement(value),
             Self::StoredMapGet(p) if p.value() == value => Ok(crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::Copy),
-            Self::Move { value: source, .. } | Self::Shared { value: source, .. } if *source == value => Ok(crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::ReuseInitializer),
+            Self::Move { value: source, .. } | Self::Shared { value: source, .. }
+                if *source == value => Ok(crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::ReuseInitializer),
+            Self::Counted { acquisition, .. } if acquisition.value == value =>
+                Ok(crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::ReuseInitializer),
             _ => Err(freeze("initializer-expression/placement-value")),
         }
     }
@@ -72,6 +84,15 @@ impl PendingInitializerExpressionV1 {
                 Ok(())
             }
             Self::Move { .. } => Err(freeze("move-initializer/local-receipt")),
+            Self::Counted { ordinal, acquisition, declaration } => {
+                let value = acquisition.value;
+                if receipt.ordinal() != ordinal || receipt.initializer() != value
+                    || receipt.local() != value || receipt.copy().is_some()
+                {
+                    return Err(freeze("counted-binding/local-receipt"));
+                }
+                acquisition.publish(ledger, Some(declaration), function)
+            }
             Self::Shared {
                 ordinal,
                 source,
@@ -104,6 +125,49 @@ impl PendingInitializerExpressionV1 {
             }
         }
     }
+}
+
+pub(in crate::mir::builder) struct EmittedCountedBindingV1 {
+    pub(in crate::mir::builder) value: ValueId,
+    effect: AcquireBoxShareV1,
+    bindings: Vec<Binding>,
+}
+impl EmittedCountedBindingV1 {
+    pub(in crate::mir::builder) fn publish(
+        self, ledger: &OrdinaryNewClaimLedgerV1, declaration: Option<SourceBindingSiteV1>, function: &MirFunction,
+    ) -> Result<(), String> {
+        ledger.publish_counted_binding_v1(self.effect, declaration, self.value, self.bindings, function)
+    }
+}
+
+pub(in crate::mir::builder) fn emit_counted_binding_v1(
+    builder: &mut MirBuilder,
+    state: &mut CallableSemanticLoweringState,
+    effect: AcquireBoxShareV1,
+    source: ValueId,
+    unwind: Vec<HomeCleanupActionV1>,
+) -> Result<EmittedCountedBindingV1, String> {
+    let frame = state.borrow_fault_frame(builder)?;
+    let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
+    let fault = fault_landing_for(
+        builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings,
+    )?;
+    let value = builder.next_value_id();
+    let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
+    let copy = MirInstruction::Copy { dst: value, src: source };
+    builder.emit_instruction(copy.clone())?;
+    bindings.push((block, copy));
+    crate::mir::builder::metadata::propagate::propagate(builder, source, value);
+    super::invoke_operation::emit(
+        builder,
+        frame,
+        InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Retain {
+            object: effect.object, value, nullable: false,
+        }),
+        fault,
+        &mut bindings,
+    )?;
+    Ok(EmittedCountedBindingV1 { value, effect, bindings })
 }
 
 pub(in crate::mir::builder) fn emit_shared_initializer_v1(

@@ -189,6 +189,7 @@ impl PrefixLocalFlow<'_> {
             acquisition,
             construction_source: Some(source),
             ready,
+            ..
         }) = self.locals.get_mut(&local.root())
         else {
             return false;

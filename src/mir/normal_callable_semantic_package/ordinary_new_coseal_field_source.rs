@@ -158,7 +158,7 @@ impl
         Option<Rc<crate::mir::normal_callable_semantic_package::ConstructionSourceStructureV1>>,
         OrdinaryNewCoSealIssueV1,
     > {
-        if self.writes.is_none() {
+        if self.writes.is_none() && self.input.counted_direct_object().is_none() {
             return Ok(None);
         }
         let mut rows = self
@@ -171,7 +171,16 @@ impl
         if rows.next().is_some() {
             return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
         }
-        Ok(row.construction_source.as_ref().ok().map(Rc::clone))
+        // The first Home walk needs the selected declaration for a Box share.
+        // Field read and write loans still require their own source proof.
+        Ok(row
+            .construction_source
+            .as_ref()
+            .ok()
+            .filter(|source| {
+                self.writes.is_some() || self.input.counted_direct_object() == Some(source.object())
+            })
+            .map(Rc::clone))
     }
     fn shared_payload_construction_source(
         &mut self,

@@ -3,6 +3,7 @@
 
 use super::{MirModule, TypedObjectPlan, UserBoxFieldDecl};
 use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Source declaration restrictions, not construction-body or runtime capability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,10 +95,12 @@ pub(crate) struct DirectObjectPlacementV1 {
 impl DirectObjectPlacementV1 {
     pub(crate) const TARGET: &'static str = "x86_64_sysv64_v0";
 
-    fn for_definition(module: &MirModule, object: CanonicalObjectIdV1,
-        selected: &std::collections::BTreeSet<CanonicalObjectIdV1>) -> Result<Self, String> {
+    fn for_definition(
+        definition: &CanonicalObjectDefinitionV1,
+        members: &BTreeMap<String, CanonicalObjectIdV1>,
+        selected: &BTreeSet<CanonicalObjectIdV1>,
+    ) -> Result<Self, String> {
         let reject = || "[freeze:contract][direct-placement] unsupported declaration or target".to_owned();
-        let definition = module.canonical_object_definition(object).ok_or_else(reject)?;
         if !cfg!(all(target_arch = "x86_64", target_os = "linux", target_pointer_width = "64"))
             || definition.local_fields_for_layout().is_err()
             || !definition.destruction_disposition().has_no_hook() {
@@ -109,8 +112,7 @@ impl DirectObjectPlacementV1 {
             let name = field.declared_type_name.as_deref().ok_or_else(reject)?;
             if crate::mir::declared_type_storage::exact_numeric_storage_for_declared_type(name)
                 == Some(super::TypedObjectFieldStorage::I64) { continue; }
-            let child = module.metadata.canonical_object_membership.as_ref()
-                .and_then(|members| members.get(name)).copied().ok_or_else(reject)?;
+            let child = members.get(name).copied().ok_or_else(reject)?;
             if !selected.contains(&child) {
                 return Err("[freeze:contract][direct-placement] owned child outside selected closure".into());
             }
@@ -122,7 +124,30 @@ impl DirectObjectPlacementV1 {
             children: children.into_boxed_slice() })
     }
 
-
+    pub(in crate::mir) fn prepare_selections(
+        names: &[Box<str>],
+        definitions: &[CanonicalObjectDefinitionV1],
+        members: &BTreeMap<String, CanonicalObjectIdV1>,
+    ) -> Result<Vec<(CanonicalObjectIdV1, Self)>, String> {
+        let mut seen = BTreeSet::new();
+        let mut selected = Vec::with_capacity(names.len());
+        for name in names {
+            let object = members.get(name.as_ref()).copied()
+                .ok_or_else(|| format!("[freeze:contract][direct-placement] unknown declaration: {name}"))?;
+            if !seen.insert(object) {
+                return Err("[freeze:contract][direct-placement] duplicate selector".into());
+            }
+            let definition = definitions.get(object.declaration_index() as usize)
+                .ok_or("[freeze:contract][direct-placement] missing canonical declaration")?;
+            if definition.direct_placement.is_some() {
+                return Err("[freeze:contract][direct-placement] already selected".into());
+            }
+            selected.push((object, definition));
+        }
+        selected.into_iter().map(|(object, definition)| {
+            Self::for_definition(definition, members, &seen).map(|plan| (object, plan))
+        }).collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -227,20 +252,12 @@ impl MirModule {
     /// Resolve explicit selectors once. Placement grants no ownership: the
     /// existing finalized source/SSA verifier still validates every use and End.
     pub(in crate::mir) fn select_direct_object_placements(&mut self, names: &[Box<str>]) -> Result<(), String> {
-        let mut prepared = Vec::new();
-        let mut seen = std::collections::BTreeSet::new();
-        for name in names {
-            let object = self.metadata.canonical_object_membership.as_ref().and_then(|rows| rows.get(name.as_ref()))
-                .copied().ok_or_else(|| format!("[freeze:contract][direct-placement] unknown declaration: {name}"))?;
-            if !seen.insert(object) { return Err("[freeze:contract][direct-placement] duplicate selector".into()); }
-            let definition = self.canonical_object_definition(object)
-                .ok_or("[freeze:contract][direct-placement] missing canonical declaration")?;
-            if definition.direct_placement.is_some() { return Err("[freeze:contract][direct-placement] already selected".into()); }
-            prepared.push((object, ()));
-        }
-        let prepared = prepared.into_iter().map(|(object, ())|
-            DirectObjectPlacementV1::for_definition(self, object, &seen).map(|plan| (object, plan)))
-            .collect::<Result<Vec<_>, _>>()?;
+        let empty = BTreeMap::new();
+        let prepared = DirectObjectPlacementV1::prepare_selections(
+            names,
+            self.canonical_object_definitions().unwrap_or_default(),
+            self.metadata.canonical_object_membership.as_ref().unwrap_or(&empty),
+        )?;
         let definitions = self.canonical_object_definitions.as_mut().ok_or("[freeze:contract][direct-placement] missing declarations")?;
         for (object, placement) in prepared { definitions[object.declaration_index() as usize].direct_placement = Some(placement); }
         Ok(())
@@ -249,11 +266,13 @@ impl MirModule {
     pub(in crate::mir) fn validate_direct_object_placements(&self) -> Result<(), String> {
         let plans: Vec<_> = self.canonical_object_definitions().into_iter().flatten().enumerate()
             .filter_map(|(index, definition)| definition.direct_placement().map(|plan|
-                (CanonicalObjectIdV1::from_declaration_index(index).expect("canonical index"), plan.clone())))
+                (CanonicalObjectIdV1::from_declaration_index(index).expect("canonical index"), definition, plan)))
             .collect();
-        let selected = plans.iter().map(|(object, _)| *object).collect();
-        for (object, plan) in &plans {
-            if DirectObjectPlacementV1::for_definition(self, *object, &selected).as_ref() != Ok(plan) {
+        let selected = plans.iter().map(|(object, _, _)| *object).collect();
+        for (_, definition, plan) in &plans {
+            let actual = self.metadata.canonical_object_membership.as_ref()
+                .and_then(|members| DirectObjectPlacementV1::for_definition(definition, members, &selected).ok());
+            if actual.as_ref() != Some(*plan) {
                 return Err("[freeze:contract][direct-placement] descriptor/source layout mismatch".into());
             }
         }

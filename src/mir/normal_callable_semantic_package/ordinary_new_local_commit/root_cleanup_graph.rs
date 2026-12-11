@@ -112,6 +112,7 @@ fn edges(terminal: &MirInstruction) -> Result<Vec<(usize, BasicBlockId)>, String
                     | crate::mir::instruction::StringInvokeOperation::EndIfOwned { .. })
                 | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. })
                 | InvokeOperation::OwnedArray(crate::mir::instruction::OwnedArrayInvokeOperation::End { .. })
+                | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
                 | InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Release { .. }),
             normal_landing,
             fault_landing,

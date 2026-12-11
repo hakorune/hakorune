@@ -157,7 +157,19 @@ impl RawInvocationChildPortV1<'_, '_> {
                 let rhs_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
                     owner, crate::mir::resolved_semantics::SourceExprSiteV1::from_node(value_site),
                 );
-                if let Some((binding, target_site)) = claims.binding_write_destination_v1(&rhs_site) {
+                let counted = claims.prepare_counted_binding_v1(owner, &site)?;
+                let destination = if let Some((source, effect, _, _)) = counted.as_ref() {
+                    let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Assignment { assignment } = source.root() else {
+                        return Err(freeze("counted-binding/rebind-purpose"));
+                    };
+                    if effect.site != rhs_site || effect.displaced.is_none() {
+                        return Err(freeze("counted-binding/rebind-source-drift"));
+                    }
+                    Some((effect.destination, assignment.target_site().clone()))
+                } else {
+                    claims.binding_write_destination_v1(&rhs_site)
+                };
+                if let Some((binding, target_site)) = destination {
                     let ASTNode::Assignment { target, value, .. } = input else { unreachable!() };
                     let ASTNode::Variable { name, .. } = *target else {
                         return Err(freeze("rebind-target-site"));
@@ -167,12 +179,31 @@ impl RawInvocationChildPortV1<'_, '_> {
                     if builder.function_state.variable_ctx.variable_map.get(&name) != Some(&previous) {
                         return Err(freeze("rebind-destination-drift"));
                     }
-                    let rhs = self.with_prepared_child_source_v1(
-                        super::raw_structured_child_scope::PreparedRawChildSourceV1::Exact(child),
-                        |port| port.lower_expression(builder, *value),
-                    )?;
+                    let acquisition = if let Some((_, effect, support, unwind)) = counted {
+                        let node = effect.site.site().node();
+                        if state.borrow().source_read_binding(node)? != effect.support
+                            || state.borrow_mut().read_variable(node)? != support
+                        {
+                            return Err(freeze("counted-binding/source-drift"));
+                        }
+                        Some(super::ordinary_new_admission::selected::initializer_expression::emit_counted_binding_v1(
+                            builder, &mut state.borrow_mut(), effect, support, unwind,
+                        )?)
+                    } else { None };
+                    let rhs = if let Some(acquisition) = acquisition.as_ref() {
+                        acquisition.value
+                    } else {
+                        self.with_prepared_child_source_v1(
+                            super::raw_structured_child_scope::PreparedRawChildSourceV1::Exact(child),
+                            |port| port.lower_expression(builder, *value),
+                        )?
+                    };
                     use super::stmts::variable_stmt::{emit_local_materialization, LocalValuePlacement};
-                    let placement = state.borrow().local_write_placement_v1(binding, rhs_site.site(), None, rhs, &claims)?;
+                    let placement = if acquisition.is_some() {
+                        LocalValuePlacement::ReuseInitializer
+                    } else {
+                        state.borrow().local_write_placement_v1(binding, rhs_site.site(), None, rhs, &claims)?
+                    };
                     let (local, physical) = match placement {
                         LocalValuePlacement::Copy => {
                             let local = builder.next_value_id();
@@ -186,7 +217,12 @@ impl RawInvocationChildPortV1<'_, '_> {
                     };
                     state.borrow_mut().rebind_evaluated_write_v1(target_site.node(), binding, rhs, local, physical.as_ref())?;
                     builder.function_state.variable_ctx.variable_map.insert(name, local);
-                    claims.complete_binding_replacement_v1(&rhs_site, binding, rhs, local, physical)?;
+                    if let Some(acquisition) = acquisition {
+                        let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
+                        acquisition.publish(&claims, None, function)?;
+                    } else {
+                        claims.complete_binding_replacement_v1(&rhs_site, binding, rhs, local, physical)?;
+                    }
                     if let Some(plan) = claims.prepare_local_replacement_cleanup_v1(&rhs_site)? {
                         let emitted = super::ordinary_new_admission::selected::source_loop_cleanup::emit(
                             builder, &mut state.borrow_mut(), plan,
@@ -286,6 +322,28 @@ impl RawInvocationChildPortV1<'_, '_> {
         };
         let site = self.current_callable_site_v1("initializer-expression/statement-site")?;
         let owner = state.borrow().owner();
+        if let Some((plan, effect, support, unwind)) = claims.prepare_counted_binding_v1(owner, &site)? {
+            let super::raw_structured_child_scope::PreparedRawChildSourceV1::Exact(context) = source else {
+                return Err(freeze("counted-binding/exact-source-required"));
+            };
+            let initializer = plan.root().initializer().ok_or_else(|| freeze("counted-binding/initializer-missing"))?;
+            let declaration = initializer.declaration_site();
+            let node = effect.site.site().node();
+            if context.site() != Some(node)
+                || !matches!(declaration, crate::mir::resolved_semantics::SourceBindingSiteV1::Local { ordinal: original, .. } if *original == ordinal)
+                || state.borrow().source_read_binding(node)? != effect.support
+                || state.borrow_mut().read_variable(node)? != support
+            {
+                return Err(freeze("counted-binding/source-drift"));
+            }
+            use super::ordinary_new_admission::selected::initializer_expression::{emit_counted_binding_v1, PendingInitializerExpressionV1};
+            let acquisition = emit_counted_binding_v1(
+                builder, &mut state.borrow_mut(), effect, support, unwind,
+            )?;
+            return Ok(Some(PendingInitializerExpressionV1::Counted {
+                ordinal, acquisition, declaration: declaration.clone(),
+            }));
+        }
         if let Some((plan, payload_source, prior_homes)) =
             claims.shared_initializer_v1(owner, &site)?
         {

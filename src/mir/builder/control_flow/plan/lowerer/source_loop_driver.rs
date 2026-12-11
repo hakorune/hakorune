@@ -90,7 +90,7 @@ pub(in crate::mir) struct EmittedLoopEffectV2 {
     pub(in crate::mir) site: crate::mir::resolved_semantics::SourceStmtSiteV1,
     pub(in crate::mir) entry: BasicBlockId,
     pub(in crate::mir) end: BasicBlockId,
-    pub(in crate::mir) packet: crate::mir::normal_callable_semantic_package::RootLifecyclePrefixBindingGroupV1,
+    pub(in crate::mir) packet: Option<crate::mir::normal_callable_semantic_package::RootLifecyclePrefixBindingGroupV1>,
     pub(in crate::mir) result: Option<Rc<LocalSsaPhysicalRelationV1>>,
 }
 /// One child source Loop lowered by its own product between `entry` and the
@@ -157,7 +157,7 @@ impl EmittedSourceLoopGraphV2 {
             let function = builder.function_state.current_function.as_ref().ok_or_else(|| reject("function-missing"))?;
             let claims = state.ordinary_new_claim_ledger().ok_or_else(|| reject("claims-missing"))?;
             self.verify_control_v2(function)?;
-            for effect in &self.effects { effect.packet.check_raw_effect_v2(
+            for packet in self.effects.iter().filter_map(|effect| effect.packet.as_ref()) { packet.check_raw_effect_v2(
                 crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function)?; }
             let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
             for edge in &self.edges {
@@ -373,14 +373,21 @@ impl Driver<'_, '_, '_, '_, '_> {
                         _ => return Err(reject("call-result-source")),
                     };
                     let end = builder.function_state.current_block.ok_or_else(|| reject("call-end"))?;
-                    self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet, result });
+                    self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet: Some(packet), result });
                     position += 1;
                 }
                 Step::ArrayAppend { site, observation, .. } => {
                     let entry = builder.function_state.current_block.ok_or_else(|| reject("array-append-entry"))?;
                     let packet = super::source_loop_frames::emit_array_append(builder, self.port, &self.product, site, observation)?;
                     let end = builder.function_state.current_block.ok_or_else(|| reject("array-append-end"))?;
-                    self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet, result: None });
+                    self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet: Some(packet), result: None });
+                    position += 1;
+                }
+                Step::BindingEffect { site, source, .. } => {
+                    let entry = builder.function_state.current_block.ok_or_else(|| reject("binding-entry"))?;
+                    super::source_loop_frames::emit_binding_effect(builder, self.port, &self.product, source)?;
+                    let end = builder.function_state.current_block.ok_or_else(|| reject("binding-end"))?;
+                    self.effects.push(EmittedLoopEffectV2 { site: site.clone(), entry, end, packet: None, result: None });
                     position += 1;
                 }
                 Step::Frame(index) => {

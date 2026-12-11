@@ -41,7 +41,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 | LocalCommitV1::CallReceived(_)
                 | LocalCommitV1::TextResidence(_)
                 | LocalCommitV1::DynamicCarrierResidence(_)
-                | LocalCommitV1::Shared(_) => continue,
+                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => continue,
             };
             if parent_owner != site.owner() || parent_site.owner() != site.owner() {
                 continue;
@@ -132,6 +132,10 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 LocalCommitV1::Shared(packet) => {
                     packet.validate_shared_v1(self, function, projection)?;
+                    continue;
+                }
+                LocalCommitV1::Counted(row) => {
+                    row.validate(self, function, projection)?;
                     continue;
                 }
                 LocalCommitV1::OwnedArray(_) => {
@@ -447,6 +451,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     LocalCommitV1::TextResidence(_)
                     | LocalCommitV1::DynamicCarrierResidence(_)
                     | LocalCommitV1::Shared(_) => &[],
+                    LocalCommitV1::Counted(row) => row.bindings.as_slice(),
                 })
                 .filter(|(_, instruction)| operation.matches_instruction(instruction))
                 .count();

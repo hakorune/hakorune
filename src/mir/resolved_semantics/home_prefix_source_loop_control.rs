@@ -564,6 +564,7 @@ impl PrefixLocalFlow<'_> {
             plan.source().root().statement() == site
                 && (plan.initializer_frame().is_some()
                     || plan.rebind_frame().is_some()
+                    || plan.counted_binding_v1().is_some()
                     || plan.print_frame().is_some())
         });
         let Some(frame) = matching.next() else {

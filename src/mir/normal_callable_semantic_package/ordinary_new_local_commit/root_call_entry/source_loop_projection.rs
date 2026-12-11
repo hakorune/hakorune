@@ -41,7 +41,7 @@ impl EmittedSourceLoopProjectionV2 {
             .source
             .body_expressions
             .iter()
-            .filter(|plan| plan.argument_frame().is_none())
+            .filter(|plan| plan.argument_frame().is_none() && plan.counted_binding_v1().is_none())
             .count();
         if expected.len()
             != standalone

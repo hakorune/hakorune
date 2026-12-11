@@ -10,6 +10,7 @@
 pub(in crate::mir) struct NormalRuntimeInputSnapshotV1 {
     script_args: std::rc::Rc<[String]>,
     entry_safepoint: bool,
+    direct_object_selectors: std::rc::Rc<[Box<str>]>,
 }
 
 impl NormalRuntimeInputSnapshotV1 {
@@ -27,7 +28,17 @@ impl NormalRuntimeInputSnapshotV1 {
         Self {
             script_args,
             entry_safepoint: crate::config::env::builder_safepoint_entry(),
+            direct_object_selectors: std::rc::Rc::from([]),
         }
+    }
+
+    pub(in crate::mir) fn with_direct_object_selectors(mut self, names: &[Box<str>]) -> Self {
+        self.direct_object_selectors = names.into();
+        self
+    }
+
+    pub(in crate::mir::builder) fn direct_object_selectors(&self) -> &[Box<str>] {
+        &self.direct_object_selectors
     }
 
     pub(in crate::mir::builder) const fn entry_safepoint_enabled(&self) -> bool {
@@ -48,6 +59,7 @@ impl NormalRuntimeInputSnapshotV1 {
         Self {
             script_args: std::rc::Rc::from([]),
             entry_safepoint: false,
+            direct_object_selectors: std::rc::Rc::from([]),
         }
     }
 }

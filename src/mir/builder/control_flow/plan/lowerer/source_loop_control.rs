@@ -22,7 +22,10 @@ impl EmittedSourceLoopGraphV2 {
             return Err(reject("lexical-census"));
         }
         if self.frames.len() != self.product.schedule().frames().len()
-            || self.effects.len() != self.product.schedule().blocks_array_appends_v2().count() + self.product.schedule().calls_v2().count()
+            || self.effects.iter().filter(|row| row.packet.is_some()).count()
+                != self.product.schedule().blocks_array_appends_v2().count() + self.product.schedule().calls_v2().count()
+            || self.effects.iter().filter(|row| row.packet.is_none()).count()
+                != self.product.schedule().binding_effects_v2().count()
             || self.frames.iter().enumerate().any(|(index, frame)| frame.index != index) {
             return Err(reject("frame-census"));
         }
@@ -107,7 +110,7 @@ impl EmittedSourceLoopGraphV2 {
                 let mut rows = self.effects.iter().filter(|row| &row.site == site);
                 let row = rows.next().ok_or_else(|| reject("call-missing"))?;
                 if rows.next().is_some() || row.entry != cursor
-                    || row.packet.site() != observation.site()
+                    || row.packet.as_ref().map(|packet| packet.site()) != Some(observation.site())
                     || row.result.is_some() != result.is_some() {
                     return Err(reject("call-sequence"));
                 }
@@ -119,15 +122,16 @@ impl EmittedSourceLoopGraphV2 {
             if let Step::ArrayAppend { site, observation, .. } = step {
                 let mut rows = self.effects.iter().filter(|row| &row.site == site);
                 let row = rows.next().ok_or_else(|| reject("array-append-missing"))?;
+                let packet = row.packet.as_ref().ok_or_else(|| reject("array-append-source"))?;
                 use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1;
                 let (invoke, argument_entry, continuation) = match observation {
                     NamedArrayHomeObservationV1::Append { source, call, candidate, .. } => {
-                        let packet = row.packet.owned_array_append().filter(|packet| packet.source().site() == call
+                        let packet = packet.owned_array_append().filter(|packet| packet.source().site() == call
                             && packet.source().matches_original_v1(source, candidate)).ok_or_else(|| reject("array-append-source"))?;
                         (packet.invoke_binding(), packet.candidate_entry_binding(), packet.normal_continuation_binding())
                     }
                     NamedArrayHomeObservationV1::FieldIntegerAppend { .. } => {
-                        let packet = row.packet.field_array_append().filter(|packet| packet.source().matches_loop_observation_v1(observation))
+                        let packet = packet.field_array_append().filter(|packet| packet.source().matches_loop_observation_v1(observation))
                             .ok_or_else(|| reject("array-append-source"))?;
                         (packet.invoke_binding(), packet.argument_entry_binding(), packet.normal_continuation_binding())
                     }
@@ -141,6 +145,23 @@ impl EmittedSourceLoopGraphV2 {
                     || !crate::mir::function::cfg::compute_dominators(function)
                         .dominates(row.entry, argument_entry.0) {
                     return Err(reject("array-append-sequence"));
+                }
+                cursor = row.end;
+            }
+            if let Step::BindingEffect { site, .. } = step {
+                let mut rows = self.effects.iter().filter(|row| &row.site == site);
+                let row = rows.next().ok_or_else(|| reject("binding-effect-missing"))?;
+                use crate::mir::instruction::{CountedBoxInvokeOperation, InvokeOperation};
+                let Some(MirInstruction::Invoke { operation, normal_landing, .. }) =
+                    function.blocks.get(&cursor).and_then(|block| block.terminator.as_ref())
+                else {
+                    return Err(reject("binding-effect-sequence"));
+                };
+                if rows.next().is_some() || row.packet.is_some() || row.result.is_some()
+                    || row.entry != cursor || *normal_landing != row.end
+                    || !matches!(operation, InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { .. }))
+                {
+                    return Err(reject("binding-effect-sequence"));
                 }
                 cursor = row.end;
             }

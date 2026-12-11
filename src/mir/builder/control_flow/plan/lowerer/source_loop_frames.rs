@@ -413,6 +413,23 @@ pub(super) fn emit_binding(
     }
 }
 
+pub(super) fn emit_binding_effect(
+    builder: &mut MirBuilder,
+    port: &mut RawInvocationChildPortV1<'_, '_>,
+    product: &Rc<Product>,
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+) -> Result<(), String> {
+    let input = input(port, product)?;
+    let statement = source.root().statement();
+    let original = input.source().exact_stmt(statement).map_err(|error| format!("{error:?}"))?;
+    port.with_source_loop_product_v2(Rc::clone(product), |port| {
+        let source = context(port, statement.node())?;
+        port.with_prepared_child_source_v1(source, |port| {
+            port.lower_source_local_v1(builder, original.node().clone()).map(drop)
+        })
+    })
+}
+
 pub(super) fn lower_condition(
     builder: &mut MirBuilder,
     port: &mut RawInvocationChildPortV1<'_, '_>,

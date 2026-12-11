@@ -423,7 +423,18 @@ impl Projector<'_> {
                 Statement::Expression { site, frame } => {
                     let start = self.recipe.blocks[block.raw() as usize].items.len();
                     let prefix_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());
-                    if let Some(initializer) = frame.initializer_frame() {
+                    if let Some((source, effect, _)) = frame.counted_binding_v1() {
+                        if !self.source.source.bindings().local_declarations().contains_key(&effect.destination) {
+                            return Err(reject("initializer-role"));
+                        }
+                        let item = self.item(block, LoopRecipeItemV2::Operation {
+                            operation: LoopOperationV2::CallSlot { receiver: None, args: Vec::new(), result: None },
+                        });
+                        self.control.push(SourceLoopItemV2 { site: site.clone(), item });
+                        self.schedule.step(block, SourceLoopScheduledStepV2::BindingEffect {
+                            item, site: site.clone(), source: Rc::clone(source),
+                        });
+                    } else if let Some(initializer) = frame.initializer_frame() {
                         if !self.source.source.bindings().local_declarations().contains_key(&initializer.binding()) {
                             return Err(reject("initializer-role"));
                         }

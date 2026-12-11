@@ -59,16 +59,19 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stored_local_same(lef
         (
             StoredLocal::Home {
                 acquisition: a,
+                construction_origin: ao,
                 construction_source: ac,
                 ready: ar,
             },
             StoredLocal::Home {
                 acquisition: b,
+                construction_origin: bo,
                 construction_source: bc,
                 ready: br,
             },
         ) => {
             a == b
+                && ao == bo
                 && ar.len() == br.len()
                 && ar.iter().all(|(field, frame)| {
                     br.get(field).is_some_and(|other| frame.same_source(other))

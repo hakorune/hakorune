@@ -447,7 +447,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 LocalCommitV1::CallReceived(row) => row.mark_checked(),
                 LocalCommitV1::TextResidence(_)
                 | LocalCommitV1::DynamicCarrierResidence(_)
-                | LocalCommitV1::Shared(_) => {}
+                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => {}
             }
         }
         Ok(())

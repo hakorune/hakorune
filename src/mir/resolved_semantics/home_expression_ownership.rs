@@ -77,7 +77,20 @@ pub(crate) struct ExpressionOwnershipV1 {
     initial: Rc<ExpressionOwnershipStateV1>,
     points: Box<[ExpressionOwnershipPointV1]>,
     end: Rc<ExpressionOwnershipStateV1>,
+    acquire_share: Option<AcquireBoxShareV1>,
 }
+
+/// Saving an existing Box establishes a separate obligation on its Normal edge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AcquireBoxShareV1 {
+    pub(crate) support: BindingRefV1,
+    pub(crate) destination: BindingRefV1,
+    pub(crate) site: OwnedExprSiteV1,
+    pub(crate) statement: crate::mir::resolved_semantics::SourceStmtSiteV1,
+    pub(crate) object: hakorune_mir_defs::CanonicalObjectIdV1,
+    pub(crate) displaced: Option<LiveHomeV1>,
+}
+
 impl ExpressionOwnershipV1 {
     pub(crate) fn entry(homes: &[LiveHomeV1]) -> Self {
         let initial = Rc::new(ExpressionOwnershipStateV1 {
@@ -88,7 +101,24 @@ impl ExpressionOwnershipV1 {
             end: Rc::clone(&initial),
             initial,
             points: Box::new([]),
+            acquire_share: None,
         }
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn share(
+        homes: &[LiveHomeV1],
+        effect: AcquireBoxShareV1,
+    ) -> Option<Self> {
+        if !homes.iter().any(|home| home.is_stable_binding(effect.support)) {
+            return None;
+        }
+        let mut plan = Self::entry(homes);
+        plan.acquire_share = Some(effect);
+        Some(plan)
+    }
+
+    pub(crate) fn shared_box_binding_v1(&self) -> Option<(&AcquireBoxShareV1, &[LiveHomeV1])> {
+        Some((self.acquire_share.as_ref()?, self.initial.homes()))
     }
     pub(crate) fn prepare(
         source: &Rc<ExpressionSourcePlanV1>,
