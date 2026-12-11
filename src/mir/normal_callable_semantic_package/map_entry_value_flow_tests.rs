@@ -350,16 +350,20 @@ fn map_local_alias_and_array_element_borrow_the_same_root() {
     let [x, list] = map.entries() else {
         panic!("two entries");
     };
-    let Some(MapValueSource::MapLocal(x_root)) = x.value_source() else {
-        panic!("alias of a map local borrows the root");
-    };
+    let original = flow.maps()[0].complete().unwrap().local_binding().unwrap();
+    let mut saves = flow.expression_plans().iter().filter_map(|plan| plan.counted_binding_v1());
+    let (_, save, prior) = saves.next().expect("one independently saved Map binding");
+    assert!(saves.next().is_none());
+    assert_eq!(save.object, crate::mir::instruction::CountedBoxTargetV1::Map);
+    assert_eq!(save.support, original);
+    assert!(prior.iter().any(|home| home.binding() == original));
+    assert!(save.displaced.is_none());
+    assert_ne!(save.destination, original);
+    assert_eq!(x.value_source(), Some(&MapValueSource::MapLocal(save.destination)));
     let elements = list.array_elements().expect("array elements");
-    for element in elements {
-        let Some(MapValueSource::MapLocal(root)) = element.value_source() else {
-            panic!("map-local element borrows the root");
-        };
-        assert_eq!(*root, *x_root);
-    }
+    let [first, second] = elements else { panic!("two borrowed elements"); };
+    assert_eq!(first.value_source(), Some(&MapValueSource::MapLocal(original)));
+    assert_eq!(second.value_source(), Some(&MapValueSource::MapLocal(save.destination)));
 }
 
 #[test]

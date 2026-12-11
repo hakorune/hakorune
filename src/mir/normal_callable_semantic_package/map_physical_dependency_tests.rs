@@ -6,6 +6,9 @@ use crate::mir::{MirBuilder, MirInstruction};
 
 #[test]
 fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
+    use crate::mir::instruction::{CountedBoxInvokeOperation as Counted, CountedBoxTargetV1};
+
+    let alias_chain = "local m = %{} local alias = m local again = alias return 30";
     for definition in ["box Page {}", "box Page { birth() {} }"] {
         for (body, optimize) in [
         "local m = %{} return 30",
@@ -13,7 +16,7 @@ fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
         "local value = true local alias = value local m = %{\"a\" => alias, \"b\" => alias} return 30",
         "local a = new Page() local m = %{\"a\" => a, \"a\" => 30} return 30",
         "local a = new Page() local m = %{\"a\" => false, \"a\" => a} return 30",
-        "local m = %{} local alias = m local again = alias return 30",
+        alias_chain,
         "local a = new Page() local m = %{\"a\" => a} return 30",
         "local m = %{} local a = new Page() return 30",
         "local m = %{} local n = %{} return 30",
@@ -56,7 +59,7 @@ fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
                         matches!(
                             i,
                             MirInstruction::Invoke {
-                                operation: InvokeOperation::Map(MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
+                                operation: InvokeOperation::Map(MapInvokeOperation::New { .. }),
                                 ..
                             }
                         )
@@ -120,14 +123,35 @@ fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
             .validate_new_emissions(declaration.owner(), &drifted, None)
             .is_err());
 
-        assert!(
-            !function
-                .blocks
-                .values()
-                .flat_map(|b| b.all_instructions())
-                .any(|i| matches!(i, MirInstruction::Copy { src, .. } if maps.contains(src))),
-            "{body}"
-        );
+        let mut retained_copies = Vec::new();
+        let mut unchecked_sources = Vec::new();
+        for block in function.blocks.values() {
+            for instruction in &block.instructions {
+                let MirInstruction::Copy { dst, src } = instruction else { continue; };
+                let retain = matches!(&block.terminator, Some(MirInstruction::Invoke {
+                    operation: InvokeOperation::CountedBox(Counted::Retain {
+                        object: CountedBoxTargetV1::Map, value, nullable: false,
+                    }), ..
+                }) if value == dst);
+                if retain {
+                    retained_copies.push((*src, *dst));
+                } else {
+                    unchecked_sources.push(*src);
+                }
+            }
+        }
+        assert!(unchecked_sources.iter().all(|source| !maps.contains(source)
+            && !retained_copies.iter().any(|(_, saved)| source == saved)),
+            "unchecked Map Copy in {body}");
+        if body == alias_chain {
+            let (first, saved) = retained_copies.iter().find(|(src, _)| maps.contains(src))
+                .expect("Retain sourced by the sole Map.New");
+            assert_eq!(*first, maps[0]);
+            assert_eq!(retained_copies.len(), 2);
+            assert!(retained_copies.iter().any(|(src, _)| src == saved));
+        } else {
+            assert!(retained_copies.is_empty(), "{body}");
+        }
         let mut module = crate::mir::MirModule::new("map-finishing".into());
         let mut function = function;
         function
@@ -189,7 +213,7 @@ fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
         let mut changed_edge = false;
         for block in drifted_finished.blocks.values_mut() {
             if let Some(MirInstruction::Invoke {
-                operation: InvokeOperation::Map(MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
+                operation: InvokeOperation::Map(MapInvokeOperation::New { .. }),
                 normal_landing, fault_landing, ..
             }) = &mut block.terminator {
                 std::mem::swap(normal_landing, fault_landing);
