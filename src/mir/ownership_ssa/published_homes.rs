@@ -80,15 +80,32 @@ pub(crate) fn verify_published_object_homes_v1(
         _ => None,
     }).collect();
     let mut aliases = BTreeMap::new();
-    for home in &homes {
-        let mut copies = function.blocks.values().flat_map(|block| &block.instructions)
-            .filter_map(|row| match row { MirInstruction::Copy { dst, src } if src == home && !retained.contains(dst) => Some(*dst), _ => None });
-        match (copies.next(), copies.next()) {
-            (Some(dst), None) => { aliases.insert(dst, *home); }
-            // Several copies (a Home plus LocalSSA read temporaries) cannot be
-            // told apart from the MIR alone: make no claim.
-            (Some(_), Some(_)) => return outside(PublishedHomeVerdictV1::OutsideModel),
-            _ => {}
+    if strict {
+        let definitions = crate::mir::value_origin::build_value_def_map(function);
+        for instruction in function.blocks.values().flat_map(|row| &row.instructions) {
+            let MirInstruction::Copy { dst, .. } = instruction else { continue; };
+            let (root, _) = crate::mir::value_origin::trace_value_origin_with(*dst, None, |value| {
+                if retained.contains(&value) {
+                    return None;
+                }
+                let (block, index) = definitions.get(&value)?;
+                function.blocks.get(block)?.instructions.get(*index)
+            });
+            if root != *dst && homes.contains(&root) {
+                aliases.insert(*dst, root);
+            }
+        }
+    } else {
+        for home in &homes {
+            let mut copies = function.blocks.values().flat_map(|block| &block.instructions)
+                .filter_map(|row| match row { MirInstruction::Copy { dst, src } if src == home && !retained.contains(dst) => Some(*dst), _ => None });
+            match (copies.next(), copies.next()) {
+                (Some(dst), None) => { aliases.insert(dst, *home); }
+                // Several copies (a Home plus LocalSSA read temporaries) cannot be
+                // told apart from the MIR alone: make no claim.
+                (Some(_), Some(_)) => return outside(PublishedHomeVerdictV1::OutsideModel),
+                _ => {}
+            }
         }
     }
     let initially_published = homes.iter().copied().filter(|home| !strict && !birth_receivers.contains(home)).collect();

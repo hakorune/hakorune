@@ -111,7 +111,7 @@ pub(super) fn classify(
                     }
                 }
                 MirInstruction::Copy { dst, src }
-                    if abi.aliases().get(dst) == Some(src)
+                    if abi.forwards_alias(*dst, *src)
                         || counted_slots.is_some_and(|slots| slots.contains(dst)) => {
                     insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
                 }
@@ -154,7 +154,8 @@ pub(super) fn classify(
 
     for (alias, source) in abi.aliases() {
         let copies = function.blocks.values().flat_map(|b| &b.instructions)
-            .filter(|instruction| matches!(instruction, MirInstruction::Copy { dst, src } if dst == alias && src == source)).count();
+            .filter(|instruction| matches!(instruction, MirInstruction::Copy { dst, src }
+                if dst == alias && abi.canonical_alias(*src) == *source)).count();
         if copies != 1
             || kinds.get(source) != Some(&MirOwnershipKindV1::Owned)
             || abi.aliases().contains_key(source)
