@@ -1096,6 +1096,28 @@ fn string_law_counts(root: &Path) -> Result<[usize; 4], String> {
     Ok(sites.counts)
 }
 
+// Count LLVM definitions and the checked Map End call across the production
+// shim fragments. The signature in a declaration grants no ownership.
+const MAP_PLACEMENT_WRITERS: &str = "define internal i32 @hako_direct_new_map(";
+const MAP_END_WRITERS: &str = r#" = call i32 @\"nyash.map.checked_end_v1\"("#;
+
+fn map_physical_counts(root: &Path) -> Result<[usize; 2], String> {
+    let mut counts = [0, 0];
+    let paths = std::fs::read_dir(root.join("lang/c-abi/shims/published_mir"))
+        .map_err(|error| error.to_string())?;
+    for entry in paths {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if path.extension().is_none_or(|ext| ext != "inc" && ext != "c") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        counts[0] += source.matches(MAP_PLACEMENT_WRITERS).count();
+        counts[1] += source.matches(MAP_END_WRITERS).count();
+    }
+    Ok(counts)
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("[mir-owner-count] {error}");
@@ -1151,6 +1173,9 @@ fn run() -> Result<(), String> {
     for ((key, pattern), count) in STRING_LAWS.iter().zip(string_law_counts(&root)?) {
         println!("{key}\t{count}\t{pattern}");
     }
+    let [placement, end] = map_physical_counts(&root)?;
+    println!("counted_map_placement_writers\t{placement}\tLLVM definitions of the direct Map allocator");
+    println!("checked_map_end_writers\t{end}\tLLVM calls that issue the checked Map payload End");
     for (key, pattern) in PATTERNS {
         println!("{key}\t{}\t{pattern}", totals[key]);
     }
