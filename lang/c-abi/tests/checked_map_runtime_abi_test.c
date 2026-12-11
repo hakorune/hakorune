@@ -110,6 +110,21 @@ static void counted_map_residence(void *frame, void *map, void *key, void *out) 
   assert(((NyrtFaultFrameV1*)frame)->primary.reason==114 && ((NyrtFaultFrameV1*)frame)->primary.site==103);
   assert(nyrt_fault_frame_dispose_v1(frame)==0);
 
+  /* A valid nonnullable counted request to a scalar slot faults without
+   * publishing the scalar's bits as an owned or borrowed header. */
+  const uint8_t scalar_key[]="scalar";
+  assert(nyrt_fault_frame_init_v1(frame)==0);
+  assert(nyrt_map_key_init_v1(key)==0);
+  assert(nyrt_map_key_prepare_utf8_v1(frame,103,key,scalar_key,sizeof(scalar_key)-1)==0);
+  assert(nyrt_map_outcome_init_v1(out)==0);
+  assert(nyrt_map_checked_install_value_v1(frame,1,103,map,key,NYRT_MAP_VALUE_I64,42,out)==0);
+  assert(nyrt_map_outcome_end_v1(frame,103,out)==0);
+  assert(nyrt_map_outcome_dispose_v1(out)==0);
+  assert(nyrt_map_key_dispose_v1(key)==0);
+  assert(nyrt_map_checked_borrow_indexed_v1(frame,3,103,map,scalar_key,sizeof(scalar_key)-1,type_id,&result)==1 && result==91);
+  assert(((NyrtFaultFrameV1*)frame)->primary.reason==101);
+  assert(nyrt_fault_frame_dispose_v1(frame)==0);
+
   assert(nyrt_fault_frame_init_v1(frame)==0);
   assert(nyrt_map_key_init_v1(key)==0);
   assert(nyrt_map_key_prepare_utf8_v1(frame,104,key,name,length)==0);
