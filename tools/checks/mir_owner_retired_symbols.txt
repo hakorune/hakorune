@@ -55,3 +55,11 @@ ArrayTextObserverExecutorContract
 ArrayTextObserverProducerShapeDiagnostic
 selected_i64_const
 selected_bool_const
+
+# JS-1 Recipe flow replay
+join_sig
+join_sig_branch
+LoopJoinSig
+VerifiedLoopJoinSig
+VerifiedLoopJoinClosureV2
+issue_root_carrier_join_closure_v2
