@@ -56,7 +56,7 @@ fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
                         matches!(
                             i,
                             MirInstruction::Invoke {
-                                operation: InvokeOperation::Map(MapInvokeOperation::New),
+                                operation: InvokeOperation::Map(MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
                                 ..
                             }
                         )
@@ -189,7 +189,7 @@ fn map_callable_dependency_preserves_opaque_local_and_alias_identity() {
         let mut changed_edge = false;
         for block in drifted_finished.blocks.values_mut() {
             if let Some(MirInstruction::Invoke {
-                operation: InvokeOperation::Map(MapInvokeOperation::New),
+                operation: InvokeOperation::Map(MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
                 normal_landing, fault_landing, ..
             }) = &mut block.terminator {
                 std::mem::swap(normal_landing, fault_landing);
@@ -251,7 +251,7 @@ fn return_boundary_map_literal_transfers_its_lease_to_return() {
                         matches!(
                             i,
                             MirInstruction::Invoke {
-                                operation: InvokeOperation::Map(MapInvokeOperation::New),
+                                operation: InvokeOperation::Map(MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
                                 ..
                             }
                         )
@@ -328,7 +328,7 @@ fn return_installed_map_local_transfers_its_lease_to_return() {
                     matches!(
                         i,
                         MirInstruction::Invoke {
-                            operation: InvokeOperation::Map(MapInvokeOperation::New),
+                            operation: InvokeOperation::Map(MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
                             ..
                         }
                     )

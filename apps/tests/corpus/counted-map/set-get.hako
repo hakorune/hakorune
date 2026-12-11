@@ -1,0 +1,10 @@
+// A checked write through the saved binding is visible through the first binding.
+static box Helpers {
+  probe(): i64 {
+    local m = new MapBox()
+    local m2 = m
+    m2.set("value", 31)
+    return m.get("value")
+  }
+}
+static box Main { main() { print(Helpers.probe()) return 0 } }

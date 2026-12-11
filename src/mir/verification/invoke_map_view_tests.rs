@@ -27,7 +27,7 @@ fn array_index_text_view_graph() -> MirFunction {
         BasicBlockId(0),
     );
     let blocks = [
-        (0, invoke(Map::New, 1, 9)),
+        (0, invoke(Map::New { placement: crate::mir::instruction::MapPlacementV1::Local }, 1, 9)),
         (
             1,
             invoke(

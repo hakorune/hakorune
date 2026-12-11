@@ -56,7 +56,7 @@ fn invoke(
 fn release(g: Graph, slot: ValueId, normal: BasicBlockId, fault: BasicBlockId) -> MirInstruction {
     invoke(
         InvokeOperation::CountedBox(Counted::Release {
-            object: g.object,
+            object: g.object.into(),
             value: slot,
             nullable: false,
             end: vec![ObjectEndStepV1::ReleaseOuter].into_boxed_slice(),
@@ -140,7 +140,7 @@ fn graft(f: &mut MirFunction) -> Graph {
         }],
         invoke(
             InvokeOperation::CountedBox(Counted::Retain {
-                object,
+                object: object.into(),
                 value: slot,
                 nullable: false,
             }),
@@ -160,7 +160,7 @@ fn graft(f: &mut MirFunction) -> Graph {
         }],
         invoke(
             InvokeOperation::CountedBox(Counted::Retain {
-                object,
+                object: object.into(),
                 value: extra,
                 nullable: false,
             }),
@@ -398,4 +398,88 @@ pub(super) fn direct_counted_publication_and_mutations() {
             ).unwrap();
         },
     );
+}
+
+pub(super) fn counted_map_rejects_invalid_slots_independently_of_source_emission() {
+    use crate::mir::instruction::{CountedBoxTargetV1, MapInvokeOperation as Map};
+    use crate::mir::ownership_ssa::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
+    use std::collections::BTreeMap;
+
+    let source_text = r#"
+        static box Main {
+            main(): i64 {
+                local m = %{"value" => 13}
+                local saved = m
+                return saved.get("value")
+            }
+        }
+    "#;
+    let parsed = crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
+        source_text, Default::default(),
+    ).unwrap();
+    let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
+        crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
+    else { panic!("source"); };
+    MirCompiler::with_options(false).compile_normal_with_published(
+        NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
+        |view, verification| -> Result<(), String> {
+            assert!(verification.is_ok(), "{verification:?}");
+            let module = view.module();
+            let original = &module.functions["main"];
+            let owner = view.retained_handoff.unwrap().root_source().unwrap().owner();
+            let verify = |module: &MirModule| verify_published_object_homes_v1(
+                &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
+            );
+            assert_eq!(verify(module), Ok(PublishedHomeVerdictV1::Verified));
+            let (retaining, frame, alias, read, retain_fault) = original.blocks.values().find_map(|block| {
+                match block.terminator.as_ref()? {
+                    MirInstruction::Invoke {
+                        operation: InvokeOperation::CountedBox(Counted::Retain {
+                            object: CountedBoxTargetV1::Map, value, ..
+                        }),
+                        normal_landing, fault_landing, fault_frame,
+                    } => Some((block.id, *fault_frame, *value, *normal_landing, *fault_landing)),
+                    _ => None,
+                }
+            }).unwrap();
+            let MirInstruction::Invoke {
+                operation: InvokeOperation::Map(Map::CheckedGetI64 { map, .. }),
+                normal_landing: end_alias, ..
+            } = original.blocks[&read].terminator.as_ref().unwrap()
+            else { panic!("checked read"); };
+            assert_eq!(*map, alias);
+            let MirInstruction::Invoke {
+                operation: release_alias @ InvokeOperation::CountedBox(Counted::Release { value, .. }),
+                normal_landing: end_original, ..
+            } = original.blocks[end_alias].terminator.as_ref().unwrap()
+            else { panic!("release alias"); };
+            assert_eq!(*value, alias);
+            let fresh = BasicBlockId::new(original.blocks.keys().map(|id| id.0).max().unwrap() + 1);
+            for (case, block, expected) in [
+                ("double release", *end_original, "InvalidCountedSlot"),
+                ("expired read", retaining, "OwnedUseAfterConsume"),
+                ("unacquired slot on Fault", retain_fault, "InvalidCountedSlot"),
+            ] {
+                let mut changed = module.clone();
+                let f = changed.functions.get_mut("main").unwrap();
+                let mut terminator = f.blocks[&block].terminator.clone().unwrap();
+                if block == retaining {
+                    let MirInstruction::Invoke { normal_landing, .. } = &mut terminator
+                    else { panic!("expected Retain"); };
+                    *normal_landing = fresh;
+                    put(f, fresh, vec![], invoke(release_alias.clone(), frame, read, retain_fault));
+                } else {
+                    let MirInstruction::Invoke {
+                        operation: InvokeOperation::CountedBox(Counted::Release { value, .. }), ..
+                    } = &mut terminator else { panic!("expected Release"); };
+                    *value = alias;
+                }
+                f.blocks.get_mut(&block).unwrap().set_terminator(terminator);
+                f.update_cfg();
+                let error = verify(&changed).expect_err(case);
+                assert!(format!("{error:?}").contains(expected), "{case}: {error:?}");
+            }
+            Ok(())
+        },
+    ).unwrap();
 }
