@@ -217,6 +217,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_brand_catalog_
     )
 }
 
+#[cfg(test)]
 pub(in crate::mir) fn issue_normal_callable_semantic_package_with_brand_catalog_and_loop_policy_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: ConsumedNormalRootCallableSourceV1,
@@ -237,6 +238,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_with_brand_catalog_
     )
 }
 
+#[cfg(test)]
 pub(in crate::mir) fn issue_normal_callable_semantic_package_with_selection_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: ConsumedNormalRootCallableSourceV1,
