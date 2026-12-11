@@ -21,11 +21,8 @@ use crate::exports::string_search::{
     compare_string_pair_hh, empty_needle_indexof, empty_needle_lastindexof, find_substr_byte_index,
     rfind_substr_byte_index, search_string_pair_hh,
 };
-use crate::exports::string_view::clamp_i64_range;
-use crate::exports::string_view::{
- resolve_string_span_from_handle,
-
-};
+use hakorune_runtime::boxes::string_ops::{clamp_range, code_point_count};
+use crate::exports::string_view::resolve_string_span_from_handle;
 use crate::hako_forward_bridge;
 use crate::observe;
 use crate::plugin::StringPublishSite;
@@ -366,19 +363,17 @@ pub extern "C" fn nyash_string_substring_len_hii_export(h: i64, start: i64, end:
         return cached;
     }
     if let Some(source_len) = string_len_fast_cache_lookup(h) {
-        let (start, end) = clamp_i64_range(source_len as usize, start, end);
-        let len = end.saturating_sub(start) as i64;
-        substring_len_fast_cache_store(h, start as i64, end as i64, len);
+        let len = clamp_range(source_len as usize, start, Some(end)).len() as i64;
+        substring_len_fast_cache_store(h, start, end, len);
         return len;
     }
     let Some(span) = resolve_string_span_from_handle(h) else {
         return 0;
     };
-    let source_len = hakorune_runtime::boxes::string_ops::code_point_count(span.as_str());
+    let source_len = code_point_count(span.as_str());
     string_len_fast_cache_store(h, source_len as i64);
-    let (start, end) = clamp_i64_range(source_len, start, end);
-    let len = end.saturating_sub(start) as i64;
-    substring_len_fast_cache_store(h, start as i64, end as i64, len);
+    let len = clamp_range(source_len, start, Some(end)).len() as i64;
+    substring_len_fast_cache_store(h, start, end, len);
     len
 }
 

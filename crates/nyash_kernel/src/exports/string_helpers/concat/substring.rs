@@ -1,4 +1,4 @@
-use crate::exports::string_view::clamp_i64_range;
+use hakorune_runtime::boxes::string_ops::{slice_part, substring, substring_part_ranges};
 use hakorune_runtime::runtime::host_handles as handles;
 
 use super::super::materialize::{shared_empty_string_handle, to_owned_string_handle_arg};
@@ -12,42 +12,29 @@ pub(in crate::exports::string) enum SubstringConcatPath {
 }
 
 #[inline(always)]
-pub(in crate::exports::string) fn substring_concat_path_from_parts(
-    handles: &[i64],
-    parts: &[&str],
+pub(in crate::exports::string) fn substring_concat_path_from_parts<const N: usize>(
+    handles: &[i64; N],
+    parts: &[&str; N],
     start: i64,
     end: i64,
 ) -> Option<SubstringConcatPath> {
     if handles.iter().any(|&handle| handle <= 0) {
         return None;
     }
-    let total_len = parts
-        .iter()
-        .fold(0usize, |acc, part| acc.saturating_add(part.len()));
-    let (slice_start, slice_end) = clamp_i64_range(total_len, start, end);
-    if slice_start == slice_end {
+    let ranges = substring_part_ranges(parts, start, end);
+    let mut nonempty = ranges.iter().enumerate().filter(|(_, range)| !range.is_empty());
+    let Some((part, range)) = nonempty.next() else {
         return Some(SubstringConcatPath::ReturnEmpty);
+    };
+    if nonempty.next().is_none() {
+        return Some(SubstringConcatPath::SinglePiece {
+            handle: handles[part],
+            start: range.start as i64,
+            end: range.end as i64,
+        });
     }
-
-    let mut cursor = 0usize;
-    for (idx, part) in parts.iter().enumerate() {
-        let piece_start = cursor;
-        let piece_end = cursor.saturating_add(part.len());
-        if slice_start >= piece_start && slice_end <= piece_end {
-            return Some(SubstringConcatPath::SinglePiece {
-                handle: handles[idx],
-                start: slice_start.saturating_sub(piece_start) as i64,
-                end: slice_end.saturating_sub(piece_start) as i64,
-            });
-        }
-        cursor = piece_end;
-        if cursor >= slice_end {
-            break;
-        }
-    }
-
-    super::common::substring_owned_from_parts(parts, slice_start, slice_end)
-        .map(SubstringConcatPath::Owned)
+    let text = parts.iter().zip(ranges).map(|(part, range)| slice_part(part, range)).collect();
+    Some(SubstringConcatPath::Owned(text))
 }
 
 #[inline(always)]
@@ -72,17 +59,13 @@ pub(in crate::exports::string) fn concat3_substring_publish_owned_with_reason(
             if handle <= 0 {
                 return None;
             }
-            let slice_owned = |text: &str| {
-                let (slice_start, slice_end) = clamp_i64_range(text.len(), start, end);
-                text.get(slice_start..slice_end).map(str::to_owned)
-            };
+            let slice_owned = |text: &str| substring(text, start, Some(end));
             handles::with_text_read_session(|session| {
                 session.str_handle(handle as u64, slice_owned)
             })
-            .flatten()
             .or_else(|| {
                 let owned = to_owned_string_handle_arg(handle);
-                slice_owned(owned.as_str())
+                Some(slice_owned(owned.as_str()))
             })
         }
         SubstringConcatPath::Owned(text) => Some(text),
@@ -92,15 +75,11 @@ pub(in crate::exports::string) fn concat3_substring_publish_owned_with_reason(
         if concat_h <= 0 {
             return None;
         }
-        let slice_owned = |text: &str| {
-            let (slice_start, slice_end) = clamp_i64_range(text.len(), start, end);
-            text.get(slice_start..slice_end).map(str::to_owned)
-        };
+        let slice_owned = |text: &str| substring(text, start, Some(end));
         handles::with_text_read_session(|session| session.str_handle(concat_h as u64, slice_owned))
-            .flatten()
             .or_else(|| {
                 let owned = to_owned_string_handle_arg(concat_h);
-                slice_owned(owned.as_str())
+                Some(slice_owned(owned.as_str()))
             })
     });
 

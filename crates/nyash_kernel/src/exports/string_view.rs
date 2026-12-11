@@ -192,22 +192,6 @@ impl std::fmt::Debug for StringSpan {
     }
 }
 
-pub(crate) fn clamp_i64_range(len: usize, start: i64, end: i64) -> (usize, usize) {
-    let n = len as i64;
-    let mut st = if start < 0 { 0 } else { start };
-    let mut en = if end < 0 { 0 } else { end };
-    if st > n {
-        st = n;
-    }
-    if en > n {
-        en = n;
-    }
-    if en < st {
-        std::mem::swap(&mut st, &mut en);
-    }
-    (st as usize, en as usize)
-}
-
 pub(crate) enum BorrowedSubstringPlan {
     ReturnHandle,
     ReturnEmpty,

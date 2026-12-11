@@ -97,7 +97,7 @@ pub extern "C" fn hako_text_scan_substring_v1(
     let Some(text) = host_handles::with_str_handle_ready(receiver, str::to_owned) else {
         return fault(out, DynamicV2CallFaultCodeV1::InvalidReceiver);
     };
-    let result = string_ops::substring(&text, start, Some(end), StringIndexMode::CodePoint);
+    let result = string_ops::substring(&text, start, Some(end));
     let Ok(published) = dynamic_v2_lease::publish_end_authorized_text(result) else {
         return fault(out, DynamicV2CallFaultCodeV1::Runtime);
     };

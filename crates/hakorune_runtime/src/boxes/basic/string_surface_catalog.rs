@@ -337,9 +337,8 @@ impl StringBox {
                         .expect("validated StringBox.substring end")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
                 let substring =
-                    crate::boxes::string_ops::substring(&self.value, start, Some(end), mode);
+                    crate::boxes::string_ops::substring(&self.value, start, Some(end));
                 StringSurfaceInvokeResult::Value(Box::new(StringBox::new(substring)))
             }
             StringMethodId::SubstringFrom => {
@@ -348,8 +347,7 @@ impl StringBox {
                         .expect("validated StringBox.substring start")
                         .as_ref(),
                 );
-                let mode = crate::boxes::string_ops::index_mode_from_env();
-                let substring = crate::boxes::string_ops::substring(&self.value, start, None, mode);
+                let substring = crate::boxes::string_ops::substring(&self.value, start, None);
                 StringSurfaceInvokeResult::Value(Box::new(StringBox::new(substring)))
             }
             StringMethodId::Concat => {

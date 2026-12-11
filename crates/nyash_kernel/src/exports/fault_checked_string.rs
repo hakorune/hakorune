@@ -520,7 +520,7 @@ pub unsafe extern "C" fn substring_operands(storage: *mut c_void, site: u64,
 unsafe fn substring_text(frame: &mut FaultFrame, site: u64, value: *const Operand,
     start: i64, end: i64, out: *mut OwnedText) -> u32 {
     let result = match unsafe { with_text_operands([Some(value)], |[text]|
-        string_ops::substring(text.unwrap_or_default(), start, Some(end), StringIndexMode::CodePoint)) }
+        string_ops::substring(text.unwrap_or_default(), start, Some(end))) }
     {
         Ok(value) => value,
         Err(status) => return status as u32,

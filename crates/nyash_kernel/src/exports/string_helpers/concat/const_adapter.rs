@@ -142,7 +142,7 @@ pub(crate) fn insert_const_mid_into_slot(
             if middle.is_empty() {
                 return source.to_string();
             }
-            let split = split.clamp(0, source.len() as i64) as usize;
+            let split = hakorune_runtime::boxes::string_ops::substring_byte_range(source, split, Some(split)).start;
             let prefix = source.get(0..split).unwrap_or("");
             let suffix = source.get(split..).unwrap_or("");
             let total = prefix.len() + middle.len() + suffix.len();

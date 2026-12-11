@@ -8,7 +8,7 @@ use super::materialize::string_handle_from_owned_with_site;
 use super::{string_len_from_handle, substring_fast_route};
 use super::{substring_len_fast_cache_lookup, substring_len_fast_cache_store};
 use crate::c_string::cstring;
-use crate::exports::string_view::clamp_i64_range;
+use hakorune_runtime::boxes::string_ops::substring_byte_range;
 use crate::plugin::StringPublishSite;
 use crate::plugin::{
     freeze_owned_string_into_slot, with_kernel_text_slot_text, KernelTextSlot, KernelTextSlotState,
@@ -201,7 +201,8 @@ fn piecewise_slot_and_slot_substring_roundtrip() {
         KernelTextSlotState::Empty => true,
         KernelTextSlotState::OwnedBytes | KernelTextSlotState::DeferredConstSuffix => {
             with_kernel_text_slot_text(&slot, |text| {
-                let (slice_start, slice_end) = clamp_i64_range(text.len(), 1, 10);
+                let range = substring_byte_range(text, 1, Some(10));
+                let (slice_start, slice_end) = (range.start, range.end);
                 if slice_start == slice_end {
                     next.clear();
                     true

@@ -9,7 +9,7 @@ use super::array_string_slot_helpers::{
     array_text_owned_cell_demand, array_text_read_ref_demand, with_compiler_const_utf8_ptr_len,
     with_cstr_utf8_ptr,
 };
-use crate::exports::string_view::clamp_i64_range;
+use hakorune_runtime::boxes::string_ops::{clamp_range, code_point_count, substring_byte_range, substring_slices};
 use crate::observe;
 
 pub(in super::super) fn array_string_concat_const_suffix_by_index_store_same_slot_len(
@@ -109,7 +109,7 @@ pub(in super::super) fn array_kernel_slot_insert_hisi(
                 } else if middle.is_empty() {
                     source.to_owned()
                 } else {
-                    let split = split.clamp(0, source.len() as i64) as usize;
+                    let split = substring_byte_range(source, split, Some(split)).start;
                     let prefix = source.get(0..split).unwrap_or("");
                     let suffix = source.get(split..).unwrap_or("");
                     let total = prefix.len() + middle.len() + suffix.len();
@@ -157,41 +157,9 @@ fn materialize_insert_const_mid_subrange_for_array_slot(
     start: i64,
     end: i64,
 ) -> Option<String> {
-    let (split_start, _) = clamp_i64_range(source.len(), split, split);
-    let prefix = source.get(..split_start).unwrap_or("");
-    let suffix = source.get(split_start..).unwrap_or("");
-    let prefix_len = prefix.len();
-    let middle_len = middle.len();
-    let total_len = prefix_len
-        .saturating_add(middle_len)
-        .saturating_add(suffix.len());
-    let (slice_start, slice_end) = clamp_i64_range(total_len, start, end);
-    if slice_start == slice_end {
-        return Some(String::new());
-    }
-    let mut out = String::with_capacity(slice_end.saturating_sub(slice_start));
-    let piece_start = 0usize;
-    let piece_end = piece_start.saturating_add(prefix.len());
-    let start = slice_start.max(piece_start);
-    let end = slice_end.min(piece_end);
-    if start < end {
-        out.push_str(prefix.get(start - piece_start..end - piece_start)?);
-    }
-    let piece_start = prefix_len;
-    let piece_end = piece_start.saturating_add(middle_len);
-    let start = slice_start.max(piece_start);
-    let end = slice_end.min(piece_end);
-    if start < end {
-        out.push_str(middle.get(start - piece_start..end - piece_start)?);
-    }
-    let piece_start = prefix_len.saturating_add(middle_len);
-    let piece_end = piece_start.saturating_add(suffix.len());
-    let start = slice_start.max(piece_start);
-    let end = slice_end.min(piece_end);
-    if start < end {
-        out.push_str(suffix.get(start - piece_start..end - piece_start)?);
-    }
-    Some(out)
+    let split = substring_byte_range(source, split, Some(split)).start;
+    let parts = [source.get(..split).unwrap_or(""), middle, source.get(split..).unwrap_or("")];
+    Some(substring_slices(parts, start, end).concat())
 }
 
 #[inline(always)]
@@ -204,12 +172,13 @@ fn try_update_insert_const_mid_subrange_same_len_in_place(
 ) -> bool {
     let source_len = value.len();
     let middle_len = middle.len();
-    if source_len == 0 || middle_len != 2 {
+    if source_len == 0 || middle_len != 2 || !value.is_ascii() || !middle.is_ascii() {
         return false;
     }
-    let (split_start, _) = clamp_i64_range(source_len, split, split);
+    let split_start = split.clamp(0, source_len as i64) as usize;
     let total_len = source_len.saturating_add(middle_len);
-    let (slice_start, slice_end) = clamp_i64_range(total_len, start, end);
+    let range = clamp_range(total_len, start, Some(end));
+    let (slice_start, slice_end) = (range.start, range.end);
     if slice_start != 1 || slice_end != source_len + 1 {
         return false;
     }
@@ -274,7 +243,7 @@ pub(in super::super) fn array_string_insert_const_mid_by_index_store_same_slot_t
         if value.is_empty() {
             value.push_str(middle);
         } else if !middle.is_empty() {
-            let split = split.clamp(0, value.len() as i64) as usize;
+            let split = substring_byte_range(value, split, Some(split)).start;
             if value.is_char_boundary(split) {
                 value.insert_str(split, middle);
             } else {
@@ -399,7 +368,7 @@ pub(in super::super) fn array_string_insert_const_mid_subrange_len_by_index_stor
         observe::record_store_array_str_enter();
         let outcome = with_array_text_slot_update_resident_first(handle, idx, |value| {
             let source_len = value.len();
-            if source_len != 0 && middle.len() == 2 {
+            if source_len != 0 && middle.len() == 2 && value.is_ascii() && middle.is_ascii() {
                 let split_start = source_len / 2;
                 if split_start != 0
                     && split_start < source_len
@@ -429,10 +398,10 @@ pub(in super::super) fn array_string_insert_const_mid_subrange_len_by_index_stor
                         observe::record_store_array_str_existing_slot();
                         observe::record_store_array_str_source_store();
                     }
-                    return value.len() as i64;
+                    return code_point_count(value) as i64;
                 }
             }
-            let source_len = value.len();
+            let source_len = code_point_count(value);
             let split = (source_len / 2) as i64;
             let start = 1;
             let end = source_len as i64 + 1;
@@ -454,7 +423,7 @@ pub(in super::super) fn array_string_insert_const_mid_subrange_len_by_index_stor
                 observe::record_store_array_str_existing_slot();
                 observe::record_store_array_str_source_store();
             }
-            value.len() as i64
+            code_point_count(value) as i64
         });
         match outcome {
             Some(ArrayTextWriteTxnOutcome::Resident(out)) => {
@@ -497,7 +466,7 @@ pub(in super::super) fn array_string_insert_const_mid_subrange_len_region_store_
             arr.slot_text_region_update_sum_raw(loop_bound, row_modulus, |value| {
                 let observe_enabled = observe::enabled();
                 let source_len = value.len();
-                if source_len != 0 && middle.len() == 2 {
+                if source_len != 0 && middle.len() == 2 && value.is_ascii() && middle.is_ascii() {
                     let split_start = source_len / 2;
                     if split_start != 0
                         && split_start < source_len
@@ -531,10 +500,10 @@ pub(in super::super) fn array_string_insert_const_mid_subrange_len_region_store_
                             observe::record_store_array_str_existing_slot();
                             observe::record_store_array_str_source_store();
                         }
-                        return Some(value.len() as i64);
+                        return Some(code_point_count(value) as i64);
                     }
                 }
-                let source_len = value.len();
+                let source_len = code_point_count(value);
                 let split = (source_len / 2) as i64;
                 let start = 1;
                 let end = source_len as i64 + 1;
@@ -556,7 +525,7 @@ pub(in super::super) fn array_string_insert_const_mid_subrange_len_region_store_
                     observe::record_store_array_str_existing_slot();
                     observe::record_store_array_str_source_store();
                 }
-                Some(value.len() as i64)
+                Some(code_point_count(value) as i64)
             })
         })
         .flatten()
