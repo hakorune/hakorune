@@ -1,6 +1,5 @@
 use super::generic_string_reject::GenericPureStringReject;
 use super::model::GlobalCallReturnContract;
-use super::shape_blocker::propagated_unknown_global_target_blocker;
 use super::{
     lookup_global_call_target, GlobalCallShapeBlocker, GlobalCallTargetFacts,
     GlobalCallTargetShape, GlobalCallTargetShapeReason,

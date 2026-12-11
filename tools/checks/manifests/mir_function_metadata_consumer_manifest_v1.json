@@ -3266,7 +3266,7 @@
      "src/mir/global_call_route_plan.rs"
     ],
     "anchors": [
-     "src/mir/global_call_route_plan.rs:524:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:453:builtin_global_call_routes"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -3278,7 +3278,7 @@
     ],
     "anchors": [
      "src/mir/global_call_route_plan/value_type_publish.rs:20:builtin_global_call_routes",
-     "src/mir/global_call_route_plan.rs:524:builtin_global_call_routes"
+     "src/mir/global_call_route_plan.rs:453:builtin_global_call_routes"
     ],
     "count": 2
    },

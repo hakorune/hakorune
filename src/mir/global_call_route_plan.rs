@@ -13,7 +13,6 @@ use crate::mir::generic_method_route_facts::receiver_origin_box_name;
 use crate::mir::value_origin::build_value_def_map;
 use std::collections::{BTreeMap, BTreeSet};
 
-mod builder_registry_dispatch_body;
 mod generic_i64_body;
 mod generic_string_abi;
 mod generic_string_body;
@@ -23,30 +22,17 @@ mod generic_string_guards;
 mod generic_string_reject;
 mod generic_string_route_value_class;
 mod generic_string_surface;
-mod jsonfrag_normalizer_body;
-mod mir_schema_map_constructor_body;
 mod model;
-mod parser_program_json_body;
-mod pattern_util_local_value_probe_body;
-mod program_json_emit_body;
 mod same_module_static_helper_contract;
-mod shape_blocker;
 mod string_return_profile;
 mod type_label;
 mod value_type_publish;
 mod void_side_effect_body;
 
-use builder_registry_dispatch_body::{
-    builder_registry_dispatch_body_reject_reason, is_builder_registry_dispatch_body_candidate,
-};
 use generic_i64_body::is_generic_i64_body_function;
 use generic_string_body::{
     generic_pure_string_body_reject_reason, generic_string_void_logging_body_reject_reason,
     generic_string_void_sentinel_body_reject_reason,
-};
-use jsonfrag_normalizer_body::is_jsonfrag_instruction_array_normalizer_body_function;
-use mir_schema_map_constructor_body::{
-    is_mir_schema_map_constructor_body_candidate, mir_schema_map_constructor_body_reject_reason,
 };
 use model::{
     GlobalCallLoweringOverride, GlobalCallProof, GlobalCallReturnContract, GlobalCallShapeBlocker,
@@ -55,11 +41,6 @@ use model::{
 pub use model::{
     GlobalCallRoute, GlobalCallRouteSite, GlobalCallTargetFacts, GlobalCallTargetShape,
 };
-use parser_program_json_body::is_parser_program_json_body_function;
-use pattern_util_local_value_probe_body::{
-    is_pattern_util_local_value_probe_body_function, pattern_util_probe_body_classification,
-};
-use program_json_emit_body::is_program_json_emit_body_function;
 use same_module_static_helper_contract::{
     infer_same_module_static_helper_return_contract, same_module_static_helper_contract_allowed,
 };
@@ -210,76 +191,24 @@ fn classify_global_call_target_shape(
     if is_generic_i64_body_function(function) {
         return GlobalCallTargetClassification::direct(GlobalCallTargetShape::GenericI64Body);
     }
-    if is_pattern_util_local_value_probe_body_function(function) {
-        return pattern_util_probe_body_classification();
-    }
-    if is_parser_program_json_body_function(function) {
-        return GlobalCallTargetClassification::direct_contract(
-            GlobalCallProof::ParserProgramJson,
-            GlobalCallReturnContract::StringHandle,
-        );
-    }
-    if is_program_json_emit_body_function(function) {
-        return GlobalCallTargetClassification::direct(
-            GlobalCallTargetShape::GenericPureStringBody,
-        );
-    }
-    if is_jsonfrag_instruction_array_normalizer_body_function(function) {
-        return GlobalCallTargetClassification::direct(
-            GlobalCallTargetShape::GenericPureStringBody,
-        );
-    }
-    if is_mir_schema_map_constructor_body_candidate(function, targets) {
-        if let Some(reject) = mir_schema_map_constructor_body_reject_reason(function, targets) {
-            if let Some((proof, return_contract)) =
-                infer_same_module_static_helper_return_contract(function, typed_plan_type_ids)
-            {
-                if same_module_body_supported_with_current_targets(
-                    function,
-                    typed_plan_type_ids,
-                    targets,
-                ) && same_module_static_helper_contract_allowed(
-                    function,
-                    return_contract,
-                    typed_plan_type_ids,
-                ) {
-                    return GlobalCallTargetClassification::direct_contract(proof, return_contract);
-                }
-            }
-            return if let Some(blocker) = reject.blocker {
-                GlobalCallTargetClassification::unknown_with_blocker(
-                    reject.reason,
-                    blocker.symbol,
-                    blocker.reason,
-                )
-            } else {
-                GlobalCallTargetClassification::unknown(
-                    GlobalCallTargetShapeReason::GenericStringReturnObjectAbiNotHandleCompatible,
-                )
-            };
-        }
-        return GlobalCallTargetClassification::direct_contract(
-            GlobalCallProof::MirSchemaMapConstructor,
-            GlobalCallReturnContract::MapHandle,
-        );
-    }
-    if is_builder_registry_dispatch_body_candidate(function) {
-        if let Some(reject) =
-            builder_registry_dispatch_body_reject_reason(function, targets, string_return_profiles)
+    if matches!(&function.signature.return_type, MirType::Box(name) if name == "MapBox") {
+        if let Some((proof, return_contract)) =
+            infer_same_module_static_helper_return_contract(function, typed_plan_type_ids)
         {
-            return if let Some(blocker) = reject.blocker {
-                GlobalCallTargetClassification::unknown_with_blocker(
-                    reject.reason,
-                    blocker.symbol,
-                    blocker.reason,
-                )
-            } else {
-                GlobalCallTargetClassification::unknown(reject.reason)
-            };
+            if same_module_body_supported_with_current_targets(
+                function,
+                typed_plan_type_ids,
+                targets,
+            ) && same_module_static_helper_contract_allowed(
+                function,
+                return_contract,
+                typed_plan_type_ids,
+            ) {
+                return GlobalCallTargetClassification::direct_contract(proof, return_contract);
+            }
         }
-        return GlobalCallTargetClassification::direct_contract(
-            GlobalCallProof::GenericStringOrVoidSentinel,
-            GlobalCallReturnContract::StringHandleOrNull,
+        return GlobalCallTargetClassification::unknown(
+            GlobalCallTargetShapeReason::GenericStringReturnObjectAbiNotHandleCompatible,
         );
     }
     if is_program_json_readonly_map_snapshot_publication_bridge(function) {

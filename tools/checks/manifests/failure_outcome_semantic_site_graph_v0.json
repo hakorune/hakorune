@@ -1449,22 +1449,6 @@
       "token": "env.now_ms"
     },
     {
-      "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
-      "evidence_id": "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 83,
-      "source_path": "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
-      "evidence_id": "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 83,
-      "source_path": "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs",
-      "token": "ConstValue::Void"
-    },
-    {
       "evidence": "ConstValue::Null | ConstValue::Void => GenericI64ValueClass::VoidSentinel,",
       "evidence_id": "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
@@ -1510,70 +1494,6 @@
       "evidence_kind": "mir_constant_carrier",
       "line": 64,
       "source_path": "src/mir/global_call_route_plan/generic_string_guards.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
-      "evidence_id": "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 50,
-      "source_path": "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
-      "evidence_id": "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 50,
-      "source_path": "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "| ConstValue::Null",
-      "evidence_id": "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs:267:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 267,
-      "source_path": "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "| ConstValue::Void => MirSchemaValueClass::Scalar,",
-      "evidence_id": "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs:268:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 268,
-      "source_path": "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
-      "evidence_id": "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs:115:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 115,
-      "source_path": "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "ConstValue::Null | ConstValue::Void => self.void_sentinel_const = true,",
-      "evidence_id": "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs:115:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 115,
-      "source_path": "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/global_call_route_plan/program_json_emit_body.rs:243:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 243,
-      "source_path": "src/mir/global_call_route_plan/program_json_emit_body.rs",
-      "token": "ConstValue::Null"
-    },
-    {
-      "evidence": "value: ConstValue::Null | ConstValue::Void,",
-      "evidence_id": "src/mir/global_call_route_plan/program_json_emit_body.rs:243:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 243,
-      "source_path": "src/mir/global_call_route_plan/program_json_emit_body.rs",
       "token": "ConstValue::Void"
     },
     {
@@ -3025,14 +2945,9 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:665:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
-        "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Null",
-        "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Null",
-        "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs:267:ConstValue::Null",
-        "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs:115:ConstValue::Null",
-        "src/mir/global_call_route_plan/program_json_emit_body.rs:243:ConstValue::Null",
         "src/mir/global_call_route_plan/same_module_static_helper_contract.rs:285:ConstValue::Null",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:101:ConstValue::Null",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:32:ConstValue::Null",
@@ -3115,22 +3030,12 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:666:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:417:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
-        "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Null",
-        "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Void",
-        "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Null",
-        "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Void",
-        "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs:267:ConstValue::Null",
-        "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs:268:ConstValue::Void",
-        "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs:115:ConstValue::Null",
-        "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs:115:ConstValue::Void",
-        "src/mir/global_call_route_plan/program_json_emit_body.rs:243:ConstValue::Null",
-        "src/mir/global_call_route_plan/program_json_emit_body.rs:243:ConstValue::Void",
         "src/mir/global_call_route_plan/same_module_static_helper_contract.rs:284:ConstValue::Void",
         "src/mir/global_call_route_plan/same_module_static_helper_contract.rs:285:ConstValue::Null",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:101:ConstValue::Null",
@@ -3204,14 +3109,9 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:631:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:666:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:421:ConstValue::Void",
-        "src/mir/global_call_route_plan/builder_registry_dispatch_body.rs:83:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Void",
-        "src/mir/global_call_route_plan/jsonfrag_normalizer_body.rs:50:ConstValue::Void",
-        "src/mir/global_call_route_plan/mir_schema_map_constructor_body.rs:268:ConstValue::Void",
-        "src/mir/global_call_route_plan/pattern_util_local_value_probe_body.rs:115:ConstValue::Void",
-        "src/mir/global_call_route_plan/program_json_emit_body.rs:243:ConstValue::Void",
         "src/mir/global_call_route_plan/same_module_static_helper_contract.rs:284:ConstValue::Void",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:101:ConstValue::Void",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:32:ConstValue::Void",
