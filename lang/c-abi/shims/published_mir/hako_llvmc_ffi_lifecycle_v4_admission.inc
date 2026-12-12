@@ -265,9 +265,12 @@ static int lv4_string_invoke_operands_live(hako_lv4_function_index* fn,
   return 1;
 }
 
-/* Admission checks the indexed producer independently of the schema. */
-static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* op) {
+/* Admission checks the function role and indexed producer independently of the schema. */
+static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* op,
+    int allows_local_scalar) {
   yyjson_val* scalar = yyjson_obj_get(op, "scalar");
+  if (!(allows_local_scalar && scalar) &&
+      !lv4_is(fn->function, "role", "ordinary_dynamic_carrier")) return 0;
   if (!scalar) {
     yyjson_val* origin = lv4_borrowed_formal_parameter(fn,
         lv4_index_value(fn, lv4_u(op, "tagged")));
