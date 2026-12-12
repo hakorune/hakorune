@@ -432,8 +432,9 @@ impl BranchDynamicPhiObservationV1 {
             let mut expected = Vec::with_capacity(2);
             for (index, (_, _, input)) in self.source.incoming().iter().enumerate() {
                 let proof = project(&self.flags[index])?.ok_or_else(|| freeze(reason))?;
-                let predecessor = finishing.and_then(|p| p.destination(self.physical.exits[index]))
-                    .unwrap_or(self.physical.exits[index]);
+                let predecessor = geometry::finished_or_original_block_v1(
+                    finishing, self.physical.exits[index],
+                );
                 let MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(owned) } = proof.1 else {
                     return Err(freeze(reason));
                 };
