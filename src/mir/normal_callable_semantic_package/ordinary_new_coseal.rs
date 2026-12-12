@@ -169,7 +169,7 @@ pub(crate) use local_commit::{
 pub(crate) use local_commit::{
     NewEmissionSelectionV1, NewEmissionUnavailableV1, PendingChildPhysicalValidationV1,
 };
-pub(crate) use local_commit::{HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1};
+pub(crate) use local_commit::{HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
 #[path = "ordinary_new_local_commit.rs"]
 mod local_commit;
 pub(in crate::mir) use lexical_instance_call::BorrowedCompareCarrierOperandLoanV1;

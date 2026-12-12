@@ -69,6 +69,21 @@ impl FunctionControlV1 {
             "source-loop:before-expose",
         )
     }
+    pub(in crate::mir::builder) fn reserve_planned_phi(
+        &mut self, builder: &mut MirBuilder, block: BasicBlockId, value: ValueId,
+    ) -> Result<(), String> {
+        self.reserve_key(builder, FunctionSsaKeyV1::PlannedPhi { block, destination: value },
+            block, value, "source-loop:before-expose")
+    }
+
+    pub(in crate::mir::builder) fn define_planned_phi_edge(
+        &mut self, block: BasicBlockId, destination: ValueId, predecessor: BasicBlockId, value: ValueId,
+    ) -> Result<(), String> {
+        self.ssa_parts().0.define_edge(
+            FunctionSsaKeyV1::PlannedPhi { block, destination }, predecessor, block, value,
+        ).map_err(|error| error.to_string())
+    }
+
     fn reserve_key(
         &mut self,
         builder: &mut MirBuilder,

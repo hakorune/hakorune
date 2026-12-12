@@ -442,9 +442,12 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
             use crate::mir::resolved_semantics::home_new_prefix::condition::{
                 observe, ConditionInstallationV1,
             };
+            let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
+                input, statement,
+            ).ok();
             let result = observe::<()>(
                     input,
-                    statement,
+                    source,
                     &flow,
                     &[],
                     true,

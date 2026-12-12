@@ -68,35 +68,45 @@ impl SourceLoopScheduleDraftV2 {
                     && row.value == frame.result).count() != 1 {
                 return Err(reject("schedule-original-frame"));
             }
-            let text_transition = match (frame.prefix(), execution.text_carrier_transition.as_ref()) {
-                (Prefix::BindingRebind { frame: rebind, .. }, Some(transition)) => {
-                    let same_basis = rebind.text_loop_carrier_v1()
-                        .is_some_and(|basis| Rc::ptr_eq(basis, &transition.basis));
-                    let old_end_matches = match (&transition.before, transition.old_residence) {
-                        (super::super::source_loop_v2::TextProducer::Header(basis),
-                            super::super::source_loop_execution::SourceLoopTextOldResidenceV2::ConditionalHeader) =>
-                            Rc::ptr_eq(basis, &transition.basis),
-                        (super::super::source_loop_v2::TextProducer::Residence(_),
-                            super::super::source_loop_execution::SourceLoopTextOldResidenceV2::OwnedResidence) => true,
-                        (super::super::source_loop_v2::TextProducer::BranchNormal(source),
-                            super::super::source_loop_execution::SourceLoopTextOldResidenceV2::ConditionalHeader) =>
-                            source.is_loop_header_or_owned_residence_tree_v1(&transition.basis),
+            use super::super::source_loop_execution::{SourceLoopCarrierTransitionV2, SourceLoopOldResidenceV2};
+            use super::super::source_loop_v2::{SourceProducer, TextProducer};
+            use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Dynamic;
+            let transition_matches = match (frame.prefix(), execution.carrier_transition.as_ref()) {
+                (Prefix::BindingRebind { frame: rebind, .. }, Some(SourceLoopCarrierTransitionV2 {
+                    basis, evaluation, before, after, old_residence,
+                })) => {
+                    let expected_basis = rebind.text_loop_carrier_v1()
+                        .or_else(|| rebind.owned_dynamic_loop_carrier_v2());
+                    let old_end_matches = match (before, old_residence) {
+                        (SourceProducer::Text(TextProducer::Header(actual)), SourceLoopOldResidenceV2::ConditionalHeader)
+                        | (SourceProducer::Dynamic(Dynamic::Header(actual)), SourceLoopOldResidenceV2::ConditionalHeader) =>
+                            Rc::ptr_eq(actual, basis),
+                        (SourceProducer::Text(TextProducer::Residence(_)), SourceLoopOldResidenceV2::OwnedResidence) => true,
+                        (SourceProducer::Dynamic(Dynamic::BindingRebind(previous)), SourceLoopOldResidenceV2::OwnedResidence) =>
+                            previous.retains_dynamic_root_v2() && previous.target() == basis.binding(),
+                        (SourceProducer::Text(TextProducer::BranchNormal(source)), SourceLoopOldResidenceV2::ConditionalHeader) =>
+                            source.is_loop_header_or_owned_residence_tree_v1(basis),
                         _ => false,
                     };
-                    same_basis && old_end_matches && rebind.target() == transition.basis.binding()
-                        && Rc::ptr_eq(rebind.source(), &transition.evaluation)
-                        && Rc::ptr_eq(&transition.evaluation, &execution.source)
-                        && transition.after.binding() == rebind.target()
-                        && Rc::ptr_eq(transition.after.source(), rebind.source())
+                    let new_end_matches = match after {
+                        SourceProducer::Text(TextProducer::Residence(acquisition)) =>
+                            acquisition.binding() == rebind.target() && Rc::ptr_eq(acquisition.source(), rebind.source()),
+                        SourceProducer::Dynamic(Dynamic::BindingRebind(after)) => Rc::ptr_eq(after, rebind),
+                        _ => false,
+                    };
+                    expected_basis.is_some_and(|expected| Rc::ptr_eq(expected, basis))
+                        && old_end_matches && new_end_matches && rebind.target() == basis.binding()
+                        && Rc::ptr_eq(rebind.source(), evaluation) && Rc::ptr_eq(evaluation, &execution.source)
                         && !execution.normal_temporary_ends.contains(&0)
-                        && execution.faults.iter().all(|fault| fault.text_carriers.iter().any(|state|
-                            Rc::ptr_eq(&state.basis, &transition.basis) && state.producer == transition.before))
+                        && execution.faults.iter().all(|fault| fault.carriers.iter().any(|state|
+                            Rc::ptr_eq(&state.basis, basis) && state.producer == *before))
                 }
-                (Prefix::BindingRebind { frame: rebind, .. }, None) => rebind.text_loop_carrier_v1().is_none(),
+                (Prefix::BindingRebind { frame: rebind, .. }, None) =>
+                    rebind.text_loop_carrier_v1().is_none() && rebind.owned_dynamic_loop_carrier_v2().is_none(),
                 (_, None) => true,
                 (_, Some(_)) => false,
             };
-            if !text_transition { return Err(reject("schedule-text-carrier-transition")); }
+            if !transition_matches { return Err(reject("schedule-text-carrier-transition")); }
         }
         let root = &recipe.loops[0];
         let LoopConditionV2::Predicate { block, value } = root.condition else { return Err(reject("schedule-root-condition")); };

@@ -101,6 +101,9 @@ impl FaultCleanupPlanV1 {
                     InvokeOperation::String(Operation::End { value })
                     | InvokeOperation::DynamicCarrierEnd { carrier: value },
                 )
+                | HomeCleanupActionV1::GuardedInvoke {
+                    operation: InvokeOperation::DynamicCarrierEnd { carrier: value }, ..
+                }
                 | HomeCleanupActionV1::ArrayRelease(value) => value,
                 _ => continue,
             };
@@ -116,14 +119,14 @@ impl FaultCleanupPlanV1 {
     pub(in crate::mir::builder) fn body(
         mut normal: Vec<HomeCleanupActionV1>,
         mut fault: Vec<HomeCleanupActionV1>,
-        displaced: Option<InvokeOperation>,
+        displaced: Option<HomeCleanupActionV1>,
     ) -> Result<Self, String> {
         let mut normal_indices: Vec<_> = (0..normal.len()).collect();
         let displaced_after = if let Some(old) = displaced {
             let residuals = crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
                 &mut fault,
                 &mut normal_indices,
-                &old.into(),
+                &old,
                 true,
             )?;
             normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();

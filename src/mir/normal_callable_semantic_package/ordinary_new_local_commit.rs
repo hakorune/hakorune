@@ -502,6 +502,7 @@ pub(super) fn installed_source_home<'a>(
             }
             Ok(row)
         }
+        LiveHomeV1::DynamicLoopAfter { .. } => Err(HomeLookupError::Missing),
         LiveHomeV1::Text(acquisition) => {
             let source = acquisition.source();
             let site = OwnedExprSiteV1::new(source.owner(), source.nodes()[0].site().clone());
@@ -730,7 +731,8 @@ mod root_i64_origin_validation;
 
 use reclaim::ReclaimUnpublishedEmissionV1;
 pub(crate) use reclaim::ReclaimUnpublishedOriginV1;
-pub(super) use root_home::{RootHomeExitProgress, RootHomeReleaseSubjectV1};
+pub(super) use root_home::RootHomeExitProgress;
+pub(crate) use root_home::RootHomeReleaseSubjectV1;
 
 #[path = "ordinary_new_local_commit/finalized_root_handoff.rs"]
 mod finalized_root_handoff;

@@ -2,7 +2,7 @@
 //! Definitions, patch and rollback borrow the function owner's single PhiTxn.
 use crate::mir::builder::emission::phi_lifecycle::PhiTxn;
 use crate::mir::builder::MirBuilder;
-use crate::mir::BasicBlockId;
+use crate::mir::{BasicBlockId, ValueId};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, BTreeMap};
 use std::rc::Rc;
@@ -20,16 +20,18 @@ pub(in crate::mir::builder) struct SourceLoopPointCapabilityV2<'session> {
     source: ValueProducer,
     relation: Rc<LocalSsaPhysicalRelationV1>,
     owner: PointOwnerV2<'session>,
+    ownership: Option<ValueId>,
 }
 #[derive(Debug, Clone, Copy)]
 enum PointOwnerV2<'a> { Session(&'a SourceLoopPhiSessionV1), Completed(&'a CompletedSourceLoopPhiPointsV2) }
 impl SourceLoopPointCapabilityV2<'_> {
     pub(in crate::mir::builder) fn source(&self) -> &ValueProducer { &self.source }
     pub(in crate::mir::builder) fn relation(&self) -> &Rc<LocalSsaPhysicalRelationV1> { &self.relation }
+    pub(in crate::mir::builder) fn ownership(&self) -> Option<ValueId> { self.ownership }
     pub(in crate::mir::builder) fn require_live_v2(&self) -> Result<(), String> {
         let session = match self.owner {
             PointOwnerV2::Session(session) => session,
-            PointOwnerV2::Completed(completed) => return completed.require_after_association_v2(&self.source, &self.relation),
+            PointOwnerV2::Completed(completed) => return completed.require_after_association_v2(&self.source, &self.relation, self.ownership),
         };
         let state = session.state.borrow();
         if state.finished || !state.is_active() {
@@ -43,7 +45,8 @@ impl SourceLoopPointCapabilityV2<'_> {
         };
         let row = state.checked.as_ref().and_then(|checked| checked.carriers.get(&binding))
             .ok_or_else(|| freeze("checked-point-binding"))?;
-        if row.source != self.source || !Rc::ptr_eq(&row.header, &self.relation) {
+        if row.source != self.source || !Rc::ptr_eq(&row.header, &self.relation)
+            || row.ownership.map(|(header, _)| header) != self.ownership {
             return Err(freeze("checked-point-association"));
         }
         Ok(())
@@ -56,6 +59,7 @@ struct CheckedCarrierV2 {
     source: ValueProducer,
     header: Rc<LocalSsaPhysicalRelationV1>,
     after: Rc<LocalSsaPhysicalRelationV1>,
+    ownership: Option<(ValueId, ValueId)>,
 }
 #[derive(Debug)]
 struct CheckedPointsV2 {
@@ -127,11 +131,27 @@ impl CompletedSourceLoopPhiPointsV2 {
             ValueProducer::Dynamic(_) => ValueProducer::Dynamic(DynamicProducer::After { product: Rc::clone(&self.points.product), binding }),
         };
         let issued = SourceLoopPointCapabilityV2 { source,
-            relation: Rc::clone(&row.after), owner: PointOwnerV2::Completed(self) };
+            relation: Rc::clone(&row.after), owner: PointOwnerV2::Completed(self),
+            ownership: row.ownership.map(|(_, after)| after) };
         issued.require_live_v2()?;
         Ok(issued)
     }
-    fn require_after_association_v2(&self, source: &ValueProducer, relation: &Rc<LocalSsaPhysicalRelationV1>) -> Result<(), String> {
+    pub(in crate::mir) fn dynamic_carrier_after_v2(
+        &self, binding: BindingRefV1,
+    ) -> Result<(ValueId, ValueId), String> {
+        let point = self.after_point_v2(binding)?;
+        let flag = point.ownership.ok_or_else(|| freeze("completed-ownership"))?;
+        if !matches!(point.source, ValueProducer::Dynamic(_))
+            || self.phis.get(&self.scope.1).is_none_or(|rows|
+                !rows.iter().any(|row| row.dst_value() == Some(flag)))
+        {
+            return Err(freeze("completed-ownership"));
+        }
+        Ok((point.relation.values().0, flag))
+    }
+    fn require_after_association_v2(&self, source: &ValueProducer, relation: &Rc<LocalSsaPhysicalRelationV1>,
+        ownership: Option<ValueId>,
+    ) -> Result<(), String> {
         let (product, binding) = match source {
             ValueProducer::Scalar(Producer::LoopAfter { product, binding })
             | ValueProducer::Text(TextProducer::After { product, binding })
@@ -143,6 +163,7 @@ impl CompletedSourceLoopPhiPointsV2 {
         let row = self.points.carriers.get(&binding).ok_or_else(|| freeze("completed-binding"))?;
         relation.require_completed_v1()?;
         if !Rc::ptr_eq(product, &self.points.product) || !Rc::ptr_eq(relation, &row.after)
+            || row.ownership.map(|(_, after)| after) != ownership
             || std::mem::discriminant(source) != std::mem::discriminant(&row.source)
             || relation.identity_phi_binding_v1()?.0 != self.scope.1 { return Err(freeze("completed-association")); }
         Ok(())
@@ -156,6 +177,7 @@ struct State {
     finished: bool,
     shared: Option<crate::mir::builder::resolved_lowering::canonical_ssa::SharedFunctionControlV1>,
     checked: Option<CheckedPointsV2>,
+    ownership_flags: Option<(crate::mir::builder::CompletedConstV1, crate::mir::builder::CompletedConstV1)>,
 }
 impl State {
     fn is_active(&self) -> bool {
@@ -210,27 +232,46 @@ impl SourceLoopPhiSessionV1 {
             };
             (builder.alloc_typed(ty.clone()), builder.alloc_typed(ty))
         }).collect();
+        let ownership_destinations: Vec<_> = entries.iter().map(|(binding, _, _, _)| {
+            product.has_owned_dynamic_carrier_v2(*binding).then(||
+                (builder.alloc_typed(crate::mir::MirType::Bool), builder.alloc_typed(crate::mir::MirType::Bool)))
+        }).collect();
+        let ownership_flags = if ownership_destinations.iter().any(Option::is_some) {
+            Some((
+                crate::mir::builder::emission::constant::emit_bool_recorded(builder, false)?,
+                crate::mir::builder::emission::constant::emit_bool_recorded(builder, true)?,
+            ))
+        } else {
+            None
+        };
         let shared = builder.function_control_for_owner_v1(ledger.owner())?;
         {
             let mut state = self.state.borrow_mut();
             state.scope = Some((header, after));
             state.shared = Some(Rc::clone(&shared));
+            state.ownership_flags = ownership_flags;
         }
         builder.ensure_block_exists(header)?;
         builder.ensure_block_exists(after)?;
         for (block, tail) in [(header, false), (after, true)] {
-            for ((binding, _, _, _), destinations) in entries.iter().zip(&destinations) {
+            for (((binding, _, _, _), destinations), owned) in entries.iter().zip(&destinations).zip(&ownership_destinations) {
                 shared.borrow_mut().reserve(
                     builder,
                     *binding,
                     block,
                     if tail { destinations.1 } else { destinations.0 },
                 )?;
+                if let Some((head, after)) = owned {
+                    shared.borrow_mut().reserve_planned_phi(
+                        builder, block, if tail { *after } else { *head },
+                    )?;
+                }
             }
         }
         let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("function-missing"))?;
         let mut carriers = BTreeMap::new();
-        for ((binding, source, entry, entry_dependencies), (head, tail)) in entries.into_iter().zip(destinations) {
+        for (((binding, source, entry, entry_dependencies), (head, tail)), ownership) in
+            entries.into_iter().zip(destinations).zip(ownership_destinations) {
             let mut loan = |block, value| -> Result<_, String> {
                 let relation = builder.function_state.local_ssa_correspondence.loan(function, value, value)
                     .ok_or_else(|| freeze("checked-phi-index"))?;
@@ -239,7 +280,7 @@ impl SourceLoopPhiSessionV1 {
                 Ok(relation)
             };
             carriers.insert(binding, CheckedCarrierV2 { entry, entry_dependencies,
-                source, header: loan(header, head)?, after: loan(after, tail)? });
+                source, header: loan(header, head)?, after: loan(after, tail)?, ownership });
         }
         let mut state = self.state.borrow_mut();
         state.checked = Some(CheckedPointsV2 { product, carriers });
@@ -269,8 +310,41 @@ impl SourceLoopPhiSessionV1 {
             source: row.source.clone(),
             relation: Rc::clone(&row.header),
             owner: PointOwnerV2::Session(self),
+            ownership: row.ownership.map(|(header, _)| header),
         })
     }
+    pub(in crate::mir::builder) fn ownership_constants_v2(&self) -> Vec<(BasicBlockId, crate::mir::MirInstruction)> {
+        self.state.borrow().ownership_flags.as_ref()
+            .map(|(borrowed, owned)| vec![borrowed.original().clone(), owned.original().clone()])
+            .unwrap_or_default()
+    }
+
+    pub(in crate::mir::builder) fn define_ownership_edge_v2(
+        &self, binding: BindingRefV1, block: BasicBlockId, predecessor: BasicBlockId,
+        edge: &crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1,
+        producer: &ValueProducer,
+    ) -> Result<(), String> {
+        let state = self.state.borrow();
+        let row = state.checked.as_ref().and_then(|checked| checked.carriers.get(&binding))
+            .ok_or_else(|| freeze("checked-point-binding"))?;
+        let Some((head, after)) = row.ownership else { return Ok(()); };
+        let (header_block, after_block) = state.scope.ok_or_else(|| freeze("checked-finish-scope"))?;
+        let destination = if block == header_block { head } else if block == after_block {
+            after
+        } else { return Err(freeze("checked-finish-scope")); };
+        let (borrowed, owned) = state.ownership_flags.as_ref().ok_or_else(|| freeze("checked-finish-entry"))?;
+        let value = match (edge, producer) {
+            (crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry, _) => borrowed.value(),
+            (_, ValueProducer::Dynamic(DynamicProducer::Header(basis))) if basis.binding() == binding => head,
+            (_, ValueProducer::Dynamic(DynamicProducer::BindingRebind(frame)))
+                if frame.target() == binding && frame.retains_dynamic_root_v2() => owned.value(),
+            _ => return Err(freeze("checked-point-association")),
+        };
+        let shared = state.shared.as_ref().ok_or_else(|| freeze("checked-control-missing"))?;
+        let result = shared.borrow_mut().define_planned_phi_edge(block, destination, predecessor, value);
+        result
+    }
+
     /// Patch the SAME txn from exact source-edge verification, retaining its
     /// ownership until the whole-graph caller completes all fallible checks.
     pub(in crate::mir::builder) fn prepare_checked_completion_v2(&self, builder: &mut MirBuilder,
@@ -313,6 +387,9 @@ impl SourceLoopPhiSessionV1 {
                         return Err(freeze("checked-finish-already-patched"));
                     }
                     destinations.push((*block, *dst));
+                }
+                if let Some((header, after)) = row.ownership {
+                    destinations.extend([(inputs.scope().0, header), (inputs.scope().1, after)]);
                 }
             }
             let shared = state

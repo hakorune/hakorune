@@ -123,6 +123,7 @@ pub(in crate::mir) struct EmittedSourceLoopGraphV2 {
     pub(in crate::mir) children: Vec<EmittedLoopChildV2>,
     pub(in crate::mir) programs: Vec<EmittedLoopProgramV2>,
     pub(in crate::mir) result: crate::mir::builder::CompletedConstV1,
+    pub(in crate::mir) carrier_constants: Vec<(BasicBlockId, MirInstruction)>,
     before: BTreeMap<BasicBlockId, (Vec<MirInstruction>, Option<MirInstruction>)>,
     before_frame: Option<(BasicBlockId, MirInstruction)>,
     after_frame: Option<(BasicBlockId, MirInstruction)>,
@@ -163,7 +164,7 @@ impl EmittedSourceLoopGraphV2 {
             for edge in &self.edges {
                 if let Some(cleanup) = &edge.cleanup { cleanup.plan.validate_original_emitted_v2(cleanup, context, function)?; }
             }
-            let inputs = self.verify_source_edges_v2(builder, state)?;
+            let inputs = self.verify_source_edges_v2(builder, state, source.phi_session_v1())?;
             source.phi_session_v1().prepare_checked_completion_v2(builder, &inputs)
         })();
         result.map_err(|error| source.phi_session_v1().abort_error(builder, error))
@@ -263,7 +264,8 @@ pub(in crate::mir) fn emit(builder: &mut MirBuilder, port: &mut RawInvocationChi
     let after_frame = driver.ledger.borrow().observed_fault_frame_binding_v2(
         builder.function_state.current_function.as_ref().ok_or_else(|| reject("function-missing"))?)?;
     Ok((EmittedSourceLoopGraphV2 { product, header, after, returns: driver.returns, edges: driver.edges, frames: driver.frames, effects: driver.effects,
-        forks: driver.forks, blocks: driver.blocks, children: driver.children, programs: driver.programs, result, before, before_frame, after_frame },
+        forks: driver.forks, blocks: driver.blocks, children: driver.children, programs: driver.programs, result,
+        carrier_constants: source.phi_session_v1().ownership_constants_v2(), before, before_frame, after_frame },
         entry))
 }
 
@@ -610,7 +612,13 @@ impl Driver<'_, '_, '_, '_, '_> {
             Edge::ConditionFalse | Edge::Break(_) => self.after, _ => return Err(reject("source-edge-role")) };
         let cleanup = if let Some(index) = port {
             let claims = self.port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| reject("claims-missing"))?;
-            let plan = claims.prepare_source_loop_port_cleanup_v2(&self.product, index)?;
+            let reads = self.product.port_dynamic_carrier_fault_producers_v2(index)?.iter()
+                .map(|(binding, _)| self.ledger.borrow().observe_binding_value_v2(*binding)
+                    .map_err(|error| error.to_string()))
+                .collect::<Result<Vec<_>, String>>()?;
+            let function = builder.function_state.current_function.as_ref()
+                .ok_or_else(|| reject("function-missing"))?;
+            let plan = claims.prepare_source_loop_port_cleanup_v2(&self.product, index, reads, function)?;
             Some(source_loop_cleanup::emit(builder, &mut self.ledger.borrow_mut(), plan)?)
         } else { None };
         let predecessor = builder.function_state.current_block.ok_or_else(|| reject("edge-block"))?;

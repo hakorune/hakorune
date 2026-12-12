@@ -153,8 +153,11 @@ impl PrefixLocalFlow<'_> {
             return Some(read);
         }
         let (_, producer) = self.dynamic_producer_for_value_v1(binding, value, flow)?;
-        if !matches!(producer, SourceLoopDynamicProducerV1::Header(_) | SourceLoopDynamicProducerV1::After { .. }) {
-            return None;
+        match &producer {
+            SourceLoopDynamicProducerV1::Header(_) | SourceLoopDynamicProducerV1::After { .. } => {}
+            SourceLoopDynamicProducerV1::BindingRebind(frame)
+                if frame.retains_dynamic_root_v2() => {}
+            _ => return None,
         }
         producer.matches_value_v1(flow, binding, value).then(|| LoopDynamicReadV1 {
             flow: Arc::clone(flow), read: site.clone(), binding, value, producer,
@@ -174,8 +177,7 @@ impl PrefixLocalFlow<'_> {
             .map(Reference::LoopDynamic)
             .or_else(|| self.dynamic_initializer_at_reaching_value_v1(binding, value, flow)
                 .map(Reference::DynamicInvocationResult))?;
-        let home = reference.invocation_carrier_home_v1()?;
-        homes.contains(&LiveHomeV1::Stable(home)).then_some(reference)
+        reference.has_live_dynamic_carrier_v2(homes).then_some(reference)
     }
 
     /// Preserve each original producer independently from its ownership state.

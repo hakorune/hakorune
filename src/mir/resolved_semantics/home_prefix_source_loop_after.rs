@@ -67,10 +67,10 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn apply_source_loop_after_v2(
         &mut self,
         product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        homes: &[LiveHomeV1],
+        homes: &mut HomesV1,
     ) -> bool {
         if product.source.source.owner() != self.input.owner()
-            || product.source.condition.prior_homes() != homes
+            || product.source.condition.prior_homes() != &**homes
         {
             return false;
         }
@@ -131,7 +131,14 @@ impl PrefixLocalFlow<'_> {
                     binding,
                     StoredLocal::LoopText { product: Rc::clone(&product) },
                 ),
-                AfterClass::Dynamic => self.store(binding, StoredLocal::TaggedDynamic),
+                AfterClass::Dynamic => {
+                    self.store(binding, StoredLocal::TaggedDynamic);
+                    if product.has_owned_dynamic_carrier_v2(binding) {
+                        homes.install(LiveHomeV1::DynamicLoopAfter {
+                            product: Rc::clone(&product), binding,
+                        });
+                    }
+                }
                 AfterClass::Scalar => self.store(
                     binding,
                     StoredLocal::Trivial(Some(SourceScalarKind::Integer)),

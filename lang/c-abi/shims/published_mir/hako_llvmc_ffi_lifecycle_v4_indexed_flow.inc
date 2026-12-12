@@ -336,8 +336,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_carrier_integer")) {
       hako_lv4_value* carrier = lv4_index_value(fn, lv4_u(op, "carrier"));
-      if (birth || faulted || state[bi] || !carrier || carrier->kind != LV4_DYNAMIC_CARRIER ||
-          carrier->origin < 0 || state[carrier->origin] != LV4_DYNAMIC_CARRIER_LIVE) return 0;
+      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(carrier, state)) return 0;
       normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
       if (!lv4_is(fn->function, "role", "ordinary_dynamic_carrier") || faulted || state[bi]) return 0;
@@ -349,8 +348,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     } else if (lv4_is(op, "kind", "dynamic_carrier_sub_i64")) {
       hako_lv4_value* carrier = lv4_index_value(fn, lv4_u(op, "carrier"));
       hako_lv4_value* rhs = lv4_index_value(fn, lv4_u(op, "rhs"));
-      if (birth || faulted || state[bi] || !carrier || carrier->kind != LV4_DYNAMIC_CARRIER ||
-          carrier->origin < 0 || state[carrier->origin] != LV4_DYNAMIC_CARRIER_LIVE ||
+      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(carrier, state) ||
           !rhs || rhs->kind != LV4_I64) return 0;
       /* The input carrier stays live; Normal owns a fresh result carrier. */
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
@@ -771,10 +769,15 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     }
     if (!next) return 0;
     int edge_faulted = ei ? failed : faulted;
-    const hako_lv4_state* outgoing = ei ? state : normal;
+    hako_lv4_state* outgoing = ei ? state : normal;
+    int carrier_lane = lv4_dynamic_carrier_guard_lane(fn, term, next->id, outgoing);
+    if (carrier_lane < 0) return 0;
+    if (!carrier_lane) continue;
     hako_lv4_state* projected = normal + stride;
-    if (fn->has_text_carriers || fn->has_counted || (birth && edge_faulted)) {
+    if (fn->has_text_carriers || fn->has_counted || fn->has_dynamic_carriers || (birth && edge_faulted)) {
       memcpy(projected, outgoing, stride * sizeof(*projected));
+      if (fn->has_dynamic_carriers &&
+          !lv4_dynamic_carrier_edge(fn, lv4_u(block, "id"), next->block, outgoing, projected)) return 0;
       if (fn->has_text_carriers && !lv4_text_edge(fn, lv4_u(block, "id"), next->block, outgoing, projected)) return 0;
       if (fn->has_counted) {
         work->counted_error = lv4_counted_edge(fn, lv4_u(block, "id"), next->block, outgoing, projected);

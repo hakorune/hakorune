@@ -208,6 +208,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedBoolConditionFrameV1, node: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     retained_argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
+    source_loop: Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
 ) -> Result<(ValueId, Proof), String> {
     use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
     let receiver = if let Some(field) = frame.evaluation().cores().get(&node).and_then(|core| core.field_map()) {
@@ -217,8 +218,24 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
             builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &read)?;
         Some(read)
     } else { None };
+    let carrier_reads = source_loop.map(|product| {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
+        let carriers = product.expression_carrier_fault_producers_v2(frame.source())?;
+        if !carriers.iter().any(|(_, producer)| matches!(producer, Producer::Dynamic(_))) {
+            return Ok(None);
+        }
+        carriers.iter().map(|(binding, _)| state.observe_binding_value_v2(*binding)
+            .map_err(|error| error.to_string()))
+            .collect::<Result<Vec<_>, String>>().map(Some)
+    }).transpose()?.flatten();
+    let unwind = source_loop.zip(carrier_reads.as_deref()).map(|(product, reads)| {
+        let function = builder.function_state.current_function.as_ref()
+            .ok_or_else(|| freeze("no-function"))?;
+        ledger.prepare_loop_expression_carrier_unwind_v2(frame.evaluation(), product, reads, function)
+    }).transpose()?;
     let mut body = super::expression_value::emit_comparison_inputs_v1(
         builder, state, ledger, frame.evaluation(), node, consume_receiver, retained_argument_frames,
+        unwind.as_deref(),
     )?;
     let normal_temporaries = super::expression_value::bool_condition_temporary_operations_v1(
         frame.evaluation(), node, &body,
@@ -235,6 +252,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
     Ok((value, Proof::ScalarInvocation { receiver,
         input_values: body.values.into_boxed_slice(), calls: body.calls.into_boxed_slice(), dynamic_calls: body.dynamic_calls.into_boxed_slice(),
         input_reads: body.reference_reads, path_reads: body.path_reads.into_boxed_slice(),
+        carrier_reads,
         entry: body.entry, inline_range: body.inline_range,
         terminal, continuation, bindings: body.bindings.into_boxed_slice() }))
 }

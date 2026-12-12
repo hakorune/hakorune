@@ -68,10 +68,9 @@ impl PartialEq for VerifiedSourceLoopRecipeProductV2 {
 }
 impl Eq for VerifiedSourceLoopRecipeProductV2 {}
 impl VerifiedSourceLoopRecipeProductV2 {
-    /// Borrow the existing source transition of this exact scheduled rebind.
-    pub(crate) fn text_rebind_before_v2(
+    pub(crate) fn carrier_rebind_before_v2(
         &self, frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
-    ) -> Result<Option<&TextProducer>, String> {
+    ) -> Result<Option<&SourceProducer>, String> {
         let mut rows = self.schedule().frames().iter().zip(self.execution.iter())
             .filter(|(scheduled, _)| matches!(scheduled.prefix(), Prefix::BindingRebind { frame: original, .. }
                 if Rc::ptr_eq(original, frame)));
@@ -79,7 +78,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
         if rows.next().is_some() || !Rc::ptr_eq(&execution.source, frame.source()) {
             return Err(reject("schedule-original-frame"));
         }
-        Ok(execution.text_carrier_transition.as_ref().map(|transition| &transition.before))
+        Ok(execution.carrier_transition.as_ref().map(|transition| &transition.before))
     }
     pub(crate) fn lifecycle_prefixes_v2(&self) -> Vec<Prefix> {
         fn visit(product: &VerifiedSourceLoopRecipeProductV2, block: LoopBlockKeyV1, output: &mut Vec<Prefix>) {

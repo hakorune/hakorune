@@ -334,16 +334,14 @@ pub(super) fn observe_if_statement<'a, E>(
     // that expression still qualify their original argument frames at this
     // same Prefix point. Stage only when the source plan has unconditional
     // child reach; short-circuit subtrees retain their separate reach owner.
-    if let Ok(source) =
-        crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
-            input,
-            statement.site(),
-        )
-    {
+    let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
+        input, statement.site(),
+    ).ok();
+    if let Some(source) = &source {
         let _ = local_call_flow::stage_expression_actuals_v1(
             input,
             &statement,
-            &source,
+            source,
             locals,
             prefix_known,
             homes,
@@ -355,7 +353,7 @@ pub(super) fn observe_if_statement<'a, E>(
     }
     let whole_condition = super::condition::observe(
         input,
-        statement.site(),
+        source,
         locals,
         homes,
         prefix_known,

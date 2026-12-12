@@ -39,6 +39,7 @@ impl EmittedSourceLoopGraphV2 {
         &self,
         builder: &MirBuilder,
         state: &CallableSemanticLoweringState,
+        phis: &crate::mir::builder::normal_callable_loop_source_facts::SourceLoopPhiSessionV1,
     ) -> Result<VerifiedSourceLoopEdgesV2, String> {
         let function = builder
             .function_state
@@ -180,6 +181,9 @@ impl EmittedSourceLoopGraphV2 {
                         binding,
                         edge.predecessor,
                         value.localized.values().1,
+                    )?;
+                    phis.define_ownership_edge_v2(
+                        binding, block, edge.predecessor, &edge.source, &expected.producer,
                     )?;
                 }
                 if predecessors.is_empty() {

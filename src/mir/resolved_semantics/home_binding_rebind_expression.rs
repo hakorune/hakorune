@@ -3,7 +3,9 @@
 use super::super::{BindingRefV1, SourceExprSiteV1};
 use super::*;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
-use crate::mir::resolved_semantics::home_new_prefix::LoopHeaderValueBasisV1;
+use crate::mir::resolved_semantics::home_new_prefix::{
+    LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
+};
 use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1};
 use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1 as Class, expression_plan::ExpressionPlanRootV1,
@@ -75,6 +77,15 @@ impl CheckedBindingRebindFrameV1 {
             self.destination,
             BindingRebindDestinationV1::DynamicLoopCarrier(_)
         )
+    }
+    pub(crate) fn retains_dynamic_root_v2(&self) -> bool {
+        self.is_dynamic_loop_carrier_v1() && self.evaluation.owned_result_nodes().contains(&0)
+    }
+    pub(crate) fn owned_dynamic_loop_carrier_v2(&self) -> Option<&Rc<LoopHeaderValueBasisV1>> {
+        match &self.destination {
+            BindingRebindDestinationV1::DynamicLoopCarrier(basis) if self.retains_dynamic_root_v2() => Some(basis),
+            _ => None,
+        }
     }
     pub(crate) fn text_acquisition_v1(self: &Rc<Self>) -> TextResidenceAcquisitionV1 {
         TextResidenceAcquisitionV1::from_rebind(Rc::clone(self))
@@ -260,7 +271,17 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     // Rebinding a non-owning Text root keeps its original read and child
     // acquisitions; the destination decides whether an owned root is legal.
     if !text && evaluation.owned_result_nodes().contains(&0) {
-        reject_rebind!("owned-result-destination");
+        let supported = match &destination {
+            BindingRebindDestinationV1::DynamicLoopCarrier(basis) => match basis.entry_producer() {
+                SourceLoopValueProducerV1::Dynamic(entry) => entry.invocation_home_v1()
+                    .is_some_and(|home| prior_homes.contains(&LiveHomeV1::Stable(home))),
+                _ => false,
+            },
+            _ => false,
+        };
+        if !supported {
+            reject_rebind!("owned-result-destination");
+        }
     }
     let Some(frame) = CheckedBindingWriteV1::new(evaluation, *target, destination) else {
         reject_rebind!("reference-coverage");

@@ -168,8 +168,7 @@ impl CheckedExpressionEvaluationV1 {
         };
         reference.matches_node(&self.source, node)
             && !self.owned_result_nodes().contains(&node)
-            && reference.invocation_carrier_home_v1()
-                .is_some_and(|owner| self.prior_homes.contains(&LiveHomeV1::Stable(owner)))
+            && reference.has_live_dynamic_carrier_v2(&self.prior_homes)
     }
     pub(crate) fn borrowed_carrier_operand_v1(
         &self,

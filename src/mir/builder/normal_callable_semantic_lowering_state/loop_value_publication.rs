@@ -46,7 +46,13 @@ impl CallableSemanticLoweringState {
                 self.values.attach_text_join_v1(point)
             }
             crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1::Dynamic(source) => {
-                let point = super::materialized_values::DynamicJoinPointValueV1::new(source, relation, function)?;
+                let ownership = issued.ownership().map(|flag| {
+                    builder.function_state.local_ssa_correspondence.loan(function, flag, flag)
+                        .ok_or_else(|| freeze("loop-point-ownership-phi"))
+                }).transpose()?;
+                let point = super::materialized_values::DynamicJoinPointValueV1::new(
+                    source, relation, ownership.as_deref(), function,
+                )?;
                 self.publish_source_final_value(point.binding(), value)?;
                 self.values.attach_dynamic_join_v1(point)
             }

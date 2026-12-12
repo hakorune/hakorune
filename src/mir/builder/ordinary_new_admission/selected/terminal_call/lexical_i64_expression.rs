@@ -235,7 +235,9 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
         crate::mir::instruction::DynamicCallOperandV1::for_receiver(target, receiver_value),
     )?;
     let mut unwind = prefix.unwind(&owned_site, call.prior_homes())?;
-    unwind.extend(ledger.prior_home_unwind_for(prefix.homes_before_entry_v1(&owned_site, call.prior_homes())?)?);
+    let prior = prefix.homes_before_entry_v1(&owned_site, call.prior_homes())?;
+    unwind.extend(ledger.prior_home_unwind_for(prior)?);
+    ledger.with_loop_call_text_ends_at_state_v1(&owned_site, call.prior_homes(), prior, &mut unwind)?;
     let fault_frame = state.borrow_fault_frame(builder)?;
     let shared_frame = fault_frame_binding(builder, state, fault_frame)?;
     if !bindings.contains(&shared_frame) { bindings.push(shared_frame); }

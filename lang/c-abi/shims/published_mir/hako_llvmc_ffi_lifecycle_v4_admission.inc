@@ -206,8 +206,11 @@ static int lv4_null_lane_present(hako_lv4_function_index* fn) {
 
 /* The exact value must still be a caller-owned carrier on this edge. */
 static int lv4_dynamic_carrier_live(const hako_lv4_value* value, const hako_lv4_state* state) {
-  return value && value->kind == LV4_DYNAMIC_CARRIER && value->origin >= 0 &&
-      state[value->origin] == LV4_DYNAMIC_CARRIER_LIVE;
+  if (!value || value->kind != LV4_DYNAMIC_CARRIER || value->origin < 0) return 0;
+  hako_lv4_state mode = state[value->origin];
+  if (mode == LV4_DYNAMIC_CARRIER_LIVE) return 1;
+  return (mode == LV4_DYNAMIC_CARRIER_BORROWED || mode == LV4_DYNAMIC_CARRIER_JOINED) &&
+      value->carrier_support >= 0 && state[value->carrier_support] == LV4_DYNAMIC_CARRIER_LIVE;
 }
 
 static int lv4_dynamic_operand_live(hako_lv4_function_index* fn, yyjson_val* operand,

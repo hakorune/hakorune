@@ -4,7 +4,7 @@ use super::*;
 /// A new fallible End may use the ordinary Home suffix only when every
 /// current Text carrier has no responsibility or its exact Home is present.
 pub(super) fn lexical_fault_carriers_covered(
-    carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopTextCarrierStateV2>,
+    carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
     homes: &[LiveHomeV1],
     transferred_residences: bool,
 ) -> bool {
@@ -12,7 +12,8 @@ pub(super) fn lexical_fault_carriers_covered(
         let has_home = |acquisition: &crate::mir::resolved_semantics::home_new_prefix::TextResidenceAcquisitionV1| {
             homes.contains(&LiveHomeV1::Text(acquisition.clone()))
         };
-        match &state.producer {
+        let SourceProducer::Text(producer) = &state.producer else { return false; };
+        match producer {
             TextProducer::Static { .. } => true,
             TextProducer::Residence(acquisition) => transferred_residences || has_home(acquisition),
             TextProducer::Header(basis) => match basis.entry_producer() {
@@ -29,9 +30,9 @@ pub(super) fn normal_port(
     source: &Summary,
     port: usize,
     homes: &[LiveHomeV1],
-    text_carriers: &BTreeMap<
+    carriers: &BTreeMap<
         crate::mir::resolved_semantics::BindingRefV1,
-        SourceLoopTextCarrierStateV2,
+        SourceLoopCarrierStateV2,
     >,
 ) -> Result<(), String> {
     let port = source
@@ -50,7 +51,9 @@ pub(super) fn normal_port(
             (basis.entry_producer().class() == Class::String).then_some(*binding)
         })
         .collect();
-    if text_carriers.keys().copied().collect::<BTreeSet<_>>() != text_bindings {
+    if carriers.iter().filter_map(|(&binding, state)| {
+        matches!(state.producer, SourceProducer::Text(_)).then_some(binding)
+    }).collect::<BTreeSet<_>>() != text_bindings {
         return Err(reject("execution-text-carrier-census"));
     }
     for home in homes.iter().rev() {
@@ -91,27 +94,27 @@ pub(super) fn normal_port(
     {
         return Err(reject("execution-normal-home-closure"));
     }
-    verify_text_carrier_port(input, source, &port.kind, text_carriers, homes)?;
+    verify_carrier_port(input, source, &port.kind, carriers, homes)?;
     let function = input.function();
     if !ends.is_empty()
         && port
             .crossed_scopes()
             .iter()
             .any(|&scope| function.program_body_root(scope).is_some())
-        && !lexical_fault_carriers_covered(text_carriers, homes, true)
+        && !lexical_fault_carriers_covered(carriers, homes, true)
     {
         return Err(reject("execution-lexical-fault-carrier"));
     }
     Ok(())
 }
 
-fn verify_text_carrier_port(
+fn verify_carrier_port(
     input: ResolvedFunctionLoweringInputV1<'_>,
     source: &Summary,
     port: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1,
-    text_carriers: &BTreeMap<
+    carriers: &BTreeMap<
         crate::mir::resolved_semantics::BindingRefV1,
-        SourceLoopTextCarrierStateV2,
+        SourceLoopCarrierStateV2,
     >,
     homes: &[LiveHomeV1],
 ) -> Result<(), String> {
@@ -123,7 +126,7 @@ fn verify_text_carrier_port(
         Port::Continue(site) => (Edge::Continue(site.clone()), false),
     };
     let incoming = source.incoming.as_ref().map_err(|reason| reject(reason))?;
-    for (binding, state) in text_carriers {
+    for (binding, state) in carriers {
         let mut rows = incoming
             .iter()
             .filter(|row| row.basis.binding() == *binding && Rc::ptr_eq(&row.basis, &state.basis))
@@ -141,13 +144,14 @@ fn verify_text_carrier_port(
         if rows.next().is_some() {
             return Err(reject("execution-text-edge-duplicate"));
         }
-        let SourceProducer::Text(expected) = &row.producer else {
-            return Err(reject("execution-text-edge-class"));
+        let header = match &state.producer {
+            SourceProducer::Text(TextProducer::Header(basis))
+            | SourceProducer::Dynamic(DynamicProducer::Header(basis)) => Some(basis),
+            _ => None,
         };
-        let matches = state.producer == *expected
-            || matches!(&state.producer,
-            TextProducer::Header(basis) if Rc::ptr_eq(basis, &state.basis)
-                && state.basis.entry_producer() == &SourceProducer::Text(expected.clone()));
+        let matches = state.producer == row.producer
+            || header.is_some_and(|basis| Rc::ptr_eq(basis, &state.basis)
+                && state.basis.entry_producer() == &row.producer);
         if !matches {
             return Err(reject("execution-text-edge-producer"));
         }
@@ -155,7 +159,15 @@ fn verify_text_carrier_port(
             .iter()
             .filter(|home| home.binding() == *binding)
             .collect();
-        match &state.producer {
+        let SourceProducer::Text(producer) = &state.producer else {
+            if !carrier_homes.is_empty()
+                || !matches!(&state.producer, SourceProducer::Dynamic(DynamicProducer::Header(_))
+                    | SourceProducer::Dynamic(DynamicProducer::BindingRebind(_))) {
+                return Err(reject("execution-text-edge-producer"));
+            }
+            continue;
+        };
+        match producer {
             TextProducer::Residence(acquisition) => {
                 let entry = match state.basis.entry_producer() {
                     SourceProducer::Text(TextProducer::Residence(entry)) => Some(entry),

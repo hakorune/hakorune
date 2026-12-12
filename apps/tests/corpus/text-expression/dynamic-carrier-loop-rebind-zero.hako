@@ -1,0 +1,21 @@
+static box Main {
+    main() {
+        local result = me.scan("z")
+        print(result)
+        return 0
+    }
+
+    other_input() { return me.scan(7) }
+
+    scan(text) {
+        local n = text.length()
+        local j = n
+        local steps = 0
+        loop(j > 0 && (text.substring(j - 1, j) == "x" || text.substring(j - 1, j) == "y")) {
+            j = j - 1
+            steps = steps + 1
+        }
+        if text.substring(0, j) == "" { return steps + 10 }
+        return steps
+    }
+}

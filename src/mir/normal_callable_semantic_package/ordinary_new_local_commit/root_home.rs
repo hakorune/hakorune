@@ -127,6 +127,7 @@ pub(crate) enum RootHomeReleaseSubjectV1 {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum HomeCleanupActionV1 {
     Invoke(InvokeOperation),
+    GuardedInvoke { condition: ValueId, operation: InvokeOperation },
     ArrayRelease(ValueId),
 }
 
@@ -140,6 +141,10 @@ impl HomeCleanupActionV1 {
     pub(crate) fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
             Self::Invoke(operation) => operation.rewrite_values(rewrite),
+            Self::GuardedInvoke { condition, operation } => {
+                rewrite(condition);
+                operation.rewrite_values(rewrite);
+            }
             Self::ArrayRelease(value) => rewrite(value),
         }
     }
@@ -149,6 +154,9 @@ impl HomeCleanupActionV1 {
             (Self::Invoke(expected), MirInstruction::Invoke { operation, .. }) => {
                 expected == operation
             }
+            (Self::GuardedInvoke { condition, .. }, MirInstruction::Branch {
+                condition: observed, then_edge_args: None, else_edge_args: None, ..
+            }) => condition == observed,
             (Self::ArrayRelease(expected), MirInstruction::ArrayResidenceRelease { value }) => {
                 expected == value
             }
@@ -431,12 +439,12 @@ impl OrdinaryNewClaimLedgerV1 {
 
     /// Record the Header/Residence Text carriers an in-loop `return` still owes
     /// (older than the loop's own Homes, younger than its prior Homes).
-    pub(crate) fn attach_loop_return_text_carrier_ends_v2(
+    pub(crate) fn attach_loop_return_carrier_ends_v2(
         &self,
         owner: FunctionOwnerIdV1,
         site: &SourceStmtSiteV1,
         prior: Vec<BindingRefV1>,
-        ends: Vec<(BindingRefV1, InvokeOperation)>,
+        ends: Vec<(RootHomeReleaseSubjectV1, HomeCleanupActionV1)>,
     ) -> Result<(), String> {
         if ends.is_empty() {
             return Ok(());
@@ -444,10 +452,10 @@ impl OrdinaryNewClaimLedgerV1 {
         let exit: RootHomeExitKeyV1 = site.clone().into();
         let origins = ends
             .into_iter()
-            .map(|(binding, operation)| RootHomeReleaseOriginV1 {
-                subject: RootHomeReleaseSubjectV1::TextCarrier(binding),
+            .map(|(subject, operation)| RootHomeReleaseOriginV1 {
+                subject,
                 exit: exit.clone(),
-                operation: operation.into(),
+                operation,
             })
             .collect();
         if self

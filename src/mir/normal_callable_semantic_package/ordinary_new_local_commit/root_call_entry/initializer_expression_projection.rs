@@ -520,7 +520,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             .loop_residency
             .as_ref()
             .map(|(product, reads)| {
-                context.ledger().loop_expression_text_unwind_v2(
+                context.ledger().loop_expression_carrier_unwind_v2(
                     self.frame().evaluation(),
                     product,
                     reads,

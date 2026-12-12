@@ -31,30 +31,8 @@ impl SourceLoopCleanupPlanV2 {
             self.product(),
             context.is_finalized(),
         )?;
-        let port = self
-            .product()
-            .source
-            .ports
-            .get(self.port())
-            .ok_or_else(|| freeze("source-loop/cleanup-port"))?;
-        let homes: Vec<_> = self
-            .product()
-            .port_fault_homes_v2(self.port())?
-            .into_iter()
-            .rev()
-            .collect();
-        let expected = super::super::super::source_home_end_selection_v2(
-            context.ledger(),
-            &context.ledger().local_commits.borrow(),
-            &homes,
-            port.normal_ends(),
-        )?
-        .ok_or_else(|| freeze("source-loop/cleanup-end-unavailable"))?;
-        if !self.full.iter().zip(&expected.0).all(|(actual, (home, subject, operation))| {
-                actual.0.as_ref() == Some(home) && &actual.1 == subject && &actual.2 == operation
-            })
-            || self.full.len() != expected.0.len() || self.normal != expected.1
-        {
+        let expected = self.exit.cleanup_order_v2(context, function)?;
+        if self.full != expected.0 || self.normal != expected.1 {
             return Err(freeze("source-loop/cleanup-source-plan-drift"));
         }
         self.validate_cleanup_emission(emitted, context, function, finishing)
@@ -197,12 +175,17 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         }
         let mut normal_origins = BTreeSet::new();
         for (binding, expected) in emitted.normal_origins.iter().zip(&normal) {
-            let loan = emitted
-                .operations
-                .iter()
-                .find(|loan| &loan.binding == binding)
-                .ok_or_else(|| freeze("source-loop/cleanup-normal-origin"))?;
-            if &loan.original != expected || !normal_origins.insert(binding.0) {
+            let matches = match expected {
+                HomeCleanupActionV1::GuardedInvoke { condition, operation } => {
+                    matches!(binding.1, MirInstruction::Branch { condition: selected, then_bb, .. }
+                        if *condition == selected && emitted.operations.iter().any(|loan|
+                            loan.binding.0 == then_bb
+                                && loan.original == HomeCleanupActionV1::Invoke(operation.clone())))
+                }
+                _ => emitted.operations.iter().any(|loan|
+                    &loan.binding == binding && &loan.original == expected),
+            };
+            if !matches || !normal_origins.insert(binding.0) {
                 return Err(freeze("source-loop/cleanup-normal-origin"));
             }
         }
@@ -210,6 +193,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         let mut release_blocks = BTreeSet::new();
         let mut original_terminals = BTreeSet::new();
         let mut prefix = Vec::new();
+        let mut guards = BTreeMap::new();
         for row in emitted.bindings.iter().skip(1) {
             let mapped = match &row.1 {
                 MirInstruction::Jump {
@@ -233,6 +217,18 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                     }
                     prefix.push(row.clone());
                     None
+                }
+                MirInstruction::Branch { condition, then_bb, .. } => {
+                    let mapped = effect(row)?;
+                    let MirInstruction::Branch { condition: actual, then_bb: owned, .. } = mapped.1
+                        else { return Err(freeze("source-loop/cleanup-guard")); };
+                    if !original_terminals.insert(row.0)
+                        || coordinate(*then_bb)? != owned
+                        || guards.insert(mapped.0, (*condition, actual, owned)).is_some()
+                    {
+                        return Err(freeze("source-loop/cleanup-guard"));
+                    }
+                    Some(mapped)
                 }
                 MirInstruction::Invoke { .. } | MirInstruction::ReturnFault { .. } => {
                     if !original_terminals.insert(row.0) {
@@ -294,6 +290,22 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         let text_arrays = context.ledger().planned_text_array_releases(self.owner);
         let mut used = BTreeSet::new();
         self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &mut |id, expected| {
+            if let HomeCleanupActionV1::GuardedInvoke { condition, operation } = expected {
+                let (original_flag, actual_flag, owned) = guards.get(&id)
+                    .ok_or_else(|| freeze("source-loop/cleanup-guard"))?;
+                let (index, original, actual) = mapped_operations.get(owned)
+                    .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;
+                let HomeCleanupActionV1::Invoke(actual) = actual else {
+                    return Err(freeze("source-loop/cleanup-guard"));
+                };
+                if original_flag != condition || *original != HomeCleanupActionV1::Invoke(operation.clone()) {
+                    return Err(freeze("source-loop/cleanup-source-operation"));
+                }
+                used.insert(*index);
+                return Ok(HomeCleanupActionV1::GuardedInvoke {
+                    condition: *actual_flag, operation: actual.clone(),
+                });
+            }
             let (index, original, actual) = mapped_operations
                 .get(&id)
                 .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;

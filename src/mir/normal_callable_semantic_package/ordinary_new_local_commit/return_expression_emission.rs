@@ -204,7 +204,7 @@ impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
                 ExpressionContinuationPolicyV1 {
                     entry: Some(&self.entry),
                     residence: Some(&row.install),
-                    displaced: displaced.as_ref(),
+                    displaced: displaced.map(HomeCleanupActionV1::from).as_ref(),
                     purpose_acquisition: row.materialize.as_ref(),
                     ..Default::default()
                 },

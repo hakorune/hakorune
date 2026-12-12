@@ -94,8 +94,25 @@ impl Projector<'_> {
                     return Err(reject("dynamic-read-identity"));
                 }
                 match read.producer() {
-                    DynamicProducer::Initializer(_) | DynamicProducer::BindingRebind(_) =>
-                        return Err(reject("dynamic-read-identity")),
+                    DynamicProducer::Initializer(_) => return Err(reject("dynamic-read-identity")),
+                    DynamicProducer::BindingRebind(frame) => {
+                        let basis = frame.owned_dynamic_loop_carrier_v2()
+                            .ok_or_else(|| reject("dynamic-read-identity"))?;
+                        if role != Role::Carrier || basis.binding() != binding
+                            || self.source.headers.get(&binding).is_none_or(|actual| !Rc::ptr_eq(actual, basis))
+                        {
+                            return Err(reject("dynamic-header-identity"));
+                        }
+                        let mut values = self.values.iter().filter(|row|
+                            row.node == 0 && Rc::ptr_eq(&row.source, frame.source()));
+                        let row = values.next().ok_or_else(|| reject("dynamic-source-result"))?;
+                        if values.next().is_some()
+                            || self.recipe.values.get(row.value.raw() as usize).is_none_or(|value| value.class != class)
+                        {
+                            return Err(reject("dynamic-source-result"));
+                        }
+                        return Ok(row.value);
+                    }
                     DynamicProducer::Header(basis) => {
                         if role != Role::Carrier
                             || !Rc::ptr_eq(basis.source(), &self.source.source)

@@ -242,14 +242,15 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         {
             return Err(freeze("rebind-expression/install-census"));
         }
-        if self.contract.frame.text_loop_carrier_v1().is_some()
+        if (self.contract.frame.text_loop_carrier_v1().is_some()
+            || self.contract.frame.owned_dynamic_loop_carrier_v2().is_some())
             != self.contract.loop_residency.is_some()
         {
             return Err(freeze("rebind-expression/old-text-end"));
         }
         let (displaced, unwind) = match &self.contract.loop_residency {
             Some((product, read)) => {
-                let (old, unwind) = context.ledger().loop_text_rebind_unwind_v2(
+                let (old, unwind) = context.ledger().loop_carrier_rebind_unwind_v2(
                     &self.contract.frame,
                     product,
                     read,
@@ -262,7 +263,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
             None => (
                 context
                     .ledger()
-                    .text_rebind_displaced_end_v1(&self.contract.frame)?,
+                    .text_rebind_displaced_end_v1(&self.contract.frame)?.map(Into::into),
                 None,
             ),
         };
@@ -281,6 +282,8 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
                 entry: Some(&self.entry),
                 residence: self.contract.install.as_ref(),
                 displaced: displaced.as_ref(),
+                forwarded_dynamic_carrier: self.contract.frame.retains_dynamic_root_v2()
+                    .then(|| (self.contract.receipt.rhs(), CarrierHandoffV1::Rebind)),
                 purpose_acquisition: self.contract.purpose_acquisition.as_ref(),
                 ..Default::default()
             },

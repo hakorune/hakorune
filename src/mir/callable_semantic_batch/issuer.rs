@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1;
@@ -147,7 +147,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
     select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
         -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
 ) -> Result<(VerifiedResolvedCallableSemanticBatchV1, R), ResolvedCallableSemanticBatchIssueV1> {
-    let (rows, callable_index, has_app_main_free_static_candidate, declared_instance_call_source, declared_instance_call_effect_source) = source
+    let (rows, declaration_slots, callable_index, has_app_main_free_static_candidate, declared_instance_call_source, declared_instance_call_effect_source) = source
         .with_callable_semantic_syntax(|loan| {
             let mut candidates = Vec::with_capacity(loan.rows().len());
             let mut resolver_inputs = Vec::with_capacity(loan.rows().len());
@@ -269,7 +269,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                 return Err(ResolvedCallableSemanticBatchIssueV1::SourceCoverage);
             }
 
-            let mut owners = BTreeSet::new();
+            let mut declaration_slots = BTreeMap::new();
             let mut resolved = Vec::with_capacity(forests.len());
             for (
                 (
@@ -315,7 +315,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                 {
                     return Err(ResolvedCallableSemanticBatchIssueV1::RootProfileMismatch);
                 }
-                if !owners.insert(*owner) {
+                if declaration_slots.insert(*owner, batch_slot).is_some() {
                     return Err(ResolvedCallableSemanticBatchIssueV1::DuplicateOwner);
                 }
                 let block_expr_expectation =
@@ -495,6 +495,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
             })?;
             Ok((
                 resolved.into_boxed_slice(),
+                declaration_slots,
                 callable_index,
                 has_app_main_free_static_candidate,
                 declared_instance_call_source,
@@ -529,6 +530,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
     let mut batch = VerifiedResolvedCallableSemanticBatchV1 {
         source,
         rows,
+        declaration_slots,
         callable_index,
         main_callable_slot,
         local_new_targets: Default::default(),
