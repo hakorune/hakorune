@@ -141,6 +141,11 @@ impl<Producer> BranchNormalSourceV1<Producer> {
     pub(crate) fn incoming(&self) -> &[(Edge, SourceValueRefV1, Producer)] {
         self.incoming.as_slice()
     }
+    pub(super) fn original_edges_match(&self) -> bool {
+        self.flow.branch_join_inputs_at(self.value, self.binding, &self.site)
+            .is_some_and(|original| original.iter().map(|(edge, value)| (edge, value))
+                .eq(self.incoming.iter().map(|(edge, value, _)| (edge, value))))
+    }
     pub(crate) fn normal_producers(&self) -> (&Producer, &Producer) {
         (&self.incoming[0].2, &self.incoming[1].2)
     }
@@ -219,9 +224,7 @@ impl BranchNormalTextSourceV1 {
             completed,
             || (),
             |active, completed| {
-                let incoming = self.flow.branch_join_inputs_at(self.value, self.binding, &self.site)
-                    .ok_or(())?;
-                if self.incoming.len() != 2 {
+                if !self.original_edges_match() {
                     return Err(());
                 }
                 let mut summary = TextBranchSummaryV1 {
@@ -229,13 +232,8 @@ impl BranchNormalTextSourceV1 {
                     header_owned: basis.is_some_and(|basis| self.binding == basis.binding),
                     contains_header: false,
                 };
-                for ((edge, value), (actual_edge, actual_value, producer)) in
-                    incoming.iter().zip(self.incoming.iter())
-                {
-                    if edge != actual_edge
-                        || value != actual_value
-                        || !Self::producer_matches(&self.flow, self.binding, *value, producer)
-                    {
+                for (_, value, producer) in self.incoming.iter() {
+                    if !Self::producer_matches(&self.flow, self.binding, *value, producer) {
                         return Err(());
                     }
                     let child = match producer {
