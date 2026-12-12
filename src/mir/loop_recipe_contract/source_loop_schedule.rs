@@ -65,8 +65,11 @@ impl<Source> Clone for SourceLoopBranchPhiV2<Source> {
 }
 pub(crate) type SourceLoopTextBranchPhiV2 = SourceLoopBranchPhiV2<
     crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>;
-pub(crate) type SourceLoopDynamicBranchPhiV2 = SourceLoopBranchPhiV2<
-    crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>;
+#[derive(Debug, Clone)]
+pub(crate) struct SourceLoopDynamicBranchPhiV2 {
+    pub(crate) phi: SourceLoopBranchPhiV2<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+    pub(super) acquisitions: [Option<(LoopItemKeyV1, LoopValueKeyV1)>; 2],
+}
 #[derive(Debug, Clone)]
 pub(crate) enum SourceLoopScheduledStepV2 {
     /// Private lexical boundary around a contiguous part of the same Recipe block.
@@ -255,7 +258,12 @@ struct ScheduleCheck<'a, 'source> {
     control: Vec<(SourceStmtSiteV1, LoopItemKeyV1)>,
 }
 impl ScheduleCheck<'_, '_> {
-    fn block(&mut self, key: LoopBlockKeyV1, mut available: BTreeSet<LoopValueKeyV1>)
+    fn block(&mut self, key: LoopBlockKeyV1, available: BTreeSet<LoopValueKeyV1>)
+        -> Result<Option<BTreeSet<LoopValueKeyV1>>, String> {
+        self.block_with_acquisitions(key, available, &[], 0)
+    }
+    fn block_with_acquisitions(&mut self, key: LoopBlockKeyV1, mut available: BTreeSet<LoopValueKeyV1>,
+        dynamic: &[SourceLoopDynamicBranchPhiV2], arm: usize)
         -> Result<Option<BTreeSet<LoopValueKeyV1>>, String> {
         if !self.blocks.insert(key) { return Err(reject("schedule-block-repeat")); }
         let block = self.recipe.blocks.get(key.raw() as usize).filter(|row| row.key == key)
@@ -566,8 +574,12 @@ impl ScheduleCheck<'_, '_> {
                         return Err(reject("schedule-if-source"));
                     }
                     self.control.push((site.clone(), *item));
-                    let yes = self.block(*then_block, available.clone())?;
-                    let no = match else_block { Some(key) => self.block(*key, available.clone())?, None => Some(available.clone()) };
+                    let yes = self.block_with_acquisitions(*then_block, available.clone(), dynamic_joins, 0)?;
+                    let no = match else_block {
+                        Some(key) => self.block_with_acquisitions(*key, available.clone(), dynamic_joins, 1)?,
+                        None if dynamic_joins.iter().all(|join| join.acquisitions[1].is_none()) => Some(available.clone()),
+                        None => return Err(reject("schedule-if-source")),
+                    };
                     position += 1;
                     self.verify_normal_branch_joins(
                         block, &mut position, *item, site, yes.as_ref(), no.as_ref(), &available,
@@ -585,7 +597,7 @@ impl ScheduleCheck<'_, '_> {
                         if !available.insert(join.result) { return Err(reject("schedule-text-result-unavailable")); }
                     }
                     for join in dynamic_joins {
-                        if !available.insert(join.result) { return Err(reject("schedule-result-unavailable")); }
+                        if !available.insert(join.phi.result) { return Err(reject("schedule-result-unavailable")); }
                     }
                 }
                 SourceLoopScheduledStepV2::Return { source, operations, item, exit } => {
@@ -679,6 +691,9 @@ impl ScheduleCheck<'_, '_> {
                     self.control.push((site.clone(), *item)); position += 1; alive = false;
                 }
             }
+        }
+        if !dynamic.is_empty() {
+            self.verify_branch_acquisitions(block, &mut position, &mut available, dynamic, arm, alive)?;
         }
         if position != block.items.len() { return Err(reject("schedule-block-coverage")); }
         Ok(alive.then_some(available))

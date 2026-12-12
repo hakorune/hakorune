@@ -121,16 +121,16 @@ impl CallableSemanticLoweringState {
         std::mem::take(&mut self.values)
     }
 
-    pub(in crate::mir::builder) fn project_if_normal_integer_v1(
+    pub(in crate::mir::builder) fn project_if_normal_value_v1(
         &mut self,
         binding: BindingRefV1,
         expected: ValueId,
-        scalar: ValueId,
+        value: ValueId,
     ) -> Result<(), String> {
         if binding.owner() != self.owner || self.values.get(&binding) != Some(&expected) {
-            return Err("If checked integer source binding changed".into());
+            return Err("If source binding changed before Normal projection".into());
         }
-        self.values.insert(binding, scalar);
+        self.values.insert(binding, value);
         Ok(())
     }
     pub(in crate::mir::builder) fn attach_branch_scalar_phi_v1(&mut self,

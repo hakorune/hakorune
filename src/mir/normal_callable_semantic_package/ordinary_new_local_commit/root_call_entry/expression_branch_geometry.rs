@@ -137,3 +137,102 @@ fn branch_reaches_v1(
     }
     false
 }
+
+impl BranchDynamicAcquisitionV1 {
+    pub(super) fn validate(
+        &self,
+        source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+        incoming: (crate::mir::resolved_semantics::BindingRefV1, ValueId),
+        predecessor: BasicBlockId,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&Finished>,
+        geometry: &FunctionVerificationGeometry<'_>,
+        project: &impl Fn(&Binding) -> Result<Option<Binding>, String>,
+    ) -> Result<(), String> {
+        use crate::mir::instruction::{DynamicMaterializationOperandV1, InvokeOperation};
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
+        let refuse = || freeze("source-loop/dynamic-branch-correlation");
+        let DynamicBranchInputV1::Acquire { value, .. } = &source.incoming()[arm].2 else {
+            return Err(refuse());
+        };
+        if self.input.binding_value().0 != incoming.0 {
+            return Err(refuse());
+        }
+        let original = self.input.loan_local_initializer_v1(incoming.0)?.0;
+        let Some((_, _, MirInstruction::Const { value: actual, .. })) = geometry.definition(original) else {
+            return Err(refuse());
+        };
+        if actual != value || geometry.definition_count(original) != 1 {
+            return Err(refuse());
+        }
+        let (call_block, instruction) = project(&self.pair[0])?.ok_or_else(refuse)?;
+        let MirInstruction::Invoke {
+            operation: InvokeOperation::DynamicMaterializeBorrowed { operand },
+            fault_frame, normal_landing, fault_landing,
+        } = instruction else {
+            return Err(refuse());
+        };
+        let (result_block, result) = project(&self.pair[1])?.ok_or_else(refuse)?;
+        if DynamicMaterializationOperandV1::for_constant(original, value) != Some(operand)
+            || result != (MirInstruction::InvokeNormalResult { invoke_block: call_block, dst: incoming.1 })
+            || result_block != normal_landing || normal_landing == fault_landing
+            || geometry.actual_predecessors().get(&normal_landing).map(Vec::as_slice) != Some(&[call_block])
+            || !geometry.dominators().dominates(normal_landing, predecessor)
+        {
+            return Err(refuse());
+        }
+        let pending = context.ledger().branch_acquisition_pending(
+            source, arm, &self.earlier, self.loop_reads.as_ref(), context, function, finishing,
+        )?;
+        let arrays = context.ledger().planned_text_array_releases(incoming.0.owner());
+        super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
+            function, fault_landing, &pending, Some(fault_frame), &arrays,
+        )?;
+        Ok(())
+    }
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn prepare_branch_acquisition_pending(
+        &self,
+        source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+        earlier: &[ValueId],
+        loop_reads: Option<&BranchLoopReadV1>,
+        function: &MirFunction,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+        self.branch_acquisition_pending(source, arm, earlier, loop_reads,
+            CallValidationContextV1::Lowering(self), function, None)
+    }
+
+    fn branch_acquisition_pending(
+        &self,
+        source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+        earlier: &[ValueId],
+        loop_reads: Option<&BranchLoopReadV1>,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&Finished>,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
+        let refuse = || freeze("source-loop/dynamic-branch-correlation");
+        let Some((_, _, DynamicBranchInputV1::Acquire { prior, loop_body, .. })) = source.incoming().get(arm) else {
+            return Err(refuse());
+        };
+        if *loop_body != loop_reads.is_some() {
+            return Err(refuse());
+        }
+        let mut unwind = self.branch_acquisition_unwind_v1(prior)?;
+        if let Some((product, reads)) = loop_reads {
+            unwind = self.project_loop_carrier_unwind_v2(
+                prior, product, product.branch_acquisition_fault_producers_v2(source, arm)?,
+                reads, unwind, context, function, finishing,
+            )?;
+        }
+        unwind.splice(0..0, earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)));
+        Ok(unwind)
+    }
+}

@@ -573,7 +573,19 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     (None, None) => return Ok(None),
                     (Some(state), None) | (None, Some(state)) => state,
                     (Some((a_homes, a_carriers)), Some((b_homes, b_carriers))) => {
-                        use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
+                        use crate::mir::resolved_semantics::home_new_prefix::{DynamicBranchInputV1, HomesV1};
+                        for branch in dynamic_joins {
+                            for (arm, (homes, carriers)) in [(&a_homes, &a_carriers), (&b_homes, &b_carriers)].into_iter().enumerate() {
+                                if let DynamicBranchInputV1::Acquire { prior, loop_body, .. } = &branch.incoming()[arm].2 {
+                                    if !loop_body || &prior[..] != homes.as_slice() {
+                                        return Err(reject("execution-branch-home-join"));
+                                    }
+                                    returns.push((SourceLoopCarrierPointV2::BranchAcquire {
+                                        branch: Rc::clone(branch), arm,
+                                    }, carriers.values().cloned().collect()));
+                                }
+                            }
+                        }
                         let joined = HomesV1::join_branch_v1(
                             &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &[], dynamic_joins,
                         ).ok_or_else(|| reject("execution-branch-home-join"))?;
@@ -595,6 +607,10 @@ pub(crate) type SourceLoopReturnCarriersV2 = Vec<(SourceLoopCarrierPointV2, Vec<
 pub(crate) enum SourceLoopCarrierPointV2 {
     Return(Rc<crate::mir::resolved_semantics::home_new_prefix::SourceLoopReturnV1>),
     Call(crate::mir::resolved_semantics::OwnedExprSiteV1),
+    BranchAcquire {
+        branch: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+    },
 }
 pub(super) fn verify(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary)
     -> Result<(Box<[SourceLoopEvaluationLifecycleV2]>, SourceLoopReturnCarriersV2), String> {
@@ -732,6 +748,24 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
             (state.basis.binding(), state.producer.clone())
         ).collect())
     }
+    pub(crate) fn branch_acquisition_fault_producers_v2(
+        &self,
+        branch: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
+        let mut rows = self.returns.iter().filter(|(point, _)| {
+            let SourceLoopCarrierPointV2::BranchAcquire { branch: original, arm: side } = point else {
+                return false;
+            };
+            *side == arm && Rc::ptr_eq(branch, original)
+        });
+        let (_, carriers) = rows.next().ok_or_else(|| reject("execution-branch-home-join"))?;
+        if rows.next().is_some() {
+            return Err(reject("execution-branch-home-join"));
+        }
+        Ok(carriers.iter().map(|state| (state.basis.binding(), state.producer.clone())).collect())
+    }
+
     pub(crate) fn expression_carrier_fault_producers_v2(&self, source: &Rc<Source>)
         -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
         let mut rows = self.schedule().frames().iter().zip(self.execution.iter())

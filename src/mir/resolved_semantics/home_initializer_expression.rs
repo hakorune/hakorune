@@ -77,6 +77,23 @@ impl CheckedInitializerExpressionFrameV1 {
             })
             .collect()
     }
+    pub(crate) fn plain_literal_v1(&self) -> Option<&super::super::ResolvedLiteralSourceV1> {
+        if self.owns_root() {
+            return None;
+        }
+        plain_literal(self.source())
+    }
+    pub(crate) fn reuses_initializer_v1(&self) -> bool {
+        self.is_text_residence()
+            || self.owns_dynamic_result_v1()
+            || self.reuses_null_literal_v1()
+    }
+
+    pub(crate) fn reuses_null_literal_v1(&self) -> bool {
+        self.source().root().initializer()
+            .is_some_and(|initializer| initializer.declared_type_name().is_none())
+            && matches!(self.plain_literal_v1(), Some(super::super::ResolvedLiteralSourceV1::Null))
+    }
     pub(crate) fn is_i64(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::I64)
     }
@@ -138,6 +155,14 @@ impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn owns_root(&self) -> bool {
         self.evaluation.owned_result_nodes().contains(&0) || self.checks_text_destination_v1()
     }
+}
+
+fn plain_literal(
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+) -> Option<&super::super::ResolvedLiteralSourceV1> {
+    let [node] = source.nodes() else { return None; };
+    let ExpressionNodeSourceV1::Literal(literal) = node.source() else { return None; };
+    literal.home_neutral_constant().map(|_| literal)
 }
 
 pub(in crate::mir::resolved_semantics) fn declares_text_v1(
@@ -287,8 +312,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
         core.scalar_read_result_class_v1() == Some(Class::Bool));
     let bool_root = bool_comparison
         || (classes[0] == Leaf::Value(Class::Bool) && (copy_root || bool_read));
+    let neutral_loop_literal = loop_scalar_frame && plain_literal(&source).is_some();
     if evaluation.transfers_node(0)
-        || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
+        || (!neutral_loop_literal && !matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root
             && !dynamic_alias_root
             && !(declares_text_v1(initializer) && evaluation.has_checked_text_operand_v1())
@@ -308,7 +334,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     }
     // Destination owns the installed Text root; child acquisitions stay in
     // the common ordered evaluation regardless of the destination's class.
-    if classes[0] == Leaf::Value(Class::String) && !evaluation.owned_result_nodes().contains(&0) {
+    if classes[0] == Leaf::Value(Class::String) && !neutral_loop_literal
+        && !evaluation.owned_result_nodes().contains(&0) {
         return Ok(None);
     }
     let Some(candidate) = initializer_plan_v1(evaluation, signed_root_sum) else {

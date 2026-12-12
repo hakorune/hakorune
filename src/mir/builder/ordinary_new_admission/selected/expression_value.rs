@@ -29,7 +29,7 @@ mod invoke;
 use invoke::emit_string_value;
 pub(super) use invoke::{emit_checked_scalar_condition_v1, emit_dynamic_with_argument_cleanup_v1};
 pub(in crate::mir::builder) use invoke::{
-    emit_scalar_operation_to_landing_v1, emit_scalar_operation_with_pending_v1,
+    emit_dynamic_acquisition_v1, emit_scalar_operation_to_landing_v1, emit_scalar_operation_with_pending_v1,
 };
 
 #[path = "expression_value/reads.rs"]
@@ -318,8 +318,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(EvaluatedExpressionValueV1::borrowed_reference_v1(value, &frame.references()[&index])?);
             continue;
         }
+        let local_result = index == 0 && source.root().initializer().is_some();
         if let Node::Literal(Literal::Null) = node.source() {
-            if !frame.operations().iter().any(|loan| {
+            if !local_result && !frame.operations().iter().any(|loan| {
                 loan.nullable_alias_null_v1()
                     .is_some_and(|(_, null)| null == index)
             }) {
@@ -347,6 +348,10 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             continue;
         }
         let value = match node.source() {
+            Node::Literal(Literal::String(text)) if local_result => Operand::TextOperand(
+                crate::mir::builder::emission::constant::emit_string_recorded(builder, text.to_string())?
+                    .into_recorded_value(&mut bindings),
+            ),
             Node::Literal(Literal::String(text)) => Operand::StaticText { utf8: text.to_string() },
             Node::Literal(Literal::Integer(literal)) => {
                 builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;

@@ -218,7 +218,7 @@ impl EmittedSourceLoopGraphV2 {
                         || point.source().site() != site || !point.source().corroborates_original())
                     || dynamic_joins.len() != row.dynamic_joins.len()
                     || dynamic_joins.iter().any(|expected| row.dynamic_joins.iter()
-                        .filter(|actual| std::rc::Rc::ptr_eq(actual.source(), &expected.source)).count() != 1)
+                        .filter(|actual| std::rc::Rc::ptr_eq(actual.source(), &expected.phi.source)).count() != 1)
                     || row.dynamic_joins.iter().any(|point| !std::rc::Rc::ptr_eq(point.pending(), &row.condition_materialization)
                         || point.source().site() != site || !point.source().corroborates_original()) {
                     return Err(reject("fork-source"));
@@ -226,15 +226,29 @@ impl EmittedSourceLoopGraphV2 {
                 cursor = row.join.unwrap_or(row.ends.1);
                 self.verify_control_block_v2(row.yes, row.starts.0, function, seen, forks)?;
                 let yes = self.control_block_v2(row.yes)?;
-                if (yes.end, yes.normal) != (row.ends.0, row.normal.0) { return Err(reject("then-end")); }
-                match row.no {
-                    Some(no) => {
-                        self.verify_control_block_v2(no, row.starts.1, function, seen, forks)?;
-                        let no = self.control_block_v2(no)?;
-                        if (no.end, no.normal) != (row.ends.1, row.normal.1) { return Err(reject("else-end")); }
+                let otherwise = if let Some(no) = row.no {
+                    self.verify_control_block_v2(no, row.starts.1, function, seen, forks)?;
+                    let no = self.control_block_v2(no)?;
+                    (no.end, no.normal)
+                } else {
+                    (row.starts.1, true)
+                };
+                for (arm, ((mut exit, normal), (expected_end, expected_normal))) in
+                    [(yes.end, yes.normal), otherwise].into_iter()
+                        .zip([(row.ends.0, row.normal.0), (row.ends.1, row.normal.1)]).enumerate()
+                {
+                    for acquisition in row.dynamic_joins.iter().filter_map(|join| join.acquisition_at(arm)) {
+                        let (origin, invoke) = &acquisition.pair[0];
+                        if !normal || *origin != exit || function.blocks.get(origin)
+                            .and_then(|block| block.terminator.as_ref()) != Some(invoke)
+                        {
+                            return Err(reject("normal-join"));
+                        }
+                        exit = acquisition.pair[1].0;
                     }
-                    None if row.starts.1 == row.ends.1 && row.normal.1 => {},
-                    _ => return Err(reject("implicit-else")),
+                    if (exit, normal) != (expected_end, expected_normal) {
+                        return Err(reject(if arm == 0 { "then-end" } else { "else-end" }));
+                    }
                 }
                 for (end, expected) in row.normal_jumps() {
                     if function.blocks.get(&end).and_then(|block| block.terminator.as_ref())

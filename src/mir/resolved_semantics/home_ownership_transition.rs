@@ -123,14 +123,22 @@ impl HomesV1 {
             let (_, _, input) = source.incoming().get(arm)?;
             let mut positions = self.0.iter().enumerate()
                 .filter(|(_, home)| home.binding() == source.binding());
-            if let Some(owned) = &input.owned {
-                let (index, home) = positions.next()?;
-                if home != owned || positions.next().is_some() { return None; }
-                homes.move_at(index, LiveHomeV1::DynamicBranch(source.clone()));
-            } else if positions.next().is_some()
-                || !self.0.contains(&LiveHomeV1::Stable(input.support?))
-            {
-                return None;
+            use super::source_loop::DynamicBranchInputV1 as Input;
+            match input {
+                Input::Transfer { home, .. } => {
+                    let (index, actual) = positions.next()?;
+                    if actual != home || positions.next().is_some() { return None; }
+                    homes.move_at(index, LiveHomeV1::DynamicBranch(source.clone()));
+                }
+                Input::Borrowed { support, .. } => {
+                    if positions.next().is_some() || !self.0.contains(&LiveHomeV1::Stable(*support)) {
+                        return None;
+                    }
+                }
+                Input::Acquire { prior, .. } => {
+                    if prior[..] != self[..] || positions.next().is_some() { return None; }
+                    homes.install(LiveHomeV1::DynamicBranch(source.clone()));
+                }
             }
         }
         Some(homes)

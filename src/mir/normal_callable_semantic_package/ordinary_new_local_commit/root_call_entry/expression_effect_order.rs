@@ -157,6 +157,19 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         );
                     }
                 }
+                Some(Operand::TextOperand(value))
+                    if index == 0
+                        && source.root().initializer().is_some()
+                        && matches!(
+                            source.nodes()[index].source(),
+                            Node::Literal(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_))
+                        ) =>
+                {
+                    ordered.push(
+                        self.require_unique(|row| row.dst_value() == Some(*value))?
+                            .clone(),
+                    );
+                }
                 Some(Operand::OwnedString(value)) => {
                     let result = self.require_unique(|row| row.dst_value() == Some(*value))?;
                     let MirInstruction::InvokeNormalResult { invoke_block, .. } = result.1 else {

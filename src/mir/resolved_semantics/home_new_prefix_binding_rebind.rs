@@ -104,6 +104,7 @@ pub(super) fn observe<E>(
         input,
         prepared,
         destination,
+        locals.scalar_can_rebind_dynamic_v1(*target),
         &mut |site| locals.static_text_reference(site),
         &mut |site| locals.text_reference(site),
         &mut |site| locals.loop_text_reference_v1(site, homes),

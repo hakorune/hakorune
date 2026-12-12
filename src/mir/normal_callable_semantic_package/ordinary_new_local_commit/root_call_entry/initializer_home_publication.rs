@@ -444,13 +444,31 @@ impl OrdinaryNewClaimLedgerV1 {
         if !product.owns_expression_v2(frame.source()) {
             return Err(freeze("source-loop/text-point-binding"));
         }
-        let sources = product.expression_carrier_fault_producers_v2(frame.source())?;
+        self.project_loop_carrier_unwind_v2(
+            frame.prior_homes(), product, product.expression_carrier_fault_producers_v2(frame.source())?,
+            reads, self.prior_home_unwind_for(frame.prior_homes())?, context, function, finishing,
+        )
+    }
+
+    pub(super) fn project_loop_carrier_unwind_v2(
+        &self,
+        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
+        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        sources: Vec<(crate::mir::resolved_semantics::BindingRefV1,
+            crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
+        reads: &[crate::mir::builder::BindingValueObservationV2],
+        mut unwind: Vec<HomeCleanupActionV1>,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&super::super::physical_boundary::FinishedBindings>,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+        context.require_ledger(self)?;
+        context.require_original_source_loop_v2(product)?;
         if reads.len() != sources.len() || sources.len() > 1 {
             // Distinct conditional Header generations need a source acquisition
             // order; the source map's key order never supplies that proof.
             return Err(freeze("source-loop/text-point-binding"));
         }
-        let mut unwind = self.prior_home_unwind_for(frame.prior_homes())?;
         for ((binding, producer), read) in sources.iter().zip(reads) {
             use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
             use super::expression_projection::ExpressionReferenceReadV1;
@@ -463,7 +481,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         read, text, "source-loop/text-point-binding", "rebind-expression/old-text-end",
                     )? {
                         unwind = self.loop_text_unwind_with_end_v2(
-                            frame, product, *binding, text, &end, &unwind,
+                            current, product, *binding, text, &end, &unwind,
                         )?;
                     }
                 }
@@ -475,7 +493,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     let end = self.project_loop_carrier_end_v2(read, producer, reason, reason)?
                         .ok_or_else(|| freeze(reason))?;
                     let prior = product.source.condition.prior_homes();
-                    if !frame.prior_homes().starts_with(prior) {
+                    if !current.starts_with(prior) {
                         return Err(freeze(reason));
                     }
                     if let Some(displaced) = product.displaced_dynamic_entry_home_v2(*binding) {
@@ -495,7 +513,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// position. Compute from original Home suffixes, never branch/map order.
     fn loop_text_unwind_with_end_v2(
         &self,
-        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         binding: crate::mir::resolved_semantics::BindingRefV1,
         producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
@@ -514,7 +532,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         self.loop_text_unwind_in_query(
-            frame,
+            current,
             product,
             binding,
             producer,
@@ -526,7 +544,7 @@ impl OrdinaryNewClaimLedgerV1 {
     }
     fn loop_text_unwind_in_query(
         &self,
-        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         binding: crate::mir::resolved_semantics::BindingRefV1,
         producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
@@ -559,7 +577,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     let mut selected = None;
                     for (_, _, incoming) in source.incoming() {
                         let candidate = self.loop_text_unwind_in_query(
-                            frame, product, binding, incoming, end, unwind, active, completed,
+                            current, product, binding, incoming, end, unwind, active, completed,
                         )?;
                         if selected
                             .as_ref()
@@ -627,7 +645,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     }
                     _ => return Err(freeze("source-loop/text-point-binding")),
                 };
-                if !frame.prior_homes().starts_with(&prior) {
+                if !current.starts_with(&prior) {
                     return Err(freeze("rebind-expression/old-home-missing"));
                 }
                 let at = self.text_end_insertion_v1(

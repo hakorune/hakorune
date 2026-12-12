@@ -154,7 +154,7 @@ pub(crate) use local_commit::{
 };
 pub(in crate::mir) use local_commit::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };

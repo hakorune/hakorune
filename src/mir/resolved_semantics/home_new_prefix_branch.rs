@@ -473,7 +473,8 @@ pub(super) fn observe_if_statement<'a, E>(
             // remaining homes must match in order or have a source-backed join.
             let mut join_locals = then_path.locals.clone();
             let same_homes = then_path.homes == else_path.homes;
-            let locals_match = join_locals.join_branch_at(&else_path.locals, Some(statement.site()));
+            let locals_match = join_locals.join_branch_at(&else_path.locals,
+                Some((statement.site(), [&then_path.homes, &else_path.homes])));
             let text_joins = join_locals.lexical_text_joins_v1(statement.site());
             let dynamic_joins = join_locals.lexical_dynamic_joins_v1(statement.site());
             let joined = if locals_match && both_paths_available

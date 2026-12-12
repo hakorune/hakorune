@@ -371,7 +371,7 @@ impl PendingEvaluatedInitializerV1 {
             return Err(freeze("initializer-expression/placement-value"));
         }
         Ok(
-            if self.frame.is_text_residence() || self.frame.owns_dynamic_result_v1() {
+            if self.frame.reuses_initializer_v1() {
                 crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::ReuseInitializer
             } else {
                 crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::Copy
@@ -426,7 +426,7 @@ pub(in crate::mir::builder) fn emit(
     if !frame.is_i64()
         && !frame.is_bool()
         && !frame.is_text_residence()
-        && !frame.is_dynamic_value()
+        && !frame.is_dynamic_value() && frame.plain_literal_v1().is_none()
     {
         return Err(freeze("text-initializer/execution-pending"));
     }
@@ -502,6 +502,8 @@ pub(in crate::mir::builder) fn emit(
             &mut expression,
             None,
         )?
+    } else if frame.plain_literal_v1().is_some() {
+        expression_value::finish_value_continuation_v1(builder, &mut expression.body)?
     } else {
         expression_value::finish_scalar_continuation(builder, &mut expression)?
     };

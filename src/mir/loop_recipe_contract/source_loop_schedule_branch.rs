@@ -1,5 +1,5 @@
 use super::super::source_loop_v2::{
-    dynamic_branch_value_v1, producer_value_v2, text_producer_value_v2,
+    branch_acquisition_input_v1, dynamic_branch_value_v1, producer_value_v2, text_producer_value_v2,
 };
 use super::*;
 
@@ -92,13 +92,16 @@ impl ScheduleCheck<'_, '_> {
             )
             .ok_or_else(reason)?;
         }
-        for join in dynamic_joins {
+        for entry in dynamic_joins {
             let reason = || reject("schedule-operation-source");
-            let (then_source, else_source) = join.source.normal_producers();
-            let then_value =
-                dynamic_branch_value_v1(&then_source.producer, self.values).ok_or_else(reason)?;
-            let else_value =
-                dynamic_branch_value_v1(&else_source.producer, self.values).ok_or_else(reason)?;
+            let join = &entry.phi;
+            let incoming = |arm: usize| {
+                if let Some((_, result)) = entry.acquisitions[arm] {
+                    return Some(result);
+                }
+                let producer = join.source.incoming()[arm].2.carrier()?;
+                dynamic_branch_value_v1(producer, self.values)
+            };
             if !join.source.corroborates_original()
                 || join.source.site() != site
                 || join.binding.is_some()
@@ -109,10 +112,53 @@ impl ScheduleCheck<'_, '_> {
             self.verify_branch_phi(
                 &mut branch,
                 join,
-                (then_value, else_value),
+                (incoming(0).ok_or_else(reason)?, incoming(1).ok_or_else(reason)?),
                 Some(LoopValueClassV2::Dynamic),
             )
             .ok_or_else(reason)?;
+        }
+        Ok(())
+    }
+
+    /// The branch suffix contains precisely the checked calls from its source
+    /// edge. Their typed Normal results are the inputs of the existing Phi.
+    pub(super) fn verify_branch_acquisitions(
+        &mut self,
+        block: &LoopRecipeBlockV2,
+        position: &mut usize,
+        available: &mut BTreeSet<LoopValueKeyV1>,
+        joins: &[SourceLoopDynamicBranchPhiV2],
+        arm: usize,
+        alive: bool,
+    ) -> Result<(), String> {
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1 as Input;
+        let reason = || reject("schedule-operation-source");
+        for join in joins {
+            let source = &join.phi.source;
+            let input = &source.incoming()[arm].2;
+            let Some((item, result)) = join.acquisitions[arm] else {
+                if input.carrier().is_none() {
+                    return Err(reason());
+                }
+                continue;
+            };
+            let Input::Acquire { definition, value, .. } = input else {
+                return Err(reason());
+            };
+            let original = branch_acquisition_input_v1(definition, source.binding().owner(), value, self.recipe, self.values)
+                .ok_or_else(reason)?;
+            if !alive || !available.contains(&original)
+                || block.items.get(*position) != Some(&item)
+                || !self.items.insert(item) || self.draft.operations.contains_key(&item)
+                || !matches!(self.recipe.items.get(item.raw() as usize).map(|row| &row.item),
+                    Some(LoopRecipeItemV2::Operation { operation: LoopOperationV2::CallSlot {
+                        receiver: None, args, result: Some(actual)
+                    } }) if args.as_slice() == [original] && *actual == result)
+                || !available.insert(result)
+            {
+                return Err(reason());
+            }
+            *position += 1;
         }
         Ok(())
     }

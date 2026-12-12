@@ -565,9 +565,10 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
                 if matches!(
                     profile,
                     ExpressionLeafProfileV1::BoolCondition | ExpressionLeafProfileV1::BindingRebind
+                        | ExpressionLeafProfileV1::LocalInitializer
                 ) || source.nodes().iter().enumerate().any(|(parent, _)| source.copy_operand_node_v1(parent) == Some(index)) => {}
             ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null)
-                if profile == ExpressionLeafProfileV1::BoolCondition => {}
+                if matches!(profile, ExpressionLeafProfileV1::BoolCondition | ExpressionLeafProfileV1::LocalInitializer) => {}
             ExpressionNodeSourceV1::Literal(_) => return Ok(Err("literal-leaf-unsupported")),
             ExpressionNodeSourceV1::Shape(
                 crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. },

@@ -547,9 +547,9 @@ impl Driver<'_, '_, '_, '_, '_> {
             }
             for scheduled in source_dynamic_joins {
                 let state = self.ledger.borrow();
-                let observation = state.observe_binding_value_v2(scheduled.source.binding()).map_err(|error| error.to_string())?;
+                let observation = state.observe_binding_value_v2(scheduled.phi.source.binding()).map_err(|error| error.to_string())?;
                 let source = crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1::BranchNormal(
-                    Rc::clone(&scheduled.source));
+                    Rc::clone(&scheduled.phi.source));
                 let point = observation.loan_dynamic_join_v1(&source)?;
                 dynamic_joins.push(Rc::clone(point.branch().ok_or_else(|| reject("if-logical-join-not-canonical"))?));
             }
@@ -575,7 +575,7 @@ impl Driver<'_, '_, '_, '_, '_> {
                     return Err(reject("if-text-join-not-canonical"));
                 }
                 Self::verify_join_sources(
-                    builder, source_dynamic_joins.iter().map(|row| &row.source),
+                    builder, source_dynamic_joins.iter().map(|row| &row.phi.source),
                     dynamic_joins.iter().map(|row| (row.source(), row.relation())),
                     "if-logical-join-not-canonical",
                 )?;
@@ -589,7 +589,9 @@ impl Driver<'_, '_, '_, '_, '_> {
                 return Err(reject("if-text-join-not-canonical"));
             }
         }
-        self.forks.push(EmittedLoopForkV2 { condition, yes, no, starts: (yes_bb, no_bb), ends: (yes_end, no_end),
+        let ends = dynamic_joins.first().map(|point| point.normal_exits())
+            .unwrap_or([yes_end, no_end]);
+        self.forks.push(EmittedLoopForkV2 { condition, yes, no, starts: (yes_bb, no_bb), ends: (ends[0], ends[1]),
             normal: (yes_normal, no_normal), join: (yes_normal || no_normal).then_some(join),
             condition_materialization: pending, joins, text_joins, dynamic_joins });
         Ok(yes_normal || no_normal)

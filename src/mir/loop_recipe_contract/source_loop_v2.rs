@@ -327,6 +327,30 @@ pub(super) fn dynamic_branch_value_v1(
     values.next().is_none().then_some(value)
 }
 
+pub(super) fn branch_acquisition_input_v1(
+    definition: &crate::mir::resolved_semantics::SourceExprSiteV1,
+    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    literal: &crate::mir::ConstValue,
+    recipe: &LoopRecipeV2,
+    values: &[SourceLoopValueV2],
+) -> Option<LoopValueKeyV1> {
+    use crate::mir::ConstValue;
+    let expected = match literal {
+        ConstValue::String(_) => LoopValueClassV2::Text,
+        ConstValue::Integer(_) => LoopValueClassV2::I64,
+        ConstValue::Bool(_) => LoopValueClassV2::Bool,
+        ConstValue::Null => LoopValueClassV2::Dynamic,
+        _ => return None,
+    };
+    let mut originals = values.iter().filter(|row| {
+        row.source.owner() == owner
+            && row.source.nodes().get(row.node).is_some_and(|node| node.site() == definition)
+    });
+    let value = originals.next()?.value;
+    (originals.next().is_none() && recipe.values.get(value.raw() as usize)?.class == expected)
+        .then_some(value)
+}
+
 pub(super) fn producer_value_v2(producer: &Producer, source: &Summary, recipe: &LoopRecipeV2,
     values: &[SourceLoopValueV2], bindings: &BTreeMap<BindingRefV1, LoopBindingKeyV1>,
     schedule: &SourceLoopScheduleDraftV2,

@@ -251,7 +251,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             if let (Node::Literal(Literal::Null), Some(EvaluatedExpressionValueV1::Null(value))) =
                 (node.source(), value)
             {
-                if !self.frame.operations().iter().any(|loan| {
+                if !(index == 0 && source.root().initializer().is_some()) && !self.frame.operations().iter().any(|loan| {
                     loan.nullable_alias_null_v1()
                         .is_some_and(|(_, null)| null == index)
                 }) {
@@ -346,6 +346,16 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
             let value = value.map(|value| value.as_operand()).transpose()?;
             match (node.source(), value) {
+                (Node::Literal(Literal::String(text)), Some(Operand::TextOperand(value)))
+                    if index == 0 && source.root().initializer().is_some() =>
+                {
+                    self.require_unique(|row| {
+                        let MirInstruction::Const { dst, value: crate::mir::ConstValue::String(actual) } = row else {
+                            return false;
+                        };
+                        dst == value && actual == text.as_ref()
+                    })?;
+                }
                 (Node::Literal(Literal::String(text)), Some(Operand::StaticText { utf8 }))
                     if utf8.as_str() == text.as_ref() => {}
                 (Node::Reference(_), Some(Operand::NormalInteger(_)))

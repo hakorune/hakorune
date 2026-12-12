@@ -45,8 +45,13 @@ impl CheckedExpressionReferenceV1 {
                 Producer::BindingRebind(frame) => return frame.retains_dynamic_root_v2(),
                 Producer::BranchNormal(source) =>
                     return homes.contains(&LiveHomeV1::DynamicBranch(Rc::clone(source)))
-                        && source.incoming().iter().all(|(_, _, input)| input.support
-                            .is_none_or(|binding| homes.contains(&LiveHomeV1::Stable(binding)))),
+                        && source.incoming().iter().all(|(_, _, input)| {
+                            use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1 as Input;
+                            match input {
+                                Input::Borrowed { support, .. } => homes.contains(&LiveHomeV1::Stable(*support)),
+                                _ => true,
+                            }
+                        }),
                 Producer::After { product, binding }
                     if product.has_owned_dynamic_carrier_v2(*binding) =>
                 {
