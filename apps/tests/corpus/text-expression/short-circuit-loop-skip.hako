@@ -1,0 +1,17 @@
+static box Main {
+  main() {
+    local result = me.scan(7, 0)
+    print(result)
+    return 0
+  }
+
+  other_input() { return me.scan("xy", 2) }
+
+  scan(text, size) {
+    local i = 0
+    loop(i < size && (text.substring(i, i + 1) == "x" || text.substring(i, i + 1) == "y")) {
+      i = i + 1
+    }
+    return i
+  }
+}

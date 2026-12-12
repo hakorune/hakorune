@@ -58415,6 +58415,32 @@
       }
     },
     {
+      "path": "apps/tests/corpus/text-expression/short-circuit-loop-evaluate.hako",
+      "sha256": "0855c4411cbf4a8ed3761dc189c2b46e0e6388e1db985cdd3703575a71717bc6",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "2\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/text-expression/short-circuit-loop-skip.hako",
+      "sha256": "68418df0fa1038e96e3dc17439085a05582f348a58aec6ec9d3eb67929d0d59e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "0\nResult: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/text-expression/static-result-local-actual.hako",
       "sha256": "2a19730b0f819646f601ad0fe739b05ff1154b430b81352a3c99153a4790da3d",
       "groups": [
