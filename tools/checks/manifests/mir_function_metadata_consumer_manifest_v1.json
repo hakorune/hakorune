@@ -1809,7 +1809,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:211:runes"
+     "src/runner/mir_json_emit/root.rs:128:runes"
     ],
     "count": 1
    },
@@ -5322,7 +5322,7 @@
      "src/runner/mir_json_emit/emitters/mod.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/emitters/mod.rs:439:exact_numeric_runtime_check_contracts"
+     "src/runner/mir_json_emit/emitters/mod.rs:436:exact_numeric_runtime_check_contracts"
     ],
     "count": 1
    },
