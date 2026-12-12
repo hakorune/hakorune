@@ -1,0 +1,16 @@
+static box Sink {
+  apply(t) { local s = "" + t; return s.length() }
+}
+static box Main {
+  read(src) {
+    local piece = src.substring(0, 3)
+
+    return Sink.apply(piece.substring(0, piece.length()))
+  }
+  retain_untyped_input() {
+    return me.read(false)
+  }
+  main() {
+    return me.read("abcde")
+  }
+}

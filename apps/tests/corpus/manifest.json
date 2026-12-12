@@ -54992,6 +54992,19 @@
       }
     },
     {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/nested-receiver-actual.hako",
+      "sha256": "d0f98c6eed7891fa200f72cbee6b9abefe82f0e54ca70c063336ffc06631b16f",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-carrier-borrow/null-preserved.hako",
       "sha256": "5ae06bdbe830a51d5443fe59b8def04973e492bd4b638a4a993fb3dc783b7ef9",
       "groups": [
