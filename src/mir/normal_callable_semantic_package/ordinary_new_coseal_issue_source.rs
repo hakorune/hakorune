@@ -156,14 +156,7 @@ pub(super) fn append_source_claims(
             constructor,
             birth_handoff,
         } = candidate;
-        let argument_rows = argument_observations
-            .remove(&site)
-            .map(convert_selected_new_arguments)
-            .unwrap_or_else(|| {
-                Err(SelectedNewArgumentUnavailableV1::SourceMismatch {
-                    new_site: site.clone(),
-                })
-            });
+        let argument_rows = claim_arguments_v1(&mut argument_observations, &site);
 
         if let super::super::OrdinaryNewConstructorDispositionV1::Birth(_) = &constructor {
             if let Some(birth) = instance_constructors.birth_for(&box_source, arity).ok().flatten() {
@@ -184,31 +177,10 @@ pub(super) fn append_source_claims(
                 return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
             }
         }
-        let children = {
-            let mut visiting = std::collections::BTreeSet::new();
-            owned_field_children_of(
-                &site,
-                batch,
-                instance_constructors,
-                &box_source,
-                destruction,
-                &field_residences,
-                owned_field_children,
-                &mut visiting,
-            )?
-        };
-        if (destruction).requires_field_end() {
-            match owned_field_children.entry(object) {
-                std::collections::btree_map::Entry::Vacant(entry) => {
-                    entry.insert(children.clone());
-                }
-                std::collections::btree_map::Entry::Occupied(entry) if *entry.get() == children => {
-                }
-                std::collections::btree_map::Entry::Occupied(_) => {
-                    return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
-                }
-            }
-        }
+        let children = seal_claim_owned_children_v1(
+            batch, instance_constructors, field_residences, owned_field_children,
+            &site, &box_source, object, destruction,
+        )?;
         claims.push(OrdinaryNewAdmissionClaimV1 {
             core: OrdinaryNewClaimCoreV1 {
                 site: site.clone(),
@@ -242,14 +214,7 @@ pub(super) fn append_source_claims(
             constructor,
             birth_handoff,
         } = resolution;
-        let argument_rows = argument_observations
-            .remove(&site)
-            .map(convert_selected_new_arguments)
-            .unwrap_or_else(|| {
-                Err(SelectedNewArgumentUnavailableV1::SourceMismatch {
-                    new_site: site.clone(),
-                })
-            });
+        let argument_rows = claim_arguments_v1(&mut argument_observations, &site);
 
         if matches!(&constructor, super::super::OrdinaryNewConstructorDispositionV1::Birth(_)) {
             if let Some(birth) = instance_constructors
@@ -280,31 +245,10 @@ pub(super) fn append_source_claims(
                 return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
             }
         }
-        let children = {
-            let mut visiting = std::collections::BTreeSet::new();
-            owned_field_children_of(
-                &site,
-                batch,
-                instance_constructors,
-                &box_source,
-                destruction,
-                &field_residences,
-                owned_field_children,
-                &mut visiting,
-            )?
-        };
-        if (destruction).requires_field_end() {
-            match owned_field_children.entry(object) {
-                std::collections::btree_map::Entry::Vacant(entry) => {
-                    entry.insert(children.clone());
-                }
-                std::collections::btree_map::Entry::Occupied(entry) if *entry.get() == children => {
-                }
-                std::collections::btree_map::Entry::Occupied(_) => {
-                    return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
-                }
-            }
-        }
+        let children = seal_claim_owned_children_v1(
+            batch, instance_constructors, field_residences, owned_field_children,
+            &site, &box_source, object, destruction,
+        )?;
         result_claims.push(OrdinaryNewResultClaimV1 {
             core: OrdinaryNewClaimCoreV1 {
                 site: site.clone(),
@@ -324,6 +268,45 @@ pub(super) fn append_source_claims(
         });
     }
     Ok(())
+}
+
+fn claim_arguments_v1(
+    observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
+    site: &OwnedExprSiteV1,
+) -> Result<Box<[OrdinaryNewTrivialArgumentV1]>, SelectedNewArgumentUnavailableV1> {
+    observations
+        .remove(site)
+        .map(convert_selected_new_arguments)
+        .unwrap_or_else(|| {
+            Err(SelectedNewArgumentUnavailableV1::SourceMismatch { new_site: site.clone() })
+        })
+}
+
+fn seal_claim_owned_children_v1(
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+    residences: &field_write_claim::OwnedFieldResidencesV1,
+    cache: &mut BTreeMap<hakorune_mir_defs::CanonicalObjectIdV1, Option<Box<[OwnedFieldChildV1]>>>,
+    site: &OwnedExprSiteV1,
+    box_source: &crate::parser::ParserOrdinaryBoxSourceRowV1,
+    object: hakorune_mir_defs::CanonicalObjectIdV1,
+    destruction: crate::mir::function::ObjectDestructionDispositionV1,
+) -> Result<Option<Box<[OwnedFieldChildV1]>>, OrdinaryNewCoSealIssueV1> {
+    let children = owned_field_children_of(
+        site, batch, constructors, box_source, destruction, residences, cache, &mut BTreeSet::new(),
+    )?;
+    if destruction.requires_field_end() {
+        match cache.entry(object) {
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                entry.insert(children.clone());
+            }
+            std::collections::btree_map::Entry::Occupied(entry) if *entry.get() == children => {}
+            std::collections::btree_map::Entry::Occupied(_) => {
+                return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
+            }
+        }
+    }
+    Ok(children)
 }
 
 fn validate_birth_take_v1(
