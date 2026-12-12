@@ -5,7 +5,8 @@
 
 use super::error::CanonicalCfgErrorV1;
 use super::session::CanonicalCfgSessionV1;
-use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
+use crate::mir::builder::emission::branch::branch_terminator;
+use crate::mir::{BasicBlockId, MirFunction, ValueId};
 
 impl CanonicalCfgSessionV1 {
     #[cfg(test)]
@@ -70,13 +71,7 @@ impl CanonicalCfgSessionV1 {
         self.commit_instruction(
             function,
             source,
-            MirInstruction::Branch {
-                condition,
-                then_bb: targets.0,
-                else_bb: targets.1,
-                then_edge_args: args.0,
-                else_edge_args: args.1,
-            },
+            branch_terminator(condition, targets, args),
             None,
         );
     }

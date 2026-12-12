@@ -3,6 +3,20 @@
 use crate::mir::builder::MirBuilder;
 use crate::mir::{BasicBlockId, EdgeArgs, MirInstruction, ValueId};
 
+pub(in crate::mir::builder) fn branch_terminator(
+    condition: ValueId,
+    targets: (BasicBlockId, BasicBlockId),
+    args: (Option<EdgeArgs>, Option<EdgeArgs>),
+) -> MirInstruction {
+    MirInstruction::Branch {
+        condition,
+        then_bb: targets.0,
+        else_bb: targets.1,
+        then_edge_args: args.0,
+        else_edge_args: args.1,
+    }
+}
+
 pub(in crate::mir::builder) fn emit_conditional(
     builder: &mut MirBuilder,
     source: BasicBlockId,
