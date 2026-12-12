@@ -77,7 +77,7 @@ impl FinalizedRootSourceHandoffV1 {
             .physical_param_carriers
             .as_deref()
             .ok_or_else(|| freeze("borrowed-declaration/carriers-missing"))?;
-        if function.params.len() != key.arity() as usize + 1
+        if function.params.len() != crate::mir::ssot::callable_key::expected_physical_arity(key)
             || function.signature.params.len() != function.params.len()
             || carriers.len() != function.params.len()
             || carriers.first() != Some(&Carrier::ExistingCallableI64)
