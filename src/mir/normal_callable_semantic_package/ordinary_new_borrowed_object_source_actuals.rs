@@ -416,11 +416,7 @@ pub(super) fn reconstruct_original_argument_protocol_with_sources_v1(
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     if let Some(ledger) = ledger {
         let retained = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-object/source-ledger-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-object/source-ledger-missing"))?;
         if !std::ptr::eq(retained, prepared) {
             return Err(freeze("borrowed-object/source-ledger-drift"));
         }

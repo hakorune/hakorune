@@ -209,11 +209,7 @@ impl OrdinaryNewClaimLedgerV1 {
         self.validate_borrowed_ordinary_entry_values_v1(owner, values)?;
         let rows = values.as_ref().map_err(Clone::clone)?;
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
         let original_declared_source = self.checked_source_instance_input_entry_v1(source, owner)?.is_some();
         let takes = self.take_ordinary_entry_bindings_v1(owner)?;
         let reject = || freeze("borrowed-entry/declared-source-drift");
@@ -300,11 +296,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return structure.check_finite_entry_values_v1(rows);
             }
             let source = self
-                .borrowed_formal_source
-                .as_ref()
-                .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-                .as_ref()
-                .map_err(Clone::clone)?;
+                .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
             let view = self
                 .checked_entry_owner_view_v1(source, owner)?
                 .ok_or_else(|| freeze("borrowed-entry/entry-owner"))?;

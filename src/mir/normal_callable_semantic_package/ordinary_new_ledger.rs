@@ -118,6 +118,23 @@ impl NewClaimTakeV1 for OrdinaryNewResultClaimV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn require_borrowed_formal_ingress_v1(
+        &self,
+        missing: impl FnOnce() -> String,
+    ) -> Result<&lexical_instance_call::PreparedBorrowedFormalIngressV1, String> {
+        self.borrowed_formal_source
+            .as_ref()
+            .ok_or_else(missing)?
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn borrowed_formal_ingress_v1(
+        &self,
+    ) -> Option<&lexical_instance_call::PreparedBorrowedFormalIngressV1> {
+        self.borrowed_formal_source.as_ref()?.as_ref().ok()
+    }
+
     /// An original New requires lifecycle context even while its execution
     /// premise is unavailable. Keep that failure in the claim for its consumer;
     /// neither membership nor this query grants construction permission.

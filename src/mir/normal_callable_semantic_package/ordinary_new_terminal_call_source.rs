@@ -101,8 +101,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         .ok_or_else(|| freeze("direct-target-identity"))?;
                     let observed = self.borrowed_nullable_call_source_v1(source.call())
                         .ok_or_else(|| freeze("direct-target-identity"))?;
-                    let target = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("direct-target-identity"))?
-                        .as_ref().map_err(Clone::clone)?.object_source_target_at_v1(source.call())?
+                    let target = self.require_borrowed_formal_ingress_v1(|| freeze("direct-target-identity"))?.object_source_target_at_v1(source.call())?
                         .ok_or_else(|| freeze("direct-target-identity"))?;
                     if checked != &**source || !source.is_declared_read_v1()
                         || target.borrowed_nullable_call_source() != Some(source)

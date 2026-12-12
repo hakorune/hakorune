@@ -87,8 +87,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
-        let source = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-dynamic-entry/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-dynamic-entry/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let mut declarations = catalog.for_owner(owner);
         let declaration = declarations.next().ok_or_else(|| freeze("borrowed-dynamic-entry/declaration-missing"))?;
@@ -163,8 +162,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId, Rc<super::super::borrowed_formal_source::SourceValueSumV1>), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
-        let source = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-text-entry/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-text-entry/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let mut declarations = catalog.for_owner(owner);
         let declaration = declarations.next().ok_or_else(|| freeze("borrowed-text-entry/declaration-missing"))?;

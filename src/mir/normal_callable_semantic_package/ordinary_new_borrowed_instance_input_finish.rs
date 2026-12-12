@@ -323,11 +323,7 @@ impl OrdinaryNewClaimLedgerV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     ) -> Result<Option<&hakorune_mir_defs::CanonicalSameModuleCallableKeyV1>, String> {
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("array-lifecycle/original-ingress-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("array-lifecycle/original-ingress-missing"))?;
         if source.app_main_owner != Some(owner) {
             return Ok(None);
         }
@@ -364,11 +360,7 @@ impl OrdinaryNewClaimLedgerV1 {
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) => Ok(key),
             None => {
                 let source = self
-                    .borrowed_formal_source
-                    .as_ref()
-                    .ok_or_else(|| freeze("array-lifecycle/original-ingress-missing"))?
-                    .as_ref()
-                    .map_err(Clone::clone)?;
+                    .require_borrowed_formal_ingress_v1(|| freeze("array-lifecycle/original-ingress-missing"))?;
                 let root = self
                     .root_completion
                     .as_ref()
@@ -417,11 +409,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(recipes);
         }
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("array-lifecycle/original-ingress-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("array-lifecycle/original-ingress-missing"))?;
         let (selected, signatures) = self
             .original_instance_input_issuance
             .get()

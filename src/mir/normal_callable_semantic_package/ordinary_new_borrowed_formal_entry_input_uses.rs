@@ -198,8 +198,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 } else {
                     None
                 };
-                let current_sum = scalar_read.and_then(|read| self.borrowed_formal_source.as_ref()
-                    .and_then(|source| source.as_ref().ok())
+                let current_sum = scalar_read.and_then(|read| self.borrowed_formal_ingress_v1()
                     .and_then(|source| source.lend_current_scalar_sum_v1(read)));
                 let formal_domain_signed = origins.get(&reference.binding()).is_some_and(|formal|
                     self.has_checked_carrier_integer_entry_v1(structure.source, *formal)

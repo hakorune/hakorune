@@ -575,9 +575,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("callable-scalar/result-missing"))?
             .as_ref().map_err(Clone::clone)?;
         proof.require_source_scalar_v1()?;
-        let ingress = self.borrowed_formal_source.as_ref()
-            .ok_or_else(|| freeze("callable-scalar/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("callable-scalar/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let grounded = validation.grounded.get_or_init(||
             grounded_source_results_with_ingress_v1(&self.borrowed_i64_results, ingress));

@@ -56,8 +56,7 @@ impl OrdinaryNewClaimLedgerV1 {
     fn check_ready_mixed_input_v1(&self, row: &LexicalInstanceCallDispositionRowV1) -> Result<(), String> {
         let source = row.source_target();
         let loan = source.mixed_local_source().ok_or_else(|| freeze("mixed-call/source-missing"))?;
-        let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("mixed-call/ingress-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("mixed-call/ingress-missing"))?;
         let mut originals = ingress.source_incoming.exact_rows().filter(|incoming| &incoming.call == source.call_site());
         let incoming = originals.next().ok_or_else(|| freeze("mixed-call/incoming-missing"))?;
         let observed = self.mixed_call_source_v1(source.call_site()).ok_or_else(|| freeze("mixed-call/observation-missing"))?;

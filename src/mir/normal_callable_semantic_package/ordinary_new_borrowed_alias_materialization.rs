@@ -39,11 +39,7 @@ impl OrdinaryNewClaimLedgerV1 {
         proof: Option<&LocalProvenanceV1>,
     ) -> Result<Option<BindingRefV1>, String> {
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-alias/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-alias/source-missing"))?;
         let binding = initializer.binding();
         if binding.owner() != owner { return Err(freeze("borrowed-alias/binding-owner")); }
         let formal = if let Some(structure) = self.finite_entry_for_owner_v1(owner)? {
@@ -115,11 +111,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return structure.check_finite_alias_source_v1(site, declaration, binding, source_binding, formal);
         }
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-alias/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-alias/source-missing"))?;
         let definition = self
             .checked_entry_owner_view_v1(source, owner)?
             .map(|view| view.definition)

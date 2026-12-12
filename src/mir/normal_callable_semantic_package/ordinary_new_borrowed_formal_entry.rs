@@ -266,11 +266,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return self.finish_borrowed_entry_source_v1(structure);
         }
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
         let view = self
             .checked_entry_owner_view_v1(source, owner)?
             .ok_or_else(|| format!("{}: owner={owner:?}", freeze("borrowed-entry/entry-owner")))?;
@@ -306,11 +302,7 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<bool, String> {
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
         if self.finite_entry_for_owner_v1(owner)?.is_some() {
             let mut contracts = self.original_parameter_contracts.as_ref()
                 .iter().filter(|row| row.owner == owner);
@@ -551,12 +543,7 @@ impl OrdinaryNewClaimLedgerV1 {
         ) {
             return Err(freeze("borrowed-call/disposition-not-owned-and-taken"));
         }
-        let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-call/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-call/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let original = Self::original_instance_input_call_v1(source, catalog, row.call_site())?;
         if let Some(original) = &original {

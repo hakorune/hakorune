@@ -46,8 +46,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .map_err(|issue| freeze(issue))?;
         self.callable_result_classes.check_borrowed_nullable_roots_v1(loan, &roots)
             .map_err(|issue| freeze(issue))?;
-        let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-nullable-call/ingress-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-nullable-call/ingress-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let incoming = Self::original_instance_input_call_v1(ingress, catalog, source.call_site())?
             .ok_or_else(|| freeze("borrowed-nullable-call/incoming-missing"))?;
@@ -97,8 +96,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("borrowed-nullable-call/source-completion-drift"));
         };
         let catalog = self.original_parameter_contracts.as_ref();
-        let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-nullable-call/ingress-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-nullable-call/ingress-missing"))?;
         let producer = Self::original_instance_input_call_v1(ingress, catalog, loan.call())?
             .ok_or_else(|| freeze("borrowed-nullable-call/incoming-missing"))?;
         let producer = producer.source.require_instance()?;

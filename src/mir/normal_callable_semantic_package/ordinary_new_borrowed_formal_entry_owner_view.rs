@@ -562,9 +562,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         owner: FunctionOwnerIdV1,
     ) -> Result<BorrowedOrdinaryEntrySourceRefV1<'_>, String> {
-        let source = self.borrowed_formal_source.as_ref()
-            .ok_or_else(|| freeze("borrowed-declaration/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-declaration/source-missing"))?;
         let incoming = source.source_incoming.project_declaration_v1(owner)
             .map_err(|issue| format!("{}: {issue:?}", freeze("borrowed-declaration/incoming")))?;
         if !incoming.is_empty() {

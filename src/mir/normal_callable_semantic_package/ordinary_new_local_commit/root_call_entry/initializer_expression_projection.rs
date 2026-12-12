@@ -455,11 +455,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
                 .ok_or_else(|| freeze("initializer-expression/source-or-result"))?;
             let source = context
                 .ledger()
-                .borrowed_formal_source
-                .as_ref()
-                .ok_or_else(|| freeze("initializer-expression/source-or-result"))?
-                .as_ref()
-                .map_err(Clone::clone)?;
+                .require_borrowed_formal_ingress_v1(|| freeze("initializer-expression/source-or-result"))?;
             let current = source
                 .lend_current_scalar_sum_v1(read)
                 .ok_or_else(|| freeze("initializer-expression/source-or-result"))?;

@@ -306,9 +306,7 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             self.checked_completed_opaque_object_target_arguments_v1(source, contract)?
         } else if {
-            let ingress = self.borrowed_formal_source.as_ref()
-                .ok_or_else(|| freeze("object-input/original-ingress-missing"))?
-                .as_ref().map_err(Clone::clone)?;
+            let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("object-input/original-ingress-missing"))?;
             self.has_original_object_source_input_v1(ingress, source)?
         } {
             self.checked_completed_original_instance_target_arguments_v1(

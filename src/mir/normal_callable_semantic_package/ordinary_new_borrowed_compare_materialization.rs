@@ -87,9 +87,7 @@ impl BorrowedCompareMaterializationV1 {
 impl OrdinaryNewClaimLedgerV1 {
     /// A probe selects original source inventory; it grants no validation.
     pub(crate) fn has_borrowed_compare_source_v1(&self, owner: FunctionOwnerIdV1) -> bool {
-        self.borrowed_formal_source
-            .as_ref()
-            .and_then(|source| source.as_ref().ok())
+        self.borrowed_formal_ingress_v1()
             .and_then(|source| {
                 source
                     .definitions
@@ -113,8 +111,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if site.owner() != owner {
             return Err(freeze("borrowed-compare/source-owner"));
         }
-        let Some(source) = self.borrowed_formal_source.as_ref()
-            .and_then(|source| source.as_ref().ok())
+        let Some(source) = self.borrowed_formal_ingress_v1()
         else {
             return Ok(None);
         };
@@ -241,8 +238,7 @@ impl OrdinaryNewClaimLedgerV1 {
         loan: &BorrowedCompareSourceLoanV1,
     ) -> Result<(), String> {
         let owner = loan.owner();
-        let source = self.borrowed_formal_source.as_ref()
-            .and_then(|source| source.as_ref().ok())
+        let source = self.borrowed_formal_ingress_v1()
             .ok_or_else(|| freeze("borrowed-compare/source-membership"))?;
         let definition = self.comparison_execution_definition_v1(source, owner)?
             .ok_or_else(|| freeze("borrowed-compare/source-membership"))?;
@@ -315,10 +311,7 @@ impl OrdinaryNewClaimLedgerV1 {
         installed: impl Iterator<Item = &'a std::rc::Rc<BorrowedCompareMaterializationV1>>,
     ) -> Result<(), String> {
         let installed: Vec<_> = installed.collect();
-        let Some(source) = self
-            .borrowed_formal_source
-            .as_ref()
-            .and_then(|source| source.as_ref().ok())
+        let Some(source) = self.borrowed_formal_ingress_v1()
         else {
             return if installed.is_empty() {
                 Ok(())

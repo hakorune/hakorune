@@ -638,10 +638,7 @@ impl OrdinaryNewClaimLedgerV1 {
             self.corroborate_borrowed_i64_result_v1(source, results);
         }
         loop {
-            let ingress = self
-                .borrowed_formal_source
-                .as_ref()
-                .and_then(|source| source.as_ref().ok());
+            let ingress = self.borrowed_formal_ingress_v1();
             let grounded = ingress
                 .map(|ingress| {
                     grounded_source_results_with_ingress_v1(&self.borrowed_i64_results, ingress)

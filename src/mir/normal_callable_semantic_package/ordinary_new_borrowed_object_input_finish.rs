@@ -302,12 +302,7 @@ impl OrdinaryNewClaimLedgerV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
     ) -> Result<Option<&[LocalCallArgumentV1]>, String> {
-        let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("object-input/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("object-input/source-missing"))?;
         if !self.selected_original_object_input_owner_v1(source, target.callee_owner())? {
             return Ok(None);
         }
@@ -323,12 +318,7 @@ impl OrdinaryNewClaimLedgerV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
     ) -> Result<Option<&[LocalCallArgumentV1]>, String> {
-        let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("object-input/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("object-input/source-missing"))?;
         let mut matching = contracts.for_owner(target.callee_owner());
         let contract = matching
             .next()
@@ -456,11 +446,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut implicit_ready = false;
         if completion.implicit_body_end().is_some() {
             let ingress = self
-                .borrowed_formal_source
-                .as_ref()
-                .ok_or_else(|| freeze("object-input/source-missing"))?
-                .as_ref()
-                .map_err(Clone::clone)?;
+                .require_borrowed_formal_ingress_v1(|| freeze("object-input/source-missing"))?;
             let catalog = self
                 .original_parameter_contracts.as_ref();
             if self.original_unit_implicit_input_request_v1(ingress, catalog, completion)? {

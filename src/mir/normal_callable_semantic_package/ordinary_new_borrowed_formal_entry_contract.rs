@@ -39,11 +39,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         }
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
         if let Some(structure) = self.selected_finite_input_entry_structure_v1(source, owner, parameters)? {
             return Ok(Some(structure));
         }

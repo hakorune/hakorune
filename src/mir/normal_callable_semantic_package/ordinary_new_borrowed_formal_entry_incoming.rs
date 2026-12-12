@@ -181,8 +181,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn completed_finite_entry_call_actuals_v1(
         &self, row: &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<Option<&[PreparedBorrowedFormalActualV1]>, String> {
-        let source = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-call/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-call/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         if !Self::original_finite_instance_input_request_v1(source, catalog, row.callee_owner())? { return Ok(None); }
         let contract = catalog.for_owner(row.callee_owner()).next()
@@ -382,8 +381,7 @@ impl OrdinaryNewClaimLedgerV1 {
         use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
         if required.is_empty() { return Ok(Some(Box::new([]))); }
         let loan = acquisition.original().qualification();
-        let source = self.borrowed_formal_source.as_ref()
-            .ok_or_else(|| freeze("object-return/support-source"))?.as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("object-return/support-source"))?;
         let target = source.object_source_target_at_v1(loan.call())?
             .ok_or_else(|| freeze("object-return/support-target"))?;
         let mut calls = source.source_incoming.exact_rows().filter(|call| &call.call == loan.call());

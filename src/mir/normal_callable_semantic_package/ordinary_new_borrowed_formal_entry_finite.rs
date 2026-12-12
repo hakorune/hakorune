@@ -433,8 +433,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_entry) fn finite_entry_for_owner_v1(
         &self, owner: FunctionOwnerIdV1,
     ) -> Result<Option<BorrowedEntryStructureV1<'_>>, String> {
-        let source = self.borrowed_formal_source.as_ref()
-            .ok_or_else(|| freeze("borrowed-entry/source-missing"))?.as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
         let Some(contract) = self.original_parameter_contracts.as_ref().iter().find(|row| row.owner == owner) else { return Ok(None) };
         let parameters: Vec<_> = contract.parameters.iter()
             .map(|row| (row.ordinal, row.binding, row.kind.clone())).collect();

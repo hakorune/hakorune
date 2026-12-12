@@ -179,8 +179,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>, String> {
         let LexicalCallSourceResultRequirementV1::UnitDiscardSource(original) = &source.result_requirement
             else { return Err(freeze("unit-call/original-source-missing")); };
-        let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("unit-call/incoming-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("unit-call/incoming-missing"))?;
         let contracts = self.original_parameter_contracts.as_ref();
         let incoming = Self::original_instance_input_call_v1(ingress, contracts, source.call_site())?
             .ok_or_else(|| freeze("unit-call/original-missing"))?;
@@ -263,8 +262,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, row: &LexicalInstanceCallDispositionRowV1,
     ) -> Result<Option<crate::mir::normal_callable_semantic_package::instance_construction::ConstructionCallSourceLoanV1>, String>{
         self.corroborate_unit_discard_v1(row)?;
-        let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("unit-call/incoming-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("unit-call/incoming-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let incoming = Self::original_instance_input_call_v1(ingress, catalog, row.call_site())?
             .ok_or_else(|| freeze("unit-call/original-missing"))?;
