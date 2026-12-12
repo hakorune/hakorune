@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 /// One live source obligation. Text retains the exact acquisition, while
 /// existing non-rebindable Homes keep their stable binding identity.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) enum LiveHomeV1 {
     Stable(BindingRefV1),
     Acquired { binding: BindingRefV1, site: OwnedExprSiteV1 },
@@ -24,6 +24,27 @@ pub(crate) enum LiveHomeV1 {
         product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         binding: BindingRefV1,
     },
+}
+impl std::fmt::Debug for LiveHomeV1 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Stable(binding) => f.debug_tuple("Stable").field(binding).finish(),
+            Self::Acquired { binding, site } => f.debug_struct("Acquired")
+                .field("binding", binding).field("site", site).finish(),
+            Self::Moved { origin, binding } => f.debug_struct("Moved")
+                .field("origin", origin).field("binding", binding).finish(),
+            Self::Text(source) => f.debug_tuple("Text").field(source).finish(),
+            // These proofs retain the source flow and evaluation graph. The
+            // binding and statement are enough to locate either live Home.
+            Self::DynamicRebind(frame) => f.debug_struct("DynamicRebind")
+                .field("binding", &frame.target())
+                .field("statement", frame.source().root().statement()).finish(),
+            Self::DynamicBranch(source) => f.debug_struct("DynamicBranch")
+                .field("binding", &source.binding()).field("statement", source.site()).finish(),
+            Self::DynamicLoopAfter { product, binding } => f.debug_struct("DynamicLoopAfter")
+                .field("product", product).field("binding", binding).finish(),
+        }
+    }
 }
 impl LiveHomeV1 {
     pub(crate) fn binding(&self) -> BindingRefV1 {
