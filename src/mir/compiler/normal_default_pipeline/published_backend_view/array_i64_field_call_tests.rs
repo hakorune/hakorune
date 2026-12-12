@@ -99,8 +99,7 @@ fn array_i64_get_publishes_through_array_element_read() {
                         assert!(reads[0].dst().is_some(), "get read must carry a dst");
                     }
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let callee = json["functions"]
                         .as_array()
                         .unwrap()

@@ -37,12 +37,9 @@ fn unannotated_borrowed_i64_result_publishes_call_forms() {
                         .expect_err("object lifecycle is outside the generic JSON profile");
                     assert_eq!(refusal, "unsupported terminator Invoke");
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let functions = json["functions"].as_array().unwrap();
-                    let callee = functions
-                        .iter()
-                        .find(|f| f["name"] == "Store.release/1")
+                    let callee = crate::mir::test_support::published_function(functions, "Store.release/1")
                         .expect("Store.release/1 published");
                     assert_eq!(callee["role"], "ordinary_i64", "{label}: {wire}");
                     assert!(
@@ -51,21 +48,9 @@ fn unannotated_borrowed_i64_result_publishes_call_forms() {
                         }),
                         "{label}: opaque formal keeps the borrowed carrier: {wire}"
                     );
-                    let caller = functions
-                        .iter()
-                        .find(|f| f["name"] == "main")
+                    let caller = crate::mir::test_support::published_function(functions, "main")
                         .expect("caller row");
-                    let instructions: Vec<&serde_json::Value> = caller["blocks"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .flat_map(|block| {
-                            block["instructions"].as_array().unwrap().iter().chain(
-                                std::iter::once(&block["terminator"]["instruction"]),
-                            )
-                        })
-                        .map(|row| row.get("instruction").unwrap_or(row))
-                        .collect();
+                    let instructions = crate::mir::test_support::ordered_lifecycle_instructions(caller);
                     let calls: Vec<&serde_json::Value> = instructions
                         .iter()
                         .filter(|row| {
@@ -115,24 +100,11 @@ fn unannotated_borrowed_i64_result_publishes_call_forms() {
                 .compile_normal_with_published(request(&text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let functions = json["functions"].as_array().unwrap();
-                    let caller = functions
-                        .iter()
-                        .find(|f| f["name"] == "main")
+                    let caller = crate::mir::test_support::published_function(functions, "main")
                         .expect("caller row");
-                    let instructions: Vec<&serde_json::Value> = caller["blocks"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .flat_map(|block| {
-                            block["instructions"].as_array().unwrap().iter().chain(
-                                std::iter::once(&block["terminator"]["instruction"]),
-                            )
-                        })
-                        .map(|row| row.get("instruction").unwrap_or(row))
-                        .collect();
+                    let instructions = crate::mir::test_support::ordered_lifecycle_instructions(caller);
                     let call = instructions
                         .iter()
                         .find(|row| row["operation"]["kind"] == "ordinary_call")

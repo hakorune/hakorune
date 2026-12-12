@@ -56,8 +56,7 @@ fn declared_and_forwarding_only_domains_publish_exact_class_layouts() {
                                 .position(|definition| definition.diagnostic_name() == "Item")
                                 .expect("original Item definition") as u64;
                             let input = view.issue_lifecycle_physical_abi_input()?;
-                            let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                            let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                            let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                             let bridge = json["functions"].as_array().unwrap().iter()
                                 .find(|f| f["name"] == "Transport.bridge/1").unwrap();
                             let param = &bridge["params"][0];

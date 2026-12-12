@@ -32,8 +32,7 @@ fn root_and_borrowed_child_field_returns_survive_canonical_finishing() {
                     request(&text), |view, verification| -> Result<(), String> {
                         require_artifact_verification(verification);
                         let input = view.issue_lifecycle_physical_abi_input()?;
-                        let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                        let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                        let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                         let target = if shape == "root" { "main" } else { "Transport.read/1" };
                         let reader = json["functions"].as_array().unwrap().iter()
                             .find(|f| f["name"] == target).unwrap();

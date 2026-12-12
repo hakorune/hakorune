@@ -280,43 +280,19 @@ fn nullable_receiver_call_serializes_nullable_handle_and_checked_release() {
                     let json = emit_lifecycle_physical_abi_json(&input)?;
                     let decoded: serde_json::Value = serde_json::from_str(&json).unwrap();
                     let functions = decoded["functions"].as_array().unwrap();
-                    let callee = functions
-                        .iter()
-                        .find(|row| row["name"] == "Probe.fetch/1")
+                    let callee = crate::mir::test_support::published_function(functions, "Probe.fetch/1")
                         .expect("nullable callee row");
                     assert_eq!(callee["role"], "ordinary_nullable_handle");
-                    let callee_instructions: Vec<&serde_json::Value> = callee["blocks"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .flat_map(|block| {
-                            block["instructions"].as_array().unwrap().iter().chain(
-                                std::iter::once(&block["terminator"]["instruction"]),
-                            )
-                        })
-                        .map(|row| row.get("instruction").unwrap_or(row))
-                        .collect();
+                    let callee_instructions = crate::mir::test_support::ordered_lifecycle_instructions(callee);
                     assert!(
                         callee_instructions
                             .iter()
                             .any(|row| row["op"] == "const_null"),
                         "callee materializes the Void null sentinel: {callee_instructions:?}"
                     );
-                    let caller = functions
-                        .iter()
-                        .find(|row| row["name"] == "Probe.run/0")
+                    let caller = crate::mir::test_support::published_function(functions, "Probe.run/0")
                         .expect("caller row");
-                    let instructions: Vec<&serde_json::Value> = caller["blocks"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .flat_map(|block| {
-                            block["instructions"].as_array().unwrap().iter().chain(
-                                std::iter::once(&block["terminator"]["instruction"]),
-                            )
-                        })
-                        .map(|row| row.get("instruction").unwrap_or(row))
-                        .collect();
+                    let instructions = crate::mir::test_support::ordered_lifecycle_instructions(caller);
                     let call = instructions
                         .iter()
                         .find(|row| row["operation"]["kind"] == "ordinary_call")

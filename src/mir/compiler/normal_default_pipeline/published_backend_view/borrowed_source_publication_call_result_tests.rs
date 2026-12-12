@@ -70,8 +70,7 @@ fn borrowed_call_results_publish_grounded_chains_in_both_orders() {
                             request(&text), |view, verification| -> Result<(), String> {
                                 require_artifact_verification(verification);
                                 let input = view.issue_lifecycle_physical_abi_input()?;
-                                let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                                let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                                let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                                 for target in ["Transport.bridge/1", "Transport.wrap/1"] {
                                     let function = json["functions"].as_array().unwrap().iter()
                                         .find(|function| function["name"] == target).unwrap();
@@ -147,8 +146,7 @@ fn borrowed_stored_child_call_results_publish_original_receivers() {
                                     if !optimize && !reverse && !annotated && variant == "declared" && domain == "object" && method == "first" {
                                         crate::mir::parameter_entry_backend_capability::assert_declared_parameter_drift_rejected(view.module(), &input, "Parent.first/1");
                                     }
-                                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                                     for (name, ordinal) in [("Parent.first/1", 0), ("Parent.second/1", 1)] {
                                         let function = json["functions"].as_array().unwrap().iter()
                                             .find(|function| function["name"] == name).unwrap();
@@ -213,8 +211,7 @@ fn borrowed_stored_child_callee_fault_publishes_original_scratch_birth() {
                 request(text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let leaf = json["functions"].as_array().unwrap().iter()
                         .find(|function| function["name"] == "Leaf.read/1").unwrap();
                     assert_eq!(leaf["receiver_object"], 0, "canonical child id zero is valid");
@@ -245,10 +242,9 @@ fn borrowed_static_local_original_cohort_publishes_receiver_free_and_forwarded_c
                 MirCompiler::with_options(optimize).compile_normal_with_published(request(&text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let functions = json["functions"].as_array().unwrap();
-                    let layout = functions.iter().find(|f| f["name"] == "Layout.pick/1").expect("original Static definition");
+                    let layout = crate::mir::test_support::published_function(functions, "Layout.pick/1").expect("original Static definition");
                     assert_eq!(layout["role"], "ordinary_i64");
                     assert_eq!(layout["params"].as_array().unwrap().len(), 1);
                     assert_eq!(layout["params"][0]["representation"], "borrowed_kind_payload_v1");
@@ -274,8 +270,7 @@ fn borrowed_static_mixed_scalar_original_cohort_publishes_exact_ordinal_carriers
             MirCompiler::with_options(optimize).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let input = view.issue_lifecycle_physical_abi_input()?;
-                let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                 let layout = json["functions"].as_array().unwrap().iter().find(|f| f["name"] == "Layout.pick/2").unwrap();
                 assert_eq!(layout["params"].as_array().unwrap().len(), 2);
                 assert_eq!(layout["params"][0]["representation"], "borrowed_kind_payload_v1");
@@ -296,8 +291,7 @@ fn borrowed_static_guard_original_cohort_publishes_all_calls_with_prior_home_cle
             MirCompiler::with_options(optimize).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let input = view.issue_lifecycle_physical_abi_input()?;
-                let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                 let functions = json["functions"].as_array().unwrap();
                 let mut calls = 0;
                 for function in functions {
@@ -345,8 +339,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                         request(&text), |view, verification| -> Result<(), String> {
                             require_artifact_verification(verification);
                             let input = view.issue_lifecycle_physical_abi_input()?;
-                            let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                            let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                            let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                             let role = if nullable { "ordinary_nullable_handle" } else { "ordinary_handle" };
                             for name in ["Maker.make/1", "Maker.relay/0"] {
                                 let function = json["functions"].as_array().unwrap().iter()
@@ -781,8 +774,7 @@ fn current_static_zero_original_source_publishes_invoke_without_generic_call() {
             MirCompiler::with_options(optimize).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let input = view.issue_lifecycle_physical_abi_input()?;
-                let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                 let run = json["functions"].as_array().unwrap().iter().find(|f| f["name"] == "Layout.run/1").unwrap();
                 let calls: Vec<_> = run["blocks"].as_array().unwrap().iter().filter_map(|block| {
                     let instruction = &block["terminator"]["instruction"];

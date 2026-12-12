@@ -54,9 +54,7 @@ fn guarded_formal_field_read_publishes_object_view() {
                             )?;
                         let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
                         let functions = json["functions"].as_array().unwrap();
-                        let callee = functions
-                            .iter()
-                            .find(|f| f["name"] == "Store.release/1")
+                        let callee = crate::mir::test_support::published_function(functions, "Store.release/1")
                             .expect("Store.release/1 published");
                         let params = callee["params"].as_array().unwrap();
                         assert_eq!(params.len(), 1, "{label}: {wire}");

@@ -20,8 +20,7 @@ fn guarded_zero_call_declaration_publishes_original_entry_and_rejects_drift() {
             source.borrowed_declaration_for_function_v1(owner, &key, function)?;
             assert_eq!(source.borrowed_ordinary_entry_source_for_function_v1(owner, function)?.incoming_targets().count(), 0);
             let input = view.issue_lifecycle_physical_abi_input()?;
-            let wire = crate::mir::emit_lifecycle_physical_abi_json(&input)?;
-            let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+            let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
             let declaration = json["functions"].as_array().unwrap().iter()
                 .find(|row| row["name"].as_str() == Some(symbol)).unwrap();
             assert_eq!(declaration["params"].as_array().unwrap().len(), arity as usize);

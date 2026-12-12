@@ -25,8 +25,7 @@ fn owned_object_layout_keeps_ignored_null_only_declared_parent() {
                         |view, verification| -> Result<(), String> {
                             assert!(verification.is_ok(), "final artifact verification: {verification:?}");
                             let input = view.issue_lifecycle_physical_abi_input()?;
-                            let wire = emit_lifecycle_physical_abi_json(&input)?;
-                            let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                            let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                             let callee = json["functions"]
                                 .as_array()
                                 .unwrap()
@@ -82,8 +81,7 @@ fn owned_object_layout_keeps_ignored_null_only_declared_parent() {
                         assert!(verification.is_ok(), "final artifact verification: {verification:?}");
                         let input = view.issue_lifecycle_physical_abi_input()?;
                         assert!(matches!(input.runtime_requirements(), crate::mir::PublishedLifecycleRuntimeRequirementsV1::TypedObject { storage_profile: 1 }));
-                        let wire = emit_lifecycle_physical_abi_json(&input)?;
-                        let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                        let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                         assert_eq!(json["storage_profile"], 3);
                         assert_eq!(json["layouts"][0]["placement"]["kind"], "direct_v0");
                         std::fs::write(std::env::temp_dir().join(format!("hako-issued-direct-scalar-update{update}.json")), wire).unwrap();
@@ -115,8 +113,7 @@ fn owned_object_layout_publishes_self_referential_child_tuple() {
                     |view, verification| -> Result<(), String> {
                         assert!(verification.is_ok(), "{verification:?}");
                         let input = view.issue_lifecycle_physical_abi_input()?;
-                        let wire = emit_lifecycle_physical_abi_json(&input)?;
-                        let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                        let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                         let birth = json["functions"]
                             .as_array()
                             .unwrap()
@@ -190,8 +187,7 @@ fn owned_object_layout_publishes_constructed_child_canonical_tuple() {
                     |view, verification| -> Result<(), String> {
                         assert!(verification.is_ok(), "{verification:?}");
                         let input = view.issue_lifecycle_physical_abi_input()?;
-                        let wire = emit_lifecycle_physical_abi_json(&input)?;
-                        let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                        let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                         let birth = json["functions"]
                             .as_array()
                             .unwrap()

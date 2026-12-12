@@ -264,8 +264,7 @@ fn me_object_field_read_publishes_object_get_and_null_compare() {
                 request(text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let callee = json["functions"].as_array().unwrap().iter()
                         .find(|function| function["name"] == callee_name).unwrap();
                     let borrows: Vec<_> = callee["blocks"].as_array().unwrap().iter()
@@ -313,8 +312,7 @@ fn non_null_equalities_use_their_original_publication_contract() {
                 .compile_normal_with_published(request(&text), |view, verification| {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let function = json["functions"].as_array().unwrap().iter()
                         .find(|f| f["name"] == "Store.check/1").unwrap();
                     let rows: Vec<_> = function["blocks"].as_array().unwrap().iter()
