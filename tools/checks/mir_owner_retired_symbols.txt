@@ -63,3 +63,11 @@ LoopJoinSig
 VerifiedLoopJoinSig
 VerifiedLoopJoinClosureV2
 issue_root_carrier_join_closure_v2
+
+# DL-14 Rust v0 JSON selection and alternate emission
+JsonEgressProfile
+CompatibilityV0
+emit_legacy_call
+is_unified_call_enabled
+NYASH_MIR_UNIFIED_CALL
+NYASH_JSON_SCHEMA_V1
