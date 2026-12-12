@@ -3,13 +3,11 @@ use super::*;
 #[test]
 fn ncl1_externalizes_inline_newclosure_body() {
     let mut module = MirModule::new("ncl1".to_string());
-    let signature = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "ncl1/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(signature, BasicBlockId(0));
 
     let block = func
         .blocks

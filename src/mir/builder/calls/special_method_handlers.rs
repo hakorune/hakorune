@@ -111,15 +111,7 @@ mod tests {
 
     use crate::mir::test_support::ast::integer;
 
-    fn new_box(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
-        ASTNode::New {
-            class: class.to_owned(),
-            type_arguments: Vec::new(),
-            arguments,
-            field_initializers: Vec::new(),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::new_box;
 
     #[test]
     fn math_argument_recipes_preserve_exact_wrapper_boundary() {

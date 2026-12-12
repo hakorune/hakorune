@@ -299,26 +299,32 @@ impl std::fmt::Debug for ArrayBox {
 }
 
 impl ArrayBox {
+    #[cfg(test)]
     pub fn uses_inline_i64_slots(&self) -> bool {
         matches!(&*self.items.read(), ArrayStorage::InlineI64(_))
     }
 
+    #[cfg(test)]
     pub fn uses_inline_bool_slots(&self) -> bool {
         matches!(&*self.items.read(), ArrayStorage::InlineBool(_))
     }
 
+    #[cfg(test)]
     pub fn uses_inline_f64_slots(&self) -> bool {
         matches!(&*self.items.read(), ArrayStorage::InlineF64(_))
     }
 
+    #[cfg(test)]
     pub fn uses_text_slots(&self) -> bool {
         matches!(&*self.items.read(), ArrayStorage::Text(_))
     }
 
+    #[cfg(test)]
     pub fn uses_inline_record_slots(&self) -> bool {
         matches!(&*self.items.read(), ArrayStorage::InlineRecord(_))
     }
 
+    #[cfg(test)]
     pub fn inline_record_layout_id(&self) -> Option<u32> {
         match &*self.items.read() {
             ArrayStorage::InlineRecord(values) => Some(values.layout_id()),

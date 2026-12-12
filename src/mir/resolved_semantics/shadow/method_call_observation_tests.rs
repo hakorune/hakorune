@@ -18,14 +18,7 @@ use crate::mir::test_support::ast::variable;
 
 use crate::mir::test_support::ast::integer;
 
-fn method(object: ASTNode, name: &str, arguments: Vec<ASTNode>) -> ASTNode {
-    ASTNode::MethodCall {
-        object: Box::new(object),
-        method: name.into(),
-        arguments,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::method_call as method;
 
 fn function(params: &[&str], body: Vec<ASTNode>, is_static: bool) -> ASTNode {
     ASTNode::FunctionDeclaration {
@@ -45,12 +38,7 @@ fn function(params: &[&str], body: Vec<ASTNode>, is_static: bool) -> ASTNode {
 
 use crate::mir::test_support::source_sites::site;
 
-fn return_value(value: ASTNode) -> ASTNode {
-    ASTNode::Return {
-        value: Some(Box::new(value)),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_value;
 
 fn me() -> ASTNode {
     ASTNode::Me {

@@ -22,6 +22,7 @@ impl<'loan> super::SelectedCallableLoweringInputRefV1<'loan> {
     /// Borrow the resolver-owned BlockExpr expectation from the same batch
     /// row. This is transport only: no count is recomputed and the receipt is
     /// neither cloned nor reissued by the installed package.
+    #[cfg(test)]
     pub(crate) fn block_expr_expectation(&self) -> &VerifiedResolvedBlockExpressionExpectationV1 {
         self.block_expr_expectation
     }

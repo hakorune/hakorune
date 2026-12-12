@@ -436,13 +436,11 @@ mod tests {
     }
 
     fn test_function_with_array_get_len_loop() -> MirFunction {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test".to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
 
         let header_id = BasicBlockId::new(1);
         let body_id = BasicBlockId::new(2);

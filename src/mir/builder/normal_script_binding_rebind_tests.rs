@@ -6,34 +6,16 @@ use crate::mir::resolved_semantics::{
     ScriptSyntaxViewV1, SourcePathSegmentV1, SourcePathV1, VerifiedScriptRootDemandEntryV1,
     VerifiedScriptRootDemandWindowV1,
 };
-use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
+use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use crate::parser::NyashParser;
 
 use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.to_owned()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
-fn grouped_assignment(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::GroupedAssignmentExpr {
-        lhs: name.to_owned(),
-        rhs: Box::new(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::grouped_assignment;
 
 fn print(expr: ASTNode) -> ASTNode {
     ASTNode::Print {
@@ -55,26 +37,7 @@ fn grouped_rebind_program(rhs: ASTNode, include_print: bool) -> ASTNode {
 
 fn assert_selected_parity(source: &str, hint: &str) {
     let program = NyashParser::parse_from_string(source).expect("assignment source");
-    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        let legacy = MirCompiler::with_options(false)
-            .compile_with_source(program.clone(), Some(hint))
-            .expect("legacy assignment");
-        let normal = MirCompiler::with_options(false)
-            .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(
-                    program,
-                    Some(hint),
-                    std::collections::HashMap::new(),
-                )
-                .expect("normal request"),
-            )
-            .expect("selected assignment");
-        assert_eq!(
-            MirPrinter::new().print_module(&normal.module),
-            MirPrinter::new().print_module(&legacy.module),
-        );
-        assert_eq!(normal.verification_result, legacy.verification_result);
-    });
+    assert_selected_program_parity(program, hint);
 }
 
 fn resolved_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
@@ -155,24 +118,7 @@ fn prior_local_variable_compound_assignment_rebinds_the_script_ledger() {
 
 fn assert_selected_program_parity(program: ASTNode, hint: &str) {
     hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        let legacy = MirCompiler::with_options(false)
-            .compile_with_source(program.clone(), Some(hint))
-            .expect("legacy assignment");
-        let normal = MirCompiler::with_options(false)
-            .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(
-                    program,
-                    Some(hint),
-                    std::collections::HashMap::new(),
-                )
-                .expect("normal request"),
-            )
-            .expect("selected assignment");
-        assert_eq!(
-            MirPrinter::new().print_module(&normal.module),
-            MirPrinter::new().print_module(&legacy.module),
-        );
-        assert_eq!(normal.verification_result, legacy.verification_result);
+        crate::mir::test_support::assert_script_program_parity(program, hint);
     });
 }
 

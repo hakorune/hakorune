@@ -26,30 +26,9 @@ fn call(name: &str, arguments: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn method(object: ASTNode, selector: &str, arguments: Vec<ASTNode>) -> ASTNode {
-    ASTNode::MethodCall {
-        object: Box::new(object),
-        method: selector.into(),
-        arguments,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::method_call as method;
 
-fn function(body: Vec<ASTNode>) -> ASTNode {
-    ASTNode::FunctionDeclaration {
-        name: "fixture".into(),
-        params: Vec::new(),
-        param_decls: Vec::new(),
-        return_type_name: None,
-        body,
-        uses: Vec::new(),
-        contracts: Vec::new(),
-        is_static: true,
-        is_override: false,
-        attrs: DeclarationAttrs::default(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::fixture_function as function;
 
 fn catalog(
 ) -> crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1 {

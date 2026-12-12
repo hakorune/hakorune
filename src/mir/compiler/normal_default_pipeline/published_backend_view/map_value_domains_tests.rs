@@ -8,12 +8,10 @@ use crate::mir::{
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
 fn function(name: &str, params: usize) -> MirFunction {
-    crate::mir::test_support::function(
+    crate::mir::test_support::pure_function(
         name.into(),
         vec![MirType::Unknown; params],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     )
 }
 fn append(body: &mut MirFunction, instruction: MirInstruction) {

@@ -55,12 +55,10 @@ fn refresh_module_global_call_routes_records_target_facts() {
         "Stage1ModeContractBox.resolve_mode/0",
         Some(ValueId::new(7)),
     );
-    let callee = crate::mir::test_support::function(
+    let callee = crate::mir::test_support::pure_function(
         "Stage1ModeContractBox.resolve_mode/0".to_string(),
         vec![MirType::Integer, MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     module.functions.insert("main".to_string(), caller);
     module
@@ -95,12 +93,10 @@ fn refresh_module_global_call_routes_accepts_same_module_scalar_counter_phi() {
         vec![ValueId::new(1)],
     );
 
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "CounterApi.next/1".to_string(),
         vec![MirType::Box("Counter".to_string())],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(0)];
     callee

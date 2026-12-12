@@ -14,13 +14,11 @@ fn private_carrier_load_module(
 ) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         return_type,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -110,13 +108,11 @@ fn test_dce_keeps_live_load_from_private_carrier_root() {
 fn test_dce_keeps_load_when_private_carrier_escapes_via_call() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -176,13 +172,11 @@ fn test_dce_keeps_load_when_private_carrier_escapes_via_call() {
 fn test_dce_keeps_dead_load_when_same_private_carrier_has_store() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -282,13 +276,11 @@ fn private_carrier_overwritten_store_module(
 ) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         return_type,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);

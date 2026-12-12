@@ -309,8 +309,7 @@ fn materialize_local_inner_v1(
             let reserved = builder
                 .function_state
                 .compilation
-                .reserved_value_ids
-                .contains(&v);
+                .value_id_is_reserved(&v);
             let next_value_id_hint = builder
                 .function_state
                 .current_function
@@ -453,8 +452,7 @@ fn materialize_local_inner_v1(
                     let reserved = builder
                         .function_state
                         .compilation
-                        .reserved_value_ids
-                        .contains(&v);
+                        .value_id_is_reserved(&v);
                     let next_value_id_hint = builder
                         .function_state
                         .current_function

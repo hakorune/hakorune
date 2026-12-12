@@ -189,12 +189,7 @@ mod tests {
 
     use crate::mir::test_support::ast::integer;
 
-    fn variable(name: &str) -> ASTNode {
-        ASTNode::Variable {
-            name: name.to_owned(),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::variable;
 
     fn builder(name: &str) -> MirBuilder {
         let mut builder = MirBuilder::new();

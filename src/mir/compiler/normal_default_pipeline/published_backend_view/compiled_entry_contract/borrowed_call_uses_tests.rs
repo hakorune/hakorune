@@ -25,12 +25,10 @@ pub(super) fn fixture() -> (FunctionUses, MirFunction, MirInstruction) {
         .materialize_with_ledger(owner, &row, &arguments, &ledger)
         .unwrap();
     let entry = ledger.borrowed_ordinary_entry_values_v1(owner).unwrap();
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Transport.forward/1".into(),
         vec![crate::mir::MirType::Unknown],
         crate::mir::MirType::Integer,
-        crate::mir::EffectMask::PURE,
-        BasicBlockId(0),
     );
     function.params = entry.iter().map(|(_, _, value)| *value).collect();
     let mut state = FunctionUses::default();

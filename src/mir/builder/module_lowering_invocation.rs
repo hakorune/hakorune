@@ -101,12 +101,6 @@ pub(in crate::mir) enum ModuleLoweringPortChildErrorV1 {
 
 #[cfg(test)]
 impl ModuleLoweringPortChildErrorV1 {
-    pub(in crate::mir) const fn is_primary_session(&self) -> bool {
-        matches!(
-            self,
-            Self::Session(CanonicalFunctionSessionErrorV1::Primary(_))
-        )
-    }
 }
 
 impl std::fmt::Display for ModuleLoweringPortChildErrorV1 {
@@ -389,17 +383,15 @@ mod tests {
         FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1, VerifiedResolvedFunctionV1,
     };
     use crate::mir::{
-        BasicBlockId, EffectMask, FunctionSignature, MirBuilder, MirFunction, MirType,
+        FunctionSignature, MirBuilder, MirFunction, MirType,
     };
     use std::sync::Arc;
 
     fn draft(symbol: &str, arity: usize) -> MirFunction {
-        crate::mir::test_support::function(
+        crate::mir::test_support::pure_function(
             symbol.into(),
             vec![MirType::Integer; arity],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         )
     }
 

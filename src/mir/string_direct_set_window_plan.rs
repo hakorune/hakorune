@@ -379,12 +379,10 @@ mod tests {
     }
 
     fn make_function() -> MirFunction {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Box("StringBox".to_string())],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function.params.push(ValueId::new(1));
         let block = function

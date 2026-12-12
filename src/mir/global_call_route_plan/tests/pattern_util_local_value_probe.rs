@@ -1,12 +1,10 @@
 use super::*;
 
 fn build_i64_coerce_helper(name: &str) -> MirFunction {
-    let mut helper = crate::mir::test_support::function(
+    let mut helper = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     helper.params = vec![ValueId::new(1)];
     let block = helper.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -51,12 +49,10 @@ fn push_global_call(block: &mut BasicBlock, dst: u32, name: &str, args: Vec<Valu
 }
 
 fn build_local_int_probe(name: &str, coerce_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown, MirType::Unknown, MirType::Unknown],
         MirType::Unknown,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -110,12 +106,10 @@ fn build_local_int_probe(name: &str, coerce_name: &str) -> MirFunction {
 }
 
 fn build_local_bool_probe(name: &str, int_probe_name: &str, coerce_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown, MirType::Unknown, MirType::Unknown],
         MirType::Unknown,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

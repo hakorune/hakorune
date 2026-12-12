@@ -121,18 +121,16 @@ mod tests {
         CompletedDraftSignatureViewV1, ModuleDraftCollectorV1,
     };
     use crate::mir::{
-        BasicBlockId, EffectMask, MirBuilder, MirFunction, MirType,
+        MirBuilder, MirFunction, MirType,
     };
 
 
 
     fn draft(symbol: &str, arity: usize) -> MirFunction {
-        crate::mir::test_support::function(
+        crate::mir::test_support::pure_function(
             symbol.into(),
             vec![MirType::Integer; arity],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         )
     }
 

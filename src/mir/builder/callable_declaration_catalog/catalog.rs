@@ -61,6 +61,7 @@ pub(crate) struct VerifiedSameModuleCallableDeclarationCatalogV1 {
 }
 
 impl VerifiedSameModuleCallableDeclarationCatalogV1 {
+    #[cfg(test)]
     pub(crate) fn seal_program(
         root: &ASTNode,
     ) -> Result<Self, SameModuleCallableDeclarationCatalogErrorV1> {
@@ -311,10 +312,12 @@ impl VerifiedSameModuleCallableDeclarationCatalogV1 {
         &self.brand
     }
 
+    #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.rows_by_key.len()
     }
 
+    #[cfg(test)]
     pub(crate) fn is_empty(&self) -> bool {
         self.rows_by_key.is_empty()
     }

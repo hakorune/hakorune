@@ -69,3 +69,36 @@ pub(crate) fn empty_i64_function(name: &str) -> MirFunction {
 pub(crate) fn make_function() -> MirFunction {
     empty_i64_function("main")
 }
+
+pub(crate) fn lifecycle_json(
+    input: &crate::mir::PublishedLifecyclePhysicalAbiInputV1<'_>,
+) -> Result<(String, serde_json::Value), String> {
+    let wire = crate::mir::emit_lifecycle_physical_abi_json(input)?;
+    let json = serde_json::from_str(&wire).unwrap();
+    Ok((wire, json))
+}
+
+pub(crate) fn ordered_lifecycle_instructions(
+    function: &serde_json::Value,
+) -> Vec<&serde_json::Value> {
+    function["blocks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|block| {
+            block["instructions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .chain(std::iter::once(&block["terminator"]["instruction"]))
+        })
+        .map(|row| row.get("instruction").unwrap_or(row))
+        .collect()
+}
+
+pub(crate) fn published_function<'a>(
+    functions: &'a [serde_json::Value],
+    name: &str,
+) -> Option<&'a serde_json::Value> {
+    functions.iter().find(|function| function["name"] == name)
+}

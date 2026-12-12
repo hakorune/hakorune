@@ -64,6 +64,7 @@ impl CompletedVariableAssignmentV1 {
     ) -> bool {
         self.scalar.as_ref().is_some_and(|source| std::rc::Rc::ptr_eq(&source.frame, frame) && source.name == self.target.as_ref())
     }
+    #[cfg(test)]
     pub(in crate::mir) fn target(&self) -> &str {
         &self.target
     }
@@ -107,20 +108,6 @@ impl CompletedVariableAssignmentV1 {
     }
 
     #[cfg(test)]
-    pub(in crate::mir::builder) fn replace_target_for_test(&mut self, target: &str) {
-        self.target = target.into();
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn replace_rhs_for_test(&mut self, rhs: ValueId) {
-        self.rhs = rhs;
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn replace_assigned_for_test(&mut self, assigned: ValueId) {
-        self.assigned = assigned;
-    }
-
     pub(in crate::mir::builder) fn discard(self) {}
 }
 

@@ -16,43 +16,15 @@ fn core_cursor(compiler: &MirCompiler) -> (u32, u32, u32, u32, u32) {
 
 use crate::mir::test_support::ast::integer as literal;
 
-fn boolean(value: bool) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Bool(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::boolean;
 
-fn string(value: &str) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::String(value.to_owned()),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::string;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn unary(operator: crate::ast::UnaryOperator, operand: ASTNode) -> ASTNode {
-    ASTNode::UnaryOp {
-        operator,
-        operand: Box::new(operand),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::unary;
 
-fn binary(operator: crate::ast::BinaryOperator, left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::binary;
 
 fn awaited(expression: ASTNode) -> ASTNode {
     ASTNode::AwaitExpression {
@@ -91,12 +63,7 @@ fn nowait(variable: &str, expression: ASTNode) -> ASTNode {
     }
 }
 
-fn array(elements: Vec<ASTNode>) -> ASTNode {
-    ASTNode::ArrayLiteral {
-        elements,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::array;
 
 fn map(entries: Vec<(&str, ASTNode)>) -> ASTNode {
     ASTNode::MapLiteral {
@@ -108,13 +75,7 @@ fn map(entries: Vec<(&str, ASTNode)>) -> ASTNode {
     }
 }
 
-fn grouped_assignment(variable_name: &str, rhs: ASTNode) -> ASTNode {
-    ASTNode::GroupedAssignmentExpr {
-        lhs: variable_name.to_owned(),
-        rhs: Box::new(rhs),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::grouped_assignment;
 
 fn indexed(target: ASTNode, index: ASTNode) -> ASTNode {
     ASTNode::Index {
@@ -128,13 +89,7 @@ fn block_expr(tail_expr: ASTNode) -> ASTNode {
     block_expr_with_prelude(Vec::new(), tail_expr)
 }
 
-fn block_expr_with_prelude(prelude_stmts: Vec<ASTNode>, tail_expr: ASTNode) -> ASTNode {
-    ASTNode::BlockExpr {
-        prelude_stmts,
-        tail_expr: Box::new(tail_expr),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::block_expression as block_expr_with_prelude;
 
 fn local(name: &str, initializer: Option<ASTNode>) -> ASTNode {
     ASTNode::Local {

@@ -234,6 +234,7 @@ pub(crate) struct MapLifecycleUndertakingV1 {
 struct MapLifecycleUndertakingSealV1;
 
 impl MapLifecycleUndertakingV1 {
+    #[cfg(test)]
     pub(crate) fn owners(&self) -> &[FunctionOwnerIdV1] {
         &self.owners
     }

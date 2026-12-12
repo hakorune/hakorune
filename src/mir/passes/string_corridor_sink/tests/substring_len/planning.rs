@@ -2,13 +2,11 @@ use super::super::*;
 
 #[test]
 fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
     entry.add_instruction(method_call(
         ValueId(1),
@@ -98,7 +96,7 @@ fn retained_slice_length_plan_reads_placement_effect_window_before_legacy_facts(
 
 #[test]
 fn substring_len_plan_reads_placement_effect_window_before_legacy_facts() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![
             MirType::Box("StringBox".to_string()),
@@ -106,9 +104,7 @@ fn substring_len_plan_reads_placement_effect_window_before_legacy_facts() {
             MirType::Integer,
         ],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
     block.add_instruction(method_call(
@@ -186,13 +182,11 @@ fn empty_length_plans_leave_instructions_and_metadata_unchanged() {
         ),
     ] {
         println!("case: {case_name}");
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             symbol.to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId(0));
         let instructions_before = function
             .blocks
             .get(&BasicBlockId(0))

@@ -35,10 +35,12 @@ pub(super) struct ScriptDeferredResidualEntryV1 {
 
 impl ScriptDeferredResidualEntryV1 {
 
+    #[cfg(test)]
     pub(super) fn kind(self) -> ScriptDeferredResidualKindV1 {
         self.kind
     }
 
+    #[cfg(test)]
     pub(super) fn admission(self) -> NormalScriptProgramItemAdmissionV1 {
         self.admission
     }

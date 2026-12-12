@@ -7,7 +7,7 @@ use crate::mir::value_origin::ValueDefMap;
 use crate::mir::{ArrayElementWriteKind, BasicBlockId, Callee, MirFunction, MirInstruction};
 
 use super::{
-    generic_array_flow_origin_box_name, method_args_without_redundant_receiver,
+    generic_array_flow_origin_box_name,
     scalar_known_hako_shadow, FieldHandleOriginMap, GenericMethodRoute, GenericMethodRouteDecision,
     GenericMethodRouteEvidence, GenericMethodRouteKind, GenericMethodRouteOperands,
     GenericMethodRouteProof, GenericMethodRouteSite, GenericMethodRouteSurface,

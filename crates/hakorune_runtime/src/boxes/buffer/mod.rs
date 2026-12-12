@@ -212,12 +212,14 @@ impl BufferBox {
         Ok(data.len())
     }
 
+    #[cfg(test)]
     pub fn write_f32(&self, value: f64) -> usize {
         let mut data = self.data.write().unwrap();
         data.extend_from_slice(&(value as f32).to_le_bytes());
         data.len()
     }
 
+    #[cfg(test)]
     pub fn write_f64(&self, value: f64) -> usize {
         let mut data = self.data.write().unwrap();
         data.extend_from_slice(&value.to_le_bytes());
@@ -233,6 +235,7 @@ impl BufferBox {
         Ok(data[offset])
     }
 
+    #[cfg(test)]
     pub fn read_u16(&self, offset: i64) -> Result<u16, String> {
         let bytes = self.read_exact(offset, 2)?;
         Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
@@ -250,11 +253,13 @@ impl BufferBox {
         ]))
     }
 
+    #[cfg(test)]
     pub fn read_f32(&self, offset: i64) -> Result<f32, String> {
         let bytes = self.read_exact(offset, 4)?;
         Ok(f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
     }
 
+    #[cfg(test)]
     pub fn read_f64(&self, offset: i64) -> Result<f64, String> {
         let bytes = self.read_exact(offset, 8)?;
         Ok(f64::from_le_bytes([

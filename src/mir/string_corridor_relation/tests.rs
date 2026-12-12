@@ -9,13 +9,11 @@ use crate::NyashParser;
 use crate::mir::test_support::ir::method_call_with_values as method_call;
 
 fn build_narrow_phi_function() -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     function.add_block(BasicBlock::new(BasicBlockId(1)));
     function.add_block(BasicBlock::new(BasicBlockId(2)));
     function.add_block(BasicBlock::new(BasicBlockId(3)));
@@ -142,13 +140,11 @@ fn refresh_function_records_string_corridor_phi_relations() {
 
 #[test]
 fn refresh_function_skips_phi_scan_when_no_string_corridor_anchors_exist() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     function
         .get_block_mut(BasicBlockId(0))
         .expect("entry")
@@ -166,12 +162,10 @@ fn refresh_function_skips_phi_scan_when_no_string_corridor_anchors_exist() {
 
 #[test]
 fn refresh_function_preserves_typed_stable_length_relation() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "typed_stable_length".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     let base = ValueId(1);
     let witness = ValueId(2);

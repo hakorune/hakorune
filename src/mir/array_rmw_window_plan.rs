@@ -401,13 +401,11 @@ mod tests {
     }
 
     fn test_function(array_param_type: MirType) -> MirFunction {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![array_param_type, MirType::Integer],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.params = vec![ValueId::new(1), ValueId::new(2)];
         function
     }

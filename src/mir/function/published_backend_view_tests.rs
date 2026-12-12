@@ -7,12 +7,10 @@ pub(super) fn static_key() -> CanonicalSameModuleCallableKeyV1 {
 }
 
 pub(super) fn static_function(key: &CanonicalSameModuleCallableKeyV1) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         key.mir_symbol_projection(),
         vec![MirType::Integer; key.arity() as usize],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let target = key
         .canonical_global_target_v1()
@@ -39,12 +37,10 @@ pub(super) fn instance_function(
     func: ValueId,
     receiver: ValueId,
 ) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         key.mir_symbol_projection(),
         vec![MirType::Integer; key.arity() as usize + 1],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function
         .blocks
@@ -63,12 +59,10 @@ pub(super) fn instance_function(
 }
 
 pub(super) fn canonical_value_function() -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "value-call/0".to_owned(),
         vec![MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function
         .blocks
@@ -95,12 +89,10 @@ pub(super) fn free_function_with_args(
     key: &CanonicalSameModuleCallableKeyV1,
     args: Vec<ValueId>,
 ) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         key.mir_symbol_projection(),
         vec![MirType::Integer; key.arity() as usize],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let target = key
         .canonical_global_target_v1()
@@ -278,12 +270,10 @@ fn selected_static_method_keeps_other_families_on_compatibility_routes() {
         .add_cataloged_box_method(key.clone(), static_function(&key))
         .expect("publish relation");
 
-    let mut legacy = crate::mir::test_support::function(
+    let mut legacy = crate::mir::test_support::pure_function(
         "legacy/0".to_owned(),
         Vec::new(),
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     legacy
         .blocks

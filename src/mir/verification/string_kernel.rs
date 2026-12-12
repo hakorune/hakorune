@@ -312,13 +312,11 @@ mod tests {
             )
         }
 
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Box("StringBox".to_string())],
             MirType::Box("RuntimeDataBox".to_string()),
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function
             .blocks
             .get_mut(&BasicBlockId::new(0))
@@ -363,13 +361,11 @@ mod tests {
     }
 
     fn explicit_publish_function() -> MirFunction {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Box("StringBox".to_string())],
             MirType::Box("RuntimeDataBox".to_string()),
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function
             .blocks
             .get_mut(&BasicBlockId::new(0))

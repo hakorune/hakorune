@@ -14,14 +14,7 @@ use crate::mir::test_support::ast::variable;
 
 use crate::mir::test_support::ast::integer as int;
 
-fn local(name: &str, initializer: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.into()],
-        initial_values: vec![Some(Box::new(initializer))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
 fn lambda(body: Vec<ASTNode>) -> ASTNode {
     ASTNode::Lambda {

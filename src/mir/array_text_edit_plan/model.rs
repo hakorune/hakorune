@@ -157,12 +157,6 @@ impl ArrayTextEditRoute {
         self.proof.as_str()
     }
 
-    pub fn is_lenhalf_insert_mid_same_slot(&self) -> bool {
-        self.edit_kind == ArrayTextEditKind::InsertMidConst
-            && self.split_policy == (ArrayTextEditSplitPolicy::SourceLenDivConst { divisor: 2 })
-            && self.proof == ArrayTextEditProof::ArrayGetLenHalfInsertMidSameSlot
-    }
-
     pub fn is_lenhalf_insert_mid_dest_slot_len_only(&self) -> bool {
         self.edit_kind == ArrayTextEditKind::InsertMidConst
             && self.split_policy == (ArrayTextEditSplitPolicy::SourceLenDivConst { divisor: 2 })

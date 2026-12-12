@@ -30,6 +30,7 @@ impl NewFaultContinuationV1 {
     pub(crate) fn site(&self) -> &crate::mir::resolved_semantics::OwnedExprSiteV1 {
         &self.site
     }
+    #[cfg(test)]
     pub(crate) fn target_function(&self) -> RegionId {
         self.target_function
     }
@@ -281,6 +282,7 @@ impl SealedFunctionExitContractV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) const fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
     }
@@ -293,6 +295,7 @@ impl SealedFunctionExitContractV1 {
         &self.disposition
     }
 
+    #[cfg(test)]
     pub(crate) const fn coverage(&self) -> FunctionExitCoverageV1 {
         self.coverage
     }
@@ -363,6 +366,7 @@ impl VerifiedFunctionCompletionV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) const fn target_function(&self) -> RegionId {
         match self {
             Self::ExplicitReturn(contract) => contract.target_function,

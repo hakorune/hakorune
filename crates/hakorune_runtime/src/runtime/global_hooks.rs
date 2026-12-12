@@ -1,14 +1,17 @@
 //! Lightweight global hooks for JIT/extern to reach GC/scheduler without owning NyashRuntime.
 
 use once_cell::sync::OnceCell;
+#[cfg(test)]
 use std::collections::HashMap;
 use std::sync::{
     atomic::{AtomicBool, AtomicU8, Ordering},
     Arc, RwLock,
 };
 
+#[cfg(test)]
 use super::scheduler::CancellationToken;
 use super::{gc::BarrierKind, gc::GcHooks, scheduler::Scheduler};
+#[cfg(test)]
 use crate::box_trait::BoxCore;
 
 const SAFEPOINT_FLAG_GC: u8 = 1 << 0;
@@ -23,6 +26,13 @@ struct GlobalHooksState {
     // When false, safepoint bridge skips scheduler polling.
     // Controlled by explicit env policy (NYASH_SCHED_POLL_IN_SAFEPOINT).
     poll_in_safepoint: bool,
+    #[cfg(test)]
+    tasks: TaskScopeState,
+}
+
+#[cfg(test)]
+#[derive(Default)]
+struct TaskScopeState {
     cur_token: Option<CancellationToken>,
     token_stack: Vec<CancellationToken>,
     futures: Vec<crate::boxes::future::FutureWeak>,
@@ -40,15 +50,8 @@ impl GlobalHooksState {
             gc: None,
             sched: None,
             poll_in_safepoint: true,
-            cur_token: None,
-            token_stack: Vec::new(),
-            futures: Vec::new(),
-            strong: Vec::new(),
-            root_cancel_reason: None,
-            scope_depth: 0,
-            group_stack: Vec::new(),
-            context_stack: Vec::new(),
-            future_context_snapshots: HashMap::new(),
+            #[cfg(test)]
+            tasks: TaskScopeState::default(),
         }
     }
 }
@@ -93,28 +96,32 @@ pub fn set_from_runtime(rt: &crate::runtime::nyash_runtime::NyashRuntime) {
         st.gc = Some(rt.gc.clone());
         st.sched = rt.scheduler.as_ref().cloned();
         st.poll_in_safepoint = crate::config::env::sched_poll_in_safepoint();
-        if st.cur_token.is_none() {
-            st.cur_token = Some(CancellationToken::new());
+        #[cfg(test)]
+        {
+            if st.tasks.cur_token.is_none() {
+                st.tasks.cur_token = Some(CancellationToken::new());
+            }
+            st.tasks.futures.clear();
+            st.tasks.strong.clear();
+            st.tasks.root_cancel_reason = None;
+            st.tasks.scope_depth = 0;
+            st.tasks.token_stack.clear();
+            st.tasks.group_stack.clear();
+            st.tasks.context_stack.clear();
+            st.tasks.future_context_snapshots.clear();
         }
-        st.futures.clear();
-        st.strong.clear();
-        st.root_cancel_reason = None;
-        st.scope_depth = 0;
-        st.token_stack.clear();
-        st.group_stack.clear();
-        st.context_stack.clear();
-        st.future_context_snapshots.clear();
         publish_runtime_fast_flags(&st);
     }
 }
 
 /// Get the current task group's cancellation token (no-op default).
+#[cfg(test)]
 pub fn current_group_token() -> CancellationToken {
     if let Ok(st) = state().read() {
-        if let Some(t) = st.token_stack.last() {
+        if let Some(t) = st.tasks.token_stack.last() {
             return t.clone();
         }
-        if let Some(t) = st.cur_token.as_ref() {
+        if let Some(t) = st.tasks.cur_token.as_ref() {
             return t.clone();
         }
     }
@@ -125,19 +132,20 @@ pub fn current_group_token() -> CancellationToken {
 ///
 /// If no explicit `task_scope` is active, this falls back to the implicit root
 /// scope that owns top-level futures registered through `register_future_to_current_group`.
+#[cfg(test)]
 pub fn cancel_current_group_with_reason(reason: &str) {
     if let Ok(mut st) = state().write() {
-        if let Some(tok) = st.token_stack.last().or(st.cur_token.as_ref()) {
+        if let Some(tok) = st.tasks.token_stack.last().or(st.tasks.cur_token.as_ref()) {
             tok.cancel();
         }
-        if let Some(inner) = st.group_stack.last() {
+        if let Some(inner) = st.tasks.group_stack.last() {
             inner.cancel_pending_with_reason(reason);
             return;
         }
-        if st.root_cancel_reason.is_none() {
-            st.root_cancel_reason = Some(reason.to_string());
+        if st.tasks.root_cancel_reason.is_none() {
+            st.tasks.root_cancel_reason = Some(reason.to_string());
         }
-        for fut in st.strong.iter() {
+        for fut in st.tasks.strong.iter() {
             if !fut.ready() {
                 fut.cancel_with_reason(reason);
             }
@@ -151,29 +159,31 @@ pub fn cancel_current_group_with_reason(reason: &str) {
 /// - if an explicit `task_scope` is active, the future belongs to that scope
 /// - otherwise it falls back to the implicit root scope
 /// - this path does not imply detached-task semantics
+#[cfg(test)]
 pub fn register_future_to_current_group(fut: &crate::boxes::future::FutureBox) {
     if let Ok(mut st) = state().write() {
         // Prefer explicit current TaskGroup at top of stack
-        if let Some(inner) = st.group_stack.last().cloned() {
+        if let Some(inner) = st.tasks.group_stack.last().cloned() {
             let snapshot =
-                crate::runtime::context_snapshot::ContextSnapshot::new(st.context_stack.clone());
-            st.future_context_snapshots.insert(fut.box_id(), snapshot);
+                crate::runtime::context_snapshot::ContextSnapshot::new(st.tasks.context_stack.clone());
+            st.tasks.future_context_snapshots.insert(fut.box_id(), snapshot);
             inner.register_future(fut, &inner);
             return;
         }
-        if let Some(reason) = st.root_cancel_reason.clone() {
+        if let Some(reason) = st.tasks.root_cancel_reason.clone() {
             fut.cancel_with_reason(reason);
             return;
         }
         // Fallback to implicit global group
-        st.futures.push(fut.downgrade());
-        st.strong.push(fut.clone());
+        st.tasks.futures.push(fut.downgrade());
+        st.tasks.strong.push(fut.clone());
     }
 }
 
+#[cfg(test)]
 pub fn push_context_binding(name: impl Into<String>, value: Box<dyn crate::box_trait::NyashBox>) {
     if let Ok(mut st) = state().write() {
-        st.context_stack
+        st.tasks.context_stack
             .push(crate::runtime::context_snapshot::ContextBindingSnapshot {
                 name: name.into(),
                 value,
@@ -181,9 +191,10 @@ pub fn push_context_binding(name: impl Into<String>, value: Box<dyn crate::box_t
     }
 }
 
+#[cfg(test)]
 pub fn pop_context_binding(expected_name: &str) -> Result<(), String> {
     if let Ok(mut st) = state().write() {
-        let Some(binding) = st.context_stack.pop() else {
+        let Some(binding) = st.tasks.context_stack.pop() else {
             return Err(format!(
                 "[context/snapshot-pop-empty] expected={}",
                 expected_name
@@ -200,25 +211,27 @@ pub fn pop_context_binding(expected_name: &str) -> Result<(), String> {
     Err("[context/snapshot-state-poisoned]".to_string())
 }
 
+#[cfg(test)]
 pub fn context_snapshot_for_future(
     fut: &crate::boxes::future::FutureBox,
 ) -> Option<crate::runtime::context_snapshot::ContextSnapshot> {
     state()
         .read()
         .ok()
-        .and_then(|st| st.future_context_snapshots.get(&fut.box_id()).cloned())
+        .and_then(|st| st.tasks.future_context_snapshots.get(&fut.box_id()).cloned())
 }
 
 /// Push the current structured `task_scope` scaffold.
 ///
 /// This is the Phase-0 ownership boundary for child futures only; it does not
 /// imply detached-task semantics or a finalized failure contract.
+#[cfg(test)]
 pub fn push_task_scope() {
     if let Ok(mut st) = state().write() {
-        st.scope_depth += 1;
-        st.token_stack.push(CancellationToken::new());
+        st.tasks.scope_depth += 1;
+        st.tasks.token_stack.push(CancellationToken::new());
         // Push a new explicit TaskGroup for this scope
-        st.group_stack.push(std::sync::Arc::new(
+        st.tasks.group_stack.push(std::sync::Arc::new(
             crate::boxes::task_group_box::TaskGroupInner::default(),
         ));
     }
@@ -238,15 +251,16 @@ pub fn reset_for_tests() {
 /// - cancel pending futures owned by the popped explicit scope
 /// - bounded-join that same scope
 /// - surface the popped scope's latched `first_failure` as `Err(failure_payload)`
+#[cfg(test)]
 pub fn pop_task_scope() -> Result<(), Box<dyn crate::box_trait::NyashBox>> {
     let mut popped: Option<std::sync::Arc<crate::boxes::task_group_box::TaskGroupInner>> = None;
     if let Ok(mut st) = state().write() {
-        if st.scope_depth > 0 {
-            st.scope_depth -= 1;
+        if st.tasks.scope_depth > 0 {
+            st.tasks.scope_depth -= 1;
         }
-        st.token_stack.pop();
+        st.tasks.token_stack.pop();
         // Pop explicit group for this scope
-        popped = st.group_stack.pop();
+        popped = st.tasks.group_stack.pop();
     }
     if let Some(inner) = popped {
         return inner.scope_exit_shutdown(1000);

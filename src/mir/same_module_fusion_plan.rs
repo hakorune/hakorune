@@ -260,16 +260,14 @@ fn emitted_instruction_index(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
+    use crate::mir::{BasicBlock, ConstValue, MirType};
 
     #[test]
     fn emits_typed_field_rmw_plan_row_without_backend_scan() {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "Counter.add/1".to_string(),
             vec![MirType::Box("Counter".to_string()), MirType::Integer],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::NewBox {
@@ -322,12 +320,10 @@ mod tests {
 
     #[test]
     fn emits_result_capsule_reset_batch_plan_row_without_backend_scan() {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "Result.reset/0".to_string(),
             vec![MirType::Box("ResultCapsule".to_string())],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::NewBox {

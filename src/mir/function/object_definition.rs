@@ -55,6 +55,7 @@ impl ObjectDestructionDispositionV1 {
     // Exact static profiles remain bounded projections of the source descriptor.
     pub(crate) const NUMERIC_NO_HOOK: Self = Self::no_hook_fields(false, false, false);
     pub(crate) const ARRAY_FIELDS_NO_HOOK: Self = Self::no_hook_fields(true, false, false);
+    #[cfg(test)]
     pub(crate) const OBJECT_FIELDS_NO_HOOK: Self = Self::no_hook_fields(false, true, false);
 
     pub(in crate::mir) const fn no_hook_fields(array: bool, object: bool, dynamic: bool) -> Self {

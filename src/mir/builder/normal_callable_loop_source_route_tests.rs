@@ -233,21 +233,6 @@ pub(super) fn armed_loop_cond_parts(source: &str) -> ArmedLoopCondParts {
     }
 }
 
-pub(super) const ARMED_LOOP_COND_SOURCE: &str = r#"
-static box Fixture {
-caller(flag: i64, text: i64): i64 {
-    loop(flag < 2) {
-        if text.starts_with("a", 0) == 1 {
-            flag = flag + 1
-        } else {
-            break
-        }
-    }
-    return flag
-}
-}
-"#;
-
 /// Two cataloged calls under one loop root: the selected publication
 /// obligation may cover only one of them, so the unrelated item exercises
 /// the static-plus-other mix.

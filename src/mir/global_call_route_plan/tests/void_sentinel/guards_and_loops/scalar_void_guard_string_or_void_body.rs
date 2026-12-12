@@ -8,12 +8,10 @@ fn refresh_module_global_call_routes_accepts_scalar_void_guard_in_string_or_void
         Some(ValueId::new(40)),
         vec![ValueId::new(1)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.lower_bool/1".to_string(),
         vec![MirType::String],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

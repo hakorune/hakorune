@@ -37,7 +37,6 @@
     {"path":"src/llvm_py/builders/ipo_build_policy.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},
     {"path":"src/llvm_py/builders/ipo_call_edge_contract.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},
     {"path":"src/llvm_py/builders/ipo_callable_contract.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},
-    {"path":"src/llvm_py/builders/legacy_block_lower.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},
     {"path":"src/llvm_py/builders/loop_simd_contract.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},
     {"path":"src/llvm_py/builders/numeric_loop_policy.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},
     {"path":"src/llvm_py/builders/pgo_build_policy.py","kind":"tracked_keep_root","classification":"retain_keep","archive_status":"not_started"},

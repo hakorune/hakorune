@@ -75,6 +75,7 @@ impl Clone for InstanceBox {
 
 impl InstanceBox {
     /// 🎯 統一コンストラクタ - すべてのBox型対応
+    #[cfg(test)]
     pub fn from_any_box(class_name: String, inner: Box<dyn NyashBox>) -> Self {
         let schema_fingerprint = format!("runtime-builtin:{class_name}");
         Self {

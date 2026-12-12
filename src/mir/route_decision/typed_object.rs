@@ -147,7 +147,6 @@ fn typed_object_exact_slot_route_decision_for_field(
         fallback_route,
         fallback_policy: "fail_fast",
         proof_ids,
-        miss_reason: None,
         source_plan_kind: "TypedObjectExactSlotRoute",
         selected_lowering_form: Some(if native_direct_ready {
             "native_direct"

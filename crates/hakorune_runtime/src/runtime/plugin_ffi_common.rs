@@ -152,6 +152,7 @@ pub mod decode {
     }
 
     /// Get nth TLV entry from a buffer with header
+    #[cfg(test)]
     pub fn tlv_nth(buf: &[u8], n: usize) -> Option<(u8, usize, &[u8])> {
         if buf.len() < 4 {
             return None;

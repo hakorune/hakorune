@@ -17,7 +17,7 @@ fn records_runtime_data_set_from_declared_direct_array_i64_field_origin() {
         }],
     });
 
-    let mut reset = crate::mir::test_support::function(
+    let mut reset = crate::mir::test_support::pure_function(
         "Page.reset/2".to_string(),
         vec![
                 MirType::Box("Page".to_string()),
@@ -25,8 +25,6 @@ fn records_runtime_data_set_from_declared_direct_array_i64_field_origin() {
                 MirType::Integer,
             ],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     reset.params = vec![ValueId::new(0), ValueId::new(1), ValueId::new(2)];
     let mut block = BasicBlock::new(BasicBlockId::new(0));

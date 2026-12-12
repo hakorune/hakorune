@@ -1,7 +1,7 @@
 use super::*;
 use crate::ast::Span;
 use crate::mir::{
-    edge_args::JumpArgsLayout, BasicBlock, ConstValue, EdgeArgs, EffectMask, FunctionSignature,
+    edge_args::JumpArgsLayout, BasicBlock, ConstValue, EdgeArgs, FunctionSignature,
     MirModule, MirType, ValueId,
 };
 
@@ -10,7 +10,7 @@ pub(crate) fn simplify(module: &mut MirModule) -> usize {
 }
 
 fn test_signature(name: &str, return_type: MirType) -> FunctionSignature {
-    crate::mir::test_support::signature(name.to_string(), vec![], return_type, EffectMask::PURE)
+    crate::mir::test_support::pure_signature(name.to_string(), vec![], return_type)
 }
 
 #[path = "simplify_cfg_tests/branch_threading.rs"]

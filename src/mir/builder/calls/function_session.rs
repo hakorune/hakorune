@@ -260,6 +260,7 @@ impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
             {
                 imbalances.push("lexical_scope_stack");
             }
+            #[cfg(test)]
             if !self
                 .builder
                 .function_state
@@ -269,6 +270,7 @@ impl<'builder> CanonicalFunctionLoweringSessionV1<'builder> {
             {
                 imbalances.push("loop_header_stack");
             }
+            #[cfg(test)]
             if !self.builder.function_state.scope.loop_exit_stack.is_empty() {
                 imbalances.push("loop_exit_stack");
             }

@@ -33,13 +33,9 @@ fn map_argument_edge_serializes_corroborated_map_pair() {
                     let json = emit_lifecycle_physical_abi_json(&input)?;
                     let decoded: serde_json::Value = serde_json::from_str(&json).unwrap();
                     let functions = decoded["functions"].as_array().unwrap();
-                    let caller = functions
-                        .iter()
-                        .find(|row| row["name"] == "main")
+                    let caller = crate::mir::test_support::published_function(functions, "main")
                         .expect("caller row");
-                    let callee = functions
-                        .iter()
-                        .find(|row| row["name"] == "Helpers.read_k/1")
+                    let callee = crate::mir::test_support::published_function(functions, "Helpers.read_k/1")
                         .expect("callee row");
                     assert_eq!(callee["params"][0]["representation"], "map");
                     let instructions: Vec<&serde_json::Value> = caller["blocks"]
@@ -203,9 +199,7 @@ fn nullable_birth_actual_publishes_nullable_pair_lane() {
                     "provided Home remains caller-owned on Fault: {json}"
                 );
                 assert_eq!(kinds("home_release"), 0, "no plain release: {json}");
-                let caller = functions
-                    .iter()
-                    .find(|row| row["name"] == "main")
+                let caller = crate::mir::test_support::published_function(functions, "main")
                     .expect("caller row");
                 let caller_instructions: Vec<&serde_json::Value> = caller["blocks"]
                     .as_array()
@@ -321,9 +315,7 @@ fn nullable_birth_handle_actual_publishes_move_pair() {
                 std::fs::write(std::env::temp_dir().join(format!("hako-issued-birth-handle-actual-{shape}.json")), &json).unwrap();
                 let decoded: serde_json::Value = serde_json::from_str(&json).unwrap();
                 let functions = decoded["functions"].as_array().unwrap();
-                let caller = functions
-                    .iter()
-                    .find(|row| row["name"] == "main")
+                let caller = crate::mir::test_support::published_function(functions, "main")
                     .expect("caller row");
                 let call = caller["blocks"]
                     .as_array()

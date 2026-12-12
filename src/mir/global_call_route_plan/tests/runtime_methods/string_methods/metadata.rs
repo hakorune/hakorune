@@ -8,12 +8,10 @@ fn refresh_module_semantic_metadata_accepts_generic_string_select_flow() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.choose_text/1".to_string(),
         vec![MirType::String],
         MirType::String,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -65,12 +63,10 @@ fn refresh_module_semantic_metadata_accepts_ordered_string_compare_in_generic_pu
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.guard_digit/1".to_string(),
         vec![MirType::String],
         MirType::String,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

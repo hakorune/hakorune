@@ -3,11 +3,10 @@ use crate::mir::{BasicBlockId, EffectMask, MirType};
 
 #[test]
 fn test_function_creation() {
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "test_func".to_string(),
         vec![MirType::Integer, MirType::Float],
         MirType::Integer,
-        EffectMask::PURE,
     );
 
     let entry_block = BasicBlockId::new(0);
@@ -39,11 +38,10 @@ fn test_function_creation() {
 fn test_module_creation() {
     let mut module = MirModule::new("test_module".to_string());
 
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "main".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
 
     let function = MirFunction::new(signature, BasicBlockId::new(0));
@@ -130,11 +128,10 @@ fn checked_function_publication_rejects_duplicate_without_replacement() {
 #[test]
 fn atomic_function_batch_rejects_before_any_function_is_inserted() {
     let module = MirModule::new("atomic-publication".to_string());
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "same/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
     let first = MirFunction::new(signature.clone(), BasicBlockId::new(1));
     let duplicate = MirFunction::new(signature, BasicBlockId::new(2));
@@ -150,11 +147,10 @@ fn atomic_function_batch_rejects_before_any_function_is_inserted() {
 #[test]
 fn atomic_function_batch_preserves_existing_module_on_late_collision() {
     let mut module = MirModule::new("atomic-existing".to_string());
-    let signature = |name: &str| crate::mir::test_support::signature(
+    let signature = |name: &str| crate::mir::test_support::pure_signature(
         name.to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
     module.add_function(MirFunction::new(
         signature("existing/0"),

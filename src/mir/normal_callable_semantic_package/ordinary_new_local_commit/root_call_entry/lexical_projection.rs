@@ -165,6 +165,7 @@ impl PreparedLexicalCallProjectionV1 {
         Ok(self)
     }
 
+    #[cfg(test)]
     pub(in crate::mir) fn materialize(
         &self,
         owner: FunctionOwnerIdV1,

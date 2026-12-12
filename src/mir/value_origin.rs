@@ -267,17 +267,15 @@ pub fn resolve_value_origin_from_parent_map(mut value: ValueId, parents: &Parent
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, EffectMask, MirModule, MirType};
+    use crate::mir::{BasicBlock, MirModule, MirType};
 
     #[test]
     fn resolve_value_origin_follows_copy_chain_in_function() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::NewBox {
             dst: ValueId::new(1),
@@ -310,13 +308,11 @@ mod tests {
 
     #[test]
     fn value_origin_query_context_reuses_copy_chain_origin() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::NewBox {
             dst: ValueId::new(1),
@@ -342,13 +338,11 @@ mod tests {
 
     #[test]
     fn value_origin_query_context_breaks_copy_cycles() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::Copy {
             dst: ValueId::new(1),
@@ -392,13 +386,11 @@ mod tests {
     #[test]
     fn build_value_def_map_records_defined_values() {
         let mut module = MirModule::new("value_origin_test".to_string());
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .get_block_mut(BasicBlockId::new(0))
             .expect("entry block")

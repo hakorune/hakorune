@@ -444,27 +444,11 @@ mod tests {
         Span::unknown()
     }
 
-    fn var(name: &str) -> ASTNode {
-        ASTNode::Variable {
-            name: name.to_string(),
-            span: span(),
-        }
-    }
+    use crate::mir::test_support::ast::variable as var;
 
-    fn int_lit(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: span(),
-        }
-    }
+    use crate::mir::test_support::ast::integer as int_lit;
 
-    fn field(object: ASTNode, name: &str) -> ASTNode {
-        ASTNode::FieldAccess {
-            object: Box::new(object),
-            field: name.to_string(),
-            span: span(),
-        }
-    }
+    use crate::mir::test_support::ast::field;
 
     fn assign(target: ASTNode, value: ASTNode) -> ASTNode {
         ASTNode::Assignment {
@@ -474,14 +458,7 @@ mod tests {
         }
     }
 
-    fn local(name: &str, value: ASTNode) -> ASTNode {
-        ASTNode::Local {
-            variables: vec![name.to_string()],
-            initial_values: vec![Some(Box::new(value))],
-            declared_type_names: Vec::new(),
-            span: span(),
-        }
-    }
+    use crate::mir::test_support::ast::unannotated_local as local;
 
     fn prepared_route(builder: &MirBuilder, object: ASTNode) -> &'static str {
         match PreparedRawFieldReadV1::prepare(builder, object, "value".to_string()) {

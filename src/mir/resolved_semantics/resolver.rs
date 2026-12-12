@@ -16,6 +16,7 @@ use super::brand_source_relation::{
 use super::callable_index::{CallableLookupErrorV1, VerifiedCallableIndexV1};
 use super::direct_call::{ResolvedDirectCallObservationV1, ResolvedDirectCallTargetV1};
 use super::expression_source::seal_shadow_expression_source_v1;
+#[cfg(test)]
 use super::function_view::FunctionSyntaxViewV1;
 use super::ids::{
     BindingRefV1, FunctionOwnerIssueExhaustedV1, FunctionOwnerIssuerV1, RegionId, ScopeId,
@@ -29,18 +30,22 @@ use super::records::{
     ResolvedLexicalRefV1, ResolvedRegionRecordV1, ResolvedScopeRecordV1, ScopeKindV1,
     ScopeOriginV1,
 };
+#[cfg(test)]
 use super::script_view::ScriptSyntaxViewV1;
+#[cfg(test)]
+use super::shadow::{resolve_function_shadow_view_v0, resolve_script_shadow_view_v0};
 use super::shadow::{
-    resolve_function_shadow_view_v0, resolve_script_shadow_view_v0, ShadowAncestorCaptureAccessV0,
+    ShadowAncestorCaptureAccessV0,
     ShadowAssignmentTargetV0, ShadowBindingKindV0, ShadowBindingOrdinalV0, ShadowControlExitV0,
     ShadowExitOriginV0, ShadowLexicalRefV0, ShadowRegionIdV0, ShadowRegionKindV0,
     ShadowResolveErrorV0, ShadowResolvedFunctionV0, ShadowScopeIdV0, ShadowScopeKindV0,
 };
 use super::source_site::{FunctionOriginV1, ResolvedExitSiteV1};
 use super::source_site_inventory::ResolvedSourceSiteInventoryDraftV1;
-use super::{EnumVariantDemandV1, RecordSchemaDemandV1};
+#[cfg(test)]
+use super::{EnumVariantDemandV1, RecordSchemaDemandV1, ScriptResolverDeferredV1};
 use super::{
-    ResolvedFunctionVerificationErrorV1, ScriptResolverDeferredV1, VerifiedResolvedFunctionV1,
+    ResolvedFunctionVerificationErrorV1, VerifiedResolvedFunctionV1,
     VerifiedResolvedScriptV1,
 };
 
@@ -49,6 +54,7 @@ mod canonicalization;
 use canonicalization::canonicalize_draft;
 
 #[derive(Debug)]
+#[cfg(test)]
 pub(crate) enum ResolveScriptOutcomeV1 {
     Complete(VerifiedResolvedScriptV1),
     Deferred(ScriptResolverDeferredV1),
@@ -151,6 +157,7 @@ impl FunctionSemanticResolverSessionV1 {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn resolve(
         &mut self,
         view: FunctionSyntaxViewV1<'_>,
@@ -162,6 +169,7 @@ impl FunctionSemanticResolverSessionV1 {
     }
 
 
+    #[cfg(test)]
     pub(crate) fn resolve_script(
         &mut self,
         view: ScriptSyntaxViewV1<'_>,
@@ -170,6 +178,7 @@ impl FunctionSemanticResolverSessionV1 {
         self.resolve_script_with_declaration_views(view, window, &(), &(), &())
     }
 
+    #[cfg(test)]
     pub(crate) fn resolve_script_with_declaration_views(
         &mut self,
         view: ScriptSyntaxViewV1<'_>,
@@ -211,6 +220,7 @@ impl FunctionSemanticResolverSessionV1 {
         Ok((origin, owner))
     }
 
+    #[cfg(test)]
     pub(crate) fn seal_script_owner(
         &mut self,
         owner: super::FunctionOwnerIdV1,
@@ -259,6 +269,7 @@ impl FunctionSemanticResolverSessionV1 {
         })
     }
 
+    #[cfg(test)]
     pub(super) fn seal_owner(
         &mut self,
         owner: super::FunctionOwnerIdV1,
@@ -269,6 +280,7 @@ impl FunctionSemanticResolverSessionV1 {
             .map(|sealed| sealed.product)
     }
 
+    #[cfg(test)]
     pub(super) fn seal_owner_with_maps(
         &mut self,
         owner: super::FunctionOwnerIdV1,
@@ -278,6 +290,7 @@ impl FunctionSemanticResolverSessionV1 {
         self.seal_owner_with_ancestors(owner, origin, draft, &BTreeMap::new())
     }
 
+    #[cfg(test)]
     pub(super) fn seal_owner_with_ancestors(
         &mut self,
         owner: super::FunctionOwnerIdV1,

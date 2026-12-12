@@ -213,12 +213,10 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
         let foreign = Rc::new((*taken).clone());
         assert!(ledger.record_local_field_read(&site, BasicBlockId(0), ValueId(11), base, field, &foreign).is_err());
         ledger.record_local_field_read(&site, BasicBlockId(0), ValueId(11), base, field, &taken).unwrap();
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "field_source_state".into(),
             vec![],
             crate::mir::MirType::Integer,
-            crate::mir::EffectMask::PURE,
-            BasicBlockId(0),
         );
         function.blocks.get_mut(&BasicBlockId(0)).unwrap().add_instruction(
             MirInstruction::ObjectFieldGet { dst: ValueId(11), base, field },
@@ -250,12 +248,10 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
     let foreign = Rc::new((*source).clone());
     assert!(ledger.record_local_field_read_binding(&site, BasicBlockId(0), instruction.clone(), &foreign).is_err());
     ledger.record_local_field_read_binding(&site, BasicBlockId(0), instruction.clone(), &source).unwrap();
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "array_field_source".into(),
         vec![],
         crate::mir::MirType::Void,
-        crate::mir::EffectMask::PURE,
-        BasicBlockId(0),
     );
     function.blocks.get_mut(&BasicBlockId(0)).unwrap().add_instruction(instruction.clone());
     ledger.validate_field_reads(site.owner(), &function).unwrap();
@@ -364,12 +360,10 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
     assert!(ledger.record_local_field_read_binding(site, BasicBlockId(0), legacy, &source).is_err(),
         "original direct source cannot switch to the legacy field reader");
     ledger.record_local_field_read_binding(site, BasicBlockId(0), instruction.clone(), &source).unwrap();
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "text_array_field_source".into(),
         vec![],
         crate::mir::MirType::Void,
-        crate::mir::EffectMask::PURE,
-        BasicBlockId(0),
     );
     function.blocks.get_mut(&BasicBlockId(0)).unwrap().add_instruction(instruction);
     ledger.validate_field_reads(site.owner(), &function).unwrap();

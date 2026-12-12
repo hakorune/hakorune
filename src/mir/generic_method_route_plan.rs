@@ -102,23 +102,5 @@ fn refresh_function_generic_method_routes_with_context(
     function.metadata.generic_method_routes = routes;
 }
 
-fn method_args_without_redundant_receiver<'a>(
-    function: &MirFunction,
-    def_map: &ValueDefMap,
-    receiver: ValueId,
-    args: &'a [ValueId],
-    semantic_arity: usize,
-) -> Option<&'a [ValueId]> {
-    if args.len() == semantic_arity {
-        return Some(args);
-    }
-    if args.len() != semantic_arity + 1 {
-        return None;
-    }
-    let receiver_origin = resolve_value_origin(function, def_map, receiver);
-    let arg_receiver_origin = resolve_value_origin(function, def_map, args[0]);
-    (receiver_origin == arg_receiver_origin).then_some(&args[1..])
-}
-
 #[cfg(test)]
 mod tests;

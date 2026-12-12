@@ -6,7 +6,7 @@ use crate::mir::function::{
 };
 use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::{
-    BasicBlock, Callee, ConstValue, EffectMask, MirFunction, MirInstruction,
+    BasicBlock, Callee, ConstValue, MirFunction, MirInstruction,
     MirModule, MirType, ValueId,
 };
 
@@ -46,12 +46,10 @@ fn typed_object_route_plan() -> TypedObjectPlan {
 
 #[test]
 fn route_decision_reports_direct_array_selected_route() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(method_call(Some(5), "ArrayBox", "get", 2, vec![1]));
@@ -80,18 +78,15 @@ fn route_decision_reports_direct_array_selected_route() {
     assert_eq!(decision.selected_route, "direct_array_i64_load");
     assert_eq!(decision.fallback_route, "generic_array_get_helper");
     assert_eq!(decision.fallback_policy, "opportunistic");
-    assert_eq!(decision.miss_reason, None);
     assert_eq!(decision.source_plan_kind, "DirectArrayAccessPlan");
 }
 
 #[test]
 fn route_decision_reports_typed_object_exact_slot_selected_route() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::NewBox {
@@ -200,12 +195,10 @@ fn route_decision_reports_typed_object_exact_slot_selected_route() {
 
 #[test]
 fn route_decision_reports_typed_object_exact_slot_native_direct_when_integer_layout_is_ready() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::NewBox {

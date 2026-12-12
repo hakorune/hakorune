@@ -1,5 +1,28 @@
 //! Validate the source control summary against its retained Recipe inputs.
 use super::*;
+use crate::mir::resolved_semantics::{
+    home_new_prefix::CheckedArgumentExpressionFrameV1, CallableSemanticSourceLedgerView,
+    VerifiedResolvedMethodCallSourceV1,
+};
+use crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1;
+
+fn verified_argument_site<'call>(
+    ledger: &CallableSemanticSourceLedgerView<'_>,
+    call: &'call Arc<VerifiedResolvedMethodCallSourceV1>,
+    ordinal: u32,
+    source: &Rc<ExpressionSourcePlanV1>,
+    frame: &CheckedArgumentExpressionFrameV1,
+) -> Option<&'call SourceExprSiteV1> {
+    let argument = call.arguments().get(ordinal as usize)?;
+    (call.owner() == ledger.owner()
+        && argument.ordinal() == ordinal
+        && source.nodes().first().is_some_and(|root| root.site() == argument.site())
+        && Rc::ptr_eq(frame.source(), source)
+        && Rc::ptr_eq(frame.source_loan().plan(), source)
+        && frame.evaluation().reference_coverage_is_exact()
+        && ledger.method_call_source_v1(call.site()).is_some_and(|original| Arc::ptr_eq(original, call)))
+        .then_some(argument.site())
+}
 
 impl ports::SourceLoopScanSummaryV1 {
     /// Co-seal the SAME source control, expression inventory and exit snapshots
@@ -102,18 +125,11 @@ impl ports::SourceLoopScanSummaryV1 {
                         call, ordinal: found_ordinal, statement,
                     } = frame.source().root() else { return None; };
                     (statement == condition_statement
-                        && call.owner() == input.owner()
                         && call.site() == observation.site().site()
                         && *found_ordinal == *ordinal
-                        && call.arguments().get(*found_ordinal as usize).is_some_and(|actual| {
-                            actual.ordinal() == *found_ordinal && actual.site() == site
-                        })
-                        && frame.source().nodes().first().is_some_and(|root| root.site() == site)
-                        && Rc::ptr_eq(frame.source_loan().plan(), frame.source())
-                        && frame.evaluation().reference_coverage_is_exact()
-                        && frame.prior_homes() == self.condition.prior_homes()
-                        && argument_ledger.method_call_source_v1(call.site())
-                            .is_some_and(|canonical| std::sync::Arc::ptr_eq(canonical, call)))
+                        && verified_argument_site(&argument_ledger, call,
+                            *found_ordinal, frame.source(), frame) == Some(site)
+                        && frame.prior_homes() == self.condition.prior_homes())
                     .then_some(frame)
                 });
                 let Some(frame) = matching.next() else {
@@ -267,24 +283,12 @@ impl ports::SourceLoopScanSummaryV1 {
                             let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                                 call: argument_call, ordinal, ..
                             } = plan.source().root() else { return Err("source Loop append argument purpose"); };
-                            let argument_identity = argument_call.arguments().get(*ordinal as usize)
-                                .is_some_and(|argument| argument.ordinal() == *ordinal
-                                    && plan.source().nodes().first().is_some_and(|root|
-                                        root.site() == argument.site()));
-                            let frame_identity = Rc::ptr_eq(frame.source(), plan.source())
-                                && Rc::ptr_eq(frame.source_loan().plan(), plan.source())
-                                && frame.evaluation().reference_coverage_is_exact();
-                            let homes_identity = frame.prior_homes() == prior_homes.as_ref();
-                            let candidate_argument_frame = argument_call.owner() == input.owner()
-                                && argument_call.site() == candidate.site()
-                                && ledger.method_call_source_v1(candidate.site()).is_some_and(
-                                    |original| std::sync::Arc::ptr_eq(original, argument_call),
-                                )
-                                && argument_identity;
+                            let valid = argument_call.site() == candidate.site()
+                                && verified_argument_site(&ledger,
+                                    argument_call, *ordinal, plan.source(), frame).is_some()
+                                && frame.prior_homes() == prior_homes.as_ref();
                             let unique_ordinal = ordinals.insert((argument_call.site().clone(), *ordinal));
-                            if !(candidate_argument_frame && frame_identity
-                                && homes_identity && unique_ordinal)
-                            {
+                            if !(valid && unique_ordinal) {
                                 return Err("source Loop append argument identity");
                             }
                             roots.push(plan.source());
@@ -354,23 +358,12 @@ impl ports::SourceLoopScanSummaryV1 {
                             let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                                 call, ordinal, ..
                             } = plan.source().root() else { return Err("source Loop call argument purpose"); };
-                            let owner_matches = call.owner() == input.owner();
-                            let site_matches = call
-                                .site()
-                                .node()
-                                .segments()
+                            let site_matches = call.site().node().segments()
                                 .starts_with(observation.site().site().node().segments());
-                            let ledger_matches = ledger
-                                .method_call_source_v1(call.site())
-                                .is_some_and(|original| std::sync::Arc::ptr_eq(original, call));
-                            let argument_matches = call.arguments().get(*ordinal as usize).is_some_and(|argument| {
-                                argument.ordinal() == *ordinal
-                                    && plan.source().nodes().first().is_some_and(|root| root.site() == argument.site())
-                            });
-                            let source_matches = Rc::ptr_eq(frame.source(), plan.source());
-                            let loan_matches = Rc::ptr_eq(frame.source_loan().plan(), plan.source());
-                            let coverage_exact = frame.evaluation().reference_coverage_is_exact();
-                            let prior_homes_match = frame.prior_homes() == observation.prior_homes();
+                            let valid = site_matches
+                                && verified_argument_site(&ledger, call,
+                                    *ordinal, plan.source(), frame).is_some()
+                                && frame.prior_homes() == observation.prior_homes();
                             let unique_ordinal = ordinals.insert((
                                 crate::mir::resolved_semantics::OwnedExprSiteV1::new(
                                     input.owner(),
@@ -378,10 +371,7 @@ impl ports::SourceLoopScanSummaryV1 {
                                 ),
                                 *ordinal,
                             ));
-                            if !(owner_matches && site_matches && ledger_matches && argument_matches
-                                && source_matches && loan_matches && coverage_exact
-                                && prior_homes_match && unique_ordinal)
-                            {
+                            if !(valid && unique_ordinal) {
                                 return Err("source Loop call argument identity");
                             }
                             roots.push(plan.source());
@@ -424,29 +414,10 @@ impl ports::SourceLoopScanSummaryV1 {
                                 })
                                 .count()
                                 == 1;
-                            let argument_identity = call
-                                .arguments()
-                                .get(*ordinal as usize)
-                                .is_some_and(|argument| {
-                                    argument.ordinal() == *ordinal
-                                        && plan
-                                            .source()
-                                            .nodes()
-                                            .first()
-                                            .is_some_and(|root| root.site() == argument.site())
-                                });
-                            let owner_matches = call.owner() == input.owner();
-                            let call_is_nested = call
-                                .site()
-                                .node()
-                                .segments()
+                            let call_is_nested = call.site().node().segments()
                                 .starts_with(site.node().segments());
-                            let ledger_matches = argument_ledger
-                                .method_call_source_v1(call.site())
-                                .is_some_and(|original| std::sync::Arc::ptr_eq(original, call));
-                            let source_matches = Rc::ptr_eq(argument_frame.source(), plan.source());
-                            let loan_matches = Rc::ptr_eq(argument_frame.source_loan().plan(), plan.source());
-                            let coverage_exact = argument_frame.evaluation().reference_coverage_is_exact();
+                            let frame_matches = verified_argument_site(&argument_ledger,
+                                call, *ordinal, plan.source(), argument_frame).is_some();
                             let unique_site = argument_sites.insert((
                                 crate::mir::resolved_semantics::OwnedExprSiteV1::new(
                                     input.owner(),
@@ -454,16 +425,7 @@ impl ports::SourceLoopScanSummaryV1 {
                                 ),
                                 *ordinal,
                             ));
-                            if !owner_matches
-                                || !call_is_nested
-                                || !ledger_matches
-                                || !nested_call
-                                || !argument_identity
-                                || !source_matches
-                                || !loan_matches
-                                || !coverage_exact
-                                || !unique_site
-                            {
+                            if !call_is_nested || !nested_call || !frame_matches || !unique_site {
                                 return Err("source Loop expression argument identity");
                             }
                             roots.push(plan.source());
@@ -531,23 +493,8 @@ impl ports::SourceLoopScanSummaryV1 {
                                 let frame = plan
                                     .argument_frame()
                                     .ok_or("source Loop condition argument frame")?;
-                                if call.owner() != input.owner()
-                                    || ledger
-                                        .method_call_source_v1(call.site())
-                                        .is_none_or(|source| !std::sync::Arc::ptr_eq(source, call))
-                                    || call.arguments().get(*ordinal as usize).is_none_or(
-                                        |argument| {
-                                            argument.ordinal() != *ordinal
-                                                || plan
-                                                    .source()
-                                                    .nodes()
-                                                    .first()
-                                                    .is_none_or(|root| root.site() != argument.site())
-                                        },
-                                    )
-                                    || !Rc::ptr_eq(frame.source(), plan.source())
-                                    || !Rc::ptr_eq(frame.source_loan().plan(), plan.source())
-                                    || !frame.evaluation().reference_coverage_is_exact()
+                                if verified_argument_site(&ledger, call,
+                                    *ordinal, plan.source(), frame).is_none()
                                     || frame.prior_homes() != observation.prior_homes()
                                 {
                                     return Err("source Loop condition argument identity");
@@ -589,31 +536,10 @@ impl ports::SourceLoopScanSummaryV1 {
                                 })
                                 .count()
                                 == 1;
-                            let argument_identity = call
-                                .arguments()
-                                .get(*ordinal as usize)
-                                .is_some_and(|argument| {
-                                    argument.ordinal() == *ordinal
-                                        && plan
-                                            .source()
-                                            .nodes()
-                                            .first()
-                                            .is_some_and(|root| root.site() == argument.site())
-                                });
-                            if call.owner() != input.owner()
-                                || !call
-                                    .site()
-                                    .node()
-                                    .segments()
-                                    .starts_with(site.node().segments())
-                                || ledger
-                                    .method_call_source_v1(call.site())
-                                    .is_none_or(|original| !std::sync::Arc::ptr_eq(original, call))
+                            if !call.site().node().segments().starts_with(site.node().segments())
                                 || !nested_call
-                                || !argument_identity
-                                || !Rc::ptr_eq(argument_frame.source(), plan.source())
-                                || !Rc::ptr_eq(argument_frame.source_loan().plan(), plan.source())
-                                || !argument_frame.evaluation().reference_coverage_is_exact()
+                                || verified_argument_site(&ledger, call,
+                                    *ordinal, plan.source(), argument_frame).is_none()
                                 || argument_frame.prior_homes() != condition.prior_homes()
                                 || !condition_argument_sites.insert((
                                     crate::mir::resolved_semantics::OwnedExprSiteV1::new(

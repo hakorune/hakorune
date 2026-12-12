@@ -3,21 +3,9 @@ use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 
 use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.to_owned()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
 fn map(entries: Vec<(&str, ASTNode)>) -> ASTNode {
     ASTNode::MapLiteral {

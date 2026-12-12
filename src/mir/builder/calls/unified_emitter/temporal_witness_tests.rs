@@ -18,7 +18,6 @@ use std::collections::BTreeSet;
 const RECEIVER_OWNER: &str = "Fact0TemporalReceiverV1";
 const FIELD_OWNER: &str = "Fact0TemporalFieldOwnerV1";
 const UNTYPED_FIELD_OWNER: &str = "Fact0TemporalUntypedFieldOwnerV1";
-const CALL_TARGET: &str = "Fact0TemporalCall.answer/0";
 
 fn builder_with_entry(name: &str) -> MirBuilder {
     let mut builder = MirBuilder::new();

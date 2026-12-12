@@ -31,12 +31,10 @@ fn global_call(dst: ValueId, name: &str, args: Vec<ValueId>) -> MirInstruction {
 }
 
 fn mir_schema_i_function(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Integer],
         MirType::Box("MapBox".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -90,12 +88,10 @@ fn mir_schema_i_with_birth_function(name: &str) -> MirFunction {
 }
 
 fn mir_schema_inst_const_function(name: &str, child_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Integer, MirType::Integer],
         MirType::Box("MapBox".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -152,12 +148,10 @@ fn mir_schema_inst_const_function(name: &str, child_name: &str) -> MirFunction {
 }
 
 fn mir_schema_block_function(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Integer, MirType::Box("ArrayBox".to_string())],
         MirType::Box("MapBox".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -197,12 +191,10 @@ fn mir_schema_block_function(name: &str) -> MirFunction {
 }
 
 fn mir_schema_inst_ret_function(name: &str, child_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Integer],
         MirType::Box("MapBox".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -247,12 +239,10 @@ fn mir_schema_inst_ret_function(name: &str, child_name: &str) -> MirFunction {
 }
 
 fn mir_schema_ret_block_wrapper_function(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Integer, MirType::Integer, MirType::Integer],
         MirType::Unknown,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -299,12 +289,10 @@ fn mir_schema_ret_block_wrapper_function(name: &str) -> MirFunction {
 }
 
 fn mir_schema_module_root_function(name: &str, child_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown],
         MirType::Unknown,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

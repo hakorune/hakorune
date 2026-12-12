@@ -45,38 +45,40 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     let mut covered = (0..=3)
         .map(|index| SourcePathV1::root_body(index).stmt())
         .collect();
-    let mut summary = crate::mir::resolved_semantics::home_new_prefix::source_loop::observe::<E>(
+    let mut walk = crate::mir::resolved_semantics::home_new_prefix::PrefixWalkContext {
         input,
+        exit_sites: &BTreeSet::new(),
+        selected: &BTreeMap::new(),
+        result_sites: &BTreeSet::new(),
+        results: &mut BTreeMap::new(),
+        exit_homes: &mut BTreeMap::new(),
+        maps: &mut Vec::new(),
+        local_calls: &mut calls,
+        terminal_relations: &mut BTreeMap::new(),
+        argument_observations: &mut BTreeMap::new(),
+        result_prefixes: &mut BTreeMap::new(),
+        map_compatible: &mut |_, _| Ok(false),
+        terminal_call: &mut |_| Ok(false),
+        local_call_route: &mut |_| Ok(None),
+        scalar_field: &mut |requests: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| {
+            assert!(requests.is_empty());
+            Ok(Some(Vec::<LocalFieldReadResultV1>::new()))
+        },
+        borrowed_actuals: port,
+        view_use: &mut |_, _| Ok(false),
+        loop_prestate: &mut |_| Ok(None),
+        object_return: &mut |_| Ok(None),
+    };
+    let mut summary = crate::mir::resolved_semantics::home_new_prefix::source_loop::observe(
+        &mut walk,
         &statement,
         &source,
-        &BTreeSet::new(),
-        &BTreeMap::new(),
-        &BTreeSet::new(),
-        &mut BTreeMap::new(),
-        &mut BTreeMap::new(),
-        &mut Vec::new(),
-        &mut calls,
         &mut path_calls,
-        &mut BTreeMap::new(),
-        &mut BTreeMap::new(),
-        &mut BTreeMap::new(),
         &mut locals,
         &mut homes,
         &mut covered,
         &mut Vec::new(),
         &mut None,
-        &mut |_, _| Ok(false),
-        &mut |_| Ok(false),
-        &mut |_| Ok(None),
-
-        &mut |requests: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| {
-            assert!(requests.is_empty());
-            Ok(Some(Vec::<LocalFieldReadResultV1>::new()))
-        },
-        port,
-        &mut |_, _| Ok(false),
-        &mut |_| Ok(None),
-        &mut |_| Ok(None),
     )
     .unwrap()
     .expect("complete original source walk; Recipe/After still owed");

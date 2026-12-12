@@ -3,12 +3,10 @@ use super::*;
 use crate::mir::global_call_route_plan::string_return_profile::generic_string_return_profile_test_cache_key;
 
 fn integer_passthrough_with_global_child(child_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Helper.parent/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     block.instructions.push(MirInstruction::call(
@@ -24,12 +22,10 @@ fn integer_passthrough_with_global_child(child_name: &str) -> MirFunction {
 }
 
 fn integer_leaf(name: &str, value: i64) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     block.instructions.push(MirInstruction::Const {
@@ -43,12 +39,10 @@ fn integer_leaf(name: &str, value: i64) -> MirFunction {
 }
 
 fn integer_with_hostbridge_surface() -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Helper.hostbridge/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     block.instructions.push(MirInstruction::Const {

@@ -13,7 +13,7 @@ use crate::mir::{MirBuilder, ValueId};
 
 use super::generic_loop_admission_observation::GenericLoopAdmissionObservationV1;
 use super::normal_callable_loop_handoff::{
-    CallableLoopBindingProjectionDispositionV1, CallableLoopOutsideReasonV1,
+    CallableLoopBindingProjectionDispositionV1,
     CallableLoopReadyBodyOnlyProductV1,
 };
 use super::normal_callable_loop_source_facts::{
@@ -232,7 +232,6 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
             let handoff = match &callable_handoff {
                 Some(CallableLoopBindingProjectionDispositionV1::Ready(_)) => "ready",
                 Some(CallableLoopBindingProjectionDispositionV1::ReadyWithBodyOnly(_)) => "ready-body-only",
-                Some(CallableLoopBindingProjectionDispositionV1::Outside(_)) => "outside",
                 None => "none",
             };
             eprintln!("[local-call-bindings] raw-loop function={function_name} site={:?} disposition={disposition:?} handoff={handoff}",
@@ -252,9 +251,6 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
                 CallableLoopReadyBodyOnlyProductV1::without_body_only(schedule)
             }
             Some(CallableLoopBindingProjectionDispositionV1::ReadyWithBodyOnly(product)) => product,
-            Some(CallableLoopBindingProjectionDispositionV1::Outside(reason)) => {
-                return lower_outside_callable_loop_v1(reason)
-            }
             None => {
                 return Err(checked_source_route_unavailable(
                     function_name,
@@ -404,11 +400,6 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
                 CallableLoopReadyBodyOnlyProductV1::without_body_only(schedule)
             }
             Some(CallableLoopBindingProjectionDispositionV1::ReadyWithBodyOnly(product)) => product,
-            Some(CallableLoopBindingProjectionDispositionV1::Outside(_)) => {
-                return Err(
-                    "[freeze:contract][callable-loop-source-facts/outside-schedule]".to_owned(),
-                )
-            }
             None => {
                 return Err(
                     "[freeze:contract][callable-loop-source-facts/missing-schedule]".to_owned(),
@@ -432,14 +423,6 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
             call_free,
         })
     }
-}
-
-fn lower_outside_callable_loop_v1(reason: CallableLoopOutsideReasonV1) -> Result<ValueId, String> {
-    // Ordinary JoinIR currently accepts only MirBuilder and cannot consume
-    // the callable source ledger.  Keep Outside terminal until a named
-    // ledger-aware bridge is designed; never create partial MIR and defer the
-    // source-consumption failure to CallableSemanticLoweringState::finish.
-    Err(reason.into_terminal_error())
 }
 
 pub(super) fn checked_source_route_unavailable(

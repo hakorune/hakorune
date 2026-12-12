@@ -4,21 +4,9 @@ use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::loop_api::LoopBuilderApi;
 use crate::mir::{BasicBlockId, MirBuilder, MirInstruction};
 
-fn boolean(value: bool) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Bool(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::boolean;
 
-fn binary(operator: BinaryOperator, left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::binary;
 
 fn builder(name: &str) -> MirBuilder {
     let mut builder = MirBuilder::new();

@@ -125,6 +125,7 @@ impl SelectedCallableResolverDeferredV1 {
         &self.source
     }
 
+    #[cfg(test)]
     pub(crate) const fn observation(&self) -> &SourceResolverDeferredV1 {
         &self.observation
     }
@@ -158,6 +159,7 @@ impl SelectedCallableResolverDeferredBatchV1 {
         &self.first
     }
 
+    #[cfg(test)]
     pub(crate) fn rest(&self) -> &[SelectedCallableResolverDeferredV1] {
         &self.rest
     }

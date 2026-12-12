@@ -183,6 +183,7 @@ impl BufferMethodId {
             .map(|spec| spec.id)
     }
 
+    #[cfg(test)]
     pub fn from_slot(slot: u16) -> Option<Self> {
         BUFFER_SURFACE_METHODS
             .iter()

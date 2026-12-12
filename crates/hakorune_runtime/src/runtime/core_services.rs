@@ -136,6 +136,7 @@ impl CoreServices {
     /// Phase 87 CoreBoxId の core_required (6個) を返す
     ///
     /// Phase 87 CoreBoxId::is_core_required() と完全一致する。
+    #[cfg(test)]
     pub fn required_ids() -> &'static [CoreBoxId] {
         &[
             CoreBoxId::String,

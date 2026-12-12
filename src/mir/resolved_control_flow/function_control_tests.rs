@@ -14,12 +14,7 @@ use super::function_control::{
 
 use crate::mir::test_support::ast::integer as literal;
 
-fn return_stmt(value: Option<ASTNode>) -> ASTNode {
-    ASTNode::Return {
-        value: value.map(Box::new),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_statement as return_stmt;
 
 fn void_literal() -> ASTNode {
     ASTNode::Literal {
@@ -37,22 +32,9 @@ fn null_literal() -> ASTNode {
 
 use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.into()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
-fn assignment(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Assignment {
-        target: Box::new(variable(name)),
-        value: Box::new(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::assignment;
 
 fn compound_assignment(name: &str, value: ASTNode) -> ASTNode {
     ASTNode::CompoundAssignment {
@@ -112,18 +94,9 @@ fn loop_stmt(condition: ASTNode, body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn bool_literal(value: bool) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Bool(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::boolean as bool_literal;
 
-fn break_stmt() -> ASTNode {
-    ASTNode::Break {
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::break_statement as break_stmt;
 
 fn verify(
     body: Vec<ASTNode>,

@@ -79,6 +79,7 @@ impl BoxCallableRegistry {
         self.entries.iter()
     }
 
+    #[cfg(test)]
     pub fn query_by_role(
         &self,
         role: BoxCallableRole,

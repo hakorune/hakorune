@@ -9,12 +9,10 @@ fn local_function(
     declared_type_name: &str,
     write_kind: LocalContractWriteKind,
 ) -> (MirFunction, LocalSlotId, ValueId, ValueId) {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "local_fact".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let slot = LocalSlotId::from(BindingId::new(0));
     register_local_slot_contract(&mut function, slot, "key", declared_type_name).unwrap();

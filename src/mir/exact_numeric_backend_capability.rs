@@ -115,7 +115,7 @@ mod tests {
     use crate::mir::exact_numeric_value_facts::ExactNumericBinaryOpRouteFact;
     use crate::mir::function::{TypedObjectFieldPlan, TypedObjectPlan};
     use crate::mir::{
-        BasicBlockId, BinaryOp, EffectMask, MirFunction, MirModule, MirType,
+        BasicBlockId, BinaryOp, MirModule, MirType,
         ValueId,
     };
 
@@ -138,13 +138,11 @@ mod tests {
     }
 
     fn module_with_route_fact() -> MirModule {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Integer, MirType::Integer],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .metadata
             .exact_numeric_binary_op_route_facts

@@ -4,13 +4,11 @@ use super::*;
 fn infer_string_kernel_text_consumer_marks_return_boundary_as_explicit_cold_publish() {
     use crate::ast::Span;
 
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         MirType::Box("RuntimeDataBox".to_string()),
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let block = function
         .blocks
         .get_mut(&BasicBlockId::new(0))
@@ -56,13 +54,11 @@ fn infer_string_kernel_text_consumer_marks_return_boundary_as_explicit_cold_publ
 fn derive_string_kernel_plan_refines_explicit_cold_publish_reason() {
     use crate::ast::Span;
 
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         MirType::Box("RuntimeDataBox".to_string()),
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let block = function
         .blocks
         .get_mut(&BasicBlockId::new(0))

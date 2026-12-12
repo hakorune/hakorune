@@ -75,6 +75,7 @@ impl VerifiedLoopCondBreakContinueSourceForestProjectionV1 {
         self.forest.members()
     }
 
+    #[cfg(test)]
     pub(crate) fn exits(&self) -> &[VerifiedLoopCondSourceExitV1] {
         &self.exits
     }

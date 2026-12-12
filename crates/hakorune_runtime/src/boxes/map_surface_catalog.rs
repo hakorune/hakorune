@@ -209,13 +209,7 @@ impl MapMethodId {
             .map(|spec| spec.id)
     }
 
-    pub fn from_slot(slot: u16) -> Option<Self> {
-        MAP_SURFACE_METHODS
-            .iter()
-            .find(|spec| spec.slot == slot)
-            .map(|spec| spec.id)
-    }
-
+    #[cfg(test)]
     pub fn from_slot_and_arity(slot: u16, arity: usize) -> Option<Self> {
         MAP_SURFACE_METHODS
             .iter()

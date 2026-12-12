@@ -134,6 +134,7 @@ impl NewBoxRoutePlan {
 }
 
 impl DropBoxRoutePlan {
+    #[cfg(test)]
     pub fn plugin_fini_from_entry(
         entry: &BoxCallableEntry,
         invoke_route: InvokeRoutePlan,

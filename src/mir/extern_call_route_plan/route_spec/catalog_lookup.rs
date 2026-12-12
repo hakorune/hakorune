@@ -49,9 +49,6 @@ impl ExternCallRouteKind {
     pub fn value_arg_index(self) -> Option<usize> {
         self.spec().value_arg_index()
     }
-    pub fn accepts_void_result(self) -> bool {
-        self.spec().accepts_void_result()
-    }
 }
 
 pub fn normalize_extern_symbol(name: &str) -> &str {

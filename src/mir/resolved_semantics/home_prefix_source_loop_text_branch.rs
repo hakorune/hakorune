@@ -195,27 +195,9 @@ impl BranchNormalTextSourceV1 {
             completed,
             || (),
             |active, completed| {
-                if !self.flow.is_complete() || self.flow.owner() != self.binding.owner() {
-                    return Err(());
-                }
-                let Some(SourceValueOriginV1::Join {
-                    binding,
-                    site,
-                    kind: Join::BranchNormal,
-                    incoming,
-                }) = self.flow.origin(self.value)
-                else {
-                    return Err(());
-                };
-                if *binding != self.binding
-                    || site.node() != self.site.node()
-                    || incoming.len() != 2
-                    || self.incoming.len() != 2
-                    || !matches!(
-                        (&incoming[0].0, &incoming[1].0),
-                        (Edge::ThenNormal, Edge::ElseNormal)
-                    )
-                {
+                let incoming = self.flow.branch_join_inputs_at(self.value, self.binding, &self.site)
+                    .ok_or(())?;
+                if self.incoming.len() != 2 {
                     return Err(());
                 }
                 let mut summary = TextBranchSummaryV1 {

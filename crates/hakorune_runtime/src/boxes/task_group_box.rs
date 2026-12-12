@@ -187,6 +187,7 @@ impl TaskGroupBox {
         self.cancel_owned_futures("scope-cancelled");
     }
     /// Cancel all child tasks owned by this task-scope scaffold and return void.
+    #[cfg(test)]
     pub fn cancelAll(&mut self) -> Box<dyn NyashBox> {
         self.cancel_all();
         Box::new(VoidBox::new())
@@ -211,6 +212,7 @@ impl TaskGroupBox {
     /// - `[]` when no child failure has been observed
     /// - `[first_failure, additional_failures...]` in observation order
     /// - sibling cancellations are not appended as aggregate failures
+    #[cfg(test)]
     pub fn failureReport(&self) -> Box<dyn NyashBox> {
         Box::new(self.inner.failure_report())
     }
@@ -219,6 +221,7 @@ impl TaskGroupBox {
     }
 
     /// Register a Future into this group's ownership
+    #[cfg(test)]
     pub fn add_future(&self, fut: &crate::boxes::future::FutureBox) {
         self.inner.register_future(fut, &self.inner);
     }

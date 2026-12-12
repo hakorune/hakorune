@@ -153,6 +153,7 @@ impl BoxCallableEntry {
 }
 
 impl BoxCallableTarget {
+    #[cfg(test)]
     pub fn id_space(&self) -> &'static str {
         match self {
             BoxCallableTarget::InternalSlot { .. } => "internal_vtable_slot",

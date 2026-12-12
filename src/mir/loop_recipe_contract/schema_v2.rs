@@ -10,6 +10,7 @@ use super::ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopCarrierKeyV1, LoopExitKeyV1, LoopItemKeyV1,
     LoopNodeKeyV1, LoopValueKeyV1,
 };
+#[cfg(test)]
 use super::schema::{LoopRecipeProvenanceV1, LoopRecipeSourceBindingV1};
 
 pub(crate) const LOOP_RECIPE_SCHEMA_VERSION_V2: u16 = 2;
@@ -17,6 +18,7 @@ pub(crate) const LOOP_RECIPE_SCHEMA_VERSION_V2: u16 = 2;
 /// Same readonly relation as V1, with the explicit V2 value class.
 pub(crate) type LoopRecipeReadOnlyInputV2 = super::schema::LoopRecipeReadOnlyInputV1<LoopValueClassV2>;
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct LoopRecipeArtifactV2 {

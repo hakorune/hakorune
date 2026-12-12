@@ -1,5 +1,5 @@
 use super::*;
-use crate::mir::{EffectMask, MirFunction, MirModule, UserBoxFieldDecl};
+use crate::mir::{MirFunction, MirModule, UserBoxFieldDecl};
 
 fn module_with_numeric_field(declared_type_name: &str, function: MirFunction) -> MirModule {
     let mut module = MirModule::new("test".to_string());
@@ -16,11 +16,10 @@ fn module_with_numeric_field(declared_type_name: &str, function: MirFunction) ->
 }
 
 fn field_set_param_value_function() -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "main".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
     let entry = BasicBlockId::new(0);
     let mut function = MirFunction::new(signature, entry);
@@ -44,11 +43,10 @@ fn field_set_param_value_function() -> MirFunction {
 }
 
 fn field_set_const_value_function(value: i64) -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "main".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
     let entry = BasicBlockId::new(0);
     let mut function = MirFunction::new(signature, entry);

@@ -433,18 +433,16 @@ fn is_runtime_sum_box(name: &str) -> bool {
 mod tests {
     use super::*;
     use crate::mir::{
-        EffectMask, MirEnumDecl, MirEnumVariantDecl, UserBoxFieldDecl,
+        MirEnumDecl, MirEnumVariantDecl, UserBoxFieldDecl,
     };
 
     #[test]
     fn refresh_function_collects_thin_entry_candidates_for_known_user_box_and_sum_routes() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let base = ValueId::new(1);
         let field_dst = ValueId::new(2);
         let sum_dst = ValueId::new(3);
@@ -548,13 +546,11 @@ mod tests {
 
     #[test]
     fn refresh_function_normalizes_primitive_box_declared_types() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let base = ValueId::new(1);
         let field_dst = ValueId::new(2);
         function
@@ -601,13 +597,11 @@ mod tests {
 
     #[test]
     fn refresh_function_skips_hidden_enum_payload_boxes() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let base = ValueId::new(1);
         function.metadata.value_types.insert(
             base,

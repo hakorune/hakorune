@@ -4,27 +4,11 @@ use super::MirBuilder;
 use crate::ast::{ASTNode, LiteralValue, Span, UnaryOperator};
 use crate::mir::{ConstValue, MirInstruction, MirType, WeakRefOp};
 
-fn literal(value: LiteralValue) -> ASTNode {
-    ASTNode::Literal {
-        value,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::literal;
 
-fn unary(operator: UnaryOperator, operand: ASTNode) -> ASTNode {
-    ASTNode::UnaryOp {
-        operator,
-        operand: Box::new(operand),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::unary;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn emitted_consts(builder: &MirBuilder) -> Vec<(crate::mir::ValueId, ConstValue)> {
     builder

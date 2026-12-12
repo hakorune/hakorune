@@ -4,16 +4,23 @@ use crate::ast::ASTNode;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
-    forest_has_unissued_direct_call_observation_v1, CallableSemanticSourceLedgerView,
-    FunctionOwnerIdV1, FunctionSemanticResolverSessionV1, ResolveSelectedCallableForestsOutcomeV1,
-    VerifiedSemanticOwnerForestV1,
+    CallableSemanticSourceLedgerView, FunctionOwnerIdV1, VerifiedSemanticOwnerForestV1,
+};
+#[cfg(test)]
+use crate::mir::resolved_semantics::{
+    forest_has_unissued_direct_call_observation_v1, FunctionSemanticResolverSessionV1,
+    ResolveSelectedCallableForestsOutcomeV1,
 };
 
 use super::callable_declaration_catalog::{
     SameModuleCallableCatalogBrandV1, SelectedNormalCallableKeyV1,
-    SelectedNormalCallableSourceSiteV1, VerifiedSelectedNormalCallableSourceInventoryV1,
+    SelectedNormalCallableSourceSiteV1,
 };
-use super::normal_callable_semantic_source_lookup::{function_at_site, view_for_key};
+#[cfg(test)]
+use super::callable_declaration_catalog::VerifiedSelectedNormalCallableSourceInventoryV1;
+use super::normal_callable_semantic_source_lookup::function_at_site;
+#[cfg(test)]
+use super::normal_callable_semantic_source_lookup::view_for_key;
 
 #[derive(Debug)]
 struct VerifiedNormalCallableSemanticSourceRowV1 {
@@ -64,11 +71,13 @@ impl<'source> VerifiedNormalCallableSourceIngressReceiptV1<'source> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg(test)]
 pub(in crate::mir) enum NormalCallableSemanticAdmissionRejectV1 {
     UnissuedDirectCallObservation,
 }
 
 #[derive(Debug)]
+#[cfg(test)]
 pub(in crate::mir) enum NormalCallableSemanticAdmissionV1<'source> {
     Complete(VerifiedNormalCallableSemanticSourceV1<'source>),
     Deferred,
@@ -76,6 +85,7 @@ pub(in crate::mir) enum NormalCallableSemanticAdmissionV1<'source> {
 }
 
 impl<'source> VerifiedNormalCallableSemanticSourceV1<'source> {
+    #[cfg(test)]
     pub(in crate::mir) fn seal(
         program: &'source ASTNode,
         inventory: &VerifiedSelectedNormalCallableSourceInventoryV1,

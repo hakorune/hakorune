@@ -193,8 +193,7 @@ fn declared_read_result_keeps_local_support_through_field_publication() {
                 super::reject_changed_module(&changed, view.retained_handoff);
             }
             let input = view.issue_lifecycle_physical_abi_input()?;
-            let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-            let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+            let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
             let functions = json["functions"].as_array().unwrap();
             let (target, callee) = functions.iter().enumerate().find(|(_, function)| function["name"] == symbol).unwrap();
             assert_eq!(callee["role"], "ordinary_borrowed_nullable_handle");

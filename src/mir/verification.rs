@@ -608,17 +608,15 @@ impl Default for MirVerifier {
 mod tests {
     use super::MirVerifier;
     use crate::mir::{
-        BasicBlockId, EffectMask, MirFunction, MirInstruction, MirModule,
+        BasicBlockId, MirFunction, MirInstruction, MirModule,
         MirType,
     };
 
     fn invalid_strict_module() -> MirModule {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "strict/0".to_owned(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function
             .get_block_mut(BasicBlockId::new(0))

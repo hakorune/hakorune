@@ -431,7 +431,7 @@ pub fn runtime_variant_box_name(enum_name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{EffectMask, MirEnumDecl, MirEnumVariantDecl, MirModule};
+    use crate::mir::{MirEnumDecl, MirEnumVariantDecl, MirModule};
 
     #[test]
     fn build_boxed_sum_abi_plans_derives_payloadless_enum_rows() {
@@ -532,12 +532,10 @@ mod tests {
             payload: Some(crate::mir::ValueId::new(1)),
             payload_type: Some(MirType::Integer),
         });
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "probe".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function.blocks.insert(BasicBlockId::new(0), block);
         module.functions.insert("probe".to_string(), function);
@@ -582,12 +580,10 @@ mod tests {
         for instruction in instructions {
             block.add_instruction(instruction);
         }
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "probe".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function.blocks.insert(BasicBlockId::new(0), block);
         module.functions.insert("probe".to_string(), function);

@@ -1,16 +1,14 @@
 use super::*;
 use crate::mir::thin_entry::ThinEntryDemand;
-use crate::mir::{EffectMask, MirType};
+use crate::mir::{MirType};
 
 #[test]
 fn refresh_function_marks_local_sum_routes_as_local_candidates() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let sum_value = ValueId::new(1);
     let alias_value = ValueId::new(2);
     let tag_value = ValueId::new(3);
@@ -132,13 +130,11 @@ fn refresh_function_marks_local_sum_routes_as_local_candidates() {
 
 #[test]
 fn refresh_function_marks_returned_sum_as_needing_objectization() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![],
         MirType::Box("Option".to_string()),
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let sum_value = ValueId::new(1);
 
     function

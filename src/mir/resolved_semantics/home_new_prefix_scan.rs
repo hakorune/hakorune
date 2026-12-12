@@ -3,58 +3,52 @@
 use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
 use super::*;
 
-/// Returns `true` when this path terminated at an explicit exit site —
-/// statements past it are unreachable on this path and are never walked.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn scan_statement_flow<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
-    body: &crate::mir::compiler::located::LocatedBodyV1<'a>,
-    exit_sites: &BTreeSet<SourceStmtSiteV1>,
-    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
-    result_sites: &BTreeSet<OwnedExprSiteV1>,
-    results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
-    exit_homes: &mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
-    maps: &mut Vec<MapHomeObservation>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
-    // The local-call sites observed on this path — cloned per branch,
-    // unioned at a fall-through join, and snapshotted into each exit row
-    // so the consumer can attribute binding groups per exit.
-    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    terminal_relations: &mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-    argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
-    result_prefixes: &mut BTreeMap<
+/// Inputs and observation destinations shared by every path of the scan.
+/// Each branch and Loop keeps its own local and Home state.
+pub(super) struct PrefixWalkContext<'walk, 'source, E, Field> {
+    pub(super) input: ResolvedFunctionLoweringInputV1<'source>,
+    pub(super) exit_sites: &'walk BTreeSet<SourceStmtSiteV1>,
+    pub(super) selected: &'walk BTreeMap<OwnedExprSiteV1, BindingRefV1>,
+    pub(super) result_sites: &'walk BTreeSet<OwnedExprSiteV1>,
+    pub(super) results: &'walk mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
+    pub(super) exit_homes: &'walk mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
+    pub(super) maps: &'walk mut Vec<MapHomeObservation>,
+    pub(super) local_calls: &'walk mut Vec<LocalCallObservationV1>,
+    pub(super) terminal_relations: &'walk mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
+    pub(super) argument_observations: &'walk mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
+    pub(super) result_prefixes: &'walk mut BTreeMap<
         OwnedExprSiteV1,
         Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
     >,
+    pub(super) map_compatible: &'walk mut dyn FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
+    pub(super) terminal_call: &'walk mut dyn FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
+    pub(super) local_call_route: &'walk mut dyn FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
+    pub(super) scalar_field: &'walk mut Field,
+    pub(super) borrowed_actuals: &'walk mut dyn FnMut(
+        &OwnedExprSiteV1, BorrowedCallActualRequestV1<'_>,
+    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+    pub(super) view_use: &'walk mut dyn FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
+    pub(super) loop_prestate: &'walk mut dyn FnMut(
+        LoopI64PreStateRequestV1,
+    ) -> Result<Option<std::rc::Rc<RetainedSourceLoopProductV1>>, E>,
+    pub(super) object_return: &'walk mut dyn FnMut(
+        &OwnedExprSiteV1,
+    ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
+}
+
+/// Returns `true` when this path terminated at an explicit exit site —
+/// statements past it are unreachable on this path and are never walked.
+pub(super) fn scan_statement_flow<'a, E>(
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
+    body: &crate::mir::compiler::located::LocatedBodyV1<'a>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
     locals: &mut PrefixLocalFlow<'a>,
     homes: &mut HomesV1,
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
-    terminal_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
-    // The issuer's lexical instance-call membership for the exact-i64
-    // result lane — `local x = recv.m(..)` sites whose uniquely selected
-    // callee returns only literals carry an `I64` local-call claim.
-    local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
-    scalar_field: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
-    borrowed_actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-    // The issuer's dominated-view use membership — `true` only when the
-    // sealed borrowed-formal draft admits an `ArrayElementValue`,
-    // `AddOperand`, or `NewArgument` value use at this exact leaf site.
-    // Coverage consult only; the draft stays the sole admission authority.
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
-    loop_prestate: &mut impl FnMut(
-        LoopI64PreStateRequestV1,
-    ) -> Result<Option<std::rc::Rc<RetainedSourceLoopProductV1>>, E>,
-
-    object_return: &mut impl FnMut(
-        &OwnedExprSiteV1,
-    ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
 ) -> Result<bool, E> {
+    let input = walk.input;
     let function = input.function();
     locals.begin_source_loop_body_v1(body);
     for index in 0..body.statements().len() {
@@ -76,11 +70,14 @@ pub(super) fn scan_statement_flow<'a, E>(
                 return Ok(false);
             };
             let terminated = scan_statement_flow(
-                input, &child, exit_sites, selected, result_sites, results, exit_homes,
-                maps, local_calls, path_calls, terminal_relations, argument_observations,
-                result_prefixes, locals, homes, covered_statements, selected_seen, unavailable,
-                map_compatible, terminal_call, local_call_route, scalar_field, borrowed_actuals,
-                view_use, loop_prestate, object_return,
+                walk,
+                &child,
+                path_calls,
+                locals,
+                homes,
+                covered_statements,
+                selected_seen,
+                unavailable,
             )?;
             let normal_end = if terminated {
                 None
@@ -123,12 +120,12 @@ pub(super) fn scan_statement_flow<'a, E>(
         }
         locals.invalidate_dynamic_field_sources(&statement);
         local_call_flow::stage_statement_actuals(
-            input, &statement, locals, unavailable.is_none(), homes, result_sites,
-            local_calls, path_calls, scalar_field, borrowed_actuals,
+            input, &statement, locals, unavailable.is_none(), homes, walk.result_sites,
+            walk.local_calls, path_calls, walk.scalar_field, &mut walk.borrowed_actuals,
         )?;
         // Membership already proves the destination-less New belongs to a
         // declared take argument. Every sink borrows that same acquisition.
-        let taken_news: Vec<_> = result_sites.iter().filter_map(|site| {
+        let taken_news: Vec<_> = walk.result_sites.iter().filter_map(|site| {
             if site.owner() != input.owner()
                 || function.source_site_inventory().containing_statement(site.site()) != Some(statement.site())
             { return None; }
@@ -144,7 +141,7 @@ pub(super) fn scan_statement_flow<'a, E>(
         }).collect();
         for (call, ordinal, site, arity) in taken_news {
             let (observation, moved, issue) = super::new_local::observe_new_arguments_v1(
-                input, &site, arity, locals, homes, local_calls, scalar_field, borrowed_actuals,
+                input, &site, arity, locals, homes, walk.local_calls, walk.scalar_field, &mut walk.borrowed_actuals,
             )?;
             let prefix = match (unavailable.as_ref(), issue, moved.is_empty()) {
                 (None, None, true) => crate::mir::resolved_control_flow::issue_taken_new_fault_continuation_v1(
@@ -156,8 +153,8 @@ pub(super) fn scan_statement_flow<'a, E>(
                     )),
                 (prior, issue, _) => Err(prior.cloned().or(issue).unwrap_or(HomePrefixUnavailableV1::SourceMismatch)),
             };
-            if argument_observations.insert(site.clone(), observation).is_some()
-                || result_prefixes.insert(site, prefix).is_some()
+            if walk.argument_observations.insert(site.clone(), observation).is_some()
+                || walk.result_prefixes.insert(site, prefix).is_some()
             {
                 return Ok(false);
             }
@@ -178,38 +175,22 @@ pub(super) fn scan_statement_flow<'a, E>(
             return Ok(true);
         }
 
-        if exit_sites.contains(statement.site()) {
+        if walk.exit_sites.contains(statement.site()) {
             super::terminal::observe_terminal_statement(
-                input,
+                walk,
                 &statement,
-                result_sites,
-                results,
-                exit_homes,
                 path_calls,
-                maps,
-                terminal_relations,
-                argument_observations,
-                result_prefixes,
                 locals,
                 homes,
                 covered_statements,
                 selected_seen,
                 unavailable,
-
-                map_compatible,
-                terminal_call,
-                scalar_field,
-                local_call_route,
-                borrowed_actuals,
-                view_use,
-                object_return,
-                local_calls,
             )?;
             locals.record_source_loop_return_v1(
                 statement.site(),
-                terminal_relations.get(statement.site()),
-                exit_homes.get(statement.site()),
-                local_calls,
+                walk.terminal_relations.get(statement.site()),
+                walk.exit_homes.get(statement.site()),
+                walk.local_calls,
             );
             locals.note_source_loop_availability_v1(unavailable.is_none());
             locals.end_source_loop_body_v1(body, true);
@@ -221,34 +202,15 @@ pub(super) fn scan_statement_flow<'a, E>(
                 && matches!(body.site().kind(), BodyKind::IfThen | BodyKind::IfElse))
                 .then(|| function.exact_scope_containing(statement.site().node())).flatten();
             let terminated = super::branch::observe_if_statement(
-                input,
+                walk,
                 &statement,
                 closing_scope,
-                exit_sites,
-                selected,
-                result_sites,
-                results,
-                exit_homes,
-                maps,
-                local_calls,
                 path_calls,
-                terminal_relations,
-                argument_observations,
-                result_prefixes,
                 locals,
                 homes,
                 covered_statements,
                 selected_seen,
                 unavailable,
-
-                map_compatible,
-                terminal_call,
-                local_call_route,
-                scalar_field,
-                borrowed_actuals,
-                view_use,
-                loop_prestate,
-                object_return,
             )?;
             if terminated {
                 locals.end_source_loop_body_v1(body, true);
@@ -264,10 +226,10 @@ pub(super) fn scan_statement_flow<'a, E>(
                 homes,
                 unavailable.is_none(),
                 unavailable,
-                local_calls,
+                walk.local_calls,
                 path_calls,
-                scalar_field,
-                borrowed_actuals,
+                walk.scalar_field,
+                &mut walk.borrowed_actuals,
             )? {
                 unavailable.get_or_insert_with(|| {
                     HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
@@ -296,15 +258,15 @@ pub(super) fn scan_statement_flow<'a, E>(
                     continue;
                 }
                 let owned = OwnedExprSiteV1::new(input.owner(), write.value.clone());
-                if selected.contains_key(&owned) {
+                if walk.selected.contains_key(&owned) {
                     local_call_flow::stage_argument_expressions(
                         input, &statement, &owned, locals, unavailable.is_none(), homes,
-                        local_calls, path_calls, scalar_field, borrowed_actuals,
+                        walk.local_calls, path_calls, walk.scalar_field, &mut walk.borrowed_actuals,
                     )?;
                     super::new_local::observe_selected_new_local(
-                        input, write, &owned, selected, results, argument_observations,
-                        locals, homes, selected_seen, unavailable, scalar_field,
-                        local_calls, borrowed_actuals,
+                        input, write, &owned, walk.selected, walk.results, walk.argument_observations,
+                        locals, homes, selected_seen, unavailable, walk.scalar_field,
+                        walk.local_calls, &mut walk.borrowed_actuals,
                     )?;
                     continue;
                 }
@@ -314,19 +276,19 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &statement,
                 locals,
                 homes,
-                maps,
+                walk.maps,
                 unavailable.is_none(),
                 unavailable,
-                local_calls,
+                walk.local_calls,
                 path_calls,
-                scalar_field,
-                borrowed_actuals,
+                walk.scalar_field,
+                &mut walk.borrowed_actuals,
             )? {
                 locals.record_source_loop_expression_v1(statement.site());
                 continue;
             }
             if unavailable.is_none()
-                && map_flow::observe_local_store_v1(input, &statement, locals, homes, maps)
+                && map_flow::observe_local_store_v1(input, &statement, locals, homes, walk.maps)
             {
                 continue;
             }
@@ -336,9 +298,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals,
                 homes,
                 unavailable.is_none(),
-                local_calls,
-                maps,
-                borrowed_actuals,
+                walk.local_calls,
+                walk.maps,
+                &mut walk.borrowed_actuals,
             )? {
                 continue;
             }
@@ -349,11 +311,11 @@ pub(super) fn scan_statement_flow<'a, E>(
                 homes,
                 covered_statements,
                 unavailable,
-                local_calls,
+                walk.local_calls,
                 path_calls,
-                maps,
-                scalar_field,
-                borrowed_actuals,
+                walk.maps,
+                walk.scalar_field,
+                &mut walk.borrowed_actuals,
             )? {
                 continue;
             }
@@ -363,13 +325,13 @@ pub(super) fn scan_statement_flow<'a, E>(
                     &statement,
                     homes,
                     locals,
-                    &mut super::local_call_route::lexical_i64_of(&mut *local_call_route),
-                    borrowed_actuals,
+                    &mut super::local_call_route::lexical_i64_of(&mut walk.local_call_route),
+                    &mut walk.borrowed_actuals,
                 )? {
                     locals.record_source_loop_call_v1(statement.site(), &call);
                     path_calls.insert(call.site().clone());
-                    local_calls.push(call);
-                    locals.commit_statement_takes_v1(statement.site(), local_calls, homes, unavailable, borrowed_actuals)?;
+                    walk.local_calls.push(call);
+                    locals.commit_statement_takes_v1(statement.site(), walk.local_calls, homes, unavailable, &mut walk.borrowed_actuals)?;
                     continue;
                 }
                 // A result-owning call whose value is dropped at the statement end.
@@ -380,10 +342,10 @@ pub(super) fn scan_statement_flow<'a, E>(
                     homes,
                     unavailable.is_none(),
                 unavailable,
-                    local_calls,
+                    walk.local_calls,
                     path_calls,
-                    scalar_field,
-                    borrowed_actuals,
+                    walk.scalar_field,
+                    &mut walk.borrowed_actuals,
                 )? {
                     locals.record_source_loop_expression_v1(statement.site());
                     continue;
@@ -397,11 +359,11 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals,
                 homes,
                 unavailable.is_none(),
-                local_calls,
+                walk.local_calls,
                 path_calls,
-                borrowed_actuals,
-                scalar_field,
-                view_use,
+                &mut walk.borrowed_actuals,
+                walk.scalar_field,
+                &mut walk.view_use,
             )? {
                 // The admitted write commits on this Normal successor, after
                 // its RHS. Every writer shares the same borrow invalidation.
@@ -426,9 +388,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals,
                 homes,
                 unavailable.is_none(),
-                local_calls,
-                scalar_field,
-                borrowed_actuals,
+                walk.local_calls,
+                walk.scalar_field,
+                &mut walk.borrowed_actuals,
             )? {
                 if !ready {
                     unavailable.get_or_insert_with(|| {
@@ -442,8 +404,8 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &statement,
                 locals,
                 homes,
-                scalar_field,
-                view_use,
+                walk.scalar_field,
+                &mut walk.view_use,
             )? {
                 continue;
             }
@@ -454,7 +416,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 if let Some(request) = locals.loop_i64_prestate(statement.site()) {
                     let owner = request.owner();
                     let site = request.site().clone();
-                    let selected_loan = loop_prestate(request)?;
+                    let selected_loan = (walk.loop_prestate)(request)?;
                     if crate::config::env::builder_debug_enabled() {
                         eprintln!(
                             "[loop-home-scan] owner={owner:?} site={site:?} loan={}",
@@ -472,34 +434,15 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 continue;
                             };
                             let summary = super::source_loop::observe(
-                                input,
+                                walk,
                                 &statement,
                                 &source,
-                                exit_sites,
-                                selected,
-                                result_sites,
-                                results,
-                                exit_homes,
-                                maps,
-                                local_calls,
                                 path_calls,
-                                terminal_relations,
-                                argument_observations,
-                                result_prefixes,
                                 locals,
                                 homes,
                                 covered_statements,
                                 selected_seen,
                                 unavailable,
-
-                                map_compatible,
-                                terminal_call,
-                                local_call_route,
-                                scalar_field,
-                                borrowed_actuals,
-                                view_use,
-                                loop_prestate,
-                                object_return,
                             )?;
                             if let Some(summary) = summary {
                                 // Retain the exact whole-source logical product; no retry or
@@ -543,7 +486,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals,
                 unavailable.is_none(),
                 homes,
-                borrowed_actuals,
+                &mut walk.borrowed_actuals,
             )?;
             unavailable.get_or_insert_with(|| {
                 HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
@@ -555,35 +498,23 @@ pub(super) fn scan_statement_flow<'a, E>(
                 statement.site(),
                 locals,
                 homes,
-                maps,
-                map_compatible,
+                walk.maps,
+                &mut walk.map_compatible,
             )?;
             continue;
         };
         super::local_statement::observe(
-            input,
+            walk,
             &statement,
-            selected,
-            result_sites,
-            result_prefixes,
-            results,
-            maps,
-            local_calls,
             path_calls,
-            argument_observations,
             locals,
             homes,
             covered_statements,
             selected_seen,
             unavailable,
-            map_compatible,
-            local_call_route,
-            scalar_field,
-            borrowed_actuals,
-            view_use,
         )?;
-        locals.commit_statement_takes_v1(statement.site(), local_calls, homes, unavailable, borrowed_actuals)?;
-        let mut calls = local_calls
+        locals.commit_statement_takes_v1(statement.site(), walk.local_calls, homes, unavailable, &mut walk.borrowed_actuals)?;
+        let mut calls = walk.local_calls
             .iter()
             .filter(|call| call.statement() == statement.site() && !call.is_expression_value());
         if let Some(call) = calls.next() {

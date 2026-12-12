@@ -13,11 +13,10 @@ fn array_method_get(receiver: ValueId, certainty: TypeCertainty) -> Callee {
 use crate::mir::test_support::ir::entry_block;
 
 fn new_test_function() -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "main/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
     MirFunction::new(signature, BasicBlockId(0))
 }

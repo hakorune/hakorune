@@ -138,13 +138,11 @@ fn keeps_get_dead_when_source_only_feeds_same_slot_const_suffix_store() {
 
 
 fn test_function(return_type: MirType) -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("ArrayBox".to_string()), MirType::Integer],
         return_type,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     function
 }

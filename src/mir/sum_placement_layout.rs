@@ -177,17 +177,15 @@ mod tests {
     use super::*;
     use crate::mir::sum_placement_selection::SumPlacementSelection;
     use crate::mir::thin_entry::ThinEntrySurface;
-    use crate::mir::{EffectMask, ValueId};
+    use crate::mir::{ValueId};
 
     #[test]
     fn refresh_function_chooses_i64_and_float_layouts_for_selected_sum_routes() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function
             .get_block_mut(BasicBlockId::new(0))
             .expect("entry block exists");
@@ -255,13 +253,11 @@ mod tests {
 
     #[test]
     fn refresh_function_chooses_handle_layout_for_unknown_payloads() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .get_block_mut(BasicBlockId::new(0))
             .expect("entry block exists")

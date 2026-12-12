@@ -83,6 +83,7 @@ pub(in crate::mir) use normal_callable_dynamic_source::{
     issue_source_backed_dynamic_callable_v1, VerifiedSourceBackedDynamicCallableV1,
 };
 #[cfg(test)]
+#[cfg(test)]
 pub(in crate::mir) use normal_callable_semantic_source::NormalCallableSemanticAdmissionV1;
 #[cfg(test)]
 pub(in crate::mir) use normal_callable_semantic_source::VerifiedNormalCallableSemanticSourceV1;

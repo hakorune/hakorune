@@ -61,28 +61,10 @@ pub(super) fn check_operation(
             values,
             definitions,
         ),
-        LoopOperationV2::BinaryI64 {
-            left,
-            right,
-            result,
-            ..
-        } => {
-            expect_defined_class(*item_key, *left, LoopValueClassV2::I64, values, definitions)?;
-            expect_defined_class(
-                *item_key,
-                *right,
-                LoopValueClassV2::I64,
-                values,
-                definitions,
-            )?;
-            define_value(
-                *item_key,
-                *result,
-                LoopValueClassV2::I64,
-                values,
-                definitions,
-            )
-        }
+        LoopOperationV2::BinaryI64 { left, right, result, .. } => check_binary_i64_rhs(
+            *item_key, (*left, LoopValueClassV2::I64), *right,
+            (*result, LoopValueClassV2::I64), values, definitions,
+        ),
         LoopOperationV2::TextAdd { left, right, result } => {
             expect_defined_class(*item_key, *left, LoopValueClassV2::Text, values, definitions)?;
             let right_class = super::expect_defined_value(*item_key, *right, values, definitions)?;
@@ -91,82 +73,15 @@ pub(super) fn check_operation(
             }
             define_value(*item_key, *result, LoopValueClassV2::Text, values, definitions)
         }
-        LoopOperationV2::CompareI64 {
-            left,
-            right,
-            result,
-            ..
-        } => {
-            expect_defined_class(*item_key, *left, LoopValueClassV2::I64, values, definitions)?;
-            expect_defined_class(
-                *item_key,
-                *right,
-                LoopValueClassV2::I64,
-                values,
-                definitions,
-            )?;
-            define_value(
-                *item_key,
-                *result,
-                LoopValueClassV2::Bool,
-                values,
-                definitions,
-            )
-        }
-        LoopOperationV2::DynamicAdd {
-            left,
-            right,
-            result,
-        } => {
-            expect_defined_class(
-                *item_key,
-                *left,
-                LoopValueClassV2::Dynamic,
-                values,
-                definitions,
-            )?;
-            expect_defined_class(
-                *item_key,
-                *right,
-                LoopValueClassV2::I64,
-                values,
-                definitions,
-            )?;
-            define_value(
-                *item_key,
-                *result,
-                LoopValueClassV2::Dynamic,
-                values,
-                definitions,
-            )
-        }
-        LoopOperationV2::DynamicSub {
-            left,
-            right,
-            result,
-        } => {
-            expect_defined_class(
-                *item_key,
-                *left,
-                LoopValueClassV2::Dynamic,
-                values,
-                definitions,
-            )?;
-            expect_defined_class(
-                *item_key,
-                *right,
-                LoopValueClassV2::I64,
-                values,
-                definitions,
-            )?;
-            define_value(
-                *item_key,
-                *result,
-                LoopValueClassV2::Dynamic,
-                values,
-                definitions,
-            )
-        }
+        LoopOperationV2::CompareI64 { left, right, result, .. } => check_binary_i64_rhs(
+            *item_key, (*left, LoopValueClassV2::I64), *right,
+            (*result, LoopValueClassV2::Bool), values, definitions,
+        ),
+        LoopOperationV2::DynamicAdd { left, right, result }
+        | LoopOperationV2::DynamicSub { left, right, result } => check_binary_i64_rhs(
+            *item_key, (*left, LoopValueClassV2::Dynamic), *right,
+            (*result, LoopValueClassV2::Dynamic), values, definitions,
+        ),
         LoopOperationV2::DynamicLess {
             left,
             right,
@@ -251,6 +166,19 @@ pub(super) fn check_operation(
             )
         }
     }
+}
+
+fn check_binary_i64_rhs(
+    item: LoopItemKeyV1,
+    (left, left_class): (LoopValueKeyV1, LoopValueClassV2),
+    right: LoopValueKeyV1,
+    (result, result_class): (LoopValueKeyV1, LoopValueClassV2),
+    values: &BTreeMap<LoopValueKeyV1, LoopValueClassV2>,
+    definitions: &mut BTreeMap<LoopValueKeyV1, Option<LoopItemKeyV1>>,
+) -> Result<(), LoopRecipeV2RejectReason> {
+    expect_defined_class(item, left, left_class, values, definitions)?;
+    expect_defined_class(item, right, LoopValueClassV2::I64, values, definitions)?;
+    define_value(item, result, result_class, values, definitions)
 }
 
 fn expect_defined_class(

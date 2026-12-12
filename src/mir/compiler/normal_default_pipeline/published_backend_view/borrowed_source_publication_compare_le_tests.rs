@@ -11,10 +11,10 @@ fn current_owner_forwarded_i64_emits_one_physical_static_packet() {
             let wire = crate::mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
             let document: serde_json::Value = serde_json::from_str(&wire).map_err(|error| error.to_string())?;
             let functions = document["functions"].as_array().ok_or("physical functions missing")?;
-            let normalize = functions.iter().find(|row| row["name"] == "SizeClassBox.normalize_size/1")
+            let normalize = crate::mir::test_support::published_function(functions, "SizeClassBox.normalize_size/1")
                 .ok_or("normalize_size physical row missing")?;
             assert_eq!(normalize["params"][0]["representation"], "borrowed_kind_payload_v1");
-            let caller = functions.iter().find(|row| row["name"] == "SizeClassBox.size_to_bin/1")
+            let caller = crate::mir::test_support::published_function(functions, "SizeClassBox.size_to_bin/1")
                 .ok_or("size_to_bin physical row missing")?;
             let mut instructions = caller["blocks"].as_array().ok_or("caller blocks missing")?
                 .iter().filter_map(|block| block["terminator"]["instruction"].as_object());
@@ -241,12 +241,11 @@ fn original_static_return_uses_verified_borrowed_arguments() {
             MirCompiler::with_options(false).compile_normal_with_published(request(&text), |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let payload = view.issue_lifecycle_physical_abi_input()?;
-                let wire = crate::mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::emit_lifecycle_physical_abi_json(&payload)?;
-                let wire: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                let (_, wire) = crate::mir::test_support::lifecycle_json(&payload)?;
                 let functions = wire["functions"].as_array().unwrap();
                 assert!(functions.iter().any(|function| function["name"] == callee
                     && function["params"][0]["representation"] == "borrowed_kind_payload_v1"));
-                let main = functions.iter().find(|function| function["name"] == "main").unwrap();
+                let main = crate::mir::test_support::published_function(functions, "main").unwrap();
                 let calls: Vec<_> = main["blocks"].as_array().unwrap().iter()
                     .map(|block| &block["terminator"]["instruction"]["operation"])
                     .filter(|operation| operation["kind"] == "ordinary_call")

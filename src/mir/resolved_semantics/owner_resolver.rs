@@ -49,12 +49,14 @@ pub(crate) enum ResolveScriptForestOutcomeV1 {
 }
 
 #[derive(Debug)]
+#[cfg(test)]
 pub(crate) enum ResolveSelectedCallableForestsOutcomeV1 {
     Complete(Box<[VerifiedSemanticOwnerForestV1]>),
     Deferred,
 }
 
 #[derive(Debug)]
+#[cfg(test)]
 pub(crate) enum ResolveSelectedCallableForestsWithBodyShapesOutcomeV1 {
     Complete {
         forests: Box<[VerifiedSemanticOwnerForestV1]>,
@@ -177,6 +179,7 @@ struct PendingParentV1 {
 
 impl FunctionSemanticResolverSessionV1 {
     /// Traverses the complete batch before issuing any canonical owner.
+    #[cfg(test)]
     pub(crate) fn resolve_selected_callable_forests(
         &mut self,
         roots: &[FunctionSyntaxViewV1<'_>],
@@ -191,6 +194,7 @@ impl FunctionSemanticResolverSessionV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn resolve_selected_callable_forests_with_body_shapes(
         &mut self,
         roots: &[FunctionSyntaxViewV1<'_>],
@@ -199,6 +203,7 @@ impl FunctionSemanticResolverSessionV1 {
         self.resolve_selected_callable_forests_with_body_shapes_and_brand_catalog(roots, None)
     }
 
+    #[cfg(test)]
     pub(crate) fn resolve_selected_callable_forests_with_body_shapes_and_brand_catalog(
         &mut self,
         roots: &[FunctionSyntaxViewV1<'_>],
@@ -422,27 +427,12 @@ impl FunctionSemanticResolverSessionV1 {
             .map_err(ResolveOwnerForestErrorV1::Verification)
     }
 
+    #[cfg(test)]
     pub(crate) fn resolve_forest(
         &mut self,
         root: FunctionSyntaxViewV1<'_>,
     ) -> Result<VerifiedSemanticOwnerForestV1, ResolveOwnerForestErrorV1> {
-        let mut draft = SemanticOwnerForestDraftV1::new();
-        let tree = construct_function_owner_tree_v1(root, &BTreeSet::new())
-            .map_err(ResolveFunctionErrorV1::Syntax)
-            .map_err(ResolveOwnerForestErrorV1::Function)?;
-        self.seal_owner_tree(
-            tree,
-            &BTreeMap::new(),
-            None,
-            None,
-            None,
-            DirectCallCanonicalizationPolicyV1::RejectUnindexed,
-            &mut draft,
-            None,
-        )?;
-        draft
-            .seal()
-            .map_err(ResolveOwnerForestErrorV1::Verification)
+        self.resolve_forest_with_body_shapes(root).map(|(forest, _)| forest)
     }
 
     pub(in crate::mir) fn resolve_forest_with_body_shapes(

@@ -232,15 +232,13 @@ mod tests {
     use super::*;
     use crate::mir::function::LocalContractWriteKind;
     use crate::mir::type_contracts::local_slot::register_local_slot_contract;
-    use crate::mir::{BasicBlock, BindingId, EffectMask, LocalSlotId, MirType};
+    use crate::mir::{BasicBlock, BindingId, LocalSlotId, MirType};
 
     fn diamond(right: ConstValue) -> MirModule {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "main".into(),
             Vec::new(),
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId(0),
         );
         let slot = LocalSlotId::from(BindingId::new(0));
         register_local_slot_contract(&mut function, slot, "x", "i64").unwrap();

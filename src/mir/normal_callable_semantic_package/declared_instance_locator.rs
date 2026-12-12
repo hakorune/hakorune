@@ -176,6 +176,7 @@ impl<'a> DeclaredInstanceCallLocatorScopeV1<'a> {
         self.view.is_no_root()
     }
 
+    #[cfg(test)]
     pub(in crate::mir) fn row_count(&self) -> usize {
         self.view.row_count()
     }

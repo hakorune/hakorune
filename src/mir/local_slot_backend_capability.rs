@@ -43,17 +43,15 @@ mod tests {
     use super::*;
     use crate::mir::function::{LocalContractWriteKind, LocalSlotContract};
     use crate::mir::{
-        BasicBlockId, EffectMask, LocalSlotId, MirFunction, MirInstruction,
+        BasicBlockId, LocalSlotId, MirFunction, MirInstruction,
         MirType, ValueId,
     };
 
     fn module_with_contract() -> MirModule {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "Main.local/0".to_string(),
             Vec::new(),
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         let slot = LocalSlotId::from(crate::mir::BindingId::new(0));
         function

@@ -6,30 +6,13 @@ use crate::ast::{ASTNode, BinaryOperator, DeclarationAttrs, LiteralValue, Span};
 use crate::mir::compiler::VerifiedResolvedSourceUnitV1;
 use crate::mir::resolved_semantics::ResolvedExitOriginV1;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 use crate::mir::test_support::ast::integer;
 
-fn boolean(value: bool) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Bool(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::boolean;
 
-fn binary(operator: BinaryOperator, left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::binary;
 
 fn loop_cond_function(loop_condition: ASTNode, branch: ASTNode) -> ASTNode {
     ASTNode::FunctionDeclaration {

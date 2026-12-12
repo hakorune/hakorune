@@ -1,16 +1,14 @@
 use super::*;
 use crate::mir::function::LocalContractWriteKind;
 use crate::mir::MirCompiler;
-use crate::mir::{BasicBlockId, BindingId, EffectMask, MirType, ValueId};
+use crate::mir::{BindingId, MirType, ValueId};
 use crate::parser::NyashParser;
 
 fn function_with_local_contract() -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Main.local/0".to_string(),
         Vec::new(),
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let slot = LocalSlotId::from(BindingId::new(0));
     register_local_slot_contract(&mut function, slot, "x", "u8").unwrap();

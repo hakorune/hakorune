@@ -563,7 +563,7 @@
      "src/mir/value_consumer.rs"
     ],
     "anchors": [
-     "src/mir/string_direct_set_window_plan.rs:420:value_consumer_facts",
+     "src/mir/string_direct_set_window_plan.rs:418:value_consumer_facts",
      "src/mir/value_consumer.rs:203:value_consumer_facts"
     ],
     "count": 2,
@@ -796,7 +796,7 @@
      "src/mir/range_index_fact.rs"
     ],
     "anchors": [
-     "src/mir/direct_array_extent_fact.rs:300:counting_loop_facts",
+     "src/mir/direct_array_extent_fact.rs:298:counting_loop_facts",
      "src/mir/range_index_fact.rs:41:counting_loop_facts"
     ],
     "count": 2
@@ -844,7 +844,7 @@
      "src/mir/range_index_fact.rs"
     ],
     "anchors": [
-     "src/mir/array_text_loop_session_plan.rs:501:range_index_facts",
+     "src/mir/array_text_loop_session_plan.rs:499:range_index_facts",
      "src/mir/builder/fastmem/ops.rs:307:range_index_facts"
     ],
     "count": 5,
@@ -1583,7 +1583,7 @@
     ],
     "anchors": [
      "src/mir/effect_summary.rs:49:effect_summaries",
-     "src/mir/receiver_snapshot_publication_plan.rs:119:effect_summaries"
+     "src/mir/receiver_snapshot_publication_plan.rs:117:effect_summaries"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -1640,7 +1640,7 @@
      "src/mir/receiver_snapshot_publication_plan.rs"
     ],
     "anchors": [
-     "src/mir/receiver_snapshot_publication_plan.rs:151:receiver_snapshot_publication_plans"
+     "src/mir/receiver_snapshot_publication_plan.rs:149:receiver_snapshot_publication_plans"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -1695,7 +1695,7 @@
      "src/mir/hotcore_method_summary.rs"
     ],
     "anchors": [
-     "src/mir/hotcore_method_summary.rs:38:hotcore_method_summaries"
+     "src/mir/hotcore_method_summary.rs:37:hotcore_method_summaries"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -1705,7 +1705,7 @@
      "src/mir/hotcore_method_summary.rs"
     ],
     "anchors": [
-     "src/mir/hotcore_method_summary.rs:38:hotcore_method_summaries"
+     "src/mir/hotcore_method_summary.rs:37:hotcore_method_summaries"
     ],
     "count": 1
    },
@@ -2512,7 +2512,7 @@
      "src/mir/sum_placement_layout.rs"
     ],
     "anchors": [
-     "src/mir/agg_local_scalarization.rs:199:sum_placement_layouts",
+     "src/mir/agg_local_scalarization.rs:197:sum_placement_layouts",
      "src/mir/sum_placement_layout.rs:83:sum_placement_layouts"
     ],
     "count": 2,
@@ -2963,7 +2963,7 @@
     ],
     "anchors": [
      "src/mir/direct_array_access_plan.rs:456:direct_array_access_plans",
-     "src/mir/route_decision/mod.rs:79:direct_array_access_plans"
+     "src/mir/route_decision/mod.rs:77:direct_array_access_plans"
     ],
     "count": 3
    },
@@ -3013,7 +3013,7 @@
      "src/mir/route_decision/typed_object.rs"
     ],
     "anchors": [
-     "src/mir/route_decision/mod.rs:93:route_decisions"
+     "src/mir/route_decision/mod.rs:91:route_decisions"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -3024,7 +3024,7 @@
      "src/mir/route_decision/typed_object.rs"
     ],
     "anchors": [
-     "src/mir/route_decision/mod.rs:93:route_decisions"
+     "src/mir/route_decision/mod.rs:91:route_decisions"
     ],
     "count": 2
    },

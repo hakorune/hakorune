@@ -1,27 +1,7 @@
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
-use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
+use crate::mir::{MirCompiler, NormalCompileRequestV1};
 
-fn assert_selected_program_parity(program: ASTNode, hint: &str) {
-    let mut legacy = MirCompiler::with_options(false);
-    let legacy = legacy
-        .compile_with_source(program.clone(), Some(hint))
-        .expect("legacy compilation");
-    let normal = MirCompiler::with_options(false)
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                program,
-                Some(hint),
-                std::collections::HashMap::new(),
-            )
-            .expect("normal request"),
-        )
-        .expect("selected normal compilation");
-    assert_eq!(
-        MirPrinter::new().print_module(&normal.module),
-        MirPrinter::new().print_module(&legacy.module)
-    );
-    assert_eq!(normal.verification_result, legacy.verification_result);
-}
+use crate::mir::test_support::assert_script_program_parity as assert_selected_program_parity;
 
 #[test]
 fn selected_normal_pure_block_expr_matches_legacy() {

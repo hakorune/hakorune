@@ -11,8 +11,10 @@ use super::super::{
     BoxCallableKey, BoxCallableRegistry, BoxCallableRole, BoxCallableSource, BoxCallableTarget,
 };
 
+#[cfg(test)]
 pub const TRUTH_SOURCE_SURFACE_CATALOG: &str = "surface_catalog";
 
+#[cfg(test)]
 pub fn seed_known_surface_catalogs(registry: &mut BoxCallableRegistry) -> usize {
     seed_string_surface_catalog(registry, "StringBox")
         + seed_string_surface_catalog(registry, "String")

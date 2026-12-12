@@ -247,17 +247,15 @@ fn merge_phi_base_relations(lhs: PhiBaseRelation, rhs: PhiBaseRelation) -> PhiBa
 mod tests {
     use super::*;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType,
+        BasicBlock, BasicBlockId, ConstValue, MirType,
     };
 
     fn build_phi_function() -> MirFunction {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Integer],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId(0));
         function.add_block(BasicBlock::new(BasicBlockId(1)));
         function.add_block(BasicBlock::new(BasicBlockId(2)));
         function.add_block(BasicBlock::new(BasicBlockId(3)));
@@ -369,13 +367,11 @@ mod tests {
 
     #[test]
     fn infer_phi_base_relation_memoizes_shared_binary_phi_dag() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Integer],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId(0));
         let entry = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
         entry.add_instruction(MirInstruction::Const {
             dst: ValueId(10),

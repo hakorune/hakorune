@@ -111,7 +111,7 @@ fn is_primitive_box_name(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlockId, EffectMask, MirFunction, ValueId};
+    use crate::mir::{BasicBlockId, MirFunction, ValueId};
 
     #[test]
     fn infer_storage_class_maps_known_primitive_types() {
@@ -175,13 +175,11 @@ mod tests {
 
     #[test]
     fn refresh_function_collects_storage_classes_from_value_types() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .metadata
             .value_types
@@ -235,13 +233,11 @@ mod tests {
             ),
         ] {
             println!("case: {case_name}");
-            let signature = crate::mir::test_support::signature(
+            let mut function = crate::mir::test_support::pure_function(
                 "test_func".to_string(),
                 vec![],
                 MirType::Void,
-                EffectMask::PURE,
             );
-            let mut function = MirFunction::new(signature, BasicBlockId::new(0));
             function
                 .get_block_mut(BasicBlockId::new(0))
                 .expect("entry block")

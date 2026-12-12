@@ -406,13 +406,11 @@ mod tests {
 
     #[test]
     fn refresh_function_collects_string_call_facts() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![MirType::Box("StringBox".to_string())],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let block = function.get_block_mut(BasicBlockId::new(0)).expect("entry");
         block.add_instruction(MirInstruction::call(
             Some(ValueId::new(1)),

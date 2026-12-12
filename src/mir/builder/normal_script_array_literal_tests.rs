@@ -3,28 +3,11 @@ use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 
 use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.to_owned()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
-fn array(elements: Vec<ASTNode>) -> ASTNode {
-    ASTNode::ArrayLiteral {
-        elements,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::array;
 
 #[test]
 fn prior_local_array_elements_use_complete_script_sources_and_match_legacy() {

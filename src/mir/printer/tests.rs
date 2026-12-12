@@ -34,11 +34,10 @@ fn test_empty_module_printing() {
 
 #[test]
 fn test_function_printing() {
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
 
     let function = MirFunction::new(signature, BasicBlockId::new(0));
@@ -81,13 +80,11 @@ fn test_verbose_printing() {
 
 #[test]
 fn test_verbose_printing_shows_string_corridor_facts() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.metadata.string_corridor_facts.insert(
         ValueId::new(1),
         StringCorridorFact::str_len(StringCorridorCarrier::CanonicalIntrinsic),
@@ -127,13 +124,11 @@ fn test_verbose_printing_shows_string_corridor_facts() {
 
 #[test]
 fn test_verbose_printing_shows_storage_classes() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .value_storage_classes
@@ -158,13 +153,11 @@ fn test_verbose_printing_shows_storage_classes() {
 
 #[test]
 fn test_verbose_printing_shows_thin_entry_candidates() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .thin_entry_candidates
@@ -191,13 +184,11 @@ fn test_verbose_printing_shows_thin_entry_candidates() {
 
 #[test]
 fn test_verbose_printing_shows_thin_entry_selections() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .thin_entry_selections
@@ -226,13 +217,11 @@ fn test_verbose_printing_shows_thin_entry_selections() {
 
 #[test]
 fn test_verbose_printing_shows_sum_placement_facts() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .sum_placement_facts
@@ -279,13 +268,11 @@ fn test_verbose_printing_shows_sum_placement_facts() {
 
 #[test]
 fn test_verbose_printing_shows_sum_placement_selections() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .sum_placement_selections
@@ -326,13 +313,11 @@ fn test_verbose_printing_shows_sum_placement_selections() {
 
 #[test]
 fn test_verbose_printing_shows_sum_placement_layouts() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .sum_placement_layouts

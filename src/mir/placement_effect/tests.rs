@@ -17,18 +17,16 @@ use crate::mir::thin_entry::{
 };
 use crate::mir::thin_entry_selection::{ThinEntrySelection, ThinEntrySelectionState};
 use crate::mir::{
-    BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType, ValueId,
+    BasicBlockId, MirInstruction, MirType, ValueId,
 };
 
 #[test]
 fn refresh_function_collects_folded_placement_effect_routes() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let entry = function.get_block_mut(BasicBlockId::new(0)).expect("entry");
     entry.add_instruction(MirInstruction::Copy {
         dst: ValueId::new(1),
@@ -183,13 +181,11 @@ fn refresh_function_collects_folded_placement_effect_routes() {
 
 #[test]
 fn refresh_function_collects_folded_string_concat_triplet_proof() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "test_func".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let entry = function.get_block_mut(BasicBlockId::new(0)).expect("entry");
     entry.add_instruction(MirInstruction::Copy {
         dst: ValueId::new(21),

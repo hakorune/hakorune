@@ -28,6 +28,7 @@ pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {
         ))
 }
 
+#[cfg(test)]
 pub(crate) fn verify_ownership_ssa_v1(
     function: &MirFunction,
     abi: &OwnershipFunctionAbiV1,

@@ -37,10 +37,9 @@ fn borrowed_original_source_publishes_all_continuations_and_closed_domains() {
                 MirCompiler::with_options(false).compile_normal_with_published(request(&text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let functions = json["functions"].as_array().unwrap();
-                    let callee = functions.iter().find(|f| f["name"] == "Transport.probe/1").unwrap();
+                    let callee = crate::mir::test_support::published_function(functions, "Transport.probe/1").unwrap();
                     assert_eq!(callee["params"][0]["representation"], "borrowed_kind_payload_v1");
                     let calls: Vec<_> = functions.iter().flat_map(|f| f["blocks"].as_array().unwrap()).filter_map(|b| {
                         let op = &b["terminator"]["instruction"]["operation"];
@@ -390,8 +389,7 @@ static box Main {
                 instruction.dst_value() == Some(other)
             }), "the receiver field is read before the potentially faulting check");
             let payload = view.issue_lifecycle_physical_abi_input()?;
-            let wire = super::super::physical_program_json::emit_lifecycle_physical_abi_json(&payload)?;
-            let wire: serde_json::Value = serde_json::from_str(&wire).unwrap();
+            let (_, wire) = crate::mir::test_support::lifecycle_json(&payload)?;
             let counter = wire["functions"].as_array().unwrap().iter()
                 .find(|function| function["name"] == "Counter.check/1").unwrap();
             let check = counter["blocks"].as_array().unwrap().iter()

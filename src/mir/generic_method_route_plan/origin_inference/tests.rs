@@ -1,15 +1,13 @@
 use super::*;
-use crate::mir::{BasicBlock, EffectMask};
+use crate::mir::{BasicBlock};
 
 #[test]
 fn handle_value_origin_box_name_returns_none_for_self_referential_phi() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "cycle_origin".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::Phi {
         dst: ValueId::new(1),

@@ -97,13 +97,6 @@ impl LoopDynamicReadV1 {
     }
 }
 impl PrefixLocalFlow<'_> {
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_header_dynamic_reference_v1(
-        &self, site: &SourceExprSiteV1,
-    ) -> Option<LoopDynamicReadV1> {
-        let (flow, binding, value) = self.dynamic_reaching_read_v1(site)?;
-        self.loop_header_dynamic_read_at_v1(site, binding, value, flow)
-    }
-
     fn loop_header_dynamic_read_at_v1(
         &self,
         site: &SourceExprSiteV1,

@@ -1,12 +1,10 @@
 use super::*;
 
 fn make_registry_dispatch(child_name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Registry.try_lower/1".to_string(),
         vec![MirType::Unknown],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let entry = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -128,12 +126,10 @@ fn make_registry_dispatch(child_name: &str) -> MirFunction {
 }
 
 fn make_string_or_void_child(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let entry = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -170,12 +166,10 @@ fn make_string_or_void_child(name: &str) -> MirFunction {
 }
 
 fn make_unsupported_child(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let entry = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

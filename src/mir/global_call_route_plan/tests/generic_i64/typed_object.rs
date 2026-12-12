@@ -9,12 +9,10 @@ fn refresh_module_global_call_routes_accepts_typed_object_field_i64_body() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "HakoAllocHeap.outstandingBlocks/0".to_string(),
         vec![MirType::Box("HakoAllocHeap".to_string())],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(0)];
     callee
@@ -128,12 +126,10 @@ fn typeop_object_null_guards_preserve_generic_i64_route() {
             Some(ValueId::new(7)),
             vec![ValueId::new(1)],
         );
-        let mut callee = crate::mir::test_support::function(
+        let mut callee = crate::mir::test_support::pure_function(
             "BoxHelpers.is_map/1".to_string(),
             vec![parameter_type.clone()],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         callee.params = vec![ValueId::new(0)];
         callee

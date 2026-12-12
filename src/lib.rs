@@ -33,9 +33,6 @@ pub mod backend;
 // JIT functionality archived to archive/jit-cranelift/
 pub mod semantics; // Experimental MIR semantics facade; backend::mir_interpreter owns execution.
 
-#[path = "benchmarks/mod.rs"]
-pub mod benchmarks;
-
 // Configuration system
 pub mod config;
 

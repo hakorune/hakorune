@@ -15,12 +15,9 @@ fn nonliteral_i64_birth_actuals_publish_integer_payload_tag() {
             .compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let input = view.issue_lifecycle_physical_abi_input()?;
-                let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                 let functions = json["functions"].as_array().unwrap();
-                let make = functions
-                    .iter()
-                    .find(|f| f["name"] == "Store.check/1")
+                let make = crate::mir::test_support::published_function(functions, "Store.check/1")
                     .expect("Store.check/1 published");
                 let birth_ops: Vec<_> = make["blocks"]
                     .as_array()
@@ -86,9 +83,7 @@ fn dominated_new_argument_preserves_checked_caller_representation() {
                             )?;
                         let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
                         let functions = json["functions"].as_array().unwrap();
-                        let make = functions
-                            .iter()
-                            .find(|f| f["name"] == "Store.check/1")
+                        let make = crate::mir::test_support::published_function(functions, "Store.check/1")
                             .expect("Store.check/1 published");
                         assert!(make["params"].as_array().unwrap().iter().any(|p| {
                             p["representation"] == "borrowed_kind_payload_v1"
@@ -241,46 +236,21 @@ fn borrowed_nullable_result_lexical_call_publishes_checked_release() {
             .compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let input = view.issue_lifecycle_physical_abi_input()?;
-                let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                 let functions = json["functions"].as_array().unwrap();
-                let callee = functions
-                    .iter()
-                    .find(|f| f["name"] == "Store.check/1")
+                let callee = crate::mir::test_support::published_function(functions, "Store.check/1")
                     .expect("Store.check/1 published");
                 assert_eq!(callee["role"], "ordinary_nullable_handle", "{wire}");
-                let callee_instructions: Vec<&serde_json::Value> = callee["blocks"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .flat_map(|block| {
-                        block["instructions"].as_array().unwrap().iter().chain(
-                            std::iter::once(&block["terminator"]["instruction"]),
-                        )
-                    })
-                    .map(|row| row.get("instruction").unwrap_or(row))
-                    .collect();
+                let callee_instructions = crate::mir::test_support::ordered_lifecycle_instructions(callee);
                 assert!(
                     callee_instructions
                         .iter()
                         .any(|row| row["op"] == "const_null"),
                     "callee materializes the Void null sentinel: {wire}"
                 );
-                let caller = functions
-                    .iter()
-                    .find(|f| f["name"] == "main")
+                let caller = crate::mir::test_support::published_function(functions, "main")
                     .expect("caller row");
-                let instructions: Vec<&serde_json::Value> = caller["blocks"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .flat_map(|block| {
-                        block["instructions"].as_array().unwrap().iter().chain(
-                            std::iter::once(&block["terminator"]["instruction"]),
-                        )
-                    })
-                    .map(|row| row.get("instruction").unwrap_or(row))
-                    .collect();
+                let instructions = crate::mir::test_support::ordered_lifecycle_instructions(caller);
                 let call = instructions
                     .iter()
                     .find(|row| row["operation"]["kind"] == "ordinary_call")
@@ -420,24 +390,11 @@ fn nullable_field_read_publishes_guarded_object_field_get() {
                 .compile_normal_with_published(request(&text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let functions = json["functions"].as_array().unwrap();
-                    let caller = functions
-                        .iter()
-                        .find(|f| f["name"] == "main")
+                    let caller = crate::mir::test_support::published_function(functions, "main")
                         .expect("caller row");
-                    let instructions: Vec<&serde_json::Value> = caller["blocks"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .flat_map(|block| {
-                            block["instructions"].as_array().unwrap().iter().chain(
-                                std::iter::once(&block["terminator"]["instruction"]),
-                            )
-                        })
-                        .map(|row| row.get("instruction").unwrap_or(row))
-                        .collect();
+                    let instructions = crate::mir::test_support::ordered_lifecycle_instructions(caller);
                     let call = instructions
                         .iter()
                         .find(|row| row["operation"]["kind"] == "ordinary_call")
@@ -568,8 +525,7 @@ fn returned_wrapper_field_argument_reaches_published_call() {
                 request(text), |view, verification| -> Result<(), String> {
                     require_artifact_verification(verification);
                     let input = view.issue_lifecycle_physical_abi_input()?;
-                    let wire = super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
-                    let json: serde_json::Value = serde_json::from_str(&wire).unwrap();
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let main = json["functions"].as_array().unwrap().iter()
                         .find(|row| row["name"] == "main").unwrap();
                     let instructions: Vec<_> = main["blocks"].as_array().unwrap().iter()

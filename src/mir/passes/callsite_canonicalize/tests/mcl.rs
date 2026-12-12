@@ -3,13 +3,11 @@ use super::*;
 #[test]
 fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
     let mut module = MirModule::new("stage1_buildbox_emit_program_json".to_string());
-    let signature = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "caller/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(signature, BasicBlockId(0));
     let block = func
         .blocks
         .get_mut(&BasicBlockId(0))
@@ -66,21 +64,18 @@ fn stage1_buildbox_emit_program_json_null_opts_stays_global_call() {
 #[test]
 fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
     let mut module = MirModule::new("mcl5_global_suffix".to_string());
-    let callee_sig = crate::mir::test_support::signature(
+    let callee_sig = crate::mir::test_support::pure_signature(
         "RewriteKnownMini.run/1".to_string(),
         vec![MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
     );
     module.add_function(MirFunction::new(callee_sig, BasicBlockId(0)));
 
-    let signature = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "mcl5_global_suffix/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(signature, BasicBlockId(0));
     let block = func
         .blocks
         .get_mut(&BasicBlockId(0))
@@ -126,21 +121,18 @@ fn mcl5_keeps_typed_global_callee_without_suffix_repair() {
 #[test]
 fn mcl6_keeps_typed_global_target_without_runtime_method_repair() {
     let mut module = MirModule::new("mcl6_runtime_receiver".to_string());
-    let user_callee_sig = crate::mir::test_support::signature(
+    let user_callee_sig = crate::mir::test_support::pure_signature(
         "JsonNodeInstance.length/0".to_string(),
         vec![MirType::Box("JsonNodeInstance".to_string())],
         MirType::Integer,
-        EffectMask::PURE,
     );
     module.add_function(MirFunction::new(user_callee_sig, BasicBlockId(0)));
 
-    let signature = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "main/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(signature, BasicBlockId(0));
     func.metadata
         .value_types
         .insert(ValueId(10), MirType::Box("ArrayBox".to_string()));

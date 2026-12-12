@@ -8,12 +8,10 @@ fn refresh_module_global_call_routes_accepts_collection_or_void_phi_for_mir_json
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut emit_function = crate::mir::test_support::function(
+    let mut emit_function = crate::mir::test_support::pure_function(
         "MirJsonEmitBox._emit_function/1".to_string(),
         vec![MirType::Unknown],
         MirType::String,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     emit_function.params = vec![ValueId::new(1)];
 

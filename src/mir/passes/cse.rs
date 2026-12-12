@@ -129,13 +129,7 @@ mod tests {
     };
 
     fn function(return_type: MirType) -> MirFunction {
-        crate::mir::test_support::function(
-            "cse_test".to_string(),
-            vec![],
-            return_type,
-            EffectMask::PURE,
-            BasicBlockId(0),
-        )
+        crate::mir::test_support::pure_function("cse_test".to_string(), vec![], return_type)
     }
 
     fn add_numeric_compare(block: &mut BasicBlock) {

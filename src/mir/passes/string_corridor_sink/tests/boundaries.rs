@@ -16,16 +16,14 @@ fn assert_publication_helper_sinks_to_boundary(
     rewritten_boundary: impl FnMut(&MirInstruction) -> bool,
 ) {
     let mut module = MirModule::new(module_name.to_string());
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![
             receiver_type.clone().unwrap_or(MirType::Integer),
             MirType::Box("RuntimeDataBox".to_string()),
         ],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
     block.add_instruction(method_call(
@@ -240,16 +238,14 @@ fn sinks_publication_helper_to_same_block_fieldset_boundary() {
 #[test]
 fn sinks_publication_helper_to_same_block_runtime_data_set_boundary() {
     let mut module = MirModule::new("substring_concat_publication_runtime_data_set".to_string());
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![
             MirType::Box("RuntimeDataBox".to_string()),
             MirType::Box("RuntimeDataBox".to_string()),
         ],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
     block.add_instruction(method_call(

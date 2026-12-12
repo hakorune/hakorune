@@ -221,7 +221,7 @@ impl CallableBorrowedNullableResultSourceLoanV1 {
         let returns: Vec<_> = function.blocks.values().flat_map(|block| block.all_instructions())
             .filter_map(|row| match row { crate::mir::MirInstruction::Return { value } => Some(value), _ => None }).collect();
         if function.signature.name != self.key.mir_symbol_projection()
-            || function.params.len() != self.key.arity() as usize + 1
+            || function.params.len() != crate::mir::ssot::callable_key::expected_physical_arity(&self.key)
             || function.signature.params.len() != function.params.len()
             || returns.len() != self.completion.explicit_sites().len()
             || returns.iter().any(|value| value.is_none())

@@ -26,15 +26,19 @@ mod vocabulary;
 
 #[cfg(test)]
 use entry::{observe_method_calls_shadow_view_v0, resolve_function_shadow_v0};
+#[cfg(test)]
+pub(super) use entry::{resolve_function_shadow_view_v0, resolve_script_shadow_view_v0};
+#[cfg(test)]
+pub(in crate::mir) use entry::observe_qualified_receiver_shadow_view_v0;
 pub(in crate::mir) use entry::{
-    observe_callable_lexical_source_v1, observe_qualified_receiver_shadow_view_v0,
+    observe_callable_lexical_source_v1,
     observe_script_method_calls_shadow_view_v0,
 };
 pub(super) use entry::{
-    resolve_function_shadow_view_v0, resolve_owner_shadow_view_v0,
+    resolve_owner_shadow_view_v0,
     resolve_owner_shadow_view_with_profile_and_brand_catalog_v1,
     resolve_owner_shadow_view_with_profile_v0,
-    resolve_script_owner_shadow_view_with_brand_catalog_v1, resolve_script_shadow_view_v0,
+    resolve_script_owner_shadow_view_with_brand_catalog_v1,
 };
 pub(super) use ids::{ShadowBindingOrdinalV0, ShadowRegionIdV0, ShadowScopeIdV0};
 pub(super) use owner_boundary::ShadowLambdaSyntaxV0;

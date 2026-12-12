@@ -28,9 +28,7 @@ fn owned_array_fields_release_in_reverse_order_before_home_release() {
                     let json = emit_lifecycle_physical_abi_json(&input)?;
                     let decoded: serde_json::Value = serde_json::from_str(&json).unwrap();
                     let functions = decoded["functions"].as_array().unwrap();
-                    let caller = functions
-                        .iter()
-                        .find(|row| row["name"] == "main")
+                    let caller = crate::mir::test_support::published_function(functions, "main")
                         .expect("main row");
                     let blocks: std::collections::BTreeMap<u64, &serde_json::Value> =
                         caller["blocks"]

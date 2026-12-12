@@ -21,12 +21,10 @@ fn birth_route_module(
         fields: Vec::new(),
     });
 
-    let mut birth = crate::mir::test_support::function(
+    let mut birth = crate::mir::test_support::pure_function(
         format!("{box_name}.birth/0"),
         vec![MirType::Box(box_name.to_string())],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     birth.params = vec![ValueId::new(0)];
     let mut birth_block = BasicBlock::new(BasicBlockId::new(0));
@@ -42,12 +40,10 @@ fn birth_route_module(
     });
     birth.add_block(birth_block);
 
-    let mut main = crate::mir::test_support::function(
+    let mut main = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let mut block = BasicBlock::new(BasicBlockId::new(0));
     block.add_instruction(MirInstruction::call(

@@ -287,12 +287,7 @@ mod tests {
     use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
     use crate::mir::builder::MirBuilder;
 
-    fn bool_lit(value: bool) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Bool(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::boolean as bool_lit;
 
     #[test]
     fn shortcircuit_lhs_pin_does_not_escape_variable_map() {

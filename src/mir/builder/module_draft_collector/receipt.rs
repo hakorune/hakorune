@@ -55,22 +55,27 @@ impl CollectedDraftAdmissionReceiptV1 {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn key(&self) -> &FunctionDraftKeyV1 {
         &self.key
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn symbol(&self) -> &str {
         &self.symbol
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn arity(&self) -> usize {
         self.arity
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn policy(&self) -> DraftPublicationPolicyV1 {
         self.policy
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn replacement(
         &self,
     ) -> &CollectedDraftReplacementDispositionV1 {

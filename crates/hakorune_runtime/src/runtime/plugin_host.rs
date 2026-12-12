@@ -355,6 +355,7 @@ impl PluginHost {
     /// Used by default_ring0 and other initialization paths expecting all services.
     ///
     /// Phase 109: Now uses Default profile (FileBox required)
+    #[cfg(test)]
     pub fn with_core_from_registry(
         ring0: Arc<Ring0Context>,
         registry: &UnifiedBoxRegistry,

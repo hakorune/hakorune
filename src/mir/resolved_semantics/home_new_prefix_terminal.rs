@@ -6,41 +6,25 @@ use super::*;
 mod exit;
 use exit::note_terminal_unavailable;
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn observe_terminal_statement<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
-    result_sites: &BTreeSet<OwnedExprSiteV1>,
-    results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
-    exit_homes: &mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    maps: &mut Vec<MapHomeObservation>,
-    terminal_relations: &mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-    argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
-    result_prefixes: &mut BTreeMap<
-        OwnedExprSiteV1,
-        Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    >,
     locals: &mut PrefixLocalFlow<'a>,
     homes: &mut HomesV1,
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
-    terminal_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
-    field_source: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
-    local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
-    borrowed_actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
-    object_return: &mut impl FnMut(
-        &OwnedExprSiteV1,
-    ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
 ) -> Result<(), E> {
+    let PrefixWalkContext {
+        input, result_sites, results, exit_homes,
+        maps, terminal_relations, argument_observations, result_prefixes,
+        map_compatible, terminal_call, scalar_field: field_source, local_call_route,
+        borrowed_actuals, view_use, object_return, local_calls,
+        ..
+    } = walk;
+    let input = *input;
+    let field_source = &mut **field_source;
     let mut relation: Option<TerminalRelationV1> = None;
     // Qualified object returns are exclusive, including unavailable support.
     // They must never reach the scalar borrowed-argument shortcut.

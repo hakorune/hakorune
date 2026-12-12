@@ -9,12 +9,10 @@ use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn function(name: &str, params: usize) -> MirFunction {
-    crate::mir::test_support::function(
+    crate::mir::test_support::pure_function(
         name.into(),
         vec![MirType::Integer; params],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     )
 }
 fn add(body: &mut MirFunction, instruction: MirInstruction) {

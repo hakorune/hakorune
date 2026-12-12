@@ -37,21 +37,7 @@ fn stmt(segments: Vec<SourcePathSegmentV1>) -> SourceStmtSiteV1 {
     SourceStmtSiteV1::from_node(node(segments))
 }
 
-fn function(body: Vec<ASTNode>) -> ASTNode {
-    ASTNode::FunctionDeclaration {
-        name: "fixture".into(),
-        params: Vec::new(),
-        param_decls: Vec::new(),
-        return_type_name: None,
-        body,
-        uses: Vec::new(),
-        contracts: Vec::new(),
-        is_static: true,
-        is_override: false,
-        attrs: DeclarationAttrs::default(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::fixture_function as function;
 
 use crate::mir::test_support::ast::integer as int;
 

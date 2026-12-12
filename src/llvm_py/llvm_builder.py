@@ -12,11 +12,6 @@ from typing import Dict, Any, Optional, List, Tuple
 import llvmlite.ir as ir
 import llvmlite.binding as llvm
 
-from builders.legacy_block_lower import (
-    setup_phi_placeholders as _legacy_setup_phi_placeholders,
-    lower_block as _legacy_lower_block,
-    finalize_phis as _legacy_finalize_phis,
-)
 from trace import debug as trace_debug
 from build_opts import create_target_machine_for_target, resolve_build_options
 from mir_analysis import scan_call_arities
@@ -347,12 +342,6 @@ class NyashLLVMBuilder:
             raise
 
 
-    def setup_phi_placeholders(self, blocks: List[Dict[str, Any]]):
-        return _legacy_setup_phi_placeholders(self, blocks)
-    
-    def lower_block(self, bb: ir.Block, block_data: Dict[str, Any], func: ir.Function):
-        return _legacy_lower_block(self, bb, block_data, func)
-    
     def lower_instruction(self, builder: ir.IRBuilder, inst: Dict[str, Any], func: ir.Function):
         from builders.instruction_lower import lower_instruction as _li
         return _li(self, builder, inst, func)
@@ -379,9 +368,6 @@ class NyashLLVMBuilder:
             if builder.block is not None and builder.block.terminator is not None:
                 break
             self.lower_instruction(builder, sub, func)
-    
-    def finalize_phis(self):
-        return _legacy_finalize_phis(self)
     
     def compile_to_object(self, output_path: str):
         """Compile module to object file"""
