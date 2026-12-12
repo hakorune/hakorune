@@ -19,6 +19,26 @@ impl Projector<'_> {
         self.recipe.items.push(LoopRecipeItemRowV2 { key, item });
         self.recipe.blocks[block.raw() as usize].items.push(key); key
     }
+    fn project_branch_phi<Source>(
+        &mut self,
+        block: LoopBlockKeyV1,
+        source_if: LoopItemKeyV1,
+        class: LoopValueClassV2,
+        (then_value, else_value): (LoopValueKeyV1, LoopValueKeyV1),
+        source: Rc<Source>,
+        binding: Option<LoopBindingKeyV1>,
+    ) -> super::super::source_loop_schedule::SourceLoopBranchPhiV2<Source> {
+        let result = self.value(class);
+        let item = self.item(block, LoopRecipeItemV2::Operation {
+            operation: LoopOperationV2::BranchPhi { source_if, then_value, else_value, result },
+        });
+        let write_item = binding.map(|binding| self.item(block, LoopRecipeItemV2::Operation {
+            operation: LoopOperationV2::WriteBinding { binding, value: result },
+        }));
+        super::super::source_loop_schedule::SourceLoopBranchPhiV2 {
+            source, item, result, binding, write_item,
+        }
+    }
     fn operation(&mut self, block: LoopBlockKeyV1, source: &Rc<Source>, operation: LoopOperationV2) -> LoopItemKeyV1 {
         let item = self.item(block, LoopRecipeItemV2::Operation { operation });
         self.schedule.operation(item, source);
@@ -535,19 +555,12 @@ impl Projector<'_> {
                             return Err(reject("local-result-class"));
                         }
                         // BranchNormal is qualified only by the original integer scalar walk.
-                        let result = self.value(LoopValueClassV2::I64);
-                        let phi = self.item(block, LoopRecipeItemV2::Operation {
-                            operation: LoopOperationV2::BranchPhi { source_if: item, then_value, else_value, result },
-                        });
                         let binding = self.source.headers.contains_key(&source.binding())
                             .then(|| self.bindings.get(&source.binding()).copied())
                             .flatten();
-                        let write_item = binding.map(|binding| self.item(block, LoopRecipeItemV2::Operation {
-                            operation: LoopOperationV2::WriteBinding { binding, value: result },
-                        }));
-                        joins.push(super::super::source_loop_schedule::SourceLoopBranchPhiV2 {
-                            source, item: phi, result, binding, write_item,
-                        });
+                        joins.push(self.project_branch_phi(
+                            block, item, LoopValueClassV2::I64, (then_value, else_value), source, binding,
+                        ));
                     }
                     let mut text_joins = Vec::new();
                     for source in demanded_text_branch_joins_v2(self.source)?
@@ -565,21 +578,12 @@ impl Projector<'_> {
                                 .is_none_or(|value| value.class != LoopValueClassV2::Text)) {
                             return Err(reject("text-branch-value-class"));
                         }
-                        let result = self.value(LoopValueClassV2::Text);
-                        let phi = self.item(block, LoopRecipeItemV2::Operation {
-                            operation: LoopOperationV2::BranchPhi {
-                                source_if: item, then_value, else_value, result,
-                            },
-                        });
                         let binding = self.source.headers.contains_key(&source.binding())
-                            .then(|| self.bindings.get(&source.binding()).copied()).flatten();
-                        let write_item = binding.map(|binding| self.item(block,
-                            LoopRecipeItemV2::Operation { operation: LoopOperationV2::WriteBinding {
-                                binding, value: result,
-                            } }));
-                        text_joins.push(super::super::source_loop_schedule::SourceLoopTextBranchPhiV2 {
-                            source, item: phi, result, binding, write_item,
-                        });
+                            .then(|| self.bindings.get(&source.binding()).copied())
+                            .flatten();
+                        text_joins.push(self.project_branch_phi(
+                            block, item, LoopValueClassV2::Text, (then_value, else_value), source, binding,
+                        ));
                     }
                     let mut projected_dynamic = Vec::new();
                     for source in dynamic_joins {
@@ -591,13 +595,9 @@ impl Projector<'_> {
                             .ok_or_else(|| reject("local-result-unavailable"))?;
                         let else_value = dynamic_branch_value_v1(&no.producer, &self.values)
                             .ok_or_else(|| reject("local-result-unavailable"))?;
-                        let result = self.value(LoopValueClassV2::Dynamic);
-                        let phi = self.item(block, LoopRecipeItemV2::Operation {
-                            operation: LoopOperationV2::BranchPhi { source_if: item, then_value, else_value, result },
-                        });
-                        projected_dynamic.push(super::super::source_loop_schedule::SourceLoopDynamicBranchPhiV2 {
-                            source: Rc::clone(source), item: phi, result, binding: None, write_item: None,
-                        });
+                        projected_dynamic.push(self.project_branch_phi(
+                            block, item, LoopValueClassV2::Dynamic, (then_value, else_value), Rc::clone(source), None,
+                        ));
                     }
                     self.schedule.step(block, SourceLoopScheduledStepV2::If { item, site: site.clone(), bundle: *bundle,
                         condition: condition_frame, then_block, else_block, joins, text_joins, dynamic_joins: projected_dynamic });
