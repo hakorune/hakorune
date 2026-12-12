@@ -4,6 +4,7 @@
 pub(crate) mod ast;
 #[path = "test_support/ir_tests.rs"]
 pub(crate) mod ir;
+pub(crate) use ir::{lifecycle_json, ordered_lifecycle_instructions, published_function};
 #[path = "test_support/source_sites_tests.rs"]
 pub(crate) mod source_sites;
 #[path = "test_support/function_tests.rs"]
@@ -13,6 +14,7 @@ pub(crate) use function_tests::{function, pure_function, pure_signature, signatu
 #[path = "test_support/callable_source_tests.rs"]
 mod callable_source_tests;
 pub(crate) use callable_source_tests::{
+    assert_script_program_parity, assert_script_source_parity,
     callable_source, callable_source_without_macros, callable_source_without_macros_with_config,
 };
 
@@ -127,55 +129,4 @@ pub(crate) fn callable_source_request(source: &str, path: &str) -> super::Normal
         panic!("fixture must use the source-backed entry");
     };
     NormalCompileRequestV1::for_mir_mode_callable_source(source, Some(path), Default::default())
-}
-
-
-pub(crate) fn lifecycle_json(
-    input: &crate::mir::PublishedLifecyclePhysicalAbiInputV1<'_>,
-) -> Result<(String, serde_json::Value), String> {
-    let wire = crate::mir::emit_lifecycle_physical_abi_json(input)?;
-    let json = serde_json::from_str(&wire).unwrap();
-    Ok((wire, json))
-}
-
-pub(crate) fn ordered_lifecycle_instructions(
-    function: &serde_json::Value,
-) -> Vec<&serde_json::Value> {
-    function["blocks"].as_array().unwrap().iter().flat_map(|block| {
-        block["instructions"].as_array().unwrap().iter()
-            .chain(std::iter::once(&block["terminator"]["instruction"]))
-    }).map(|row| row.get("instruction").unwrap_or(row)).collect()
-}
-
-pub(crate) fn published_function<'a>(
-    functions: &'a [serde_json::Value],
-    name: &str,
-) -> Option<&'a serde_json::Value> {
-    functions.iter().find(|function| function["name"] == name)
-}
-
-pub(crate) fn assert_script_source_parity(source: &str, hint: &str) {
-    assert_script_entrypoint_parity(hint, || crate::parser::NyashParser::parse_from_string(source).unwrap());
-}
-
-pub(crate) fn assert_script_program_parity(program: crate::ast::ASTNode, hint: &str) {
-    assert_script_entrypoint_parity(hint, || program.clone());
-}
-
-fn assert_script_entrypoint_parity(hint: &str, program: impl Fn() -> crate::ast::ASTNode) {
-    use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
-
-    let mut facade = MirCompiler::with_options(false);
-    let facade = facade.compile_with_source(program(), Some(hint))
-        .unwrap_or_else(|error| panic!("{hint}: compile_with_source: {error}"));
-    let request = NormalCompileRequestV1::for_mir_mode(program(), Some(hint), Default::default())
-        .unwrap_or_else(|error| panic!("{hint}: normal compile request: {error}"));
-    let normal = MirCompiler::with_options(false).compile_normal(request)
-        .unwrap_or_else(|error| panic!("{hint}: compile_normal: {error}"));
-
-    assert_eq!(
-        MirPrinter::new().print_module(&normal.module),
-        MirPrinter::new().print_module(&facade.module)
-    );
-    assert_eq!(normal.verification_result, facade.verification_result);
 }

@@ -153,6 +153,7 @@ pub mod policies; // shared routing policies (SSOT)
 pub mod printer;
 mod printer_helpers; // internal helpers extracted from printer.rs
 #[cfg(test)]
+#[path = "query_tests.rs"]
 mod query;
 pub mod range_index_fact; // canonical loop range-index facts for fast-path consumers
 pub(crate) mod raw_layout; // fixed raw-layout vocabulary for substrate metadata
