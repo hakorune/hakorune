@@ -85,10 +85,7 @@ fn source_home_end_plans_v1(
                 .ok_or_else(|| freeze("source-loop/dynamic-after-home"))?;
             vec![(
                 super::RootHomeReleaseSubjectV1::Binding(*binding),
-                HomeCleanupActionV1::GuardedInvoke {
-                    condition,
-                    operation: InvokeOperation::DynamicCarrierEnd { carrier },
-                },
+                HomeCleanupActionV1::dynamic_end(carrier, Some(condition)),
             )]
         } else if let Some((subject, end)) = ledger.installed_external_home_end_v1(binding) {
             vec![(super::RootHomeReleaseSubjectV1::Binding(subject), end.into())]
