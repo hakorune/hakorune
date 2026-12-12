@@ -302,17 +302,9 @@ static void test_same_module_prepass_uses_published_row(void) {
   assert(unlink(input) == 0 && unlink(output) == 0);
 }
 
-/* The explicit generic C entry has no published-row session. */
 extern int hako_llvmc_compile_json_pure_first(const char*, const char*, char**);
-extern int hako_llvmc_compile_json(const char*, const char*, char**);
 
-static void test_selected_rejects_legacy_call_and_generic_compat_succeeds(void) {
-  const char *legacy_call_body =
-      "{\"functions\":[{\"name\":\"main\",\"params\":[],"
-      "\"metadata\":{},\"blocks\":[{\"id\":0,\"instructions\":["
-      "{\"op\":\"const\",\"dst\":1,\"value\":{\"type\":\"i64\",\"value\":30}},"
-      "{\"op\":\"call\",\"callee\":{\"type\":\"Global\",\"name\":\"print\"},"
-      "\"args\":[1]},{\"op\":\"ret\",\"value\":1}]}]}]}";
+static void test_selected_accepts_metadata_call_text(void) {
   const char *nested_call_text_body =
       "{\"functions\":[{\"name\":\"main\",\"params\":[],"
       "\"metadata\":{\"note\":{\"op\":\"call\"}},"
@@ -323,35 +315,13 @@ static void test_selected_rejects_legacy_call_and_generic_compat_succeeds(void) 
   int fd = mkstemp(input);
   assert(fd >= 0);
   FILE *file = fdopen(fd, "w");
-  assert(file && fputs(legacy_call_body, file) >= 0 && fclose(file) == 0);
+  assert(file && fputs(nested_call_text_body, file) >= 0 && fclose(file) == 0);
   char output[sizeof(input) + 2];
   snprintf(output, sizeof(output), "%s.o", input);
   char *error = NULL;
-
-  /* The selected profile stops before the generic call dispatcher. */
   int rc = hako_llvmc_compile_json_pure_first(input, output, &error);
-  assert(rc != 0 && error &&
-      strstr(error, "[freeze:contract][pure-first/legacy-op-call]") &&
-      access(output, F_OK) != 0);
-  free(error);
-  error = NULL;
-
-  /* The public generic export keeps its compatibility owner and succeeds. */
-  setenv("HAKO_BACKEND_COMPILE_RECIPE", "pure-first", 1);
-  rc = hako_llvmc_compile_json(input, output, &error);
   assert(rc == 0 && error == NULL && access(output, F_OK) == 0);
-  assert(unlink(output) == 0);
-  free(error);
-  error = NULL;
-
-  /* A nested metadata string is not an instruction and must not be scanned. */
-  file = fopen(input, "w");
-  assert(file && fputs(nested_call_text_body, file) >= 0 && fclose(file) == 0);
-  rc = hako_llvmc_compile_json_pure_first(input, output, &error);
-  assert(rc == 0 && error == NULL && access(output, F_OK) == 0);
-  assert(unlink(output) == 0);
-  unsetenv("HAKO_BACKEND_COMPILE_RECIPE");
-  assert(unlink(input) == 0);
+  assert(unlink(input) == 0 && unlink(output) == 0);
 }
 
 static void test_missing_global_rows_cannot_use_legacy_names(void) {
@@ -524,7 +494,7 @@ int main(int argc, char **argv) {
   test_array_row_rejects_second_take();
   test_array_read_row_take();
   test_same_module_prepass_uses_published_row();
-  test_selected_rejects_legacy_call_and_generic_compat_succeeds();
+  test_selected_accepts_metadata_call_text();
   test_missing_global_rows_cannot_use_legacy_names();
   puts("published peek/take and coordinate tests: PASS");
   if (argc == 1) return 0;

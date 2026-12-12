@@ -101,6 +101,8 @@ approved.setdefault("builder_loop_point_phi_lookups", 4)
 approved.setdefault("borrowed_ingress_inline_reads", 103)
 approved.setdefault("call_argument_plan_inline_patterns", 45)
 approved.setdefault("incoming_site_inline_filters", 39)
+# DL-16 replaces the borrowed-formal alias fixed point with Resolve R2.
+approved.setdefault("borrowed_alias_trace_owners", 2)
 # ST-7 extends the existing completed carrier result owner.
 approved.setdefault("qualified_carrier_return_owners", 1)
 # UN-1 retires the separate original formal source projection.

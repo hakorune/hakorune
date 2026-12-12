@@ -494,46 +494,32 @@
           yyjson_val** cal_out,
           yyjson_val** args_out) {
         const char* op = read_str(ins, "op");
-        yyjson_val* cal = NULL;
-        yyjson_val* args = NULL;
-        if (op && !strcmp(op, "mir_call")) {
-          yyjson_val* mc = yyjson_obj_get(ins, "mir_call");
-          cal = mc ? yyjson_obj_get(mc, "callee") : NULL;
-          args = mc ? yyjson_obj_get(mc, "args") : NULL;
-        } else if (op && !strcmp(op, "call")) {
-          cal = yyjson_obj_get(ins, "callee");
-          args = yyjson_obj_get(ins, "args");
-        } else if (op && !strcmp(op, "boxcall")) {
-          cal = ins;
-          args = yyjson_obj_get(ins, "args");
-        } else {
-          return 0;
-        }
+        if (!op || strcmp(op, "mir_call")) return 0;
+        yyjson_val* mc = yyjson_obj_get(ins, "mir_call");
+        yyjson_val* cal = mc ? yyjson_obj_get(mc, "callee") : NULL;
+        yyjson_val* args = mc ? yyjson_obj_get(mc, "args") : NULL;
         if (cal_out) *cal_out = cal;
         if (args_out) *args_out = args;
         return cal != NULL;
       }
 
-      auto const char* same_module_function_call_type(const char* op, yyjson_val* cal) {
-        if (op && !strcmp(op, "boxcall")) return "Method";
+      auto const char* same_module_function_call_type(yyjson_val* cal) {
         return cal ? read_str(cal, "type") : NULL;
       }
 
-      auto const char* same_module_function_call_name(const char* op, yyjson_val* cal) {
+      auto const char* same_module_function_call_name(yyjson_val* cal) {
         const char* name = NULL;
         if (!cal) return NULL;
-        if (op && !strcmp(op, "boxcall")) return read_str(cal, "method");
         name = read_str(cal, "name");
         if (!name) name = read_str(cal, "method");
         return name;
       }
 
-      auto const char* same_module_function_call_box_name(const char* op, yyjson_val* cal) {
+      auto const char* same_module_function_call_box_name(yyjson_val* cal) {
         const char* name = NULL;
         if (!cal) return NULL;
         name = read_str(cal, "box_name");
         if (!name) name = read_str(cal, "box_type");
-        (void)op;
         return name;
       }
 
@@ -546,9 +532,8 @@
                bname && (!strcmp(bname, "ArrayBox") || !strcmp(bname, "MapBox"));
       }
 
-      auto long long same_module_function_call_receiver(const char* op, yyjson_val* cal) {
+      auto long long same_module_function_call_receiver(yyjson_val* cal) {
         if (!cal) return 0;
-        if (op && !strcmp(op, "boxcall")) return read_int(cal, "box");
         return read_int(cal, "receiver");
       }
 

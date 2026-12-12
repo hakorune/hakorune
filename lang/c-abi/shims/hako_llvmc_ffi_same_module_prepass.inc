@@ -22,7 +22,7 @@
         }
         if (same_module_method_view_is_direct_array_push(method_view) ||
             same_module_method_view_is_direct_any_array_push(method_view)) {
-          long long recv = same_module_function_call_receiver(op, cal);
+          long long recv = same_module_function_call_receiver(cal);
           long long value = 0;
           if (dst) set_type(dst, T_I64);
           if (!same_module_function_read_array_push_value(args, recv, &value)) return -1;
@@ -185,7 +185,7 @@
         int method_prepass_rc = 0;
         long long dst = read_int(ins, "dst");
         if (!same_module_function_read_call_payload(ins, &cal, &args)) return 0;
-        ctype = same_module_function_call_type(op, cal);
+        ctype = same_module_function_call_type(cal);
         {
           const hako_llvmc_published_static_method_call_v1* row = NULL;
           int status = hako_llvmc_published_static_method_peek_i64_global_row_v1(
@@ -199,8 +199,8 @@
           }
         }
         entry = find_lowering_plan_entry_for_site(bid, ii);
-        mname = same_module_function_call_name(op, cal);
-        bname = same_module_function_call_box_name(op, cal);
+        mname = same_module_function_call_name(cal);
+        bname = same_module_function_call_box_name(cal);
         has_method_view = read_lowering_plan_generic_method_view(entry, &method_view);
         has_extern_view = read_lowering_plan_extern_call_view(entry, &extern_view);
         has_global_view = read_lowering_plan_global_call_view(entry, &global_view);
@@ -476,9 +476,7 @@
           set_type(read_int(ins, "dst"), T_I64);
           return 1;
         }
-        if (!strcmp(op, "mir_call") ||
-            !strcmp(op, "call") ||
-            !strcmp(op, "boxcall")) {
+        if (!strcmp(op, "mir_call")) {
           return same_module_function_prepass_call_instruction(
               op,
               bid,

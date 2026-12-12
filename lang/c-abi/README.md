@@ -121,22 +121,13 @@ Pure-first invocation ownership
 Pure-first ingress profiles
 - The selected `hako_llvmc_compile_json_pure_first` entry and typed Static V2
   invocation stamp the existing invocation with a strict physical profile.
-  Before the shared lowering walk, that profile rejects an instruction whose
-  top-level `op` is the legacy `call` form with the named terminal
-  `[freeze:contract][pure-first/legacy-op-call]`. The check reads only the
-  parsed `functions[*].blocks[*].instructions[*].op` fields; it does not scan
-  raw JSON text or metadata/nested values containing `call`.
-- The public `hako_llvmc_compile_json` export remains the generic compatibility
-  ABI and now reaches the existing invocation-owned options owner through a
-  private profile-0 adapter. The external symbol, legacy compatibility
-  terminal, and explicit `HAKO_CAPI_TM` probe remain retained; this is not a
-  public ABI or shared-core retirement claim.
-- The focused physical proof is part of
-  `tests/published_rows_preartifact_test.c`. After the selected C build,
-  compile/run it with the yyjson implementation. The proof covers a strict
-  legacy-call rejection with no object, a structured-callee
-  `Global/print` generic compatibility success with `rc == 0` and an object,
-  and a nested metadata `call` string that is accepted by the strict profile.
+  The shared lowering walk reads instruction calls as `mir_call`. Instruction
+  metadata containing the text `call` remains ordinary metadata.
+- The public `hako_llvmc_compile_json` export reaches the same invocation-owned
+  options through a private profile-0 adapter. The external symbol, replay
+  handling and explicit `HAKO_CAPI_TM` probe remain available.
+- `tests/published_rows_preartifact_test.c` exercises the selected ingress
+  with nested metadata containing `call` and with published `mir_call` rows.
 - Build the ownership instrument with ASan, then run the seven physical cases:
 
 ```bash

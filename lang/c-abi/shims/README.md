@@ -34,12 +34,10 @@ default (`-O3 -mcpu=native`) during options admission; an explicit empty string
 means no flags. The captured value is invocation-owned and is not reread.
 The stage error order and remaining source selection boundary are in the
 collection SSOT and `docs/reference/abi/nyrt_c_abi_v0.md`.
-Static V2 carries the strict invocation profile: an instruction-level legacy
-`op:"call"` is rejected before the shared lowering walk with
-`[freeze:contract][pure-first/legacy-op-call]`. The public generic JSON export
-keeps the compatibility profile for external callers; no generic caller-zero
-claim is made. The same profile check is used by the selected Boundary
-pure-first entry, and nested metadata strings are not scanned as instructions.
+Static V2 and selected Boundary pure-first use the selected invocation
+profiles. Their structured call instruction is `mir_call`, as it is in
+Generic profile-0. The old instruction-level `call` and `boxcall` shapes
+reach the existing unsupported-instruction path.
 The public three-argument Generic export retains its external compatibility
 ABI and admission order, but its private body captures the effective Generic
 profile-0 options through the existing options owner. Its adapter preserves

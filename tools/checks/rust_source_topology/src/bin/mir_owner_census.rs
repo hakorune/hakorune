@@ -42,6 +42,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("borrowed_materialization_duplicate_owners", "borrowed Compare, Mul, or literal ValueId registration"),
     ("dynamic_carrier_receiver_owners", "original Dynamic carrier receiver qualification"),
     ("active_expression_reference_owners", "expression references not transferred to their own call"),
+    ("borrowed_alias_trace_owners", "Resolve alias terminal and borrowed-formal alias fixed point"),
     ("borrowed_ingress_inline_reads", "borrowed_formal_source.as_ref() in the callable package"),
     ("call_argument_plan_inline_patterns", "CallArgument plan destructuring in the callable package"),
     ("incoming_site_inline_filters", "exact_rows() filters on an original Call site in the callable package"),
@@ -529,6 +530,18 @@ impl Census<'_> {
             }
             "select_original_instance_actual_source_v1" => {
                 self.hit("original_argument_source_selectors", sig.ident.span());
+            }
+            "alias_terminal_with_read_site"
+                if self.path.ends_with("resolved_semantics/source_value_flow.rs") =>
+            {
+                self.hit("borrowed_alias_trace_owners", sig.ident.span());
+            }
+            "classify_borrowed_formal_source_product_v1"
+                if body.is_some_and(|body| {
+                    body.stmts.iter().any(|stmt| matches!(stmt, syn::Stmt::Expr(Expr::Loop(_), _)))
+                }) =>
+            {
+                self.hit("borrowed_alias_trace_owners", sig.ident.span());
             }
             "record_borrowed_materialization_v1" => {
                 self.hit("borrowed_materialization_duplicate_owners", sig.ident.span());

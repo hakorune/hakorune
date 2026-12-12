@@ -586,7 +586,7 @@ def collect_stringish_value_ids(blocks: List[Dict[str, Any]]) -> Set[int]:
                         stringish.add(dst_i)
                         changed = True
 
-                if op in ("binop", "boxcall", "externcall") and dst_i is not None:
+                if op in ("binop", "externcall") and dst_i is not None:
                     dst_type = ins.get("dst_type")
                     if (
                         isinstance(dst_type, dict)
@@ -662,11 +662,6 @@ def collect_stringish_value_ids(blocks: List[Dict[str, Any]]) -> Set[int]:
                     recv_i = int(recv) if isinstance(recv, int) else None
                     args = mc.get("args") or []
                     box_name = str(callee.get("box_name") or "")
-                elif op == "boxcall":
-                    method = str(ins.get("method") or "")
-                    recv = ins.get("box")
-                    recv_i = int(recv) if isinstance(recv, int) else None
-                    args = ins.get("args") or []
                 else:
                     continue
 
@@ -677,12 +672,7 @@ def collect_stringish_value_ids(blocks: List[Dict[str, Any]]) -> Set[int]:
                         changed = True
 
                 # Container element type inference for RuntimeData/Array routes.
-                # `boxcall` instructions no longer carry box_name, so treat them as
-                # collection-style carriers when the method shape matches.
-                if (
-                    (op == "boxcall")
-                    or box_name in string_element_container_boxes
-                ) and recv_i is not None:
+                if box_name in string_element_container_boxes and recv_i is not None:
                     if method == "push" and len(args) >= 1 and isinstance(args[0], int):
                         if int(args[0]) in stringish and recv_i not in receiver_string_elements:
                             receiver_string_elements.add(recv_i)

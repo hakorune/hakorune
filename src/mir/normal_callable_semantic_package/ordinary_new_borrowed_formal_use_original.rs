@@ -7,6 +7,9 @@ use crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1;
 use std::{collections::BTreeSet, sync::Arc};
 
 #[derive(Debug)]
+pub(super) struct AliasFlowUnavailable;
+
+#[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
 struct OriginalFormalUseSourceV1
 {
@@ -171,7 +174,7 @@ impl OriginalFormalUseSourceV1 {
                     return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
                 }
                 if self.roots.get(binding) == Some(binding) { return Ok(true); }
-                if self.borrowed_root_for_read(node.site(), *binding).is_some() {
+                if let Ok(Some(_)) = self.borrowed_root_for_read(node.site(), *binding, |_| true) {
                     return Ok(true);
                 }
             }
@@ -413,15 +416,25 @@ impl OriginalFormalUseSourceV1 {
         })
     }
 
-    fn borrowed_root_for_read(
+    pub(super) fn borrowed_root_for_read(
         &self,
         site: &SourceExprSiteV1,
         binding: BindingRefV1,
-    ) -> Option<BindingRefV1> {
-        let flow = self.flow.as_ref()?;
-        let point = flow.read(site, binding)?;
-        let formal = flow.alias_entry_origin(point, |site| self.reads.get(site).copied())?;
-        (self.roots.get(&formal) == Some(&formal)).then_some(formal)
+        follow: impl Fn(&SourceExprSiteV1) -> bool,
+    ) -> Result<Option<BindingRefV1>, AliasFlowUnavailable> {
+        if self.roots.is_empty() {
+            return Ok(None);
+        }
+        let flow = self.flow.as_ref()
+            .filter(|flow| flow.is_complete())
+            .ok_or(AliasFlowUnavailable)?;
+        let Some(point) = flow.read(site, binding) else {
+            return Ok(None);
+        };
+        let formal = flow.alias_entry_origin(point, |site| {
+            self.reads.get(site).copied().filter(|_| follow(site))
+        });
+        Ok(formal.filter(|formal| self.roots.get(formal) == Some(formal)))
     }
 
     /// Exact retained initializer and current source flow, not raw read membership.
@@ -438,7 +451,7 @@ impl OriginalFormalUseSourceV1 {
         if initializer.initializer_site() != Some(&site)
             || source_binding.owner() != self.owner
             || self.reads.get(&site) != Some(&ResolvedLexicalRefV1::Local(source_binding)) { return Err(reject()); }
-        let Some(formal) = self.borrowed_root_for_read(&site, source_binding) else {
+        let Ok(Some(formal)) = self.borrowed_root_for_read(&site, source_binding, |_| true) else {
             return Ok(None);
         };
         if initializer.declared_type_name().is_some() || formal == initializer.binding() { return Err(reject()); }
