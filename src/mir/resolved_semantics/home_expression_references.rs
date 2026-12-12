@@ -23,6 +23,14 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     Scalar(CheckedScalarReferenceV1),
 }
 impl CheckedExpressionReferenceV1 {
+    pub(crate) fn invocation_carrier_home_v1(&self) -> Option<super::super::BindingRefV1> {
+        match self {
+            Self::DynamicInvocationResult(frame) => frame.dynamic_home_binding_v1(),
+            Self::LoopDynamic(read) => read.producer().invocation_home_v1(),
+            _ => None,
+        }
+    }
+
     pub(crate) fn source_entry_requirement_v1(
         &self,
     ) -> Option<&crate::mir::normal_callable_semantic_package::BorrowedFormalEntryReadRequirementV1> {

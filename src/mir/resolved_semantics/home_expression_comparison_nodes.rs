@@ -233,20 +233,7 @@ impl CheckedExpressionEvaluationV1 {
     }
     /// Validate the existing opaque Integer view's retained Home and original reads.
     fn checked_integer_carrier_home_v1(&self, carrier: usize, integer: usize) -> Option<()> {
-        let proof = self.references.get(&carrier)?;
-        if !proof.matches_node(&self.source, carrier) {
-            return None;
-        }
-        let owner = match proof {
-            CheckedExpressionReferenceV1::DynamicInvocationResult(frame) => {
-                frame.dynamic_home_binding_v1()?
-            }
-            CheckedExpressionReferenceV1::LoopDynamic(read) => {
-                read.producer().invocation_home_v1()?
-            }
-            _ => return None,
-        };
-        if !self.prior_homes.contains(&LiveHomeV1::Stable(owner))
+        if !self.borrowed_dynamic_carrier_read_v1(carrier)
             || self.class(carrier) != Some(ExpressionLeafClassV1::Value(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic))
             || self.class(integer) != Some(ExpressionLeafClassV1::Value(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64))
             || [carrier, integer].iter().any(|&node| self.transfers_node(node)

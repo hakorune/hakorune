@@ -206,11 +206,20 @@ impl PrefixLocalFlow<'_> {
         let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
             return None;
         };
+        let flow = self.input.function().expression_source().value_flow()?;
+        let value = flow.read(site, binding)?;
+        self.dynamic_initializer_at_reaching_value_v1(binding, value, flow)
+    }
+
+    pub(super) fn dynamic_initializer_at_reaching_value_v1(
+        &self,
+        binding: BindingRefV1,
+        value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
+        flow: &crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1,
+    ) -> Option<std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>> {
         let StoredLocal::DynamicInvocationResult { frame } = self.locals.get(&binding)? else {
             return None;
         };
-        let flow = self.input.function().expression_source().value_flow()?;
-        let value = flow.read(site, binding)?;
         let definition = frame.source().nodes().first()?.site();
         let origin = flow.alias_origin_with_expression_boundary(value,
             |site| self.input.function().variable_ref(site), |site| site == definition)?;

@@ -100,9 +100,17 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_header_dynamic_reference_v1(
         &self, site: &SourceExprSiteV1,
     ) -> Option<LoopDynamicReadV1> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else { return None; };
-        let flow = self.input.function().expression_source().value_flow()?;
-        let value = flow.read(site, binding)?;
+        let (flow, binding, value) = self.dynamic_reaching_read_v1(site)?;
+        self.loop_header_dynamic_read_at_v1(site, binding, value, flow)
+    }
+
+    fn loop_header_dynamic_read_at_v1(
+        &self,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+        value: SourceValueRefV1,
+        flow: &Arc<VerifiedSourceValueFlowV1>,
+    ) -> Option<LoopDynamicReadV1> {
         let active = self.source_loop.as_ref()?;
         let prefix = active.source.site().node().segments();
         let segments = site.node().segments();
@@ -119,10 +127,31 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_dynamic_reference_v1(
         &self, site: &SourceExprSiteV1,
     ) -> Option<LoopDynamicReadV1> {
-        if let Some(read) = self.loop_header_dynamic_reference_v1(site) { return Some(read); }
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else { return None; };
+        let (flow, binding, value) = self.dynamic_reaching_read_v1(site)?;
+        self.loop_dynamic_read_at_v1(site, binding, value, flow)
+    }
+
+    fn dynamic_reaching_read_v1(
+        &self,
+        site: &SourceExprSiteV1,
+    ) -> Option<(&Arc<VerifiedSourceValueFlowV1>, BindingRefV1, SourceValueRefV1)> {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+            return None;
+        };
         let flow = self.input.function().expression_source().value_flow()?;
-        let value = flow.read(site, binding)?;
+        Some((flow, binding, flow.read(site, binding)?))
+    }
+
+    fn loop_dynamic_read_at_v1(
+        &self,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+        value: SourceValueRefV1,
+        flow: &Arc<VerifiedSourceValueFlowV1>,
+    ) -> Option<LoopDynamicReadV1> {
+        if let Some(read) = self.loop_header_dynamic_read_at_v1(site, binding, value, flow) {
+            return Some(read);
+        }
         let (_, producer) = self.dynamic_producer_for_value_v1(binding, value, flow)?;
         if !matches!(producer, SourceLoopDynamicProducerV1::Header(_) | SourceLoopDynamicProducerV1::After { .. }) {
             return None;
@@ -130,6 +159,23 @@ impl PrefixLocalFlow<'_> {
         producer.matches_value_v1(flow, binding, value).then(|| LoopDynamicReadV1 {
             flow: Arc::clone(flow), read: site.clone(), binding, value, producer,
         })
+    }
+
+    /// Both producer proofs below start at the same original lexical read.
+    /// An argument may borrow its carrier only while the supporting Home is live.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn current_dynamic_argument_read_v1(
+        &self,
+        site: &SourceExprSiteV1,
+        homes: &[LiveHomeV1],
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1> {
+        use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
+        let (flow, binding, value) = self.dynamic_reaching_read_v1(site)?;
+        let reference = self.loop_dynamic_read_at_v1(site, binding, value, flow)
+            .map(Reference::LoopDynamic)
+            .or_else(|| self.dynamic_initializer_at_reaching_value_v1(binding, value, flow)
+                .map(Reference::DynamicInvocationResult))?;
+        let home = reference.invocation_carrier_home_v1()?;
+        homes.contains(&LiveHomeV1::Stable(home)).then_some(reference)
     }
 
     /// Preserve each original producer independently from its ownership state.
