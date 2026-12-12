@@ -123,12 +123,7 @@ impl RootHomeCleanupOrderV1 {
         if !matches!(entry, RootHomeExitEntry::Plain { .. }) {
             return Err(freeze("terminal-null/entry-kind"));
         }
-        let original = match producer_projection {
-            Some(projection) => projection
-                .binding(producer.original.0, &producer.original.1)?
-                .ok_or_else(|| freeze("terminal-null/producer-removed"))?,
-            None => producer.original.clone(),
-        };
+        let original = super::physical_boundary::FinishedBindings::required_or_original(producer_projection, &producer.original, || freeze("terminal-null/producer-removed"))?;
         let MirInstruction::Const {
             dst,
             value: ConstValue::Null,
@@ -136,10 +131,7 @@ impl RootHomeCleanupOrderV1 {
         else {
             return Err(freeze("terminal-null/producer-kind"));
         };
-        let bindings = match binding_projection {
-            Some(projection) => projection.bindings(bindings)?,
-            None => bindings.to_vec(),
-        };
+        let bindings = super::physical_boundary::FinishedBindings::bindings_or_original(binding_projection, bindings)?;
         let mut returns = bindings
             .iter()
             .filter_map(|(_, instruction)| match instruction {

@@ -213,11 +213,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let mut covered = std::collections::BTreeSet::new();
         for binding in bindings.iter().filter(|(_, instruction)| matches!(instruction, MirInstruction::Invoke { .. })) {
-            let actual = match finishing {
-                Some(boundary) => boundary.binding(binding.0, &binding.1)?
-                    .ok_or_else(|| freeze("taken-argument/result-emission"))?,
-                None => binding.clone(),
-            };
+            let actual = super::physical_boundary::FinishedBindings::required_or_original(finishing, &binding, || freeze("taken-argument/result-emission"))?;
             covered.insert(actual.0);
         }
         Ok(covered)

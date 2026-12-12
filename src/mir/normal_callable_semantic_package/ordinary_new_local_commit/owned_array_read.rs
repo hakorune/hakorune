@@ -222,12 +222,7 @@ impl EmittedOwnedArrayReadV1 {
                 return Err(freeze("owned-array-read-physical-binding-drift"));
             }
         }
-        let invoke = match projection {
-            Some(projection) => projection
-                .binding(self.invoke.0, &self.invoke.1)?
-                .ok_or_else(|| freeze("owned-array-read-physical-get-removed"))?,
-            None => self.invoke.clone(),
-        };
+        let invoke = super::physical_boundary::FinishedBindings::required_or_original(projection, &self.invoke, || freeze("owned-array-read-physical-get-removed"))?;
         let MirInstruction::Invoke {
             fault_landing,
             fault_frame,

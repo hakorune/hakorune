@@ -242,10 +242,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
             &order.result_cancellation_v1()?,
         )?;
     }
-    let mut mandatory = match finishing {
-        Some(finishing) => finishing.bindings(bindings)?,
-        None => bindings.to_vec(),
-    };
+    let mut mandatory = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, bindings)?;
     if let Some(original) = &order.original_frame {
         let frame = projection.required_binding(&original, || freeze("root-frame-missing"))?;
         let MirInstruction::FaultFrameEnter { dst, .. } = frame.1 else {
@@ -424,10 +421,7 @@ pub(super) fn lend_conditional_end_bindings(
     bindings: &[(BasicBlockId, MirInstruction)],
     finishing: Option<&physical_boundary::FinishedBindings>,
 ) -> Result<(), String> {
-    let finished = match finishing {
-        Some(projection) => projection.bindings(bindings)?,
-        None => bindings.to_vec(),
-    };
+    let finished = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, bindings)?;
     for binding in finished {
         if !matches!(
             binding.1,

@@ -154,10 +154,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .ok_or_else(|| freeze("map-get-binding-missing")),
             None => Ok(binding.clone()),
         };
-        let cleanup = match finishing {
-            Some(p) => p.bindings(cleanup)?,
-            None => cleanup.to_vec(),
-        };
+        let cleanup = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, cleanup)?;
         super::super::root_cleanup_graph::call::ingress(
             function,
             &cleanup,

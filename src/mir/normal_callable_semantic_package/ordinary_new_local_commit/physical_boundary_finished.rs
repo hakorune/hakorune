@@ -10,6 +10,27 @@ impl FinishedBindings {
         self.binding(original.0, &original.1)?.ok_or_else(missing)
     }
 
+    pub(in super::super) fn required_or_original(
+        projection: Option<&Self>,
+        original: &(BasicBlockId, MirInstruction),
+        missing: impl FnOnce() -> String,
+    ) -> Result<(BasicBlockId, MirInstruction), String> {
+        match projection {
+            Some(projection) => projection.required_binding(original, missing),
+            None => Ok(original.clone()),
+        }
+    }
+
+    pub(in super::super) fn bindings_or_original(
+        projection: Option<&Self>,
+        original: &[(BasicBlockId, MirInstruction)],
+    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        match projection {
+            Some(projection) => projection.bindings(original),
+            None => Ok(original.to_vec()),
+        }
+    }
+
     pub(in super::super) fn required_recorded_binding(
         &self,
         original: &(BasicBlockId, MirInstruction),
