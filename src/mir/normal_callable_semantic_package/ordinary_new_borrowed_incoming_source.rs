@@ -473,18 +473,22 @@ impl BorrowedIncomingSourceV1 {
             _ => None,
         }
     }
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn object_return_sources(&self) -> Option<&[crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::ObjectReturnCallQualificationV1]>{
         self.instance().and_then(|row| row.object_return_sources())
     }
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn object_source_forwards(
         &self,
     ) -> Option<&[super::super::borrowed_formal_result::ForwardIdentityV1]> {
         self.instance().and_then(|row| row.object_source_forwards())
     }
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn object_producer_dependencies(&self) -> Option<&[crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::ObjectReturnCallQualificationV1]>{
         self.instance()
             .and_then(|row| row.object_producer_dependencies())
     }
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn stored_receiver(
         &self,
     ) -> Option<(
