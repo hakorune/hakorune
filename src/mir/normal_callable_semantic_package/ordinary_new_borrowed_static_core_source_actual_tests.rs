@@ -8,7 +8,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
             &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
         ).unwrap();
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let original = ingress.source_incoming.source_rows_v1().filter_map(|row| match &row.source {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source) => Some(source), _ => None,
         }).find(|row| row.target().name() == "sink").unwrap();
@@ -108,7 +108,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
         text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
     ).unwrap();
-    let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
     let original = ingress.source_incoming.source_rows_v1().filter_map(|row| match &row.source {
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source) => Some(source), _ => None,
     }).find(|row| row.target().name() == "sink").unwrap();
@@ -139,7 +139,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
             &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
         ).unwrap();
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         for declaration in package.batch().declarations() {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
                 let Some((site, _)) = input.function().method_calls().find(|(_, call)| matches!(call.selector(), "length" | "get")) else { return; };
@@ -181,7 +181,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
             &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
         ).unwrap();
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         for declaration in package.batch().declarations() {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
                 for (site, method) in input.function().method_calls().filter(|(_, method)| method.selector() == "has") {
@@ -235,7 +235,7 @@ fn static_argument_plans_cover_literal_local_and_forward_without_execution_grant
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
             &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
         ).unwrap();
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let original = ingress.source_incoming.source_rows_v1().filter_map(|row| match &row.source {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source)
                 if source.target().name() == "sink" => Some(source), _ => None,

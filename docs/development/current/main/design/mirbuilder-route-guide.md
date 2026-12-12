@@ -76,6 +76,8 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 
 - Map が支える受け手は `m/normal_callable_semantic_package/ordinary_new_lexical_instance_call.rs` の site ごとの disposition に、元の Map get と Call 結果からの借りを保持する。`b/ordinary_new_admission/selected/terminal_call/lexical_i64.rs` はこの借りを読み、値を対応付けて Invoke を書く。`m/normal_callable_semantic_package/ordinary_new_local_commit/call_validation_context.rs::require_borrowed_receiver_v1` と `field_read_argument.rs::validate_map_scalar_callee_v1` が、実際の受け手・借用区間・呼び先の効果を照合する。Lower と完成時に元の Map receiver の資格を判定し直す処理を削除した。
 
+- 元の実引数は `m/resolved_semantics/home_argument_expression.rs::qualify_argument_expression_v1` が site と評価の契約を照合する。借用する側は `m/resolved_value_profile/expression_plan.rs::ExpressionPlanRootV1::call_argument` と `m/normal_callable_semantic_package/ordinary_new_borrowed_formal_incoming_inventory.rs::exact_rows_for_site_v1` から同じ Call と元の行を読む。発行は `m/builder/ordinary_new_admission/selected/argument_expression.rs::emit_with_checked_frame`、完成した引数の独立照合は `root_call_entry/lexical_argument_projection.rs::validate_original_argument_order_v1`。拒否の名前、所有・借用の条件、読取りと書込みの順は各段の契約を使う。
+
 ## 2. 追うのが難しい所(事実のみ)
 
 1. 文と式から `source_node.rs:19` の選択を使う。文位置だけの発行済み claim は先に `ledger_statement.rs:7`。式位置は field-write RHS と Bool の観測の後に選ぶ。Map/Array の claim や各 source demand は、それぞれの exact site を照合する。

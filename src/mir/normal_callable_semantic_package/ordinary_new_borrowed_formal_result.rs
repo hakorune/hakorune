@@ -110,6 +110,10 @@ impl std::ops::Deref for BorrowedI64ResultSourceV1 {
 }
 
 impl BorrowedI64ResultSourceV1 {
+    pub(super) fn has_owned_returns_v1(&self, owner: FunctionOwnerIdV1) -> bool {
+        !self.returns.is_empty() && self.returns.iter().all(|site| site.owner() == owner)
+    }
+
     /// Every value return is a raw `i64` computed on the Normal path alone: the
     /// result class is `I64` and no return is a call, a field-array read, an
     /// operation that can Fault or a read of a non-raw representation.

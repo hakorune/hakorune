@@ -41,12 +41,7 @@ fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
         "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
     ));
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let owner = ingress.app_main_owner.expect("original AppMain co-seal");
     let original = ingress
         .source_incoming
@@ -132,7 +127,7 @@ fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
     let child = format!("box RootAnchor {{}} {text} static box LayoutBox {{ class_size(i) {{ if i == 0 {{ return SizeClassBox.bin_size(4) }} if i == 1 {{ return SizeClassBox.bin_size(8) }} return -1 }} }} static box Main {{ main() {{ local anchor = new RootAnchor() local n = LayoutBox.class_size(0) return 0 }} }}");
     let package = closed_package(&child);
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let originals: Vec<_> = ingress.source_incoming.static_observations().values()
         .filter_map(|row| row.as_ref().ok())
         .filter(|row| row.caller().owner() == "LayoutBox" && row.caller().name() == "class_size")
@@ -220,12 +215,7 @@ fn main_terminal_checked_packet_rejects_actual_and_order_drift() {
             "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
         ));
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let ingress = ledger.ingress_for_test();
         let owner = ingress.app_main_owner.unwrap();
         let original = ingress
             .source_incoming
@@ -286,14 +276,13 @@ fn main_terminal_finish_rejects_foreign_verified_entry_brand() {
         .catalog_brand()
         .is_same(foreign.selected.catalog_brand()));
     let ledger = &original.ordinary_new_claim_ledger;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let main = ingress.app_main_owner.unwrap();
     let call = ingress.source_incoming.static_observations().values()
         .filter_map(|row| row.as_ref().ok())
         .find(|row| row.call_site().owner() == main)
         .expect("original qualified Main call");
-    let contract = original.parameter_contracts.iter()
-        .find(|row| row.owner == call.callee_owner()).unwrap();
+    let contract = original.parameter_contracts.for_owner(call.callee_owner()).next().unwrap();
     let completion = ledger.completion_index[&contract.owner].as_ref().unwrap();
     assert!(ledger.verify_static_input_header_v1(
         &original.selected, contract, &original.physical_signature,
@@ -317,12 +306,7 @@ fn main_terminal_packet_denies_restored_source_only_actual() {
         "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
     ));
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let original = ingress
         .source_incoming
         .static_observations()
@@ -381,11 +365,7 @@ fn main_static_terminal_membership_rejects_assignment_and_declared_object() {
         .unwrap();
         let ingress = package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+            .ingress_for_test();
         let owner = ingress.app_main_owner.unwrap();
         let original = ingress
             .source_incoming
@@ -422,7 +402,7 @@ fn initializer_and_terminal_share_complete_original_inputs() {
         "{library}\nstatic box Main {{ main() {{ local bin = SizeClassBox.size_to_bin(9) print(bin) return SizeClassBox.size_to_bin(8) }} }}"
     ));
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let main = ingress.app_main_owner.unwrap();
     let sources: Vec<_> = ingress.source_incoming.static_observations().values()
         .filter_map(|source| source.as_ref().ok())

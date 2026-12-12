@@ -1,4 +1,5 @@
 //! Whole-cohort scalar closure and the sibling-removal refusal.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::ValueId;
 
@@ -6,16 +7,9 @@ const SOURCE: &str = "static box Size { mul(p) { if p <= 8 { return p * 2 } retu
 
 #[test]
 fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
-    let qualified_only = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Size { mul(p) { if p <= 8 { return p * 2 } return 0 } } static box Layout { class_size() { return Size.mul(4) } } static box Main { main() { return 0 } }"
-    ).unwrap();
+    let qualified_only = issue_fixture("static box Size { mul(p) { if p <= 8 { return p * 2 } return 0 } } static box Layout { class_size() { return Size.mul(4) } } static box Main { main() { return 0 } }");
     let ledger = &qualified_only.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     for call in ingress.source_incoming.exact_rows() {
         assert!(ingress
             .scalar_qualified_source_call_v1(&call.call)
@@ -28,14 +22,9 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
         } else {
             SOURCE.to_owned()
         };
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source).unwrap();
+        let mut package = issue_fixture(&source);
         let ledger = &package.ordinary_new_claim_ledger;
-        let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let ingress = ledger.ingress_for_test();
         let owner = package
             .parameter_contracts
             .iter()
@@ -126,9 +115,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
                 .is_some());
         }
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == owner)
+            .parameter_contracts.for_owner(owner).next()
             .unwrap();
         ledger
             .record_borrowed_ordinary_entry_values_v1(
@@ -199,12 +186,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
         assert_eq!(ledger.borrowed_formal_actuals, before);
         for (site, original) in &qualified {
             let saved = ledger.borrowed_formal_actuals.remove(site).unwrap();
-            let ingress = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let ingress = ledger.ingress_for_test();
             assert!(ledger
                 .checked_completed_static_scalar_cohort_v1(ingress, owner)
                 .unwrap()
@@ -217,12 +199,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
                 .as_mut()
                 .unwrap();
             row.opaque_actuals[0].source = BorrowedFormalActualSourceV1::Bool(true);
-            let ingress = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let ingress = ledger.ingress_for_test();
             assert!(ledger
                 .checked_completed_static_scalar_cohort_v1(ingress, owner)
                 .is_err());
@@ -237,12 +214,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
                 .as_mut()
                 .unwrap()
                 .phase = scalar_phase;
-            let ingress = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let ingress = ledger.ingress_for_test();
             assert!(ledger
                 .checked_completed_static_scalar_cohort_v1(ingress, owner)
                 .unwrap()
@@ -258,12 +230,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
                 .unwrap();
             row.opaque_actuals[0].formal =
                 BindingRefV1::new(other, row.opaque_actuals[0].formal.binding());
-            let ingress = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let ingress = ledger.ingress_for_test();
             assert!(ledger
                 .checked_completed_static_scalar_cohort_v1(ingress, owner)
                 .is_err());
@@ -276,23 +243,13 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
         ledger
             .completion_index
             .insert(owner, ledger.completion_index[&other].clone());
-        let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let ingress = ledger.ingress_for_test();
         assert!(ledger
             .checked_completed_static_scalar_cohort_v1(ingress, owner)
             .is_err());
         ledger.completion_index.insert(owner, original_completion);
         let saved = ledger.borrowed_formal_actuals.remove(&removed).unwrap();
-        let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let ingress = ledger.ingress_for_test();
         assert!(ledger
             .checked_completed_static_scalar_cohort_v1(ingress, owner)
             .unwrap()
@@ -330,12 +287,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
             .as_mut()
             .unwrap();
         row.opaque_actuals[0].source = BorrowedFormalActualSourceV1::Bool(true);
-        let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let ingress = ledger.ingress_for_test();
         assert!(ledger
             .checked_completed_static_scalar_cohort_v1(ingress, owner)
             .unwrap_err()

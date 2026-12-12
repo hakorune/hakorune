@@ -112,6 +112,39 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedOrdinaryEntr
     >,
 }
 
+impl OrdinaryNewClaimLedgerV1 {
+    fn record_validated_consumers_v1<T>(
+        &self,
+        owner: FunctionOwnerIdV1,
+        consumers: T,
+        slot: impl FnOnce(&mut BorrowedOrdinaryEntryPhysicalV1) -> &mut Option<T>,
+        missing: &str,
+        duplicate: &str,
+    ) -> Result<(), String> {
+        let mut entries = self.borrowed_entry_values.borrow_mut();
+        let entry = entries.get_mut(&owner).ok_or_else(|| freeze(missing))?;
+        let slot = slot(entry);
+        if slot.is_some() {
+            return Err(freeze(duplicate));
+        }
+        *slot = Some(consumers);
+        Ok(())
+    }
+}
+
+fn require_consumer_coverage_v1<'a, K: Ord, P, C>(
+    producers: &BTreeMap<K, P>,
+    consumers: Option<&'a BTreeMap<K, C>>,
+    missing: &str,
+    coverage: &str,
+) -> Result<&'a BTreeMap<K, C>, String> {
+    let consumers = consumers.ok_or_else(|| freeze(missing))?;
+    if !consumers.keys().eq(producers.keys()) {
+        return Err(freeze(coverage));
+    }
+    Ok(consumers)
+}
+
 #[path = "ordinary_new_borrowed_alias_materialization.rs"]
 mod alias_materialization;
 pub(in crate::mir) use alias_materialization::BorrowedCompareCarrierOperandLoanV1;
@@ -185,9 +218,11 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn take_ordinary_entry_bindings_v1(&self, owner: FunctionOwnerIdV1)
         -> Result<std::collections::BTreeSet<BindingRefV1>, String> {
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut rows = catalog.for_owner(owner);
-        let row = rows.next().ok_or_else(|| freeze("borrowed-entry/original-contract-missing"))?;
-        if rows.next().is_some() { return Err(freeze("borrowed-entry/original-contract-duplicate")); }
+        let row = catalog.unique_for_owner(
+            owner,
+            || freeze("borrowed-entry/original-contract-missing"),
+            || freeze("borrowed-entry/original-contract-duplicate"),
+        )?;
         let mut result = std::collections::BTreeSet::new();
         for parameter in &row.parameters {
             if parameter.demand != crate::mir::resolved_semantics::HomeDemandV1::Home { continue; }
@@ -209,11 +244,7 @@ impl OrdinaryNewClaimLedgerV1 {
         self.validate_borrowed_ordinary_entry_values_v1(owner, values)?;
         let rows = values.as_ref().map_err(Clone::clone)?;
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
         let original_declared_source = self.checked_source_instance_input_entry_v1(source, owner)?.is_some();
         let takes = self.take_ordinary_entry_bindings_v1(owner)?;
         let reject = || freeze("borrowed-entry/declared-source-drift");
@@ -300,11 +331,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return structure.check_finite_entry_values_v1(rows);
             }
             let source = self
-                .borrowed_formal_source
-                .as_ref()
-                .ok_or_else(|| freeze("borrowed-entry/source-missing"))?
-                .as_ref()
-                .map_err(Clone::clone)?;
+                .require_borrowed_formal_ingress_v1(|| freeze("borrowed-entry/source-missing"))?;
             let view = self
                 .checked_entry_owner_view_v1(source, owner)?
                 .ok_or_else(|| freeze("borrowed-entry/entry-owner"))?;
@@ -394,5 +421,36 @@ impl OrdinaryNewClaimLedgerV1 {
     /// the `entry-values-missing` freeze.
     pub(crate) fn has_borrowed_ordinary_entry_v1(&self, owner: FunctionOwnerIdV1) -> bool {
         self.borrowed_entry_values.borrow().contains_key(&owner)
+    }
+}
+
+#[cfg(test)]
+impl OrdinaryNewClaimLedgerV1 {
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn record_probe_entry_for_test(
+        &self,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        values: &[ValueId],
+    ) -> FunctionOwnerIdV1 {
+        let contract = contracts.iter()
+            .find(|row| row.parameters.len() == values.len())
+            .expect("probe parameter contract");
+        let rows = contract.parameters.iter().zip(values).enumerate()
+            .map(|(ordinal, (formal, value))| (ordinal as u32, formal.binding, *value))
+            .collect::<Vec<_>>();
+        self.record_borrowed_ordinary_entry_values_v1(contract.owner, Ok(rows.into_boxed_slice()))
+            .expect("original physical probe entry");
+        contract.owner
+    }
+
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_operand_site_for_test(
+        &self,
+        owner: FunctionOwnerIdV1,
+        mut find: impl FnMut(&super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1) -> Option<OwnedExprSiteV1>,
+    ) -> OwnedExprSiteV1 {
+        self.ingress_for_test().definitions[&owner].uses.iter()
+            .find_map(|row| find(&row.kind))
+            .expect("original probe operand site")
     }
 }

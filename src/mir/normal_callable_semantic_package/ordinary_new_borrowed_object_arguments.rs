@@ -68,8 +68,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_t
             }
             let mut originals = ingress
                 .source_incoming
-                .exact_rows()
-                .filter(|row| &row.call == site);
+                .exact_rows_for_site_v1(site);
             let original = originals
                 .next()
                 .ok_or_else(|| freeze("borrowed-instance/original-source-missing"))?;
@@ -97,8 +96,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_t
         if let BorrowedCallActualEvidencePhaseV1::ExecutableSourceObject(identity) = &rows.phase {
             let mut calls = ingress
                 .source_incoming
-                .exact_rows()
-                .filter(|row| &row.call == site);
+                .exact_rows_for_site_v1(site);
             let call = calls
                 .next()
                 .ok_or_else(|| freeze("borrowed-guarded/original-call-missing"))?;
@@ -115,8 +113,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_t
         if let BorrowedCallActualEvidencePhaseV1::SourceObject(identity) = &rows.phase {
             let mut original = ingress
                 .source_incoming
-                .exact_rows()
-                .filter(|row| &row.call == site);
+                .exact_rows_for_site_v1(site);
             let call = original
                 .next()
                 .ok_or_else(|| freeze("borrowed-object/source-row-missing"))?;
@@ -149,7 +146,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_t
     {
         return Err(freeze("borrowed-instance/source-phase-drift"));
     }
-    let mut incoming = ingress.incoming.iter().filter(|row| &row.call == site);
+    let mut incoming = ingress.incoming_for_site_v1(site);
     let Some(call) = incoming.next() else {
         return Ok(ObjectCallSourceSupportV1::Unavailable);
     };

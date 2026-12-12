@@ -88,7 +88,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
     ) -> Result<bool, String> {
-        if let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. } = frame.source().root() {
+        if let Some(call) = frame.source().root().call_argument_at(0) {
             let site = OwnedExprSiteV1::new(call.owner(), call.site().clone());
             if self.named_append_array_observation_v1(&site).ok().flatten().is_some_and(|original|
                 matches!(&original, crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { value_evaluation: Some(original), .. }

@@ -25,11 +25,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return self.source_required_static_scalar_call_v1(site);
         }
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-static/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-static/source-missing"))?;
         let incoming = source
             .source_incoming
             .project_source_v1(&[original.callee_owner()].into_iter().collect())
@@ -315,11 +311,7 @@ impl OrdinaryNewClaimLedgerV1 {
         original: &Rc<StaticIncomingSourceV1>,
     ) -> Result<(), String> {
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-static/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-static/source-missing"))?;
         let retained = super::super::borrowed_formal_actuals::original_static_source_v1(
             source,
             original.call_site(),
@@ -491,11 +483,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<&[PreparedBorrowedFormalActualV1], String> {
         original.require_qualified_scalar_source_v1()?;
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-static/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-static/source-missing"))?;
         let mut incoming = source
             .incoming
             .iter()

@@ -53,3 +53,6 @@ loop_carrier_transition_owners	1
 source_binary_rhs_domain_owners	1
 source_loop_original_call_lookups	4
 builder_loop_point_phi_lookups	2
+borrowed_ingress_inline_reads	51
+call_argument_plan_inline_patterns	7
+incoming_site_inline_filters	3

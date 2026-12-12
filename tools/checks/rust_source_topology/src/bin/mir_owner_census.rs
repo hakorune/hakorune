@@ -35,6 +35,9 @@ const PATTERNS: &[(&str, &str)] = &[
     ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
     ("returned_field_actual_identity_owners", "fn corroborates_actual_read_v1"),
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
+    ("borrowed_ingress_inline_reads", "borrowed_formal_source.as_ref() in the callable package"),
+    ("call_argument_plan_inline_patterns", "CallArgument plan destructuring in the callable package"),
+    ("incoming_site_inline_filters", "exact_rows() filters on an original Call site in the callable package"),
     (
         "evaluation_constructors",
         "ExprStruct CheckedExpressionEvaluationV1 (including Self/aliases)",
@@ -761,6 +764,42 @@ impl<'a> Visit<'a> for Census<'_> {
             return;
         }
         let method = item.method.to_string();
+        if self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package") {
+            if method == "as_ref"
+                && matches!(item.receiver.as_ref(), Expr::Field(field)
+                    if matches!(&field.member, syn::Member::Named(name) if name == "borrowed_formal_source"))
+            {
+                self.hit("borrowed_ingress_inline_reads", item.method.span());
+            }
+            if method == "filter"
+                && matches!(item.receiver.as_ref(), Expr::MethodCall(call) if call.method == "exact_rows")
+            {
+                if let Some(Expr::Closure(predicate)) = item.args.first() {
+                    fn compares_site(expr: &Expr) -> bool {
+                        match expr {
+                            Expr::Binary(binary) if matches!(binary.op, syn::BinOp::Eq(_)) => {
+                                let is_call = |operand: &Expr| match operand {
+                                    Expr::Field(field) => matches!(&field.member,
+                                        syn::Member::Named(name) if name == "call"),
+                                    Expr::Reference(reference) => matches!(reference.expr.as_ref(),
+                                        Expr::Field(field) if matches!(&field.member,
+                                            syn::Member::Named(name) if name == "call")),
+                                    _ => false,
+                                };
+                                is_call(&binary.left) || is_call(&binary.right)
+                            }
+                            Expr::Binary(binary) if matches!(binary.op, syn::BinOp::And(_)) => {
+                                compares_site(&binary.left) || compares_site(&binary.right)
+                            }
+                            _ => false,
+                        }
+                    }
+                    if compares_site(&predicate.body) {
+                        self.hit("incoming_site_inline_filters", item.method.span());
+                    }
+                }
+            }
+        }
         if let Some(key) = Self::analysis_key(&method) {
             self.hit(key, item.method.span());
         }
@@ -812,6 +851,16 @@ impl<'a> Visit<'a> for Census<'_> {
             self.hit("shape_len_matches", item.match_token.span);
         }
         visit::visit_expr_match(self, item);
+    }
+    fn visit_pat_struct(&mut self, item: &'a syn::PatStruct) {
+        let mut names = item.path.segments.iter().rev();
+        if names.next().is_some_and(|part| part.ident == "CallArgument")
+            && names.next().is_some_and(|part| part.ident == "ExpressionPlanRootV1")
+            && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
+        {
+            self.hit("call_argument_plan_inline_patterns", item.path.span());
+        }
+        visit::visit_pat_struct(self, item);
     }
     fn visit_pat_slice(&mut self, item: &'a syn::PatSlice) {
         if !item

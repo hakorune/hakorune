@@ -2,6 +2,7 @@
 //! Nodes retain syntax and unresolved needs; this owner grants no execution.
 use std::collections::BTreeSet;
 use std::rc::Rc;
+use std::sync::Arc;
 
 #[path = "expression_field_path.rs"]
 mod field_path;
@@ -17,7 +18,7 @@ use crate::mir::resolved_semantics::{
     ResolvedAssignmentSourceV1, ResolvedBinaryExpressionSourceV1, ResolvedInitializerRelationV1,
     ResolvedLexicalRefV1, ResolvedLiteralSourceV1, ResolvedMethodCallReceiverSourceV1,
     SourceBindingSiteV1, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1,
-    VerifiedResolvedBodyShapeInventoryV1,
+    VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedMethodCallSourceV1,
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -59,6 +60,23 @@ pub(crate) enum ExpressionPlanRootV1 {
 }
 
 impl ExpressionPlanRootV1 {
+    pub(crate) fn call_argument(
+        &self,
+    ) -> Option<(&Arc<VerifiedResolvedMethodCallSourceV1>, &u32)> {
+        match self {
+            Self::CallArgument { call, ordinal, .. } => Some((call, ordinal)),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn call_argument_at(
+        &self,
+        ordinal: u32,
+    ) -> Option<&Arc<VerifiedResolvedMethodCallSourceV1>> {
+        let (call, position) = self.call_argument()?;
+        (*position == ordinal).then_some(call)
+    }
+
     pub(crate) fn expression_site(&self) -> Option<&SourceExprSiteV1> {
         match self {
             Self::CallArgument { call, .. } => Some(call.site()),

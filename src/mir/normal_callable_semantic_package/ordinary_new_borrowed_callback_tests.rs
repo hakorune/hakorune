@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 #[test]
@@ -10,7 +11,7 @@ fn borrowed_source_error_demands_parameter_target_but_not_strict_sibling() {
             local store = new ParamStore() local manifest = new ParamManifest()
             local out = manifest.materialize(store) return 0
         } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let package = issue_fixture(source);
     let ledger = &package.ordinary_new_claim_ledger;
     // Final issuance consumes the preparation; its Ready rows retain the
     // identical source targets. Borrow those rows without another resolver.
@@ -28,9 +29,7 @@ fn borrowed_source_error_demands_parameter_target_but_not_strict_sibling() {
             .find(|target| target.target().name() == name)
             .unwrap();
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == target.call_site().owner())
+            .parameter_contracts.for_owner(target.call_site().owner()).next()
             .unwrap();
         package
             .batch()

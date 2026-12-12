@@ -3,21 +3,12 @@
 use super::*;
 type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
-fn package(text: &str) -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        text,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 const TEXT: &str = "static box Layout { word() { return 8 } run() { local a = me.word() local b = me.word() return a + b } } static box Main { main() { return 0 } }";
 fn originals(package: &Package) -> Vec<Rc<StaticIncomingSourceV1>> {
     package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
         .source_incoming
         .exact_rows()
         .filter_map(|call| match &call.source {
@@ -83,11 +74,7 @@ fn static_zero_input_closes_through_the_general_input_cohort() {
             .is_empty());
         assert!(
             !ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap()
+                .ingress_for_test()
                 .definitions
                 .contains_key(&call.callee_owner()),
             "no fake borrowed callee entry"
@@ -167,11 +154,7 @@ fn static_zero_input_closes_through_the_general_input_cohort() {
             }
             6 => {
                 ledger
-                    .borrowed_formal_source
-                    .as_mut()
-                    .unwrap()
-                    .as_mut()
-                    .unwrap()
+                    .ingress_mut_for_test()
                     .source_incoming
                     .duplicate_object_row_for_test(calls[1].call_site());
             }
@@ -236,11 +219,7 @@ fn static_zero_input_closes_through_the_general_input_cohort() {
             }
             3 => {
                 ledger
-                    .borrowed_formal_source
-                    .as_mut()
-                    .unwrap()
-                    .as_mut()
-                    .unwrap()
+                    .ingress_mut_for_test()
                     .source_incoming
                     .duplicate_object_row_for_test(calls[1].call_site());
             }
@@ -294,7 +273,7 @@ fn static_zero_input_closes_through_the_general_input_cohort() {
 fn current_owner_static_scalar_return_retains_its_exact_child_terminal() {
     let ready = package("static box Layout { word(bin) { if bin <= 8 { return bin * 8 } return 0 } relay(bin: usize) { return me.word(bin) } } static box Main { main() { return 0 } }");
     let ledger = &ready.ordinary_new_claim_ledger;
-    let incoming = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let incoming = ledger.ingress_for_test();
     let call = incoming.source_incoming.exact_rows()
         .find(|row| matches!(&row.source,
             super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(source)
@@ -320,7 +299,7 @@ fn static_expression_input_retains_original_frames_and_atomic_cohort() {
         text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
     ).unwrap();
     let originals = |package: &Package| -> Vec<Rc<StaticIncomingSourceV1>> {
-        package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+        package.ordinary_new_claim_ledger.ingress_for_test()
             .source_incoming.source_rows_v1().filter_map(|row| match &row.source {
                 super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)
                     if original.target().name() == "sink" => Some(Rc::clone(original)),
@@ -354,7 +333,7 @@ fn static_expression_input_retains_original_frames_and_atomic_cohort() {
     let ledger = &ready.ordinary_new_claim_ledger;
     let domains = ledger.checked_static_input_domains_for_owner_v1(calls[0].callee_owner()).unwrap();
     assert_eq!(domains.len(), 2);
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     for (ordinal, domain) in domains.iter().enumerate() {
         assert_eq!(domain.ordinal(), ordinal as u32);
         assert!(domain.text_only());
@@ -456,11 +435,7 @@ fn static_input_former_mixed_cohort_refuses_source_actual_drift() {
     let cohort = |package: &Package| -> Vec<Rc<StaticIncomingSourceV1>> {
         package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap()
+            .ingress_for_test()
             .source_incoming
             .exact_rows()
             .filter_map(|call| match &call.source {
@@ -545,11 +520,7 @@ fn static_input_former_mixed_cohort_refuses_source_actual_drift() {
 fn static_cohort(package: &Package, name: &str) -> Vec<Rc<StaticIncomingSourceV1>> {
     package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
         .source_incoming
         .source_rows_v1()
         .filter_map(|call| match &call.source {
@@ -575,7 +546,7 @@ fn entry_sites(
     package: &Package,
     name: &str,
 ) -> Vec<OwnedExprSiteV1> {
-    package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+    package.ordinary_new_claim_ledger.ingress_for_test()
         .source_incoming.entry_rows_v1()
         .filter_map(|row| match &row.source {
             super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)

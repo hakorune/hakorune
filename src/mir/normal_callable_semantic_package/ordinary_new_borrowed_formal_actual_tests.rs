@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 fn package(
@@ -270,10 +271,7 @@ fn mixed_package(
     main: &str,
 ) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
     let source = format!("box Transport {{ birth() {{ }} probe(p, q: {scalar_type}): i64 {{ return 0 }} }} static box Main {{ main() {{ {main} }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &source,
-    )
-    .unwrap()
+    issue_fixture(&source)
 }
 
 fn mixed_candidates(
@@ -281,11 +279,7 @@ fn mixed_candidates(
 ) -> (OwnedExprSiteV1, Vec<BorrowedCallActualCandidateV1>) {
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let call = &source.incoming[0];
     let rows = call
         .source
@@ -418,16 +412,10 @@ fn mixed_actuals_reject_foreign_nonopaque_scalar_bindings() {
     let (call, mut actuals) = mixed_candidates(&package);
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let callee = source.incoming[0].callee;
     let foreign = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == callee)
+        .parameter_contracts.for_owner(callee).next()
         .unwrap()
         .parameters[1]
         .binding;
@@ -461,11 +449,7 @@ fn mixed_actuals_check_the_nonopaque_formal_ordinal() {
     let (call, actuals) = mixed_candidates(&package);
     let callee = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
         .incoming[0]
         .callee;
     // The undrifted catalog prepares: the refusal below comes from the ordinal drift alone.
@@ -528,16 +512,10 @@ fn installed_entry_demands_nonopaque_actual_proof_before_borrowed_values() {
         }
         let source = package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+            .ingress_for_test();
         let callee = source.incoming[0].callee;
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == callee)
+            .parameter_contracts.for_owner(callee).next()
             .unwrap();
         let key = package
             .selected
@@ -575,10 +553,7 @@ fn nested_package(
     main: &str,
 ) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
     let source = format!("box Transport {{ birth() {{ }} probe({parameters}): i64 {{ return 0 }} wrap(x: i64): i64 {{ return x }} pair(x: i64, y: i64): i64 {{ return x }} }} static box Main {{ main() {{ local recv = new Transport() {main} }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &source,
-    )
-    .unwrap()
+    issue_fixture(&source)
 }
 
 fn assert_nested_consumers(
@@ -586,12 +561,7 @@ fn assert_nested_consumers(
     expected_error: Option<&str>,
 ) {
     let ledger = std::rc::Rc::clone(&package.ordinary_new_claim_ledger);
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let callee = source.incoming[0].callee;
     for call in &source.incoming {
         let row = ledger
@@ -617,9 +587,7 @@ fn assert_nested_consumers(
         }
     }
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == callee)
+        .parameter_contracts.for_owner(callee).next()
         .unwrap();
     let key = package
         .selected

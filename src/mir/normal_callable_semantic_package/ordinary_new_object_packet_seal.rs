@@ -107,11 +107,7 @@ impl ObjectPacketSealV1 {
         field_supports: Box<[super::super::super::completion_index::ObjectCallFieldSupportRequirementV1]>,
     ) -> Result<Option<Self>, String> {
         let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("object-packet/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("object-packet/source-missing"))?;
         let input_family = packet_input_family_v1(ledger, ingress, target)?;
         if !packet_input_ready_v1(ledger, ingress, target, input_family)? {
             return Ok(None);
@@ -195,11 +191,7 @@ impl LexicalInstanceCallDispositionRowV1 {
             return Err(freeze("receiver-object/source-requirement"));
         }
         let ingress = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("object-packet/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("object-packet/source-missing"))?;
         let family = packet_input_family_v1(ledger, ingress, target)?;
         if family != seal.input_family {
             return Err(freeze("object-packet/input-family-drift"));

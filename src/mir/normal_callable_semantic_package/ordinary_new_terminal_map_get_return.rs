@@ -182,8 +182,7 @@ impl OrdinaryNewClaimLedgerV1 {
             || receiver_read != source.receiver().receiver_site()
             || key.source().owner() != owner || key.source().nodes().len() != 1
             || get.arguments().len() != 1 || key.source().nodes()[0].site() != get.arguments()[0].site()
-            || !matches!(key.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. }
-                if std::sync::Arc::ptr_eq(call, get))
+            || !key.source().root().call_argument_at(0).is_some_and(|call| std::sync::Arc::ptr_eq(call, get))
             || !key.reference_coverage_is_exact() || !key.calls().is_empty() || !key.cores().is_empty()
             || !key.operations().is_empty() || !key.owned_result_nodes().is_empty()
         { return Err(fault("source-drift")); }

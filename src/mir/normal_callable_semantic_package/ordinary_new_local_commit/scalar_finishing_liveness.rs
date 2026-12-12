@@ -105,65 +105,24 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            expressions,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            self.original_condition_bindings_v1(owner)?,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            self.original_field_array_append_bindings_v1(owner)?,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            self.original_borrowed_field_write_bindings_v1(owner, true)?,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            self.original_borrowed_field_write_guard_bindings_v1(owner)?,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            self.original_borrowed_array_set_bindings_v1(owner)?,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            self.original_checked_field_bindings_v1(owner)?,
-            true,
-        )?);
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            boundary.control_producer_bindings_v1(function)?,
-            true,
-        )?);
+        let mut retain = |originals| {
+            required.extend(validated_roots_with_auxiliary(function, boundary, originals, true)?);
+            Ok::<(), String>(())
+        };
+        retain(expressions)?;
+        retain(self.original_condition_bindings_v1(owner)?)?;
+        retain(self.original_field_array_append_bindings_v1(owner)?)?;
+        retain(self.original_borrowed_field_write_bindings_v1(owner, true)?)?;
+        retain(self.original_borrowed_field_write_guard_bindings_v1(owner)?)?;
+        retain(self.original_borrowed_array_set_bindings_v1(owner)?)?;
+        retain(self.original_checked_field_bindings_v1(owner)?)?;
+        retain(boundary.control_producer_bindings_v1(function)?)?;
         let mut loop_dependencies = Vec::new();
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
             loop_dependencies.extend(proof.source_dependency_bindings_v2()?);
         }
-        required.extend(validated_roots_with_auxiliary(
-            function,
-            boundary,
-            loop_dependencies,
-            true,
-        )?);
+        retain(loop_dependencies)?;
         roots.insert(symbol.to_owned(), required);
         Ok(())
     }

@@ -362,8 +362,7 @@ fn validate_map_completion_effects_v1(
                                             .is_some_and(|fields| fields.contains(&field));
                                         // Otherwise the same all-writer solve must close the
                                         // element class to signed integers (formals included).
-                                        let solved = || view.ledger.borrowed_formal_source.as_ref()
-                                            .and_then(|source| source.as_ref().ok())
+                                        let solved = || view.ledger.borrowed_formal_ingress_v1()
                                             .and_then(|source| source.source_array_element_sum_v1(&field))
                                             .is_some_and(|sum| sum.signed_only());
                                         (census || solved())

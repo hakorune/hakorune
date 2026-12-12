@@ -87,12 +87,14 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
-        let source = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-dynamic-entry/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-dynamic-entry/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut declarations = catalog.for_owner(owner);
-        let declaration = declarations.next().ok_or_else(|| freeze("borrowed-dynamic-entry/declaration-missing"))?;
-        if declarations.next().is_some() || requirement.batch_slot != declaration.batch_slot
+        let declaration = catalog.unique_for_owner(
+            owner,
+            || freeze("borrowed-dynamic-entry/declaration-missing"),
+            || freeze("borrowed-dynamic-entry/original-read-identity"),
+        )?;
+        if requirement.batch_slot != declaration.batch_slot
             || requirement.mode != declaration.mode || !requirement.original.matches_contract(declaration)
             || source.original_formal_read_v1(owner, &requirement.read, requirement.binding, requirement.formal)? != requirement.original
             || declaration.parameters.get(requirement.ordinal as usize).is_none_or(|row|
@@ -163,12 +165,14 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId, Rc<super::super::borrowed_formal_source::SourceValueSumV1>), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
-        let source = self.borrowed_formal_source.as_ref().ok_or_else(|| freeze("borrowed-text-entry/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-text-entry/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut declarations = catalog.for_owner(owner);
-        let declaration = declarations.next().ok_or_else(|| freeze("borrowed-text-entry/declaration-missing"))?;
-        if declarations.next().is_some() || requirement.batch_slot != declaration.batch_slot
+        let declaration = catalog.unique_for_owner(
+            owner,
+            || freeze("borrowed-text-entry/declaration-missing"),
+            || freeze("borrowed-text-entry/original-read-identity"),
+        )?;
+        if requirement.batch_slot != declaration.batch_slot
             || requirement.mode != declaration.mode
             || !requirement.original.matches_contract(declaration)
             || source.original_formal_read_v1(owner, &requirement.read, requirement.binding, requirement.formal)? != requirement.original
@@ -275,9 +279,8 @@ pub(in crate::mir) fn original_entry_layout_v1(&self, binding: crate::mir::resol
     use crate::mir::normal_callable_semantic_package::PhysicalCallableLaneRoleV1 as Role;
     let ledger = self;
     let catalog = ledger.original_parameter_contracts.as_ref();
-    let mut declarations = catalog.for_owner(binding.owner());
-    let declaration = declarations.next().ok_or_else(|| freeze("expression/scalar-entry-owner"))?;
-    if declarations.next().is_some() { return Err(freeze("expression/scalar-entry-owner")); }
+    let reject_contract = || freeze("expression/scalar-entry-owner");
+    let declaration = catalog.unique_for_owner(binding.owner(), reject_contract, reject_contract)?;
     let (receivers, namespace) = match declaration.mode {
         Mode::StaticBoxMethod => (0, hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod),
         Mode::InstanceBoxMethod => (1, hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod),

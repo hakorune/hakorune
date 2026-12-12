@@ -18,7 +18,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     String,
 > {
     let source = source.as_ref().map_err(Clone::clone)?;
-    let mut incoming = source.incoming.iter().filter(|call| &call.call == site);
+    let mut incoming = source.incoming_for_site_v1(site);
     let Some(call) = incoming.next() else {
         return Ok(None);
     };
@@ -106,7 +106,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_i64_resu
         }
         call
     } else {
-        let mut calls = ingress.incoming.iter().filter(|row| &row.call == site);
+        let mut calls = ingress.incoming_for_site_v1(site);
         let Some(call) = calls.next() else {
             // Core/Dynamic requests are valid unselected source rows here.
             // A positively proposed ordinary target still owes its original.

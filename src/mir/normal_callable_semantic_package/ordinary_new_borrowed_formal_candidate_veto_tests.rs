@@ -1,19 +1,14 @@
 //! A source candidate must retain scanner vetoes beside otherwise good input.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 
 #[test]
 fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) return 0 } } static box Main { main() { local heap = new Heap() local a = heap.lookup(7) local b = heap.lookup(8) return 0 } }",
-    ).unwrap();
+    let mut package = issue_fixture("static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) return 0 } } static box Main { main() { local heap = new Heap() local a = heap.lookup(7) local b = heap.lookup(8) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let fact = source.static_arguments.values().next().unwrap();
     assert!(source.candidate_integer_agreement(fact.formal()));
     assert!(!source.contains_definition_for_test(fact.formal().owner()));
@@ -22,9 +17,7 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
         (2, false)
     );
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == fact.call().owner())
+        .parameter_contracts.for_owner(fact.call().owner()).next()
         .unwrap();
     let draft = package
         .batch()
@@ -82,8 +75,8 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
     );
     let owner = contract.owner;
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().source_incoming = inventory;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    ledger.ingress_mut_for_test().source_incoming = inventory;
+    let ingress = ledger.ingress_for_test();
     assert!(ledger.original_instance_input_requires_reconstruction_v1(ingress, owner)
         .unwrap_err().contains("instance-input/original-incoming-coverage"));
 }
@@ -163,8 +156,8 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             // nullable/result context. Re-drafting with None loses that context.
             let resize_key = CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocPage", "resizeInPlace", 2);
             let resize_slot = package.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(resize_key)).unwrap();
-            let resize_contract = package.parameter_contracts.iter().find(|row| row.batch_slot == resize_slot).unwrap();
-            let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let resize_contract = package.parameter_contracts.for_batch_slot(resize_slot).next().unwrap();
+            let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
             let resize_draft = ingress.source_definition_for(resize_contract.owner).expect("actual saved resize draft");
             package.batch().with_lowering_input(resize_slot, |input| {
                 let formal = resize_contract.parameters[1].binding;
@@ -273,7 +266,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 assert!(loan.corroborates_retained(original));
                 assert!(original.required_i64_arguments().is_empty());
                 assert!(original.require_qualified_scalar_source_v1().is_err());
-                let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+                let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
                 assert!(ingress.source_definition_for(input.owner()).is_some(), "original Mul closes formal-use source only");
                 assert!(!ingress.contains_definition_for_test(input.owner()), "CurrentOwner-only source is not executable entry");
                 let draft = ingress.source_definition_for(input.owner()).unwrap();
@@ -299,7 +292,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             assert_eq!(heap_exits.iter().flat_map(|row| row.witnesses()).count(), 7);
             let result_key = CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocHeap", "allocateResult", 1);
             let result_slot = package.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(result_key)).unwrap();
-            let result_contract = package.parameter_contracts.iter().find(|row| row.batch_slot == result_slot).unwrap();
+            let result_contract = package.parameter_contracts.for_batch_slot(result_slot).next().unwrap();
             package.batch().with_lowering_input(result_slot, |input| {
                 let (site, _) = input.function().method_calls().find(|(_, call)| call.selector() == "allocate")
                     .expect("original nullable acquisition");
@@ -316,7 +309,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             }).unwrap();
             let wrapper_key = CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocHeap", "reallocResult", 2);
             let wrapper_slot = package.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(wrapper_key.clone())).unwrap();
-            let wrapper_contract = package.parameter_contracts.iter().find(|row| row.batch_slot == wrapper_slot).unwrap();
+            let wrapper_contract = package.parameter_contracts.for_batch_slot(wrapper_slot).next().unwrap();
             let mut original_supports = Vec::new();
             for witness in facts.outcomes(&wrapper_key).unwrap().iter().flat_map(|row| row.witnesses()) {
                 if matches!(witness.step(), ResultWitnessStepV1::FreshConstruction) {
@@ -342,8 +335,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                     assert!(page_witnesses.iter().any(|original| std::rc::Rc::ptr_eq(original, callee)), "same leaf witness, no reissue");
                 }
             }
-            let source = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap()
-                .as_ref().expect("retained original source incoming");
+            let source = package.ordinary_new_claim_ledger.expect_ingress_for_test("borrowed formal source selected", "retained original source incoming");
             for (class, method) in [
                 ("SizeClassBox", "normalize_size"),
                 ("SizeClassBox", "size_to_bin"),
@@ -446,7 +438,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 assert!(target.receiver_binding().is_err(), "Stored remains outside lexical receiver binding");
             }
             let slot = package.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(heap_key.clone())).unwrap();
-            let contract = package.parameter_contracts.iter().find(|row| row.batch_slot == slot).unwrap();
+            let contract = package.parameter_contracts.for_batch_slot(slot).next().unwrap();
             assert_eq!(contract.parameters[0].kind, crate::mir::callable_parameter_contract::CallableParameterContractKindV1::OpaqueHandle);
             package.batch().with_lowering_input(slot, |input| {
                 let (site, _) = input.function().method_calls().find(|(_, call)| call.selector() == "class_id").unwrap();
@@ -458,8 +450,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 // ExactI64 result membership does not demand an integer input
                 // here. Opaque source arguments still need their own scalar view.
                 assert!(claim.required_i64_arguments().is_empty());
-                let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source
-                    .as_ref().unwrap().as_ref().unwrap();
+                let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
                 let call = crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), site.clone());
                 let fact = ingress.static_arguments.get(&(call.clone(), 0))
                     .expect("same original opaque static argument fact");
@@ -472,8 +463,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                     .find(|(observed, _)| *observed == site).unwrap().1.arguments()[0].site());
                 assert!(fact.required_i64_arguments().is_empty());
                 assert_ne!(fact.target_formal().owner(), input.owner());
-                let target_contract = package.parameter_contracts.iter()
-                    .find(|row| row.owner == fact.target_formal().owner()).unwrap();
+                let target_contract = package.parameter_contracts.for_owner(fact.target_formal().owner()).next().unwrap();
                 assert_eq!(target_contract.mode, crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod);
                 let target_formal = &target_contract.parameters[fact.ordinal() as usize];
                 assert_eq!(target_formal.binding, fact.target_formal());
@@ -496,8 +486,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             }).unwrap();
             let bin_slot = package.selected.batch_slot(
                 &SelectedNormalCallableKeyV1::Cataloged(bin_target.clone())).unwrap();
-            let bin_owner = package.parameter_contracts.iter()
-                .find(|row| row.batch_slot == bin_slot).unwrap().owner;
+            let bin_owner = package.parameter_contracts.for_batch_slot(bin_slot).next().unwrap().owner;
             assert!(!package.ordinary_new_claim_ledger
                 .borrowed_ordinary_entry_receiver_required_v1(bin_owner).unwrap());
             let original = source.source_incoming.static_observations().values()
@@ -522,16 +511,10 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
 
 #[test]
 fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) local recv = new Heap() local out = recv.sink(size) return 0 } sink(value) { local k = Layout.class_id(value) return 0 } } static box Main { main() { local heap = new Heap() local out = heap.lookup(7) return 0 } }",
-    ).unwrap();
+    let package = issue_fixture("static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) local recv = new Heap() local out = recv.sink(size) return 0 } sink(value) { local k = Layout.class_id(value) return 0 } } static box Main { main() { local heap = new Heap() local out = heap.lookup(7) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(source.static_arguments.len(), 2);
     for fact in source.static_arguments.values() {
         assert!(source.candidate_integer_agreement(fact.formal()));
@@ -550,13 +533,13 @@ fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
 fn original_qualified_opaque_input_demands_whole_callee_without_global_cycle() {
     let mut package = original_qualified_package(false);
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = ledger.ingress_for_test();
     let calls: Vec<_> = source.source_incoming.exact_rows()
         .filter(|row| row.source.target().owner() == "Maker" && row.source.target().name() == "make")
         .cloned().collect();
     assert_eq!(calls.len(), 2, "every original callee edge");
     let target = calls[0].source.require_instance().unwrap().clone();
-    let contract = package.parameter_contracts.iter().find(|row| row.owner == target.callee_owner()).unwrap();
+    let contract = package.parameter_contracts.for_owner(target.callee_owner()).next().unwrap();
     assert!(source.definitions.contains_key(&contract.owner), "original global callee frame selects the owner");
     assert!(ledger.selected_object_input_contract_v1(source, contract).unwrap());
     let unrelated = source.source_incoming.exact_rows()
@@ -581,9 +564,9 @@ fn original_qualified_opaque_input_demands_whole_callee_without_global_cycle() {
 
 fn original_qualified_package(scalar: bool) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
     if scalar {
-        return crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("box Handle { block_id: i64 birth() { me.block_id = 0 } } box Maker { values: ArrayBox = new ArrayBox() birth() {} make(handle): i64 { if handle == null { return 0 } me.values.set(0, 7) return me.values.get(handle.block_id) } } box Holder { child: Maker birth() { me.child = new Maker() } relay(handle: Handle): i64 { if handle == null { return 0 } return me.child.make(handle) } relayAlias(handle: Handle): i64 { if handle == null { return 0 } local alias = handle return me.child.make(alias) } qualified(): i64 { local h = new Handle() local n = me.relay(h) return me.relayAlias(h) } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }").unwrap();
+        return issue_fixture("box Handle { block_id: i64 birth() { me.block_id = 0 } } box Maker { values: ArrayBox = new ArrayBox() birth() {} make(handle): i64 { if handle == null { return 0 } me.values.set(0, 7) return me.values.get(handle.block_id) } } box Holder { child: Maker birth() { me.child = new Maker() } relay(handle: Handle): i64 { if handle == null { return 0 } return me.child.make(handle) } relayAlias(handle: Handle): i64 { if handle == null { return 0 } local alias = handle return me.child.make(alias) } qualified(): i64 { local h = new Handle() local n = me.relay(h) return me.relayAlias(h) } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }");
     }
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }").unwrap()
+    issue_fixture("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }")
 }
 
 #[test]

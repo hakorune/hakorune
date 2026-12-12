@@ -196,13 +196,10 @@ impl OrdinaryNewClaimLedgerV1 {
         if entry.multiplications.is_empty() {
             return Ok(Vec::new());
         }
-        let consumers = entry
-            .multiplication_consumers
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-mul/consumer-handoff-missing"))?;
-        if !consumers.keys().eq(entry.multiplications.keys()) {
-            return Err(freeze("borrowed-mul/consumer-coverage"));
-        }
+        let consumers = require_consumer_coverage_v1(
+            &entry.multiplications, entry.multiplication_consumers.as_ref(),
+            "borrowed-mul/consumer-handoff-missing", "borrowed-mul/consumer-coverage",
+        )?;
         let mut result = Vec::new();
         for (value, record) in &entry.multiplications {
             result.push(record.original().clone());
@@ -245,9 +242,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// Both executable and source-only Mul inventory select the raw site;
     /// preparation alone decides whether execution is permitted.
     pub(crate) fn has_borrowed_mul_source_v1(&self, owner: FunctionOwnerIdV1) -> bool {
-        self.borrowed_formal_source
-            .as_ref()
-            .and_then(|source| source.as_ref().ok())
+        self.borrowed_formal_ingress_v1()
             .is_some_and(|source| {
                 source
                     .definitions

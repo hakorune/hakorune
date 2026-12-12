@@ -345,8 +345,7 @@ impl ArrayElementSourceLoanV1 {
             let target = producer.source();
             let mut originals = ingress
                 .source_incoming
-                .exact_rows()
-                .filter(|call| &call.call == target.call_site());
+                .exact_rows_for_site_v1(target.call_site());
             let original = originals
                 .next()
                 .ok_or_else(|| freeze("array-producer-input/original-missing"))?;

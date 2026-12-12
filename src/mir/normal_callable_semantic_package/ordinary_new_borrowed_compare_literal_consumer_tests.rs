@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::{BasicBlock, CompareOp, ConstValue, MirType};
 fn fixture(side: usize, cross: bool) -> (MirFunction, Binding, Vec<Binding>, Binding) {
@@ -172,32 +173,13 @@ fn borrowed_literal_consumer_rejects_unreachable_copy_and_deleted_root() {
 
 #[test]
 fn borrowed_literal_consumer_failed_handoff_preserves_unpublished_state() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Transport { birth() {} probe(p): i64 { if p > 0 { return 1 } return 0 } } static box Main { main() { local recv = new Transport() return recv.probe(5) } }").unwrap();
+    let package = issue_fixture("box Transport { birth() {} probe(p): i64 { if p > 0 { return 1 } return 0 } } static box Main { main() { local recv = new Transport() return recv.probe(5) } }");
     let ledger = &package.ordinary_new_claim_ledger;
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.parameters.len() == 1)
-        .unwrap();
-    let owner = contract.owner;
-    ledger
-        .record_borrowed_ordinary_entry_values_v1(
-            owner,
-            Ok(vec![(0, contract.parameters[0].binding, ValueId(72))].into_boxed_slice()),
-        )
-        .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
-    let site = source.definitions[&owner].uses.iter().find_map(|row| {
-        if let super::super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::CompareOperand { source, .. } = &row.kind {
-            source.integer_literal().map(|(site, _)| site.clone())
-        } else { None }
-    }).unwrap();
+    let owner = ledger.record_probe_entry_for_test(&package.parameter_contracts, &[ValueId(72)]);
+    let site = ledger.original_operand_site_for_test(owner, |row| match row {
+        super::super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::CompareOperand { source, .. } => source.integer_literal().map(|(site, _)| site.clone()),
+        _ => None,
+    });
     let mut builder = crate::mir::builder::MirBuilder::new();
     builder.enter_function_for_test("literal_handoff/0".into());
     let completed =

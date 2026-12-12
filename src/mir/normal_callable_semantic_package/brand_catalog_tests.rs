@@ -2,7 +2,7 @@ use crate::parser::{ParserBuildConfig};
 
 #[path = "brand_catalog_test_support.rs"]
 mod fixture;
-pub(in crate::mir) use fixture::{issue_with_brand_catalog, issue_with_brand_catalog_selection};
+pub(in crate::mir) use fixture::{issue_fixture, issue_with_brand_catalog, issue_with_brand_catalog_selection};
 
 #[test]
 fn ordinary_new_claims_match_exact_local_initializers_without_effect_discovery() {

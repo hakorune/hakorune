@@ -580,9 +580,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if frame.evaluation().calls().is_empty() {
                 continue;
             }
-            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                call, ordinal, ..
-            } = frame.source().root() else { return Err(freeze("local-call-source-missing")) };
+            let Some((call, ordinal)) = frame.source().root().call_argument() else { return Err(freeze("local-call-source-missing")) };
             let site = frame
                 .source()
                 .nodes()

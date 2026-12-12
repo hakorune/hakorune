@@ -283,8 +283,7 @@ impl StoredMapGetReadEmissionV1 {
             || get.arguments().len() != 1
             || self.key_read.key.source().owner() != get.owner()
             || self.key_read.key.source().nodes()[0].site() != get.arguments()[0].site()
-            || !matches!(self.key_read.key.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. }
-                if std::sync::Arc::ptr_eq(call, get))
+            || !self.key_read.key.source().root().call_argument_at(0).is_some_and(|call| std::sync::Arc::ptr_eq(call, get))
         {
             return Err(freeze("map-get-shape"));
         }

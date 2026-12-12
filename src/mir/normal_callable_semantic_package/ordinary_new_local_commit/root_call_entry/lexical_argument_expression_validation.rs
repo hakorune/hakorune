@@ -4,7 +4,7 @@ use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_com
 
 impl EmittedArgumentExpressionProjectionV1 {
     pub(super) fn ordinal(&self) -> Result<u32, String> {
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { ordinal, .. } = self.frame.source().root()
+        let Some((_, ordinal)) = self.frame.source().root().call_argument()
             else { return Err(freeze("argument-expression/source-purpose")) };
         Ok(*ordinal)
     }
@@ -26,7 +26,7 @@ impl EmittedArgumentExpressionProjectionV1 {
         context: CallValidationContextV1<'_>,
     ) -> Result<ValueId, String> {
         let source = self.frame.source();
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal, .. } = source.root()
+        let Some((call, ordinal)) = source.root().call_argument()
             else { return Err(freeze("argument-expression/source-purpose")) };
         let site = source
             .nodes()

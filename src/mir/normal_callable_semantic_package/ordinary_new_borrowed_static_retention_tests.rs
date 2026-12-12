@@ -1,4 +1,5 @@
 //! Original package facts survive pruning without lending an executable entry.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::super::borrowed_formal_uses::{
     inventory_borrowed_incoming_calls_v1, StaticIncomingContextV1,
 };
@@ -8,10 +9,7 @@ type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
 const SOURCE: &str = "static box Layout { class_id(a,b,c) { local alias: i64 = a return 0 } } box Heap { lookup(size,other) { local k = Layout.class_id(size,other,3) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7,8) local x = Layout.class_id(1,2,3) return 0 } }";
 fn package() -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        SOURCE,
-    )
-    .unwrap()
+    issue_fixture(SOURCE)
 }
 
 #[test]
@@ -19,11 +17,7 @@ fn static_retention_keeps_raw_opaque_facts_and_literal_sibling_after_pruning() {
     let package = package();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(ingress.static_arguments.len(), 2);
     assert_eq!(ingress.source_incoming.static_observations().len(), 2);
     let facts: Vec<_> = ingress.static_arguments.values().collect();
@@ -79,11 +73,7 @@ fn static_retention_main_literal_observation_uses_original_main_loan() {
     .unwrap();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let main_contract = package
         .parameter_contracts
         .iter()
@@ -252,11 +242,7 @@ fn static_retention_orphan_fact_key_refuses_inventory() {
     .unwrap();
     let ledger = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let fact = ledger.static_arguments.values().next().unwrap();
     let foreign = OwnedExprSiteV1::new(fact.target_formal().owner(), fact.call().site().clone());
     let mut arguments = BTreeMap::new();
@@ -298,11 +284,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
     .unwrap();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let context = StaticIncomingContextV1 {
         claims: &foreign.source_static_claims_for_test,
         arguments: &ingress.static_arguments,
@@ -322,9 +304,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
     let facts: Vec<_> = ingress.static_arguments.values().collect();
     let fact = facts[1];
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == fact.call().owner())
+        .parameter_contracts.for_owner(fact.call().owner()).next()
         .unwrap();
     let caller =
         caller_key_for_function(&package.selected, contract.batch_slot, false, None).unwrap();
@@ -389,7 +369,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
 #[test]
 fn static_retention_foreign_index_keeps_cohort_refusal_observation() {
     let package = package();
-    let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Layout { class_id(a,b,c) { local alias: i64 = a return 0 } } static box Main { main() { return 0 } }").unwrap();
+    let foreign = issue_fixture("static box Layout { class_id(a,b,c) { local alias: i64 = a return 0 } } static box Main { main() { return 0 } }");
     let main = borrow_app_main_source_v1(
         package.batch(),
         package.catalog.catalog().source_backed_app_main(),

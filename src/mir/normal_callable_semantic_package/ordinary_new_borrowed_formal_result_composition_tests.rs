@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
 use std::rc::Rc;
@@ -126,7 +127,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
                 update() {{ {update} return 0 }}
                 make() {{ local h = new Handle(me.n) {extra} return 0 }} }}
             static box Main {{ main() {{ local p = new Page({seed}) return 0 }} }}");
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let mut package = issue_fixture(&text);
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
@@ -148,10 +149,9 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
             recheck_field_source_v1(results, ingress, component, field, "n").unwrap();
         }
     }
-    let cycle = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Handle { n: i64 birth(value) { me.n = value }
+    let cycle = issue_fixture("box Handle { n: i64 birth(value) { me.n = value }
          clone() { local h = new Handle(me.n) return 0 } read() { return me.n } }
-         static box Main { main() { return 0 } }").unwrap();
+         static box Main { main() { return 0 } }");
     let context = cycle.ordinary_new_claim_ledger.borrowed_i64_results.field_candidates.as_ref().unwrap();
     assert!(!context.grounded_bases(None).contains(&("Handle".into(), "n".into())),
         "a sole self-copy New actual has no productive numeric root");
@@ -164,7 +164,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
                 seed() {{ me.values.set(0, {stored}) return 0 }}
                 make() {{ local value = me.values.get(0) {update} local h = new Handle(true, value) return 0 }} }}
             static box Main {{ main() {{ return 0 }} }}");
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let mut package = issue_fixture(&text);
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
@@ -214,7 +214,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
         if expected {
             let context = results.field_candidates.as_ref().unwrap();
             let key = ("Item".into(), "n".into());
-            let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = ledger.ingress_for_test();
             let contract = package.parameter_contracts.iter().find(|row| matches!(
                 package.selected.key_for_batch_slot(row.batch_slot),
                 Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Writer" && key.name() == "write")).unwrap();
@@ -253,10 +253,9 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
     }
 
     // A copied Birth value survives later changes to its original field.
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Counter { a: i64 b: i64 birth() { me.a = 1 me.b = me.a }
+    let mut package = issue_fixture("box Counter { a: i64 b: i64 birth() { me.a = 1 me.b = me.a }
          alter() { me.a = true return 0 } read() { return me.b } }
-         static box Main { main() { local c = new Counter() return 0 } }").unwrap();
+         static box Main { main() { local c = new Counter() return 0 } }");
     let owner = package.parameter_contracts.iter().find(|row|
         matches!(package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.name() == "read")).unwrap().owner;
@@ -306,14 +305,14 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
             seed() {{ return 7 }} alter() {{ me.m = me.seed() return 0 }}
             bump() {{ me.n = me.m return 0 }} read() {{ {read} }} }}
             static box Main {{ main() {{ local c = new Counter() return 0 }} }}");
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let mut package = issue_fixture(&text);
         let named = |name: &str| package.parameter_contracts.iter().find(|row|
             matches!(package.selected.key_for_batch_slot(row.batch_slot),
                 Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.name() == name)).unwrap().owner;
         let read_owner = named("read");
         let seed_owner = named("seed");
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let proof = ledger.borrowed_i64_results[&read_owner].as_ref().unwrap();
         assert_eq!(proof.class, if operand { BorrowedResultClassV1::Bool } else { BorrowedResultClassV1::I64 });
         let edges = source_dependencies_v1(proof, ingress).unwrap();
@@ -334,7 +333,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
             Some((loan, Rc::clone(expression.plan()), owned, object.clone(), receiver))
         } else { None };
         ledger.borrowed_i64_results.insert(seed_owner, Err(freeze("test/lost-field-writer-callee")));
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         assert!(!grounded_source_results_with_ingress_v1(&ledger.borrowed_i64_results, ingress).contains(&read_owner));
         if let Some((loan, plan, site, object, receiver)) = field_leaf {
             assert!(loan.recheck(&ledger.borrowed_i64_results, ingress, &plan,
@@ -360,7 +359,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
         assert!(Rc::ptr_eq(context, &component.original));
         assert_eq!(component.fields.contains(&("Counter".into(), "n".into())), expected, "{birth}");
         let empty = BorrowedResultCohortV1::prepared(BTreeMap::new(), Rc::clone(context));
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let (plan, foreign_plan, site, object, receiver) = package.batch().declarations().find_map(|declaration| {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
                 let shape = input.body_shape()?;
@@ -415,11 +414,7 @@ fn composed_result_corroboration_rejects_foreign_dependencies_and_propagates_cal
         let mut package = issue("return 7", "local out = recv.leaf(p) return out").unwrap();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         let original: Vec<_> = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap()
+            .ingress_for_test()
             .incoming
             .iter()
             .map(|row| Ok(Some(row.source.require_instance().unwrap().clone())))
@@ -557,7 +552,7 @@ fn direct_call_result_source_retains_terminal_relations_for_declared_borrows() {
                 bridge(p: Item){result} {{ local recv = new Transport() return recv.read(p) }}
                 wrap(p: Item){result} {{ local recv = new Transport() return recv.bridge(p) }} }}
             static box Main {{ main() {{ local recv = new Transport() local item = new Item() return recv.wrap(item) }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source).unwrap();
+        let package = issue_fixture(&source);
         let ledger = &package.ordinary_new_claim_ledger;
         for (owner, proof) in ledger.borrowed_i64_results.iter() {
             if proof.as_ref().unwrap().dependencies.is_empty() {
@@ -690,12 +685,12 @@ fn counted_loop_certifies_only_the_exact_index_read() {
         let text = format!("box Page {{ init {{ values }} birth() {{ me.values = new ArrayBox() }}
             seed() {{ me.values.push(\"x\") }} read() {{ {body} return \"\" }} }}
             static box Main {{ main() {{ return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let contract = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Page" && key.name() == "read")).unwrap();
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let gets: Vec<_> = package.batch().with_lowering_input(contract.batch_slot, |input| {
             input.function().method_calls().filter(|(_, method)| method.selector() == "get")
                 .map(|(site, _)| site.clone()).collect()
@@ -711,10 +706,10 @@ fn counted_loop_certifies_only_the_exact_index_read() {
 #[test]
 fn forwarded_constructor_field_preserves_original_object_class() {
     let program = "box Handle { birth() {} } box Maker { birth() {} make(flag) { if flag == 0 { return null } return new Handle() } } box Chunk { init { handle } birth(h) { me.handle = h } } static box Main { main() { local m = new Maker() local h = m.make(1) if h == null { return 0 } local c = new Chunk(h) return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(program).unwrap();
+    let package = issue_fixture(program);
     let ledger = &package.ordinary_new_claim_ledger;
     let source = ledger.field_value_source("Chunk", "handle").unwrap().as_ref().unwrap();
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let sum = ingress.source_field_value_sum_v1(&ledger.field_write_claims, source)
         .expect("the exact constructor input closes the complete field writer sum");
     assert_eq!(sum.nullable_object_class_v1(), Some(("Handle", false)));
@@ -729,7 +724,7 @@ fn direct_map_receiver_numeric_writes_close_the_original_callee_effects() {
               find(key) {{ if me.stats.has(key) {{ return me.stats.get(key) }} local item = new Item() me.stats.set(key, item) return item }}
               probe(key) {{ local item = me.stats.get(key) if item == null {{ return 0 }} local n = item.read() return n }} }}
             static box Main {{ main() {{ return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&program).unwrap();
+        let package = issue_fixture(&program);
         let ledger = &package.ordinary_new_claim_ledger;
         let targets: Vec<_> = ledger.lexical_instance_calls.borrow().values().filter_map(|slot| match slot {
             LexicalInstanceCallDispositionSlotV1::Ready(row) => Some(row.source_target()),
@@ -759,13 +754,13 @@ fn array_set_and_push_join_original_element_sources() {
           read() { local sink = new Sink() local value = me.values.get(0) local out = sink.accept(value) return 0 } }
         static box Main { main() { local page = new Page() page.seed() local out = page.read() return 0 } }";
     for source in [source.to_string(), source.replace("push(\"x\")", "push(true)")] {
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source).unwrap();
+        let package = issue_fixture(&source);
         let contract = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
                 if key.owner() == "Sink" && key.name() == "accept"
         )).expect("original sink contract");
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let sum = ingress.source_value_sum_v1(contract.parameters[0].binding).expect("closed original element sum");
         assert!(sum.alternatives().contains(&SourceValueAlternativeV1::Text), "strict out-of-bounds can produce Text");
         if source.contains("push(true)") { assert!(sum.alternatives().contains(&SourceValueAlternativeV1::Bool)); }
@@ -784,13 +779,13 @@ fn array_write_uses_original_formal_field_source() {
           qualified(): i64 { local h = new Handle() local out = me.seed(h) return 0 }
           read() { local sink = new Sink() local value = me.values.get(0) local out = sink.accept(value) return 0 } }
         static box Main { main() { return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let package = issue_fixture(source);
     let contract = package.parameter_contracts.iter().find(|row| matches!(
         package.selected.key_for_batch_slot(row.batch_slot),
         Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
             if key.owner() == "Sink" && key.name() == "accept"
     )).expect("original sink contract");
-    let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
     let sum = ingress.source_value_sum_v1(contract.parameters[0].binding).expect("closed formal-field element sum");
     assert!(sum.alternatives().contains(&SourceValueAlternativeV1::SignedI64));
     assert!(sum.alternatives().contains(&SourceValueAlternativeV1::Text));

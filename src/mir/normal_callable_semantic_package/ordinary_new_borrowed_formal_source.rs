@@ -34,7 +34,7 @@ mod observation;
 #[path = "ordinary_new_borrowed_formal_actual_seed.rs"]
 mod actual_seed;
 use actual_seed::{
-    OriginalFormalActualSeedV1, OriginalActualSourceContextV1, OriginalCoreOperandRequestV1, classify_actual_seed_in_scope,
+    OriginalFormalActualSeedV1, OriginalActualSourceContextV1, OriginalCoreOperandRequestV1,
     classify_original_actual_seed_in_scope, classify_original_actual_seed_with_seen_v1,
     alias_source_binding,
 };
@@ -158,6 +158,13 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedForm
 }
 
 impl PreparedBorrowedFormalIngressV1 {
+    pub(super) fn incoming_for_site_v1<'ingress, 'site>(
+        &'ingress self,
+        site: &'site OwnedExprSiteV1,
+    ) -> impl Iterator<Item = &'ingress BorrowedIncomingCallDraftV1> + use<'ingress, 'site> {
+        self.incoming.iter().filter(move |row| &row.call == site)
+    }
+
     pub(super) fn signed_static_expression_owners_v1(
         &self,
     ) -> impl Iterator<Item = FunctionOwnerIdV1> + '_ {
@@ -342,7 +349,7 @@ pub(super) fn classify_actual_seed(
     contracts: &OwnedCallableParameterContractsV1,
     site: &SourceExprSiteV1,
 ) -> FormalActualSeedV1 {
-    classify_actual_seed_in_scope(
+    classify_original_actual_seed_in_scope(
         input,
         batch,
         selected,
@@ -355,7 +362,9 @@ pub(super) fn classify_actual_seed(
         site,
         None,
         None,
+        None,
     )
+    .project_selected_v1(caller, None)
 }
 
 /// The binding an argument site names: a local variable ref first, then a
@@ -566,8 +575,7 @@ impl PreparedBorrowedFormalIngressV1 {
                     }
                 }
             }
-            let mut originals = self.source_incoming.exact_rows()
-                .filter(|row| row.call == incoming.call);
+            let mut originals = self.source_incoming.exact_rows_for_site_v1(&incoming.call);
             let original = originals.next()
                 .ok_or_else(|| freeze("borrowed-formal/final-original-incoming-missing"))?;
             if originals.next().is_some() || !incoming.source.same_source(&original.source) {

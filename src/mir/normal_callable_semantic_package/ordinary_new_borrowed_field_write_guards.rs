@@ -24,7 +24,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(completion) = self.completion_source_for_owner_v1(owner) else { return Ok(None) };
         let Some(flow) = completion.cleanup().root_flow() else { return Ok(None) };
         use super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
-        let Some(source) = self.borrowed_formal_source.as_ref().and_then(|source| source.as_ref().ok()) else { return Ok(None) };
+        let Some(source) = self.borrowed_formal_ingress_v1() else { return Ok(None) };
         let Some(definition) = source.definitions.get(&owner).or_else(|| source.source_only_definitions.get(&owner)) else { return Ok(None) };
         if !definition.uses.iter().any(|row| matches!(&row.kind, Use::NullCompareOperand { binary } if binary == site)) {
             return Ok(None);
@@ -151,7 +151,7 @@ impl OrdinaryNewClaimLedgerV1 {
             guards.insert(guard.clone(), OwnedExprSiteV1::new(owner,
                 SourcePathV1::from_node(guard).child(SourcePathSegmentV1::IfCondition).expr()));
         }
-        if let Some(source) = self.borrowed_formal_source.as_ref().and_then(|row| row.as_ref().ok()) {
+        if let Some(source) = self.borrowed_formal_ingress_v1() {
             if let Some(definition) = source.definitions.get(&owner).or_else(|| source.source_only_definitions.get(&owner)) {
                 use super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
                 for row in &definition.uses {

@@ -747,11 +747,7 @@ impl OrdinaryNewClaimLedgerV1 {
         ingress: &super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1,
     ) -> Result<(), String> {
         let original = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("owned-array-original-ingress-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("owned-array-original-ingress-missing"))?;
         if !std::ptr::eq(original, ingress) {
             return Err(freeze("owned-array-foreign-ingress"));
         }

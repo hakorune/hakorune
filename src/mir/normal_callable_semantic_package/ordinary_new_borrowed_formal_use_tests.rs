@@ -1,4 +1,5 @@
 //! Source-use closure tests; these do not activate a tagged ABI.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 
 use super::*;
 
@@ -552,11 +553,9 @@ fn new_argument_rejects_unguarded_and_inside_arm_uses() {
             "rejected new-argument use: {body}"
         );
     }
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Holder { child: Token birth(child) { me.child = child } } box Maker { make(h: Token) { return new Holder(h) } relay(h: Token) { return me.make(h) } bad() { local h = new Token() return me.make(h) } } static box Main { main() { return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("box Token {} box Holder { child: Token birth(child) { me.child = child } } box Maker { make(h: Token) { return new Holder(h) } relay(h: Token) { return me.make(h) } bad() { local h = new Token() return me.make(h) } } static box Main { main() { return 0 } }");
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = ledger.ingress_for_test();
     let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("Maker", "make", 1);
     let owner = ledger.callable_result_classes.outcomes(&key).unwrap()[0].site().owner();
     let draft = source.source_definition_for(owner).unwrap();
@@ -748,7 +747,7 @@ fn all_incoming_edges_must_be_exact_and_in_the_same_ordinary_scope() {
 #[test]
 fn ignored_formal_without_any_incoming_edge_does_not_authorize_an_abi_change() {
     let source = "box BorrowUse { birth() { } probe(p): i64 { return 0 } sink(q): i64 { return 0 } } static box Main { main() { return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let package = issue_fixture(source);
     let drafts = drafts_for_package(&package);
     let slots = package
         .ordinary_new_claim_ledger

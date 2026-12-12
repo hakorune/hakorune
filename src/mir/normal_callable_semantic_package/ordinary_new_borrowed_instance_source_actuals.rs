@@ -33,8 +33,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 ) -> Result<bool, String> {
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     let Some(original) = originals.next() else {
         return Ok(false);
     };
@@ -170,8 +169,7 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
     let zero_request = !owning_input_request
         && ingress
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site)
+            .exact_rows_for_site_v1(site)
             .filter_map(|row| row.source.instance())
             .any(|target| {
                 target.uses_existing_borrowed_result_v1()
@@ -180,11 +178,10 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
             });
     let unit_request = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site)
+        .exact_rows_for_site_v1(site)
         .filter_map(|row| row.source.instance())
         .any(|target| target.is_unit_discard_source_v1());
-    let scalar_request = ingress.source_incoming.exact_rows().filter(|row| &row.call == site)
+    let scalar_request = ingress.source_incoming.exact_rows_for_site_v1(site)
         .filter_map(|row| row.source.instance()).any(|target| matches!(&target.result_requirement,
             super::super::LexicalCallSourceResultRequirementV1::ScalarReturnSource(request)
                 if request.is_literal_scalar_v1() || (request.is_value_return_source_v1()
@@ -513,40 +510,23 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
                 site: actual.site.clone(),
             }
         } else {
-            match (&formal.kind, &actual.value) {
-                (
-                    CallableParameterContractKindV1::ExactTrivial(abi),
-                    BorrowedCallActualValueV1::Integer(value),
-                ) if abi.is_i64() => LocalCallArgumentV1::Integer(*value),
-                (
-                    CallableParameterContractKindV1::ExactTrivial(abi),
-                    BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer),
-                ) if abi.is_i64() && binding.owner() == site.owner() => {
-                    LocalCallArgumentV1::Scalar(*binding)
+            match &formal.kind {
+                CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64() => {
+                    model::original_i64_argument_v1(site.owner(), &actual.value)
+                        .ok_or_else(|| freeze("borrowed-instance/nonopaque-source-unsupported"))?
                 }
                 _ => return Err(freeze("borrowed-instance/nonopaque-source-unsupported")),
             }
         };
         ordered.push(argument);
     }
-    let candidates = Rc::from(actuals);
-    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, original.contract.clone(), &candidates, &ordered);
-    Ok(Some(PreparedBorrowedCallActualsV1 {
-        phase: BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
-            source: target.clone(),
-            incoming_arguments: original.arguments.clone(),
-            candidates,
-            original: source_actuals,
-            argument_sources: BTreeMap::new(),
-            receiver_read: None,
-            array_loans: array_loans.into_boxed_slice(),
-            field_loans: field_loans.into_boxed_slice(),
-        }),
-        opaque_actuals: Box::new([]),
-        ordered_arguments: ordered.into_boxed_slice(),
-        static_executable_arguments: Box::new([]),
-        dynamic_invocation_arguments: None,
-    }))
+    Ok(Some(PreparedBorrowedCallActualsV1::original_instance_input_v1(
+        ingress, target, original, actuals, ordered, |mut identity| {
+            identity.array_loans = array_loans.into_boxed_slice();
+            identity.field_loans = field_loans.into_boxed_slice();
+            BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
+        },
+    )))
 }
 
 /// Selection remains independent of final transport incoming membership.
@@ -557,8 +537,7 @@ pub(super) fn selected_original_instance_forward_v1(
 ) -> Result<bool, String> {
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     if let Some(original) = originals.next() {
         if originals.next().is_some() {
             return Err(freeze("borrowed-instance/duplicate-source"));
@@ -650,8 +629,7 @@ pub(super) fn selected_original_instance_forward_v1(
     }
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     let Some(original) = originals.next() else {
         return Ok(false);
     };

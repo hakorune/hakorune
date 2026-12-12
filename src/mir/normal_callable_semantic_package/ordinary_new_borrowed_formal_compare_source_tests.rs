@@ -268,9 +268,7 @@ fn current_owner_integer_call_child_keeps_exact_loan_and_refusal_boundaries() {
             .batch_slot(&SelectedNormalCallableKeyV1::Cataloged(caller.clone()))
             .unwrap();
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.batch_slot == slot)
+            .parameter_contracts.for_batch_slot(slot).next()
             .unwrap();
         let context = StaticOperandContextV1 {
             index: &package.source_static_claims_for_test,
@@ -304,7 +302,7 @@ fn current_owner_integer_call_child_keeps_exact_loan_and_refusal_boundaries() {
             assert!(original.require_qualified_scalar_source_v1().is_err());
             // The production inventory must reuse the SAME source from its own
             // original draft; this transient draft intentionally has its own Rc.
-            let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
             let production_draft = ingress.source_definition_for(input.owner()).unwrap_or_else(|| panic!("original caller source missing: {body}"));
             let retained = production_draft.static_operand_call_source_at(input, &owned).unwrap().unwrap();
             let observed = ingress.source_incoming.exact_rows().find_map(|row| match &row.source {

@@ -118,6 +118,23 @@ impl NewClaimTakeV1 for OrdinaryNewResultClaimV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn require_borrowed_formal_ingress_v1(
+        &self,
+        missing: impl FnOnce() -> String,
+    ) -> Result<&lexical_instance_call::PreparedBorrowedFormalIngressV1, String> {
+        self.borrowed_formal_source
+            .as_ref()
+            .ok_or_else(missing)?
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn borrowed_formal_ingress_v1(
+        &self,
+    ) -> Option<&lexical_instance_call::PreparedBorrowedFormalIngressV1> {
+        self.borrowed_formal_source.as_ref()?.as_ref().ok()
+    }
+
     /// An original New requires lifecycle context even while its execution
     /// premise is unavailable. Keep that failure in the claim for its consumer;
     /// neither membership nor this query grants construction permission.
@@ -198,6 +215,40 @@ impl OrdinaryNewClaimLedgerV1 {
                 .and_then(|completion| completion.cleanup().root_flow())
                 .is_some_and(carries_map)
     }
+    #[cfg(test)]
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package) fn ingress_for_test(
+        &self,
+    ) -> &lexical_instance_call::PreparedBorrowedFormalIngressV1 {
+        self.expect_ingress_for_test("borrowed formal source selected", "borrowed formal ingress prepared")
+    }
+
+    #[cfg(test)]
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package) fn expect_ingress_for_test(
+        &self,
+        selected: &str,
+        prepared: &str,
+    ) -> &lexical_instance_call::PreparedBorrowedFormalIngressV1 {
+        self.borrowed_formal_source
+            .as_ref()
+            .expect(selected)
+            .as_ref()
+            .expect(prepared)
+    }
+
+    #[cfg(test)]
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package) fn ingress_mut_for_test(
+        &mut self,
+    ) -> &mut lexical_instance_call::PreparedBorrowedFormalIngressV1 {
+        self.borrowed_formal_source
+            .as_mut()
+            .expect("borrowed formal source selected")
+            .as_mut()
+            .expect("borrowed formal ingress prepared")
+    }
+
     #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn root_completion_for_test(
         &self,

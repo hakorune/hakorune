@@ -465,7 +465,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
                 else { return Err(freeze("argument-source-drift")) };
             let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::NewArgument { construction, ordinal, .. } = frame.source().root()
                 else {
-                    let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, .. } = frame.source().root()
+                    let Some((call, _)) = frame.source().root().call_argument()
                         else { return Err(freeze("argument-expression/transient-purpose")) };
                     return self.unwind_at_source_point_v1(&OwnedExprSiteV1::new(frame.source().owner(), call.site().clone()), frame.prior_homes(), &point);
                 };
@@ -486,7 +486,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
             ..
         } = &self.origin
         {
-            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call: original, ordinal: position, .. } = frame.source().root()
+            let Some((original, position)) = frame.source().root().call_argument()
                 else { return Err(freeze("argument-expression/transient-purpose")) };
             let site = frame
                 .source()
@@ -507,7 +507,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
                 return Err(freeze("argument-expression/prefix-current-frame"));
             }
         }
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, .. } = frame.source().root()
+        let Some((call, _)) = frame.source().root().call_argument()
             else { return Err(freeze("argument-expression/transient-purpose")) };
         self.unwind_at_source_point_v1(
             &OwnedExprSiteV1::new(frame.source().owner(), call.site().clone()),

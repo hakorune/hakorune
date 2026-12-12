@@ -118,11 +118,7 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     if pending_expression {
         if let Some(ledger) = array_ledger {
             let retained = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .ok_or_else(|| freeze("borrowed-object/source-ledger-missing"))?
-                .as_ref()
-                .map_err(Clone::clone)?;
+                .require_borrowed_formal_ingress_v1(|| freeze("borrowed-object/source-ledger-missing"))?;
             if !std::ptr::eq(retained, ingress) {
                 return Err(freeze("borrowed-object/source-ledger-drift"));
             }
@@ -288,9 +284,7 @@ fn original_unknown_scalar_actual_v1(
             crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding),
         ) if node.site() == &candidate.site
             && binding.owner() == call.call.owner()
-            && matches!(plan.root(), ExpressionPlanRootV1::CallArgument {
-                call: original, ordinal, ..
-            } if original.site() == call.call.site() && *ordinal == candidate.ordinal) => *binding,
+            && plan.root().call_argument().is_some_and(|(original, ordinal)| original.site() == call.call.site() && *ordinal == candidate.ordinal) => *binding,
         _ => return None,
     };
     ingress
@@ -354,14 +348,7 @@ fn original_local_object_binding_actual_v1(
         return None;
     }
     if node.site() != &candidate.site
-        || !matches!(
-            plan.root(),
-            ExpressionPlanRootV1::CallArgument {
-                call: original,
-                ordinal,
-                ..
-            } if original.site() == call.call.site() && *ordinal == candidate.ordinal
-        )
+        || !plan.root().call_argument().is_some_and(|(original, ordinal)| original.site() == call.call.site() && *ordinal == candidate.ordinal)
     {
         return None;
     }
@@ -659,8 +646,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_instance
     if let Ok(ingress) = source {
         let mut originals = ingress
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site);
+            .exact_rows_for_site_v1(site);
         if let Some(original) = originals.next() {
             if let Some(target) = original.source.instance() {
                 // Both original input phases lend observation only. The object

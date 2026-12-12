@@ -124,9 +124,7 @@ fn mul_source_preserves_original_order_alias_guard_and_complete_use_coverage() {
         );
         let slot = package.selected.batch_slot(&key).unwrap();
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.batch_slot == slot)
+            .parameter_contracts.for_batch_slot(slot).next()
             .unwrap();
         package
             .batch()

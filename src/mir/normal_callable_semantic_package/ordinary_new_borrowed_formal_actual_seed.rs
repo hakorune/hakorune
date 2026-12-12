@@ -263,39 +263,6 @@ mod tests {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn classify_actual_seed_in_scope(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
-    selected: &VerifiedSelectedCallableBatchMapV1,
-    callable_result_classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
-    caller: FunctionOwnerIdV1,
-    candidates: &[super::super::super::candidate::OrdinaryNewCandidate],
-    receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
-    definitions: &BTreeMap<FunctionOwnerIdV1, BorrowedFormalUsesDraftV1>,
-    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    site: &SourceExprSiteV1,
-    transport_owners: Option<&BTreeSet<FunctionOwnerIdV1>>,
-    guarded: Option<(&BorrowedGuardedActualV1, &OwnedExprSiteV1, u32)>,
-) -> FormalActualSeedV1 {
-    classify_original_actual_seed_in_scope(
-        input,
-        batch,
-        selected,
-        callable_result_classes,
-        caller,
-        candidates,
-        receiver,
-        definitions,
-        contracts,
-        site,
-        guarded,
-        None,
-        None,
-    )
-    .project_selected_v1(caller, transport_owners)
-}
-
-#[allow(clippy::too_many_arguments)]
 pub(super) fn classify_original_actual_seed_in_scope(
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,

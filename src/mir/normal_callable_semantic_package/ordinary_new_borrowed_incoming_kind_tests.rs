@@ -1,16 +1,13 @@
 //! The common physical iterator retains the original Static inventory loan.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::super::borrowed_formal_uses::{BorrowedIncomingCallDraftV1, BorrowedIncomingSourceV1};
 use super::*;
 #[test]
 fn source_graph_physical_incoming_iterator_lends_static_without_filtering() {
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Layout { class_id(p) { return 0 } } static box Main { main() { local k = Layout.class_id(7) return 0 } }").unwrap();
+    let mut package = issue_fixture("static box Layout { class_id(p) { return 0 } } static box Main { main() { local k = Layout.class_id(7) return 0 } }");
     let source = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger)
         .unwrap()
-        .borrowed_formal_source
-        .as_mut()
-        .unwrap()
-        .as_mut()
-        .unwrap();
+        .ingress_mut_for_test();
     let original = std::rc::Rc::clone(
         source
             .source_incoming

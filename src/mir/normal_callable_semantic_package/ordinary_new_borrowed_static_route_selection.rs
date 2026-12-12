@@ -144,7 +144,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Ok(Some(Rc::clone(original)));
             }
         }
-        let mut rows = source.incoming.iter().filter(|row| &row.call == site);
+        let mut rows = source.incoming_for_site_v1(site);
         let Some(row) = rows.next() else {
             return Ok(None);
         };

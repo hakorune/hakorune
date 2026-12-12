@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
 
@@ -106,9 +107,7 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
         assert!(ledger.checked_local_scalar_call_result_v1(&row).unwrap_err().contains("source-missing-or-drift"));
         row.scalar_result = retained;
         ledger.checked_local_scalar_call_result_v1(&row).unwrap();
-        let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-            "static box Main { main() { return 0 } }",
-        ).unwrap();
+        let foreign = issue_fixture("static box Main { main() { return 0 } }");
         assert!(ledger.checked_root_array_holder_caller_v1(observation.owner(), &foreign.selected,
             ledger.original_parameter_contracts.as_ref()).unwrap_err()
             .contains("original-issuance-drift"));
@@ -117,11 +116,11 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
         assert!(ledger.owned_array_lifecycle_recipes_v1(&package.result_contracts)
             .unwrap_err().contains("caller-key-unavailable"));
         ledger.app_main_catalog_key = key;
-        let source = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
+        let source = ledger.ingress_mut_for_test();
         let owner = source.app_main_owner.take();
         assert!(ledger.owned_array_lifecycle_recipes_v1(&package.result_contracts)
             .unwrap_err().contains("root-caller-identity"));
-        ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().app_main_owner = owner;
+        ledger.ingress_mut_for_test().app_main_owner = owner;
         ledger.owned_array_lifecycle_recipes_v1(&package.result_contracts).unwrap();
     }
     for body in ["", "local scratch = 0", "return", "if true { return } local scratch = 0"] {

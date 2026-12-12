@@ -95,9 +95,8 @@ fn all_formals_exact_i64<'a>(
     arity: u32,
 ) -> Option<&'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1>
 {
-    let mut contracts = parameter_contracts.for_owner(callee_owner);
-    let contract = contracts.next()?;
-    if contracts.next().is_some() || contract.parameters.len() != arity as usize {
+    let contract = parameter_contracts.unique_for_owner(callee_owner, || (), || ()).ok()?;
+    if contract.parameters.len() != arity as usize {
         return None;
     }
     batch

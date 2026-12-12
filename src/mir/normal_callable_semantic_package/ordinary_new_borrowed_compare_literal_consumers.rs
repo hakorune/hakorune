@@ -46,15 +46,10 @@ impl OrdinaryNewClaimLedgerV1 {
         self.verify_literal_consumers(owner, function, Some(&consumers), |binding| {
             Ok(binding.clone())
         })?;
-        let mut entries = self.borrowed_entry_values.borrow_mut();
-        let entry = entries
-            .get_mut(&owner)
-            .ok_or_else(|| freeze("borrowed-literal/entry-missing"))?;
-        if entry.literal_consumers.is_some() {
-            return Err(freeze("borrowed-literal/duplicate-handoff"));
-        }
-        entry.literal_consumers = Some(consumers);
-        Ok(())
+        self.record_validated_consumers_v1(
+            owner, consumers, |entry| &mut entry.literal_consumers,
+            "borrowed-literal/entry-missing", "borrowed-literal/duplicate-handoff",
+        )
     }
     pub(super) fn borrowed_compare_literal_bindings_v1(
         &self,
@@ -67,13 +62,10 @@ impl OrdinaryNewClaimLedgerV1 {
         if entry.integer_literals.is_empty() {
             return Ok(Vec::new());
         }
-        let copies = entry
-            .literal_consumers
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-literal/handoff-missing"))?;
-        if !copies.keys().eq(entry.integer_literals.keys()) {
-            return Err(freeze("borrowed-literal/reuse-coverage"));
-        }
+        let copies = require_consumer_coverage_v1(
+            &entry.integer_literals, entry.literal_consumers.as_ref(),
+            "borrowed-literal/handoff-missing", "borrowed-literal/reuse-coverage",
+        )?;
         let mut result = Vec::new();
         for (value, record) in &entry.integer_literals {
             result.push(record.original().clone());

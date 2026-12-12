@@ -1,10 +1,11 @@
 //! Final loan mutations preserve the original source and materialization owner.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use std::rc::Rc;
 
 fn fixture() -> (Rc<OrdinaryNewClaimLedgerV1>, FunctionOwnerIdV1) {
     let text = "box Transport { birth() {} probe(p): i64 { return 0 } forward(q): i64 { local alias = q local recv = new Transport() local out = recv.probe(alias) return 0 } } static box Main { main() { local recv = new Transport() local out = recv.forward(true) return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let package = issue_fixture(text);
     let (_, row, _, ledger, _, _) =
         crate::mir::builder::lexical_call_projection_forwarded_fixture(package, BasicBlockId(0));
     (ledger, row.call_site().owner())
@@ -99,24 +100,14 @@ fn compare_fixture_for(
 ) {
     let text = "box Transport { birth() {} probe(p): i64 { return 0 } forward(q): i64 { local alias = q local recv = new Transport() local out = recv.probe(alias) if alias > 0 { return 0 } return 0 } } static box Main { main() { local recv = new Transport() local out = recv.forward(true) return 0 } }";
     let text = text.replace("if alias > 0", &format!("if {condition}"));
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+    let package = issue_fixture(&text);
     let (_, row, _, ledger, _, _) =
         crate::mir::builder::lexical_call_projection_forwarded_fixture(package, BasicBlockId(0));
     let owner = row.call_site().owner();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
-    let binary = source.definitions[&owner]
-        .uses
-        .iter()
-        .find_map(|row| match &row.kind {
-            Use::CompareOperand { binary, .. } => Some(binary.clone()),
-            _ => None,
-        })
-        .unwrap();
+    let binary = ledger.original_operand_site_for_test(owner, |row| match row {
+        Use::CompareOperand { binary, .. } => Some(binary.clone()),
+        _ => None,
+    });
     let compare = ledger
         .comparison_operands_at_site_v1(owner, &binary, Some(crate::mir::CompareOp::Gt))
         .unwrap()

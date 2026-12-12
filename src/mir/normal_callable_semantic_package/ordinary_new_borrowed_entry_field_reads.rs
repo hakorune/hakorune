@@ -346,7 +346,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .ok_or_else(|| format!("{}: owner={:?}, binding={binding:?}, formal={formal:?}, read={site:?}, field={field}, incoming={:?}, original_class={:?}, retained=(argument:{}, local:{})",
                     fault("borrowed-entry-object-view-missing"), input.owner(),
                     entry.incoming().map(|rows| rows.iter().map(|(call, actuals)| (*call, actuals.len())).collect::<Vec<_>>()),
-                    self.borrowed_formal_source.as_ref().and_then(|source| source.as_ref().ok())
+                    self.borrowed_formal_ingress_v1()
                         .map(|source| source.field_source_object_view_v1(formal).map(|view| view.map(|view| view.class().to_owned()))),
                     self.argument_field_reads.borrow().contains_key(&site),
                     self.local_field_reads.borrow().contains_key(&site)))?;

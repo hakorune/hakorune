@@ -12,6 +12,13 @@ pub(in crate::mir) fn issue_with_brand_catalog(
     issue_with_brand_catalog_selection(source, super::super::PackagePhysicalSelectionV1::AllSource)
 }
 
+#[track_caller]
+pub(in crate::mir) fn issue_fixture(
+    source: &str,
+) -> super::super::VerifiedNormalCallableSemanticPackageV1 {
+    issue_with_brand_catalog(source).expect("callable fixture package")
+}
+
 pub(in crate::mir) fn issue_with_brand_catalog_selection(
     source: &str,
     selection: super::super::PackagePhysicalSelectionV1,

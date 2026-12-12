@@ -12,7 +12,7 @@ fn original_return_field_requests_keep_nested_expression_plans_before_qualificat
         let text = format!("box Leaf {{ n: i64 birth() {{ me.n = true }} }}
             box Parent {{ child: Leaf = new Leaf() birth() {{ }} read() {{ {body} }} }}
             static box Main {{ main() {{ return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let contract = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
@@ -38,7 +38,7 @@ fn original_return_field_requests_keep_nested_expression_plans_before_qualificat
     ] {
         let text = format!("box Counter {{ birth() {{ }} read(p) {{ {body} }} }}
             static box Main {{ main() {{ local c = new Counter() local s = \"text\" c.read(s.substring(0, s.length())) return 0 }} }}");
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let mut package = issue_fixture(&text);
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.name() == "read")).unwrap().owner;
@@ -58,9 +58,8 @@ fn original_return_field_requests_keep_nested_expression_plans_before_qualificat
 
 #[test]
 fn canonical_field_return_rejects_lost_or_substituted_original_source() {
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Counter { n: i64 m: i64 birth() { me.n = 0 me.m = 1 } }
-         static box Main { main() { local c = new Counter() if true { return c.n } return c.m } }").unwrap();
+    let mut package = issue_fixture("box Counter { n: i64 m: i64 birth() { me.n = 0 me.m = 1 } }
+         static box Main { main() { local c = new Counter() if true { return c.n } return c.m } }");
     let ledger = &package.ordinary_new_claim_ledger;
     let (owner, canonical) = ledger.terminal_relation_index.iter()
         .find(|(_, relations)| relations.len() == 2).map(|(owner, relations)| (*owner, Rc::clone(relations))).unwrap();
@@ -98,16 +97,16 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         ("if true { return null } return 7", false, false),
     ] {
         let text = format!("box Counter {{ birth() {{ }} read() {{ {body} }} }} static box Main {{ main() {{ return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Counter" && key.name() == "read")).unwrap().owner;
         let original = ledger.borrowed_i64_results.original_return_source_v1(&owner).unwrap().unwrap();
-        assert_eq!(original.is_text_return_v1(ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()), text_only, "{body}");
-        assert_eq!(original.is_nullable_text_return_request_v1(ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()), nullable_text, "{body}");
-        let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
-        assert!(!original.is_text_return_v1(foreign.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()),
+        assert_eq!(original.is_text_return_v1(ledger.ingress_for_test()), text_only, "{body}");
+        assert_eq!(original.is_nullable_text_return_request_v1(ledger.ingress_for_test()), nullable_text, "{body}");
+        let foreign = issue_fixture(&text);
+        assert!(!original.is_text_return_v1(foreign.ordinary_new_claim_ledger.ingress_for_test()),
             "an equal-shaped foreign flow cannot lend this local Return class");
     }
     // All original writer RHSs, rather than only Birth, decide this class.
@@ -115,11 +114,11 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         let text = format!("box Page {{ init {{ value }} birth() {{ me.value = \"\" }}
             change() {{ me.value = {replacement} }} }}
             static box Main {{ main() {{ local page = new Page() return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let field = ledger.field_value_source("Page", "value").unwrap().as_ref().unwrap();
         assert_eq!(field.writers().count(), 2);
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let sum = ingress.source_field_value_sum_v1(&ledger.field_write_claims, field).expect("all writer RHSs close");
         assert_eq!(sum.text_only(), expected, "replacement={replacement}: {sum:?}");
         let text_source = crate::mir::normal_callable_semantic_package::TextFieldValueSourceV1::lend(
@@ -131,7 +130,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
             assert!(!source.recheck(ingress, &ledger.field_write_claims, "other"));
         }
         if expected {
-            let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+            let foreign = issue_fixture(&text);
             let other = &foreign.ordinary_new_claim_ledger;
             assert!(!text_source.as_ref().unwrap().recheck(ingress, &other.field_write_claims, "value"));
             let catalog = crate::mir::callable_parameter_contract::issue_callable_parameter_contract_v1(package.batch()).unwrap();
@@ -175,7 +174,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
             box Parent {{ child: Leaf = new Leaf() birth() {{ {extra} }}
                 read() {{ return {returned} }} }}
             static box Main {{ main() {{ local leaf = new Leaf() return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
@@ -194,7 +193,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
             let proof = result.as_ref().unwrap();
             proof.require_source_i64_v1().unwrap();
             let expression = &proof.expressions[0];
-            let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
             assert!(ingress.source_field_value_sum_v1(&package.ordinary_new_claim_ledger.field_write_claims,
                 &context.sources()[&("Leaf".into(), "n".into())]).is_some_and(|sum| sum.signed_only()));
             assert_eq!(expression.fields().cloned().collect::<BTreeSet<_>>(),
@@ -202,7 +201,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
             assert!(!proof.field_component.as_ref().unwrap().fields.contains(&("Parent".into(), "child".into())),
                 "intermediate object Identity must never enter numeric closure");
             assert!(expression.fields_match(context.sources(), original_objects));
-            let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+            let foreign = issue_fixture(&text);
             assert!(!expression.fields_match(context.sources(),
                 foreign.ordinary_new_claim_ledger.field_write_claims.object_sources()),
                 "equal-shaped foreign object source cannot replace original proof");
@@ -223,7 +222,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         }
         static box Main { main() { return 0 } }
     "#;
-    let map_package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(map_source).unwrap();
+    let map_package = issue_fixture(map_source);
     let map_owner = map_package.parameter_contracts.iter().find(|row| matches!(
         map_package.selected.key_for_batch_slot(row.batch_slot),
         Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
@@ -232,7 +231,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
     let context = results.field_candidates.as_ref().unwrap();
     let expression = &results[&map_owner].as_ref().unwrap().expressions[0];
     assert!(expression.fields_match(context.sources(), context.object_sources()));
-    let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(map_source).unwrap();
+    let foreign = issue_fixture(map_source);
     let foreign_context = foreign.ordinary_new_claim_ledger.borrowed_i64_results.field_candidates.as_ref().unwrap();
     let mut sources = context.sources().clone();
     let field = ("Holder".into(), "stats".into());
@@ -254,16 +253,16 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         let text = format!("box Page {{ init {{ values, other }} birth() {{ me.values = new ArrayBox() me.other = new ArrayBox() }}
             seed() {{ me.values.push(\"x\") me.other.push(\"x\") }} read() {{ {body} }} }}
             static box Main {{ main() {{ return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Page" && key.name() == "read")).unwrap().owner;
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let original = ledger.borrowed_i64_results.original_return_source_v1(&owner).unwrap().unwrap();
         assert_eq!(original.is_text_return_v1(ingress), expected, "{body}");
         for (site, method) in package.batch().with_lowering_input(
-            package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot,
+            package.parameter_contracts.for_owner(owner).next().unwrap().batch_slot,
             |input| input.function().method_calls().map(|(site, method)| (site.clone(), method.selector().to_owned())).collect::<Vec<_>>(),
         ).unwrap() {
             if method != "get" { continue; }

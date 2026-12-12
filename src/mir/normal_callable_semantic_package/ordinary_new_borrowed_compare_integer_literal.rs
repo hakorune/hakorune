@@ -66,7 +66,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         owner: FunctionOwnerIdV1,
     ) -> bool {
-        self.borrowed_formal_source.as_ref().and_then(|source| source.as_ref().ok())
+        self.borrowed_formal_ingress_v1()
             .and_then(|source| source.definitions.get(&owner).or_else(|| source.source_only_definitions.get(&owner)))
             .is_some_and(|definition| definition.uses.iter().any(|row| {
                 matches!(&row.kind, Use::CompareOperand { source, .. } if source.integer_literal().is_some())
@@ -86,11 +86,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         }
         let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-literal/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("borrowed-literal/source-missing"))?;
         if let Some(definition) = source.source_only_definitions.get(&owner) {
             if !definition.uses.iter().any(|row| {
                 matches!(&row.kind,

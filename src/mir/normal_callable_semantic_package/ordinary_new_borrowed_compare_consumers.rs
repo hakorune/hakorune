@@ -40,15 +40,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     return Err(freeze("borrowed-compare/duplicate-consumer"));
                 }
             }
-            let mut entries = self.borrowed_entry_values.borrow_mut();
-            let entry = entries
-                .get_mut(&owner)
-                .ok_or_else(|| freeze("borrowed-compare/entry-missing"))?;
-            if entry.comparison_consumers.is_some() {
-                return Err(freeze("borrowed-compare/duplicate-consumer-handoff"));
-            }
-            entry.comparison_consumers = Some(consumers);
-            Ok(())
+            self.record_validated_consumers_v1(
+                owner, consumers, |entry| &mut entry.comparison_consumers,
+                "borrowed-compare/entry-missing", "borrowed-compare/duplicate-consumer-handoff",
+            )
         })
     }
 
@@ -61,13 +56,10 @@ impl OrdinaryNewClaimLedgerV1 {
             self.require_comparison_observations_v1(owner, std::iter::empty())?;
             return Ok(Vec::new());
         };
-        let consumers = entry
-            .comparison_consumers
-            .as_ref()
-            .ok_or_else(|| freeze("borrowed-compare/consumer-handoff-missing"))?;
-        if !consumers.keys().eq(entry.comparisons.keys()) {
-            return Err(freeze("borrowed-compare/consumer-coverage"));
-        }
+        let consumers = require_consumer_coverage_v1(
+            &entry.comparisons, entry.comparison_consumers.as_ref(),
+            "borrowed-compare/consumer-handoff-missing", "borrowed-compare/consumer-coverage",
+        )?;
         let mut result = Vec::new();
         for (value, record) in &entry.comparisons {
             let (copies, branches) = consumers
@@ -95,13 +87,10 @@ impl OrdinaryNewClaimLedgerV1 {
             let Some(entry) = entries.get(&owner).filter(|entry| !entry.comparisons.is_empty()) else {
                 return self.require_comparison_observations_v1(owner, std::iter::empty());
             };
-            let consumers = entry
-                .comparison_consumers
-                .as_ref()
-                .ok_or_else(|| freeze("borrowed-compare/consumer-handoff-missing"))?;
-            if !consumers.keys().eq(entry.comparisons.keys()) {
-                return Err(freeze("borrowed-compare/consumer-coverage"));
-            }
+            let consumers = require_consumer_coverage_v1(
+                &entry.comparisons, entry.comparison_consumers.as_ref(),
+                "borrowed-compare/consumer-handoff-missing", "borrowed-compare/consumer-coverage",
+            )?;
             for (value, record) in &entry.comparisons {
                 let (copies, branches) = consumers
                     .get(value)

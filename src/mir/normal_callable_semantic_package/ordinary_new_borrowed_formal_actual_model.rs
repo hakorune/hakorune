@@ -237,6 +237,35 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedCall
 }
 
 impl PreparedBorrowedCallActualsV1 {
+    pub(super) fn original_instance_input_v1(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        target: &super::super::LexicalInstanceCallSourceTargetV1,
+        incoming: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
+        candidates: &[BorrowedCallActualCandidateV1],
+        ordered: Vec<LocalCallArgumentV1>,
+        phase: impl FnOnce(instance_source::InstanceSourceActualIdentityV1) -> BorrowedCallActualEvidencePhaseV1,
+    ) -> Self {
+        let candidates = Rc::from(candidates);
+        let original = OriginalSourceActualsV1::issue(ingress, incoming.contract.clone(), &candidates, &ordered);
+        let identity = instance_source::InstanceSourceActualIdentityV1 {
+            source: target.clone(),
+            incoming_arguments: incoming.arguments.clone(),
+            candidates,
+            original,
+            argument_sources: BTreeMap::new(),
+            receiver_read: None,
+            array_loans: Box::new([]),
+            field_loans: Box::new([]),
+        };
+        Self {
+            phase: phase(identity),
+            opaque_actuals: Box::new([]),
+            ordered_arguments: ordered.into_boxed_slice(),
+            static_executable_arguments: Box::new([]),
+            dynamic_invocation_arguments: None,
+        }
+    }
+
     pub(super) fn numeric_static_finish_v1(
         &self,
     ) -> Option<(&static_input_finish::StaticInputFinishV1, &static_numeric_evidence::StaticScalarActualV1)> {
@@ -586,11 +615,7 @@ impl PreparedBorrowedCallActualsV1 {
                 ArgumentExpressionV1::Source(plan) => plan,
                 ArgumentExpressionV1::Qualified(frame) => frame.source(),
             };
-            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                call: expression_call,
-                ordinal: expression_ordinal,
-                ..
-            } = plan.root()
+            let Some((expression_call, expression_ordinal)) = plan.root().call_argument()
             else {
                 return Err(reject());
             };
@@ -721,8 +746,7 @@ pub(super) fn validate_computed_actual_source_v1(
                     .nodes()
                     .first()
                     .is_none_or(|node| node.site() != &actual.site)
-                || !matches!(frame.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call: outer, ordinal, .. }
-                    if outer.site() == call.site() && *ordinal == actual.ordinal)
+                || !frame.source().root().call_argument().is_some_and(|(outer, ordinal)| outer.site() == call.site() && *ordinal == actual.ordinal)
                 || formal.ordinal != actual.ordinal
                 || !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
             {
@@ -785,4 +809,17 @@ pub(super) fn validate_computed_actual_source_v1(
         }
     }
     Ok(())
+}
+
+pub(super) fn original_i64_argument_v1(
+    owner: FunctionOwnerIdV1,
+    actual: &BorrowedCallActualValueV1,
+) -> Option<LocalCallArgumentV1> {
+    match actual {
+        BorrowedCallActualValueV1::Integer(value) => Some(LocalCallArgumentV1::Integer(*value)),
+        BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer) if binding.owner() == owner => {
+            Some(LocalCallArgumentV1::Scalar(*binding))
+        }
+        _ => None,
+    }
 }

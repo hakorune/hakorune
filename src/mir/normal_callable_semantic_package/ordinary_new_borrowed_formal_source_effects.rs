@@ -13,10 +13,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     while let Some(owner) = pending.pop() {
         if !seen.insert(owner) { continue; }
         if let Some(contracts) = contracts {
-            let mut rows = contracts.for_owner(owner);
-            let Some(row) = rows.next() else { return false; };
-            if rows.next().is_some() || row.parameters.iter().any(|formal|
-                formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Home) { return false; }
+            let Ok(row) = contracts.unique_for_owner(owner, || (), || ()) else {
+                return false;
+            };
+            if row.parameters.iter().any(|formal|
+                formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Home) {
+                return false;
+            }
         }
         if !inventory.source_registered_owners_v1().contains(&owner)
             || inventory.sum_vetoed_owners_v1().contains(&owner) { return false; }

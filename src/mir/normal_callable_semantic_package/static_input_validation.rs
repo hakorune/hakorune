@@ -258,12 +258,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             return on_pending("qualified-actuals");
         }
-        let source = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("static-input/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+        let source = self.require_borrowed_formal_ingress_v1(|| freeze("static-input/source-missing"))?;
         let owner = requested.callee_owner();
         if !source.uses_checked_forward_inputs_v1(owner) && (!source
             .source_incoming
@@ -278,13 +273,11 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let catalog = self
             .original_parameter_contracts.as_ref();
-        let mut matching = catalog.for_owner(owner);
-        let contract = matching
-            .next()
-            .ok_or_else(|| freeze("static-input/contract-missing"))?;
-        if matching.next().is_some() {
-            return Err(freeze("static-input/contract-duplicate"));
-        }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("static-input/contract-missing"),
+            || freeze("static-input/contract-duplicate"),
+        )?;
         let completion = self
             .completion_index
             .get(&owner)

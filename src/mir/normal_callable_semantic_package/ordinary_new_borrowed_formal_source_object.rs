@@ -77,13 +77,10 @@ impl OriginalBorrowedFormalSourceV1 {
         }
         let binding = arg_site_binding(input, site)?;
         let formal = *definitions.get(&input.owner())?.origins.get(&binding)?;
-        let mut declarations = contracts.for_owner(input.owner());
-        let declaration = declarations.next()?;
-        if declarations.next().is_some()
-            || declaration.mode != CallableParameterDeclarationModeV1::InstanceBoxMethod
+        let declaration = contracts.unique_for_owner(input.owner(), || (), || ()).ok()?;
+        if declaration.mode != CallableParameterDeclarationModeV1::InstanceBoxMethod
             || binding.owner() != input.owner()
-            || formal.owner() != input.owner()
-        {
+            || formal.owner() != input.owner() {
             return None;
         }
         let mut parameters = declaration

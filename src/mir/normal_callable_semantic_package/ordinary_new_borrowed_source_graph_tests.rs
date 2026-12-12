@@ -6,12 +6,7 @@ use super::*;
 use std::rc::Rc;
 type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
-fn package(source: &str) -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        source,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 const INSTANCE: &str = "box Heap { lookup(p) { return 0 } unused(q) { return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }";
 const STATIC: &str = "static box Layout { class_id(p) { local alias: i64 = p return 0 } } static box Main { main() { local k = Layout.class_id(7) return 0 } }";
 
@@ -78,11 +73,7 @@ fn object_source_inventory_keeps_zero_and_i64_inputs_for_direct_and_received() {
             let package = package(&source);
             let ingress = package
                 .ordinary_new_claim_ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+                .ingress_for_test();
             let rows: Vec<_> = ingress
                 .source_incoming
                 .exact_rows()
@@ -124,11 +115,7 @@ fn object_source_inventory_excludes_non_i64_typed_contract() {
     let package = package("box Token {} box Maker { make(size: usize) { return new Token() } relay() { return me.make(7) } } static box Main { main() { return 0 } }");
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert!(ingress
         .source_incoming
         .exact_rows()
@@ -140,11 +127,7 @@ fn object_source_inventory_preserves_unresolved_outside_and_global_vetoes() {
     let package = package("box Token {} box Maker { make(size: i64) { return new Token() } relay() { return me.make(7) } again() { local out = me.make(8) return out } } static box Main { main() { return 0 } }");
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let rows: Vec<_> = ingress
         .source_incoming
         .exact_rows()
@@ -213,11 +196,7 @@ fn object_source_inventory_separates_same_selector_on_distinct_receivers() {
     let package = package("box Token {} box Maker { make() { return new Token() } relay() { return me.make() } } box Other { make() { return new Token() } relay() { local out = me.make() return out } } static box Main { main() { return 0 } }");
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let rows: Vec<_> = ingress
         .source_incoming
         .exact_rows()
@@ -240,11 +219,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
     let package = package(INSTANCE);
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let inventory = &source.source_incoming;
     assert_eq!(inventory.owners.len(), 2);
     assert_eq!(inventory.exact_rows().count(), 1);
@@ -273,7 +248,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
         let source = constructor.construction_source().as_ref().unwrap();
         let crate::mir::normal_callable_semantic_package::instance_construction::ConstructionSourceStepV1::Call(request) = &source.steps()[1] else { panic!("original child call") };
         assert!(request.stored_child().is_some());
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let inventory = &ingress.source_incoming;
         let mut matching = inventory.exact_rows().filter(|row| &row.call == request.site());
         let row = matching.next().expect("Birth call in the sole incoming census");
@@ -351,7 +326,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
     }
     // Equal Unit syntax outside Birth is not this construction-source capability.
     let ordinary = self::package("box Page { id: i64 = 0 birth() {} seed() {} } box Pool { page: Page birth() { me.page = new Page() } untouched() { me.page.seed() } } static box Main { main() { local pool = new Pool() return 0 } }");
-    let ingress = ordinary.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ordinary.ordinary_new_claim_ledger.ingress_for_test();
     let row = ingress.source_incoming.exact_rows().find(|row| row.source.unit_discard_source_v1().is_some()).unwrap();
     assert!(row.source.is_pending(), "ordinary stored Unit stays outside constructor selection");
     assert!(row.source.require_instance().is_err());
@@ -360,7 +335,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
     // edge, independently of the constructor's pending stored Instance edge.
     let package = self::package("static box Layout { seed() { return 8 } } box Page { id: i64 birth(n) { me.id = n } seed(): i64 { return 0 } } box Pool { page: Page birth() { me.page = new Page(Layout.seed()) me.page.seed() } } static box Main { main() { local pool = new Pool() return 0 } }");
     let constructor = package.instance_constructors().rows().iter().find(|row| row.box_name() == "Pool").unwrap();
-    let source = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = package.ordinary_new_claim_ledger.ingress_for_test();
     let inventory = &source.source_incoming;
     let mut static_calls = inventory.exact_rows().filter(|row| row.source.target().owner() == "Layout");
     let static_call = static_calls.next().expect("original constructor provider Static call");
@@ -377,7 +352,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
     assert!(stored.source.is_pending());
     assert!(inventory.project(&[stored.callee].into_iter().collect()).is_err());
     let package = self::package("static box Layout { seed(unused) { return 8 } } box Page { id: i64 birth(a, b) { me.id = a } } box Pool { page: Page = new Page(Layout.seed(7), Layout.seed(7)) birth() {} } static box Main { main() { return 0 } }");
-    let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
     let originals: Vec<_> = ingress.source_incoming.exact_rows().filter_map(|row| match &row.source {
         BorrowedIncomingSourceV1::Static(source) if source.target().owner() == "Layout" => Some(source),
         _ => None,
@@ -394,7 +369,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
     // Adding an ordinary caller never makes a partial borrowed cohort that
     // omits the two provider calls. All three remain original source inputs.
     let mixed = self::package("static box Layout { seed(unused) { return 8 } } box Page { id: i64 birth(a, b) { me.id = a } } box Pool { page: Page = new Page(Layout.seed(7), Layout.seed(7)) birth() {} } static box Main { main() { local value = Layout.seed(7) return 0 } }");
-    let source = mixed.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = mixed.ordinary_new_claim_ledger.ingress_for_test();
     let mut matching = source.source_incoming.exact_rows().filter(|row| row.source.target().owner() == "Layout");
     let first = matching.next().unwrap();
     assert_eq!(matching.count(), 2);
@@ -409,11 +384,7 @@ fn source_graph_empty_declaration_requires_clean_registered_scan_sentinel() {
     let package = package(INSTANCE);
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let original = &source.source_incoming;
     let owner = original
         .legacy_observations()
@@ -501,11 +472,7 @@ fn source_graph_selected_callee_keeps_every_caller_veto_and_global_batch_fault()
     let package = package(INSTANCE);
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let row = source.incoming[0].clone();
     let owners = std::collections::BTreeSet::from([row.callee]);
     for error in [
@@ -552,11 +519,7 @@ fn source_graph_static_owner_preserves_rc_and_refuses_instance_authority() {
     let package = package(STATIC);
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let original = source
         .source_incoming
         .static_observations()
@@ -592,11 +555,7 @@ fn source_graph_common_loan_refuses_instance_collision_and_equal_reissued_static
     let static_package = package(STATIC);
     let source = static_package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let original = source
         .source_incoming
         .static_observations()
@@ -608,11 +567,7 @@ fn source_graph_common_loan_refuses_instance_collision_and_equal_reissued_static
     let instance_package = package(INSTANCE);
     let instance = instance_package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
         .incoming[0]
         .source
         .require_instance()
@@ -664,11 +619,7 @@ fn source_graph_original_scan_retains_one_exact_caller_and_missing_sibling_veto(
     let package = package("box Heap { lookup(p) { return 0 } } static box Main { main() { local heap = new Heap() local a = heap.lookup(7) local b = heap.lookup(8) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(source.incoming.len(), 2);
     let row = &source.incoming[0];
     let omitted = &source.incoming[1];
@@ -703,11 +654,7 @@ fn source_graph_partial_scan_preserves_global_loan_fault_before_orphan_check() {
     let package = package("static box Layout { class_id(p) { return 0 } } box Heap { lookup(p) { local k = Layout.class_id(p) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(source.static_arguments.len(), 1);
     let context = StaticIncomingContextV1 {
         claims: &package.source_static_claims_for_test,
@@ -759,12 +706,7 @@ fn source_graph_final_instance_correspondence_rejects_owned_source_mutation() {
         }
     }).collect::<Vec<_>>();
     assert!(!prepared.is_empty(), "original issued affine targets");
-    let source = ledger
-        .borrowed_formal_source
-        .as_mut()
-        .unwrap()
-        .as_mut()
-        .unwrap();
+    let source = ledger.ingress_mut_for_test();
     source.corroborate_source_targets(&prepared).unwrap();
     source.incoming[0].source.instance_mut().target_batch_slot += 1;
     assert!(source

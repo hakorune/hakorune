@@ -292,7 +292,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
     // An instance body can retain its source reads and exits before it has a
     // caller. Static entry and an executable argument need an original ingress
     // observation (or an independently selected Dynamic provider).
-    let requires_ingress = matches!(plan.root(), ExpressionPlanRootV1::CallArgument { .. })
+    let requires_ingress = plan.root().call_argument().is_some()
         || contract.mode == CallableParameterDeclarationModeV1::StaticBoxMethod;
     if requires_ingress && !provider && !prepared.source_incoming.has_original_call_to_v1(input.owner()) {
         return Ok(None);

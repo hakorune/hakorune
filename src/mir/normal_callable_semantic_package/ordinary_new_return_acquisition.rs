@@ -79,11 +79,11 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(target) = source.object_source_target_at_v1(loan.call())? else {
             return Ok(None);
         };
-        let mut rows = contracts.for_owner(target.callee_owner());
-        let contract = rows.next().ok_or_else(|| freeze("contract-missing"))?;
-        if rows.next().is_some() {
-            return Err(freeze("contract-duplicate"));
-        }
+        let contract = contracts.unique_for_owner(
+            target.callee_owner(),
+            || freeze("contract-missing"),
+            || freeze("contract-duplicate"),
+        )?;
         let typed = contract.parameters.iter().all(|row| matches!(row.kind,
             crate::mir::callable_parameter_contract::CallableParameterContractKindV1::ExactTrivial(abi)
             if abi == crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1::I64));

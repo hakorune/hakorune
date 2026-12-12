@@ -288,8 +288,7 @@ fn argument_source_identity_v1<'a>(
             let contracts = contracts.ok_or_else(reject)?;
             let mut originals = prepared
                 .source_incoming
-                .exact_rows()
-                .filter(|row| &row.call == site);
+                .exact_rows_for_site_v1(site);
             let original = originals.next().ok_or_else(reject)?;
             if originals.next().is_some()
                 || original.source.require_instance()? != &identity.source
@@ -336,11 +335,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let contracts = self
             .original_parameter_contracts.as_ref();
         let identity = argument_source_identity_v1(
-            self.borrowed_formal_source
-                .as_ref()
-                .ok_or_else(|| freeze("argument-expression/source-missing"))?
-                .as_ref()
-                .map_err(Clone::clone)?,
+            self.require_borrowed_formal_ingress_v1(|| freeze("argument-expression/source-missing"))?,
             Some(contracts),
             rows,
             call,
@@ -438,11 +433,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return frame.ok_or_else(|| freeze("argument-expression/observation-missing"));
         };
         let prepared = self
-            .borrowed_formal_source
-            .as_ref()
-            .ok_or_else(|| freeze("argument-expression/source-missing"))?
-            .as_ref()
-            .map_err(Clone::clone)?;
+            .require_borrowed_formal_ingress_v1(|| freeze("argument-expression/source-missing"))?;
         let rows = rows.as_ref().map_err(Clone::clone)?;
         if rows.dynamic_invocation_arguments.is_some() {
             let original = dynamic_invocation_argument_source_v1(prepared, &self.borrowed_formal_actuals, rows, call, ordinal)?

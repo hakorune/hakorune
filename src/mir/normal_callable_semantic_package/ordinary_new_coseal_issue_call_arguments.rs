@@ -11,6 +11,16 @@ mod received_handle;
 #[path = "ordinary_new_coseal_issue_lexical_received_object.rs"]
 mod received_object;
 
+fn borrowed_formal_ingress_issue(
+    site: &OwnedExprSiteV1,
+    issue: String,
+) -> OrdinaryNewCoSealIssueV1 {
+    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
+        site: site.clone(),
+        issue,
+    }
+}
+
 /// The same callback prepares observations or demands the already-staged row.
 /// This neither re-observes locals nor reads a completed caller ledger.
 pub(super) fn borrowed_call_arguments_callback_v1(
@@ -43,7 +53,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 fresh,
                 arguments,
             }))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     // The constructor/current-entry Home adapters issue this source loan.
     // A generic source-only caller has no such context and grants nothing.
@@ -63,10 +73,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 Ok(source)
             })
             .map(|source| source.map(BorrowedCallArgumentsV1::StoredMapSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue: issue.to_owned(),
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue.to_owned()));
     }
     if let BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {
         return source
@@ -74,10 +81,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             .map_err(Clone::clone)
             .and_then(|source| source.named_array_holder_source_v1(site, binding, true))
             .map(|loan| loan.map(BorrowedCallArgumentsV1::NamedArrayHolderSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::NamedArrayAppendStatement { binding, source: holder } = request {
         if binding.owner() != site.owner()
@@ -101,10 +105,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|loan| loan.map(BorrowedCallArgumentsV1::ExpressionCoreSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::DynamicInvocationSource { input, plan } = request {
         let Some(loan) = pending.get(site)
@@ -156,10 +157,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             input, source, pending, site, actual, selected, completed,
         )
         .map(|loan| loan.map(BorrowedCallArgumentsV1::ArgumentExpressionSource))
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::ArgumentExpressionSource(input, ordinal, read) = request {
         return source
@@ -171,10 +169,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|loan| loan.map(BorrowedCallArgumentsV1::ArgumentExpressionSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::CompleteArgumentExpression { input, frame } = request {
         return source
@@ -191,10 +186,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|frame| Some(BorrowedCallArgumentsV1::ArgumentExpressionFrame(frame)))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::ArgumentTextEntryRead {
         source: loan,
@@ -212,10 +204,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|row| Some(BorrowedCallArgumentsV1::TextEntryRead(row)))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::FieldArrayTextEntryRead {
         input,
@@ -243,10 +232,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|row| Some(BorrowedCallArgumentsV1::TextEntryRead(row)))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::FiniteEntryRead {
         input,
@@ -265,10 +251,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|row| row.map(BorrowedCallArgumentsV1::FiniteEntryRead))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::DynamicEntryRead {
         input,
@@ -288,10 +271,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             })
             .map(|row| row.map(BorrowedCallArgumentsV1::DynamicEntryRead))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            });
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if matches!(
         request,
@@ -300,18 +280,12 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         return super::super::lexical_instance_call::source_unit_discard_v1(
             targets, contracts, source, pending, site,
         )
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     super::super::lexical_instance_call::recheck_pending_array_source_actuals_v1(
         source, pending, classes, targets, site,
     )
-    .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    })?;
+    .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?;
     let result_request = match request {
         BorrowedCallActualRequestV1::SourceResultArguments { expression, checked_local_text_inputs } =>
             Some((expression, false, checked_local_text_inputs)),
@@ -323,10 +297,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             super::super::lexical_instance_call::source_ordinary_result_arguments_v1(
                 source, pending, contracts, site, targets, selected, completed, expression, static_return, checked_local_text_inputs,
             )
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?
         {
             return Ok(Some(text));
         }
@@ -336,10 +307,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         return super::super::lexical_instance_call::source_scalar_result_arguments_v1(
             targets, contracts, source, pending, results, site, classes,
         )
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::BorrowedNullableLocalArguments(destination) = request {
         return super::super::lexical_instance_call::borrowed_nullable_local_arguments_v1(
@@ -351,15 +319,12 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             site,
             Some(destination),
         )
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::BorrowedNullableReturnArguments(statement) = request {
         let response = super::super::lexical_instance_call::borrowed_nullable_local_arguments_v1(
             targets, contracts, source, pending, classes, site, None,
-        ).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?;
+        ).map_err(|issue| borrowed_formal_ingress_issue(site, issue))?;
         if response.as_ref().is_some_and(|response| !matches!(response,
             BorrowedCallArgumentsV1::BorrowedNullableReturnSource { loan, .. }
                 if loan.return_statement() == Some(statement))) {
@@ -379,10 +344,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             site,
             destination,
         )
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if received_object::handles(&request) {
         return received_object::project(
@@ -398,10 +360,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             field_write_claims,
             site,
         )
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::ReceivedHandleArguments(destination) = request {
         return received_handle::received_handle_arguments_v1(
@@ -416,10 +375,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 )
             },
         )
-        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::ObjectArguments(loan, destination) = request {
         let demand = || -> Result<Option<BorrowedCallArgumentsV1>, String> {
@@ -461,10 +417,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 arguments,
             }))
         };
-        return demand().map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue,
-        });
+        return demand().map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     let observation = match request {
         BorrowedCallActualRequestV1::Observe(input, actuals, receiver) => Some((input, actuals, receiver, &[][..])),
@@ -474,7 +427,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
     };
     if let Some((input, actuals, current_receiver, frames)) = observation {
         let read_receiver = super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?
             .and_then(|target| target.declared_read_receiver_v1());
         let declared_receiver = current_receiver.and_then(|observed| match observed {
             ObservedCallReceiverV1::Declared(read) => Some(read),
@@ -498,21 +451,14 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         }
         let ordinary = super::super::lexical_instance_call::original_owned_call_target_v1(
             source, targets, classes, site,
-        ).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(), issue,
-        })?.is_some();
+        ).map_err(|issue| borrowed_formal_ingress_issue(site, issue))?.is_some();
         let lexical_result_source = super::super::lexical_instance_call::
             lexical_scalar_result_source_owns_arguments_v1(targets, site)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?;
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?;
         // Exact source targets own argument admission. Only prepare a Dynamic
         // loan when the original call has no such target.
         let static_target = super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(), issue,
-            })?.is_some();
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?.is_some();
         let dynamic_owns_arguments = !ordinary && !lexical_result_source && !static_target;
         let carrier_target = match current_receiver {
             Some(ObservedCallReceiverV1::Carrier(frame)) if dynamic_owns_arguments =>
@@ -585,10 +531,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                 super::super::lexical_instance_call::complete_argument_expression_v1(
                     input, source, pending, contracts, site, frame,
                 )
-            }).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })
+            }).map_err(|issue| borrowed_formal_ingress_issue(site, issue))
         };
         return frames.iter().map(&mut complete).collect::<Result<Box<[_]>, _>>()
             .map(|frames| Some(BorrowedCallArgumentsV1::ComputedArgumentFrames(frames)));
@@ -616,10 +559,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                     })
             })
             .transpose()
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?
             .unwrap_or(false);
         if !sites.contains(site)
             && !pending.get(site).is_some_and(|row| {
@@ -668,9 +608,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         // probing it must not demand executable inputs before Completion.
         if super::super::lexical_instance_call::original_owned_call_target_v1(
             source, targets, classes, site,
-        ).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(), issue,
-        })?.is_some() {
+        ).map_err(|issue| borrowed_formal_ingress_issue(site, issue))?.is_some() {
             return Ok(None);
         }
         let proposed = targets.as_ref().is_ok_and(|rows| rows.iter()
@@ -680,10 +618,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             super::super::lexical_instance_call::project_pending_i64_result_arguments_v1(
                 source, pending, contracts, results, site, proposed,
             )
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?
         {
             return Ok(Some(BorrowedCallArgumentsV1::Scalar(arguments)));
         }
@@ -693,10 +628,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             super::super::lexical_instance_call::project_pending_instance_source_arguments_v1(
                 source, pending, contracts, site,
             )
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?
         {
             return Ok(Some(BorrowedCallArgumentsV1::SourceInstance(arguments)));
         }
@@ -758,8 +690,5 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             unreachable!("observation handled before demand")
         }
     }
-    .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    })
+    .map_err(|issue| borrowed_formal_ingress_issue(site, issue))
 }

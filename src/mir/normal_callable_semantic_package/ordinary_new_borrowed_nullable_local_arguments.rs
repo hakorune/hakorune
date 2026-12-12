@@ -30,8 +30,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn arguments_v1(
     };
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     let original = originals.next();
     if originals.next().is_some() {
         return Err(freeze("original-not-unique"));
@@ -106,7 +105,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn mixed_arguments_v1(
     let [target] = prepared.as_slice() else { return Err(freeze("mixed/prepared-not-unique")); };
     let loan = target.mixed_local_source().ok_or_else(|| freeze("mixed/loan-missing"))?;
     let ingress = source.as_ref().map_err(Clone::clone)?;
-    let mut originals = ingress.source_incoming.exact_rows().filter(|row| &row.call == site);
+    let mut originals = ingress.source_incoming.exact_rows_for_site_v1(site);
     let original = originals.next().ok_or_else(|| freeze("mixed/original-missing"))?;
     if originals.next().is_some() || original.source.require_instance()? != *target
         || original.callee != loan.callee_owner() || loan.call() != site

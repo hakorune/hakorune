@@ -101,7 +101,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, owner: FunctionOwnerIdV1, call: &OwnedExprSiteV1,
     ) -> Result<Option<BorrowedArraySetSourceLoanV1>, String> {
         if call.owner() != owner { return Err(freeze("borrowed-set/source-owner")); }
-        let Some(source) = self.borrowed_formal_source.as_ref().and_then(|row| row.as_ref().ok())
+        let Some(source) = self.borrowed_formal_ingress_v1()
             else { return Ok(None) };
         let Some(definition) = source.definitions.get(&owner).or_else(|| source.source_only_definitions.get(&owner))
             else { return Ok(None) };

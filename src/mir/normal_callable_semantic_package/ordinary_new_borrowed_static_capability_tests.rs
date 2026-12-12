@@ -1,13 +1,6 @@
 //! Capability exclusion keeps every original row and declines the whole target.
 use super::*;
-fn package(
-    text: &str,
-) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        text,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 
 #[test]
 fn static_capability_unsupported_spelling_declines_whole_callee_and_keeps_sibling() {
@@ -16,11 +9,7 @@ fn static_capability_unsupported_spelling_declines_whole_callee_and_keeps_siblin
     let package = package(&text);
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let rows: Vec<_> = source
         .source_incoming
         .exact_rows()
@@ -53,11 +42,7 @@ fn static_capability_nonlocal_context_declines_whole_callee_and_keeps_sibling() 
         let package = package(&text);
         let source = package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+            .ingress_for_test();
         let rows: Vec<_> = source
             .source_incoming
             .exact_rows()

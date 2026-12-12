@@ -1,4 +1,5 @@
 //! Original Mul source/append observations, not finished execution permission.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::builder::MirBuilder;
 
@@ -10,40 +11,13 @@ fn fixture(
     OwnedExprSiteV1,
 ) {
     let text = format!("box Transport {{ birth() {{}} probe(p,q): i64 {{ {body} }} }} static box Main {{ main() {{ local recv = new Transport() local out = recv.probe(5,6) return 0 }} }}");
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+    let package = issue_fixture(&text);
     let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.parameters.len() == 2)
-        .unwrap();
-    let owner = contract.owner;
-    ledger
-        .record_borrowed_ordinary_entry_values_v1(
-            owner,
-            Ok(contract
-                .parameters
-                .iter()
-                .enumerate()
-                .map(|(i, p)| (i as u32, p.binding, ValueId(70 + i as u32)))
-                .collect::<Vec<_>>()
-                .into_boxed_slice()),
-        )
-        .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
-    let site = source.definitions[&owner]
-        .uses
-        .iter()
-        .find_map(|row| match &row.kind {
-            Use::MulOperand { binary, .. } => Some(binary.clone()),
-            _ => None,
-        })
-        .unwrap();
+    let owner = ledger.record_probe_entry_for_test(&package.parameter_contracts, &[ValueId(70), ValueId(71)]);
+    let site = ledger.original_operand_site_for_test(owner, |row| match row {
+        Use::MulOperand { binary, .. } => Some(binary.clone()),
+        _ => None,
+    });
     (ledger, owner, site)
 }
 
@@ -81,12 +55,7 @@ fn borrowed_mul_retains_same_source_and_actual_append_with_complete_coverage() {
             .prepare_borrowed_mul_source_v1(owner, &site, Some(BinOp::Mul))
             .unwrap()
             .unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         for row in &source.definitions[&owner].uses {
             if let Use::MulOperand { binary, source, .. } = &row.kind {
                 if binary == &site {
@@ -212,12 +181,7 @@ fn borrowed_mul_rejects_source_entry_operator_and_append_drift() {
         .is_err());
     let (mut ledger, owner, site) = fixture("if p <= q { return p * q } return 0");
     let state = Rc::get_mut(&mut ledger).expect("fixture owns the ledger");
-    let source = state
-        .borrowed_formal_source
-        .as_mut()
-        .unwrap()
-        .as_mut()
-        .unwrap();
+    let source = state.ingress_mut_for_test();
     let definition = source.definitions.remove(&owner).unwrap();
     source.source_only_definitions.insert(owner, definition);
     assert!(ledger.has_borrowed_mul_source_v1(owner));

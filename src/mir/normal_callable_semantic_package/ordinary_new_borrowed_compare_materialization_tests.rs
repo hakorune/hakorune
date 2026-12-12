@@ -1,4 +1,5 @@
 //! Exact source loan and original completion, without final operand inference.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::builder::MirBuilder;
 use crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1 as Family;
@@ -12,40 +13,13 @@ fn fixture(
     OwnedExprSiteV1,
 ) {
     let text = format!("box Transport {{ birth() {{}} probe(p,q): i64 {{ if {condition} {{ return 1 }} return 0 }} }} static box Main {{ main() {{ local recv = new Transport() local out = recv.probe(5,6) return 0 }} }}");
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+    let package = issue_fixture(&text);
     let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.parameters.len() == 2)
-        .unwrap();
-    let owner = contract.owner;
-    ledger
-        .record_borrowed_ordinary_entry_values_v1(
-            owner,
-            Ok(contract
-                .parameters
-                .iter()
-                .enumerate()
-                .map(|(i, p)| (i as u32, p.binding, ValueId(70 + i as u32)))
-                .collect::<Vec<_>>()
-                .into_boxed_slice()),
-        )
-        .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
-    let site = source.definitions[&owner]
-        .uses
-        .iter()
-        .find_map(|row| match &row.kind {
-            Use::CompareOperand { binary, .. } => Some(binary.clone()),
-            _ => None,
-        })
-        .unwrap();
+    let owner = ledger.record_probe_entry_for_test(&package.parameter_contracts, &[ValueId(70), ValueId(71)]);
+    let site = ledger.original_operand_site_for_test(owner, |row| match row {
+        Use::CompareOperand { binary, .. } => Some(binary.clone()),
+        _ => None,
+    });
     (ledger, owner, site)
 }
 
@@ -85,12 +59,7 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
                 loan.witnesses.len(),
                 if condition == "p > q" { 2 } else { 1 }
             );
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             for witness in &loan.witnesses {
                 let original = source.definitions[&owner]
                     .uses
@@ -128,12 +97,10 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
 
 #[test]
 fn borrowed_compare_source_requires_exact_operator_owner_and_entry() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Transport { probe(p,q): i64 { if p == q { return 1 } return 0 } } static box Main { main() { local recv = new Transport() local token = new Token() local n = recv.probe(token,token) return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("box Token {} box Transport { probe(p,q): i64 { if p == q { return 1 } return 0 } } static box Main { main() { local recv = new Transport() local token = new Token() local n = recv.probe(token,token) return 0 } }");
     let object_ledger = &package.ordinary_new_claim_ledger;
     let formal = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap();
-    let object_source = object_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let object_source = object_ledger.ingress_for_test();
     let object_site = object_source.source_definition_for(formal.owner).unwrap().uses.iter()
         .find_map(|row| match &row.kind { Use::CompareOperand { binary, .. } => Some(binary.clone()), _ => None }).unwrap();
     assert!(!object_source.candidate_integer_agreement(formal.parameters[0].binding));
@@ -394,12 +361,10 @@ fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
 #[test]
 fn mixed_instance_compare_shares_original_body_source_qualification() {
     for missing_guard in [false, true] {
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-            "box Handle {} box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(handle: Handle, size): i64 { if handle == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }",
-        ).unwrap();
+        let mut package = issue_fixture("box Handle {} box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(handle: Handle, size): i64 { if handle == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }");
         let owner = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap().owner;
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let source = ledger.ingress_for_test();
         assert!(!source.definitions.contains_key(&owner));
         let site = source.source_only_definitions[&owner].uses.iter().find_map(|row| match &row.kind {
             Use::CompareOperand { binary, .. } => Some(binary.clone()),
@@ -407,11 +372,11 @@ fn mixed_instance_compare_shares_original_body_source_qualification() {
         }).unwrap();
         assert!(ledger.checked_source_instance_input_entry_v1(source, owner).unwrap().is_some());
         if missing_guard {
-            ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().guarded_actuals.clear();
+            ledger.ingress_mut_for_test().guarded_actuals.clear();
         } else {
             let missing_entry = ledger.comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Le)).unwrap_err();
             assert!(missing_entry.contains("borrowed-entry/entry-values-missing"));
-            let contract = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap();
+            let contract = package.parameter_contracts.for_owner(owner).next().unwrap();
             ledger.record_borrowed_ordinary_entry_values_v1(owner, Ok(contract.parameters.iter()
                 .map(|row| (row.ordinal, row.binding, ValueId(70 + row.ordinal)))
                 .collect::<Vec<_>>().into_boxed_slice())).unwrap();

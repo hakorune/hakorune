@@ -101,8 +101,7 @@ pub(super) fn revalidate_passive_object_incoming_v1(
     }
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| row.call == call.call);
+        .exact_rows_for_site_v1(&call.call);
     let original = originals
         .next()
         .ok_or_else(|| freeze("borrowed-object/source-row-missing"))?;
@@ -224,11 +223,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
                 ArgumentExpressionV1::Source(plan) => Rc::clone(plan),
                 ArgumentExpressionV1::Qualified(frame) => Rc::clone(frame.source()),
             };
-            let ExpressionPlanRootV1::CallArgument {
-                call: original,
-                ordinal,
-                ..
-            } = plan.root()
+            let Some((original, ordinal)) = plan.root().call_argument()
             else {
                 return Err(reject());
             };
@@ -278,7 +273,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn refine_computed_carrier_
     frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<(), String> {
     for frame in frames {
-        let ExpressionPlanRootV1::CallArgument { ordinal, .. } = frame.source().root() else {
+        let Some((_, ordinal)) = frame.source().root().call_argument() else {
             return Err(freeze("borrowed-static/argument-frame-identity"));
         };
         let index = *ordinal as usize;
@@ -337,7 +332,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
     if static_expression {
         return prepare_static();
     }
-    let mut incoming = prepared.incoming.iter().filter(|row| &row.call == call);
+    let mut incoming = prepared.incoming_for_site_v1(call);
     let Some(incoming_row) = incoming.next() else {
         if let Some(original) = prepared.scalar_qualified_source_call_v1(call)? {
             // The same source row and constructor issue only the argument

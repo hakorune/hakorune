@@ -303,9 +303,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 let product = parent.product();
                 if !product.owns_call_v2(call) { continue; }
                 for frame in product.argument_frames_v2() {
-                    let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                        call: original, ordinal: original_ordinal, ..
-                    } = frame.source().root() else { continue };
+                    let Some((original, original_ordinal)) = frame.source().root().call_argument() else { continue };
                     if original.arguments().get(*original_ordinal as usize).is_none() {
                         return Err(freeze("source-loop/argument-frame-identity"));
                     }

@@ -4,6 +4,16 @@ use super::*;
 use super::composition::{source_dependencies_v1, grounded_source_results_with_ingress_v1, SourceDependencyRoleV1};
 use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind;
 
+impl BorrowedResultClassV1 {
+    fn scalar_kind_v1(self) -> Option<SourceScalarKind> {
+        match self {
+            Self::I64 => Some(SourceScalarKind::Integer),
+            Self::Bool => Some(SourceScalarKind::Bool),
+            Self::UnresolvedScalar | Self::Nullable => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct BorrowedScalarResultSourceLoanV1 {
     source: LexicalInstanceCallSourceTargetV1,
@@ -25,11 +35,7 @@ impl BorrowedScalarResultSourceLoanV1 {
     pub(crate) fn kind(&self) -> SourceScalarKind {
         // Issuance admits precisely these two classes. Facts are immutable once
         // sealed; readiness and executable corroboration live outside this Rc.
-        match self.facts.class {
-            BorrowedResultClassV1::I64 => SourceScalarKind::Integer,
-            BorrowedResultClassV1::Bool => SourceScalarKind::Bool,
-            _ => unreachable!("sealed scalar loan class"),
-        }
+        self.facts.class.scalar_kind_v1().unwrap_or_else(|| unreachable!("sealed scalar loan class"))
     }
 }
 
@@ -45,7 +51,7 @@ fn exact_original_target(
         ingress.source_incoming.project_source_v1(&BTreeSet::from([target.callee_owner()]))
             .map_err(|issue| format!("{}: {issue:?}", freeze("scalar-loan/original-identity")))?
     } else {
-        ingress.source_incoming.exact_rows().filter(|row| &row.call == target.call_site())
+        ingress.source_incoming.exact_rows_for_site_v1(target.call_site())
             .cloned().collect::<Vec<_>>().into_boxed_slice()
     };
     let mut originals = calls.iter().filter(|row| &row.call == target.call_site());
@@ -83,11 +89,7 @@ impl<'a> ScalarSourceValidationV1<'a> {
                 || !proof.matches_original_return_v1(original)
             { return Err(freeze("scalar-loan/original-return-source")); }
         }
-        if proof.returns.is_empty()
-            || proof
-                .returns
-                .iter()
-                .any(|site| site.owner() != target.callee_owner())
+        if !proof.has_owned_returns_v1(target.callee_owner())
             || proof.returns.iter().collect::<BTreeSet<_>>().len() != proof.returns.len()
             || !self.grounded.get_or_init(|| grounded_source_results_with_ingress_v1(results, ingress))
                 .contains(&target.callee_owner())
@@ -96,6 +98,15 @@ impl<'a> ScalarSourceValidationV1<'a> {
         }
         source_dependencies_v1(proof, ingress)?;
         Ok(proof)
+    }
+
+    fn demand_once_v1(
+        &self,
+        target: &LexicalInstanceCallSourceTargetV1,
+        seen: &mut BTreeSet<FunctionOwnerIdV1>,
+    ) -> Result<Option<&'a BorrowedI64ResultSourceV1>, String> {
+        let proof = self.demand(target)?;
+        Ok(seen.insert(target.callee_owner()).then_some(proof))
     }
 
     fn validate(&self, loan: &BorrowedScalarResultSourceLoanV1, target: &LexicalInstanceCallSourceTargetV1) -> Result<(), String> {
@@ -146,10 +157,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn corroborate_source_scala
     let mut seen = BTreeSet::new();
     while let Some(current) = pending.pop() {
         // Every edge keeps its original target even when two calls share a callee.
-        let proof = validation.demand(current)?;
-        if !seen.insert(current.callee_owner()) {
+        let Some(proof) = validation.demand_once_v1(current, &mut seen)? else {
             continue;
-        }
+        };
         if !proof.contract_corroborated
             || !source_result_contract_agrees_v1(proof, current, contracts, false)
         {
@@ -266,7 +276,7 @@ fn selected_source_scalar_target_v1(
         if !seen.insert(owner) { continue; }
         let Some(Ok(proof)) = results.get(&owner) else { continue; };
         if !matches!(proof.class, BorrowedResultClassV1::I64 | BorrowedResultClassV1::Bool) { continue; }
-        if proof.returns.is_empty() || proof.returns.iter().any(|site| site.owner() != owner)
+        if !proof.has_owned_returns_v1(owner)
             || proof.returns.iter().collect::<BTreeSet<_>>().len() != proof.returns.len()
         { return Err(freeze("scalar-loan/result-coverage")); }
         let dependencies = source_dependencies_v1(proof, ingress)?;
@@ -310,9 +320,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn required_scalar_source_w
     let validation = ScalarSourceValidationV1::new(source, results);
     while let Some(target) = pending.pop() {
         // Every edge is checked before deduplicating callee traversal.
-        let proof = validation.demand(target).map_err(|issue| (target.call_site().clone(), issue))?;
+        let proof = validation.demand_once_v1(target, &mut seen)
+            .map_err(|issue| (target.call_site().clone(), issue))?;
         required |= target.callee_owner() == owner;
-        if seen.insert(target.callee_owner()) {
+        if let Some(proof) = proof {
             pending.extend(source_dependencies_v1(proof, ingress)
                 .map_err(|issue| (target.call_site().clone(), issue))?.into_iter()
                 .filter(|(_, role)| *role != SourceDependencyRoleV1::FieldWriter).map(|(target, _)| target));
@@ -411,11 +422,7 @@ pub(crate) struct CallableScalarResultSourceLoanV1 {
 impl CallableScalarResultSourceLoanV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 { self.owner }
     pub(crate) fn kind(&self) -> SourceScalarKind {
-        match self.facts.class {
-            BorrowedResultClassV1::I64 => SourceScalarKind::Integer,
-            BorrowedResultClassV1::Bool => SourceScalarKind::Bool,
-            _ => unreachable!("issued callable scalar source"),
-        }
+        self.facts.class.scalar_kind_v1().unwrap_or_else(|| unreachable!("issued callable scalar source"))
     }
     pub(crate) fn returns(&self) -> &[OwnedExprSiteV1] { &self.facts.returns }
     pub(crate) fn same_facts(&self, other: &Self) -> bool {
@@ -514,9 +521,11 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| freeze("callable-scalar/contract-missing"))?;
-        if contracts.next().is_some() { return Err(freeze("callable-scalar/contract-duplicate")); }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("callable-scalar/contract-missing"),
+            || freeze("callable-scalar/contract-duplicate"),
+        )?;
         Ok(contract.mode == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod)
     }
 
@@ -575,9 +584,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("callable-scalar/result-missing"))?
             .as_ref().map_err(Clone::clone)?;
         proof.require_source_scalar_v1()?;
-        let ingress = self.borrowed_formal_source.as_ref()
-            .ok_or_else(|| freeze("callable-scalar/source-missing"))?
-            .as_ref().map_err(Clone::clone)?;
+        let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("callable-scalar/source-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
         let grounded = validation.grounded.get_or_init(||
             grounded_source_results_with_ingress_v1(&self.borrowed_i64_results, ingress));
@@ -594,12 +601,11 @@ impl OrdinaryNewClaimLedgerV1 {
             current_proof.require_source_scalar_v1()?;
             let completion = self.completion_source_for_owner_v1(current)
                 .ok_or_else(|| freeze("callable-scalar/completion-missing"))?;
-            let mut contracts = catalog.for_owner(current);
-            let contract = contracts.next()
-                .ok_or_else(|| freeze("callable-scalar/contract-missing"))?;
-            if contracts.next().is_some() {
-                return Err(freeze("callable-scalar/contract-duplicate"));
-            }
+            let contract = catalog.unique_for_owner(
+                current,
+                || freeze("callable-scalar/contract-missing"),
+                || freeze("callable-scalar/contract-duplicate"),
+            )?;
             if let Some((original_owner, batch_slot, key)) = &current_proof.parameterless_instance {
                 if *original_owner != current || *batch_slot != contract.batch_slot
                     || !contract.parameters.is_empty()

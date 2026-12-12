@@ -114,8 +114,7 @@ fn exact_dependency_v1<'a>(
     use super::super::source::CallTargetReferenceV1;
     let mut rows = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| row.call == reference.call_site);
+        .exact_rows_for_site_v1(&reference.call_site);
     let row = rows
         .next()
         .ok_or_else(|| freeze("borrowed-result/dependency-missing"))?;
@@ -638,10 +637,7 @@ impl OrdinaryNewClaimLedgerV1 {
             self.corroborate_borrowed_i64_result_v1(source, results);
         }
         loop {
-            let ingress = self
-                .borrowed_formal_source
-                .as_ref()
-                .and_then(|source| source.as_ref().ok());
+            let ingress = self.borrowed_formal_ingress_v1();
             let grounded = ingress
                 .map(|ingress| {
                     grounded_source_results_with_ingress_v1(&self.borrowed_i64_results, ingress)

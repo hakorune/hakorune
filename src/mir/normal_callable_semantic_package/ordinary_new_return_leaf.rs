@@ -198,9 +198,8 @@ impl OrdinaryNewClaimLedgerV1 {
                     _ => return Err(freeze("object-return/field-support-witness")),
                 };
                 let catalog = self.original_parameter_contracts.as_ref();
-                let mut rows = catalog.for_owner(site.owner());
-                let contract = rows.next().ok_or_else(|| freeze("object-return/field-support-owner"))?;
-                if rows.next().is_some() { return Err(freeze("object-return/field-support-owner")); }
+                let reject_contract = || freeze("object-return/field-support-owner");
+                let contract = catalog.unique_for_owner(site.owner(), reject_contract, reject_contract)?;
                 let mut parameters = contract.parameters.iter().filter(|row| row.ordinal == *ordinal);
                 let parameter = parameters.next().ok_or_else(|| freeze("object-return/field-support-formal"))?;
                 if parameters.next().is_some() || parameter.binding != binding || binding.owner() != site.owner()
