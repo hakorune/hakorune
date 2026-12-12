@@ -1,105 +1,10 @@
-//! MirQuery - Read/Write/CFGビューを提供する共通窓口
-//!
-//! Box理論: MIR 全体の構造は MirQueryBox が保持し、他の箱（ExitLiveness など）は
-//! 「見せる窓」である MirQuery トレイト越しにしか触らないようにする。
-//! これにより MIR 構造への依存を最小化し、テスタビリティと疎結合を保つ。
+//! Operand observations for canonical calls.
 
-use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
-
-/// MIR への読み取り専用ビュー
-pub trait MirQuery {
-
-    /// 命令が書く（def する）ValueId のリスト
-    fn writes_of(&self, inst: &MirInstruction) -> Vec<ValueId>;
-}
-
-/// MirQuery の標準実装：MirFunction 全体を抱えつつビューを提供
-pub struct MirQueryBox<'m> {
-    mir: &'m MirFunction,
-}
-
-impl<'m> MirQueryBox<'m> {
-    pub fn new(mir: &'m MirFunction) -> Self {
-        Self { mir }
-    }
-}
-
-impl<'m> MirQuery for MirQueryBox<'m> {
-
-    fn writes_of(&self, inst: &MirInstruction) -> Vec<ValueId> {
-        if matches!(inst, MirInstruction::Call(_)) {
-            return inst.dst_value().into_iter().collect();
-        }
-
-        use MirInstruction::*;
-        match inst {
-            InvokeNormalResult { dst, .. } | FaultFrameEnter { dst, .. } => vec![*dst],
-            StringLength { dst, .. } | StringIndexOf { dst, .. } | StringSearch { dst, .. } | StringCompare { dst, .. }
-            | Const { dst, .. }
-            | UnaryOp { dst, .. }
-            | BinOp { dst, .. }
-            | Compare { dst, .. } | NullCompare { dst, .. }
-            | TypeOp { dst, .. }
-            | FieldGet { dst, .. }
-            | ObjectFieldGet { dst, .. }
-            | VariantMake { dst, .. }
-            | VariantTag { dst, .. }
-            | VariantProject { dst, .. }
-            | Load { dst, .. }
-            | StaticDataLoad { dst, .. }
-            | MemOp { dst: Some(dst), .. }
-            | ArrayElementWrite { dst: Some(dst), .. }
-            | ArrayRead { dst: Some(dst), .. }
-            | Phi { dst, .. }
-            | NewBox { dst, .. }
-            | RefNew { dst, .. }
-            | WeakRef { dst, .. }
-            | FutureNew { dst, .. }
-            | NewClosure { dst, .. }
-            | Await { dst, .. }
-            | Copy { dst, .. }
-            | CopyOwned { dst, .. }
-            | LocalContractWrite { dst, .. }
-            | RecordValuePublish { dst, .. }
-            | Select { dst, .. }
-            | CheckedCallOutNormalResult { dst, .. } => vec![*dst], // Copy writes to dst, Select writes to dst
-            // No writes
-            Store { .. }
-            | MemOp { dst: None, .. }
-            | FieldSet { .. }
-            | Return { .. }
-            | CheckedCallOut { .. }
-            | Branch { .. }
-            | Jump { .. }
-            | Debug { .. }
-            | DestroyOwned { .. }
-            | Throw { .. }
-            | Catch { .. }
-            | Barrier { .. }
-            | FutureSet { .. }
-            | RecordFieldContractCheck { .. }
-            | Safepoint => Vec::new(),
-            _ => Vec::new(),
-        }
-    }
-}
-
-#[cfg(test)]
 mod tests {
-    use super::{MirQuery, MirQueryBox};
     use crate::mir::definitions::call_unified::{CalleeBoxKind, TypeCertainty};
     use crate::mir::{
-        BasicBlockId, Callee, EffectMask, MirFunction, MirInstruction, MirType,
-        ValueId,
+        Callee, EffectMask, MirInstruction, ValueId,
     };
-
-    fn query_function() -> MirFunction {
-        crate::mir::test_support::pure_function(
-            "query_call_test/0".into(),
-            Vec::new(),
-            MirType::Box("QueryTestBox".into()),
-        )
-    }
 
     fn call(callee: Callee, dst: Option<ValueId>) -> MirInstruction {
         MirInstruction::call(
@@ -112,7 +17,6 @@ mod tests {
 
     #[test]
     fn query_call_reads_match_canonical_used_values_for_every_shape() {
-        let function = query_function();
         let cases = [
             (
                 Callee::Global(crate::mir::test_global_target("global/2".to_string())),
@@ -169,18 +73,13 @@ mod tests {
 
     #[test]
     fn query_call_writes_match_canonical_dst_value_and_ignore_target_shape() {
-        let function = query_function();
-        let query = MirQueryBox::new(&function);
         for callee in [
             Callee::Global(crate::mir::test_global_target("global/0".to_string())),
             Callee::Value(ValueId::new(20)),
         ] {
             for dst in [Some(ValueId::new(1)), None] {
                 let instruction = call(callee.clone(), dst);
-                assert_eq!(
-                    query.writes_of(&instruction),
-                    instruction.dst_value().into_iter().collect::<Vec<_>>()
-                );
+                assert_eq!(instruction.dst_value(), dst);
             }
         }
     }

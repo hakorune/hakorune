@@ -152,7 +152,8 @@ pub mod placement_effect; // generic placement/effect owner seam folded from lan
 pub mod policies; // shared routing policies (SSOT)
 pub mod printer;
 mod printer_helpers; // internal helpers extracted from printer.rs
-pub mod query; // Phase 26-G: MIR read/write/CFGビュー (MirQuery)
+#[cfg(test)]
+mod query;
 pub mod range_index_fact; // canonical loop range-index facts for fast-path consumers
 pub(crate) mod raw_layout; // fixed raw-layout vocabulary for substrate metadata
 pub mod receiver_snapshot_publication_plan; // MIR-owned narrow mixed-base publication recipes
