@@ -58441,6 +58441,45 @@
       }
     },
     {
+      "path": "apps/tests/corpus/text-expression/dynamic-carrier-loop-rebind-zero.hako",
+      "sha256": "81a9a6673ac09e4db18d952ea387b900ce767000338bf401f7e4506cba43b4ce",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "0\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/text-expression/dynamic-carrier-loop-rebind-one.hako",
+      "sha256": "bcacdb17747f076a691b22bc5bf06ce8a10a2fecc211b4d969f1ba3f76d8f916",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "1\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/text-expression/dynamic-carrier-loop-rebind-many.hako",
+      "sha256": "83fee623caaabf96308b96cdb0147eaf09fce5e80aad967270c8c6d5ac771e8d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "12\nResult: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/text-expression/short-circuit-loop-evaluate.hako",
       "sha256": "0855c4411cbf4a8ed3761dc189c2b46e0e6388e1db985cdd3703575a71717bc6",
       "groups": [
