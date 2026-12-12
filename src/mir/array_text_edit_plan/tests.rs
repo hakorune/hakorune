@@ -83,13 +83,11 @@ fn array_text_edit_insert_mid_preserves_destination_and_length_route() {
 }
 
 fn test_function() -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("ArrayBox".to_string()), MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.params = vec![ValueId::new(1), ValueId::new(2)];
     function
 }

@@ -206,12 +206,10 @@ mod tests {
         args: Vec<ValueId>,
         dst: Option<ValueId>,
     ) -> MirFunction {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.instructions.push(MirInstruction::Const {

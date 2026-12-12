@@ -10,12 +10,10 @@ use hakorune_mir_defs::{
 };
 
 fn function(name: &str, params: usize) -> MirFunction {
-    crate::mir::test_support::function(
+    crate::mir::test_support::pure_function(
         name.into(),
         vec![MirType::Integer; params],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     )
 }
 

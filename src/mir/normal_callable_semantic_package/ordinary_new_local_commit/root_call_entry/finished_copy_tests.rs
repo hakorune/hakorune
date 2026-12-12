@@ -242,12 +242,10 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
         .unwrap();
     // The final lender requires the root finalization prerequisite even when
     // this isolated synthetic component visits only an ordinary child.
-    let mut root = crate::mir::test_support::function(
+    let mut root = crate::mir::test_support::pure_function(
         "synthetic-root-prerequisite".into(),
         vec![],
         crate::mir::MirType::Integer,
-        crate::mir::EffectMask::PURE,
-        BasicBlockId(0),
     );
     root.blocks.get_mut(&BasicBlockId(0)).unwrap().terminator =
         Some(MirInstruction::Return { value: None });

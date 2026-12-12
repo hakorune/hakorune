@@ -1,15 +1,13 @@
 use super::*;
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1;
-use crate::mir::{BasicBlock, ConstValue, EffectMask};
+use crate::mir::{BasicBlock, ConstValue};
 use SameI64Definition::{Different, Same, Unresolved};
 
 fn function() -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "origin/2".into(),
         vec![MirType::Integer; 2],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     function.metadata.physical_param_carriers =
         Some(vec![PhysicalCallableLaneCarrierV1::ExistingCallableI64; 2].into());

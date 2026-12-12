@@ -97,17 +97,15 @@ fn typed_object_collection_field_key_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, BasicBlockId, EffectMask, MirType};
+    use crate::mir::{BasicBlock, BasicBlockId, MirType};
 
     #[test]
     fn collection_field_key_returns_none_for_self_referential_phi() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "cycle".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::Phi {
             dst: ValueId::new(1),

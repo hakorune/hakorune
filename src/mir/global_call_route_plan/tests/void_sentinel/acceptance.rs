@@ -8,12 +8,10 @@ fn refresh_module_global_call_routes_accepts_string_or_void_phi_guard_body() {
         Some(ValueId::new(20)),
         vec![],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.message_or_null/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.extend([

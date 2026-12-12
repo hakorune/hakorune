@@ -2,12 +2,10 @@ use super::*;
 
 #[test]
 fn string_return_blocker_ignores_direct_string_child_targets() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Helper.maybe_text/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.push(MirInstruction::Const {

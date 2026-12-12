@@ -235,16 +235,14 @@ pub(super) fn reuse_same_block_operand(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
+    use crate::mir::{BasicBlock, ConstValue, MirType};
 
     #[test]
     fn selected_mul_operand_identity_requires_unique_ordered_open_definition() {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "operand/1".into(),
             vec![MirType::Integer],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId(0),
         );
         function.params = vec![ValueId(0)];
         function.blocks.get_mut(&BasicBlockId(0)).unwrap().instructions.extend([

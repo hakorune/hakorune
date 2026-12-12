@@ -287,12 +287,10 @@ impl RetainedConstructionValidation {
 
 #[test]
 fn artifact_requires_completed_source_construction() {
-    let function = crate::mir::test_support::function(
+    let function = crate::mir::test_support::pure_function(
         "empty_construction_validation".into(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     RetainedConstructionValidation::empty_for_transport_test()
         .validate_artifact_after_compiler_finishing(&function)

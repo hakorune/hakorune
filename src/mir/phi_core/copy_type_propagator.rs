@@ -114,14 +114,13 @@ impl CopyTypePropagator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, BasicBlockId, EffectMask, MirFunction};
+    use crate::mir::{BasicBlock, BasicBlockId, MirFunction};
 
     fn make_test_function() -> MirFunction {
-        let sig = crate::mir::test_support::signature(
+        let sig = crate::mir::test_support::pure_signature(
             "test".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
         MirFunction::new(sig, BasicBlockId::new(0))
     }

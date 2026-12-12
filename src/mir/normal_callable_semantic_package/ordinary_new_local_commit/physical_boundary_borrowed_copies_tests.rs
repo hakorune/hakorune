@@ -1,6 +1,6 @@
 //! Data-correspondence tests; these do not issue source transport authority.
 use super::*;
-use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
+use crate::mir::{BasicBlock, ConstValue, MirType};
 
 fn fixture(
     looping: bool,
@@ -9,12 +9,10 @@ fn fixture(
     Vec<(BasicBlockId, MirInstruction)>,
     Vec<(BasicBlockId, MirInstruction)>,
 ) {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "borrowed-copy-boundary".into(),
         vec![MirType::Integer, MirType::Bool],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     function.params = vec![ValueId(50), ValueId(51)];
     let frame = MirInstruction::FaultFrameEnter {

@@ -1,13 +1,11 @@
 use super::*;
-use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
+use crate::mir::{MirFunction, MirType};
 
 fn function_with_return(declared: Option<&str>) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Main.value/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.metadata.declared_return_type_name = declared.map(str::to_string);
     function

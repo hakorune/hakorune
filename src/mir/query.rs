@@ -94,12 +94,10 @@ mod tests {
     };
 
     fn query_function() -> MirFunction {
-        crate::mir::test_support::function(
+        crate::mir::test_support::pure_function(
             "query_call_test/0".into(),
             Vec::new(),
             MirType::Box("QueryTestBox".into()),
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         )
     }
 

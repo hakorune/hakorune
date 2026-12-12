@@ -1,6 +1,6 @@
 use super::*;
 use crate::mir::{
-    BasicBlockId, ConstValue, EffectMask, MirFunction, MirInstruction,
+    BasicBlockId, ConstValue, MirInstruction,
     MirModule, MirType, ValueId,
 };
 
@@ -8,13 +8,11 @@ use crate::mir::{
 fn memory_effect_prunes_dead_load_from_private_carrier_root() {
     let mut module = MirModule::new("memory_effect_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -59,13 +57,11 @@ fn memory_effect_prunes_dead_load_from_private_carrier_root() {
 fn memory_effect_prunes_overwritten_store_on_private_carrier_root() {
     let mut module = MirModule::new("memory_effect_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -123,13 +119,11 @@ fn memory_effect_prunes_overwritten_store_on_private_carrier_root() {
 fn memory_effect_forwards_same_block_store_to_load_from_private_carrier_root() {
     let mut module = MirModule::new("memory_effect_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -185,13 +179,11 @@ fn memory_effect_forwards_same_block_store_to_load_from_private_carrier_root() {
 fn memory_effect_eliminates_same_block_redundant_load_on_private_carrier_root() {
     let mut module = MirModule::new("memory_effect_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -247,13 +239,11 @@ fn memory_effect_eliminates_same_block_redundant_load_on_private_carrier_root() 
 fn memory_effect_keeps_store_when_load_intervenes_on_private_carrier_root() {
     let mut module = MirModule::new("memory_effect_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);
@@ -322,13 +312,11 @@ fn memory_effect_keeps_store_when_load_intervenes_on_private_carrier_root() {
 fn memory_effect_prunes_private_carrier_store_overwritten_by_successor_store() {
     let mut module = MirModule::new("memory_effect_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_box = ValueId(1);
     let v_ptr = ValueId(2);

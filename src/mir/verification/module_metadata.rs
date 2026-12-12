@@ -370,7 +370,7 @@ mod tests {
         TypedObjectPlan,
     };
     use crate::mir::{
-        BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction, MirModule, MirType,
+        BasicBlock, BasicBlockId, MirFunction, MirInstruction, MirModule, MirType,
         ValueId,
     };
 
@@ -416,12 +416,10 @@ mod tests {
         module.metadata.typed_object_plans.push(typed_plan());
         module.metadata.static_data_plans.push(static_plan());
 
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             Vec::new(),
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::Const {

@@ -33,12 +33,10 @@ fn selected_dynamic_finish_schedule_skips_legacy_postseal_mutators() {
 
 #[test]
 fn selected_dynamic_finish_schedule_rejects_scrubbed_or_partial_metadata() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "selected/0".to_owned(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function
         .metadata
@@ -50,12 +48,10 @@ fn selected_dynamic_finish_schedule_rejects_scrubbed_or_partial_metadata() {
         .unwrap_err()
         .contains("partial"));
 
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "selected/0".to_owned(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function
         .metadata

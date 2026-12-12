@@ -4,12 +4,10 @@ use super::*;
 fn refresh_module_global_call_routes_marks_numeric_i64_leaf_direct_target() {
     let mut module = MirModule::new("global_call_leaf_test".to_string());
     let caller = make_function_with_global_call("Helper.add/2", Some(ValueId::new(7)));
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.add/2".to_string(),
         vec![MirType::Integer, MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1), ValueId::new(2)];
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -48,12 +46,10 @@ fn refresh_module_global_call_routes_resolves_static_entry_alias_to_target_symbo
     let mut module = MirModule::new("global_call_static_entry_alias_test".to_string());
     let caller =
         make_function_with_global_call_args("main._helper/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Main._helper/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     block.instructions.push(MirInstruction::Const {

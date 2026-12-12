@@ -1,6 +1,6 @@
 use crate::ast::{ASTNode, Span};
 use crate::mir::function::{MirFunction, MirModule};
-use crate::mir::{BasicBlockId, Callee, EffectMask, MirInstruction, MirType};
+use crate::mir::{BasicBlockId, Callee, MirInstruction, MirType};
 
 use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
 use super::member_route_descent_testkit::{
@@ -95,7 +95,7 @@ fn lowered_me_arguments_precede_terminal_and_keep_receiver_prefix() {
         .variable_map
         .insert("me".to_string(), me);
 
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "RouteOwner.routeMethod/2".to_string(),
         vec![
             MirType::Box("RouteOwner".to_string()),
@@ -103,7 +103,6 @@ fn lowered_me_arguments_precede_terminal_and_keep_receiver_prefix() {
             MirType::Integer,
         ],
         MirType::Integer,
-        EffectMask::PURE,
     );
     let mut module = MirModule::new("route-terminal-module".to_string());
     module.add_function(MirFunction::new(signature, BasicBlockId::new(0)));

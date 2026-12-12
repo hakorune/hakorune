@@ -357,17 +357,15 @@ fn same_module_static_helper_contract_proof(contract: GlobalCallReturnContract) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlock, EffectMask};
+    use crate::mir::{BasicBlock};
 
     fn make_phi_chain(length: usize, reverse_insert: bool) -> MirFunction {
         assert!(length > 0);
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             format!("PhiChain.make/{length}"),
             vec![],
             MirType::Unknown,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.blocks.clear();
         let base = 1_000_u32;
         let mut blocks = Vec::with_capacity(length);
@@ -405,11 +403,10 @@ mod tests {
     #[test]
     fn infers_object_handle_from_builtin_newbox_with_unknown_signature() {
         let entry = BasicBlockId::new(0);
-        let signature = crate::mir::test_support::signature(
+        let signature = crate::mir::test_support::pure_signature(
             "ArrayFactory.make/0".to_string(),
             vec![],
             MirType::Unknown,
-            EffectMask::PURE,
         );
         let mut function = MirFunction::new(signature, entry);
         let mut block = BasicBlock::new(entry);

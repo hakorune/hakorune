@@ -4,13 +4,11 @@ use super::shared;
 #[test]
 fn rewrites_concat_slice_consumers_to_corridor_helpers() {
     let mut module = MirModule::new("substring_concat_corridor".to_string());
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
     block.add_instruction(shared::method_call(

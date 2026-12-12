@@ -14,11 +14,10 @@ pub(super) use crate::mir::{
 pub(super) use crate::mir::test_support::ir::method_call_with_values as method_call;
 
 pub(super) fn make_signature(return_type: MirType) -> FunctionSignature {
-    crate::mir::test_support::signature(
+    crate::mir::test_support::pure_signature(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         return_type,
-        EffectMask::PURE,
     )
 }
 

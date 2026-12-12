@@ -3,13 +3,11 @@ use super::shared;
 
 #[test]
 fn publication_helper_shape_reads_folded_route_proof_without_legacy_candidates() {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("RuntimeDataBox".to_string())],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId(0));
     let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
 
     block.add_instruction(shared::method_call(

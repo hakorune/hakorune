@@ -11,12 +11,10 @@ fn make_function_with_global_call_args(
     dst: Option<ValueId>,
     args: Vec<ValueId>,
 ) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function
         .blocks
@@ -36,12 +34,10 @@ fn make_function_with_global_call(name: &str, dst: Option<ValueId>) -> MirFuncti
 }
 
 fn make_function_with_canonical_global_call(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function
         .blocks

@@ -22,11 +22,10 @@ fn published_view_rejects_missing_symbol_and_arity_definition_rows() {
     wrong_symbol
         .add_cataloged_box_method(key.clone(), static_function(&key))
         .expect("publish relation");
-    let wrong_signature = crate::mir::test_support::signature(
+    let wrong_signature = crate::mir::test_support::pure_signature(
         "wrong/2".to_owned(),
         vec![MirType::Integer; 2],
         MirType::Integer,
-        EffectMask::PURE,
     );
     wrong_symbol.functions.insert(
         "wrong/2".to_owned(),
@@ -161,12 +160,10 @@ fn non_integer_static_result_keeps_sibling_integer_rows() {
         .return_type = MirType::String;
     module
         .add_cataloged_box_method(other.clone(), {
-            let mut function = crate::mir::test_support::function(
+            let mut function = crate::mir::test_support::pure_function(
                 other.mir_symbol_projection(),
                 vec![MirType::Integer],
                 MirType::Integer,
-                EffectMask::PURE,
-                BasicBlockId::new(0),
             );
             function
                 .blocks
@@ -260,12 +257,10 @@ fn published_same_module_instance_is_unsupported_before_object() {
 #[test]
 fn module_without_selected_static_method_is_explicit_compatibility() {
     let mut module = MirModule::new("compat".to_owned());
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "legacy/0".to_owned(),
         Vec::new(),
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function
         .blocks

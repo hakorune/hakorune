@@ -8,7 +8,7 @@ pub(crate) mod ir;
 pub(crate) mod source_sites;
 #[path = "test_support/function_tests.rs"]
 mod function_tests;
-pub(crate) use function_tests::{function, signature};
+pub(crate) use function_tests::{function, pure_function, pure_signature, signature};
 
 #[path = "test_support/callable_source_tests.rs"]
 mod callable_source_tests;

@@ -1,12 +1,10 @@
 use super::*;
 
 fn arbitrary_map_return_function(name: &str) -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         name.to_string(),
         vec![MirType::Unknown],
         MirType::Unknown,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.params = vec![ValueId::new(1)];
     let block = function.blocks.get_mut(&BasicBlockId::new(0)).unwrap();

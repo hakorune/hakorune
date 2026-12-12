@@ -62,16 +62,14 @@ mod tests {
     };
     use crate::mir::type_contracts::return_exit::refresh_function_return_exit_contract;
     use crate::mir::{
-        BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType, ValueId,
+        BasicBlock, BasicBlockId, ConstValue, MirType, ValueId,
     };
 
     fn contracted_function() -> MirFunction {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "Main.value/0".to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function.metadata.declared_return_type_name = Some("i64".to_string());
         refresh_function_return_exit_contract(&mut function);

@@ -25,13 +25,11 @@ fn derive_string_kernel_plan_marks_slot_text_consumer_for_same_corridor_substrin
         )
     }
 
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("StringBox".to_string())],
         MirType::Box("RuntimeDataBox".to_string()),
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     let block = function
         .blocks
         .get_mut(&BasicBlockId::new(0))

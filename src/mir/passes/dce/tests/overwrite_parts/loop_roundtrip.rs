@@ -9,13 +9,11 @@ fn loop_roundtrip_field_overwrite(
 ) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
     func.add_block(BasicBlock::new(BasicBlockId(1)));
     func.add_block(BasicBlock::new(BasicBlockId(2)));
     func.add_block(BasicBlock::new(BasicBlockId(3)));

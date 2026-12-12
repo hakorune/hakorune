@@ -1,15 +1,14 @@
 use crate::mir::function::{MirFunction, MirModule};
-use crate::mir::{BasicBlockId, EffectMask, MirType};
+use crate::mir::{BasicBlockId, MirType};
 
 use super::function_session::{publish_function_draft, FunctionDraftPublicationErrorV1};
 
 #[test]
 fn canonical_draft_publication_rejects_duplicate_without_overwrite() {
-    let signature = crate::mir::test_support::signature(
+    let signature = crate::mir::test_support::pure_signature(
         "duplicate/0".to_string(),
         Vec::new(),
         MirType::Void,
-        EffectMask::PURE,
     );
     let first = MirFunction::new(signature.clone(), BasicBlockId::new(1));
     let duplicate = MirFunction::new(signature, BasicBlockId::new(2));

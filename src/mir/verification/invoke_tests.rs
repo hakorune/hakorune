@@ -698,12 +698,10 @@ fn object_field_read_admits_numeric_fields_and_rejects_other_types() {
         }
     }
     fn read_function(ordinal: usize) -> MirFunction {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             format!("read_field_{ordinal}"),
             vec![MirType::Box("Page".into())],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         let mut block = BasicBlock::new(BasicBlockId::new(0));
         block.add_instruction(MirInstruction::ObjectFieldGet {

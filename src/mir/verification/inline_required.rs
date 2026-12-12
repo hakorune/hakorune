@@ -38,13 +38,11 @@ mod tests {
     };
 
     fn function_with_runes(runes: Vec<RuneAttr>, instructions: Vec<MirInstruction>) -> MirFunction {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "Main.fast/1".to_string(),
             vec![MirType::Unknown],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.runes = runes;
         let block = function
             .get_block_mut(BasicBlockId::new(0))
@@ -60,13 +58,11 @@ mod tests {
         runes: Vec<RuneAttr>,
         instructions: Vec<MirInstruction>,
     ) -> MirFunction {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "Main.fast/0".to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.runes = runes;
         let block = function
             .get_block_mut(BasicBlockId::new(0))

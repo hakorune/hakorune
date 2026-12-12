@@ -62,20 +62,17 @@ fn producer_dependency_closure(
 mod tests {
     use super::*;
     use crate::mir::{
-        BasicBlockId, BinaryOp, ConstValue, EffectMask, MirFunction,
-        MirInstruction, MirModule, MirType, ValueId,
+        BasicBlockId, BinaryOp, ConstValue, MirInstruction, MirModule, MirType, ValueId,
     };
 
     #[test]
     fn bundle_runs_landed_dce() {
         let mut module = MirModule::new("semantic_simplification_dce".to_string());
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
         block.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
@@ -105,13 +102,11 @@ mod tests {
     #[test]
     fn bundle_runs_landed_cse() {
         let mut module = MirModule::new("semantic_simplification_cse".to_string());
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Bool,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId(0));
         let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
         block.add_instruction(MirInstruction::Const {
             dst: ValueId(1),
@@ -181,13 +176,11 @@ mod tests {
     #[test]
     fn bundle_runs_first_simplify_cfg_cut() {
         let mut module = MirModule::new("semantic_simplification_cfg".to_string());
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![],
             MirType::Integer,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId(0));
         {
             let block = function.blocks.get_mut(&BasicBlockId(0)).expect("entry");
             block.set_terminator(MirInstruction::Jump {

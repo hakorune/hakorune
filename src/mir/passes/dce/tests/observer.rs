@@ -4,13 +4,11 @@ use super::*;
 fn test_dce_keeps_debug_observer_and_operand_live() {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
 
     let v_observed = ValueId(1);
     let v_dead = ValueId(2);

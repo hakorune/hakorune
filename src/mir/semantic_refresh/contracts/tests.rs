@@ -1,14 +1,12 @@
 use super::*;
 use crate::mir::function::MirParamDecl;
-use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
+use crate::mir::{MirFunction, MirType};
 
 fn function_with_exact_return() -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Main.answer/0".to_string(),
         Vec::new(),
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.metadata.declared_return_type_name = Some("i64".to_string());
     function
@@ -47,12 +45,10 @@ fn facade_accepts_module_without_active_contracts() {
 
 #[test]
 fn facade_rebuilds_typed_array_parameter_from_source_metadata() {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "Main.take/1".to_string(),
         vec![MirType::Unknown],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.metadata.declared_param_decls = vec![MirParamDecl {
         name: "bytes".to_string(),

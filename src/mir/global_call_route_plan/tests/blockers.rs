@@ -8,12 +8,10 @@ fn refresh_module_global_call_routes_marks_void_sentinel_const_reason() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.flag/1".to_string(),
         vec![MirType::String],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
     let block = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -43,12 +41,10 @@ fn refresh_module_global_call_routes_marks_void_sentinel_const_reason() {
 fn refresh_module_global_call_routes_marks_object_return_abi_reason() {
     let mut module = MirModule::new("global_call_object_return_reason_test".to_string());
     let caller = make_function_with_global_call_args("Helper.map/0", Some(ValueId::new(7)), vec![]);
-    let callee = crate::mir::test_support::function(
+    let callee = crate::mir::test_support::pure_function(
         "Helper.map/0".to_string(),
         vec![],
         MirType::Box("MapBox".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     module.functions.insert("main".to_string(), caller);
     module.functions.insert("Helper.map/0".to_string(), callee);
@@ -83,12 +79,10 @@ fn refresh_module_global_call_routes_accepts_map_handle_child_field_get_string_b
             ),
         ));
 
-    let mut make_map = crate::mir::test_support::function(
+    let mut make_map = crate::mir::test_support::pure_function(
         "Helper.make_map/0".to_string(),
         vec![],
         MirType::Box("MapBox".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let make_map_entry = make_map.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     make_map_entry.instructions.push(MirInstruction::NewBox {
@@ -100,12 +94,10 @@ fn refresh_module_global_call_routes_accepts_map_handle_child_field_get_string_b
         value: Some(ValueId::new(1)),
     });
 
-    let mut get_value = crate::mir::test_support::function(
+    let mut get_value = crate::mir::test_support::pure_function(
         "Helper.get_value/0".to_string(),
         vec![],
         MirType::String,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     get_value
         .metadata
@@ -162,12 +154,10 @@ fn refresh_module_global_call_routes_accepts_same_module_bool_return() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.is_zero/1".to_string(),
         vec![MirType::Integer],
         MirType::Bool,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     callee.params = vec![ValueId::new(1)];
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
@@ -205,12 +195,10 @@ fn refresh_module_global_call_routes_marks_void_signature_object_or_void_return_
         MirModule::new("global_call_void_signature_object_return_reason_test".to_string());
     let caller =
         make_function_with_global_call_args("Helper.entries/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.entries/0".to_string(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.push(MirInstruction::Const {

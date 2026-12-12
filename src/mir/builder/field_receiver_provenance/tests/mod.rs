@@ -6,7 +6,7 @@ use crate::mir::builder::MirBuilder;
 use crate::mir::function::{MirFunction, MirParamDecl};
 use crate::mir::verification::MirVerifier;
 use crate::mir::{
-    BasicBlock, BasicBlockId, ConstValue, EffectMask, MirInstruction, MirType, ValueId,
+    BasicBlock, BasicBlockId, ConstValue, MirInstruction, MirType, ValueId,
 };
 use hakorune_mir_core::MirValueKind;
 
@@ -23,14 +23,13 @@ struct FixtureV1 {
 impl FixtureV1 {
     fn new() -> Self {
         let mut builder = MirBuilder::new();
-        let signature = crate::mir::test_support::signature(
+        let signature = crate::mir::test_support::pure_signature(
             "DeclaredFieldOwnerV1.probe/1".to_string(),
             vec![
                 MirType::Box(OWNER.to_string()),
                 MirType::Box(OWNER.to_string()),
             ],
             MirType::Void,
-            EffectMask::PURE,
         );
         let mut function = MirFunction::new(signature, block(0));
         function.metadata.declared_param_decls = vec![

@@ -129,16 +129,10 @@ fn publish_value_box_type(function: &mut MirFunction, value: ValueId, box_name: 
 mod tests {
     use super::*;
     use crate::mir::generic_method_route_plan::test_support;
-    use crate::mir::{BasicBlockId, EffectMask};
+    use crate::mir::{BasicBlockId};
 
     fn make_function() -> MirFunction {
-        crate::mir::test_support::function(
-            "main".to_string(),
-            vec![],
-            MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
-        )
+        crate::mir::test_support::pure_function("main".to_string(), vec![], MirType::Void)
     }
 
     #[test]

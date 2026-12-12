@@ -11,12 +11,10 @@ fn same_module_constructed_handle(
     let mut module = MirModule::new(module_name.to_string());
     module.metadata.typed_object_plans.extend(typed_layout);
     let caller = make_function_with_global_call_args(symbol, Some(ValueId::new(7)), vec![]);
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         symbol.to_string(),
         vec![],
         return_type,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.push(MirInstruction::NewBox {
@@ -94,12 +92,10 @@ fn refresh_module_global_call_routes_rejects_legacy_scanner_void_map_return() {
         Some(ValueId::new(7)),
         vec![ValueId::new(1), ValueId::new(2), ValueId::new(3)],
     );
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "ProgramJsonV0ScannerBox.read_int_field_in_obj/3".to_string(),
         vec![MirType::String, MirType::String, MirType::Integer],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.push(MirInstruction::NewBox {
@@ -148,12 +144,10 @@ fn refresh_module_global_call_routes_accepts_same_module_variant_handle_return()
         MirModule::new("global_call_same_module_variant_handle_return_test".to_string());
     let caller =
         make_function_with_global_call_args("Helper.kind/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.kind/0".to_string(),
         vec![],
         MirType::Box("MirValueKind".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.push(MirInstruction::VariantMake {
@@ -186,12 +180,10 @@ fn refresh_module_global_call_routes_accepts_same_module_option_variant_handle_r
         MirModule::new("global_call_same_module_option_variant_return_test".to_string());
     let caller =
         make_function_with_global_call_args("Helper.maybe_kind/0", Some(ValueId::new(7)), vec![]);
-    let mut callee = crate::mir::test_support::function(
+    let mut callee = crate::mir::test_support::pure_function(
         "Helper.maybe_kind/0".to_string(),
         vec![],
         MirType::Box("Option<MirValueKind>".to_string()),
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let entry = callee.blocks.get_mut(&BasicBlockId::new(0)).unwrap();
     entry.instructions.push(MirInstruction::Const {

@@ -8,7 +8,7 @@ use crate::mir::normal_callable_semantic_package::{
     OrdinaryNewClaimLedgerV1, RootCallDispositionV1,
 };
 use crate::mir::resolved_semantics::SourceStmtSiteV1;
-use crate::mir::{BasicBlock, EffectMask, MirFunction, MirType};
+use crate::mir::{BasicBlock, MirFunction, MirType};
 use std::rc::Rc;
 
 type Fixture = (
@@ -63,12 +63,10 @@ pub(super) fn function(
     packet: &EmittedLexicalCallProjectionV1,
     arguments: &[Binding],
 ) -> (MirFunction, Binding, Vec<Binding>) {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "terminal-projection".into(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     let frame = (
         BasicBlockId(0),
@@ -560,12 +558,10 @@ fn direct_terminal_missing_sealed_source_cannot_validate_plain_entry() {
         .unwrap()
         .clone();
     ledger.normal_return_dispositions.as_mut().unwrap().clear();
-    let function = crate::mir::test_support::function(
+    let function = crate::mir::test_support::pure_function(
         "missing-direct-source".into(),
         vec![],
         crate::mir::MirType::Box("Token".into()),
-        crate::mir::EffectMask::PURE,
-        BasicBlockId(0),
     );
     let entry = RootHomeExitEntry::Plain {
         local_bindings: vec![],

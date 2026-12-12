@@ -1,14 +1,12 @@
 use super::*;
-use crate::mir::{BasicBlockId, EffectMask, MirType, ValueId};
+use crate::mir::{MirType, ValueId};
 
 fn function_with_declarations(declarations: Vec<MirParamDecl>) -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "Main.f/2".to_string(),
         vec![MirType::Unknown; declarations.len()],
         MirType::Void,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function.metadata.declared_param_decls = declarations;
     function
 }

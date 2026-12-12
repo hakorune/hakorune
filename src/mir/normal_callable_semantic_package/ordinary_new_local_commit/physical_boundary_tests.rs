@@ -1,13 +1,11 @@
 use super::*;
-use crate::mir::{BasicBlock, ConstValue, EffectMask, MirType};
+use crate::mir::{BasicBlock, ConstValue, MirType};
 
 pub(super) fn fixture() -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "physical-boundary".into(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     let frame = MirInstruction::FaultFrameEnter {
         dst: ValueId(1),
@@ -429,12 +427,10 @@ fn join_fixture(
     phi: bool,
     non_phi_first: bool,
 ) -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "physical-boundary-join".into(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     let mut entry = BasicBlock::new(BasicBlockId(0));
     entry.add_instruction(MirInstruction::Const {
@@ -499,12 +495,10 @@ fn join_fixture(
 mod loop_after_tests;
 
 fn threaded_return_fixture() -> (MirFunction, Vec<(BasicBlockId, MirInstruction)>) {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "threaded-return-boundary".into(),
         vec![MirType::Integer, MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     function.params = vec![ValueId(1), ValueId(2)];
     let compare = MirInstruction::Compare {

@@ -32,22 +32,18 @@ fn module_with_fields(function: MirFunction) -> MirModule {
 }
 
 fn page_function() -> MirFunction {
-    crate::mir::test_support::function(
+    crate::mir::test_support::pure_function(
         "main".to_string(),
         vec![MirType::Box("Page".to_string())],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     )
 }
 
 fn numeric_param_function() -> MirFunction {
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "takes_size".to_string(),
         vec![MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     function.metadata.declared_param_decls = vec![MirParamDecl {
         name: "size".to_string(),

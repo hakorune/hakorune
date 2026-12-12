@@ -106,14 +106,12 @@ fn published_consumer_runs_once_and_propagates_failure_without_retry() {
 
 #[test]
 fn private_root_binding_preserves_exact_identity_without_changing_admission() {
-    use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
+    use crate::mir::{MirFunction, MirType};
     let mut module = MirModule::new("retained-root-projection".into());
-    module.add_function(crate::mir::test_support::function(
+    module.add_function(crate::mir::test_support::pure_function(
         "renamed-root-physical-key".into(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     ));
     let view = published_backend_view::PublishedMirBackendView::try_new(&module).unwrap();
     let route = view.route();

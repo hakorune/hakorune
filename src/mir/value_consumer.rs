@@ -239,12 +239,10 @@ mod tests {
     }
 
     fn make_function() -> MirFunction {
-        crate::mir::test_support::function(
+        crate::mir::test_support::pure_function(
             "main".to_string(),
             vec![MirType::Box("RuntimeDataBox".to_string())],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         )
     }
 

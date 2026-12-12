@@ -181,7 +181,7 @@ pub(in crate::mir::builder) fn prepare_me_lowered_call_v1(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{EffectMask, FunctionSignature};
+    use crate::mir::{FunctionSignature};
     use std::collections::BTreeMap;
 
     #[derive(Default)]
@@ -193,12 +193,7 @@ mod tests {
         fn insert(&mut self, symbol: &str, params: Vec<MirType>) {
             self.signatures.insert(
                 symbol.to_string(),
-                crate::mir::test_support::signature(
-                    symbol.to_string(),
-                    params,
-                    MirType::Void,
-                    EffectMask::PURE,
-                ),
+                crate::mir::test_support::pure_signature(symbol.to_string(), params, MirType::Void),
             );
         }
     }

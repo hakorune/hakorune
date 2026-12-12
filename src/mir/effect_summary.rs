@@ -268,11 +268,11 @@ impl EffectSummaryClassifier {
 mod tests {
     use super::*;
     use crate::mir::{
-        BasicBlockId, BinaryOp, ConstValue, EffectMask, MirInstruction, MirType,
+        BasicBlockId, BinaryOp, ConstValue, MirInstruction, MirType,
     };
 
     fn publish_selection_function() -> MirFunction {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "ProofQueue.publishSelection/3".to_string(),
             vec![
                     MirType::Box("ProofQueue".to_string()),
@@ -281,8 +281,6 @@ mod tests {
                     MirType::Integer,
                 ],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function.params = vec![
             ValueId::new(0),

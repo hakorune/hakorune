@@ -1,6 +1,6 @@
 //! Physical mutation tests are rejection evidence, never source admission.
 use super::*;
-use crate::mir::{BasicBlockId, EffectMask, MirType};
+use crate::mir::{MirType};
 
 fn fixture() -> (MirFunction, NamedArrayWriteMarkerV1) {
     let marker = NamedArrayWriteMarkerV1 {
@@ -13,12 +13,10 @@ fn fixture() -> (MirFunction, NamedArrayWriteMarkerV1) {
         argument: crate::mir::instruction::ArrayElementWriteValueV1::Scalar(ValueId::new(2)),
         write: ArrayWriteSiteId(0),
     };
-    let mut function = crate::mir::test_support::function(
+    let mut function = crate::mir::test_support::pure_function(
         "probe".into(),
         vec![],
         MirType::Void,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
     );
     let block = function.blocks.get_mut(&function.entry_block).unwrap();
     block.instructions.push(MirInstruction::NewBox {

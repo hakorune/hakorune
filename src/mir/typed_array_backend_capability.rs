@@ -85,15 +85,13 @@ fn enforce_claim_coverage(
 mod tests {
     use super::*;
     use crate::mir::function::MirParamDecl;
-    use crate::mir::{BasicBlockId, EffectMask, MirFunction, MirType};
+    use crate::mir::{MirFunction, MirType};
 
     fn module_with_contract() -> MirModule {
-        let mut function = crate::mir::test_support::function(
+        let mut function = crate::mir::test_support::pure_function(
             "Main.take/1".to_string(),
             vec![MirType::Unknown],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId::new(0),
         );
         function.metadata.declared_param_decls = vec![MirParamDecl {
             name: "bytes".to_string(),

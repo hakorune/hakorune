@@ -92,7 +92,7 @@ fn prepared_body_is_consumed_once_without_clone_authority() {
 
 #[test]
 fn source_result_finalizer_checks_every_return_operand_without_first_type_default() {
-    use crate::mir::{BasicBlock, ConstValue, EffectMask, ValueId};
+    use crate::mir::{BasicBlock, ConstValue, ValueId};
     use crate::mir::function::{MirFunction};
     for is_bool in [false, true] {
         let body = if is_bool { "return true" } else { "return 7" };
@@ -117,12 +117,10 @@ fn source_result_finalizer_checks_every_return_operand_without_first_type_defaul
         for change in 0..4 {
             // Independent unpublished physical type fixture, not source-exit or
             // executable-input acceptance. The result loan comes from real source.
-            let mut function = crate::mir::test_support::function(
+            let mut function = crate::mir::test_support::pure_function(
                 "scalar-finalization-fixture".into(),
                 Vec::new(),
                 MirType::Unknown,
-                EffectMask::PURE,
-                BasicBlockId(0),
             );
             let mut builder = MirBuilder::new();
             for index in 0..2 {

@@ -222,17 +222,15 @@ fn selection_state(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlockId, EffectMask, MirType, ValueId};
+    use crate::mir::{BasicBlockId, MirType, ValueId};
 
     #[test]
     fn refresh_function_binds_manifest_rows_for_selection_pilot() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function.metadata.thin_entry_candidates = vec![
             ThinEntryCandidate {
                 block: BasicBlockId::new(0),
@@ -349,13 +347,11 @@ mod tests {
 
     #[test]
     fn refresh_function_clears_stale_selection_rows() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "test_func".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .metadata
             .thin_entry_candidates

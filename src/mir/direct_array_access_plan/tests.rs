@@ -5,8 +5,7 @@ use crate::mir::generic_method_route_facts::GenericMethodKeyRoute;
 use crate::mir::generic_method_route_plan::test_support::{array_get, array_get_i64_key};
 use crate::mir::range_index_fact::refresh_function_range_index_facts;
 use crate::mir::{
-    BasicBlock, BasicBlockId, BinaryOp, Callee, CompareOp, ConstValue, EffectMask,
-    MirFunction, MirInstruction, MirType,
+    BasicBlock, BasicBlockId, BinaryOp, Callee, CompareOp, ConstValue, MirFunction, MirInstruction, MirType,
 };
 
 mod caller_precondition;
@@ -19,13 +18,7 @@ fn make_function() -> MirFunction {
 }
 
 fn make_named_function(name: &str, params: Vec<MirType>) -> MirFunction {
-    crate::mir::test_support::function(
-        name.to_string(),
-        params,
-        MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId::new(0),
-    )
+    crate::mir::test_support::pure_function(name.to_string(), params, MirType::Integer)
 }
 
 use crate::mir::test_support::ir::method_call;

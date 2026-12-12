@@ -363,17 +363,15 @@ fn classify_operand_type(ty: Option<&MirType>) -> OperandTypeClass {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir::{BasicBlockId, EffectMask, MirInstruction};
+    use crate::mir::{BasicBlockId, MirInstruction};
 
     #[test]
     fn pipeline_seeds_declared_field_types_before_copy_propagation() {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             "field_type_seed".to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         let entry = function
             .get_block_mut(BasicBlockId::new(0))
             .expect("entry block");
@@ -402,13 +400,11 @@ mod tests {
     }
 
     fn infer_add_result(symbol: &str, lhs: Option<MirType>) -> Option<MirType> {
-        let signature = crate::mir::test_support::signature(
+        let mut function = crate::mir::test_support::pure_function(
             symbol.to_string(),
             vec![],
             MirType::Void,
-            EffectMask::PURE,
         );
-        let mut function = MirFunction::new(signature, BasicBlockId::new(0));
         function
             .get_block_mut(BasicBlockId::new(0))
             .expect("entry block")

@@ -7,13 +7,11 @@ use crate::mir::{Callee, EffectMask, MirInstruction};
 use crate::mir::{MirType};
 
 fn test_function(instructions: Vec<MirInstruction>) -> MirFunction {
-    let signature = crate::mir::test_support::signature(
+    let mut function = crate::mir::test_support::pure_function(
         "Main.fastmem/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut function = MirFunction::new(signature, BasicBlockId::new(0));
     function
         .metadata
         .fastmem_regions

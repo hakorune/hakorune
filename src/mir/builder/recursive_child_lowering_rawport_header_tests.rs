@@ -123,12 +123,10 @@ fn explicit_header_authority_survives_unified_call_post_success() {
     let symbol = "Prefix.f/1";
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("headerport_call/0".to_owned());
-    let stale = crate::mir::test_support::function(
+    let stale = crate::mir::test_support::pure_function(
         symbol.to_owned(),
         vec![MirType::Integer],
         MirType::Integer,
-        EffectMask::PURE,
-        BasicBlockId(0),
     );
     builder.current_module = Some(MirModule::new("stale-call-module".to_owned()));
     builder.current_module.as_mut().unwrap().add_function(stale);
@@ -192,12 +190,10 @@ fn raw_invocation_me_header_ignores_stale_module_signature() {
         .current_module
         .as_mut()
         .unwrap()
-        .add_function(crate::mir::test_support::function(
+        .add_function(crate::mir::test_support::pure_function(
             "Prefix.f/1".to_string(),
             vec![MirType::Box("Prefix".to_string()), MirType::Integer],
             MirType::Void,
-            EffectMask::PURE,
-            BasicBlockId(0),
         ));
     let mut invocation = ModuleLoweringInvocationV1::with_collector(&mut builder, collector());
     invocation.with_module_port(|builder, module_port| {
@@ -223,12 +219,10 @@ fn raw_invocation_header_miss_does_not_retry_stale_current_module() {
         .current_module
         .as_mut()
         .unwrap()
-        .add_function(crate::mir::test_support::function(
+        .add_function(crate::mir::test_support::pure_function(
             symbol.to_string(),
             vec![MirType::Box("Ghost".to_string()), MirType::Integer],
             MirType::Integer,
-            EffectMask::PURE,
-            BasicBlockId(0),
         ));
     let instructions_before = instructions(&builder);
     let next_value_before = builder

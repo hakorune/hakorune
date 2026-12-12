@@ -3,13 +3,11 @@ use super::*;
 fn merged_field_overwrite(read_before_store: bool, v_new: ValueId, v_read: ValueId) -> MirModule {
     let mut module = MirModule::new("dce_test".to_string());
 
-    let sig = crate::mir::test_support::signature(
+    let mut func = crate::mir::test_support::pure_function(
         "test/0".to_string(),
         vec![],
         MirType::Integer,
-        EffectMask::PURE,
     );
-    let mut func = MirFunction::new(sig, BasicBlockId(0));
     func.blocks
         .insert(BasicBlockId(1), BasicBlock::new(BasicBlockId(1)));
     func.blocks
