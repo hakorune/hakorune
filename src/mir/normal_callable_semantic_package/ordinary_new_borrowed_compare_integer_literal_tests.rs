@@ -13,29 +13,11 @@ fn fixture() -> (
     let text = "box Transport { birth() {} probe(p): i64 { if p > 0 { return 1 } if 0 > p { return 2 } return 0 } } static box Main { main() { local recv = new Transport() local out = recv.probe(5) return 0 } }";
     let package = issue_fixture(text);
     let ledger = package.ordinary_new_claim_ledger.clone();
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.parameters.len() == 1)
-        .unwrap();
-    let owner = contract.owner;
-    ledger
-        .record_borrowed_ordinary_entry_values_v1(
-            owner,
-            Ok(vec![(0, contract.parameters[0].binding, ValueId(72))].into_boxed_slice()),
-        )
-        .unwrap();
-    let source = ledger.ingress_for_test();
-    let site = source.definitions[&owner]
-        .uses
-        .iter()
-        .find_map(|row| match &row.kind {
-            Use::CompareOperand { source, .. } => {
-                source.integer_literal().map(|(site, _)| site.clone())
-            }
-            _ => None,
-        })
-        .unwrap();
+    let owner = ledger.record_probe_entry_for_test(&package.parameter_contracts, &[ValueId(72)]);
+    let site = ledger.original_operand_site_for_test(owner, |row| match row {
+        Use::CompareOperand { source, .. } => source.integer_literal().map(|(site, _)| site.clone()),
+        _ => None,
+    });
     (ledger, owner, site)
 }
 

@@ -390,3 +390,34 @@ impl OrdinaryNewClaimLedgerV1 {
         self.borrowed_entry_values.borrow().contains_key(&owner)
     }
 }
+
+#[cfg(test)]
+impl OrdinaryNewClaimLedgerV1 {
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn record_probe_entry_for_test(
+        &self,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        values: &[ValueId],
+    ) -> FunctionOwnerIdV1 {
+        let contract = contracts.iter()
+            .find(|row| row.parameters.len() == values.len())
+            .expect("probe parameter contract");
+        let rows = contract.parameters.iter().zip(values).enumerate()
+            .map(|(ordinal, (formal, value))| (ordinal as u32, formal.binding, *value))
+            .collect::<Vec<_>>();
+        self.record_borrowed_ordinary_entry_values_v1(contract.owner, Ok(rows.into_boxed_slice()))
+            .expect("original physical probe entry");
+        contract.owner
+    }
+
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_operand_site_for_test(
+        &self,
+        owner: FunctionOwnerIdV1,
+        mut find: impl FnMut(&super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1) -> Option<OwnedExprSiteV1>,
+    ) -> OwnedExprSiteV1 {
+        self.ingress_for_test().definitions[&owner].uses.iter()
+            .find_map(|row| find(&row.kind))
+            .expect("original probe operand site")
+    }
+}

@@ -104,15 +104,10 @@ fn compare_fixture_for(
     let (_, row, _, ledger, _, _) =
         crate::mir::builder::lexical_call_projection_forwarded_fixture(package, BasicBlockId(0));
     let owner = row.call_site().owner();
-    let source = ledger.ingress_for_test();
-    let binary = source.definitions[&owner]
-        .uses
-        .iter()
-        .find_map(|row| match &row.kind {
-            Use::CompareOperand { binary, .. } => Some(binary.clone()),
-            _ => None,
-        })
-        .unwrap();
+    let binary = ledger.original_operand_site_for_test(owner, |row| match row {
+        Use::CompareOperand { binary, .. } => Some(binary.clone()),
+        _ => None,
+    });
     let compare = ledger
         .comparison_operands_at_site_v1(owner, &binary, Some(crate::mir::CompareOp::Gt))
         .unwrap()
