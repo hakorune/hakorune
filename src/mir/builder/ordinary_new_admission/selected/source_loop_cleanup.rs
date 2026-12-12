@@ -40,7 +40,6 @@ pub(in crate::mir::builder) fn emit<Exit>(builder: &mut MirBuilder,
     builder.ensure_block_exists(continuation)?;
     let mut writer = LocalizedCleanupWriterV2 {
         operations: Vec::new(),
-        transferred_dynamic_carriers: plan.transferred_dynamic_carriers_v2(),
     };
     let cleanup = FaultCleanupPlanV1::from_residuals(plan.normal_operations(), plan.fault_operations(), plan.residuals().to_vec(), Vec::new());
     let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(&mut writer, builder, frame, continuation,
@@ -55,7 +54,6 @@ pub(in crate::mir::builder) fn emit<Exit>(builder: &mut MirBuilder,
 
 struct LocalizedCleanupWriterV2 {
     operations: Vec<CleanupOperationLoanV2>,
-    transferred_dynamic_carriers: std::collections::BTreeSet<ValueId>,
 }
 impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
     fn reserve_block(&mut self, builder: &mut MirBuilder) -> Result<BasicBlockId, String> {
@@ -77,9 +75,8 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
         let preserve_operand = matches!(operation,
             InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
             | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
-            | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. }))
-            || matches!(operation, InvokeOperation::DynamicCarrierEnd { carrier }
-                if self.transferred_dynamic_carriers.contains(&carrier));
+            | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. })
+            | InvokeOperation::DynamicCarrierEnd { .. });
         let action = (|| {
             builder.start_new_block(id)?;
             let mut error = None;
