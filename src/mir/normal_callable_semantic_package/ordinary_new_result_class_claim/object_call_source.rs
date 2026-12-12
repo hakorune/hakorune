@@ -106,11 +106,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         }
         let roots =
             self.checked_original_source_roots_v1(source.target(), source.callee_owner())?;
-        if roots.len() != loan.roots().len()
-            || roots
-                .iter()
-                .zip(loan.roots())
-                .any(|(a, b)| !Rc::ptr_eq(a, b))
+        if !super::witness::original_roots_match_v1(&roots, loan.roots())
         {
             return Err("object-call-source/roots-drift");
         }

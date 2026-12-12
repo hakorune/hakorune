@@ -154,31 +154,17 @@ impl OrdinaryNewResultClassClaimsV1 {
             else { return Err("borrowed-nullable/root-origin"); };
         let mut forwarded = false;
         for (witness, root) in loan.witnesses.iter().zip(roots) {
-            let ResultWitnessStepV1::Call {
-                site,
-                key,
-                callee,
-                substitution,
-            } = witness.step()
-            else {
-                return Err("borrowed-nullable/witness-role");
-            };
-            if witness.site() != loan.call()
-                || site != loan.call()
-                || key != loan.key()
-                || !Rc::ptr_eq(callee, root)
-            {
-                return Err("borrowed-nullable/witness-identity");
-            }
+            let substitution = witness.checked_call_substitution_v1(
+                loan.call(), loan.key(), root,
+                "borrowed-nullable/witness-role", "borrowed-nullable/witness-identity",
+            )?;
             // A formal's Null alternative keeps its substitution too. Literal
             // Null has no formal ancestry; the two must never be conflated.
             match (root.formal_ordinal(), substitution) {
                 (None, None) => {}
                 (Some(ordinal), Some(ResultSupportSubstitutionV1::Formal(actual)))
                     if ordinal == callee_ordinal
-                        && actual.binding == formal_root
-                        && actual.callee_ordinal == ordinal
-                        && actual.caller_ordinal == caller_ordinal =>
+                        && actual.matches_formal_v1(ordinal, formal_root, caller_ordinal) =>
                 {
                     if !actual.argument_site.is_argument_of(&loan.call, ordinal) {
                         return Err("borrowed-nullable/argument-identity");

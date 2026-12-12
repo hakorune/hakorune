@@ -18,6 +18,28 @@ pub(crate) struct ResultFormalSubstitutionV1 {
     pub(crate) caller_ordinal: u32,
 }
 
+impl ResultFormalSubstitutionV1 {
+    pub(super) fn matches_formal_v1(
+        &self,
+        callee_ordinal: u32,
+        binding: BindingRefV1,
+        caller_ordinal: u32,
+    ) -> bool {
+        self.callee_ordinal == callee_ordinal
+            && self.binding == binding
+            && self.caller_ordinal == caller_ordinal
+    }
+}
+
+/// Compare retained originals in order, including their exact source identity.
+pub(super) fn original_roots_match_v1(
+    current: &[&Rc<ResultOriginWitnessV1>],
+    retained: &[Rc<ResultOriginWitnessV1>],
+) -> bool {
+    current.len() == retained.len()
+        && current.iter().zip(retained).all(|(a, b)| Rc::ptr_eq(a, b))
+}
+
 /// The actual source support of a composed Call, independent of payload type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ResultSupportSubstitutionV1 {
@@ -104,6 +126,23 @@ pub(crate) struct ResultOriginWitnessV1 {
     pub(super) step: ResultWitnessStepV1,
 }
 impl ResultOriginWitnessV1 {
+    pub(super) fn checked_call_substitution_v1(
+        &self,
+        call: &OwnedExprSiteV1,
+        target: &CanonicalSameModuleCallableKeyV1,
+        root: &Rc<Self>,
+        role_issue: &'static str,
+        identity_issue: &'static str,
+    ) -> Result<&Option<ResultSupportSubstitutionV1>, &'static str> {
+        let ResultWitnessStepV1::Call { site, key, callee, substitution } = self.step() else {
+            return Err(role_issue);
+        };
+        if self.site() != call || site != call || key != target || !Rc::ptr_eq(callee, root) {
+            return Err(identity_issue);
+        }
+        Ok(substitution)
+    }
+
     /// Only caller-local source Calls are traversed; callee bodies remain
     /// separate owners. Indirect actuals retain every original local edge.
     pub(in crate::mir::normal_callable_semantic_package) fn source_calls_v1(&self) -> Vec<&Self> {
