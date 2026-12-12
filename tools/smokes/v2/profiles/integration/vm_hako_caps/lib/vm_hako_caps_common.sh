@@ -37,8 +37,6 @@ vm_hako_caps_emit_mir_or_fail() {
     # direct-verify before vm-hako capability checks run.
     mir_out=$(vm_hako_caps_timeout_profile "$run_timeout_secs" \
             env \
-            NYASH_MIR_UNIFIED_CALL=0 \
-            NYASH_JSON_SCHEMA_V1=0 \
             "$NYASH_BIN" --emit-mir-json "$tmp_mir" "$input" "$@" 2>&1)
     mir_rc=$?
     set -e
