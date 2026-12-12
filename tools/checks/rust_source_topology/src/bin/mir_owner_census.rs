@@ -39,6 +39,8 @@ const PATTERNS: &[(&str, &str)] = &[
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
     ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
     ("borrowed_materialization_duplicate_owners", "borrowed Compare, Mul, or literal ValueId registration"),
+    ("dynamic_carrier_receiver_owners", "original Dynamic carrier receiver qualification"),
+    ("active_expression_reference_owners", "expression references not transferred to their own call"),
     ("borrowed_ingress_inline_reads", "borrowed_formal_source.as_ref() in the callable package"),
     ("call_argument_plan_inline_patterns", "CallArgument plan destructuring in the callable package"),
     ("incoming_site_inline_filters", "exact_rows() filters on an original Call site in the callable package"),
@@ -529,6 +531,12 @@ impl Census<'_> {
             }
             "record_borrowed_materialization_v1" => {
                 self.hit("borrowed_materialization_duplicate_owners", sig.ident.span());
+            }
+            "from_carrier_read_v1" => {
+                self.hit("dynamic_carrier_receiver_owners", sig.ident.span());
+            }
+            "is_active_reference" if self.path.ends_with("home_expression_leaves.rs") => {
+                self.hit("active_expression_reference_owners", sig.ident.span());
             }
             _ => {}
         }

@@ -105,6 +105,8 @@ approved.setdefault("qualified_carrier_return_owners", 1)
 approved.setdefault("original_formal_source_union_owners", 2)
 approved.setdefault("original_argument_source_selectors", 2)
 approved.setdefault("borrowed_materialization_duplicate_owners", 3)
+approved.setdefault("dynamic_carrier_receiver_owners", 1)
+approved.setdefault("active_expression_reference_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
