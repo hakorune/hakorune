@@ -64,14 +64,22 @@ impl NormalCallableSemanticPackagePortV1<'_> {
         self.installed.ordinary_new_claim_ledger()
     }
 
+    fn require_unconsumed_selected_key(
+        &self,
+        key: &SelectedNormalCallableKeyV1,
+    ) -> Result<(), NormalCallableSemanticPackageInstallIssueV1> {
+        if self.consumed.contains(key) {
+            return Err(NormalCallableSemanticPackageInstallIssueV1::DuplicateSelectedKey);
+        }
+        Ok(())
+    }
+
     pub(crate) fn with_selected_lowering_input<R>(
         &mut self,
         key: &SelectedNormalCallableKeyV1,
         callback: impl for<'loan> FnOnce(SelectedCallableLoweringInputRefV1<'loan>) -> R,
     ) -> Result<R, NormalCallableSemanticPackageInstallIssueV1> {
-        if self.consumed.contains(key) {
-            return Err(NormalCallableSemanticPackageInstallIssueV1::DuplicateSelectedKey);
-        }
+        self.require_unconsumed_selected_key(key)?;
         if self.installed.selected.is_main_child_key(key) {
             return Err(NormalCallableSemanticPackageInstallIssueV1::MainChildAdmissionRequired);
         }
@@ -151,6 +159,7 @@ impl NormalCallableSemanticPackagePortV1<'_> {
         ) -> R,
     ) -> Result<R, NormalCallableSemanticPackageInstallIssueV1> {
         let key = SelectedNormalCallableKeyV1::Cataloged(admission.source_key().clone());
+        self.require_unconsumed_selected_key(&key)?;
         let batch_slot = self
             .installed
             .selected
@@ -215,9 +224,7 @@ impl NormalCallableSemanticPackagePortV1<'_> {
         if !role.is_main_static_child() {
             return Err(NormalCallableSemanticPackageInstallIssueV1::MainChildRoleMismatch);
         }
-        if self.consumed.contains(&key) {
-            return Err(NormalCallableSemanticPackageInstallIssueV1::DuplicateSelectedKey);
-        }
+        self.require_unconsumed_selected_key(&key)?;
         let batch_slot = self
             .installed
             .selected
