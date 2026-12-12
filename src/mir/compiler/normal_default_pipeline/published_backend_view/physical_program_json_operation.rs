@@ -123,21 +123,17 @@ pub(super) fn encode_invoke(
             required_site(diagnostic_site, true)?,
         )?,
         InvokeOperation::DynamicMaterializeBorrowed { operand } => {
-            use crate::mir::instruction::DynamicMaterializationOperandV1 as Operand;
             let site = required_site(diagnostic_site, true)?;
-            let scalar_kind = match operand {
-                Operand::Tagged(tagged) => return with_site(
-                    json!({"kind": "dynamic_materialize_borrowed", "tagged": value(tagged)}),
-                    site,
-                ),
-                Operand::I64(_) => "i64",
-                Operand::Bool(_) => "bool",
-                Operand::Null(_) => "null",
+            let value = operand.value().as_u32();
+            let operation = if let Some(scalar_kind) = operand.scalar_wire_kind() {
+                json!({
+                    "kind": "dynamic_materialize_borrowed",
+                    "scalar": { "kind": scalar_kind, "value": value },
+                })
+            } else {
+                json!({ "kind": "dynamic_materialize_borrowed", "tagged": value })
             };
-            with_site(json!({
-                "kind": "dynamic_materialize_borrowed",
-                "scalar": { "kind": scalar_kind, "value": operand.value().0 },
-            }), site)?
+            with_site(operation, site)?
         }
         InvokeOperation::DynamicBorrowedInteger { tagged } => with_site(
             json!({"kind":"dynamic_borrowed_integer", "tagged":value(tagged)}),

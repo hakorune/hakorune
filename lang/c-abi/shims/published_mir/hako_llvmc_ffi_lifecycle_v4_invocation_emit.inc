@@ -51,6 +51,8 @@ static void lv4_invocation_alloca(FILE* f, yyjson_val* op, uint32_t block) {
   } else if (lv4_is(op, "kind", "dynamic_carrier_sub_i64") ||
       lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
     fprintf(f, "  %%dynout%u = alloca i64, align 8\n", block);
+    if (hako_physical_materialization_scalar_tag(yyjson_obj_get(op, "scalar")) == NYRT_DYNAMIC_TAG_TEXT_V1)
+      fprintf(f, "  %%dynliteral%u = alloca %%nyrt.string.operand, align 8\n", block);
   }
 }
 
@@ -202,8 +204,16 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
     if (scalar) {
       int kind = hako_physical_materialization_scalar_tag(scalar);
       snprintf(tag, sizeof(tag), "%d", kind);
-      if (kind == 0) snprintf(payload, sizeof(payload), "0");
-      else snprintf(payload, sizeof(payload), "%%v%u", lv4_u(scalar, "value"));
+      if (kind == NYRT_DYNAMIC_TAG_NULL_V1) {
+        snprintf(payload, sizeof(payload), "0");
+      } else if (kind == NYRT_DYNAMIC_TAG_TEXT_V1) {
+        fprintf(f, "  store %%nyrt.string.operand %%text%u, ptr %%dynliteral%u, align 8\n"
+            "  %%dynliteral_bits%u = ptrtoint ptr %%dynliteral%u to i64\n",
+            lv4_u(scalar, "value"), block, block, block);
+        snprintf(payload, sizeof(payload), "%%dynliteral_bits%u", block);
+      } else {
+        snprintf(payload, sizeof(payload), "%%v%u", lv4_u(scalar, "value"));
+      }
     } else {
       uint32_t tagged = lv4_u(op, "tagged");
       snprintf(tag, sizeof(tag), "%%k%u", tagged);

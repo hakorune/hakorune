@@ -95,6 +95,52 @@ def variants():
         yield label, graph, expected
 
 
+def static_text_program(text):
+    def acquire(kind, value, site):
+        return {'kind': 'dynamic_materialize_borrowed', 'scalar': {'kind': kind, 'value': value}, 'site': site}
+
+    def end(value, site):
+        return {'kind': 'dynamic_carrier_end', 'carrier': value, 'site': site}
+
+    return dict(program(), functions=[function('main', 'root_i64', [], [
+        invoke(0, [frame('root_owned'), {'op': 'const_i64', 'dst': 1, 'value': 7}], acquire('i64', 1, 2), 1, 6),
+        invoke(1, [result(0, 3), {'op': 'const_string', 'dst': 4, 'value': text}], acquire('static_text', 4, 3), 2, 5),
+        invoke(2, [result(1, 5)], end(5, 4), 3, 5),
+        invoke(3, [], end(3, 5), 4, 6),
+        returned(4, 1),
+        invoke(5, [], end(3, 6), 6, 6),
+        failed(6),
+    ])])
+
+
+def static_text_cases(work, driver, archive, runtime):
+    probe = Path(__file__).with_name('published_lifecycle_v4_runtime_probe.c')
+    wraps = ('malloc', 'nyash.dynamic.checked_materialize_borrowed_v1', 'nyash.dynamic.checked_end_v1')
+    for label, value in [('static-empty', ''), ('static-nonempty', 'retained literal')]:
+        stem = work / label
+        source, obj = stem.with_suffix('.json'), stem.with_suffix('.o')
+        graph = static_text_program(value)
+        source.write_text(json.dumps(graph))
+        checked([driver, source, obj], env=runtime)
+        checked(['cc', '-DHAKO_TEST_STATIC_TEXT_ACQUIRE', '-ffunction-sections',
+                 '-Wl,--gc-sections', *[f'-Wl,--wrap={name}' for name in wraps],
+                 probe, obj, archive, '-lpthread', '-ldl', '-lm', '-o', stem])
+        result = run([stem], env=runtime, timeout=20)
+        assert (result.returncode, result.stdout) == (7, 'STATIC_TEXT 2 2 0\n'), (label, result)
+        if value:
+            fault = run([stem], env=dict(runtime, V4_STATIC_TEXT_OOM='1'), timeout=20)
+            assert (fault.returncode, fault.stdout) == (70, 'STATIC_TEXT 2 1 1\n'), fault
+            assert 'reason=400 site=3 details=5,0' in fault.stderr, fault
+            invalid = deepcopy(graph)
+            invalid['functions'][0]['blocks'][1]['instructions'][1]['instruction'] = {
+                'op': 'const_i64', 'dst': 4, 'value': 0}
+            source.write_text(json.dumps(invalid))
+            refused = run([driver, source, stem.with_suffix('.invalid.o')], env=runtime)
+            assert refused.returncode == 1 and 'freeze:contract' in refused.stderr, refused
+            assert not stem.with_suffix('.invalid.o').exists()
+        print(label, 'PASS')
+
+
 def main(archive):
     runtime = env(NYASH_DISABLE_PLUGINS='1')
     with TemporaryDirectory(prefix='hako carrier materialization ') as directory:
@@ -116,6 +162,7 @@ def main(archive):
                 if expected == 70:
                     assert 'reason=302 site=3 ' in result.stderr, (label, result)
             print(label, 'PASS')
+        static_text_cases(work, driver, archive, runtime)
 
 
 if __name__ == '__main__':
