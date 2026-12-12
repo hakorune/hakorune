@@ -171,7 +171,7 @@ impl OriginalFormalUseSourceV1 {
                     return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity);
                 }
                 if self.roots.get(binding) == Some(binding) { return Ok(true); }
-                if self.borrowed_root_for_read(node.site(), *binding).is_some() {
+                if self.borrowed_root_for_read(node.site(), *binding, |_| true).is_some() {
                     return Ok(true);
                 }
             }
@@ -413,14 +413,17 @@ impl OriginalFormalUseSourceV1 {
         })
     }
 
-    fn borrowed_root_for_read(
+    pub(super) fn borrowed_root_for_read(
         &self,
         site: &SourceExprSiteV1,
         binding: BindingRefV1,
+        follow: impl Fn(&SourceExprSiteV1) -> bool,
     ) -> Option<BindingRefV1> {
         let flow = self.flow.as_ref()?;
         let point = flow.read(site, binding)?;
-        let formal = flow.alias_entry_origin(point, |site| self.reads.get(site).copied())?;
+        let formal = flow.alias_entry_origin(point, |site| {
+            self.reads.get(site).copied().filter(|_| follow(site))
+        })?;
         (self.roots.get(&formal) == Some(&formal)).then_some(formal)
     }
 
@@ -438,7 +441,7 @@ impl OriginalFormalUseSourceV1 {
         if initializer.initializer_site() != Some(&site)
             || source_binding.owner() != self.owner
             || self.reads.get(&site) != Some(&ResolvedLexicalRefV1::Local(source_binding)) { return Err(reject()); }
-        let Some(formal) = self.borrowed_root_for_read(&site, source_binding) else {
+        let Some(formal) = self.borrowed_root_for_read(&site, source_binding, |_| true) else {
             return Ok(None);
         };
         if initializer.declared_type_name().is_some() || formal == initializer.binding() { return Err(reject()); }

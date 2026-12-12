@@ -4,7 +4,7 @@
 //! the same package issuer joins their exact selected target/formal and
 //! verifies all incoming edges and live actuals. No carrier is installed here.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
@@ -463,53 +463,51 @@ fn classify_borrowed_formal_source_product_v1(
     let function = input.function();
     let mut origins = original.roots().clone();
 
-    // Discover direct aliases to a fixed point, independent of declaration
-    // iteration order. Each pass adds a finite sealed binding or terminates.
+    // Use Resolve's reaching value and follow only original declaration initializers.
+    let initializer_sites: BTreeSet<_> = original.initializers()
+        .filter_map(|row| row.initializer_site())
+        .collect();
     let mut copies = BTreeMap::<SourceExprSiteV1, BindingRefV1>::new();
-    loop {
-        let before = origins.len();
-        for initializer in original.initializers() {
-            let Some(site) = initializer.initializer_site() else {
-                continue;
-            };
-            let Some(ResolvedLexicalRefV1::Local(source)) = function.variable_ref(site) else {
-                continue;
-            };
-            let Some(formal) = origins.get(&source).copied() else {
-                continue;
-            };
-            let destination = initializer.binding();
-            if destination.owner() != input.owner()
-                || function.declaration_binding(initializer.declaration_site()) != Some(destination)
-                || !matches!(
-                    function.binding(destination).map(|row| row.kind()),
-                    Some(BindingKindV1::Local { .. })
-                )
-                || original.initializers()
-                    .filter(|row| row.binding() == destination)
-                    .count()
-                    != 1
-            {
+    for initializer in original.initializers() {
+        let Some(site) = initializer.initializer_site() else {
+            continue;
+        };
+        let Some(ResolvedLexicalRefV1::Local(source)) = function.variable_ref(site) else {
+            continue;
+        };
+        let Some(formal) = original.borrowed_root_for_read(site, source, |origin| {
+            initializer_sites.contains(origin)
+        }) else {
+            continue;
+        };
+        let destination = initializer.binding();
+        if destination.owner() != input.owner()
+            || function.declaration_binding(initializer.declaration_site()) != Some(destination)
+            || !matches!(
+                function.binding(destination).map(|row| row.kind()),
+                Some(BindingKindV1::Local { .. })
+            )
+            || original.initializers()
+                .filter(|row| row.binding() == destination)
+                .count()
+                != 1
+        {
+            return Err(BorrowedFormalUseDraftErrorV1::AliasDeclaration(destination));
+        }
+        if initializer.declared_type_name().is_some() {
+            return Err(BorrowedFormalUseDraftErrorV1::AnnotatedAlias(destination));
+        }
+        if let Some(previous) = origins.insert(destination, formal) {
+            if previous != formal {
                 return Err(BorrowedFormalUseDraftErrorV1::AliasDeclaration(destination));
             }
-            if initializer.declared_type_name().is_some() {
-                return Err(BorrowedFormalUseDraftErrorV1::AnnotatedAlias(destination));
-            }
-            if let Some(previous) = origins.insert(destination, formal) {
-                if previous != formal {
-                    return Err(BorrowedFormalUseDraftErrorV1::AliasDeclaration(destination));
-                }
-            }
-            if let Some(previous) = copies.insert(site.clone(), destination) {
-                if previous != destination {
-                    return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(
-                        OwnedExprSiteV1::new(input.owner(), site.clone()),
-                    ));
-                }
-            }
         }
-        if origins.len() == before {
-            break;
+        if let Some(previous) = copies.insert(site.clone(), destination) {
+            if previous != destination {
+                return Err(BorrowedFormalUseDraftErrorV1::AmbiguousUse(
+                    OwnedExprSiteV1::new(input.owner(), site.clone()),
+                ));
+            }
         }
     }
 
