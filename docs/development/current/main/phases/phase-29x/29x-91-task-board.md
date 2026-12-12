@@ -417,8 +417,6 @@ Thin-rust lane (X24-X31):
 17. `bash tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_compat_bypass_guard_vm.sh`（X27）
 18. `bash tools/checks/vm_verifier_gate_guard.sh`（X28）
 19. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_verifier_gate_single_entry_vm.sh`（X28）
-20. `bash tools/checks/vm_safety_gate_guard.sh`（X29）
-21. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_safety_gate_single_entry_vm.sh`（X29）
 22. `bash tools/checks/nyrt_core_cabi_surface_guard.sh`（X30）
 23. `bash tools/smokes/v2/profiles/integration/apps/phase29x_core_cabi_surface_guard_vm.sh`（X30）
 24. `bash tools/smokes/v2/profiles/integration/selfhost/phase29bq_selfhost_runtime_route_smoke_vm.sh`

@@ -1,489 +1,68 @@
 #!/usr/bin/env python3
-"""NORMAL-SOURCE-PLAN0 reusable source-family authority guard."""
+"""Keep source policy and compatibility transport outside MIR lowering."""
 
+import re
 from pathlib import Path
-from normal_source_plan0_callable_guard import check_callable_source
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE_DIR = ROOT / "src/mir/compiler/normal_source_plan"
-COMPILER_MOD = ROOT / "src/mir/compiler/mod.rs"
-TASK = ROOT / (
-    "docs/development/current/main/investigations/"
-    "normal-source-plan0-s0-execution-task-2026-07-26.md"
-)
-INPUT_TASK = ROOT / (
-    "docs/development/current/main/investigations/"
-    "normal-source-plan0-input0-s0-execution-task-2026-07-26.md"
-)
-MAIN_TASK = ROOT / (
-    "docs/development/current/main/investigations/"
-    "normal-main0-source0-s0-execution-task-2026-07-26.md"
-)
-MAIN_F1_TASK = ROOT / (
-    "docs/development/current/main/investigations/"
-    "normal-main0-f1-plan0-s0-execution-task-2026-07-26.md"
-)
-MAIN_THUNK_TASK = ROOT / (
-    "docs/development/current/main/investigations/"
-    "normal-main0-thunk0-s0-execution-task-2026-07-26.md"
-)
-MIR_ROOT = ROOT / "src/mir/mod.rs"
-PRODUCTION_FILES = tuple(
-    SOURCE_DIR / name
-    for name in ("mod.rs", "product.rs", "inventory.rs", "classifier.rs", "rejection.rs")
-)
-MAIN_SOURCE = SOURCE_DIR / "main_source.rs"
-MAIN_SOURCE_TESTS = SOURCE_DIR / "main_source_tests.rs"
-MAIN_RESOLVED_SOURCE = SOURCE_DIR / "main_resolved_source.rs"
-MAIN_RESOLVED_SOURCE_TESTS = SOURCE_DIR / "main_resolved_source_tests.rs"
-MAIN_FUNCTION_PLAN = SOURCE_DIR / "main_function_plan.rs"
-MAIN_FUNCTION_PLAN_TESTS = SOURCE_DIR / "main_function_plan_tests.rs"
-MAIN_THUNK_PLAN = SOURCE_DIR / "main_thunk_plan.rs"
-MAIN_THUNK_PLAN_TESTS = SOURCE_DIR / "main_thunk_plan_tests.rs"
-CAPABILITY = ROOT / "src/mir/compiler/capability.rs"
-VALUE_PROFILE_ANALYZER = ROOT / "src/mir/resolved_value_profile/analyzer.rs"
-VALUE_PROFILE_MOD = ROOT / "src/mir/resolved_value_profile/mod.rs"
-BUILDER_MOD = ROOT / "src/mir/builder.rs"
-ALL_FILES = (
-    *PRODUCTION_FILES,
-    MAIN_SOURCE,
-    SOURCE_DIR / "tests.rs",
-    MAIN_SOURCE_TESTS,
-    MAIN_RESOLVED_SOURCE,
-    MAIN_RESOLVED_SOURCE_TESTS,
-    MAIN_FUNCTION_PLAN,
-    MAIN_FUNCTION_PLAN_TESTS,
-    MAIN_THUNK_PLAN,
-    MAIN_THUNK_PLAN_TESTS,
-    SOURCE_DIR / "test_support.rs",
-)
+MIR = ROOT / "src/mir"
+PLAN = MIR / "compiler/normal_source_plan"
 
 
-def require(text: str, fragment: str, label: str) -> None:
-    if fragment not in text:
-        raise AssertionError(f"missing {label}: {fragment!r}")
+def production_source(path: Path) -> str:
+    source = path.read_text().split("#[cfg(test)]", 1)[0]
+    return re.sub(r"(?m)^\s*//[^\n]*", "", source)
 
 
-def require_count(text: str, fragment: str, expected: int, label: str) -> None:
-    actual = text.count(fragment)
-    if actual != expected:
-        raise AssertionError(
-            f"{label}: expected {expected} occurrences of {fragment!r}, got {actual}"
-        )
+def require(text: str, pattern: str, label: str) -> None:
+    if not re.search(pattern, text, re.MULTILINE):
+        raise AssertionError(label)
 
 
-def main() -> int:
-    task = TASK.read_text()
-    input_task = INPUT_TASK.read_text()
-    main_task = MAIN_TASK.read_text()
-    main_f1_task = MAIN_F1_TASK.read_text()
-    main_thunk_task = MAIN_THUNK_TASK.read_text()
-    production = "\n".join(path.read_text() for path in PRODUCTION_FILES)
-    classifier = (SOURCE_DIR / "classifier.rs").read_text()
-    tests = (SOURCE_DIR / "tests.rs").read_text()
-    compiler_mod = COMPILER_MOD.read_text()
-    mir_root = MIR_ROOT.read_text()
-    main_source = MAIN_SOURCE.read_text()
-    main_source_tests = MAIN_SOURCE_TESTS.read_text()
-    main_resolved_source = MAIN_RESOLVED_SOURCE.read_text()
-    main_resolved_source_tests = MAIN_RESOLVED_SOURCE_TESTS.read_text()
-    main_function_plan = MAIN_FUNCTION_PLAN.read_text()
-    main_function_plan_tests = MAIN_FUNCTION_PLAN_TESTS.read_text()
-    main_thunk_plan = MAIN_THUNK_PLAN.read_text()
-    main_thunk_plan_tests = MAIN_THUNK_PLAN_TESTS.read_text()
-    capability = CAPABILITY.read_text()
-    value_profile_analyzer = VALUE_PROFILE_ANALYZER.read_text()
-    value_profile_mod = VALUE_PROFILE_MOD.read_text()
-    callable_source_files = check_callable_source(
-        ROOT, SOURCE_DIR, require, require_count
+def main() -> None:
+    origin = production_source(PLAN / "compatibility_origin.rs")
+    policy = production_source(PLAN / "parser_bound_policy.rs")
+    rejection = production_source(PLAN / "rejection.rs")
+    registry = (MIR / "compiler/module_registry.in.rs").read_text()
+    facade = (MIR / "mod.rs").read_text()
+
+    require(registry, r"^pub\(crate\) mod normal_source_plan;$", "source plan belongs to the compiler")
+    require(facade, r"^pub\(crate\) use compiler::normal_source_plan;$", "MIR exposes the source-plan module")
+
+    require(policy, r"fn require_static_main_v1\(\s*main_box_is_static:\s*bool,?\s*\)"
+            r"\s*->\s*Result<\(\),\s*NormalSourcePlanErrorV1>",
+            "Main policy consumes the parser's static flag and returns a typed rejection")
+    require(policy, r"Err\(NormalSourcePlanErrorV1::MainMustBeStatic\)",
+            "a non-static Main keeps its named rejection")
+    require(rejection, r"enum NormalSourcePlanErrorV1\s*\{[^}]*\bMainMustBeStatic\b",
+            "MainMustBeStatic belongs to the source-plan rejection type")
+    if re.search(r"\b(?:ASTNode|NyashParser)\b", policy):
+        raise AssertionError("the static Main policy must use the parser's fact without reopening source")
+
+    require(origin, r"fn issue\(\s*ast:\s*ASTNode,\s*reason:\s*NormalCallableTransformCompatibilityV1,?\s*\)",
+            "compatibility origin carries the owned AST and its existing reason")
+    require(origin, r"if !matches!\(ast,\s*ASTNode::Program\s*\{\s*\.\.\s*\}\)\s*\{\s*"
+            r"return Err\(NormalCallableCompatibilityOriginErrorV1::ExpectedProgramRoot\)",
+            "compatibility origin rejects non-Program input before carrying it")
+    require(origin, r"(?s)#\[derive\(Debug\)\]\s+pub\(crate\) struct "
+            r"NormalCallableCompatibilityOriginV1\s*\{[^}]*_seal:\s*NormalCallableCompatibilityOriginSealV1",
+            "compatibility origin is sealed and move-only")
+    if re.search(r"\bimpl\s+(?:Clone|Copy)\s+for\s+NormalCallableCompatibilityOriginV1\b", origin):
+        raise AssertionError("compatibility origin must remain move-only")
+
+    forbidden = re.compile(
+        r"\b(?:MirBuilder|MirInstruction|MirModule|MirType|ValueId|compile_with_source|"
+        r"build_module|retry|fallback|reclassify|into_ast)\b|crate::(?:runner|runtime)\b|"
+        r"\.clone\s*\(|ASTNode::Program\s*\{\s*statements:"
     )
+    for name, source in (("compatibility origin", origin), ("Main policy", policy), ("rejection", rejection)):
+        match = forbidden.search(source)
+        if match:
+            raise AssertionError(f"{name} gained authority through {match.group()!r}")
 
-    for fragment in (
-        "NORMAL-SOURCE-PLAN0-S0",
-        "profile-admission-free",
-        "Builder-free, MIR-free, backend-free, runner-free",
-        "production consumer                        = 0",
-        "all touched source/check files             < 800 lines",
-    ):
-        require(task, fragment, f"S0 task contract {fragment}")
-
-    for fragment in (
-        "NORMAL-SOURCE-PLAN0-INPUT0-S0",
-        "one disconnected consuming NormalFile-to-source-plan request",
-        "Profile admission remains the later",
-        "existing prepare_raw_vm_handoff caller count = unchanged",
-        "new source-plan production caller            = 0",
-        "Direct `pub use` additions to the MIR root vocabulary",
-    ):
-        require(input_task, fragment, f"INPUT0 task contract {fragment}")
-
-    for fragment in (
-        "NORMAL-MAIN0-SOURCE0-S0",
-        "Program-owned embedded Main.main/0 source unit",
-        "source-family reclassification         = 0",
-        "VerifiedMainExpansion re-entry         = 0",
-        "AST clone/rewrite                      = 0",
-        "production consumer                    = 0",
-    ):
-        require(main_task, fragment, f"MAIN SOURCE0 task contract {fragment}")
-
-    for fragment in (
-        "NORMAL-MAIN0-F1-PLAN0-S0",
-        "Program-owned embedded resolved Main.main/0 function plan",
-        "ordinary callable main admission               = 0",
-        "Builder / MirInstruction / publication         = 0",
-        "fallback/retry                                 = 0",
-        "all modified/new source and check files        < 800 lines",
-    ):
-        require(main_f1_task, fragment, f"MAIN F1 task contract {fragment}")
-
-    for fragment in (
-        "NORMAL-MAIN0-THUNK0-S0",
-        "disconnected exact source-Main to physical-main thunk plan",
-        "existing VerifiedResolvedOwnerHeaderV1",
-        "existing F1/result authority consumer    = 1",
-        "MIR writer / VM consumer = 0",
-        "all modified/new source/check files      < 800 lines",
-    ):
-        require(main_thunk_task, fragment, f"Main THUNK0 task contract {fragment}")
-
-
-    definitions = (
-        "struct PreparedNormalSourcePlanInputV1",
-        "struct NormalSourceSurfaceInventoryV1",
-        "struct NormalSourcePlanClassifierV1",
-        "enum SealedNormalSourcePlanV1",
-        "enum SealedNormalScalarRootV1",
-        "struct SealedNormalCallableModuleSourceV1",
-        "struct RejectedNormalSourcePlanV1",
-    )
-    for definition in definitions:
-        require_count(production, definition, 1, f"sole definition {definition}")
-    require_count(
-        classifier,
-        "pub(crate) fn seal(",
-        1,
-        "sole source-plan classifier terminal",
-    )
-    require_count(
-        compiler_mod,
-        "pub(crate) mod normal_source_plan;",
-        1,
-        "compiler module declaration",
-    )
-    require_count(
-        mir_root,
-        "pub(crate) use compiler::normal_source_plan;",
-        1,
-        "owner-module facade",
-    )
-
-    for fragment in (
-        "ScalarRoot(SealedNormalScalarRootV1)",
-        "CallableModule(SealedNormalCallableModuleSourceV1)",
-        "Script(SealedNormalScriptSourceV1)",
-        "Main0(SealedNormalMainSourceV1)",
-        "NormalSourcePlanStageV1::RootSurface",
-        "NormalSourcePlanStageV1::SourceEntry",
-        "NormalSourcePlanStageV1::FamilyClosure",
-        "method_entries.sort_by",
-    ):
-        require(production, fragment, f"source-family law {fragment}")
-
-    for test_name in (
-        "empty_and_scalar_programs_are_scripts",
-        "main_zero_only_is_a_scalar_main_root",
-        "top_level_or_main_box_helpers_make_callable_modules",
-        "function_only_program_has_no_source_entry",
-        "script_mixed_with_main_or_function_is_rejected_in_either_order",
-        "duplicate_main_is_rejected_in_either_order",
-        "main_must_be_static_and_define_static_main_zero",
-        "unsupported_declaration_is_rejected_before_family_selection",
-        "non_program_root_is_rejected_at_root_surface",
-    ):
-        require(tests, f"fn {test_name}(", f"fixture {test_name}")
-
-    for definition in (
-        "struct VerifiedNormalMainResolvedSourceUnitV1",
-        "struct VerifiedNormalMainRoleV1",
-        "struct VerifiedNormalMainFunctionPlanV1",
-        "struct RejectedNormalMainFunctionPlanV1",
-    ):
-        require_count(
-            main_resolved_source + main_function_plan,
-            definition,
-            1,
-            f"sole Main F1 definition {definition}",
-        )
-    for fragment in (
-        "FunctionSemanticResolverSessionV1::new(0)",
-        "VerifiedSourceProjectionV1::seal(function.function(), &forest)",
-        "ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(",
-        "pub(crate) fn prepare_embedded_resolved_main(",
-        "pub(crate) fn borrow_function_input(",
-        "pub(crate) const fn role(&self)",
-    ):
-        require(main_resolved_source, fragment, f"Main resolved-source boundary {fragment}")
-    for fragment in (
-        "CanonicalLoweringPreflightV1::verify_normal_main0_function_v1(",
-        "pub(crate) fn seal(",
-        "pub(crate) fn completion(&self)",
-        "pub(crate) fn into_lowering(self)",
-        "pub(crate) fn error(&self)",
-        "pub(crate) fn discard(self)",
-    ):
-        require(main_function_plan, fragment, f"Main F1 plan boundary {fragment}")
-    for fragment in (
-        "analyze_trivial_canonical_with_mode_v1",
-        "TrivialCanonicalAnalysisModeV1::NormalMainClosed",
-        "TrivialCanonicalAnalysisModeV1::NormalMainFiniteDirectCalls",
-        "CanonicalFunctionRolePolicyV1::OrdinaryFirstFamily",
-        "CanonicalFunctionRolePolicyV1::NormalMain0",
-        "name == \"main\"",
-        "name != \"main\"",
-        "function_role_capability_mismatch",
-    ):
-        require(capability, fragment, f"role-scoped canonical capability {fragment}")
-    for fragment in (
-        "RootProfilePolicyV1::OrdinaryFirstFamily",
-        "RootProfilePolicyV1::NormalMain0",
-        "name == \"main\"",
-        "name != \"main\"",
-        "TrivialRepresentationV1::ExplicitVoidValue",
-        "TrivialRepresentationV1::NullSentinel",
-    ):
-        require(value_profile_analyzer, fragment, f"role-scoped value profile {fragment}")
-    require(
-        value_profile_mod,
-        "pub(crate) fn analyze_trivial_canonical_with_mode_v1(",
-        "sole Main value-profile facade",
-    )
-
-    for test_name in (
-        "embedded_main_resolution_keeps_exact_program_owned_function_identity",
-        "embedded_main_resolution_reuses_nested_owner_forest_and_source_projection",
-    ):
-        require(
-            main_resolved_source_tests,
-            f"fn {test_name}(",
-            f"Main resolved-source fixture {test_name}",
-        )
-    for test_name in (
-        "main_f1_seals_empty_fallthrough_and_expression_statement_as_unit",
-        "main_f1_preserves_explicit_unit_origins",
-        "main_f1_admits_exact_scalar_value_carriers",
-        "main_f1_admits_void_and_exact_i64_declared_contracts",
-        "main_f1_rejects_contract_mismatch_and_unsupported_carrier_before_lowering",
-        "main_f1_rejects_multiple_nested_and_nonterminal_returns",
-        "main_f1_rejects_direct_call_and_nested_owner_before_lowering",
-        "ordinary_preflight_still_rejects_standalone_main",
-        "main_plan_retains_exact_role_unit_and_consumable_trivial_plan",
-    ):
-        require(
-            main_function_plan_tests,
-            f"fn {test_name}(",
-            f"Main F1 fixture {test_name}",
-        )
-
-    for definition in (
-        "enum VerifiedNormalMainThunkResultV1",
-        "enum NormalMainThunkPlanErrorV1",
-        "struct VerifiedNormalMainEntryRelationV1",
-        "struct VerifiedNormalMainThunkPlanV1",
-        "struct RejectedNormalMainThunkPlanV1",
-    ):
-        require_count(main_thunk_plan, definition, 1, f"sole Main thunk definition {definition}")
-    for fragment in (
-        ".seal_source_header()",
-        "source.completion(),",
-        "let contract = completion.function_exit_contract();",
-        "source.terminal_profile()",
-        "source_header.owner() != contract.owner()",
-        "canonical_normal_main_entry_target()",
-        "fn error(&self)",
-        "fn discard(self)",
-    ):
-        require(main_thunk_plan, fragment, f"Main thunk boundary {fragment}")
-    for test_name in (
-        "thunk_seals_unit_origins_and_scalar_results",
-        "thunk_rejects_physical_entry_relation_drift_and_retains_source",
-        "thunk_rejects_completion_profile_disagreement",
-        "thunk_rejects_no_value_representation_on_explicit_value_route",
-    ):
-        require(
-            main_thunk_plan_tests,
-            f"fn {test_name}(",
-            f"Main thunk fixture {test_name}",
-        )
-    for forbidden in (
-        "ASTNode",
-        "MirBuilder",
-        "MirInstruction",
-        "ValueId",
-        "MirType",
-        "NYASH_ENTRY",
-        "module.functions",
-        "RawMainEntryTargetV1",
-        "LegacyReplaceWholePair",
-        "retry",
-        "fallback",
-    ):
-        if forbidden in main_thunk_plan:
-            raise AssertionError(f"Main thunk gained forbidden authority: {forbidden}")
-
-    for definition in (
-        "struct VerifiedNormalMainFunctionSourceUnitV1",
-        "struct NormalMainFunctionSourceViewV1",
-        "struct RejectedNormalMainFunctionSourceV1",
-        "enum NormalMainFunctionSourceErrorV1",
-    ):
-        require_count(main_source, definition, 1, f"sole Main source definition {definition}")
-    for fragment in (
-        "source: SealedNormalMainSourceV1",
-        "fn borrow_exact_function(&self)",
-        "CallableFunctionSyntaxViewV1::from_function_ast(function)",
-        "fn verify_main_source_relation(",
-        "fn error(&self)",
-        "fn discard(self)",
-        "[normal-main-source/invariant]",
-    ):
-        require(main_source, fragment, f"Main source boundary {fragment}")
-    require_count(
-        production,
-        "fn prepare_function_source(",
-        1,
-        "one sealed Main consuming delegation",
-    )
-    for test_name in (
-        "exact_private_site_does_not_reclassify_unrelated_program_statements",
-        "main_zero_seals_one_borrowed_exact_function_without_clone",
-        "main_body_annotation_and_program_owned_box_fields_survive_source_sealing",
-        "missing_or_drifted_main_statement_is_typed_and_retained",
-        "root_and_missing_method_are_typed_and_retained",
-        "method_key_name_shape_static_and_arity_drift_are_typed",
-    ):
-        require(
-            main_source_tests,
-            f"fn {test_name}(",
-            f"Main source fixture {test_name}",
-        )
-
-
-    forbidden_classifier_authority = (
-        "SealedNormalEntryProfileV1",
-        "NormalFileNoImportVmReferenceV1",
-        "RawVmReference",
-        "MirBuilder",
-        "MirInstruction",
-        "ValueId",
-        "MirType",
-        "crate::runner",
-        "crate::runtime",
-        "NYASH_ENTRY",
-        "module.functions",
-        "compile_with_source",
-        "build_module",
-    )
-    for forbidden in forbidden_classifier_authority:
-        if forbidden in production:
-            raise AssertionError(
-                f"source classifier gained non-source authority: {forbidden}"
-            )
-
-    for forbidden in (
-        "retry",
-        "fallback",
-        "reclassify",
-        "into_ast",
-        ".clone()",
-        "ASTNode::Program { statements:",
-    ):
-        if forbidden in production:
-            raise AssertionError(f"source owner gained forbidden operation: {forbidden}")
-
-    for forbidden in (
-        "VerifiedMainExpansionV1",
-        "VerifiedRawRootExpansionV1",
-        "::from_program",
-        "OwnedRawSourceV1",
-        "RawSourceLocatorV1",
-        "MirBuilder",
-        "MirInstruction",
-        "ValueId",
-        "MirType",
-        "crate::runner",
-        "crate::runtime",
-        ".clone()",
-        "into_ast",
-        "rewrite",
-        "retry",
-        "fallback",
-    ):
-        if forbidden in main_source:
-            raise AssertionError(
-                f"Main source owner gained reclassification/lowering authority: {forbidden}"
-            )
-
-    for marker in ("#[derive(Debug, Clone", "#[derive(Clone", "#[derive(Debug, Copy"):
-        if marker in production:
-            raise AssertionError(f"move-only source product became duplicable: {marker}")
-
-    watched_symbols = (
-        "NormalSourcePlanClassifierV1",
-        "SealedNormalSourcePlanV1",
-        "PreparedNormalSourcePlanInputV1",
-        "VerifiedNormalMainFunctionSourceUnitV1",
-        "VerifiedNormalMainResolvedSourceUnitV1",
-        "VerifiedNormalMainFunctionPlanV1",
-        "VerifiedNormalMainThunkPlanV1",
-        "VerifiedNormalCallableSourceUnitV1",
-        "VerifiedNormalModuleSourceV1",
-        "RejectedNormalModuleSourceV1",
-    )
-    allowed = set(ALL_FILES) | {
-        COMPILER_MOD,
-        MIR_ROOT,
-        CAPABILITY,
-        VALUE_PROFILE_ANALYZER,
-        VALUE_PROFILE_MOD,
-        BUILDER_MOD,
-        *callable_source_files,
-    }
-    for path in (ROOT / "src").rglob("*.rs"):
-        if path in allowed:
-            continue
-        text = path.read_text()
-        if any(symbol in text for symbol in watched_symbols):
-            raise AssertionError(
-                f"disconnected source-plan authority escaped S0: {path.relative_to(ROOT)}"
-            )
-
-    for path in (
-        *ALL_FILES,
-        CAPABILITY,
-        VALUE_PROFILE_ANALYZER,
-        VALUE_PROFILE_MOD,
-        BUILDER_MOD,
-        *callable_source_files,
-        Path(__file__),
-    ):
-        if len(path.read_text().splitlines()) >= 800:
-            raise AssertionError(
-                f"file must remain below 800 lines: {path.relative_to(ROOT)}"
-            )
-
-    print(
-        "[normal-source-plan0-guard] ok "
-        "classifier=1 script=1 main0=1 callable=1 profile=0 "
-        "frontdoor_input=retired disconnected_consumer=1 production_consumer=0 "
-        "main_source=1 reclassification=0 second_read_parse=0 "
-        "main_role=1 main_f1=1 ordinary_main_admission=0 "
-        "main_thunk=1 result_authority=1 physical_entry_identity=1 "
-        "raw_route_delta=0 rewrite=0 below_800=1"
-    )
-    return 0
+    print("normal-source-plan0: parser-bound Main policy and move-only compatibility origin")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

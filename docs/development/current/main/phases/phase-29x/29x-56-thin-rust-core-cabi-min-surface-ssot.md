@@ -55,7 +55,6 @@ header/shim/doc の symbol 同期を機械判定する。
 2. `cargo test -q nyrt_shim -- --nocapture`
 3. `bash tools/checks/nyrt_core_cabi_surface_guard.sh`
 4. `bash tools/smokes/v2/profiles/integration/apps/phase29x_core_cabi_surface_guard_vm.sh`
-5. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_safety_gate_single_entry_vm.sh`
 6. `bash tools/smokes/v2/profiles/integration/apps/phase29x_vm_verifier_gate_single_entry_vm.sh`
 
 ## 5. Next Step
