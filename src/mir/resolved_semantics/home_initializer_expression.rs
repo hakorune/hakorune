@@ -160,7 +160,8 @@ impl CheckedInitializerExpressionFrameV1 {
 fn plain_literal(
     source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
 ) -> Option<&super::super::ResolvedLiteralSourceV1> {
-    let [node] = source.nodes() else { return None; };
+    // The prepared expression plan gives a literal root no child expressions.
+    let node = source.nodes().first()?;
     let ExpressionNodeSourceV1::Literal(literal) = node.source() else { return None; };
     literal.home_neutral_constant().map(|_| literal)
 }
