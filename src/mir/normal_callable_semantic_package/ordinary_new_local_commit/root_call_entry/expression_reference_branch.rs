@@ -466,6 +466,10 @@ impl BranchDynamicPhiObservationV1 {
                 .ok_or_else(|| freeze(reason))?;
             let flag = project(self.ownership.identity_phi_binding_v1()?)?
                 .ok_or_else(|| freeze(reason))?;
+            let (then_entry, else_entry) = self.physical.pending.arms();
+            let entries = [then_entry, else_entry].map(|block| {
+                geometry::finished_or_original_block_v1(finishing, block)
+            });
             let mut expected = Vec::with_capacity(2);
             for (index, (_, _, input)) in self.source.incoming().iter().enumerate() {
                 let proof = project(&self.flags[index])?.ok_or_else(|| freeze(reason))?;
@@ -481,7 +485,7 @@ impl BranchDynamicPhiObservationV1 {
                 expected.push((predecessor, dst));
                 let edge = &self.physical.inputs[index];
                 if let Some(acquisition) = &self.acquisitions[index] {
-                    acquisition.validate(&self.source, index, edge.binding_value(), predecessor,
+                    acquisition.validate(&self.source, index, edge.binding_value(), entries[index], predecessor,
                         context, function, finishing, geometry, &project)?;
                 } else {
                     ExpressionReferenceReadV1::validate_dynamic_binding_v2(

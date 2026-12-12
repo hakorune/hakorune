@@ -144,6 +144,7 @@ impl BranchDynamicAcquisitionV1 {
         source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
         arm: usize,
         incoming: (crate::mir::resolved_semantics::BindingRefV1, ValueId),
+        arm_entry: BasicBlockId,
         predecessor: BasicBlockId,
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
@@ -161,7 +162,7 @@ impl BranchDynamicAcquisitionV1 {
             return Err(refuse());
         }
         let original = self.input.loan_local_initializer_v1(incoming.0)?.0;
-        let Some((_, _, MirInstruction::Const { value: actual, .. })) = geometry.definition(original) else {
+        let Some((original_block, _, MirInstruction::Const { value: actual, .. })) = geometry.definition(original) else {
             return Err(refuse());
         };
         if actual != value || geometry.definition_count(original) != 1 {
@@ -179,6 +180,8 @@ impl BranchDynamicAcquisitionV1 {
             || result != (MirInstruction::InvokeNormalResult { invoke_block: call_block, dst: incoming.1 })
             || result_block != normal_landing || normal_landing == fault_landing
             || geometry.actual_predecessors().get(&normal_landing).map(Vec::as_slice) != Some(&[call_block])
+            || !geometry.dominators().dominates(original_block, call_block)
+            || !geometry.dominators().dominates(arm_entry, call_block)
             || !geometry.dominators().dominates(normal_landing, predecessor)
         {
             return Err(refuse());
