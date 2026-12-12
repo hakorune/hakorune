@@ -325,7 +325,7 @@
         if (!strcmp(op, "ret")) {
           return same_module_function_emit_ret_instruction(bid, ins);
         }
-        if (!strcmp(op, "mir_call") || !strcmp(op, "call") || !strcmp(op, "boxcall")) {
+        if (!strcmp(op, "mir_call")) {
           int result = same_module_function_emit_call_instruction(f, bid, ii, ins);
           return invocation->static_v2.frame ? result > 0 : result;
         }

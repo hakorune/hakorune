@@ -174,7 +174,6 @@ static int hako_llvmc_read_exact_seed_backend_route_tag(
 
 #include "hako_llvmc_ffi_pure_unsupported_shape_diagnostic.inc"
 
-#include "hako_llvmc_ffi_selected_ingress_preflight.inc"
 #include "hako_llvmc_ffi_invocation.inc"
 
 /* Borrowed core: json_in survives only for explicit legacy downstream routes. */
@@ -208,10 +207,6 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
   hako_llvmc_pure_unsupported_shape_emit(&pure_unsupported_diag)
 
   if (hako_json_v1_validate_root(document_root, err_out) != 0) return -1;
-  if (hako_llvmc_reject_selected_legacy_call_op(
-          invocation->ingress_profile, document_root, err_out) != 0) {
-    return -1;
-  }
   if (hako_llvmc_collect_pinned_text_module_census_root(document_root, &ptfb_census, err_out) != 0) {
     return -1;
   }

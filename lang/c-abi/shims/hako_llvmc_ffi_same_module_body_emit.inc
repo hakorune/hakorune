@@ -364,10 +364,10 @@
           yyjson_val* cal,
           yyjson_val* args,
           long long dst) {
-        long long recv = same_module_function_call_receiver(op, cal);
-        const char* ctype = same_module_function_call_type(op, cal);
-        const char* mname = same_module_function_call_name(op, cal);
-        const char* bname = same_module_function_call_box_name(op, cal);
+        long long recv = same_module_function_call_receiver(cal);
+        const char* ctype = same_module_function_call_type(cal);
+        const char* mname = same_module_function_call_name(cal);
+        const char* bname = same_module_function_call_box_name(cal);
         yyjson_val* entry = find_lowering_plan_entry_for_site(bid, ii);
         struct LoweringPlanGenericMethodView method_view;
         const struct LoweringPlanGenericMethodView* method_view_ptr = NULL;

@@ -10,7 +10,7 @@
         long long dst = read_int(ins, "dst");
         int rc = 0;
         if (!same_module_function_read_call_payload(ins, &cal, &args)) return 0;
-        ctype = same_module_function_call_type(op, cal);
+        ctype = same_module_function_call_type(cal);
         {
           const char* active_function_name = fn0 ? read_str(fn0, "name") : NULL;
           const hako_llvmc_published_static_method_call_v1* typed_row =
