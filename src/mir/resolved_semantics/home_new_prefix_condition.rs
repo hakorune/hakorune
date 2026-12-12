@@ -85,10 +85,15 @@ fn has_unconditional_nested_call_v1(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
 ) -> bool {
+    condition_expression_source_plan_v1(input, statement)
+        .is_ok_and(|source| has_unconditional_nested_call_in_plan_v1(input, &source))
+}
+
+fn has_unconditional_nested_call_in_plan_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    source: &ExpressionSourcePlanV1,
+) -> bool {
     use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
-    let Ok(source) = condition_expression_source_plan_v1(input, statement) else {
-        return false;
-    };
     if !source.children_always_known_v1() {
         return false;
     }
@@ -141,7 +146,6 @@ fn contains_local_home_field(
 fn selects(
     input: ResolvedFunctionLoweringInputV1<'_>,
     source: &ExpressionSourcePlanV1,
-    statement: &SourceStmtSiteV1,
     locals: &PrefixLocalFlow<'_>,
     local_calls: &[LocalCallObservationV1],
 ) -> bool {
@@ -245,16 +249,14 @@ fn selects(
         .then_some(1)
     }
     let Some(binary) = source.nodes().first().and_then(|node| node.binary()) else {
-        // Borrow the existing Bool condition owner, including its exact lexical
-        // read and final producer correspondence. No scalar/Loop permission is
-        // inferred from a bare reference or from its eventual MIR carrier.
+        // The caller already checked the original or nested-call profile.
+        // A bare local still needs the existing outside-Loop selection rule.
         if source
             .nodes()
             .first()
             .is_some_and(|node| matches!(node.source(), Node::MethodCall))
         {
-            return requests_condition(input, source.nodes()[0].site())
-                || has_unconditional_nested_call_v1(input, statement);
+            return true;
         }
         return !locals.in_source_loop_v1()
             && source.nodes().len() == 1
@@ -317,14 +319,14 @@ fn selects(
             && source.nodes().iter().any(|node| matches!(node.source(),
                 Node::Shape(BodyExpressionShapeV1::FieldAccess { .. }))));
     if crate::config::env::builder_debug_enabled() {
-        eprintln!("[condition-select] owner={:?} statement={statement:?} selected={selected} supported={}", input.owner(), supported(source, 0));
+        eprintln!("[condition-select] owner={:?} statement={:?} selected={selected} supported={}", input.owner(), source.root().statement(), supported(source, 0));
     }
     selected && supported(source, 0)
 }
 
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    statement: &SourceStmtSiteV1,
+    source: Option<Rc<ExpressionSourcePlanV1>>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
     prefix_known: bool,
@@ -336,14 +338,11 @@ pub(super) fn observe<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<ConditionInstallationV1, E> {
-    let condition = crate::mir::resolved_semantics::SourcePathV1::from_node(statement.node())
-        .child(crate::mir::resolved_semantics::SourcePathSegmentV1::IfCondition)
-        .expr();
-    let original_profile = requests_condition(input, &condition);
-    let nested_call_profile = has_unconditional_nested_call_v1(input, statement);
-    let Ok(source) = condition_expression_source_plan_v1(input, statement) else {
+    let Some(source) = source else {
         return Ok(ConditionInstallationV1::Refused);
     };
+    let original_profile = requests_condition(input, source.nodes()[0].site());
+    let nested_call_profile = has_unconditional_nested_call_in_plan_v1(input, &source);
     // Original finite-input membership selects this owner before execution.
     // Other borrowed profiles keep their existing null-guard owner; a selected
     // finite-input failure never retries that owner.
@@ -404,7 +403,7 @@ pub(super) fn observe<E>(
         (returned || formal) && super::argument_expression::scalar_dynamic_demand_v1(input, locals, local_calls, read, !returned)
     });
     let selected = (original_profile || nested_call_profile)
-        && (dynamic_scalar || selects(input, &source, statement, locals, local_calls));
+        && (dynamic_scalar || selects(input, &source, locals, local_calls));
     let known_scalar_reads = || {
         source.nodes_outside_calls().all(|(_, node)| {
             !matches!(node.source(), Node::Reference(_))
