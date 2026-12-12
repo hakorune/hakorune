@@ -101,30 +101,6 @@ pub(crate) struct PreparedBorrowedFormalActualV1 {
     pub(crate) source: BorrowedFormalActualSourceV1,
 }
 
-/// Transport evidence for one original static argument. A tagged read is
-/// separate from a proof that the payload is an integer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum StaticArgumentTransportV1 {
-    I64,
-    TaggedBorrow,
-    CheckedTaggedBorrow,
-    BorrowedCarrier,
-    Unproved,
-}
-
-impl StaticArgumentTransportV1 {
-    pub(super) fn forward(
-        ingress: &PreparedBorrowedFormalIngressV1,
-        root: BindingRefV1,
-    ) -> Self {
-        if ingress.candidate_integer_agreement(root) {
-            Self::I64
-        } else {
-            Self::TaggedBorrow
-        }
-    }
-}
-
 /// Executable I64 evidence is bound to the operand already selected by the
 /// actual constructor. Projection can check identity without inferring types.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,17 +119,16 @@ impl StaticExecutableArgumentV1 {
         use BorrowedFormalActualSourceV1 as Source;
         use StaticArgumentTransportV1 as Transport;
         let opaque_source = opaque.map(|actual| &actual.source);
-        let transport = match (argument, opaque_source) {
-            (LocalCallArgumentV1::Integer(_) | LocalCallArgumentV1::Scalar(_), _) => {
-                Transport::I64
+        // Ordered nonopaque arguments have already passed the Integer check.
+        let transport = match argument {
+            LocalCallArgumentV1::Integer(value) => {
+                Transport::project_original_v1(ingress, &Source::Integer(*value))
             }
-            (
-                LocalCallArgumentV1::BorrowedActual { .. },
-                Some(Source::Integer(_) | Source::Scalar { kind: SourceScalarKind::Integer, .. }),
-            ) => Transport::I64,
-            (LocalCallArgumentV1::BorrowedActual { .. }, Some(Source::Forwarded { formal, .. })) => {
-                Transport::forward(ingress, *formal)
-            }
+            LocalCallArgumentV1::Scalar(binding) => Transport::project_original_v1(
+                ingress, &Source::Scalar { binding: *binding, kind: SourceScalarKind::Integer },
+            ),
+            LocalCallArgumentV1::BorrowedActual { .. } => opaque_source
+                .map_or(Transport::Unproved, |source| Transport::project_original_v1(ingress, source)),
             _ => Transport::Unproved,
         };
         Self {

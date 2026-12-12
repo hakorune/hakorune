@@ -5,6 +5,42 @@ use crate::mir::resolved_semantics::home_new_prefix::{QualifiedStaticCallClaimV1
 use crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1;
 use std::rc::Rc;
 
+/// Transport evidence for one original static argument. A tagged read is
+/// separate from a proof that the payload is an integer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum StaticArgumentTransportV1 {
+    I64,
+    TaggedBorrow,
+    CheckedTaggedBorrow,
+    BorrowedCarrier,
+    Unproved,
+}
+
+impl StaticArgumentTransportV1 {
+    pub(super) fn project_original_v1(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        source: &BorrowedFormalActualSourceV1,
+    ) -> Self {
+        use BorrowedFormalActualSourceV1 as Source;
+        match source {
+            Source::Integer(_) | Source::Scalar { kind: SourceScalarKind::Integer, .. } => Self::I64,
+            Source::Forwarded { formal, .. } => Self::forward(ingress, *formal),
+            _ => Self::Unproved,
+        }
+    }
+
+    fn forward(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        root: BindingRefV1,
+    ) -> Self {
+        if ingress.candidate_integer_agreement(root) {
+            Self::I64
+        } else {
+            Self::TaggedBorrow
+        }
+    }
+}
+
 pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_source_arguments_v1(
     source: &Result<PreparedBorrowedFormalIngressV1, String>,
     pending: &PendingBorrowedFormalActualsV1,

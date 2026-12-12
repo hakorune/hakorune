@@ -68,7 +68,8 @@ pub(in crate::mir::normal_callable_semantic_package) use instance_source::{
     recheck_pending_array_source_actuals_v1, source_instance_scalar_reads_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use model::PreparedBorrowedCallActualsV1;
-use model::{ArgumentExpressionV1, BorrowedCallActualEvidencePhaseV1, StaticArgumentTransportV1};
+use model::{ArgumentExpressionV1, BorrowedCallActualEvidencePhaseV1};
+use static_argument_projection::StaticArgumentTransportV1;
 pub(crate) use model::{BorrowedFormalActualSourceV1, PreparedBorrowedFormalActualV1};
 pub(in crate::mir::normal_callable_semantic_package) use static_source::project_pending_static_source_arguments_for_route_v1;
 
