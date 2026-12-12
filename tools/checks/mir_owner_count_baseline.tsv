@@ -21,7 +21,7 @@ instance_actual_identity_payloads	1
 returned_field_actual_identity_owners	1
 object_actual_phase_owners	1
 # RULES.md §8 shape ratchet (G-1): branches on a list's shape instead of an upstream answer.
-shape_len_literal_compares	238
+shape_len_literal_compares	237
 shape_len_matches	1
 shape_exact_slice_patterns	241
 shape_nested_matches	102
@@ -57,3 +57,5 @@ borrowed_ingress_inline_reads	51
 call_argument_plan_inline_patterns	7
 incoming_site_inline_filters	3
 qualified_carrier_return_owners	1
+original_formal_source_union_owners	1
+original_argument_source_selectors	1

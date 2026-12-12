@@ -125,129 +125,13 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
         }
         return Ok(None);
     }
-    let reconstructed = super::object_source::reconstruct_original_argument_protocol_with_sources_v1(
-            ingress,
-            contracts,
-            call,
-            &identity.candidates,
-            &mut |ordinal, site, formal| {
-                let (_, expected_site, expected_formal) = identity
-                    .incoming_arguments
-                    .iter()
-                    .find(|(index, _, _)| *index == ordinal)
-                    .ok_or_else(|| freeze("borrowed-instance/array-original-ordinal"))?;
-                if expected_site != site || *expected_formal != formal {
-                    return Err(freeze("borrowed-instance/read-original-identity"));
-                }
-                let candidate = identity
-                    .candidates
-                    .get(ordinal as usize)
-                    .ok_or_else(|| freeze("borrowed-instance/actual-identity"))?;
-                if matches!(candidate.value, BorrowedCallActualValueV1::Unknown) {
-                    if let Some(source) =
-                        original_unknown_scalar_actual_v1(ingress, call, identity, candidate)
-                    {
-                        return Ok(Some(source));
-                    }
-                }
-                if let Some(source) = original_local_object_binding_actual_v1(
-                    ingress,
-                    contracts,
-                    call,
-                    identity,
-                    candidate,
-                ) {
-                    return Ok(Some(source));
-                }
-                if matches!(
-                    candidate.value,
-                    BorrowedCallActualValueV1::Expression
-                        | BorrowedCallActualValueV1::String(_)
-                        | BorrowedCallActualValueV1::Binding(_)
-                        | BorrowedCallActualValueV1::Unknown
-                ) {
-                    return array_ledger
-                        .map(|ledger| {
-                            ledger
-                                .borrowed_expression_actual_source_v1(&call.call, ordinal, site)
-                                .map(|actual| Some(actual.source))
-                        })
-                        .unwrap_or(Ok(None));
-                }
-                if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
-                    let parameter = contracts.for_owner(call.callee).next()
-                        .and_then(|row| row.parameters.get(ordinal as usize))
-                        .filter(|row| row.ordinal == ordinal && row.binding == formal)
-                        .ok_or_else(|| freeze("borrowed-instance/actual-identity"))?;
-                    if static_source::ordinary_text_argument_source_v1(
-                        ingress,
-                        &OwnedExprSiteV1::new(call.call.owner(), site.clone()),
-                        method,
-                    )?
-                    .is_some()
-                        || static_source::core_argument_source_v1(
-                            ingress,
-                            &OwnedExprSiteV1::new(call.call.owner(), site.clone()),
-                            method,
-                            &parameter.kind,
-                        )?
-                        .is_some()
-                    {
-                        let actual = array_ledger
-                            .ok_or_else(|| freeze("borrowed-instance/text-execution-unconnected"))?
-                            .borrowed_expression_actual_source_v1(&call.call, ordinal, site)?;
-                        if actual.formal != formal {
-                            return Err(freeze("borrowed-instance/text-formal-identity"));
-                        }
-                        return Ok(Some(actual.source));
-                    }
-                }
-                if matches!(candidate.value, BorrowedCallActualValueV1::FieldAccess) {
-                    if let Some((read, get, declared)) =
-                        ingress.original_map_field_actual_source_v1(&call.call, ordinal, site)?
-                    {
-                        if read.site() != site {
-                            return Err(freeze("borrowed-instance/map-field-original-identity"));
-                        }
-                        let class = ingress
-                            .field_value_class_v1(declared)
-                            .ok_or_else(|| freeze("borrowed-instance/map-field-class"))?;
-                        return Ok(Some(BorrowedFormalActualSourceV1::Read(
-                            crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_map_field_v1(
-                                read.clone(), class, get.clone(), Rc::clone(declared),
-                            ),
-                        )));
-                    }
-                }
-                if let Some((_, loan)) = identity
-                    .field_loans
-                    .iter()
-                    .find(|(index, _)| *index == ordinal)
-                {
-                    return array_ledger.ok_or_else(|| freeze("borrowed-instance/field-execution-unconnected"))?
-                    .retained_returned_field_read_source_v1(&call.call, ordinal, loan.parent(), loan.acquisition())?
-                    .map(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_field_v1).transpose()
-                    .map(|row| row.map(BorrowedFormalActualSourceV1::Read));
-                }
-                let (_, loan) = identity
-                    .array_loans
-                    .iter()
-                    .find(|(index, _)| *index == ordinal)
-                    .ok_or_else(|| freeze("borrowed-instance/array-original-loan"))?;
-                if expected_site != site
-                    || *expected_formal != formal
-                    || loan.read().site() != site
-                    || loan.read().owner() != call.call.owner()
-                {
-                    return Err(freeze("borrowed-instance/array-original-identity"));
-                }
-                array_ledger.ok_or_else(|| freeze("borrowed-instance/array-execution-unconnected"))?
-                .retained_owned_array_read_source_v1(loan)
-                .map(|source| source.map(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_array_v1))
-                .map(|row| row.map(BorrowedFormalActualSourceV1::Read))
-            },
-            array_ledger,
-        )?;
+    let reconstructed = super::object_source::reconstruct_original_argument_protocol_v1(
+        ingress,
+        contracts,
+        call,
+        identity,
+        array_ledger,
+    )?;
     let Some(mut result) = reconstructed else {
         return Ok(None);
     };
@@ -256,6 +140,104 @@ pub(super) fn reconstruct_instance_source_actuals_v1(
     }
     result.phase = BorrowedCallActualEvidencePhaseV1::ExecutableSourceInstance(identity.clone());
     Ok(Some(result))
+}
+
+pub(super) fn select_original_instance_actual_source_v1(
+    ingress: &PreparedBorrowedFormalIngressV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
+    identity: &InstanceSourceActualIdentityV1,
+    ordinal: u32,
+    site: &SourceExprSiteV1,
+    formal: BindingRefV1,
+    ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
+) -> Result<Option<BorrowedFormalActualSourceV1>, String> {
+    let (_, expected_site, expected_formal) = identity
+        .incoming_arguments
+        .iter()
+        .find(|(index, _, _)| *index == ordinal)
+        .ok_or_else(|| freeze("borrowed-instance/array-original-ordinal"))?;
+    if expected_site != site || *expected_formal != formal {
+        return Err(freeze("borrowed-instance/read-original-identity"));
+    }
+    let candidate = identity
+        .candidates
+        .get(ordinal as usize)
+        .ok_or_else(|| freeze("borrowed-instance/actual-identity"))?;
+    if matches!(candidate.value, BorrowedCallActualValueV1::Unknown) {
+        if let Some(source) =
+            original_unknown_scalar_actual_v1(ingress, call, identity, candidate)
+        {
+            return Ok(Some(source));
+        }
+    }
+    if let Some(source) = original_local_object_binding_actual_v1(
+        ingress,
+        contracts,
+        call,
+        identity,
+        candidate,
+    ) {
+        return Ok(Some(source));
+    }
+    if matches!(
+        candidate.value,
+        BorrowedCallActualValueV1::Expression
+            | BorrowedCallActualValueV1::String(_)
+            | BorrowedCallActualValueV1::Binding(_)
+            | BorrowedCallActualValueV1::Unknown
+    ) {
+        return ledger
+            .map(|ledger| {
+                ledger
+                    .borrowed_expression_actual_source_v1(&call.call, ordinal, site)
+                    .map(|actual| Some(actual.source))
+            })
+            .unwrap_or(Ok(None));
+    }
+    if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
+        let parameter = contracts.for_owner(call.callee).next()
+            .and_then(|row| row.parameters.get(ordinal as usize))
+            .filter(|row| row.ordinal == ordinal && row.binding == formal)
+            .ok_or_else(|| freeze("borrowed-instance/actual-identity"))?;
+        let owned = OwnedExprSiteV1::new(call.call.owner(), site.clone());
+        if static_source::ordinary_text_argument_source_v1(ingress, &owned, method)?.is_some()
+            || static_source::core_argument_source_v1(ingress, &owned, method, &parameter.kind)?.is_some()
+        {
+            let actual = ledger
+                .ok_or_else(|| freeze("borrowed-instance/text-execution-unconnected"))?
+                .borrowed_expression_actual_source_v1(&call.call, ordinal, site)?;
+            if actual.formal != formal {
+                return Err(freeze("borrowed-instance/text-formal-identity"));
+            }
+            return Ok(Some(actual.source));
+        }
+    }
+    if let Some((_, loan)) = identity
+        .field_loans
+        .iter()
+        .find(|(index, _)| *index == ordinal)
+    {
+        return ledger
+            .ok_or_else(|| freeze("borrowed-instance/field-execution-unconnected"))?
+            .retained_returned_field_read_source_v1(&call.call, ordinal, loan.parent(), loan.acquisition())?
+            .map(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_field_v1)
+            .transpose()
+            .map(|row| row.map(BorrowedFormalActualSourceV1::Read));
+    }
+    let (_, loan) = identity
+        .array_loans
+        .iter()
+        .find(|(index, _)| *index == ordinal)
+        .ok_or_else(|| freeze("borrowed-instance/array-original-loan"))?;
+    if loan.read().site() != site || loan.read().owner() != call.call.owner() {
+        return Err(freeze("borrowed-instance/array-original-identity"));
+    }
+    ledger
+        .ok_or_else(|| freeze("borrowed-instance/array-execution-unconnected"))?
+        .retained_owned_array_read_source_v1(loan)
+        .map(|source| source.map(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_array_v1))
+        .map(|row| row.map(BorrowedFormalActualSourceV1::Read))
 }
 
 /// A prefix gap may leave a direct local argument unclassified even though

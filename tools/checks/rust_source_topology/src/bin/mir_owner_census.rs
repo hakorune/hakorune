@@ -36,6 +36,8 @@ const PATTERNS: &[(&str, &str)] = &[
     ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
     ("returned_field_actual_identity_owners", "fn corroborates_actual_read_v1"),
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
+    ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
+    ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
     ("borrowed_ingress_inline_reads", "borrowed_formal_source.as_ref() in the callable package"),
     ("call_argument_plan_inline_patterns", "CallArgument plan destructuring in the callable package"),
     ("incoming_site_inline_filters", "exact_rows() filters on an original Call site in the callable package"),
@@ -515,6 +517,15 @@ impl Census<'_> {
             }
             "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
             "select_original_object_actual_phase_v1" => self.hit("object_actual_phase_owners", sig.ident.span()),
+            "project_v1" if self.path.ends_with("ordinary_new_borrowed_formal_source_seeds.rs") => {
+                self.hit("original_formal_source_union_owners", sig.ident.span());
+            }
+            "resolve_original_source_sums_v1" => {
+                self.hit("original_formal_source_union_owners", sig.ident.span());
+            }
+            "select_original_instance_actual_source_v1" => {
+                self.hit("original_argument_source_selectors", sig.ident.span());
+            }
             _ => {}
         }
         if name.starts_with("finish_") && name.contains("_continuation") {
@@ -725,6 +736,11 @@ impl<'a> Visit<'a> for Census<'_> {
             return;
         }
         if let Expr::Path(path) = &*item.func {
+            if let Some(callee) = path.path.segments.last() {
+                if callee.ident == "reconstruct_original_argument_protocol_with_sources_v1" {
+                    self.hit("original_argument_source_selectors", callee.ident.span());
+                }
+            }
             let mut segments = path.path.segments.iter().rev();
             if let (Some(method), Some(owner)) = (segments.next(), segments.next()) {
                 if method.ident == "select_condition_actuals_v1" && owner.ident == "local_call_flow" {

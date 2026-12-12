@@ -113,26 +113,10 @@ impl OriginalSourceSumsV1 {
         }
         Ok(())
     }
-    pub(super) fn field_object_projection_v1(&self, source: &Rc<FieldSource>) -> FormalActualSeedV1 {
-        let Some((original, sum)) = self.fields.get(&source.field()) else { return FormalActualSeedV1::Conflict; };
-        if !Rc::ptr_eq(original, source) { return FormalActualSeedV1::Conflict; }
-        if sum.nullable_object_class_v1().is_none()
-            && !(sum.alternatives().len() == 1
-                && sum.alternatives().contains(&SourceValueAlternativeV1::Null)) {
-            return FormalActualSeedV1::Conflict;
-        }
-        let mut alternatives = Vec::new();
-        for value in sum.alternatives() {
-            match value {
-                SourceValueAlternativeV1::Null => alternatives.push(FormalActualSeedV1::Null),
-                SourceValueAlternativeV1::Object(name) => {
-                    alternatives.push(FormalActualSeedV1::Class(name.clone()));
-                }
-                _ => return FormalActualSeedV1::Conflict,
-            }
-        }
-        if alternatives.is_empty() { FormalActualSeedV1::Conflict }
-        else { FormalActualSeedV1::All(alternatives.into_boxed_slice()) }
+    pub(super) fn field_object_class_v1(&self, source: &Rc<FieldSource>) -> Option<&str> {
+        let (original, sum) = self.fields.get(&source.field())?;
+        Rc::ptr_eq(original, source).then_some(())?;
+        sum.nullable_object_class_v1().map(|(class, _)| class)
     }
     pub(super) fn join_instance_result_classes_v1(
         &mut self,
@@ -352,6 +336,7 @@ impl CoreRequestNode {
 }
 pub(super) fn resolve_original_source_sums_v1(
     source: &OriginalFormalSeedProductV1,
+    inventory: &BorrowedIncomingInventoryV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     initializer_roots: &[OriginalFormalActualSeedV1],
@@ -544,6 +529,14 @@ pub(super) fn resolve_original_source_sums_v1(
                 // A formal declared `i64` has the declared class by rule, whether or not
                 // a call site supplies a seed for it.
                 row.atoms.insert(SourceValueAlternativeV1::SignedI64);
+                row.unconditional = true;
+            } else if let Some(class) = row.constraints.first()
+                .filter(|_| inventory.has_completed_empty_source_v1(binding.owner()))
+            {
+                // A completed empty census supplies a nominal class only.
+                // Keep null possible until actual incoming values prove otherwise.
+                row.atoms.insert(SourceValueAlternativeV1::Null);
+                row.atoms.insert(SourceValueAlternativeV1::Object(class.clone()));
                 row.unconditional = true;
             } else {
                 row.invalid = true;

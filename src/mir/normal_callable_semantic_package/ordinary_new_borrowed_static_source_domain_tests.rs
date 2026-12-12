@@ -116,7 +116,7 @@ fn static_source_domain_keeps_full_original_incoming_and_same_rc_with_closed_tra
     let package = package(SOURCE);
     let source = ingress(&package);
     let p = formal(&package, "Layout", "pick");
-    assert!(source.candidate_integer_agreement(p));
+    assert!(source.source_value_sum_v1(p).is_some_and(|sum| sum.signed_only()));
     assert!(!source.checked_static_input(p), "unused formal has no checked numeric use");
     assert!(super::super::super::selected_integer_agreement(&package, source, p));
     assert!(source.contains_definition_for_test(p.owner()));
@@ -125,7 +125,7 @@ fn static_source_domain_keeps_full_original_incoming_and_same_rc_with_closed_tra
         (2, false)
     );
     let fact = source.static_arguments.values().next().unwrap();
-    assert!(source.candidate_integer_agreement(fact.formal()));
+    assert!(source.source_value_sum_v1(fact.formal()).is_some_and(|sum| sum.signed_only()));
     let rows: Vec<_> = source
         .source_incoming
         .exact_rows()
@@ -168,7 +168,6 @@ fn static_source_domain_never_omits_mixed_original_actuals() {
         let package = package(&program);
         let source = ingress(&package);
         let p = formal(&package, "Layout", "pick");
-        assert!(!source.candidate_integer_agreement(p), "{actual}");
         assert_eq!(
             source.candidate_input_inventory_for_test(p.owner()),
             (2, false)
@@ -281,7 +280,10 @@ fn static_source_domain_missing_claim_or_unsupported_body_never_seeds_a_callee()
         let package = package(&program);
         let source = ingress(&package);
         let p = formal(&package, "Layout", "pick");
-        assert_eq!(source.candidate_integer_agreement(p), passive_source, "{body}");
+        // The original callers can establish a class independently of the
+        // callee's source draft and checked entry.
+        assert!(source.source_value_sum_v1(p).is_some_and(|sum| sum.signed_only()),
+            "{body}: {:?}", source.source_value_sum_v1(p));
         assert!(!source.checked_static_input(p), "{body}");
         assert_eq!(
             source.candidate_input_inventory_for_test(p.owner()),
@@ -563,7 +565,7 @@ fn static_source_domain_proven_instance_namespace_does_not_poison_static_agreeme
     let package = package("box Transport { pick(p) { local k = Layout.other(p) return 0 } } static box Layout { other(q) { return 0 } pick(p) { return 0 } } static box Main { main() { local recv = new Transport() local a = recv.pick(true) local b = Layout.pick(7) return 0 } }");
     let source = ingress(&package);
     let p = formal(&package, "Layout", "pick");
-    assert!(source.candidate_integer_agreement(p));
+    assert!(source.source_value_sum_v1(p).is_some_and(|sum| sum.signed_only()));
     assert_eq!(
         source.candidate_input_inventory_for_test(p.owner()),
         (1, false)

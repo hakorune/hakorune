@@ -184,6 +184,20 @@ impl BorrowedIncomingInventoryV1 {
         vetoes
     }
 
+    /// Only the completed original scan may certify a declaration-only input.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn has_completed_empty_source_v1(&self, owner: FunctionOwnerIdV1) -> bool {
+        if !self.source_owners.contains(&owner) {
+            return false;
+        }
+        let mut observations = self.source_observations()
+            .filter(|(label, row)| *label == Some(owner) || label.is_none() && row.is_err());
+        matches!(observations.next(),
+            Some((Some(label), Err(BorrowedIncomingDraftErrorV1::NoIncoming(observed))))
+                if *label == owner && *observed == owner)
+            && observations.next().is_none()
+    }
+
     #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn replace_stored_origin_for_test(
         &mut self,
@@ -307,11 +321,6 @@ impl BorrowedIncomingInventoryV1 {
         &self,
     ) -> &std::collections::BTreeSet<FunctionOwnerIdV1> {
         &self.owners
-    }
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_vetoed_owners_v1(
-        &self,
-    ) -> std::collections::BTreeSet<FunctionOwnerIdV1> {
-        self.collect_vetoes_v1(false)
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn collect_vetoes_v1(
         &self,

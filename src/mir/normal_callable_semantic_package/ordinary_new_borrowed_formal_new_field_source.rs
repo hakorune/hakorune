@@ -2,6 +2,7 @@
 //! promotes Conflict in the cached formal domain or supplies executable input.
 use super::*;
 use std::rc::Rc;
+use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind;
 
 type FieldKeyV1 = (Box<str>, Box<str>);
 
@@ -24,7 +25,7 @@ impl OriginalNewSeedsV1 {
         constructor: &ConstructorSourceIdV1,
         formal: BindingRefV1,
         constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
-        current_i64: &BTreeSet<BindingRefV1>,
+        signed_origin: impl Fn(BindingRefV1) -> bool,
     ) -> Option<OriginalNewI64InputsLoanV1> {
         if self.incomplete || !self.current_provider_sources_match(constructors) {
             return None;
@@ -87,35 +88,32 @@ impl OriginalNewSeedsV1 {
                 OriginalFormalActualSeedV1::ProviderStatic(loan)
                     if loan.matches_original(&row.site, &row.original, ordinal)
                         && loan.matches_constructor(constructors) => {}
-                seed => match seed.project_source_integer_v1(true) {
-                    FormalActualSeedV1::Integer => {}
-                    FormalActualSeedV1::Forward(origin)
-                    | FormalActualSeedV1::ForwardIntegerOnly(origin)
-                        if current_i64.contains(&origin) =>
-                    {
-                        origins.push(origin)
+                OriginalFormalActualSeedV1::Scalar(SourceScalarKind::Integer) => {}
+                OriginalFormalActualSeedV1::Forward { origin, .. } => {
+                    if !signed_origin(*origin) {
+                        return None;
                     }
-                    FormalActualSeedV1::Conflict => {
-                        match (&row.fields[ordinal], &row.array_reads[ordinal]) {
-                            (Some(field), None) => {
-                                if row.original.arguments().get(ordinal) != Some(&field.site)
-                                    || field.receiver.owner() != row.site.owner()
-                                {
-                                    return None;
-                                }
-                                field_rows.push(index);
-                            }
-                            (None, Some(read))
-                                if read.binding().owner() == row.site.owner()
-                                    && read.read().call().owner() == row.site.owner() =>
+                    origins.push(*origin);
+                }
+                _ => {
+                    match (&row.fields[ordinal], &row.array_reads[ordinal]) {
+                        (Some(field), None) => {
+                            if row.original.arguments().get(ordinal) != Some(&field.site)
+                                || field.receiver.owner() != row.site.owner()
                             {
-                                array_rows.push(index)
+                                return None;
                             }
-                            _ => return None,
+                            field_rows.push(index);
                         }
+                        (None, Some(read))
+                            if read.binding().owner() == row.site.owner()
+                                && read.read().call().owner() == row.site.owner() =>
+                        {
+                            array_rows.push(index)
+                        }
+                        _ => return None,
                     }
-                    _ => return None,
-                },
+                }
             }
             rows.push(index);
         }
@@ -150,7 +148,7 @@ impl OriginalNewI64InputsLoanV1 {
         let seeds = &source.original_formal_seeds;
         Rc::ptr_eq(&self.original, &seeds.new_calls)
             && source.corroborated_original_v1()
-            && self.origins.iter().all(|origin| source.candidate_i64_source_agreement(*origin))
+            && self.origins.iter().all(|origin| source.source_value_sum_v1(*origin).is_some_and(|sum| sum.signed_only()))
             && self.array_rows.iter().all(|index| self.original.rows[*index].array_reads[self.ordinal].as_ref()
                 .is_some_and(|read| read.binding().owner() == self.original.rows[*index].site.owner()
                     && read.read().call().owner() == read.binding().owner()))

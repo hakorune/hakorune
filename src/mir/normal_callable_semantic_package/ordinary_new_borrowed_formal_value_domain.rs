@@ -206,8 +206,6 @@ mod tests {
                 .as_ref().expect("source New formal domain");
             let ctor = package.instance_constructors.rows().iter().find(|row| row.box_name() == "Page").unwrap();
             let capacity = ctor.formal_contracts()[0].binding();
-            assert_eq!(ingress.candidate_integer_agreement(capacity), expected, "{main}/{other}");
-            assert_eq!(ingress.candidate_i64_source_agreement(capacity), expected, "original signed New inputs: {main}/{other}");
             assert_eq!(ingress.source_value_sum_v1(capacity).is_some_and(|sum|
                 sum.alternatives() == &BTreeSet::from([SourceValueAlternativeV1::SignedI64])), expected,
                 "SAME New census must retain nested, hidden and empty participants: {main}/{other}");
@@ -221,8 +219,6 @@ mod tests {
             let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
             let ctor = package.instance_constructors.rows().iter().find(|row| row.box_name() == "Page").unwrap();
             let capacity = ctor.formal_contracts()[0].binding();
-            assert!(ingress.candidate_integer_agreement(capacity));
-            assert_eq!(ingress.candidate_i64_source_agreement(capacity), scalar == "i64");
             assert_eq!(ingress.source_value_sum_v1(capacity).unwrap().alternatives(),
                 &BTreeSet::from([if scalar == "i64" { SourceValueAlternativeV1::SignedI64 } else { SourceValueAlternativeV1::Other }]),
                 "declared source ABI is not a signed-i64 guess: {scalar}");
@@ -281,12 +277,12 @@ mod tests {
                 let formal = contract.parameters[0].binding;
                 let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
                 let ingress = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
-                assert_eq!(ingress.candidate_integer_agreement(formal), expected, "{actual}");
+                assert_eq!(ingress.source_value_sum_v1(formal).is_some_and(|sum| sum.signed_only()), expected, "{actual}");
                 let stored = ingress.source_incoming.exact_rows().find(|row|
                     row.callee == formal.owner() && row.source.is_pending()).unwrap().call.clone();
                 match change {
                     0 => {
-                        assert_eq!(ingress.candidate_integer_agreement(formal), expected, "Pending: {actual}");
+                        assert_eq!(ingress.source_value_sum_v1(formal).is_some_and(|sum| sum.signed_only()), expected, "Pending: {actual}");
                         let (_, selected_integers, _) = ingress.original_formal_seeds.selected_views_v1(
                             &ingress.array_sources, &package.batch, &package.instance_constructors,
                             &package.parameter_contracts,
@@ -297,11 +293,11 @@ mod tests {
                     }
                     1 => {
                         ingress.source_incoming.remove_exact_row_for_test(&stored);
-                        assert!(!ingress.candidate_integer_agreement(formal), "lost original source");
+                        assert!(!ingress.source_value_sum_v1(formal).is_some_and(|sum| sum.signed_only()), "lost original source");
                     }
                     _ => {
                         ingress.source_incoming.replace_stored_origin_for_test(&stored);
-                        assert!(!ingress.candidate_integer_agreement(formal), "equal source, foreign original Rc");
+                        assert!(!ingress.source_value_sum_v1(formal).is_some_and(|sum| sum.signed_only()), "equal source, foreign original Rc");
                     }
                 }
                 assert!(ingress.source_incoming.project(&std::collections::BTreeSet::from([formal.owner()])).is_err(),
@@ -496,9 +492,8 @@ mod tests {
                 .as_ref()
                 .unwrap();
             assert!(selected_integer_agreement(&package, ingress, binding));
-            assert!(ingress.candidate_integer_agreement(binding));
-            assert_eq!(ingress.candidate_i64_source_agreement(binding), scalar == "i64",
-                "forwarded usize remains source Integer without signed result credit");
+            assert_eq!(ingress.source_value_sum_v1(binding).is_some_and(|sum| sum.signed_only()), scalar == "i64",
+                "forwarded usize keeps Integer transport without signed SUM credit");
             assert!(ingress.formal_object_view(binding).is_none());
             assert_eq!(ingress.incoming.len(), 1);
             let original_call = &ingress.incoming[0];
