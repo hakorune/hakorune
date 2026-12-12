@@ -113,6 +113,11 @@ approved.setdefault("original_argument_source_selectors", 2)
 approved.setdefault("borrowed_materialization_duplicate_owners", 3)
 approved.setdefault("dynamic_carrier_receiver_owners", 1)
 approved.setdefault("active_expression_reference_owners", 1)
+# DL-17a pins these owner counts at their measured pre-cleanup levels.
+approved.setdefault("borrowed_formal_ingress_issue_writers", 81)
+approved.setdefault("map_read_fact_writers", 10)
+approved.setdefault("retained_local_emission_progress_owners", 3)
+approved.setdefault("source_loop_branch_phi_writers", 3)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
