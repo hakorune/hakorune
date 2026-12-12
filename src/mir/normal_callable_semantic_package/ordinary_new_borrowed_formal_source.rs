@@ -34,7 +34,7 @@ mod observation;
 #[path = "ordinary_new_borrowed_formal_actual_seed.rs"]
 mod actual_seed;
 use actual_seed::{
-    OriginalFormalActualSeedV1, OriginalActualSourceContextV1, OriginalCoreOperandRequestV1, classify_actual_seed_in_scope,
+    OriginalFormalActualSeedV1, OriginalActualSourceContextV1, OriginalCoreOperandRequestV1,
     classify_original_actual_seed_in_scope, classify_original_actual_seed_with_seen_v1,
     alias_source_binding,
 };
@@ -349,7 +349,7 @@ pub(super) fn classify_actual_seed(
     contracts: &OwnedCallableParameterContractsV1,
     site: &SourceExprSiteV1,
 ) -> FormalActualSeedV1 {
-    classify_actual_seed_in_scope(
+    classify_original_actual_seed_in_scope(
         input,
         batch,
         selected,
@@ -362,7 +362,9 @@ pub(super) fn classify_actual_seed(
         site,
         None,
         None,
+        None,
     )
+    .project_selected_v1(caller, None)
 }
 
 /// The binding an argument site names: a local variable ref first, then a
