@@ -70,6 +70,7 @@ pub(super) struct VerifiedResolvedCallableSemanticRowV1 {
 pub(crate) struct VerifiedResolvedCallableSemanticBatchV1 {
     pub(super) source: VerifiedFinalCallableProgramSourceV1,
     pub(super) rows: Box<[VerifiedResolvedCallableSemanticRowV1]>,
+    pub(super) declaration_slots: std::collections::BTreeMap<FunctionOwnerIdV1, u32>,
     /// One resolver-issued source-unit index may be lent to eligible selected
     /// roots. The optional slot preserves the existing App Main direct-call
     /// loan without copying the index into a second field. Nested owners never
@@ -222,15 +223,29 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             .map(|row| VerifiedResolvedCallableSemanticDeclarationRefV1 { row })
     }
 
+    fn declaration_row(&self, slot: u32) -> Option<&VerifiedResolvedCallableSemanticRowV1> {
+        self.rows.get(usize::try_from(slot).ok()?).filter(|row| row.batch_slot == slot)
+    }
+
+    pub(crate) fn declaration_for_slot(&self, slot: u32)
+        -> Option<VerifiedResolvedCallableSemanticDeclarationRefV1<'_>>
+    {
+        self.declaration_row(slot).map(|row| VerifiedResolvedCallableSemanticDeclarationRefV1 { row })
+    }
+
+    pub(crate) fn declaration_slot_for_owner(&self, owner: FunctionOwnerIdV1) -> Option<u32> {
+        self.declaration_slots.get(&owner).copied()
+    }
+
     /// The one declaration owned by `owner`: `Ok(None)` when absent, `Err`
     /// when the owner is declared more than once.
     pub(crate) fn unique_declaration_for_owner(
         &self,
         owner: FunctionOwnerIdV1,
     ) -> Result<Option<VerifiedResolvedCallableSemanticDeclarationRefV1<'_>>, AmbiguousDeclarationOwnerV1> {
-        let mut rows = self.declarations().filter(|row| row.owner() == owner);
-        let first = rows.next();
-        if rows.next().is_some() { Err(AmbiguousDeclarationOwnerV1) } else { Ok(first) }
+        let Some(slot) = self.declaration_slot_for_owner(owner) else { return Ok(None); };
+        self.declaration_for_slot(slot).filter(|row| row.owner() == owner)
+            .map(Some).ok_or(AmbiguousDeclarationOwnerV1)
     }
 
     pub(crate) fn with_lowering_input<R>(
@@ -251,8 +266,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
         self.with_lowering_input(batch_slot, |root| {
             if owner == root.owner() { return Ok(callback(root)); }
-            let row = self.rows.get(batch_slot as usize)
-                .filter(|row| row.batch_slot == batch_slot)
+            let row = self.declaration_row(batch_slot)
                 .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)?;
             let shape = row.nested_body_shapes.get(&owner)
                 .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::OwnerMismatch)?;
@@ -270,12 +284,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             VerifiedResolvedCallableSourceIdentityV1,
         ) -> R,
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
-        let index = usize::try_from(batch_slot)
-            .map_err(|_| ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)?;
-        let semantic = self
-            .rows
-            .get(index)
-            .filter(|row| row.batch_slot == batch_slot)
+        let semantic = self.declaration_row(batch_slot)
             .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)?;
         let identity = VerifiedResolvedCallableSourceIdentityV1 {
             identity: semantic.identity.clone(),
@@ -295,12 +304,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             Option<CallableMethodSourceObservationV1>,
         ) -> R,
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
-        let index = usize::try_from(batch_slot)
-            .map_err(|_| ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)?;
-        let semantic = self
-            .rows
-            .get(index)
-            .filter(|row| row.batch_slot == batch_slot)
+        let semantic = self.declaration_row(batch_slot)
             .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)?;
 
         let input = self.lowering_input_for_row(semantic)?;

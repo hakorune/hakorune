@@ -426,11 +426,9 @@ pub(super) fn text_completion_order_v1<'a>(
         return Ok(declarations);
     };
     let mut dependencies = std::collections::BTreeMap::<u32, Vec<u32>>::new();
-    let declarations_by_owner: std::collections::BTreeMap<_, _> =
-        declarations.iter().map(|row| (row.owner(), row.batch_slot())).collect();
     let mut argument_results = std::collections::BTreeSet::new();
     for consumer in source.original_static_input_sources_v1() {
-        let Some(&caller_slot) = declarations_by_owner.get(&consumer.call_site().owner()) else {
+        let Some(caller_slot) = batch.declaration_slot_for_owner(consumer.call_site().owner()) else {
             continue;
         };
         batch
@@ -440,9 +438,8 @@ pub(super) fn text_completion_order_v1<'a>(
             .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
     }
     for original in source.original_static_input_sources_v1() {
-        let Some(caller) = declarations
-            .iter()
-            .find(|row| row.owner() == original.call_site().owner())
+        let Some(caller) = batch.unique_declaration_for_owner(original.call_site().owner())
+            .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?
         else {
             continue;
         };
@@ -451,9 +448,7 @@ pub(super) fn text_completion_order_v1<'a>(
         if selected.batch_slot(&key) != Some(original.target_batch_slot()) {
             continue;
         }
-        let Some(callee) = declarations
-            .iter()
-            .find(|row| row.batch_slot() == original.target_batch_slot())
+        let Some(callee) = batch.declaration_for_slot(original.target_batch_slot())
         else {
             return Err(OrdinaryNewCoSealIssueV1::BatchLoan);
         };
@@ -484,11 +479,12 @@ pub(super) fn text_completion_order_v1<'a>(
         }
     }
     for target in source.original_instance_source_targets_v1() {
-        let Some(caller) = declarations.iter().find(|row| row.owner() == target.call_site().owner()) else { continue; };
+        let Some(caller) = batch.unique_declaration_for_owner(target.call_site().owner())
+            .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)? else { continue; };
         let key = crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(target.target().clone());
         if selected.batch_slot(&key) != Some(target.target_batch_slot()) { continue; }
-        if !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, caller, None) { continue; }
-        let Some(callee) = declarations.iter().find(|row| row.batch_slot() == target.target_batch_slot()) else {
+        if !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, &caller, None) { continue; }
+        let Some(callee) = batch.declaration_for_slot(target.target_batch_slot()) else {
             return Err(OrdinaryNewCoSealIssueV1::BatchLoan);
         };
         if callee.owner() != target.callee_owner()
@@ -515,9 +511,7 @@ pub(super) fn text_completion_order_v1<'a>(
             {
                 continue;
             }
-            let Some(caller) = declarations
-                .iter()
-                .find(|row| row.owner() == target.call_site().owner())
+            let Ok(Some(caller)) = batch.unique_declaration_for_owner(target.call_site().owner())
             else {
                 continue;
             };
@@ -527,9 +521,7 @@ pub(super) fn text_completion_order_v1<'a>(
             if selected.batch_slot(&key) != Some(target.target_batch_slot()) {
                 continue;
             }
-            let Some(callee) = declarations
-                .iter()
-                .find(|row| row.batch_slot() == target.target_batch_slot())
+            let Some(callee) = batch.declaration_for_slot(target.target_batch_slot())
             else {
                 continue;
             };
@@ -540,7 +532,7 @@ pub(super) fn text_completion_order_v1<'a>(
             {
                 continue;
             }
-            if !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, caller, None) {
+            if !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, &caller, None) {
                 continue;
             }
             if caller.batch_slot() != callee.batch_slot() {
@@ -581,13 +573,7 @@ pub(super) fn text_completion_order_v1<'a>(
     }
     order
         .into_iter()
-        .map(|slot| {
-            declarations
-                .iter()
-                .find(|row| row.batch_slot() == slot)
-                .copied()
-                .ok_or(OrdinaryNewCoSealIssueV1::BatchLoan)
-        })
+        .map(|slot| batch.declaration_for_slot(slot).ok_or(OrdinaryNewCoSealIssueV1::BatchLoan))
         .collect()
 }
 
