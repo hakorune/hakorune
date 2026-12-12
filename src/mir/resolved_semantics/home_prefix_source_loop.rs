@@ -68,6 +68,7 @@ pub(crate) struct LoopHeaderValueBasisV1 {
     entry: SourceValueRefV1,
     entry_origin: SourceValueRefV1,
     entry_producer: SourceLoopValueProducerV1,
+    owned_dynamic_entry: bool,
 }
 /// Exact lexical read of the current Text Header. This is a descriptor read,
 /// not a Text residence acquisition: the Header may carry Static or Owned
@@ -166,6 +167,13 @@ impl LoopHeaderValueBasisV1 {
     }
     pub(crate) fn entry_producer(&self) -> &SourceLoopValueProducerV1 {
         &self.entry_producer
+    }
+    pub(crate) fn owned_dynamic_entry_home_v2(&self) -> Option<LiveHomeV1> {
+        self.owned_dynamic_entry.then_some(LiveHomeV1::Stable(self.binding))
+    }
+    pub(crate) fn admits_dynamic_carrier_home_v2(&self, homes: &[LiveHomeV1]) -> bool {
+        homes.iter().filter(|home| home.binding() == self.binding)
+            .eq(self.owned_dynamic_entry_home_v2().iter())
     }
 }
 
@@ -506,6 +514,15 @@ impl PrefixLocalFlow<'_> {
                 }
                 _ => return None,
             };
+            // The existing lexical Home is the Entry obligation exactly when
+            // the reaching acquisition owns this carrier's binding.
+            let owned_dynamic_entry = match &entry_producer {
+                SourceLoopValueProducerV1::Dynamic(SourceLoopDynamicProducerV1::Initializer(frame)) => {
+                    frame.binding() == binding && frame.owns_dynamic_result_v1()
+                        && homes.contains(&LiveHomeV1::Stable(binding))
+                }
+                _ => false,
+            };
             let basis = Rc::new(LoopHeaderValueBasisV1 {
                 source: Rc::clone(&source),
                 flow: Arc::clone(flow),
@@ -514,6 +531,7 @@ impl PrefixLocalFlow<'_> {
                 entry,
                 entry_origin,
                 entry_producer,
+                owned_dynamic_entry,
             });
             if headers.insert(binding, basis).is_some() {
                 return None;

@@ -183,8 +183,17 @@ impl SourceLoopExitV2 {
             let end = ledger.project_loop_carrier_end_v2(
                 read, producer, "source-loop/cleanup-carrier-source", "source-loop/cleanup-carrier-end",
             )?.ok_or_else(|| freeze("source-loop/cleanup-carrier-end"))?;
-            full.insert(at, (None, super::super::RootHomeReleaseSubjectV1::Binding(*binding), end));
-            super::super::root_home::splice_cleanup_indices_v2(&mut normal, at, 1, false);
+            if let Some(displaced) = self.product.displaced_dynamic_entry_home_v2(*binding) {
+                let mut matches = full.iter_mut().filter(|(home, _, _)| home.as_ref() == Some(&displaced));
+                let row = matches.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
+                if matches.next().is_some() {
+                    return Err(freeze("source-loop/cleanup-carrier-source"));
+                }
+                row.2 = end;
+            } else {
+                full.insert(at, (None, super::super::RootHomeReleaseSubjectV1::Binding(*binding), end));
+                super::super::root_home::splice_cleanup_indices_v2(&mut normal, at, 1, false);
+            }
         }
         Ok((full, normal))
     }

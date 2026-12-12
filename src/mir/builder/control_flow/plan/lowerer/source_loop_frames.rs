@@ -30,7 +30,7 @@ pub(super) fn emit_return(
     let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
     let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
     // Preparing the root exit consumes the existing Loop carrier census.
-    let ends = carrier_ends(&claims, &state.borrow(), product.return_carriers_v2(source)?,
+    let ends = carrier_ends(&claims, &state.borrow(), product, product.return_carriers_v2(source)?,
         &source.homes.homes().iter().map(|home| home.binding()).collect::<Vec<_>>())?;
     let prior = product.source.condition.prior_homes().iter().map(|home| home.binding()).collect();
     claims.attach_loop_return_carrier_ends_v2(input.owner(), &source.site, prior, ends)?;
@@ -99,10 +99,9 @@ pub(super) fn emit_array_append(
         let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
         let mut state = state.borrow_mut();
-        let ends = carrier_ends(&claims, &state, product.call_carriers_v2(&site)?,
+        let ends = carrier_ends(&claims, &state, product, product.call_carriers_v2(&site)?,
             &evaluation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>())?;
-        claims.record_loop_call_text_carrier_ends_v2(site.clone(), product.source.condition.prior_homes().len(),
-            ends.into_iter().map(|(_, end)| end).collect())?;
+        claims.record_loop_call_text_carrier_ends_v2(site.clone(), product, ends)?;
         let (receiver, emission) = state.take_source_array_push(site.site(), original.selector(), original.arity())?
             .ok_or_else(|| freeze("array-append-source-missing"))?;
         let (source, receiver_read) = emission.field_append_source_v1(&claims)?;
@@ -138,9 +137,10 @@ pub(super) fn emit_array_append(
 /// Delegate the original Local statement or discarded Call to its sole writer.
 /// The schedule's CallSlot is a slot, never an empty receiver/argument list.
 /// End each original carrier still owed at one Fault/exit point.
-fn carrier_ends(
+pub(in crate::mir::builder) fn carrier_ends(
     claims: &crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1,
     state: &crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState,
+    product: &Product,
     carriers: Vec<(crate::mir::resolved_semantics::BindingRefV1, crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
     homes: &[crate::mir::resolved_semantics::BindingRefV1],
 ) -> Result<Vec<(crate::mir::normal_callable_semantic_package::RootHomeReleaseSubjectV1, crate::mir::normal_callable_semantic_package::HomeCleanupActionV1)>, String> {
@@ -153,7 +153,8 @@ fn carrier_ends(
             Producer::Text(text) if text.needs_port_end_v1(homes.contains(&binding)) =>
                 Subject::TextCarrier(binding),
             Producer::Text(_) => continue,
-            Producer::Dynamic(_) if !homes.contains(&binding) => Subject::Binding(binding),
+            Producer::Dynamic(_) if homes.contains(&binding) == product.displaced_dynamic_entry_home_v2(binding).is_some() =>
+                Subject::Binding(binding),
             _ => return Err(freeze("carrier-source")),
         };
         if let Some(end) = claims.project_loop_carrier_end_v2(
@@ -181,15 +182,14 @@ fn prepare_frame_call_unwinds_v2(
     let claims = port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| freeze("claim-ledger-missing"))?;
     let state = port.source_ledger.callable().ok_or_else(|| freeze("state-missing"))?;
     let homes = evaluation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>();
-    let ends: Vec<_> = carrier_ends(claims, &state.borrow(), carriers, &homes)?
-        .into_iter().map(|(_, end)| end).collect();
+    let ends = carrier_ends(claims, &state.borrow(), product, carriers, &homes)?;
     for call in evaluation.calls() {
         let scheduled = product.schedule().calls_v2().any(|step| matches!(step,
             crate::mir::loop_recipe_contract::SourceLoopScheduledStepV2::Call { observation, .. }
                 if observation.site() == call.site()));
         if !scheduled {
             claims.record_loop_call_text_carrier_ends_v2(
-                call.site().clone(), product.source.condition.prior_homes().len(), ends.clone(),
+                call.site().clone(), product, ends.clone(),
             )?;
         }
     }
@@ -217,6 +217,7 @@ pub(super) fn emit_call(
         let ends = carrier_ends(
             &claims,
             &state,
+            product,
             product.call_carriers_v2(observation.site())?,
             &observation
                 .prior_homes()
@@ -226,8 +227,8 @@ pub(super) fn emit_call(
         )?;
         claims.record_loop_call_text_carrier_ends_v2(
             observation.site().clone(),
-            product.source.condition.prior_homes().len(),
-            ends.into_iter().map(|(_, end)| end).collect(),
+            product,
+            ends,
         )?;
     }
         let value = if let Some((declaration, binding)) = observation.local_binding() {

@@ -195,7 +195,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             if basis.binding() != *target
                 || basis.source().owner() != source.owner()
                 || basis.entry_producer().class() != Class::Dynamic
-                || prior_homes.iter().any(|home| home.binding() == *target) =>
+                || !basis.admits_dynamic_carrier_home_v2(&prior_homes) =>
         {
             return Ok(None)
         }

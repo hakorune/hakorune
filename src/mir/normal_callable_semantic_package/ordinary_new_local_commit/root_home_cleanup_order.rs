@@ -1,5 +1,8 @@
 //! Retain original exit obligations across the existing affine root progress.
 //! Sequence membership uses exact source origins, never emitted MIR discovery.
+#[path = "root_home/loop_carrier_order.rs"]
+mod loop_carrier_order;
+
 use super::{
     freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, HomeLookupError,
     RootHomeExitProgress,
@@ -427,61 +430,6 @@ impl RootHomeCleanupOrderV1 {
 
     /// Younger than the loop's prior Homes, older than its own: the carrier
     /// Ends sit just before the first prior-Home obligation (or last).
-    pub(super) fn insert_text_carrier_ends(
-        &mut self,
-        prior: &[crate::mir::resolved_semantics::BindingRefV1],
-        ends: &[RootHomeReleaseOriginV1],
-    ) -> Result<(), String> {
-        let at = self
-            .full
-            .iter()
-            .position(|origin| {
-                origin
-                    .binding()
-                    .is_some_and(|binding| prior.contains(&binding))
-            })
-            .unwrap_or(self.full.len());
-        let mut full = self.full.to_vec();
-        full.splice(at..at, ends.iter().cloned());
-        let with_ends = |indices: &[usize]| {
-            let mut indices = indices.to_vec();
-            splice_cleanup_indices_v2(&mut indices, at, ends.len(), true);
-            indices.into_iter().map(|index| full[index].clone()).collect::<Vec<_>>()
-        };
-        let normal = with_ends(&self.normal);
-        let acquisition_fault = with_ends(&self.acquisition_fault);
-        self.replace_sequences(full, &normal, &acquisition_fault)
-    }
-
-    /// A completed pending Return result transfers only after prior cleanup.
-    /// Its End belongs to later Fault residuals, never Normal/acquisition.
-    pub(super) fn prepend_fault_only_result(
-        &mut self,
-        prefix: Vec<RootHomeReleaseOriginV1>,
-    ) -> Result<(), String> {
-        if prefix.is_empty() {
-            return Err(freeze("result-cleanup/empty-plan"));
-        }
-        let mut full = prefix;
-        full.extend_from_slice(&self.full);
-        self.replace_sequences(full, &self.normal(), &self.acquisition_fault())
-    }
-
-    /// Reorder obligations atomically without replacing their original source
-    /// products. New source fields must not require another hand-copy list.
-    fn replace_sequences(
-        &mut self,
-        full: Vec<RootHomeReleaseOriginV1>,
-        normal: &[RootHomeReleaseOriginV1],
-        acquisition_fault: &[RootHomeReleaseOriginV1],
-    ) -> Result<(), String> {
-        let next = Self::from_sequences(full, normal, acquisition_fault)?;
-        self.full = next.full;
-        self.normal = next.normal;
-        self.acquisition_fault = next.acquisition_fault;
-        Ok(())
-    }
-
     pub(super) fn validate_fault_only_result(
         &self,
         expected: &[RootHomeReleaseOriginV1],

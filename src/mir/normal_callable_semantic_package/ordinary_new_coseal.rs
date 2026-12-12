@@ -54,7 +54,7 @@ use crate::mir::instance_constructor_abi::{
     InstanceConstructorAbiErrorV1, InstanceConstructorAbiV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::{
-    CallerNewHomePrefixV1, HomePrefixUnavailableV1, ResultNewHomePrefixV1,
+    CallerNewHomePrefixV1, HomePrefixUnavailableV1, LiveHomeV1, ResultNewHomePrefixV1,
     SelectedNewArgumentUnavailableV1, TerminalMapGetReturnV1, TerminalRelationV1,
 };
 #[cfg(test)]
@@ -360,9 +360,9 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
         FunctionOwnerIdV1,
         Vec<Rc<crate::mir::builder::EmittedSourceCleanupV2<crate::mir::resolved_semantics::SourceNodeSiteV1>>>,
     >>,
-    // Live Text carriers' Ends for a loop-body Call's Fault unwind, keyed by
-    // call site: (loop prior Home count, Ends in unwind order).
-    loop_call_text_ends: RefCell<BTreeMap<OwnedExprSiteV1, (usize, Vec<HomeCleanupActionV1>)>>,
+    // Carrier Ends for a Loop Call's Fault unwind, with any original Entry
+    // Home they displace in that unwind.
+    loop_call_text_ends: RefCell<BTreeMap<OwnedExprSiteV1, (usize, Vec<(Option<LiveHomeV1>, HomeCleanupActionV1)>)>>,
     // Text carriers still conditionally owned at an in-loop `return`: their
     // Ends join that exit's order once the header values are readable.
     loop_return_text_ends: RefCell<
