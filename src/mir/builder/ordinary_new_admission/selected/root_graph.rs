@@ -68,11 +68,6 @@ impl RootGraphWriterPortV1 for RawRootGraphWriterV1 {
                     ..
                 }
                 | MirInstruction::Invoke { .. }
-                | MirInstruction::Branch {
-                    then_edge_args: None,
-                    else_edge_args: None,
-                    ..
-                }
         ) {
             return Err(freeze("root-graph-terminator-unsupported"));
         }
@@ -292,13 +287,15 @@ pub(super) fn cleanup_action_step_with_writer(
     let invoke = cleanup_step_with_writer(writer, builder, frame, operation, normal_next, fault_next, bindings)?;
     let entry = if let Some(condition) = condition {
         let gate = writer.reserve_block(builder)?;
-        writer.append_terminated(builder, gate, MirInstruction::Branch {
-            condition,
-            then_bb: invoke,
-            else_bb: normal_next,
-            then_edge_args: None,
-            else_edge_args: None,
-        }, bindings)?;
+        builder.ensure_block_exists(gate)?;
+        crate::mir::builder::emission::branch::emit_conditional(
+            builder, gate, condition, (invoke, normal_next), (None, None),
+        )?;
+        let branch = builder.function_state.current_function.as_ref()
+            .and_then(|function| function.get_block(gate))
+            .and_then(|block| block.terminator.clone())
+            .ok_or_else(|| freeze("root-home-release-binding-missing"))?;
+        bindings.push((gate, branch));
         gate
     } else {
         invoke
