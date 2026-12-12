@@ -60,6 +60,45 @@ pub(crate) struct MapReadFactV1 {
     borrow_roots: Box<[BindingRefV1]>,
 }
 
+/// All reads along one proven Map edge share source containment and live borrow roots.
+struct MapReadFactEdge<'a> {
+    owner: FunctionOwnerIdV1,
+    call_site: &'a OwnedExprSiteV1,
+    argument_ordinal: u32,
+    receiver_binding: BindingRefV1,
+    containment: &'a [OwnedExprSiteV1],
+    borrow_roots: &'a [BindingRefV1],
+}
+
+impl MapReadFactEdge<'_> {
+    fn fact(
+        &self,
+        call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
+        operation: MapReadOperationV1,
+        operand: MapReadOperandV1,
+        result: MapReadResultClassV1,
+    ) -> MapReadFactV1 {
+        let operand_site = match operation {
+            MapReadOperationV1::ArrayLength => call.receiver_site(),
+            MapReadOperationV1::MapLookup | MapReadOperationV1::ArrayIndex => call.arguments()[0].site(),
+        };
+        MapReadFactV1 {
+            owner: self.owner,
+            call_site: self.call_site.clone(),
+            argument_ordinal: self.argument_ordinal,
+            receiver_binding: self.receiver_binding,
+            site: OwnedExprSiteV1::new(self.owner, call.site().clone()),
+            receiver_site: OwnedExprSiteV1::new(self.owner, call.receiver_site().clone()),
+            operand_site: OwnedExprSiteV1::new(self.owner, operand_site.clone()),
+            operation,
+            operand,
+            result,
+            containment: self.containment.into(),
+            borrow_roots: self.borrow_roots.into(),
+        }
+    }
+}
+
 impl MapReadFactV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
@@ -155,9 +194,6 @@ pub(crate) enum MapReadFactIssueV1 {
     FirstLookupDuplicate {
         owner: FunctionOwnerIdV1,
     },
-    FirstLookupOperandMismatch {
-        owner: FunctionOwnerIdV1,
-    },
     ArrayIndexMissing {
         owner: FunctionOwnerIdV1,
     },
@@ -173,16 +209,10 @@ pub(crate) enum MapReadFactIssueV1 {
     ArrayLengthDuplicate {
         owner: FunctionOwnerIdV1,
     },
-    ArrayLengthOperandMismatch {
-        owner: FunctionOwnerIdV1,
-    },
     TextLookupMissing {
         owner: FunctionOwnerIdV1,
     },
     TextLookupDuplicate {
-        owner: FunctionOwnerIdV1,
-    },
-    TextLookupOperandMismatch {
         owner: FunctionOwnerIdV1,
     },
     FunctionsEntryMissing {
@@ -234,9 +264,6 @@ pub(crate) enum MapReadFactIssueV1 {
         site: OwnedExprSiteV1,
     },
     BlocksLengthDuplicate {
-        site: OwnedExprSiteV1,
-    },
-    BlocksLengthOperandMismatch {
         site: OwnedExprSiteV1,
     },
     ArrayElementMissing {
@@ -393,18 +420,25 @@ pub(super) fn issue_map_read_facts_v1(
     })
 }
 
+fn is_formal_key_lookup(
+    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    formal_binding: BindingRefV1,
+    call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
+    key: &str,
+) -> bool {
+    call.receiver()
+        == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(formal_binding))
+        && call.selector() == "get"
+        && call.arity() == 1
+        && literal_string(function, call.arguments()[0].site()) == Some(key)
+}
+
 fn has_first_lookup_candidate(
     function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
     formal_binding: BindingRefV1,
 ) -> bool {
     function.method_calls().any(|(_, call)| {
-        call.receiver()
-            == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(
-                formal_binding,
-            ))
-            && call.selector() == "get"
-            && call.arity() == 1
-            && literal_string(function, call.arguments()[0].site()) == Some("functions")
+        is_formal_key_lookup(function, formal_binding, call, "functions")
     })
 }
 
@@ -413,13 +447,7 @@ fn has_array_length_candidate(
     formal_binding: BindingRefV1,
 ) -> bool {
     function.method_calls().any(|(_, call)| {
-        call.receiver()
-            == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(
-                formal_binding,
-            ))
-            && call.selector() == "get"
-            && call.arity() == 1
-            && literal_string(function, call.arguments()[0].site()) == Some("params")
+        is_formal_key_lookup(function, formal_binding, call, "params")
     }) && function
         .method_calls()
         .any(|(_, call)| call.selector() == "length" && call.arity() == 0)
@@ -436,13 +464,7 @@ fn issue_array_length_chain(
     let first = unique_call(
         function,
         |call| {
-            call.receiver()
-                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(
-                    formal_binding,
-                ))
-                && call.selector() == "get"
-                && call.arity() == 1
-                && literal_string(function, call.arguments()[0].site()) == Some("params")
+            is_formal_key_lookup(function, formal_binding, call, "params")
         },
         MapReadFactIssueV1::FirstLookupMissing {
             owner: actual_map.owner(),
@@ -463,11 +485,6 @@ fn issue_array_length_chain(
             owner: actual_map.owner(),
         },
     )?;
-    if !second.arguments().is_empty() {
-        return Err(MapReadFactIssueV1::ArrayLengthOperandMismatch {
-            owner: actual_map.owner(),
-        });
-    }
     let params = actual_flow
         .entries()
         .iter()
@@ -494,41 +511,28 @@ fn issue_array_length_chain(
         actual_map.owner(),
         params.site().clone(),
     ));
-    let first_site = OwnedExprSiteV1::new(owner, first.site().clone());
-    let second_site = OwnedExprSiteV1::new(owner, second.site().clone());
-    let first_receiver = OwnedExprSiteV1::new(owner, first.receiver_site().clone());
-    let second_receiver = OwnedExprSiteV1::new(owner, second.receiver_site().clone());
-    let first_operand = OwnedExprSiteV1::new(owner, first.arguments()[0].site().clone());
     let borrow_roots = blocks_chain::borrow_roots_for_entry(actual_flow, params);
+    let edge = MapReadFactEdge {
+        owner,
+        call_site: &call_site,
+        argument_ordinal,
+        receiver_binding: formal_binding,
+        containment: &containment,
+        borrow_roots: &borrow_roots,
+    };
     Ok(vec![
-        MapReadFactV1 {
-            owner,
-            call_site: call_site.clone(),
-            argument_ordinal,
-            receiver_binding: formal_binding,
-            site: first_site,
-            receiver_site: first_receiver,
-            operand_site: first_operand,
-            operation: MapReadOperationV1::MapLookup,
-            operand: MapReadOperandV1::Key("params".into()),
-            result: MapReadResultClassV1::ArrayView,
-            containment: containment.clone().into_boxed_slice(),
-            borrow_roots: borrow_roots.clone().into_boxed_slice(),
-        },
-        MapReadFactV1 {
-            owner,
-            call_site,
-            argument_ordinal,
-            receiver_binding: formal_binding,
-            site: second_site,
-            receiver_site: second_receiver.clone(),
-            operand_site: second_receiver,
-            operation: MapReadOperationV1::ArrayLength,
-            operand: MapReadOperandV1::Key("params".into()),
-            result: MapReadResultClassV1::I64,
-            containment: containment.into_boxed_slice(),
-            borrow_roots: borrow_roots.into_boxed_slice(),
-        },
+        edge.fact(
+            first,
+            MapReadOperationV1::MapLookup,
+            MapReadOperandV1::Key("params".into()),
+            MapReadResultClassV1::ArrayView,
+        ),
+        edge.fact(
+            second,
+            MapReadOperationV1::ArrayLength,
+            MapReadOperandV1::Key("params".into()),
+            MapReadResultClassV1::I64,
+        ),
     ])
 }
 
@@ -544,13 +548,7 @@ fn issue_chain(
     let first = unique_call(
         function,
         |call| {
-            call.receiver()
-                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(
-                    formal_binding,
-                ))
-                && call.selector() == "get"
-                && call.arity() == 1
-                && literal_string(function, call.arguments()[0].site()) == Some("functions")
+            is_formal_key_lookup(function, formal_binding, call, "functions")
         },
         MapReadFactIssueV1::FirstLookupMissing {
             owner: actual_map.owner(),
@@ -559,13 +557,6 @@ fn issue_chain(
             owner: actual_map.owner(),
         },
     )?;
-    if first.arguments().len() != 1
-        || literal_string(function, first.arguments()[0].site()) != Some("functions")
-    {
-        return Err(MapReadFactIssueV1::FirstLookupOperandMismatch {
-            owner: actual_map.owner(),
-        });
-    }
     let second = unique_call(
         function,
         |call| {
@@ -581,13 +572,6 @@ fn issue_chain(
             owner: actual_map.owner(),
         },
     )?;
-    if second.arguments().len() != 1
-        || literal_integer(function, second.arguments()[0].site()) != Some(0)
-    {
-        return Err(MapReadFactIssueV1::ArrayIndexOperandMismatch {
-            owner: actual_map.owner(),
-        });
-    }
     let third = unique_call(
         function,
         |call| {
@@ -603,13 +587,6 @@ fn issue_chain(
             owner: actual_map.owner(),
         },
     )?;
-    if third.arguments().len() != 1
-        || literal_string(function, third.arguments()[0].site()) != Some("name")
-    {
-        return Err(MapReadFactIssueV1::TextLookupOperandMismatch {
-            owner: actual_map.owner(),
-        });
-    }
 
     let functions = actual_flow
         .entries()
@@ -661,58 +638,33 @@ fn issue_chain(
     }
     let owner = first.owner();
     let borrow_roots = blocks_chain::borrow_roots(actual_flow, functions, child);
-    let first_site = OwnedExprSiteV1::new(owner, first.site().clone());
-    let second_site = OwnedExprSiteV1::new(owner, second.site().clone());
-    let third_site = OwnedExprSiteV1::new(owner, third.site().clone());
-    let first_receiver = OwnedExprSiteV1::new(owner, first.receiver_site().clone());
-    let second_receiver = OwnedExprSiteV1::new(owner, second.receiver_site().clone());
-    let third_receiver = OwnedExprSiteV1::new(owner, third.receiver_site().clone());
-    let first_operand = OwnedExprSiteV1::new(owner, first.arguments()[0].site().clone());
-    let second_operand = OwnedExprSiteV1::new(owner, second.arguments()[0].site().clone());
-    let third_operand = OwnedExprSiteV1::new(owner, third.arguments()[0].site().clone());
+    let edge = MapReadFactEdge {
+        owner,
+        call_site: &call_site,
+        argument_ordinal,
+        receiver_binding: formal_binding,
+        containment: &containment,
+        borrow_roots: &borrow_roots,
+    };
     Ok(vec![
-        MapReadFactV1 {
-            owner,
-            call_site: call_site.clone(),
-            argument_ordinal,
-            receiver_binding: formal_binding,
-            site: first_site,
-            receiver_site: first_receiver,
-            operand_site: first_operand,
-            operation: MapReadOperationV1::MapLookup,
-            operand: MapReadOperandV1::Key("functions".into()),
-            result: MapReadResultClassV1::ArrayView,
-            containment: containment.clone().into_boxed_slice(),
-            borrow_roots: borrow_roots.clone().into_boxed_slice(),
-        },
-        MapReadFactV1 {
-            owner,
-            call_site: call_site.clone(),
-            argument_ordinal,
-            receiver_binding: formal_binding,
-            site: second_site,
-            receiver_site: second_receiver,
-            operand_site: second_operand,
-            operation: MapReadOperationV1::ArrayIndex,
-            operand: MapReadOperandV1::Index(0),
-            result: MapReadResultClassV1::MapView,
-            containment: containment.clone().into_boxed_slice(),
-            borrow_roots: borrow_roots.clone().into_boxed_slice(),
-        },
-        MapReadFactV1 {
-            owner,
-            call_site,
-            argument_ordinal,
-            receiver_binding: formal_binding,
-            site: third_site,
-            receiver_site: third_receiver,
-            operand_site: third_operand,
-            operation: MapReadOperationV1::MapLookup,
-            operand: MapReadOperandV1::Key("name".into()),
-            result: MapReadResultClassV1::TextView,
-            containment: containment.into_boxed_slice(),
-            borrow_roots: borrow_roots.into_boxed_slice(),
-        },
+        edge.fact(
+            first,
+            MapReadOperationV1::MapLookup,
+            MapReadOperandV1::Key("functions".into()),
+            MapReadResultClassV1::ArrayView,
+        ),
+        edge.fact(
+            second,
+            MapReadOperationV1::ArrayIndex,
+            MapReadOperandV1::Index(0),
+            MapReadResultClassV1::MapView,
+        ),
+        edge.fact(
+            third,
+            MapReadOperationV1::MapLookup,
+            MapReadOperandV1::Key("name".into()),
+            MapReadResultClassV1::TextView,
+        ),
     ])
 }
 
