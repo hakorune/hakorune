@@ -62,6 +62,7 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
     }
 }
 use crate::mir::ValueId;
+use std::rc::Rc;
 
 type EntryValues = Box<[(u32, BindingRefV1, ValueId)]>;
 
@@ -113,6 +114,27 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedOrdinaryEntr
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    fn record_borrowed_materialization_v1<T>(
+        &self,
+        owner: FunctionOwnerIdV1,
+        value: ValueId,
+        record: T,
+        slot: impl for<'a> FnOnce(&'a mut BorrowedOrdinaryEntryPhysicalV1, &T)
+            -> Option<&'a mut BTreeMap<ValueId, Rc<T>>>,
+        missing: &str,
+        duplicate: &str,
+    ) -> Result<Rc<T>, String> {
+        let mut entries = self.borrowed_entry_values.borrow_mut();
+        let entry = entries.get_mut(&owner).ok_or_else(|| freeze(missing))?;
+        let records = slot(entry, &record).ok_or_else(|| freeze(duplicate))?;
+        let std::collections::btree_map::Entry::Vacant(slot) = records.entry(value) else {
+            return Err(freeze(duplicate));
+        };
+        let record = Rc::new(record);
+        slot.insert(Rc::clone(&record));
+        Ok(record)
+    }
+
     fn record_validated_consumers_v1<T>(
         &self,
         owner: FunctionOwnerIdV1,

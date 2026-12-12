@@ -145,21 +145,17 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("borrowed-literal/physical-identity"));
         }
-        let mut entries = self.borrowed_entry_values.borrow_mut();
-        let entry = entries
-            .get_mut(&loan.owner())
-            .ok_or_else(|| freeze("borrowed-literal/entry-missing"))?;
-        if entry.integer_literals.contains_key(&completed.value()) {
-            return Err(freeze("borrowed-literal/duplicate-materialization"));
-        }
-        let record = std::rc::Rc::new(BorrowedCompareIntegerLiteralMaterializationV1 {
-            source: loan,
-            original: original.clone(),
-        });
-        entry
-            .integer_literals
-            .insert(completed.value(), std::rc::Rc::clone(&record));
-        Ok(record)
+        self.record_borrowed_materialization_v1(
+            loan.owner(),
+            completed.value(),
+            BorrowedCompareIntegerLiteralMaterializationV1 {
+                source: loan,
+                original: original.clone(),
+            },
+            |entry, _| Some(&mut entry.integer_literals),
+            "borrowed-literal/entry-missing",
+            "borrowed-literal/duplicate-materialization",
+        )
     }
 
     fn check_compare_integer_literal_loan(

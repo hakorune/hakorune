@@ -276,19 +276,17 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("borrowed-compare/physical-identity"));
         }
-        let mut entries = self.borrowed_entry_values.borrow_mut();
-        let entry = entries
-            .get_mut(&loan.owner())
-            .ok_or_else(|| freeze("borrowed-compare/entry-missing"))?;
-        if entry.comparison_consumers.is_some() || entry.comparisons.contains_key(&value) {
-            return Err(freeze("borrowed-compare/duplicate-materialization"));
-        }
-        let record = std::rc::Rc::new(BorrowedCompareMaterializationV1 {
-            source: loan,
-            append: Arc::clone(append),
-        });
-        entry.comparisons.insert(value, std::rc::Rc::clone(&record));
-        Ok(record)
+        self.record_borrowed_materialization_v1(
+            loan.owner(),
+            value,
+            BorrowedCompareMaterializationV1 {
+                source: loan,
+                append: Arc::clone(append),
+            },
+            |entry, _| entry.comparison_consumers.is_none().then_some(&mut entry.comparisons),
+            "borrowed-compare/entry-missing",
+            "borrowed-compare/duplicate-materialization",
+        )
     }
 
     pub(in crate::mir) fn borrowed_compare_producers(
