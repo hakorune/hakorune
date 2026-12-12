@@ -509,6 +509,7 @@ mod tests {
                 let mut installation = None;
                 let mut batches = 0;
                 let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1::<()>(input, prepared, BindingRebindDestinationV1::Integer,
+                    locals.scalar_can_rebind_dynamic_v1(initializer.binding()),
                     &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None,
                     &mut |site| locals.current_scalar_read_v1(site, &[]),
                     &mut |_| None, &mut |plan| {
@@ -609,6 +610,7 @@ mod tests {
                 input,
                 prepared,
                 BindingRebindDestinationV1::Integer,
+                locals.scalar_can_rebind_dynamic_v1(initializers[0].binding()),
                 &mut |_| None,
                 &mut |_| None,
                 &mut |_| None,
