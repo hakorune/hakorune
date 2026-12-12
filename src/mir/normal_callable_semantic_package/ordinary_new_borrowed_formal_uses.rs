@@ -468,6 +468,7 @@ fn classify_borrowed_formal_source_product_v1(
         .filter_map(|row| row.initializer_site())
         .collect();
     let mut copies = BTreeMap::<SourceExprSiteV1, BindingRefV1>::new();
+    let mut uncertain_aliases = BTreeSet::new();
     for initializer in original.initializers() {
         let Some(site) = initializer.initializer_site() else {
             continue;
@@ -475,12 +476,17 @@ fn classify_borrowed_formal_source_product_v1(
         let Some(ResolvedLexicalRefV1::Local(source)) = function.variable_ref(site) else {
             continue;
         };
-        let Some(formal) = original.borrowed_root_for_read(site, source, |origin| {
-            initializer_sites.contains(origin)
-        }) else {
-            continue;
-        };
         let destination = initializer.binding();
+        let formal = match original.borrowed_root_for_read(site, source, |origin| {
+            initializer_sites.contains(origin)
+        }) {
+            Ok(Some(formal)) => formal,
+            Ok(None) => continue,
+            Err(_) => {
+                uncertain_aliases.insert(destination);
+                continue;
+            }
+        };
         if destination.owner() != input.owner()
             || function.declaration_binding(initializer.declaration_site()) != Some(destination)
             || !matches!(
@@ -519,7 +525,7 @@ fn classify_borrowed_formal_source_product_v1(
         }
     }
     for (_, binding, _) in original.captures() {
-        if origins.contains_key(binding) {
+        if origins.contains_key(binding) || uncertain_aliases.contains(binding) {
             return Err(BorrowedFormalUseDraftErrorV1::Captured(*binding));
         }
     }
