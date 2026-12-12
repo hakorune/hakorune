@@ -342,46 +342,30 @@ impl SourceLoopPhysicalProofV2 {
                         finishing,
                     )? == returned.value
                 }
-                (None, None) if returned.source.is_null_literal_v1() => {
-                    let dominators = crate::mir::function::cfg::compute_dominators(function);
-                    let mut constants = function.blocks.iter().flat_map(|(block_id, block)| {
-                        block
-                            .instructions
-                            .iter()
-                            .filter_map(move |instruction| match instruction {
-                                MirInstruction::Const {
-                                    dst,
-                                    value: crate::mir::ConstValue::Null,
-                                } if *dst == returned.value => Some(*block_id),
-                                _ => None,
-                            })
-                    });
-                    constants.next().is_some_and(|block| {
-                        constants.next().is_none()
-                            && dominators.dominates(block, returned.terminal.0)
-                    })
-                }
                 (None, None) => {
-                    let literal = returned
-                        .source
-                        .integer_literal_value_v1()
-                        .ok_or_else(|| freeze("source-loop/frame-source"))?;
-                    let dominators = crate::mir::function::cfg::compute_dominators(function);
+                    let literal = if returned.source.is_null_literal_v1() {
+                        None
+                    } else {
+                        Some(returned.source.integer_literal_value_v1()
+                            .ok_or_else(|| freeze("source-loop/frame-source"))?)
+                    };
                     let mut constants = function.blocks.iter().flat_map(|(block_id, block)| {
-                        block
-                            .instructions
-                            .iter()
-                            .filter_map(move |instruction| match instruction {
-                                MirInstruction::Const {
-                                    dst,
-                                    value: crate::mir::ConstValue::Integer(value),
-                                } if *dst == returned.value && *value == literal => Some(*block_id),
-                                _ => None,
-                            })
+                        block.instructions.iter().filter_map(move |instruction| match instruction {
+                            MirInstruction::Const {
+                                dst,
+                                value: crate::mir::ConstValue::Null,
+                            } if *dst == returned.value && literal.is_none() => Some(*block_id),
+                            MirInstruction::Const {
+                                dst,
+                                value: crate::mir::ConstValue::Integer(value),
+                            } if *dst == returned.value && Some(*value) == literal => Some(*block_id),
+                            _ => None,
+                        })
                     });
                     constants.next().is_some_and(|block| {
                         constants.next().is_none()
-                            && dominators.dominates(block, returned.terminal.0)
+                            && crate::mir::function::cfg::compute_dominators(function)
+                                .dominates(block, returned.terminal.0)
                     })
                 }
                 _ => false,
