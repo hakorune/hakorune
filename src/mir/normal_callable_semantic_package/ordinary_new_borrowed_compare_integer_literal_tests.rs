@@ -73,6 +73,24 @@ fn borrowed_literal_original_completion_records_once_and_allows_real_reevaluatio
         )
         .unwrap();
     assert_eq!(values, vec![first.value(), second.value()]);
+
+    let (ledger, owner, site) = fixture();
+    let function = crate::mir::test_support::pure_function(
+        "sealed_compare_literal/0".into(), vec![], crate::mir::MirType::Integer,
+    );
+    ledger
+        .record_borrowed_compare_literal_consumers_v1::<&Rc<BorrowedCompareIntegerLiteralMaterializationV1>>(
+            owner, &function, std::iter::empty(),
+        )
+        .unwrap();
+    let loan = ledger
+        .prepare_borrowed_compare_integer_literal_v1(owner, &site, 0)
+        .unwrap()
+        .unwrap();
+    assert!(ledger
+        .record_borrowed_compare_integer_literal_v1(loan, &second)
+        .unwrap_err()
+        .contains("borrowed-literal/duplicate-materialization"));
 }
 
 #[test]

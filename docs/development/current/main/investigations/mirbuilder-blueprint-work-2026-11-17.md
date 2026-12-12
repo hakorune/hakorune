@@ -398,7 +398,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| UN-1d | 同じ loan の 2 回目の決まりを 1 つに(ユーザーの決定 2026-12-12、Astra の形): 「同じ ValueId の 2 回目を拒否」を台帳の 1 か所に置き Compare・Mul・literal が読む。literal の同じ site の再評価は許したまま、Mul の同じ site の拒否は Mul に残す。渡した後の追加の拒否は全種類に共通(拒否の時が変わるので別 commit)。DL-15 の数えで差 0 本 | 次 |
+| UN-1d | 同じ loan の 2 回目の決まりを 1 つに(ユーザーの決定 2026-12-12、Astra の形): 「同じ ValueId の 2 回目を拒否」を台帳の 1 か所に置き Compare・Mul・literal が読む。literal の同じ site の再評価は許したまま、Mul の同じ site の拒否は Mul に残す。渡した後の追加の拒否は全種類に共通(拒否の時が変わるので別 commit)。DL-15 の数えで差 0 本 | 締めの後に未登録の literal を渡すと登録時に拒否する事を、既存の再評価 test に加えて確かめる。 |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |

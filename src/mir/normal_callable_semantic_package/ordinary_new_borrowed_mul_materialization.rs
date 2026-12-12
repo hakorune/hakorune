@@ -370,7 +370,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 let repeats_site = entry.multiplications.values().any(|record| {
                     record.source.site() == proposed.source.site()
                 });
-                (!repeats_site).then_some(&mut entry.multiplications)
+                (!repeats_site && entry.multiplication_consumers.is_none())
+                    .then_some(&mut entry.multiplications)
             },
             "borrowed-mul/entry-missing",
             "borrowed-mul/duplicate-materialization",

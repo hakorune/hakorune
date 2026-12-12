@@ -152,7 +152,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 source: loan,
                 original: original.clone(),
             },
-            |entry, _| Some(&mut entry.integer_literals),
+            |entry, _| entry.literal_consumers.is_none().then_some(&mut entry.integer_literals),
             "borrowed-literal/entry-missing",
             "borrowed-literal/duplicate-materialization",
         )
