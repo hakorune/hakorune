@@ -58413,6 +58413,19 @@
         "exit": 3,
         "stdout": "Result: 3\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/text-expression/static-result-local-actual.hako",
+      "sha256": "2a19730b0f819646f601ad0fe739b05ff1154b430b81352a3c99153a4790da3d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 3,
+        "stdout": "Result: 3\n"
+      }
     }
   ]
 }
