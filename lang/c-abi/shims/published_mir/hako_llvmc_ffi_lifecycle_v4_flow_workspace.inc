@@ -38,16 +38,6 @@ static int lv4_work_enqueue(hako_lv4_worklist* work, size_t target) {
   return 1;
 }
 
-static hako_lv4_value* lv4_indexed_phi_input(hako_lv4_function_index* fn,
-    yyjson_val* phi, uint32_t predecessor) {
-  yyjson_val* inputs = yyjson_obj_get(phi, "inputs");
-  for (size_t i = 0; i < yyjson_arr_size(inputs); i++) {
-    yyjson_val* row = yyjson_arr_get(inputs, i);
-    if (lv4_u(row, "block") == predecessor) return lv4_index_value(fn, lv4_u(row, "value"));
-  }
-  return NULL;
-}
-
 /* Consume each source once against the edge snapshot, then install the
  * destinations in parallel. A back edge can move a slot to itself. */
 static const char* lv4_counted_edge(hako_lv4_function_index* fn, uint32_t predecessor,
@@ -165,8 +155,7 @@ static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predec
       hako_lv4_value* from = lv4_carrier_phi_input(fn, dest, predecessor);
       hako_lv4_value* flag = lv4_carrier_phi_input(fn, &fn->values[dest->carrier_flag], predecessor);
       if (!from || !flag || !lv4_dynamic_carrier_live(from, before)) return 0;
-      int loan = lv4_is(flag->instruction, "op", "const_bool") &&
-          !yyjson_is_true(yyjson_obj_get(flag->instruction, "value"));
+      int loan = lv4_carrier_flag_loans(flag);
       hako_lv4_state mode = loan ? LV4_DYNAMIC_CARRIER_BORROWED : before[from->origin];
       if (install) {
         if (after[dest->origin] ||

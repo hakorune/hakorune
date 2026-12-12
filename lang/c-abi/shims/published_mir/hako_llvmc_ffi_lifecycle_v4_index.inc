@@ -303,6 +303,16 @@ static int lv4_transparent_alias_kind(hako_lv4_function_index* fn, hako_lv4_valu
 
 #include "hako_llvmc_ffi_lifecycle_v4_counted_index.inc"
 
+static hako_lv4_value* lv4_indexed_phi_input(hako_lv4_function_index* fn,
+    yyjson_val* phi, uint32_t predecessor) {
+  yyjson_val* inputs = yyjson_obj_get(phi, "inputs");
+  for (size_t i = 0; i < yyjson_arr_size(inputs); i++) {
+    yyjson_val* row = yyjson_arr_get(inputs, i);
+    if (lv4_u(row, "block") == predecessor) return lv4_index_value(fn, lv4_u(row, "value"));
+  }
+  return NULL;
+}
+
 #include "hako_llvmc_ffi_lifecycle_v4_dynamic_carrier_index.inc"
 
 static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn) {
