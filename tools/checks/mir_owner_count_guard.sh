@@ -90,6 +90,8 @@ approved.setdefault("conditional_argument_preparation_owners", 1)
 approved.setdefault("dynamic_argument_read_owners", 1)
 # ST-5 shares one source lifecycle issuer for carrier replacements.
 approved.setdefault("loop_carrier_transition_owners", 1)
+# ST-6 uses the normal-result rule to decide when the source SUM needs the RHS.
+approved.setdefault("source_binary_rhs_domain_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

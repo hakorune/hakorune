@@ -5,12 +5,39 @@ use super::*;
 /// component must be grounded independently; upstream atoms cannot rescue an
 /// empty downstream cycle. Requirements constrain values, they do not union.
 pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
-    fn postorder(node: usize, nodes: &[Node], seen: &mut BTreeSet<usize>, order: &mut Vec<usize>) {
+    let mut include_rhs = vec![true; nodes.len()];
+    loop {
+        let values = solve_components(nodes, &include_rhs);
+        let mut changed = false;
+        for ((node, current), include_rhs) in nodes.iter().zip(&values).zip(&mut include_rhs) {
+            if !*include_rhs || current.is_some() {
+                continue;
+            }
+            // Only an independently closed domain can discharge a dependency
+            // of the normal result. The right operand retains its own checks.
+            if node.binary.as_ref().is_some_and(|binary| {
+                values[binary.operands[0]].as_ref()
+                    .is_some_and(|left| !binary.requires_rhs_domain(&left.0))
+            }) {
+                *include_rhs = false;
+                changed = true;
+            }
+        }
+        if !changed {
+            return values;
+        }
+    }
+}
+
+fn solve_components(nodes: &[Node], include_rhs: &[bool]) -> Vec<Option<SourceValueSumV1>> {
+    fn postorder(node: usize, nodes: &[Node], include_rhs: &[bool],
+        seen: &mut BTreeSet<usize>, order: &mut Vec<usize>,
+    ) {
         if !seen.insert(node) {
             return;
         }
-        for dependency in nodes[node].dependencies() {
-            postorder(dependency, nodes, seen, order);
+        for dependency in nodes[node].dependencies(include_rhs[node]) {
+            postorder(dependency, nodes, include_rhs, seen, order);
         }
         order.push(node);
     }
@@ -47,10 +74,10 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
     let mut seen = BTreeSet::new();
     let mut reverse = vec![Vec::new(); nodes.len()];
     for (node, row) in nodes.iter().enumerate() {
-        for dependency in row.dependencies() {
+        for dependency in row.dependencies(include_rhs[node]) {
             reverse[dependency].push(node);
         }
-        postorder(node, nodes, &mut seen, &mut order);
+        postorder(node, nodes, include_rhs, &mut seen, &mut order);
     }
     let mut groups = vec![usize::MAX; nodes.len()];
     let mut components = Vec::new();
@@ -66,6 +93,7 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
         components: &[Vec<usize>],
         groups: &[usize],
         nodes: &[Node],
+        include_rhs: &[bool],
         done: &mut BTreeSet<usize>,
         values: &mut [Option<SourceValueSumV1>],
     ) {
@@ -79,10 +107,10 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
             valid &= !nodes[*node].invalid;
             grounded |= nodes[*node].unconditional;
             for dependency in nodes[*node]
-                .dependencies()
+                .dependencies(include_rhs[*node])
                 .filter(|dependency| groups[*dependency] != component)
             {
-                close(groups[dependency], components, groups, nodes, done, values);
+                close(groups[dependency], components, groups, nodes, include_rhs, done, values);
             }
             for dependency in nodes[*node]
                 .union
@@ -136,7 +164,7 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
                 let rhs = binary.operands[1];
                 (!binary.requires_rhs_domain(&lhs_value.0) || groups[rhs] != component)
                     && binary
-                        .transfer(&lhs_value.0, values[rhs].as_ref().map(|value| &value.0))
+                        .transfer(&lhs_value.0, values[rhs].as_ref().filter(|_| include_rhs[*node]).map(|value| &value.0))
                         .is_some()
             })
         });
@@ -169,7 +197,9 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
                     if let Some(lhs) =
                         domain(binary.operands[0], component, groups, &candidate, values)
                     {
-                        let rhs = domain(binary.operands[1], component, groups, &candidate, values);
+                        let rhs = include_rhs[*node]
+                            .then(|| domain(binary.operands[1], component, groups, &candidate, values))
+                            .flatten();
                         if let Some(result) = binary.transfer(lhs, rhs) {
                             union.extend(result);
                         }
@@ -203,7 +233,9 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
                         binary
                             .transfer(
                                 lhs,
-                                domain(binary.operands[1], component, groups, &candidate, values),
+                                include_rhs[*node]
+                                    .then(|| domain(binary.operands[1], component, groups, &candidate, values))
+                                    .flatten(),
                             )
                             .is_some()
                     },
@@ -242,6 +274,7 @@ pub(super) fn solve(nodes: &[Node]) -> Vec<Option<SourceValueSumV1>> {
             &components,
             &groups,
             nodes,
+            include_rhs,
             &mut done,
             &mut values,
         );
@@ -419,6 +452,16 @@ mod tests {
                 .is_some_and(SourceValueSumV1::text_only),
             "a definite String left operand does not need a closed RHS type domain"
         );
+        let mut cyclic_rhs = unknown_rhs;
+        cyclic_rhs[2] = Node {
+            union: vec![0],
+            required_i64: vec![0],
+            ..Default::default()
+        };
+        let sums = solve(&cyclic_rhs);
+        assert!(sums[0].as_ref().is_some_and(SourceValueSumV1::text_only));
+        assert!(sums[2].is_none(), "a normal Text result does not prove the RHS I64 premise");
+
         let reverse = vec![binary(1, 2, Op::Add), atom(Other), atom(Text)];
         assert!(
             solve(&reverse)[0].is_none(),

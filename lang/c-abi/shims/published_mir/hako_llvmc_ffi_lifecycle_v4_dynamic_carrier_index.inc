@@ -41,13 +41,12 @@ static hako_lv4_value* lv4_guarded_carrier_end(hako_lv4_function_index* fn,
 
 static hako_lv4_value* lv4_carrier_phi_input(hako_lv4_function_index* fn,
     const hako_lv4_value* phi, uint32_t pred) {
-  yyjson_val* rows = yyjson_obj_get(phi->instruction, "inputs");
-  for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
-    yyjson_val* row = yyjson_arr_get(rows, i);
-    if (lv4_u(row, "block") == pred)
-      return lv4_carrier_copy_root(fn, lv4_index_value(fn, lv4_u(row, "value")));
-  }
-  return NULL;
+  return lv4_carrier_copy_root(fn, lv4_indexed_phi_input(fn, phi->instruction, pred));
+}
+
+static int lv4_carrier_flag_loans(const hako_lv4_value* flag) {
+  return lv4_is(flag->instruction, "op", "const_bool") &&
+      !yyjson_is_true(yyjson_obj_get(flag->instruction, "value"));
 }
 
 /* Every forwarded flag names that precise input's paired Phi. A false
@@ -82,7 +81,7 @@ static int lv4_index_carrier_ownership(hako_lv4_function_index* fn) {
         int support = -1;
         if (lv4_is(bit->instruction, "op", "const_bool")) {
           if (from->carrier_flag != SIZE_MAX) return 0;
-          if (!yyjson_is_true(yyjson_obj_get(bit->instruction, "value"))) support = from->origin;
+          if (lv4_carrier_flag_loans(bit)) support = from->origin;
         } else {
           if (from->carrier_flag != (size_t)(bit - fn->values)) return 0;
           support = from->carrier_support;

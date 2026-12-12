@@ -26,7 +26,7 @@ pub(super) struct Node {
     pub(super) instance_result: Option<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1>,
 }
 impl Node {
-    pub(super) fn dependencies(&self) -> impl Iterator<Item = usize> + '_ {
+    pub(super) fn dependencies(&self, include_binary_rhs: bool) -> impl Iterator<Item = usize> + '_ {
         self.union
             .iter()
             .chain(&self.required_i64)
@@ -34,7 +34,9 @@ impl Node {
             .chain(&self.required_core)
             .copied()
             .chain(self.required_object.iter().map(|(node, _)| *node))
-            .chain(self.binary.iter().flat_map(|binary| binary.operands))
+            .chain(self.binary.iter().flat_map(move |binary| {
+                binary.operands.into_iter().take(if include_binary_rhs { 2 } else { 1 })
+            }))
     }
 }
 pub(super) struct Graph<'a> {
@@ -282,12 +284,16 @@ impl Graph<'_> {
                 {
                     row.invalid = true;
                 }
-                if let Some(original) = source.static_source_v1() {
-                    row.union.push(self.static_return(original));
+                let normal = source.normal_representation();
+                let original = source.static_source_v1().map(|call| self.static_return(call));
+                // A sealed I64 result already supplies a conditional normal
+                // class. The original actuals still owe its exact I64 premises.
+                if let Some(target) = original.filter(|_| normal != Some(Rep::ExactI64)) {
+                    row.union.push(target);
                 } else if let Some(reference) = source.instance_result_v1() {
                     row.instance_result = Some(reference.clone());
                 } else {
-                    match source.normal_representation() {
+                    match normal {
                         Some(Rep::ExactString) => {
                             row.atoms.insert(Value::Text);
                         }
@@ -497,7 +503,7 @@ fn report_formal_sums(nodes: &[Node], formal_nodes: &BTreeMap<BindingRefV1, usiz
                         "", values[next], nodes[next].atoms, nodes[next].invalid, nodes[next].binary.is_some(),
                         nodes[next].instance_result.is_some(), nodes[next].required_i64, nodes[next].required_text,
                         nodes[next].required_core, indent = depth * 2);
-                    pending.extend(nodes[next].dependencies().collect::<Vec<_>>().into_iter().rev().map(|dependency| (dependency, depth + 1)));
+                    pending.extend(nodes[next].dependencies(true).collect::<Vec<_>>().into_iter().rev().map(|dependency| (dependency, depth + 1)));
                 }
             }
         }

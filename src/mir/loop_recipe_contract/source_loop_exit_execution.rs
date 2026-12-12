@@ -119,12 +119,8 @@ fn verify_carrier_port(
     homes: &[LiveHomeV1],
 ) -> Result<(), String> {
     use crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1 as Port;
-    use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
-    let (edge, after) = match port {
-        Port::Backedge => (Edge::Backedge, false),
-        Port::Break(site) => (Edge::Break(site.clone()), true),
-        Port::Continue(site) => (Edge::Continue(site.clone()), false),
-    };
+    let edge = port.edge_v1();
+    let after = matches!(port, Port::Break(_));
     let incoming = source.incoming.as_ref().map_err(|reason| reject(reason))?;
     for (binding, state) in carriers {
         let mut rows = incoming

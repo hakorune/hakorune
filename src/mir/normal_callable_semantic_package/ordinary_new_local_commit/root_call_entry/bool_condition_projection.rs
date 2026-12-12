@@ -194,7 +194,6 @@ impl EmittedBoolConditionProjectionV1 {
     ) -> Result<Option<Vec<HomeCleanupActionV1>>, String> {
         let BoolConditionValueProofV1::ScalarInvocation { carrier_reads, .. } = &node.proof
             else { return Err(freeze("bool-condition/text-comparison-source")); };
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
         match (&self.materialization, carrier_reads) {
             (BoolConditionOuterV2::SourceLoop { product, .. }, Some(reads)) => {
                 context.ledger().loop_expression_carrier_unwind_v2(
@@ -202,8 +201,7 @@ impl EmittedBoolConditionProjectionV1 {
                 ).map(Some)
             }
             (BoolConditionOuterV2::SourceLoop { product, .. }, None)
-                if product.expression_carrier_fault_producers_v2(self.frame.source())?.iter()
-                    .any(|(_, producer)| matches!(producer, Producer::Dynamic(_))) =>
+                if product.dynamic_expression_carrier_fault_producers_v2(self.frame.source())?.is_some() =>
             {
                 Err(freeze("bool-condition/carrier-source"))
             }

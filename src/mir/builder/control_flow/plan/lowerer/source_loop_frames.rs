@@ -172,14 +172,12 @@ fn prepare_frame_call_unwinds_v2(
     product: &Rc<Product>,
     evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
 ) -> Result<(), String> {
-    use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
     if evaluation.calls().is_empty() {
         return Ok(());
     }
-    let carriers = product.expression_carrier_fault_producers_v2(evaluation.source())?;
-    if !carriers.iter().any(|(_, producer)| matches!(producer, Producer::Dynamic(_))) {
+    let Some(carriers) = product.dynamic_expression_carrier_fault_producers_v2(evaluation.source())? else {
         return Ok(());
-    }
+    };
     let claims = port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| freeze("claim-ledger-missing"))?;
     let state = port.source_ledger.callable().ok_or_else(|| freeze("state-missing"))?;
     let homes = evaluation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>();
