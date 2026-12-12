@@ -669,6 +669,7 @@ impl OriginalBorrowedFormalSourceV1 {
     }
 }
 impl PreparedBorrowedFormalIngressV1 {
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn original_new_argument_array_read_v1(
         &self,
         new_site: &OwnedExprSiteV1,

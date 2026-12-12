@@ -64,6 +64,7 @@ impl CompletedVariableAssignmentV1 {
     ) -> bool {
         self.scalar.as_ref().is_some_and(|source| std::rc::Rc::ptr_eq(&source.frame, frame) && source.name == self.target.as_ref())
     }
+    #[cfg(test)]
     pub(in crate::mir) fn target(&self) -> &str {
         &self.target
     }
@@ -106,6 +107,7 @@ impl CompletedVariableAssignmentV1 {
         }
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn discard(self) {}
 }
 

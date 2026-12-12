@@ -185,6 +185,7 @@ impl ResolvedConditionalExpressionSourceV1 {
         &self.else_tail
     }
 
+    #[cfg(test)]
     pub(crate) const fn consumer(&self) -> &ResolvedExpressionIfConsumerV1 {
         &self.consumer
     }

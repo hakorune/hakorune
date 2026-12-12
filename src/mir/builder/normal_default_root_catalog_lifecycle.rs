@@ -146,6 +146,7 @@ impl RejectedNormalDefaultRootCatalogLifecycleV1 {
 }
 
 impl ModuleBuilderInvocationSessionV1 {
+    #[cfg(test)]
     pub(in crate::mir) fn complete_normal_default_program_root_catalog_lifecycle(
         self,
         source: PreparedNormalDefaultProgramRootV1,

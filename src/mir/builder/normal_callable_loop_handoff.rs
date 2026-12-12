@@ -352,6 +352,7 @@ impl VerifiedCallableSemanticLoopBindingScheduleV1 {
         }) })
     }
 
+    #[cfg(test)]
     pub(super) fn consume_pre_effect(
         self,
         parent_site: &SourceNodeSiteV1,
@@ -363,14 +364,17 @@ impl VerifiedCallableSemanticLoopBindingScheduleV1 {
     }
 
 
+    #[cfg(test)]
     pub(super) fn receipt_count(&self) -> usize {
         self.source.rows.iter().map(|row| row.receipts().len()).sum()
     }
 
+    #[cfg(test)]
     pub(super) fn receipts(&self) -> impl Iterator<Item = &CallableLoopBindingReceiptV1> {
         self.source.rows.iter().flat_map(|row| row.receipts())
     }
 
+    #[cfg(test)]
     pub(super) fn rows(&self) -> &[CallableLoopReadyBindingRowV1] {
         &self.source.rows
     }

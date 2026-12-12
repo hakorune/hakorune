@@ -23,6 +23,7 @@ impl ResolvedCleanupObligationsV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn crossed_scopes(&self) -> &[ScopeId] {
         &self.crossed_scopes
     }
@@ -33,6 +34,7 @@ impl ResolvedCleanupObligationsV1 {
     pub(crate) fn root_flow(&self) -> Option<&RootHomeFlow> {
         self.root_flow.as_ref()
     }
+    #[cfg(test)]
     pub(crate) fn terminal_homes(
         &self,
     ) -> Option<Result<&[LiveHomeV1], &HomePrefixUnavailableV1>> {

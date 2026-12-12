@@ -89,6 +89,7 @@ impl MapReadFactV1 {
         self.result
     }
 
+    #[cfg(test)]
     pub(crate) fn containment(&self) -> &[OwnedExprSiteV1] {
         &self.containment
     }

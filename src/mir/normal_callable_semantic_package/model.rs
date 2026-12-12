@@ -56,6 +56,7 @@ impl VerifiedQualifiedReceiverCatalogRowV1 {
         &self.receiver
     }
 
+    #[cfg(test)]
     pub(crate) fn canonical_owner(&self) -> &str {
         &self.canonical_owner
     }
@@ -618,6 +619,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn map_read_facts(&self) -> &super::map_read_fact::MapReadFactsV1 {
         &self.map_read_facts
     }
@@ -634,6 +636,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn source_ast(&self) -> &crate::ast::ASTNode {
         self.batch.source_ast()
     }

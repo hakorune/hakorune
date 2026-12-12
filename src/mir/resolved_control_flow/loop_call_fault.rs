@@ -14,8 +14,11 @@ pub(crate) struct LoopExpressionFaultContinuationV1 {
     crossed_scopes: Box<[ScopeId]>,
 }
 impl LoopExpressionFaultContinuationV1 {
+    #[cfg(test)]
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 { &self.site }
+    #[cfg(test)]
     pub(crate) fn target_function(&self) -> RegionId { self.target_function }
+    #[cfg(test)]
     pub(crate) fn crossed_scopes(&self) -> &[ScopeId] { &self.crossed_scopes }
 }
 pub(crate) fn issue_loop_expression_fault_continuation_v1(

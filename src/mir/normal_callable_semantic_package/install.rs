@@ -238,6 +238,7 @@ impl NormalCallableSemanticPackagePortV1<'_> {
     /// Lend the already-issued locator without exposing package ownership or
     /// allowing the view to outlive this callback.  This is transport only;
     /// selected-C admission remains a separate downstream boundary.
+    #[cfg(test)]
     pub(in crate::mir) fn with_declared_instance_call_locators<R>(
         &mut self,
         callback: impl for<'view> FnOnce(DeclaredInstanceCallLocatorScopeV1<'view>) -> R,

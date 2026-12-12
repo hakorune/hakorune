@@ -23,6 +23,7 @@ pub(crate) struct ModuleInvocationBrandV1 {
 }
 
 impl ModuleInvocationBrandV1 {
+    #[cfg(test)]
     pub(crate) fn same(self, other: Self) -> bool {
         self == other
     }
@@ -35,6 +36,7 @@ impl ModuleInvocationBrandV1 {
         self.invocation_ordinal
     }
 
+    #[cfg(test)]
     pub(crate) const fn ordinal(self) -> u64 {
         self.invocation_ordinal.get()
     }

@@ -74,6 +74,7 @@ impl BuilderInvocationConfigV1 {
     /// RAW-SOURCE0-BIND0: capture the legacy candidate inputs without
     /// mutating the live Builder. Raw preserves the existing CoreContext
     /// continuation policy; public ingress wiring remains disconnected.
+    #[cfg(test)]
     pub(in crate::mir) fn snapshot_for_raw(
         current: &MirBuilder,
         source_file: Option<&str>,
@@ -147,6 +148,7 @@ impl BuilderInvocationConfigV1 {
         self.quiet_internal_logs
     }
 
+    #[cfg(test)]
     pub(in crate::mir::builder) fn emit_debug_policy(&self) -> BuilderEmitDebugPolicySnapshotV1 {
         self.emit_debug_policy
     }
@@ -182,6 +184,7 @@ impl BuilderInvocationConfigV1 {
         &self.plugin_method_sigs
     }
 
+    #[cfg(test)]
     pub(in crate::mir) fn source_file(&self) -> Option<&str> {
         self.source_file.as_deref()
     }

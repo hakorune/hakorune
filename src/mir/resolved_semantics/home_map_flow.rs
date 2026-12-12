@@ -315,6 +315,7 @@ impl MapHomeFlow {
             | MapDestinationV1::ContainedIn { .. } => None,
         }
     }
+    #[cfg(test)]
     pub(crate) fn target_function(&self) -> RegionId {
         self.target_function
     }

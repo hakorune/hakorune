@@ -177,6 +177,7 @@ fn resolve_known_return_definition_type(
     None
 }
 
+#[cfg(test)]
 fn resolve_known_instance_method_return_type(
     receiver_type: Option<&MirType>,
     method: &str,

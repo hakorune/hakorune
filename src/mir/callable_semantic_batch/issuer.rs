@@ -74,6 +74,7 @@ pub(crate) enum DirectCallObservationBatchPolicyV1 {
     ObserveForCatalogedValidation,
 }
 
+#[cfg(test)]
 pub(crate) fn issue_resolved_callable_semantic_batch_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
@@ -86,6 +87,7 @@ pub(crate) fn issue_resolved_callable_semantic_batch_v1(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn issue_resolved_callable_semantic_batch_with_policy_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
