@@ -1,4 +1,5 @@
 //! Natural-source correspondence and the selected scalar-edge Stop.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::lower_app_main_for_test;
 use super::brand_catalog_tests::issue_with_brand_catalog as issue;
 use super::direct_call_loan::DirectCallLoanErrorV1;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
@@ -330,29 +331,8 @@ fn root_map_before_first_call_keeps_prior_homes_rejection() {
         .direct_call_loans
         .take()
         .expect("AppMain direct-call loans");
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .expect("source-backed Main");
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .expect("Main declaration");
     let mut builder = MirBuilder::new();
-    let result = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                Some(&mut loans),
-            )
-        })
-        .expect("lowering input");
+    let result = lower_app_main_for_test(&mut builder, &package, Some(&mut loans));
     assert!(matches!(result, Err(error) if error.contains("local-call-prior-homes-unsupported")));
 }
 
