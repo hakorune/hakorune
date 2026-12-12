@@ -8,13 +8,24 @@ source "$(dirname "$0")/../lib/vm_hako_caps_common.sh"
 require_env || exit 2
 
 SMOKE_NAME="vm_hako_caps_env_get_ported_vm"
-INPUT="${1:-$NYASH_ROOT/apps/tests/vm_hako_caps/env_get_externcall_block_min.hako}"
 RUN_TIMEOUT_SECS="${RUN_TIMEOUT_SECS:-60}"
-TMP_MIR="$(mktemp /tmp/vm_hako_caps_c05.XXXXXX.json)"
-cleanup() {
-  rm -f "$TMP_MIR"
+TMP_DIR="$(mktemp -d)"
+TMP_MIR="$TMP_DIR/mir.json"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+if [ "$#" -gt 0 ]; then
+  INPUT="$1"
+else
+  INPUT="$TMP_DIR/env_get.hako"
+  cat >"$INPUT" <<'HAKO'
+static box Main {
+  main() {
+    local value = externcall "env.get/1"("RVP_C05_ENV_KEY")
+    return 0
+  }
 }
-trap cleanup EXIT
+HAKO
+fi
 
 vm_hako_caps_require_fixture "$SMOKE_NAME" "$INPUT" || exit 1
 
