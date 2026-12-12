@@ -1,6 +1,7 @@
 //! Local acquisition observes the original forwarded producer's source only.
 //! Original incoming target and Facts are authority; input phase stays separate.
 use super::*;
+use super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::candidate::OrdinaryNewCandidate;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::{
     OrdinaryNewResultClassClaimsV1, OrdinaryNewResultClassV1,
@@ -17,14 +18,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn original_owned_call_targ
     classes: &OrdinaryNewResultClassClaimsV1,
     site: &OwnedExprSiteV1,
 ) -> Result<Option<&'a super::super::LexicalInstanceCallSourceTargetV1>, String> {
-    let mut originals = source.as_ref().ok().into_iter()
-        .flat_map(|ingress| ingress.source_incoming.exact_rows())
-        .filter(|row| &row.call == site);
-    let original = originals.next();
-    if originals.next().is_some() { return Err(freeze("original-not-unique")); }
-    let prepared: Vec<_> = targets.as_ref().ok().into_iter().flatten()
-        .filter_map(|row| row.as_ref().ok()?.as_ref())
-        .filter(|target| target.call_site() == site).collect();
+    let original = unique_original_at_site(source.as_ref().ok(), site, "original-not-unique")?;
+    let prepared = prepared_at_site(targets, site);
     let owns = original.and_then(|row| row.source.instance())
         .is_some_and(|target| target.owning_object_local_input_v1().is_some())
         || prepared.iter().any(|target| target.owning_object_local_input_v1().is_some());
@@ -38,8 +33,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn original_owned_call_targ
     let loan = ingress.original_owning_object_input_source_v1(target)?
         .ok_or_else(|| freeze("nullable-input-missing"))?;
     classes.recheck_owning_object_local_input_roots_v1(loan).map_err(freeze)?;
-    if prepared.len() != 1 || prepared[0] != target
-        || original.callee != target.callee_owner()
+    if !matches_prepared_target(&prepared, original, target)
         || loan.destination().owner() != site.owner() || !loan.matches_target(target) {
         return Err(freeze("nullable-input-identity"));
     }
@@ -65,24 +59,17 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
         &crate::mir::resolved_semantics::home_new_prefix::FieldAliasPathV1,
     )>,
 ) -> Result<Option<BorrowedCallArgumentsV1>, String> {
-    let mut originals = source
-        .as_ref()
-        .ok()
-        .into_iter()
-        .flat_map(|ingress| ingress.source_incoming.exact_rows())
-        .filter(|row| &row.call == site);
-    let original = originals.next();
-    if originals.next().is_some() {
-        return Err(freeze("original-not-unique"));
-    }
-    let prepared: Vec<_> = targets
-        .as_ref()
-        .ok()
-        .into_iter()
-        .flatten()
-        .filter_map(|row| row.as_ref().ok()?.as_ref())
-        .filter(|target| target.call_site() == site)
-        .collect();
+    let original = unique_original_at_site(source.as_ref().ok(), site, "original-not-unique")?;
+    let prepared = prepared_at_site(targets, site);
+    let project_received_object = |target, result, unavailable| {
+        let arguments = super::object_arguments::project_pending_object_target_arguments_v1(
+            source, contracts, actuals, target, None,
+        )?;
+        if matches!(arguments, ObjectCallSourceSupportV1::Unavailable) {
+            return Err(freeze(unavailable));
+        }
+        Ok(Some(BorrowedCallArgumentsV1::SourceObject { result, arguments }))
+    };
     let original_target = original.and_then(|row| row.source.instance());
     let anchor = original_target.or_else(|| prepared.first().copied());
     let Some(anchor) = anchor else {
@@ -111,16 +98,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
         if requested != result {
             return Ok(None);
         }
-        let arguments = super::object_arguments::project_pending_object_target_arguments_v1(
-            source, contracts, actuals, target, None,
-        )?;
-        if matches!(arguments, ObjectCallSourceSupportV1::Unavailable) {
-            return Err(freeze("nullable-input-arguments-missing"));
-        }
-        return Ok(Some(BorrowedCallArgumentsV1::SourceObject {
-            result,
-            arguments,
-        }));
+        return project_received_object(target, result, "nullable-input-arguments-missing");
     }
     if let Ok(ingress) = source {
         if let Some((loan, binding)) =
@@ -129,8 +107,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
             require_prepared_targets(targets)?;
             let original = original.ok_or_else(|| freeze("field-producer/original-missing"))?;
             let target = original.source.require_instance()?;
-            if prepared.len() != 1
-                || prepared[0] != target
+            if prepared != [target]
                 || loan.source() != target
                 || original.callee != target.callee_owner()
                 || binding != destination
@@ -141,16 +118,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
             if requested != LocalCallResultClassV1::Handle {
                 return Ok(None);
             }
-            let arguments = super::object_arguments::project_pending_object_target_arguments_v1(
-                source, contracts, actuals, target, None,
-            )?;
-            if matches!(arguments, ObjectCallSourceSupportV1::Unavailable) {
-                return Err(freeze("field-producer/arguments-missing"));
-            }
-            return Ok(Some(BorrowedCallArgumentsV1::SourceObject {
-                result: requested,
-                arguments,
-            }));
+            return project_received_object(target, requested, "field-producer/arguments-missing");
         }
     }
     if let Ok(ingress) = source {
@@ -158,9 +126,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
             require_prepared_targets(targets)?;
             let original = original.ok_or_else(|| freeze("field-local/original-missing"))?;
             let target = original.source.require_instance()?;
-            if prepared.len() != 1
-                || prepared[0] != target
-                || original.callee != target.callee_owner()
+            if !matches_prepared_target(&prepared, original, target)
             {
                 return Err(freeze("field-local/source-identity"));
             }
@@ -170,16 +136,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
             if requested != LocalCallResultClassV1::Handle {
                 return Ok(None);
             }
-            let arguments = super::object_arguments::project_pending_object_target_arguments_v1(
-                source, contracts, actuals, target, None,
-            )?;
-            if matches!(arguments, ObjectCallSourceSupportV1::Unavailable) {
-                return Err(freeze("field-local/arguments-missing"));
-            }
-            return Ok(Some(BorrowedCallArgumentsV1::SourceObject {
-                result: requested,
-                arguments,
-            }));
+            return project_received_object(target, requested, "field-local/arguments-missing");
         }
     }
     // Existing qualified/leaf/scalar source rows remain on their own protocol.
@@ -195,9 +152,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
             require_prepared_targets(targets)?;
             let original = original.ok_or_else(|| freeze("fresh-result/original-missing"))?;
             let target = original.source.require_instance()?;
-            if prepared.len() != 1
-                || prepared[0] != target
-                || original.callee != target.callee_owner()
+            if !matches_prepared_target(&prepared, original, target)
                 || target.call_site() != site
                 || target.target() != anchor.target()
                 || destination.owner() != site.owner()
@@ -222,16 +177,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
             if requested != LocalCallResultClassV1::Handle {
                 return Ok(None);
             }
-            let arguments = super::object_arguments::project_pending_object_target_arguments_v1(
-                source, contracts, actuals, target, None,
-            )?;
-            if matches!(arguments, ObjectCallSourceSupportV1::Unavailable) {
-                return Err(freeze("fresh-result/arguments-unavailable"));
-            }
-            return Ok(Some(BorrowedCallArgumentsV1::SourceObject {
-                result: LocalCallResultClassV1::Handle,
-                arguments,
-            }));
+            return project_received_object(target, LocalCallResultClassV1::Handle, "fresh-result/arguments-unavailable");
         }
         return Ok(None);
     }
@@ -239,7 +185,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
     let original = original.ok_or_else(|| freeze("original-missing"))?;
     let target = original.source.require_instance()?;
     require_prepared_targets(targets)?;
-    if prepared.len() != 1 || prepared[0] != target || original.callee != target.callee_owner() {
+    if !matches_prepared_target(&prepared, original, target) {
         return Err(freeze("prepared-target-identity"));
     }
     let dependencies = classes
@@ -293,16 +239,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_producer_argume
     if result != requested {
         return Ok(None);
     }
-    let arguments = super::object_arguments::project_pending_object_target_arguments_v1(
-        source, contracts, actuals, target, None,
-    )?;
-    if matches!(arguments, ObjectCallSourceSupportV1::Unavailable) {
-        return Err(freeze("arguments-unavailable"));
-    }
-    Ok(Some(BorrowedCallArgumentsV1::SourceObject {
-        result,
-        arguments,
-    }))
+    project_received_object(target, result, "arguments-unavailable")
 }
 
 /// The field-alias receiver lane adds one source check to the same producer
@@ -327,13 +264,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_field_alias_pro
     alias_path: &crate::mir::resolved_semantics::home_new_prefix::FieldAliasPathV1,
 ) -> Result<Option<BorrowedCallArgumentsV1>, String> {
     let ingress = source.as_ref().map_err(Clone::clone)?;
-    let mut incoming = ingress
-        .source_incoming
-        .exact_rows_for_site_v1(site);
-    let original = incoming.next().ok_or_else(|| freeze("field-alias/original-missing"))?;
-    if incoming.next().is_some() {
-        return Err(freeze("field-alias/original-not-unique"));
-    }
+    let original = unique_original_at_site(Some(ingress), site, "field-alias/original-not-unique")?
+        .ok_or_else(|| freeze("field-alias/original-missing"))?;
     let target = original.source.require_instance()?;
     if receiver.owner() != site.owner()
         || original.callee != target.callee_owner()
@@ -360,6 +292,38 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_field_alias_pro
         fields,
         Some((receiver, receiver_class, alias_path)),
     )
+}
+
+fn unique_original_at_site<'a>(
+    ingress: Option<&'a PreparedBorrowedFormalIngressV1>,
+    site: &OwnedExprSiteV1,
+    duplicate: &str,
+) -> Result<Option<&'a BorrowedIncomingCallDraftV1>, String> {
+    let mut originals = ingress.into_iter()
+        .flat_map(|ingress| ingress.source_incoming.exact_rows_for_site_v1(site));
+    let original = originals.next();
+    if originals.next().is_some() {
+        return Err(freeze(duplicate));
+    }
+    Ok(original)
+}
+
+fn prepared_at_site<'a>(
+    targets: &'a PreparedLexicalInstanceCallSourceTargetsV1,
+    site: &OwnedExprSiteV1,
+) -> Vec<&'a super::super::LexicalInstanceCallSourceTargetV1> {
+    targets.as_ref().ok().into_iter().flatten()
+        .filter_map(|row| row.as_ref().ok()?.as_ref())
+        .filter(|target| target.call_site() == site)
+        .collect()
+}
+
+fn matches_prepared_target(
+    prepared: &[&super::super::LexicalInstanceCallSourceTargetV1],
+    original: &BorrowedIncomingCallDraftV1,
+    target: &super::super::LexicalInstanceCallSourceTargetV1,
+) -> bool {
+    prepared == [target] && original.callee == target.callee_owner()
 }
 
 fn require_prepared_targets(
