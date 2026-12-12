@@ -1,4 +1,6 @@
 //! Final result projection from the original retained terminal owner.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 
 impl FinalizedRootSourceHandoffV1 {
@@ -26,10 +28,7 @@ impl FinalizedRootSourceHandoffV1 {
             }
             self.ledger
                 .with_finished_projection(self.owner, |symbol, projection| {
-                    let function = module
-                        .functions
-                        .get(symbol)
-                        .filter(|function| function.signature.name == symbol)
+                    let function = finished_function(module, symbol)
                         .ok_or_else(|| freeze("root-result/function-missing"))?;
                     let exits = self.ledger.root_exits.borrow();
                     for terminal in &descriptor.terminals {

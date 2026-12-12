@@ -1,4 +1,6 @@
 //! Same-owner final cleanup corroboration, retaining original source order.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
 use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
@@ -113,10 +115,7 @@ impl FinalizedRootSourceHandoffV1 {
             .ok_or_else(|| freeze("callable-participant/completion-missing"))?;
         self.ledger
             .with_finished_projection(owner, |symbol, projection| {
-                let function = module
-                    .functions
-                    .get(symbol)
-                    .filter(|function| function.signature.name == symbol)
+                let function = finished_function(module, symbol)
                     .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
                 let context = CallValidationContextV1::Finalized(self);
                 let exits = self.ledger.root_exits.borrow();

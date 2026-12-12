@@ -1,4 +1,6 @@
 //! Existing retained call packets, lent without changing their source authority.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 use crate::mir::normal_callable_semantic_package::{
     CallValidationContextV1, PreparedBorrowedFormalActualV1,
@@ -658,7 +660,7 @@ impl FinalizedRootSourceHandoffV1 {
     }
 
     fn finished_text_function_v1<'a>(module: &'a MirModule, symbol: &str) -> Result<&'a MirFunction, String> {
-        module.functions.get(symbol).filter(|function| function.signature.name == symbol)
+        finished_function(module, symbol)
             .ok_or_else(|| freeze("finished-local-call/child-not-finished"))
     }
 

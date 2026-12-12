@@ -1,4 +1,6 @@
 //! Original call-tree loans joined to the same owner's finished instructions.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
@@ -84,10 +86,7 @@ impl FinalizedRootSourceHandoffV1 {
         for (owner, groups) in &self.local_calls {
             self.ledger
                 .with_finished_projection(*owner, |symbol, projection| {
-                    let function = module
-                        .functions
-                        .get(symbol)
-                        .filter(|function| function.signature.name == symbol)
+                    let function = finished_function(module, symbol)
                         .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
                     for group in groups {
                         group.validate_recorded_in_context(
@@ -218,10 +217,7 @@ impl FinalizedRootSourceHandoffV1 {
             }
             self.ledger
                 .with_finished_projection(site.owner(), |symbol, projection| {
-                    let function = module
-                        .functions
-                        .get(symbol)
-                        .filter(|function| function.signature.name == symbol)
+                    let function = finished_function(module, symbol)
                         .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
                     self.ledger.validate_ordinary_new_row_emission_projected(
                         site.owner(),

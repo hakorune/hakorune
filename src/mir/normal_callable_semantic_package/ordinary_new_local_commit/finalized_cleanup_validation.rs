@@ -1,4 +1,6 @@
 //! Finished root exit source, binding, and cleanup validation.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 impl FinalizedRootSourceHandoffV1 {
     pub(in crate::mir) fn validate_finalized_root_cleanup_v1(
@@ -109,10 +111,7 @@ impl FinalizedRootSourceHandoffV1 {
                         .ok_or_else(|| freeze("final-cleanup/entry-missing"))?;
                     self.ledger
                         .with_finished_projection(*owner, |symbol, projection| {
-                            let function = module
-                                .functions
-                                .get(symbol)
-                                .filter(|f| f.signature.name == symbol)
+                            let function = finished_function(module, symbol)
                                 .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
                             validate_finished_cleanup_entry(
                                 CallValidationContextV1::Finalized(self),
@@ -140,10 +139,7 @@ impl FinalizedRootSourceHandoffV1 {
                     }
                     self.ledger
                         .with_finished_projection(*owner, |symbol, projection| {
-                            let function = module
-                                .functions
-                                .get(symbol)
-                                .filter(|f| f.signature.name == symbol)
+                            let function = finished_function(module, symbol)
                                 .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
                             validate_finished_cleanup_entry(
                                 CallValidationContextV1::Finalized(self),
