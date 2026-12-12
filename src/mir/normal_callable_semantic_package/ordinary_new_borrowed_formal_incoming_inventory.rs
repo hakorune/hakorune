@@ -322,11 +322,6 @@ impl BorrowedIncomingInventoryV1 {
     ) -> &std::collections::BTreeSet<FunctionOwnerIdV1> {
         &self.owners
     }
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_vetoed_owners_v1(
-        &self,
-    ) -> std::collections::BTreeSet<FunctionOwnerIdV1> {
-        self.collect_vetoes_v1(false)
-    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn collect_vetoes_v1(
         &self,
         pending_execution_veto: bool,

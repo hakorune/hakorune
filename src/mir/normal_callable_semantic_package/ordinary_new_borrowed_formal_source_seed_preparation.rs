@@ -269,39 +269,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         source_owners: inventory.source_registered_owners_v1().clone(),
         sum_vetoes: inventory.sum_vetoed_owners_v1(),
         source_refusals: inventory.source_refusals_v1(),
-        source_vetoes: inventory.source_vetoed_owners_v1(),
         definition_owners: definitions.keys().copied().collect(),
-        source_integers: None,
-        source_i64s: None,
         source_objects: None,
         source_sums: None,
         ordinary_core: BTreeMap::new(),
         new_calls: Rc::new(new_calls),
     };
-    product.source_integers = Some(SourceIntegerDomainV1 {
-        members: product
-            .project_v1(
-                batch,
-                constructors,
-                contracts,
-                inventory,
-                FormalDomainProjectionV1::SourceInteger,
-            )?
-            .1,
-        new_calls: Rc::clone(&product.new_calls),
-    });
-    product.source_i64s = Some(SourceIntegerDomainV1 {
-        members: product
-            .project_v1(
-                batch,
-                constructors,
-                contracts,
-                inventory,
-                FormalDomainProjectionV1::SourceI64,
-            )?
-            .1,
-        new_calls: Rc::clone(&product.new_calls),
-    });
     // These roots demand original expression analysis only. They contribute no
     // incoming argument, formal value or constraint to the source domain.
     let mut expression_roots = Vec::new();

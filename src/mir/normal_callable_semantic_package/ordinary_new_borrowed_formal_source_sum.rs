@@ -113,26 +113,10 @@ impl OriginalSourceSumsV1 {
         }
         Ok(())
     }
-    pub(super) fn field_object_projection_v1(&self, source: &Rc<FieldSource>) -> FormalActualSeedV1 {
-        let Some((original, sum)) = self.fields.get(&source.field()) else { return FormalActualSeedV1::Conflict; };
-        if !Rc::ptr_eq(original, source) { return FormalActualSeedV1::Conflict; }
-        if sum.nullable_object_class_v1().is_none()
-            && !(sum.alternatives().len() == 1
-                && sum.alternatives().contains(&SourceValueAlternativeV1::Null)) {
-            return FormalActualSeedV1::Conflict;
-        }
-        let mut alternatives = Vec::new();
-        for value in sum.alternatives() {
-            match value {
-                SourceValueAlternativeV1::Null => alternatives.push(FormalActualSeedV1::Null),
-                SourceValueAlternativeV1::Object(name) => {
-                    alternatives.push(FormalActualSeedV1::Class(name.clone()));
-                }
-                _ => return FormalActualSeedV1::Conflict,
-            }
-        }
-        if alternatives.is_empty() { FormalActualSeedV1::Conflict }
-        else { FormalActualSeedV1::All(alternatives.into_boxed_slice()) }
+    pub(super) fn field_object_class_v1(&self, source: &Rc<FieldSource>) -> Option<&str> {
+        let (original, sum) = self.fields.get(&source.field())?;
+        Rc::ptr_eq(original, source).then_some(())?;
+        sum.nullable_object_class_v1().map(|(class, _)| class)
     }
     pub(super) fn join_instance_result_classes_v1(
         &mut self,

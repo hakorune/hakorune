@@ -103,7 +103,7 @@ fn borrowed_compare_source_requires_exact_operator_owner_and_entry() {
     let object_source = object_ledger.ingress_for_test();
     let object_site = object_source.source_definition_for(formal.owner).unwrap().uses.iter()
         .find_map(|row| match &row.kind { Use::CompareOperand { binary, .. } => Some(binary.clone()), _ => None }).unwrap();
-    assert!(!object_source.candidate_integer_agreement(formal.parameters[0].binding));
+    assert!(!object_source.source_value_sum_v1(formal.parameters[0].binding).is_some_and(|sum| sum.signed_only()));
     assert!(object_ledger.comparison_operands_at_site_v1(formal.owner, &object_site, Some(CompareOp::Eq))
         .unwrap_err().contains("integer-source-unproved"), "Object identity must not become Integer equality");
     let (ledger, owner, site) = fixture("p > q");

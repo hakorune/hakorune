@@ -125,35 +125,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if !self.corroborated_original_v1() {
             return None;
         }
-        let sums = product.source_sums.as_ref()?;
-        // The writer SUM may also carry the exact null literal; only one object
-        // class is a class proof.
-        fn single_class(
-            seed: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source::FormalActualSeedV1,
-        ) -> Option<Box<str>> {
-            use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source::FormalActualSeedV1 as Seed;
-            match seed {
-                Seed::Class(class) => Some(class.clone()),
-                Seed::Null => None,
-                Seed::All(rows) => {
-                    let mut class = None;
-                    for row in rows.iter() {
-                        match row {
-                            Seed::Null => {}
-                            Seed::Class(current) => {
-                                if class.replace(current.clone()).is_some() {
-                                    return None;
-                                }
-                            }
-                            _ => return None,
-                        }
-                    }
-                    class
-                }
-                _ => None,
-            }
-        }
-        single_class(&sums.field_object_projection_v1(source))
+        product.source_sums.as_ref()?.field_object_class_v1(source).map(Into::into)
     }
     /// Original class for one exact call argument. A stable formal anchor or
     /// reaching-value point lends only source facts; original argument plans
@@ -435,11 +407,6 @@ enum OriginalIntegerBasisV1 {
         binding: BindingRefV1,
         abi: crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1,
     },
-    Incoming {
-        binding: BindingRefV1,
-        origin: BindingRefV1,
-        current_i64: bool,
-    },
     IncomingSourceSum {
         binding: BindingRefV1,
         origin: BindingRefV1,
@@ -460,7 +427,6 @@ impl OriginalIntegerBasisV1 {
     ) -> BindingRefV1 {
         match self {
             Self::Declared { binding, .. }
-            | Self::Incoming { binding, .. }
             | Self::IncomingSourceSum { binding, .. }
             | Self::PointSourceSum { binding, .. } => *binding,
         }
@@ -470,7 +436,6 @@ impl OriginalIntegerBasisV1 {
     ) -> bool {
         match self {
             Self::Declared { abi, .. } => abi.is_i64(),
-            Self::Incoming { current_i64, .. } => *current_i64,
             Self::IncomingSourceSum { sum, .. } | Self::PointSourceSum { sum, .. } => {
                 sum.signed_only()
             }
@@ -482,14 +447,6 @@ impl OriginalIntegerBasisV1 {
     ) -> bool {
         match self {
             Self::Declared { .. } => true,
-            Self::Incoming {
-                origin,
-                current_i64,
-                ..
-            } => {
-                source.candidate_integer_agreement(*origin)
-                    && (!*current_i64 || source.candidate_i64_source_agreement(*origin))
-            }
             Self::PointSourceSum {
                 binding,
                 site,
@@ -589,20 +546,6 @@ impl OriginalBorrowedFormalSourceV1 {
                     sum,
                 });
         };
-        if self
-            .seeds
-            .candidate_integer_agreement_v1(&self.inventory, origin)
-        {
-            return Some(OriginalIntegerBasisV1::Incoming {
-                binding,
-                origin,
-                current_i64: self
-                    .seeds
-                    .candidate_i64_source_agreement_v1(&self.inventory, origin),
-            });
-        }
-        // Borrow complete source alternatives, without changing the legacy
-        // transport projection or granting an executable entry to this use.
         self.seeds
             .corroborate_original_v1(&self.inventory)
             .then_some(())?;

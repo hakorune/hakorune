@@ -10,7 +10,7 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
         .ordinary_new_claim_ledger
         .ingress_for_test();
     let fact = source.static_arguments.values().next().unwrap();
-    assert!(source.candidate_integer_agreement(fact.formal()));
+    assert!(source.source_value_sum_v1(fact.formal()).is_some_and(|sum| sum.signed_only()));
     assert!(!source.contains_definition_for_test(fact.formal().owner()));
     assert_eq!(
         source.candidate_input_inventory_for_test(fact.formal().owner()),
@@ -367,7 +367,12 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             let class_id = CanonicalSameModuleCallableKeyV1::static_box_method("LayoutBox", "class_id", 1);
             let class_id_formal = original_static_contract(&package, &class_id).parameters[0].binding;
             assert_eq!(source.candidate_input_inventory_for_test(class_id_formal.owner()), (1, false));
-            assert!(source.candidate_integer_agreement(class_id_formal));
+            use super::SourceValueAlternativeV1 as Value;
+            assert_eq!(
+                source.source_value_sum_v1(class_id_formal).map(|sum| sum.alternatives().clone()),
+                Some(BTreeSet::from([Value::SignedI64, Value::TaggedDynamic])),
+                "the omitted accepts caller retains its original dynamic input alongside allocate",
+            );
             assert!(source.source_incoming.static_observations().values().filter_map(|row| row.as_ref().ok())
                 .all(|row| row.caller() != &uncalled_accepts));
             let good_size = CanonicalSameModuleCallableKeyV1::static_box_method("SizeClassBox", "good_size", 1);
@@ -477,7 +482,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 assert!(rows.iter().all(|row| row.callee == input.owner() && row.source.target() == &heap_key));
                 // Exact different Page dispatch removes a false veto, not missing
                 // outgoing transport; exact guard facts qualify original incoming actuals.
-                assert!(ingress.candidate_integer_agreement(contract.parameters[0].binding));
+                assert!(ingress.source_value_sum_v1(contract.parameters[0].binding).is_some_and(|sum| sum.signed_only()));
                 // Source agreement cannot create an executable physical entry.
                 assert!(package.ordinary_new_claim_ledger
                     .finalized_borrowed_ordinary_entry_source_v1(input.owner())
@@ -517,7 +522,7 @@ fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
         .ingress_for_test();
     assert_eq!(source.static_arguments.len(), 2);
     for fact in source.static_arguments.values() {
-        assert!(source.candidate_integer_agreement(fact.formal()));
+        assert!(source.source_value_sum_v1(fact.formal()).is_some_and(|sum| sum.signed_only()));
         assert!(!source.contains_definition_for_test(fact.formal().owner()));
         assert!(source.formal_object_view(fact.formal()).is_none());
         assert_eq!(

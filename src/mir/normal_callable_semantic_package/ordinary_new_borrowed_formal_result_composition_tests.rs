@@ -657,8 +657,8 @@ fn provider_static_original_base_keeps_source_evidence_through_ready() {
             assert!(basis.ready(source));
             for erase_rows in [false, true] {
                 source.with_replaced_original_new_evidence_for_test(erase_rows, |source| {
-                    assert!(!source.candidate_integer_agreement(basis.binding()));
-                    assert!(!source.candidate_i64_source_agreement(basis.binding()));
+                    assert!(source.source_value_sum_v1(basis.binding()).is_none(),
+                        "foreign or absent original New evidence cannot lend a SUM");
                     assert!(!basis.ready(source), "cached basis survived removed provider evidence");
                 });
                 assert!(basis.ready(source), "restored SAME evidence remains valid");

@@ -262,7 +262,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
         assert_eq!(row.source.argument_sites(), request.arguments());
         assert!(row.arguments.is_empty());
         assert!(inventory.owners.contains(&row.callee));
-        assert!(!inventory.source_vetoed_owners_v1().contains(&row.callee));
+        assert!(!inventory.sum_vetoed_owners_v1().contains(&row.callee));
         assert_eq!(inventory.collect_vetoes_v1(true).contains(&row.callee), !unit_candidate);
         assert!(inventory.legacy_observations().all(|(_, observed)| !matches!(observed,
             Err(BorrowedIncomingDraftErrorV1::NoIncoming(owner)) if owner == &row.callee)));
@@ -364,7 +364,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
     assert!(ingress.source_only_definitions.contains_key(&callee));
     assert!(ingress.incoming.iter().all(|row| row.callee != callee));
     assert_eq!(ingress.source_incoming.project(&[callee].into_iter().collect()).unwrap().len(), 2);
-    assert!(ingress.candidate_integer_agreement(originals[0].parameters()[0].binding),
+    assert!(ingress.source_value_sum_v1(originals[0].parameters()[0].binding).is_some_and(|sum| sum.signed_only()),
         "provider source inputs still contribute to the same integer domain");
     // Adding an ordinary caller never makes a partial borrowed cohort that
     // omits the two provider calls. All three remain original source inputs.

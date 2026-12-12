@@ -33,7 +33,7 @@ impl StaticArgumentTransportV1 {
         ingress: &PreparedBorrowedFormalIngressV1,
         root: BindingRefV1,
     ) -> Self {
-        if ingress.candidate_integer_agreement(root) {
+        if ingress.source_value_sum_v1(root).is_some_and(|sum| sum.signed_only()) {
             Self::I64
         } else {
             Self::TaggedBorrow

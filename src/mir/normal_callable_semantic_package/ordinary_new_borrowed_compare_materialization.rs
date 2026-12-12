@@ -178,7 +178,7 @@ impl OrdinaryNewClaimLedgerV1 {
             // Integer envelope may be lent only for the complete original
             // Integer domain, never merely because a sibling is an origin.
             if matches!(source_operator, Operator::Equal | Operator::NotEqual)
-                && !source.candidate_integer_agreement(row.formal) {
+                && !source.source_value_sum_v1(row.formal).is_some_and(|sum| sum.signed_only()) {
                 return Err(freeze("borrowed-compare/integer-source-unproved"));
             }
             let (Some(expected), Some(family)) = (

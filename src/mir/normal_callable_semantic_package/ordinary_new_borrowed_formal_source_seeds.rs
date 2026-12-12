@@ -22,14 +22,6 @@ pub(in crate::mir::normal_callable_semantic_package) use source_object::Original
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use new_seeds::OriginalNewI64InputsLoanV1;
 pub(in crate::mir::normal_callable_semantic_package) use new_seeds::OriginalNewSourceLoanV1;
 
-/// The cached fold shares its exact immutable original New evidence. A
-/// detached, erased or substituted row set cannot reuse the cached domain.
-#[derive(Debug)]
-struct SourceIntegerDomainV1 {
-    members: BTreeSet<BindingRefV1>,
-    new_calls: Rc<new_seeds::OriginalNewSeedsV1>,
-}
-
 #[derive(Debug)]
 struct SourceObjectDomainV1 {
     views: BTreeMap<BindingRefV1, BorrowedFormalObjectViewV1>,
@@ -55,10 +47,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     source_owners: BTreeSet<FunctionOwnerIdV1>,
     sum_vetoes: BTreeSet<FunctionOwnerIdV1>,
     source_refusals: SourceIncomingRefusalsV1,
-    source_vetoes: BTreeSet<FunctionOwnerIdV1>,
     definition_owners: BTreeSet<FunctionOwnerIdV1>,
-    source_integers: Option<SourceIntegerDomainV1>,
-    source_i64s: Option<SourceIntegerDomainV1>,
     source_objects: Option<Rc<SourceObjectDomainV1>>,
     source_sums: Option<source_sum::OriginalSourceSumsV1>,
     ordinary_core: BTreeMap<OwnedExprSiteV1, Rc<crate::mir::normal_callable_semantic_package::core_method_source::OrdinaryCoreSourceCallV1>>,
@@ -148,20 +137,10 @@ impl OriginalBorrowedFormalSourceV1 {
             constructor,
             binding,
             constructors,
-            &self.seeds.source_i64s.as_ref()?.members,
+            |origin| self.seeds.source_sums.as_ref().and_then(|sums| sums.values.get(&origin))
+                .is_some_and(|sum| sum.signed_only()),
         )
     }
-}
-
-#[derive(Clone, Copy)]
-enum FormalDomainProjectionV1<'a> {
-    SourceInteger,
-    SourceI64,
-    SourceObject,
-    SelectedTransport {
-        owners: &'a BTreeSet<FunctionOwnerIdV1>,
-        arrays: &'a super::array_source::ArraySourceRequirementsV1,
-    },
 }
 
 impl OriginalFormalSeedProductV1 {
@@ -209,13 +188,7 @@ impl OriginalFormalSeedProductV1 {
         } else if !self.ordinary_core.is_empty() {
             return false;
         }
-        if self
-            .source_integers
-            .iter()
-            .chain(self.source_i64s.iter())
-            .any(|domain| !Rc::ptr_eq(&domain.new_calls, &self.new_calls))
-            || self
-                .source_objects
+        if self.source_objects
                 .as_ref()
                 .is_some_and(|domain| !Rc::ptr_eq(&domain.new_calls, &self.new_calls))
             || self
@@ -224,7 +197,6 @@ impl OriginalFormalSeedProductV1 {
                 .is_some_and(|domain| !Rc::ptr_eq(&domain.new_calls, &self.new_calls))
             || !self.new_calls.retained_provider_sources_match()
             || inventory.registered_owners_v1() != &self.owners
-            || inventory.source_vetoed_owners_v1() != self.source_vetoes
             || inventory.source_rows_v1().count() != self.rows.len()
             || inventory.source_registered_owners_v1() != &self.source_owners
             || inventory.sum_vetoed_owners_v1() != self.sum_vetoes
@@ -286,28 +258,35 @@ impl OriginalFormalSeedProductV1 {
         self.source_sums.as_ref()?.core_calls.get(site)
     }
 
-    pub(super) fn candidate_integer_agreement_v1(
-        &self,
+    // Project canonical object metadata from the same closed source sums.
+    // Keep the receipt identity stable while that projection is unchanged.
+    fn refresh_source_objects_v1(
+        &mut self,
+        batch: &VerifiedResolvedCallableSemanticBatchV1,
+        constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
+        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         inventory: &BorrowedIncomingInventoryV1,
-        formal: BindingRefV1,
-    ) -> bool {
-        self.corroborate_original_v1(inventory)
-            && self
-                .source_integers
-                .as_ref()
-                .is_some_and(|domain| domain.members.contains(&formal))
-    }
-
-    pub(super) fn candidate_i64_source_agreement_v1(
-        &self,
-        inventory: &BorrowedIncomingInventoryV1,
-        formal: BindingRefV1,
-    ) -> bool {
-        self.corroborate_original_v1(inventory)
-            && self
-                .source_i64s
-                .as_ref()
-                .is_some_and(|domain| domain.members.contains(&formal))
+    ) -> Result<(), String> {
+        if !self.corroborate_original_v1(inventory) {
+            return Err(freeze("borrowed-view/original-seed-identity"));
+        }
+        let declared: BTreeSet<_> = contracts.iter().flat_map(|row| &row.parameters)
+            .filter(|formal| matches!(formal.kind, CallableParameterContractKindV1::DeclaredObject(_)))
+            .map(|formal| formal.binding)
+            .collect();
+        let views = self.source_sums.iter().flat_map(|sums| &sums.values)
+            .filter_map(|(formal, sum)| {
+                let (class, _) = sum.nullable_object_class_v1()?;
+                let mut view = super::object_view_for(batch, constructors, class)?;
+                view.declared = declared.contains(formal);
+                Some((*formal, view))
+            }).collect();
+        if self.source_objects.as_ref().is_none_or(|current| current.views != views) {
+            self.source_objects = Some(Rc::new(SourceObjectDomainV1 {
+                views, new_calls: Rc::clone(&self.new_calls),
+            }));
+        }
+        Ok(())
     }
 
     pub(super) fn selected_views_v1(
@@ -326,54 +305,10 @@ impl OriginalFormalSeedProductV1 {
         ),
         String,
     > {
-        self.project_v1(
-            batch,
-            constructors,
-            contracts,
-            inventory,
-            FormalDomainProjectionV1::SelectedTransport { owners, arrays },
-        )
-    }
-
-    fn refresh_source_objects_v1(
-        &mut self, batch: &VerifiedResolvedCallableSemanticBatchV1,
-        constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1, inventory: &BorrowedIncomingInventoryV1,
-    ) -> Result<(), String> {
-        let views = self.project_v1(batch, constructors, contracts, inventory,
-            FormalDomainProjectionV1::SourceObject)?.0;
-        if self.source_objects.as_ref().is_none_or(|old| old.views != views) {
-            self.source_objects = Some(Rc::new(SourceObjectDomainV1 {
-                views, new_calls: Rc::clone(&self.new_calls),
-            }));
-        }
-        Ok(())
-    }
-
-    fn project_v1(
-        &self,
-        batch: &VerifiedResolvedCallableSemanticBatchV1,
-        constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
-        contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-        inventory: &BorrowedIncomingInventoryV1,
-        projection: FormalDomainProjectionV1<'_>,
-    ) -> Result<
-        (
-            BTreeMap<BindingRefV1, BorrowedFormalObjectViewV1>,
-            BTreeSet<BindingRefV1>,
-            BTreeSet<BindingRefV1>,
-        ),
-        String,
-    > {
         if !self.corroborate_original_v1(inventory) {
             return Err(freeze("borrowed-view/original-seed-identity"));
         }
-        let vetoes = match projection {
-            FormalDomainProjectionV1::SourceInteger
-            | FormalDomainProjectionV1::SourceI64
-            | FormalDomainProjectionV1::SourceObject => inventory.source_vetoed_owners_v1(),
-            FormalDomainProjectionV1::SelectedTransport { .. } => inventory.collect_vetoes_v1(true),
-        };
+        let vetoes = inventory.collect_vetoes_v1(true);
         let mut seeds: BTreeMap<BindingRefV1, Vec<FormalActualSeedV1>> = BTreeMap::new();
         let mut declared = BTreeSet::new();
         for contract in contracts
@@ -408,42 +343,18 @@ impl OriginalFormalSeedProductV1 {
                 }
             }
         }
-        for row in self.rows.iter().filter(|row| row.legacy || matches!(projection, FormalDomainProjectionV1::SourceObject)) {
+        for row in self.rows.iter().filter(|row| row.legacy) {
             let caller = row.incoming.call.owner();
             for ((_, site, formal), raw) in row.incoming.arguments.iter().zip(row.seeds.iter()) {
-                let seed = match projection {
-                    FormalDomainProjectionV1::SourceInteger
-                    | FormalDomainProjectionV1::SourceI64 => raw.project_source_integer_v1(
-                        matches!(projection, FormalDomainProjectionV1::SourceI64),
-                    ),
-                    FormalDomainProjectionV1::SourceObject => raw.project_source_object_with_fields_v1(&|field|
-                        self.source_sums.as_ref().map(|sums| sums.field_object_projection_v1(field))
-                            .unwrap_or(FormalActualSeedV1::Conflict)),
-                    FormalDomainProjectionV1::SelectedTransport { owners, arrays } => {
-                        match arrays.get(&OwnedExprSiteV1::new(caller, site.clone())) {
-                            Some(source) => match &source.requirement {
-                                Ok(source) => FormalActualSeedV1::Class(source.class().into()),
-                                Err(_) => FormalActualSeedV1::Conflict,
-                            },
-                            None => raw.project_selected_v1(caller, Some(owners)),
-                        }
-                    }
+                let seed = match arrays.get(&OwnedExprSiteV1::new(caller, site.clone())) {
+                    Some(source) => match &source.requirement {
+                        Ok(source) => FormalActualSeedV1::Class(source.class().into()),
+                        Err(_) => FormalActualSeedV1::Conflict,
+                    },
+                    None => raw.project_selected_v1(caller, Some(owners)),
                 };
                 seeds.entry(*formal).or_default().push(seed);
             }
-        }
-        if matches!(
-            projection,
-            FormalDomainProjectionV1::SourceInteger
-                | FormalDomainProjectionV1::SourceI64
-                | FormalDomainProjectionV1::SourceObject
-        ) {
-            self.new_calls.append_source_seeds(
-                constructors,
-                &mut seeds,
-                matches!(projection, FormalDomainProjectionV1::SourceI64),
-                matches!(projection, FormalDomainProjectionV1::SourceObject),
-            );
         }
         let (mut objects, integers) =
             value_domain::resolve_formal_domains_v1(&seeds, batch, constructors);
@@ -454,13 +365,6 @@ impl OriginalFormalSeedProductV1 {
             } else {
                 mismatches.insert(*formal);
             }
-        }
-        // The early projection lends Integer only; no Object source permission.
-        if matches!(
-            projection,
-            FormalDomainProjectionV1::SourceInteger | FormalDomainProjectionV1::SourceI64
-        ) {
-            objects.clear();
         }
         Ok((objects, integers, mismatches))
     }
