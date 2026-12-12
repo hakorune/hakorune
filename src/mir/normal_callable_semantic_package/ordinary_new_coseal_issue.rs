@@ -513,6 +513,16 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     }
                 }
                 drop(probe);
+                let retained_home_prefixes = || {
+                    issue_new_home_prefixes_with_arguments_v1(
+                        input, &new_sites, &result_sites,
+                        batch_params().map(|row| (row.ordinal, row.binding, row.kind.clone(), row.demand)),
+                        entry_home,
+                        borrowed_formal_source.as_ref().ok().and_then(|source| {
+                            source.lend_source_value_class_facts_v1(input.owner())
+                        }),
+                    )
+                };
                 let (home_prefixes, argument_observations, result_prefixes) = if route.walks() {
 
                     // The one field consult stages only this verified walk's rows.
@@ -653,27 +663,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                     }));
                             }
                             root_completion = Some(Err(error));
-                            issue_new_home_prefixes_with_arguments_v1(
-                                input, &new_sites, &result_sites,
-                                batch_params()
-                                    .map(|row| (row.ordinal, row.binding, row.kind.clone(), row.demand)),
-                                entry_home,
-                                borrowed_formal_source.as_ref().ok().and_then(|source| {
-                                    source.lend_source_value_class_facts_v1(input.owner())
-                                }),
-                            )
+                            retained_home_prefixes()
                         }
                     }
                 } else {
-                    issue_new_home_prefixes_with_arguments_v1(
-                        input, &new_sites, &result_sites,
-                        batch_params()
-                            .map(|row| (row.ordinal, row.binding, row.kind.clone(), row.demand)),
-                        entry_home,
-                        borrowed_formal_source.as_ref().ok().and_then(|source| {
-                            source.lend_source_value_class_facts_v1(input.owner())
-                        }),
-                    )
+                    retained_home_prefixes()
                 };
                 Ok((
                     candidates,
