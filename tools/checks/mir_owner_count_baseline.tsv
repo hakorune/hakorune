@@ -65,6 +65,7 @@ dynamic_carrier_receiver_owners	1
 active_expression_reference_owners	1
 loop_entry_carrier_basis_owners	1
 ordinary_branch_carrier_join_owners	1
+dynamic_materialize_borrowed_writers	1
 # DL-17a shares the original constructor and emission owners.
 borrowed_formal_ingress_issue_writers	2
 map_read_fact_writers	1
