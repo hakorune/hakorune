@@ -95,6 +95,10 @@ approved.setdefault("source_binary_rhs_domain_owners", 1)
 # DL-13 shares the original argument lookup and the primary Phi check.
 approved.setdefault("source_loop_original_call_lookups", 9)
 approved.setdefault("builder_loop_point_phi_lookups", 4)
+# DL-15 routes repeated package reads through their existing owners.
+approved.setdefault("borrowed_ingress_inline_reads", 103)
+approved.setdefault("call_argument_plan_inline_patterns", 45)
+approved.setdefault("incoming_site_inline_filters", 39)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
