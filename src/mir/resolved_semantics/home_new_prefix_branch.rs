@@ -4,7 +4,6 @@
 //! before the ownership transition joins the surviving responsibilities.
 //! Only a verified `ResolvedIfRegionBundleV1` admits the walk; any other `If`
 //! keeps `PrefixNotCovered`.
-use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::{
@@ -28,69 +27,21 @@ struct BranchPath<'a> {
     terminated: bool,
 }
 
-#[allow(clippy::too_many_arguments)]
 fn walk_branch<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
     body: &crate::mir::compiler::located::LocatedBodyV1<'a>,
-    exit_sites: &BTreeSet<SourceStmtSiteV1>,
-    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
-    result_sites: &BTreeSet<OwnedExprSiteV1>,
-    results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
-    exit_homes: &mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
-    maps: &mut Vec<MapHomeObservation>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
-    terminal_relations: &mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-    argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
-    result_prefixes: &mut BTreeMap<
-        OwnedExprSiteV1,
-        Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    >,
     mut path: BranchPath<'a>,
     scope: crate::mir::resolved_semantics::ScopeId,
-    map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
-    terminal_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
-    local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
-    scalar_field: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
-    borrowed_actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
-    loop_prestate: &mut impl FnMut(
-        LoopI64PreStateRequestV1,
-    ) -> Result<Option<std::rc::Rc<RetainedSourceLoopProductV1>>, E>,
-
-    object_return: &mut impl FnMut(
-        &OwnedExprSiteV1,
-    ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
 ) -> Result<BranchPath<'a>, E> {
     path.terminated = super::scan::scan_statement_flow(
-        input,
+        walk,
         body,
-        exit_sites,
-        selected,
-        result_sites,
-        results,
-        exit_homes,
-        maps,
-        local_calls,
         &mut path.calls,
-        terminal_relations,
-        argument_observations,
-        result_prefixes,
         &mut path.locals,
         &mut path.homes,
         &mut path.covered,
         &mut path.selected_seen,
         &mut path.unavailable,
-        map_compatible,
-        terminal_call,
-        local_call_route,
-        scalar_field,
-        borrowed_actuals,
-        view_use,
-        loop_prestate,
-        object_return,
     )?;
     if !path.terminated && path.unavailable.is_none() {
         path.locals.finish_lexical_body_v1(
@@ -203,47 +154,18 @@ fn subtree_has_map_literal(
     })
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn observe_if_statement<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
     closing_scope: Option<crate::mir::resolved_semantics::ScopeId>,
-    exit_sites: &BTreeSet<SourceStmtSiteV1>,
-    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
-    result_sites: &BTreeSet<OwnedExprSiteV1>,
-    results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
-    exit_homes: &mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
-    maps: &mut Vec<MapHomeObservation>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    terminal_relations: &mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-    argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
-    result_prefixes: &mut BTreeMap<
-        OwnedExprSiteV1,
-        Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    >,
     locals: &mut PrefixLocalFlow<'a>,
     homes: &mut HomesV1,
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
-    terminal_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
-    local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
-    scalar_field: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
-    borrowed_actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
-    loop_prestate: &mut impl FnMut(
-        LoopI64PreStateRequestV1,
-    ) -> Result<Option<std::rc::Rc<RetainedSourceLoopProductV1>>, E>,
-
-    object_return: &mut impl FnMut(
-        &OwnedExprSiteV1,
-    ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
 ) -> Result<bool, E> {
+    let input = walk.input;
     // The pre-`If` path basis: every staging this statement performs —
     // condition calls now, uncovered interiors on the early returns —
     // shares it, so a repeated stage of the same site stays identical.
@@ -262,7 +184,7 @@ pub(super) fn observe_if_statement<'a, E>(
             locals,
             prefix_known,
             homes,
-            borrowed_actuals,
+            &mut walk.borrowed_actuals,
         )?;
     }
     let bundle = match input.function().if_region_bundle(statement.site()) {
@@ -280,7 +202,7 @@ pub(super) fn observe_if_statement<'a, E>(
                 locals,
                 prefix_known,
                 homes,
-                borrowed_actuals,
+                &mut walk.borrowed_actuals,
             )?;
             return if_refused(statement.site(), line!());
         }
@@ -317,7 +239,7 @@ pub(super) fn observe_if_statement<'a, E>(
             locals,
             prefix_known,
             homes,
-            borrowed_actuals,
+            &mut walk.borrowed_actuals,
         )?;
         return if_refused(statement.site(), line!());
     }
@@ -340,10 +262,10 @@ pub(super) fn observe_if_statement<'a, E>(
             locals,
             prefix_known,
             homes,
-            local_calls,
+            walk.local_calls,
             path_calls,
-            scalar_field,
-            borrowed_actuals,
+            walk.scalar_field,
+            &mut walk.borrowed_actuals,
         )?;
     }
     let whole_condition = super::condition::observe(
@@ -352,10 +274,10 @@ pub(super) fn observe_if_statement<'a, E>(
         locals,
         homes,
         prefix_known,
-        local_calls,
+        walk.local_calls,
         path_calls,
-        scalar_field,
-        borrowed_actuals,
+        walk.scalar_field,
+        &mut walk.borrowed_actuals,
     )?;
     if matches!(
         whole_condition,
@@ -370,7 +292,7 @@ pub(super) fn observe_if_statement<'a, E>(
             locals,
             prefix_known,
             homes,
-            borrowed_actuals,
+            &mut walk.borrowed_actuals,
         )?;
         return if_refused(statement.site(), line!());
     }
@@ -393,14 +315,14 @@ pub(super) fn observe_if_statement<'a, E>(
             &OwnedExprSiteV1::new(input.owner(), condition.site().clone()),
             homes,
             &mut |binding| locals.field_alias_call_path(binding),
-            borrowed_actuals,
+            &mut walk.borrowed_actuals,
         )?
     };
     let condition_selected = whole_selected
         || match condition_call {
             local_call_flow::SourceScalarConditionCallV1::Ready(observation) => {
                 path_calls.insert(observation.site().clone());
-                local_calls.push(observation);
+                walk.local_calls.push(observation);
                 true
             }
             local_call_flow::SourceScalarConditionCallV1::Refused => {
@@ -413,7 +335,7 @@ pub(super) fn observe_if_statement<'a, E>(
                     locals,
                     prefix_known,
                     homes,
-                    borrowed_actuals,
+                    &mut walk.borrowed_actuals,
                 )?;
                 return if_refused(statement.site(), line!());
             }
@@ -424,7 +346,7 @@ pub(super) fn observe_if_statement<'a, E>(
             input,
             condition.site(),
             locals,
-            &mut super::local_call_route::static_claim_of(&mut *local_call_route),
+            &mut super::local_call_route::static_claim_of(&mut walk.local_call_route),
         )?
     {
         let observed = match scalar_expression::observe_scalar_expression(
@@ -433,18 +355,18 @@ pub(super) fn observe_if_statement<'a, E>(
             locals,
             Some(SourceScalarKind::Bool),
             false,
-            scalar_field,
+            walk.scalar_field,
             statement.site(),
             homes,
             prefix_known,
-            &mut super::local_call_route::static_claim_of(&mut *local_call_route),
+            &mut super::local_call_route::static_claim_of(&mut walk.local_call_route),
             &mut |operand, binary| {
-                view_use(
+                (walk.view_use)(
                     operand,
                     BorrowedViewUseRequestV1::CheckedCompareOperand { binary },
                 )
             },
-            borrowed_actuals,
+            &mut walk.borrowed_actuals,
         )? {
             Ok(value) => value,
             Err(issue) => {
@@ -454,7 +376,7 @@ pub(super) fn observe_if_statement<'a, E>(
         };
         if let Some((_, calls)) = observed {
             path_calls.extend(calls.iter().map(|call| call.site().clone()));
-            local_calls.extend(calls);
+            walk.local_calls.extend(calls);
         } else {
             unavailable.get_or_insert_with(|| {
                 HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
@@ -465,7 +387,7 @@ pub(super) fn observe_if_statement<'a, E>(
                 locals,
                 prefix_known,
                 homes,
-                borrowed_actuals,
+                &mut walk.borrowed_actuals,
             )?;
             return if_refused(statement.site(), line!());
         }
@@ -509,43 +431,15 @@ pub(super) fn observe_if_statement<'a, E>(
     );
     then_entry.locals.tail_text_retirement = tail_retirement.clone();
     let mut then_path = walk_branch(
-        input,
+        walk,
         &then_body,
-        exit_sites,
-        selected,
-        result_sites,
-        results,
-        exit_homes,
-        maps,
-        local_calls,
-        terminal_relations,
-        argument_observations,
-        result_prefixes,
         then_entry,
         bundle.then_pair().scope(),
-        map_compatible,
-        terminal_call,
-        local_call_route,
-        scalar_field,
-        borrowed_actuals,
-        view_use,
-        loop_prestate,
-        object_return,
     )?;
     let mut else_path = match else_body {
         Ok(else_body) => walk_branch(
-            input,
+            walk,
             &else_body,
-            exit_sites,
-            selected,
-            result_sites,
-            results,
-            exit_homes,
-            maps,
-            local_calls,
-            terminal_relations,
-            argument_observations,
-            result_prefixes,
             fork(
                 locals,
                 homes,
@@ -558,14 +452,6 @@ pub(super) fn observe_if_statement<'a, E>(
                     .map(|(binding, _)| binding),
             ),
             bundle.else_pair().expect("verified explicit else").scope(),
-            map_compatible,
-            terminal_call,
-            local_call_route,
-            scalar_field,
-            borrowed_actuals,
-            view_use,
-            loop_prestate,
-            object_return,
         )?,
         Err(_) => fork(
             locals,

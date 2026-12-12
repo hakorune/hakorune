@@ -1,55 +1,26 @@
 //! Original Loop Header/body/exit walk through the existing recursive scanner.
 //! This source summary is deliberately not Home After or physical permission.
-use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
 use super::*;
 use crate::mir::resolved_semantics::BodyChildRoleV1;
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn observe<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
     source: &std::rc::Rc<crate::mir::builder::RetainedCallableLoopSourceV1>,
-    exit_sites: &BTreeSet<SourceStmtSiteV1>,
-    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
-    result_sites: &BTreeSet<OwnedExprSiteV1>,
-    results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
-    exit_homes: &mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,
-    maps: &mut Vec<MapHomeObservation>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    terminal_relations: &mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-    argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
-    result_prefixes: &mut BTreeMap<
-        OwnedExprSiteV1,
-        Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    >,
     locals: &mut PrefixLocalFlow<'a>,
     homes: &mut HomesV1,
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
-    terminal_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
-    local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
-    scalar_field: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
-    borrowed_actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
-    loop_prestate: &mut impl FnMut(
-        LoopI64PreStateRequestV1,
-    ) -> Result<Option<std::rc::Rc<RetainedSourceLoopProductV1>>, E>,
-    object_return: &mut impl FnMut(
-        &OwnedExprSiteV1,
-    ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
 ) -> Result<Option<super::local_flow::source_loop::SourceLoopScanSummaryV1>, E> {
+    let input = walk.input;
     if unavailable.is_some() || source.owner() != input.owner() || source.site() != statement.site() {
         return Ok(None);
     }
     let mut child_locals = locals.clone();
     let Some(checkpoint) =
-        child_locals.stage_source_loop_headers_v1(std::rc::Rc::clone(source), homes, local_calls)
+        child_locals.stage_source_loop_headers_v1(std::rc::Rc::clone(source), homes, walk.local_calls)
     else {
         if crate::config::env::builder_debug_enabled() {
             eprintln!(
@@ -66,10 +37,10 @@ pub(super) fn observe<'a, E>(
         source,
         &child_locals,
         homes,
-        local_calls,
+        walk.local_calls,
         &mut child_calls,
-        scalar_field,
-        borrowed_actuals,
+        walk.scalar_field,
+        &mut walk.borrowed_actuals,
     )?
     else {
         if crate::config::env::builder_debug_enabled() {
@@ -92,33 +63,14 @@ pub(super) fn observe<'a, E>(
     let mut child_selected = selected_seen.clone();
     let mut child_issue = None;
     let terminated = super::scan::scan_statement_flow(
-        input,
+        walk,
         &body,
-        exit_sites,
-        selected,
-        result_sites,
-        results,
-        exit_homes,
-        maps,
-        local_calls,
         &mut child_calls,
-        terminal_relations,
-        argument_observations,
-        result_prefixes,
         &mut child_locals,
         &mut child_homes,
         &mut child_covered,
         &mut child_selected,
         &mut child_issue,
-
-        map_compatible,
-        terminal_call,
-        local_call_route,
-        scalar_field,
-        borrowed_actuals,
-        view_use,
-        loop_prestate,
-        object_return,
     )?;
     if !terminated
         && !child_locals.observe_source_loop_backedge_v1(
@@ -132,7 +84,7 @@ pub(super) fn observe<'a, E>(
     }
     child_locals.note_source_loop_availability_v1(child_issue.is_none());
     let Some(mut summary) =
-        child_locals.finish_source_loop_headers_v1(checkpoint, condition, local_calls)
+        child_locals.finish_source_loop_headers_v1(checkpoint, condition, walk.local_calls)
     else {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[source-loop] owner={:?} site={:?} scoped Header finish unavailable path={child_issue:?}", input.owner(), source.site());

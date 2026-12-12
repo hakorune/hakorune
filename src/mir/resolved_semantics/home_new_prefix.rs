@@ -367,7 +367,7 @@ mod print;
 mod terminal;
 #[path = "home_terminal_literal.rs"]
 mod terminal_literal;
-use scan::scan_statement_flow;
+use scan::{scan_statement_flow, PrefixWalkContext};
 
 /// One source walk supplies both New-failure prefixes and terminal ownership.
 /// The caller must take the terminal from the Completion verified on this input.
@@ -542,26 +542,18 @@ pub(crate) fn scan_new_home_flow<E>(
     let mut covered_statements = Vec::new();
     let mut selected_seen = Vec::new();
     let exit_set: BTreeSet<SourceStmtSiteV1> = exit_sites.iter().cloned().collect();
-    let terminated = scan_statement_flow(
+    let mut walk = PrefixWalkContext {
         input,
-        &body,
-        &exit_set,
+        exit_sites: &exit_set,
         selected,
         result_sites,
-        &mut results,
-        &mut exit_homes,
-        &mut maps,
-        &mut local_calls,
-        &mut path_calls,
-        &mut terminal_relations,
-        &mut argument_observations,
-        &mut result_prefixes,
-        &mut locals,
-        &mut homes,
-        &mut covered_statements,
-        &mut selected_seen,
-        &mut unavailable,
-
+        results: &mut results,
+        exit_homes: &mut exit_homes,
+        maps: &mut maps,
+        local_calls: &mut local_calls,
+        terminal_relations: &mut terminal_relations,
+        argument_observations: &mut argument_observations,
+        result_prefixes: &mut result_prefixes,
         map_compatible,
         terminal_call,
         local_call_route,
@@ -570,6 +562,16 @@ pub(crate) fn scan_new_home_flow<E>(
         view_use,
         loop_prestate,
         object_return,
+    };
+    let terminated = scan_statement_flow(
+        &mut walk,
+        &body,
+        &mut path_calls,
+        &mut locals,
+        &mut homes,
+        &mut covered_statements,
+        &mut selected_seen,
+        &mut unavailable,
     )?;
     // Capture exactly the same path state at the original body boundary.
     // A failed walk retains its failure; an empty Home list is not assumed.

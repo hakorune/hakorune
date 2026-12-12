@@ -5,35 +5,25 @@ use super::local_call_route as route_flow;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::SharedPayloadSourceV1;
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn observe<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
-    selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
-    result_sites: &BTreeSet<OwnedExprSiteV1>,
-    result_prefixes: &mut BTreeMap<
-        OwnedExprSiteV1,
-        Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    >,
-    results: &mut BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
-    maps: &mut Vec<MapHomeObservation>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    argument_observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
     locals: &mut PrefixLocalFlow<'a>,
     homes: &mut HomesV1,
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    map_compatible: &mut impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<bool, E>,
-    local_call_route: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<LocalCallRouteV1>, E>,
-    scalar_field: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
-    borrowed_actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
 ) -> Result<(), E> {
+    let PrefixWalkContext {
+        input, selected, result_sites, result_prefixes,
+        results, maps, local_calls, argument_observations,
+        map_compatible, local_call_route, scalar_field, borrowed_actuals,
+        view_use,
+        ..
+    } = walk;
+    let input = *input;
+    let scalar_field = &mut **scalar_field;
     let function = input.function();
     if crate::config::env::builder_debug_enabled() {
         if let Some(issue) = unavailable.as_ref() {
