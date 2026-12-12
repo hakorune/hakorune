@@ -54,7 +54,7 @@ pub(crate) struct VerifiedCallableResultContractCohortV1 {
 #[derive(Debug, Clone, Copy)]
 struct CompletedResultV1 {
     class: Option<Class>,
-    forwards_static_carrier: bool,
+    returns_qualified_carrier: bool,
 }
 
 #[derive(Debug)]
@@ -261,7 +261,7 @@ impl<'a> CallableResultContractRefV1<'a> {
         }
     }
 
-    fn has_completed_static_carrier_return_v1(&self) -> bool {
+    fn has_qualified_carrier_return_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::{
             LocalCallResultSourceV1, TerminalReturnedSourceV1,
         };
@@ -276,8 +276,10 @@ impl<'a> CallableResultContractRefV1<'a> {
                 && source.calls().iter().any(|call| {
                     call.site().owner() == value.owner()
                         && call.site().site() == value.value_site()
-                        && matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
+                        && (matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
                             if loan.is_completed_static_carrier_v1())
+                            || (call.dynamic_invocation_source_v1().is_some()
+                                && call.dynamic_invocation_result_lifecycle_v1().is_some()))
                 })
         })
     }
@@ -294,7 +296,7 @@ impl<'a> CallableResultContractRefV1<'a> {
             (Source::NullableText(exits), Class::Dynamic) => self.corroborates_nullable_text_exits_v1(exits),
             (Source::ExactString | Source::Unavailable(_), Class::Text)
             | (Source::Unavailable(_), Class::Dynamic) => true,
-            (Source::Unavailable(_), Class::OwnedDynamic) => result.forwards_static_carrier,
+            (Source::Unavailable(_), Class::OwnedDynamic) => result.returns_qualified_carrier,
             _ => false,
         };
         agrees.then_some(())?;
@@ -552,8 +554,8 @@ impl VerifiedCallableResultContractBuilderV1 {
         };
         let completed_result = CompletedResultV1 {
             class,
-            forwards_static_carrier: class == Some(Class::OwnedDynamic)
-                && contract.has_completed_static_carrier_return_v1(),
+            returns_qualified_carrier: class == Some(Class::OwnedDynamic)
+                && contract.has_qualified_carrier_return_v1(),
         };
         self.rows.push(VerifiedCallableResultContractRowV1 {
             batch_slot,

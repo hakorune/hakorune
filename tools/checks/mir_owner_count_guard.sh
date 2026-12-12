@@ -99,6 +99,8 @@ approved.setdefault("builder_loop_point_phi_lookups", 4)
 approved.setdefault("borrowed_ingress_inline_reads", 103)
 approved.setdefault("call_argument_plan_inline_patterns", 45)
 approved.setdefault("incoming_site_inline_filters", 39)
+# ST-7 extends the existing completed carrier result owner.
+approved.setdefault("qualified_carrier_return_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
