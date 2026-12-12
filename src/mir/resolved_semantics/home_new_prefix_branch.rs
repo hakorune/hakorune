@@ -254,10 +254,8 @@ pub(super) fn observe_if_statement<'a, E>(
     // here. Statement `call_root` observation never visits this
     // position, and the gates below decide walk admission, not whether
     // the call exists.
-    if let Ok(condition) = input
-        .source()
-        .child_expr_from_stmt(statement, ExprChildRoleV1::IfCondition)
-    {
+    let condition = input.source().child_expr_from_stmt(statement, ExprChildRoleV1::IfCondition);
+    if let Ok(condition) = &condition {
         stage_subtree_call_actuals(
             input,
             condition.site().node(),
@@ -323,10 +321,7 @@ pub(super) fn observe_if_statement<'a, E>(
         )?;
         return if_refused(statement.site(), line!());
     }
-    let Ok(condition) = input
-        .source()
-        .child_expr_from_stmt(statement, ExprChildRoleV1::IfCondition)
-    else {
+    let Ok(condition) = condition else {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return if_refused(statement.site(), line!());
     };
