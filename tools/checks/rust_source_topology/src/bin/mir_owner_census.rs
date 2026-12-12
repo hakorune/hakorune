@@ -25,6 +25,8 @@ const PATTERNS: &[(&str, &str)] = &[
     ("loop_carrier_transition_owners", "SourceLoopCarrierTransitionV2 construction in production"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
     ("source_binary_rhs_domain_owners", "source binary normal-result RHS domain decisions"),
+    ("source_loop_original_call_lookups", "original Call ledger lookups in the source Loop verifier"),
+    ("builder_loop_point_phi_lookups", "primary and ownership Phi identity lookups in Builder materialization"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
@@ -758,8 +760,18 @@ impl<'a> Visit<'a> for Census<'_> {
         if test_only(&item.attrs) {
             return;
         }
-        if let Some(key) = Self::analysis_key(&item.method.to_string()) {
+        let method = item.method.to_string();
+        if let Some(key) = Self::analysis_key(&method) {
             self.hit(key, item.method.span());
+        }
+        match method.as_str() {
+            "method_call_source_v1" if self.path.ends_with("home_prefix_source_loop_verify.rs") => {
+                self.hit("source_loop_original_call_lookups", item.method.span());
+            }
+            "identity_phi_binding_v1" if self.path.ends_with("materialized_values.rs") => {
+                self.hit("builder_loop_point_phi_lookups", item.method.span());
+            }
+            _ => {}
         }
         visit::visit_expr_method_call(self, item);
     }

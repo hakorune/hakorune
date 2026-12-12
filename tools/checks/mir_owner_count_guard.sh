@@ -92,6 +92,9 @@ approved.setdefault("dynamic_argument_read_owners", 1)
 approved.setdefault("loop_carrier_transition_owners", 1)
 # ST-6 uses the normal-result rule to decide when the source SUM needs the RHS.
 approved.setdefault("source_binary_rhs_domain_owners", 1)
+# DL-13 shares the original argument lookup and the primary Phi check.
+approved.setdefault("source_loop_original_call_lookups", 9)
+approved.setdefault("builder_loop_point_phi_lookups", 4)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
