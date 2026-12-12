@@ -156,13 +156,7 @@ impl FinalizedRootSourceHandoffV1 {
                     key.namespace() == hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod)?;
                 outcomes.push(outcome);
             }
-            outcomes.sort_by_key(|row| row.returned.0);
-            let actual: BTreeSet<_> = function.blocks.iter().filter_map(|(id, block)|
-                matches!(block.terminator, Some(MirInstruction::Return { .. })).then_some(*id)).collect();
-            if outcomes.len() != actual.len() || actual != outcomes.iter().map(|row| row.returned.0).collect() {
-                return Err(freeze("owned-return/return-census"));
-            }
-            Ok(outcomes)
+            complete_return_census(function, outcomes, "owned-return/return-census")
         })
     }
 
