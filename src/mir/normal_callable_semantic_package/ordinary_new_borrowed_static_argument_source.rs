@@ -288,8 +288,7 @@ fn argument_source_identity_v1<'a>(
             let contracts = contracts.ok_or_else(reject)?;
             let mut originals = prepared
                 .source_incoming
-                .exact_rows()
-                .filter(|row| &row.call == site);
+                .exact_rows_for_site_v1(site);
             let original = originals.next().ok_or_else(reject)?;
             if originals.next().is_some()
                 || original.source.require_instance()? != &identity.source

@@ -103,8 +103,7 @@ pub(super) fn prepare_object_source_actuals_v1(
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     let mut rows = prepared
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == call);
+        .exact_rows_for_site_v1(call);
     let Some(original) = rows.next() else {
         return Ok(None);
     };

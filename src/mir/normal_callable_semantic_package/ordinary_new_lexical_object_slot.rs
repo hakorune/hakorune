@@ -367,8 +367,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let mut matching = ingress
             .source_incoming
-            .exact_rows()
-            .filter(|call| call.call == owned);
+            .exact_rows_for_site_v1(&owned);
         let incoming = matching.next();
         if matching.next().is_some() {
             return Err(freeze("receiver-object/source-duplicate"));
@@ -447,8 +446,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn has
         };
         let mut rows = source
             .source_incoming
-            .exact_rows()
-            .filter(|row| row.call == *call);
+            .exact_rows_for_site_v1(call);
         let original = rows
             .next()
             .ok_or_else(|| freeze("receiver-object/guarded-source-missing"))?;

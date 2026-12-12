@@ -196,7 +196,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
                 "borrowed-static/current-owner-source-phase-required",
             ));
         }
-        let mut incoming = prepared.incoming.iter().filter(|row| &row.call == site);
+        let mut incoming = prepared.incoming_for_site_v1(site);
         let call = incoming
             .next()
             .or(source_qualified)

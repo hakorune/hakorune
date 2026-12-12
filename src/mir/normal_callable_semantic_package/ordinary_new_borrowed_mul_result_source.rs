@@ -79,8 +79,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 .map_err(Clone::clone)?;
             let mut rows = source
                 .source_incoming
-                .exact_rows()
-                .filter(|row| &row.call == child.call_site());
+                .exact_rows_for_site_v1(child.call_site());
             let row = rows
                 .next()
                 .ok_or_else(|| freeze("borrowed-result/mul-static-incoming-missing"))?;

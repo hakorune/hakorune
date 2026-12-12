@@ -700,7 +700,7 @@ fn classify_returned_field_seed_v1(
 ) -> Result<Option<OriginalFormalActualSeedV1>, String> {
     let source = results
         .returned_field_source_v1(batch, selected, constructors, read, &mut |site| {
-            let mut rows = inventory.exact_rows().filter(|row| &row.call == site);
+            let mut rows = inventory.exact_rows_for_site_v1(site);
             let Some(row) = rows.next() else {
                 return Ok(None);
             };

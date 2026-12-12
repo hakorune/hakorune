@@ -645,8 +645,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 }
                 let mut calls = source
                     .source_incoming
-                    .exact_rows()
-                    .filter(|original| original.call == *call);
+                    .exact_rows_for_site_v1(call);
                 let original = calls
                     .next()
                     .ok_or_else(|| freeze("borrowed-guarded/call-missing"))?;

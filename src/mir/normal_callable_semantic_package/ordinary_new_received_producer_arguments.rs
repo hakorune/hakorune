@@ -329,8 +329,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn received_field_alias_pro
     let ingress = source.as_ref().map_err(Clone::clone)?;
     let mut incoming = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     let original = incoming.next().ok_or_else(|| freeze("field-alias/original-missing"))?;
     if incoming.next().is_some() {
         return Err(freeze("field-alias/original-not-unique"));

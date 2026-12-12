@@ -481,7 +481,7 @@ impl ResultExpressionSourceV1 {
             }
             if let LeafV1::Integer(basis) = leaf { return basis.ready(source); }
             let LeafV1::Call { reference, receiver, stored_receiver, .. } = leaf else { return true; };
-            let mut rows = source.source_incoming.exact_rows().filter(|row| row.call == reference.call_site);
+            let mut rows = source.source_incoming.exact_rows_for_site_v1(&reference.call_site);
             let row = rows.next();
             rows.next().is_none() && row.is_some_and(|row| row.callee == reference.callee_owner
                 && row.source.require_instance().is_ok_and(|target| {

@@ -384,7 +384,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let source = self.require_borrowed_formal_ingress_v1(|| freeze("object-return/support-source"))?;
         let target = source.object_source_target_at_v1(loan.call())?
             .ok_or_else(|| freeze("object-return/support-target"))?;
-        let mut calls = source.source_incoming.exact_rows().filter(|call| &call.call == loan.call());
+        let mut calls = source.source_incoming.exact_rows_for_site_v1(loan.call());
         let call = calls.next().ok_or_else(|| freeze("object-return/support-incoming"))?;
         if calls.next().is_some() || call.source.require_instance()? != target
             || call.callee != target.callee_owner() || target.target() != loan.key()

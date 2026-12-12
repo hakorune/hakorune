@@ -646,8 +646,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_instance
     if let Ok(ingress) = source {
         let mut originals = ingress
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site);
+            .exact_rows_for_site_v1(site);
         if let Some(original) = originals.next() {
             if let Some(target) = original.source.instance() {
                 // Both original input phases lend observation only. The object

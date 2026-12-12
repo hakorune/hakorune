@@ -180,8 +180,7 @@ impl PreparedBorrowedFormalIngressV1 {
     ) -> Result<Option<&BorrowedIncomingCallDraftV1>, String> {
         let mut originals = self
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == call);
+            .exact_rows_for_site_v1(call);
         let Some(row) = originals.next() else {
             return Ok(None);
         };

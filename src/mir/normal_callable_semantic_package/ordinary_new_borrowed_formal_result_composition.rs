@@ -114,8 +114,7 @@ fn exact_dependency_v1<'a>(
     use super::super::source::CallTargetReferenceV1;
     let mut rows = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| row.call == reference.call_site);
+        .exact_rows_for_site_v1(&reference.call_site);
     let row = rows
         .next()
         .ok_or_else(|| freeze("borrowed-result/dependency-missing"))?;

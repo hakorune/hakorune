@@ -32,7 +32,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if !self.corroborated_original_v1() {
             return Err(freeze("stored-child/original-incoming-census-drift"));
         }
-        let mut originals = self.source_incoming.exact_rows().filter(|row| &row.call == target.call_site());
+        let mut originals = self.source_incoming.exact_rows_for_site_v1(target.call_site());
         let original = originals.next().ok_or_else(|| freeze("stored-child/original-incoming-missing"))?;
         if originals.next().is_some() || original.source.require_instance()? != target {
             return Err(freeze("stored-child/original-incoming-drift"));
@@ -55,7 +55,7 @@ impl PreparedBorrowedFormalIngressV1 {
     fn original_owning_object_input_target_v1<'a>(
         &self, target: &'a LexicalInstanceCallSourceTargetV1,
     ) -> Result<Option<&'a super::super::super::result_class_claim::OwningObjectLocalInputSourceLoanV1>, String> {
-        let mut rows = self.source_incoming.exact_rows().filter(|row| &row.call == target.call_site());
+        let mut rows = self.source_incoming.exact_rows_for_site_v1(target.call_site());
         let Some(row) = rows.next() else {
             return if target.owning_object_local_input_v1().is_some() { Err(freeze("nullable-input/original-missing")) } else { Ok(None) };
         };
@@ -271,8 +271,7 @@ impl PreparedBorrowedFormalIngressV1 {
     ) -> Result<Option<&LexicalInstanceCallSourceTargetV1>, String> {
         let mut rows = self
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site);
+            .exact_rows_for_site_v1(site);
         let Some(row) = rows.next() else {
             return Ok(None);
         };

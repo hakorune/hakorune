@@ -101,8 +101,7 @@ pub(super) fn revalidate_passive_object_incoming_v1(
     }
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| row.call == call.call);
+        .exact_rows_for_site_v1(&call.call);
     let original = originals
         .next()
         .ok_or_else(|| freeze("borrowed-object/source-row-missing"))?;
@@ -333,7 +332,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_call_ac
     if static_expression {
         return prepare_static();
     }
-    let mut incoming = prepared.incoming.iter().filter(|row| &row.call == call);
+    let mut incoming = prepared.incoming_for_site_v1(call);
     let Some(incoming_row) = incoming.next() else {
         if let Some(original) = prepared.scalar_qualified_source_call_v1(call)? {
             // The same source row and constructor issue only the argument

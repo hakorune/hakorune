@@ -57,7 +57,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let source = row.source_target();
         let loan = source.mixed_local_source().ok_or_else(|| freeze("mixed-call/source-missing"))?;
         let ingress = self.require_borrowed_formal_ingress_v1(|| freeze("mixed-call/ingress-missing"))?;
-        let mut originals = ingress.source_incoming.exact_rows().filter(|incoming| &incoming.call == source.call_site());
+        let mut originals = ingress.source_incoming.exact_rows_for_site_v1(source.call_site());
         let incoming = originals.next().ok_or_else(|| freeze("mixed-call/incoming-missing"))?;
         let observed = self.mixed_call_source_v1(source.call_site()).ok_or_else(|| freeze("mixed-call/observation-missing"))?;
         let (selected, signatures) = self.original_instance_input_issuance.get().ok_or_else(|| freeze("mixed-call/input-issuance-missing"))?;
@@ -109,8 +109,7 @@ impl PreparedBorrowedFormalIngressV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn original_mixed_input_source_v1(
         &self, target: &LexicalInstanceCallSourceTargetV1,
     ) -> Result<Option<&super::super::result_class_claim::MixedLocalCallSourceLoanV1>, String> {
-        let mut originals = self.source_incoming.exact_rows()
-            .filter(|row| &row.call == target.call_site());
+        let mut originals = self.source_incoming.exact_rows_for_site_v1(target.call_site());
         let Some(original) = originals.next() else { return Ok(None); };
         if originals.next().is_some() { return Err(freeze("mixed-input/original-duplicate")); }
         let retained = original.source.require_instance()?;

@@ -158,6 +158,13 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedForm
 }
 
 impl PreparedBorrowedFormalIngressV1 {
+    pub(super) fn incoming_for_site_v1<'ingress, 'site>(
+        &'ingress self,
+        site: &'site OwnedExprSiteV1,
+    ) -> impl Iterator<Item = &'ingress BorrowedIncomingCallDraftV1> + use<'ingress, 'site> {
+        self.incoming.iter().filter(move |row| &row.call == site)
+    }
+
     pub(super) fn signed_static_expression_owners_v1(
         &self,
     ) -> impl Iterator<Item = FunctionOwnerIdV1> + '_ {
@@ -566,8 +573,7 @@ impl PreparedBorrowedFormalIngressV1 {
                     }
                 }
             }
-            let mut originals = self.source_incoming.exact_rows()
-                .filter(|row| row.call == incoming.call);
+            let mut originals = self.source_incoming.exact_rows_for_site_v1(&incoming.call);
             let original = originals.next()
                 .ok_or_else(|| freeze("borrowed-formal/final-original-incoming-missing"))?;
             if originals.next().is_some() || !incoming.source.same_source(&original.source) {

@@ -62,7 +62,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
     if let Some((identity, reason, object)) = source {
         let reject = || freeze(reason);
         let original = if object {
-            let mut originals = prepared.source_incoming.exact_rows().filter(|row| &row.call == site);
+            let mut originals = prepared.source_incoming.exact_rows_for_site_v1(site);
             let original = originals.next().ok_or_else(reject)?;
             if originals.next().is_some() {
                 return Err(reject());

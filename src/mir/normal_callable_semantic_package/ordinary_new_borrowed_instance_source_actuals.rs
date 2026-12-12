@@ -33,8 +33,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 ) -> Result<bool, String> {
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     let Some(original) = originals.next() else {
         return Ok(false);
     };
@@ -170,8 +169,7 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
     let zero_request = !owning_input_request
         && ingress
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site)
+            .exact_rows_for_site_v1(site)
             .filter_map(|row| row.source.instance())
             .any(|target| {
                 target.uses_existing_borrowed_result_v1()
@@ -180,11 +178,10 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
             });
     let unit_request = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site)
+        .exact_rows_for_site_v1(site)
         .filter_map(|row| row.source.instance())
         .any(|target| target.is_unit_discard_source_v1());
-    let scalar_request = ingress.source_incoming.exact_rows().filter(|row| &row.call == site)
+    let scalar_request = ingress.source_incoming.exact_rows_for_site_v1(site)
         .filter_map(|row| row.source.instance()).any(|target| matches!(&target.result_requirement,
             super::super::LexicalCallSourceResultRequirementV1::ScalarReturnSource(request)
                 if request.is_literal_scalar_v1() || (request.is_value_return_source_v1()
@@ -557,8 +554,7 @@ pub(super) fn selected_original_instance_forward_v1(
 ) -> Result<bool, String> {
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     if let Some(original) = originals.next() {
         if originals.next().is_some() {
             return Err(freeze("borrowed-instance/duplicate-source"));
@@ -650,8 +646,7 @@ pub(super) fn selected_original_instance_forward_v1(
     }
     let mut originals = ingress
         .source_incoming
-        .exact_rows()
-        .filter(|row| &row.call == site);
+        .exact_rows_for_site_v1(site);
     let Some(original) = originals.next() else {
         return Ok(false);
     };

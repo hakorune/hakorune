@@ -282,8 +282,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     }
                     let mut incoming = source
                         .source_incoming
-                        .exact_rows()
-                        .filter(|original| &original.call == call);
+                        .exact_rows_for_site_v1(call);
                     let original = incoming
                         .next()
                         .ok_or_else(|| freeze("mixed-entry/guard-target-missing"))?;
@@ -384,7 +383,7 @@ impl PreparedBorrowedFormalIngressV1 {
         let Some(view) = checked_mixed_instance_entry_source_v1(self, catalog, call.owner())?
             else { return Ok(None); };
         let draft = view.definition;
-        let mut originals = self.source_incoming.exact_rows().filter(|row| &row.call == call);
+        let mut originals = self.source_incoming.exact_rows_for_site_v1(call);
         let original = originals.next().ok_or_else(|| freeze("mixed-forward/original-missing"))?;
         let target = original.source.require_instance()?;
         let contract = original.original_contract_v1(

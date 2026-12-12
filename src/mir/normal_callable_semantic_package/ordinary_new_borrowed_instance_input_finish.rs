@@ -67,8 +67,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut rows = source
             .source_incoming
-            .exact_rows()
-            .filter(|row| &row.call == site);
+            .exact_rows_for_site_v1(site);
         let original = rows.next().cloned();
         if rows.next().is_some() {
             return Err(freeze("borrowed-instance/duplicate-source"));

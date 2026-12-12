@@ -45,7 +45,7 @@ fn exact_original_target(
         ingress.source_incoming.project_source_v1(&BTreeSet::from([target.callee_owner()]))
             .map_err(|issue| format!("{}: {issue:?}", freeze("scalar-loan/original-identity")))?
     } else {
-        ingress.source_incoming.exact_rows().filter(|row| &row.call == target.call_site())
+        ingress.source_incoming.exact_rows_for_site_v1(target.call_site())
             .cloned().collect::<Vec<_>>().into_boxed_slice()
     };
     let mut originals = calls.iter().filter(|row| &row.call == target.call_site());

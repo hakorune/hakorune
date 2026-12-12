@@ -292,6 +292,12 @@ impl BorrowedIncomingInventoryV1 {
         self.legacy_observations()
             .filter_map(|(_, row)| row.as_ref().ok())
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn exact_rows_for_site_v1<'inventory, 'site>(
+        &'inventory self,
+        site: &'site OwnedExprSiteV1,
+    ) -> impl Iterator<Item = &'inventory BorrowedIncomingCallDraftV1> + use<'inventory, 'site> {
+        self.exact_rows().filter(move |row| &row.call == site)
+    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn has_original_call_to_v1(
         &self, owner: FunctionOwnerIdV1,
     ) -> bool {
