@@ -88,7 +88,7 @@ pub(super) fn lend_argument_source_inner_v1(
         .ok_or_else(|| freeze("borrowed-static/source-unobserved"))?
         .as_ref()
         .map_err(Clone::clone)?;
-    if let Some(source) = dynamic_invocation_argument_source_v1(prepared, rows, site, ordinal)? {
+    if let Some(source) = dynamic_invocation_argument_source_v1(prepared, pending, rows, site, ordinal)? {
         return Ok(Some(source));
     }
     let Some(identity) = argument_source_identity_v1(prepared, contracts, rows, site)? else {
@@ -167,6 +167,7 @@ fn argument_method_sources_v1(
 
 pub(super) fn dynamic_invocation_argument_source_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
+    pending: &PendingBorrowedFormalActualsV1,
     rows: &PreparedBorrowedCallActualsV1,
     site: &OwnedExprSiteV1,
     ordinal: u32,
@@ -240,21 +241,50 @@ pub(super) fn dynamic_invocation_argument_source_v1(
         return Err(reject());
     }
     let calls = argument_method_sources_v1(prepared, &plan)?;
-    if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
-        let original = match calls.get(&0) {
-            Some(ArgumentMethodSourceV1::Core(core)) => core.source().source(),
-            Some(ArgumentMethodSourceV1::OrdinaryCall(row)) => row.method_source(),
-            _ => return Ok(None),
-        };
-        if !std::sync::Arc::ptr_eq(method, original) {
-            return Err(reject());
+    let result = if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
+        match calls.get(&0) {
+            Some(source) => {
+                let original = match source {
+                    ArgumentMethodSourceV1::Core(core) => core.source().source(),
+                    ArgumentMethodSourceV1::OrdinaryCall(row) => row.method_source(),
+                };
+                if !std::sync::Arc::ptr_eq(method, original) {
+                    return Err(reject());
+                }
+                ArgumentExpressionResultV1::OriginalKind
+            }
+            None => {
+                let child = OwnedExprSiteV1::new(site.owner(), candidate.site.clone());
+                if target.carrier_receiver_v1().is_none()
+                    || !retained_dynamic_argument_result_v1(pending, &child, method)
+                {
+                    return Ok(None);
+                }
+                ArgumentExpressionResultV1::ComputedCarrier(Some(std::sync::Arc::clone(method)))
+            }
         }
-    }
-    Ok(Some(ArgumentExpressionSourceLoanV1 {
-        plan,
-        result: ArgumentExpressionResultV1::OriginalKind,
-        calls,
-    }))
+    } else {
+        ArgumentExpressionResultV1::OriginalKind
+    };
+    Ok(Some(ArgumentExpressionSourceLoanV1 { plan, result, calls }))
+}
+
+fn retained_dynamic_argument_result_v1(
+    pending: &PendingBorrowedFormalActualsV1,
+    child: &OwnedExprSiteV1,
+    method: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
+) -> bool {
+    pending.get(child).and_then(|row| row.as_ref().ok())
+        .and_then(|row| row.dynamic_invocation_source_v1())
+        .is_some_and(|source| {
+            source.call_site() == child
+                && method.owner() == child.owner()
+                && method.result_site() == child.site()
+                && source.target().receiver_site() == method.receiver_site()
+                && source.target().dispatch().selector() == method.selector()
+                && source.target().arguments().iter().map(|arg| (arg.ordinal(), arg.site()))
+                    .eq(method.arguments().iter().map(|arg| (arg.ordinal(), arg.site())))
+        })
 }
 
 /// Lend the original expression before its owned result is qualified.
@@ -288,9 +318,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prospective_computed_arg
     }
     if let Some(method) = method {
         let child = OwnedExprSiteV1::new(site.owner(), actual.site.clone());
-        let dynamic = pending.get(&child).and_then(|row| row.as_ref().ok())
-            .and_then(|row| row.dynamic_invocation_arguments.as_ref())
-            .is_some_and(|row| row.source.call_site() == &child);
+        let dynamic = retained_dynamic_argument_result_v1(pending, &child, method);
         let core = prepared.ordinary_core_source_v1(&child).is_some_and(|original| {
             std::sync::Arc::ptr_eq(original.source().source(), method)
                 && original.is_array_dynamic_get_v1()
@@ -361,7 +389,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     };
     let rows = rows.as_ref().map_err(Clone::clone)?;
     if rows.dynamic_invocation_arguments.is_some() {
-        return dynamic_invocation_argument_source_v1(prepared, rows, site, ordinal);
+        return dynamic_invocation_argument_source_v1(prepared, pending, rows, site, ordinal);
     }
     if !matches!(
         rows.phase,

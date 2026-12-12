@@ -1,7 +1,7 @@
 //! Source-bound Dynamic invocation emitted inside one checked expression.
 use super::expression_projection::EvaluatedExpressionValueV1;
 use crate::mir::instruction::{
-    DynamicInvocationOperandV1 as Operand, DynamicInvocationOperationV1 as Operation,
+    DynamicCallOperandV1 as Operand, DynamicInvocationOperationV1 as Operation,
     InvokeOperation, StringInvokeOperand,
 };
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
@@ -58,7 +58,14 @@ impl EmittedDynamicInvocationCallProjectionV1 {
         let receiver_source = matches!(frame.source().nodes()[receiver_node].source(),
             Node::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding))
                 if *binding == target.receiver_binding());
-        if !receiver_source || !matches!(receiver, Operand::TaggedDynamic(_))
+        let receiver_home_live = target.carrier_receiver_v1().is_none_or(|producer| {
+            producer.binding() == target.receiver_binding()
+                && producer.dynamic_home_binding_v1().is_some_and(|home| {
+                    source.prior_homes().contains(&crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(home))
+                })
+        });
+        if !receiver_source || !receiver_home_live
+            || receiver.value().is_none_or(|value| receiver != Operand::for_receiver(target, value))
         {
             return Err(freeze("dynamic-expression/receiver-source"));
         }
@@ -122,7 +129,7 @@ impl EmittedDynamicInvocationCallProjectionV1 {
             source,
             &arguments,
             context,
-            Operand::TaggedDynamic(receiver_value),
+            Operand::for_receiver(loan.target(), receiver_value),
         )?;
         let MirInstruction::Invoke {
             operation: InvokeOperation::DynamicInvocation(actual),
@@ -159,6 +166,17 @@ impl EmittedDynamicInvocationCallProjectionV1 {
         })
     }
 
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+    fn collect_dynamic_call_tree_v1<'packet>(
+        &'packet self,
+        calls: &mut Vec<&'packet Self>,
+    ) {
+        calls.push(self);
+        for argument in &self.arguments {
+            argument.collect_computed_argument_dynamic_calls_v1(calls);
+        }
+    }
+
     pub(super) fn argument_projections(&self) -> &[LexicalCallArgumentProjectionV1] {
         &self.arguments
     }
@@ -171,7 +189,7 @@ impl EmittedDynamicInvocationCallProjectionV1 {
     fn original_argument_formals_v1(&self) -> Result<Vec<Option<crate::mir::resolved_semantics::BindingRefV1>>, String> {
         self.arguments.iter().zip(self.operation.arguments()).map(|(argument, operand)| {
             let original = argument.original_dynamic_formal_v1();
-            if matches!(operand, Operand::TaggedDynamic(_)) != original.is_some() {
+            if operand.tagged_value().is_some() != original.is_some() {
                 return Err(freeze("dynamic-expression/argument-original-formal"));
             }
             Ok(original)
@@ -279,7 +297,7 @@ impl EmittedDynamicInvocationCallProjectionV1 {
             observed,
             &self.arguments,
             context,
-            Operand::TaggedDynamic(receiver_value),
+            Operand::for_receiver(loan.target(), receiver_value),
         )?;
         let index = unique_node(frame, observed.site().site())?;
         let result = values[index]

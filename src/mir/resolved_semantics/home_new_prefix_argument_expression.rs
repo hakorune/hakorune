@@ -69,7 +69,7 @@ pub(super) fn observe<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<(), E> {
-    let receiver = locals.declared_read_call_receiver_v1(call_site, prefix_known);
+    let receiver = locals.observed_call_receiver_v1(call_site, prefix_known, homes);
     // Check the original argument expression before Observe can classify it.
     let mut computed = Vec::new();
     if prefix_known {

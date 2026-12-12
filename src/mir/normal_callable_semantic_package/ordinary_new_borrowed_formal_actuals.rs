@@ -174,7 +174,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
     if input.owner() != target.owner()
         || target.result_site() != target.call_site()
         || target.receiver_binding().owner() != input.owner()
-        || target.dynamic_origin().owner() != input.owner()
         || target.arguments().len() != actuals.len()
         || target.dispatch().arity() as usize != actuals.len()
     {

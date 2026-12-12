@@ -177,6 +177,25 @@ impl PrefixLocalFlow<'_> {
         .then(|| std::rc::Rc::clone(frame))
     }
 
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn observed_call_receiver_v1(
+        &self,
+        call: &OwnedExprSiteV1,
+        prefix_known: bool,
+        homes: &[LiveHomeV1],
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::ObservedCallReceiverV1> {
+        use crate::mir::resolved_semantics::home_new_prefix::ObservedCallReceiverV1;
+        if let Some(declared) = self.declared_read_call_receiver_v1(call, prefix_known) {
+            return Some(ObservedCallReceiverV1::Declared(declared));
+        }
+        if !prefix_known || call.owner() != self.input.owner() {
+            return None;
+        }
+        let original = self.input.function().method_call_source_v1(call.site())?;
+        let frame = self.dynamic_invocation_result_reference_v1(original.receiver_site())?;
+        let home = frame.dynamic_home_binding_v1()?;
+        homes.contains(&LiveHomeV1::Stable(home)).then_some(ObservedCallReceiverV1::Carrier(frame))
+    }
+
     /// Borrow a Dynamic local only through the exact initializer frame that
     /// produced it. This preserves the opaque Dynamic class and its lifecycle
     /// owner; it does not make the value a scalar, handle, or tagged SUM.

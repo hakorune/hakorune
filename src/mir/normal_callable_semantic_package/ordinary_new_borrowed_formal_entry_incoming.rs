@@ -39,15 +39,33 @@ impl OrdinaryNewClaimLedgerV1 {
             let site = observation.site();
             let receiver = target.receiver_binding();
             let receiver_site = target.receiver_site();
-            let retained = self.source_dynamic_member_call_v1(owner, site.site())
-                .map_err(freeze)?;
+            let original_receiver = uses.reads().any(|(read, reference)| {
+                read == receiver_site && *reference == ResolvedLexicalRefV1::Local(receiver)
+            });
+            let retains_receiver = if let Some(formal) = target.dynamic_origin() {
+                self.source_dynamic_member_call_v1(owner, site.site()).map_err(freeze)?
+                    .as_ref() == Some(target)
+                    && origins.get(&receiver) == Some(&formal)
+                    && original_receiver
+            } else {
+                self.borrowed_formal_actuals.get(site)
+                    .and_then(|row| row.as_ref().ok())
+                    .and_then(|row| row.dynamic_invocation_source_v1())
+                    == Some(loan)
+                    && target.carrier_receiver_v1().is_some_and(|producer| {
+                        producer.binding() == receiver
+                            && producer.dynamic_home_binding_v1().is_some_and(|home| {
+                                observation.prior_homes().contains(
+                                    &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(home),
+                                )
+                            })
+                    })
+                    && !origins.contains_key(&receiver)
+            };
             if self.local_call_for_owner(owner, site.site()) != Some(observation)
-                || retained.as_ref() != Some(target)
+                || !retains_receiver
                 || observation.dynamic_invocation_result_lifecycle_v1().is_none()
                 || observation.arguments().len() != loan.argument_sites().len()
-                || origins.get(&receiver) != Some(&target.dynamic_origin())
-                || !uses.reads().any(|(read, reference)| read == receiver_site
-                    && *reference == ResolvedLexicalRefV1::Local(receiver))
                 || !uses.reads().filter(|(read, _)| read.node().segments().starts_with(site.site().node().segments()))
                     .all(|(read, reference)| matches!(reference, ResolvedLexicalRefV1::Local(binding)
                         if (read == receiver_site && *binding == receiver)
@@ -55,7 +73,9 @@ impl OrdinaryNewClaimLedgerV1 {
             {
                 return Ok(false);
             }
-            covered.insert((receiver_site.clone(), receiver));
+            if original_receiver {
+                covered.insert((receiver_site.clone(), receiver));
+            }
             return Ok(true);
         }
 

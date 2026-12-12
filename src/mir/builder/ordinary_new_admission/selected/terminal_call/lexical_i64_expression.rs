@@ -232,7 +232,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     }
     let operation = EmittedDynamicInvocationCallProjectionV1::operation_from_source_v1(
         frame, call, &argument_projections, context,
-        crate::mir::instruction::DynamicInvocationOperandV1::TaggedDynamic(receiver_value),
+        crate::mir::instruction::DynamicCallOperandV1::for_receiver(target, receiver_value),
     )?;
     let mut unwind = prefix.unwind(&owned_site, call.prior_homes())?;
     unwind.extend(ledger.prior_home_unwind_for(prefix.homes_before_entry_v1(&owned_site, call.prior_homes())?)?);

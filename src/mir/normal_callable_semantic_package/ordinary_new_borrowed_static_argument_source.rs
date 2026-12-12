@@ -445,7 +445,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .map_err(Clone::clone)?;
         let rows = rows.as_ref().map_err(Clone::clone)?;
         if rows.dynamic_invocation_arguments.is_some() {
-            let original = dynamic_invocation_argument_source_v1(prepared, rows, call, ordinal)?
+            let original = dynamic_invocation_argument_source_v1(prepared, &self.borrowed_formal_actuals, rows, call, ordinal)?
                 .ok_or_else(|| freeze("dynamic-argument/source-missing"))?;
             let dynamic = rows
                 .dynamic_invocation_arguments

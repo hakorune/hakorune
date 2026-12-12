@@ -275,6 +275,12 @@ impl PreparedBorrowedCallActualsV1 {
         }
     }
 
+    pub(in crate::mir::normal_callable_semantic_package) fn dynamic_invocation_source_v1(
+        &self,
+    ) -> Option<&crate::mir::dynamic_invocation_contract::DynamicInvocationSourceLoanV1> {
+        self.dynamic_invocation_arguments.as_ref().map(|row| &row.source)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn selected_dynamic_member_v1(
         &self,
     ) -> Option<(&str, u32)> {

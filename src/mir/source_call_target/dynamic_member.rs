@@ -85,6 +85,12 @@ impl DynamicMemberArgumentSourceV1 {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ReceiverOriginV1 {
+    Formal(BindingRefV1),
+    Carrier(std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
+}
+
 /// Exact Dynamic member message/source relation for one call site.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct VerifiedSourceBoundDynamicMemberCallV1 {
@@ -92,7 +98,7 @@ pub(crate) struct VerifiedSourceBoundDynamicMemberCallV1 {
     call_site: SourceExprSiteV1,
     receiver_site: SourceExprSiteV1,
     receiver_binding: BindingRefV1,
-    dynamic_origin: BindingRefV1,
+    receiver_origin: ReceiverOriginV1,
     arguments: Box<[DynamicMemberArgumentSourceV1]>,
     result_site: SourceExprSiteV1,
     dispatch: DynamicMemberDispatchKeyV1,
@@ -115,8 +121,68 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
         self.receiver_binding
     }
 
-    pub(crate) const fn dynamic_origin(&self) -> BindingRefV1 {
-        self.dynamic_origin
+    pub(crate) fn dynamic_origin(&self) -> Option<BindingRefV1> {
+        match &self.receiver_origin {
+            ReceiverOriginV1::Formal(binding) => Some(*binding),
+            ReceiverOriginV1::Carrier(_) => None,
+        }
+    }
+
+    pub(crate) fn carrier_receiver_v1(&self) -> Option<&std::rc::Rc<
+        crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1,
+    >> {
+        match &self.receiver_origin {
+            ReceiverOriginV1::Carrier(frame) => Some(frame),
+            ReceiverOriginV1::Formal(_) => None,
+        }
+    }
+
+    /// Use the prefix's existing proof of the original reaching read and live
+    /// Home. Recheck its binding against this exact call's receiver.
+    pub(crate) fn from_carrier_read_v1(
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        site: &SourceExprSiteV1,
+        frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>,
+    ) -> Option<Self> {
+        let call = input.function().method_call_source_v1(site)?;
+        let binding = frame.binding();
+        if call.owner() != input.owner()
+            || frame.source().owner() != input.owner()
+            || !frame.is_dynamic_value()
+            || call.result_site() != call.site()
+            || call.arguments().len() != call.arity() as usize
+            || call.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
+            || input.function().variable_ref(call.receiver_site()) != Some(ResolvedLexicalRefV1::Local(binding))
+        {
+            return None;
+        }
+        Some(Self::from_original(
+            input.owner(), call, binding, ReceiverOriginV1::Carrier(std::rc::Rc::clone(frame)),
+        ))
+    }
+
+    fn from_original(
+        owner: FunctionOwnerIdV1,
+        call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
+        receiver_binding: BindingRefV1,
+        receiver_origin: ReceiverOriginV1,
+    ) -> Self {
+        Self {
+            owner,
+            call_site: call.site().clone(),
+            receiver_site: call.receiver_site().clone(),
+            receiver_binding,
+            receiver_origin,
+            arguments: call.arguments().iter().map(|row| DynamicMemberArgumentSourceV1 {
+                ordinal: row.ordinal(),
+                site: row.site().clone(),
+            }).collect(),
+            result_site: call.result_site().clone(),
+            dispatch: DynamicMemberDispatchKeyV1 {
+                selector: call.selector().into(),
+                arity: call.arity(),
+            },
+        }
     }
 
     pub(crate) fn arguments(&self) -> &[DynamicMemberArgumentSourceV1] {
@@ -202,28 +268,9 @@ pub(in crate::mir) fn issue_source_bound_dynamic_member_calls_v1(
                 },
             ));
         }
-        let arguments = call
-            .arguments()
-            .iter()
-            .map(|row| DynamicMemberArgumentSourceV1 {
-                ordinal: row.ordinal(),
-                site: row.site().clone(),
-            })
-            .collect::<Vec<_>>()
-            .into_boxed_slice();
-        rows.push(VerifiedSourceBoundDynamicMemberCallV1 {
-            owner,
-            call_site: call.site().clone(),
-            receiver_site: call.receiver_site().clone(),
-            receiver_binding,
-            dynamic_origin,
-            arguments,
-            result_site: call.result_site().clone(),
-            dispatch: DynamicMemberDispatchKeyV1 {
-                selector: call.selector().into(),
-                arity: call.arity(),
-            },
-        });
+        rows.push(VerifiedSourceBoundDynamicMemberCallV1::from_original(
+            owner, call, receiver_binding, ReceiverOriginV1::Formal(dynamic_origin),
+        ));
     }
     Ok(rows.into_boxed_slice())
 }
