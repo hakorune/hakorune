@@ -38,6 +38,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
     ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
+    ("borrowed_materialization_duplicate_owners", "borrowed Compare, Mul, or literal ValueId registration"),
     ("borrowed_ingress_inline_reads", "borrowed_formal_source.as_ref() in the callable package"),
     ("call_argument_plan_inline_patterns", "CallArgument plan destructuring in the callable package"),
     ("incoming_site_inline_filters", "exact_rows() filters on an original Call site in the callable package"),
@@ -526,6 +527,9 @@ impl Census<'_> {
             "select_original_instance_actual_source_v1" => {
                 self.hit("original_argument_source_selectors", sig.ident.span());
             }
+            "record_borrowed_materialization_v1" => {
+                self.hit("borrowed_materialization_duplicate_owners", sig.ident.span());
+            }
             _ => {}
         }
         if name.starts_with("finish_") && name.contains("_continuation") {
@@ -785,6 +789,15 @@ impl<'a> Visit<'a> for Census<'_> {
         }
         let method = item.method.to_string();
         if self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package") {
+            if method == "contains_key" {
+                if let Expr::Field(field) = item.receiver.as_ref() {
+                    if let syn::Member::Named(name) = &field.member {
+                        if matches!(name.to_string().as_str(), "comparisons" | "multiplications" | "integer_literals") {
+                            self.hit("borrowed_materialization_duplicate_owners", item.method.span());
+                        }
+                    }
+                }
+            }
             if method == "as_ref"
                 && matches!(item.receiver.as_ref(), Expr::Field(field)
                     if matches!(&field.member, syn::Member::Named(name) if name == "borrowed_formal_source"))

@@ -358,25 +358,24 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("borrowed-mul/physical-identity"));
         }
-        let mut entries = self.borrowed_entry_values.borrow_mut();
-        let entry = entries
-            .get_mut(&loan.owner())
-            .ok_or_else(|| freeze("borrowed-mul/entry-missing"))?;
-        if entry.multiplications.contains_key(&value)
-            || entry
-                .multiplications
-                .values()
-                .any(|record| record.source.site() == loan.site())
-        {
-            return Err(freeze("borrowed-mul/duplicate-materialization"));
-        }
-        let record = Rc::new(BorrowedMulMaterializationV1 {
-            source: loan,
-            children,
-            original: original.clone(),
-        });
-        entry.multiplications.insert(value, Rc::clone(&record));
-        Ok(record)
+        self.record_borrowed_materialization_v1(
+            loan.owner(),
+            value,
+            BorrowedMulMaterializationV1 {
+                source: loan,
+                children,
+                original: original.clone(),
+            },
+            |entry, proposed| {
+                let repeats_site = entry.multiplications.values().any(|record| {
+                    record.source.site() == proposed.source.site()
+                });
+                (!repeats_site && entry.multiplication_consumers.is_none())
+                    .then_some(&mut entry.multiplications)
+            },
+            "borrowed-mul/entry-missing",
+            "borrowed-mul/duplicate-materialization",
+        )
     }
 
     /// The original source inventory remains required even if observations are
