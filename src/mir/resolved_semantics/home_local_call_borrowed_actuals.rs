@@ -464,14 +464,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actu
     Ok(true)
 }
 
-/// The source tree already records all conditional edges. Only complete
-/// trees can lend earlier call proofs without introducing new reach decisions.
-pub(in crate::mir::resolved_semantics::home_new_prefix) fn has_condition_actual_walk_v1(
-    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
-) -> bool {
-    !source.children_always_known_v1() && source.ordered_postorder_v1().is_ok()
-}
-
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn select_condition_actuals_v1<T, E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
@@ -484,7 +476,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn select_condition_actu
         &mut std::collections::BTreeSet<OwnedExprSiteV1>,
     ) -> Result<Option<T>, E>,
 ) -> Result<Option<T>, E> {
-    if !has_condition_actual_walk_v1(source) {
+    if !source.has_conditional_children_v1() {
         return prepare(None, local_calls, path_calls);
     }
     let Ok(statement) = input.source().exact_stmt(source.root().statement()) else {

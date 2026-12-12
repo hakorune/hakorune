@@ -505,7 +505,7 @@ pub(super) fn observe_loop<E>(
         return Ok(None);
     };
 
-    if local_call_flow::has_condition_actual_walk_v1(condition) {
+    if condition.has_conditional_children_v1() {
         return Ok(Some(frame));
     }
 

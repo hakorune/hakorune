@@ -155,8 +155,24 @@ impl ExpressionSourcePlanV1 {
     }
     /// Every node's children are known and always evaluated (no conditional reach).
     pub(crate) fn children_always_known_v1(&self) -> bool {
-        self.nodes.iter().all(|node| matches!(node.children(), ExpressionChildrenV1::Known(children)
-            if children.iter().all(|child| child.reach == super::expression_children::ExpressionChildReachV1::Always)))
+        self.conditional_child_reach_v1() == Some(false)
+    }
+
+    /// The sealed tree has complete child relations and at least one conditional edge.
+    pub(crate) fn has_conditional_children_v1(&self) -> bool {
+        self.conditional_child_reach_v1() == Some(true)
+    }
+
+    fn conditional_child_reach_v1(&self) -> Option<bool> {
+        use super::expression_children::ExpressionChildReachV1;
+        self.nodes.iter().try_fold(false, |conditional, node| {
+            let ExpressionChildrenV1::Known(children) = node.children() else {
+                return None;
+            };
+            Some(conditional || children.iter().any(|child| {
+                child.reach != ExpressionChildReachV1::Always
+            }))
+        })
     }
     /// Prior Homes belong to this source's owner and bind each binding once.
     pub(crate) fn admits_prior_homes_v1(&self, homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]) -> bool {
