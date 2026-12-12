@@ -99,11 +99,6 @@ pub(crate) enum PublishedMirBackendViewErrorV1 {
         function: String,
         key: CanonicalSameModuleCallableKeyV1,
     },
-    StaticCallUsesLegacyFunctionCarrier {
-        function: String,
-        key: CanonicalSameModuleCallableKeyV1,
-        func: ValueId,
-    },
     StaticCallArityMismatch {
         function: String,
         key: CanonicalSameModuleCallableKeyV1,
@@ -114,20 +109,11 @@ pub(crate) enum PublishedMirBackendViewErrorV1 {
         function: String,
         key: CanonicalSameModuleCallableKeyV1,
     },
-    FreeFunctionCallUsesLegacyFunctionCarrier {
-        function: String,
-        key: CanonicalSameModuleCallableKeyV1,
-        func: ValueId,
-    },
     FreeFunctionCallArityMismatch {
         function: String,
         key: CanonicalSameModuleCallableKeyV1,
         expected: usize,
         actual: usize,
-    },
-    BuiltinPrintUsesLegacyFunctionCarrier {
-        function: String,
-        func: ValueId,
     },
     BuiltinPrintHasDestination {
         function: String,
@@ -298,33 +284,13 @@ impl<'module> PublishedMirBackendView<'module> {
                         continue;
                     }
 
-                    let (dst, func, callee, args, canonical_call) = match instruction {
-                        MirInstruction::Call(call) => (
-                            call.dst,
-                            ValueId::INVALID,
-                            Some(&call.callee),
-                            call.args.as_slice(),
-                            true,
-                        ),
-
-                        _ => continue,
-                    };
-
-                    match callee {
-                        // R6-S2: the retired Global cohort cannot
-                        // re-enter the canonical published route
-                        // through the legacy carrier.  A row still
-                        // carrying a `func` name carrier falls through
-                        // to the existing named validation error.
-                        Some(Callee::Global(_))
-                            if !canonical_call && func == ValueId::INVALID =>
-                        {
-                            has_non_lifecycle_unsupported = true;
-                        }
-                        Some(Callee::Global(target)) => {
+                    let MirInstruction::Call(call) = instruction else { continue; };
+                    let args = call.args.as_slice();
+                    match &call.callee {
+                        Callee::Global(target) => {
                             if let Some(key) = static_method_key(target) {
                                 let (published_key, definition) =
-                                    validate_static_call(module, function_name, key, func, args)?;
+                                    validate_static_call(module, function_name, key, args)?;
                                 // A cataloged call whose result is not the
                                 // checked Integer domain has no selected-C
                                 // consumer. It is not a corridor row — the
@@ -350,7 +316,6 @@ impl<'module> PublishedMirBackendView<'module> {
                                     module,
                                     function_name,
                                     key,
-                                    func,
                                     args,
                                 )?;
                                 if definition.signature.return_type
@@ -367,7 +332,7 @@ impl<'module> PublishedMirBackendView<'module> {
                                     has_non_lifecycle_unsupported = true;
                                 }
                             } else if is_builtin_print_target(target) {
-                                validate_builtin_print_call(function_name, dst, func, args)?;
+                                validate_builtin_print_call(function_name, call.dst, args)?;
                                 builtin_print_calls.push(PublishedBuiltinPrintCallRef {
                                     function_name: function_name.as_str(),
                                     block_id: block_id.as_u32(),
@@ -376,15 +341,10 @@ impl<'module> PublishedMirBackendView<'module> {
                                 });
                             }
                         }
-                        Some(
-                            Callee::SameModuleInstance { .. } | Callee::BirthConstructor { .. },
-                        ) => {
-                            has_non_lifecycle_unsupported = true;
-                        }
-                        Some(Callee::Value(_)) if canonical_call => {
-                            has_non_lifecycle_unsupported = true;
-                        }
-                        Some(_) | None => {}
+                        Callee::SameModuleInstance { .. }
+                        | Callee::BirthConstructor { .. }
+                        | Callee::Value(_) => has_non_lifecycle_unsupported = true,
+                        _ => {}
                     }
                 }
             }
@@ -550,17 +510,8 @@ fn is_builtin_print_target(target: &CanonicalGlobalTargetV1) -> bool {
 fn validate_builtin_print_call(
     function_name: &str,
     dst: Option<ValueId>,
-    func: ValueId,
     args: &[ValueId],
 ) -> Result<(), PublishedMirBackendViewErrorV1> {
-    if func != ValueId::INVALID {
-        return Err(
-            PublishedMirBackendViewErrorV1::BuiltinPrintUsesLegacyFunctionCarrier {
-                function: function_name.to_owned(),
-                func,
-            },
-        );
-    }
     if let Some(dst) = dst {
         return Err(PublishedMirBackendViewErrorV1::BuiltinPrintHasDestination {
             function: function_name.to_owned(),
@@ -605,21 +556,11 @@ fn validate_static_call<'module>(
     module: &'module MirModule,
     function_name: &str,
     key: CanonicalSameModuleCallableKeyV1,
-    func: ValueId,
     args: &'module [ValueId],
 ) -> Result<
     (&'module CanonicalSameModuleCallableKeyV1, &'module MirFunction),
     PublishedMirBackendViewErrorV1,
 > {
-    if func != ValueId::INVALID {
-        return Err(
-            PublishedMirBackendViewErrorV1::StaticCallUsesLegacyFunctionCarrier {
-                function: function_name.to_owned(),
-                key,
-                func,
-            },
-        );
-    }
     let Some((published_key, symbol)) = module
         .canonical_callable_definitions
         .iter()
@@ -657,21 +598,11 @@ fn validate_free_function_call<'module>(
     module: &'module MirModule,
     function_name: &str,
     key: CanonicalSameModuleCallableKeyV1,
-    func: ValueId,
     args: &'module [ValueId],
 ) -> Result<
     (&'module CanonicalSameModuleCallableKeyV1, &'module MirFunction),
     PublishedMirBackendViewErrorV1,
 > {
-    if func != ValueId::INVALID {
-        return Err(
-            PublishedMirBackendViewErrorV1::FreeFunctionCallUsesLegacyFunctionCarrier {
-                function: function_name.to_owned(),
-                key,
-                func,
-            },
-        );
-    }
     let Some((published_key, symbol)) = module
         .canonical_callable_definitions
         .iter()
