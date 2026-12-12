@@ -197,7 +197,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     }
     let mut initial = Vec::new();
     for (node, original) in source.nodes().iter().enumerate() {
-        if matches!(original.source(), ExpressionNodeSourceV1::Reference(_)) {
+        if prepared.is_active_reference(node) {
             if let Some(frame) = dynamic_local_reference(original.site()) {
                 initial.push((
                     node,

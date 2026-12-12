@@ -60,3 +60,5 @@ qualified_carrier_return_owners	1
 original_formal_source_union_owners	1
 original_argument_source_selectors	1
 borrowed_materialization_duplicate_owners	1
+dynamic_carrier_receiver_owners	1
+active_expression_reference_owners	1
