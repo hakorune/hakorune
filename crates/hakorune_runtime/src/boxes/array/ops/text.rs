@@ -230,6 +230,7 @@ impl ArrayBox {
     /// This does not promote boxed arrays; callers that need full ArrayBox compatibility
     /// must fall back to `slot_update_text_raw`.
     #[inline(always)]
+    #[cfg(test)]
     pub fn slot_update_text_resident_raw<R>(
         &self,
         idx: i64,

@@ -29,6 +29,7 @@ impl ObjectHandle {
 
     /// Construct from a raw runtime handle, failing fast on the null sentinel.
     #[inline]
+    #[cfg(test)]
     pub fn new_or_panic(raw: u64) -> Self {
         Self::new(raw).expect("ObjectHandle cannot be zero")
     }
@@ -63,6 +64,7 @@ impl ObjectGeneration {
     }
 
     #[inline]
+    #[cfg(test)]
     pub const fn is_versioned(self) -> bool {
         self.0 != 0
     }

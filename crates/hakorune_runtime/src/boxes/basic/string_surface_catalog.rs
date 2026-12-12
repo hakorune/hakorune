@@ -258,6 +258,7 @@ impl StringMethodId {
             .map(|spec| spec.id)
     }
 
+    #[cfg(test)]
     pub fn from_slot_and_arity(slot: u16, arity: usize) -> Option<Self> {
         STRING_SURFACE_METHODS
             .iter()

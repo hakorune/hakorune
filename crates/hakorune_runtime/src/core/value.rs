@@ -37,35 +37,6 @@ pub enum NyashValue {
 }
 
 impl NyashValue {
-    /// Create a new NyashValue from a primitive value
-    pub fn new_integer(value: i64) -> Self {
-        NyashValue::Integer(value)
-    }
-
-    pub fn new_float(value: f64) -> Self {
-        NyashValue::Float(value)
-    }
-
-    pub fn new_bool(value: bool) -> Self {
-        NyashValue::Bool(value)
-    }
-
-    pub fn new_string(value: String) -> Self {
-        NyashValue::String(value)
-    }
-
-    pub fn new_map() -> Self {
-        NyashValue::Map(Arc::new(Mutex::new(HashMap::new())))
-    }
-
-    pub fn new_null() -> Self {
-        NyashValue::Null
-    }
-
-    pub fn new_void() -> Self {
-        NyashValue::Void
-    }
-
     /// Convert to string representation
     pub fn to_string(&self) -> String {
         match self {
@@ -200,11 +171,13 @@ impl NyashValue {
     }
 
     /// Check if this is a weak reference
+    #[cfg(test)]
     pub fn is_weak_reference(&self) -> bool {
         matches!(self, NyashValue::WeakBox(_))
     }
 
     /// Check if a weak reference is still valid (not dropped)
+    #[cfg(test)]
     pub fn is_weak_alive(&self) -> bool {
         match self {
             NyashValue::WeakBox(weak_ref) => weak_ref.strong_count() > 0,
@@ -365,10 +338,10 @@ mod tests {
 
     #[test]
     fn test_basic_creation() {
-        let int_val = NyashValue::new_integer(42);
-        let float_val = NyashValue::new_float(3.14);
-        let bool_val = NyashValue::new_bool(true);
-        let string_val = NyashValue::new_string("hello".to_string());
+        let int_val = NyashValue::Integer(42);
+        let float_val = NyashValue::Float(3.14);
+        let bool_val = NyashValue::Bool(true);
+        let string_val = NyashValue::String("hello".to_string());
 
         assert_eq!(int_val.to_string(), "42");
         assert_eq!(float_val.to_string(), "3.14");
@@ -378,21 +351,21 @@ mod tests {
 
     #[test]
     fn test_type_conversion() {
-        let int_val = NyashValue::new_integer(42);
+        let int_val = NyashValue::Integer(42);
         assert_eq!(int_val.to_float().unwrap(), 42.0);
         assert_eq!(int_val.to_bool().unwrap(), true);
 
-        let float_val = NyashValue::new_float(3.14);
+        let float_val = NyashValue::Float(3.14);
         assert_eq!(float_val.to_integer().unwrap(), 3);
 
-        let zero_val = NyashValue::new_integer(0);
+        let zero_val = NyashValue::Integer(0);
         assert_eq!(zero_val.to_bool().unwrap(), false);
     }
 
     #[test]
     fn test_cross_type_equality() {
-        let int_val = NyashValue::new_integer(42);
-        let float_val = NyashValue::new_float(42.0);
+        let int_val = NyashValue::Integer(42);
+        let float_val = NyashValue::Float(42.0);
 
         assert_eq!(int_val, float_val);
         assert_eq!(float_val, int_val);
@@ -402,26 +375,26 @@ mod tests {
     fn test_object_creation() {
         let string_obj = NyashValue::create_object(
             "StringBox",
-            vec![NyashValue::new_string("test".to_string())],
+            vec![NyashValue::String("test".to_string())],
         )
         .unwrap();
 
         assert_eq!(string_obj.to_string(), "test");
 
         let int_obj =
-            NyashValue::create_object("IntegerBox", vec![NyashValue::new_integer(100)]).unwrap();
+            NyashValue::create_object("IntegerBox", vec![NyashValue::Integer(100)]).unwrap();
 
         assert_eq!(int_obj.to_integer().unwrap(), 100);
     }
 
     #[test]
     fn test_type_names() {
-        assert_eq!(NyashValue::new_integer(1).type_name(), "Integer");
-        assert_eq!(NyashValue::new_float(1.0).type_name(), "Float");
-        assert_eq!(NyashValue::new_bool(true).type_name(), "Bool");
-        assert_eq!(NyashValue::new_string("".to_string()).type_name(), "String");
-        assert_eq!(NyashValue::new_null().type_name(), "Null");
-        assert_eq!(NyashValue::new_void().type_name(), "Void");
+        assert_eq!(NyashValue::Integer(1).type_name(), "Integer");
+        assert_eq!(NyashValue::Float(1.0).type_name(), "Float");
+        assert_eq!(NyashValue::Bool(true).type_name(), "Bool");
+        assert_eq!(NyashValue::String("".to_string()).type_name(), "String");
+        assert_eq!(NyashValue::Null.type_name(), "Null");
+        assert_eq!(NyashValue::Void.type_name(), "Void");
     }
 
     #[test]

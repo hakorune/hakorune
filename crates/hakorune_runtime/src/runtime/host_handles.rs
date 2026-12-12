@@ -452,12 +452,14 @@ pub fn to_handle_text(text: impl Into<String>) -> u64 {
 /// This does not validate liveness; use `identity()` when a live table entry is
 /// required.
 #[inline(always)]
+#[cfg(test)]
 pub fn to_object_handle(h: u64) -> Option<ObjectHandle> {
     ObjectHandle::new(h)
 }
 
 /// Convert an object handle back to the current public host-handle ABI.
 #[inline(always)]
+#[cfg(test)]
 pub fn to_raw_handle(handle: ObjectHandle) -> u64 {
     handle.raw()
 }

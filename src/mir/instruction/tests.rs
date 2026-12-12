@@ -160,7 +160,7 @@ fn test_const_value_conversion() {
     let const_val = ConstValue::Integer(42);
     let nyash_val = const_val.to_nyash_value();
 
-    assert_eq!(nyash_val, NyashValue::new_integer(42));
+    assert_eq!(nyash_val, NyashValue::Integer(42));
 
     let back = ConstValue::from_nyash_value(&nyash_val).unwrap();
     assert_eq!(back, const_val);

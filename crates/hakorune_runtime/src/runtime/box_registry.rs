@@ -49,6 +49,7 @@ impl BoxFactoryRegistry {
     }
 
     /// 互換用ビルトインBoxを登録（通常は使用しない）
+    #[cfg(test)]
     pub fn register_builtin(&self, name: &str, constructor: BoxConstructor) {
         let mut providers = self.providers_write();
         providers.insert(name.to_string(), BoxProvider::Builtin(constructor));

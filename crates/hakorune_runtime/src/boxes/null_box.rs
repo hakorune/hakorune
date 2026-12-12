@@ -108,6 +108,7 @@ impl NullBox {
     }
 
     /// 値がnullでないかを判定
+    #[cfg(test)]
     pub fn is_not_null(&self) -> bool {
         false // NullBoxは常にnull
     }

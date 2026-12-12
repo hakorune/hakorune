@@ -9,6 +9,7 @@ use super::super::{
 
 pub const TRUTH_SOURCE_TYPE_REGISTRY: &str = "type_registry";
 
+#[cfg(test)]
 const KNOWN_BUILTIN_TYPEBOXES: &[&str] = &[
     "MapBox",
     "ArrayBox",
@@ -32,6 +33,7 @@ pub fn seed_typebox_by_name(registry: &mut BoxCallableRegistry, type_name: &str)
     Some(seed_typebox_methods(registry, type_box))
 }
 
+#[cfg(test)]
 pub fn seed_known_builtin_typeboxes(registry: &mut BoxCallableRegistry) -> usize {
     KNOWN_BUILTIN_TYPEBOXES
         .iter()

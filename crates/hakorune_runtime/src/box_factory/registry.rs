@@ -51,6 +51,7 @@ impl UnifiedBoxRegistry {
     }
 
     /// Get current factory policy
+    #[cfg(test)]
     pub fn get_policy(&self) -> FactoryPolicy {
         self.policy
     }
@@ -367,6 +368,7 @@ impl UnifiedBoxRegistry {
     }
 
     /// Get all available Box types
+    #[cfg(test)]
     pub fn available_types(&self) -> Vec<String> {
         let mut types = Vec::new();
         for (factory_index, factory) in self.factories.iter().enumerate() {

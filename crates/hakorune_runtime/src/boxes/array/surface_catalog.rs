@@ -259,6 +259,7 @@ impl ArrayMethodId {
             .map(|spec| spec.id)
     }
 
+    #[cfg(test)]
     pub fn from_slot(slot: u16) -> Option<Self> {
         ARRAY_SURFACE_METHODS
             .iter()
