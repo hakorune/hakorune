@@ -731,8 +731,8 @@ pub(crate) use borrowed_actuals::{
     borrowed_actual_source_atom_v1, BorrowedCallActualCandidateV1, BorrowedCallActualValueV1, BorrowedCarrierOriginV1,
 };
 pub(super) use borrowed_actuals::{
-    observe_borrowed_call_actuals, stage_argument_expressions, stage_expression_actuals_v1,
-    stage_statement_actuals,
+    has_condition_actual_walk_v1, observe_borrowed_call_actuals, select_condition_actuals_v1,
+    stage_argument_expressions, stage_expression_actuals_v1, stage_statement_actuals,
 };
 
 #[path = "home_local_call_arguments.rs"]

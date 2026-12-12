@@ -398,6 +398,20 @@ impl<'source> PrefixLocalFlow<'source> {
         self.comparison_prefix_homes.borrow().clone()
     }
 
+    /// Keep the appended argument and enclosing expression plans only after
+    /// the enclosing expression has been selected.
+    pub(super) fn select_expression_plans_v1<T, E>(
+        &self,
+        prepare: impl FnOnce() -> Result<Option<T>, E>,
+    ) -> Result<Option<T>, E> {
+        let before = self.expression_plans.borrow().len();
+        let result = prepare();
+        if !matches!(result, Ok(Some(_))) {
+            self.expression_plans.borrow_mut().truncate(before);
+        }
+        result
+    }
+
     pub(super) fn expression_installation(
         &self,
     ) -> super::expression_plan::ExpressionPlanInstallationV1<'_, '_> {
