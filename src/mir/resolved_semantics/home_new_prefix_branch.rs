@@ -193,18 +193,9 @@ pub(super) fn observe_if_statement<'a, E>(
             // An `If` with no verified region row cannot carry a join —
             // keep the named unavailability rather than inferring one,
             // and still stage the interior call edges.
-            unavailable.get_or_insert_with(|| {
-                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
-            });
-            stage_unobserved_statement_actuals(
-                input,
-                statement,
-                locals,
-                prefix_known,
-                homes,
-                &mut walk.borrowed_actuals,
-            )?;
-            return if_refused(statement.site(), line!());
+            return refuse_if_with_staged_calls(
+                walk, statement, locals, prefix_known, homes, unavailable, line!(),
+            );
         }
     };
     let then_body = input
@@ -228,20 +219,11 @@ pub(super) fn observe_if_statement<'a, E>(
         return if_refused(statement.site(), line!());
     }
     if subtree_has_map_literal(input, statement) {
-        unavailable.get_or_insert_with(|| {
-            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
-        });
         // The per-path Home state this admission cannot carry stays out,
         // but the interior call edges are still real — stage them.
-        stage_unobserved_statement_actuals(
-            input,
-            statement,
-            locals,
-            prefix_known,
-            homes,
-            &mut walk.borrowed_actuals,
-        )?;
-        return if_refused(statement.site(), line!());
+        return refuse_if_with_staged_calls(
+            walk, statement, locals, prefix_known, homes, unavailable, line!(),
+        );
     }
     let Ok(condition) = condition else {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
@@ -283,18 +265,9 @@ pub(super) fn observe_if_statement<'a, E>(
         whole_condition,
         super::condition::ConditionInstallationV1::Refused
     ) {
-        unavailable.get_or_insert_with(|| {
-            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
-        });
-        stage_unobserved_statement_actuals(
-            input,
-            statement,
-            locals,
-            prefix_known,
-            homes,
-            &mut walk.borrowed_actuals,
-        )?;
-        return if_refused(statement.site(), line!());
+        return refuse_if_with_staged_calls(
+            walk, statement, locals, prefix_known, homes, unavailable, line!(),
+        );
     }
     if let super::condition::ConditionInstallationV1::Installed(frame) = &whole_condition {
         if let Err(issue) = locals.commit_expression_end_v1(frame.evaluation(), homes) {
@@ -326,18 +299,9 @@ pub(super) fn observe_if_statement<'a, E>(
                 true
             }
             local_call_flow::SourceScalarConditionCallV1::Refused => {
-                unavailable.get_or_insert_with(|| {
-                    HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
-                });
-                stage_unobserved_statement_actuals(
-                    input,
-                    statement,
-                    locals,
-                    prefix_known,
-                    homes,
-                    &mut walk.borrowed_actuals,
-                )?;
-                return if_refused(statement.site(), line!());
+                return refuse_if_with_staged_calls(
+                    walk, statement, locals, prefix_known, homes, unavailable, line!(),
+                );
             }
             local_call_flow::SourceScalarConditionCallV1::Unselected => false,
         };
@@ -378,18 +342,9 @@ pub(super) fn observe_if_statement<'a, E>(
             path_calls.extend(calls.iter().map(|call| call.site().clone()));
             walk.local_calls.extend(calls);
         } else {
-            unavailable.get_or_insert_with(|| {
-                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
-            });
-            stage_unobserved_statement_actuals(
-                input,
-                statement,
-                locals,
-                prefix_known,
-                homes,
-                &mut walk.borrowed_actuals,
-            )?;
-            return if_refused(statement.site(), line!());
+            return refuse_if_with_staged_calls(
+                walk, statement, locals, prefix_known, homes, unavailable, line!(),
+            );
         }
     }
     let then_body = then_body.unwrap();
@@ -620,6 +575,24 @@ pub(super) fn observe_if_statement<'a, E>(
 }
 
 /// Default-off: which refusal gate left this `If` uncovered.
+fn refuse_if_with_staged_calls<'a, E>(
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
+    locals: &mut PrefixLocalFlow<'a>,
+    prefix_known: bool,
+    homes: &HomesV1,
+    unavailable: &mut Option<HomePrefixUnavailableV1>,
+    line: u32,
+) -> Result<bool, E> {
+    unavailable.get_or_insert_with(|| {
+        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+    });
+    stage_unobserved_statement_actuals(
+        walk.input, statement, locals, prefix_known, homes, &mut walk.borrowed_actuals,
+    )?;
+    if_refused(statement.site(), line)
+}
+
 fn if_refused<E>(site: &SourceStmtSiteV1, line: u32) -> Result<bool, E> {
     if crate::config::env::builder_debug_enabled() {
         eprintln!("[if-refused] {site:?} at line {line}");
