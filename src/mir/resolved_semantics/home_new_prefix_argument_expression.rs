@@ -143,7 +143,9 @@ pub(super) fn observe<E>(
                 let scalar = locals.current_scalar_read_v1(site, local_calls);
                 checked_root = Some(site);
                 if !local_text.read(locals, site, homes)
-                    && entry_formal_reference(input, locals, site).is_none() && scalar.is_none()
+                    && entry_formal_reference(input, locals, site).is_none()
+                    && scalar.is_none()
+                    && locals.current_dynamic_argument_read_v1(site, homes).is_none()
                 {
                     continue;
                 }
@@ -267,6 +269,19 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
         // This root's reference is already fixed by the argument loan.
         if node.site() == &actual.site && loan.borrowed_carrier_v1().is_some() {
             continue;
+        }
+        if loan.dynamic_operand_contains(node.site()) {
+            match locals.current_dynamic_argument_read_v1(node.site(), homes) {
+                Some(CheckedExpressionReferenceV1::LoopDynamic(read)) => {
+                    loop_dynamic_reads.push(read);
+                    continue;
+                }
+                Some(CheckedExpressionReferenceV1::DynamicInvocationResult(frame)) => {
+                    local_dynamic_reads.push((index, frame));
+                    continue;
+                }
+                _ => {}
+            }
         }
         if loan.requires_computed_carrier_v1() || loan.has_text_destination_v1() {
             if let Some(frame) = locals.dynamic_invocation_result_reference_v1(node.site()) {

@@ -22,6 +22,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("expression_dynamic_argument_loan_issuers", "Dynamic invocation loan constructors in the ordinary argument owner"),
     ("static_argument_transport_owners", "static argument Forwarded transport projections"),
     ("conditional_argument_preparation_owners", "shared condition sites preparing original call actuals"),
+    ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
@@ -494,6 +495,9 @@ impl Census<'_> {
             }
             "merge_modified_vars" | "merge_modified_vars_multi" | "merge_branch_bindings" => {
                 self.hit("branch_binding_join_entries", sig.ident.span());
+            }
+            "current_dynamic_argument_read_v1" => {
+                self.hit("dynamic_argument_read_owners", sig.ident.span());
             }
             "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
             "select_original_object_actual_phase_v1" => self.hit("object_actual_phase_owners", sig.ident.span()),

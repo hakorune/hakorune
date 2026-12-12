@@ -70,6 +70,8 @@ impl CheckedArgumentExpressionFrameV1 {
 
     pub(crate) fn defers_dynamic_argument_end_v1(&self) -> bool {
         self.is_computed_borrowed_carrier_v1()
+            || self.source_loan.preserves_original_kind()
+                && owned_dynamic_operator_root_v1(&self.evaluation)
     }
 
     pub(crate) fn static_transport_v1(&self) -> Option<CheckedStaticArgumentTransportV1> {
@@ -82,14 +84,14 @@ impl CheckedArgumentExpressionFrameV1 {
 
     pub(crate) fn has_scalar_completion(&self) -> bool {
         self.is_i64() || self.source_loan.preserves_original_kind()
-            && !self.source_loan.requires_computed_carrier_v1()
+            && !self.defers_dynamic_argument_end_v1()
             && matches!(self.evaluation.root_class(),
                 Leaf::Value(Class::Dynamic | Class::Bool | Class::Null))
     }
     /// Argument purpose obtains independent Text residence for a readonly root.
     pub(crate) fn materializes_root(&self) -> bool {
         !self.has_scalar_completion()
-            && !self.is_computed_borrowed_carrier_v1()
+            && !self.defers_dynamic_argument_end_v1()
             && self.evaluation.owned_text_root_node_v1().is_none()
     }
     pub(crate) fn evaluation(&self) -> &CheckedExpressionEvaluationV1 {
@@ -468,8 +470,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         match evaluation.root_class() {
             Leaf::Value(Class::I64 | Class::Bool | Class::String | Class::Null) => true,
             Leaf::Value(Class::Dynamic) => matches!(evaluation.references().get(&0),
-                Some(CheckedExpressionReferenceV1::DynamicEntry(_)
-                    | CheckedExpressionReferenceV1::DynamicInvocationResult(_))),
+                Some(CheckedExpressionReferenceV1::DynamicEntry(_)))
+                || evaluation.borrowed_dynamic_carrier_read_v1(0)
+                || owned_dynamic_operator_root_v1(&evaluation),
             _ => false,
         }
     } else {
@@ -509,6 +512,32 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)
         .map(Result::ok)
+}
+
+/// An existing checked operation can lend its owned result to the call.
+/// Its Dynamic input must be an actual carrier, rather than a tagged formal.
+fn owned_dynamic_operator_root_v1(evaluation: &CheckedExpressionEvaluationV1) -> bool {
+    use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1;
+    if evaluation.root_class() != Leaf::Value(Class::Dynamic)
+        || !evaluation.owned_result_nodes().contains(&0)
+    {
+        return false;
+    }
+    let source = evaluation.source();
+    let Some(binary) = source.nodes()[0].binary() else {
+        return false;
+    };
+    let Some(left) = source.nodes().iter().position(|node| node.site() == binary.lhs()) else {
+        return false;
+    };
+    evaluation.operations().iter().any(|operation| {
+        operation.node() == 0
+            && Rc::ptr_eq(operation.source(), source)
+            && operation.normal_result_v1()
+                == Some(DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier)
+    }) && (evaluation.borrowed_dynamic_carrier_read_v1(left)
+        || evaluation.class(left) == Some(Leaf::Value(Class::Dynamic))
+            && evaluation.owned_result_nodes().contains(&left))
 }
 
 fn computed_carrier_matches_v1(

@@ -32,6 +32,7 @@ loop_value_join_owners	1
 expression_dynamic_argument_loan_issuers	1
 static_argument_transport_owners	1
 conditional_argument_preparation_owners	1
+dynamic_argument_read_owners	1
 function_binding_ssa_constructors	1
 runtime_reexport_aliases	0
 string_code_point_count_owners	1

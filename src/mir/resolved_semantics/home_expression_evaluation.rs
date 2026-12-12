@@ -158,18 +158,17 @@ impl CheckedExpressionEvaluationV1 {
     /// exact read is backed by its live, checked invocation-result Home.
     /// This keeps arbitrary Dynamic values out of the String operation domain.
     pub(crate) fn dynamic_local_carrier_read_v1(&self, node: usize) -> bool {
-        let Some(reference @ CheckedExpressionReferenceV1::DynamicInvocationResult(initializer)) =
-            self.references.get(&node)
-        else {
+        matches!(self.references.get(&node), Some(CheckedExpressionReferenceV1::DynamicInvocationResult(_)))
+            && self.borrowed_dynamic_carrier_read_v1(node)
+    }
+
+    pub(crate) fn borrowed_dynamic_carrier_read_v1(&self, node: usize) -> bool {
+        let Some(reference) = self.references.get(&node) else {
             return false;
         };
         reference.matches_node(&self.source, node)
-            && initializer.is_dynamic_value()
-            && initializer.binding().owner() == self.source.owner()
-            && initializer.source().owner() == self.source.owner()
             && !self.owned_result_nodes().contains(&node)
-            && initializer
-                .dynamic_home_binding_v1()
+            && reference.invocation_carrier_home_v1()
                 .is_some_and(|owner| self.prior_homes.contains(&LiveHomeV1::Stable(owner)))
     }
     pub(crate) fn borrowed_carrier_operand_v1(

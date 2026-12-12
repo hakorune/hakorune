@@ -74,7 +74,9 @@ impl LexicalCallArgumentProjectionV1 {
         if packet.completion == ArgumentCompletionV1::OwnedTextDeferred {
             return Ok(Dynamic::BorrowedText(String::OwnedString(value)).into());
         }
-        if packet.completion == ArgumentCompletionV1::DynamicCarrierDeferred {
+        if packet.completion == ArgumentCompletionV1::DynamicCarrierDeferred
+            || packet.frame.evaluation().borrowed_dynamic_carrier_read_v1(0)
+        {
             return Ok(crate::mir::instruction::DynamicCallOperandV1::Carrier(value));
         }
         let operand = match packet.body.values.first().and_then(Option::as_ref) {
