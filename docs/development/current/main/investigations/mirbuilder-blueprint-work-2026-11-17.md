@@ -393,6 +393,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
+| DL-14 | sonnet の 4 回目の数えの「判断が要る」のうち、ユーザーが決めた 3 つ(2026-12-12): ① `NYASH_MIR_UNIFIED_CALL=0`・`NYASH_JSON_SCHEMA_V1=0` の道を退役(比較 smoke の 2 行と suite 外の phase2034 canary を直し、v0 の読み口の Python 約 750 行を閉じる) ② いつも赤い source-plan の guard 2 本(1,151 行)は、守っている物を確かめてから直すか消す ③ 実引数の準備の重なりの数え(付録 §9)を続ける | DL-13 の後 |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
