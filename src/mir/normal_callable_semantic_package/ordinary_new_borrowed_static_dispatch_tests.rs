@@ -1,12 +1,11 @@
 //! Exact original fact membership keeps unrelated ingress failures local.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use std::collections::BTreeSet;
 
 #[test]
 fn static_dispatch_preserves_selected_error_and_unselected_literal_scope() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) local a = Layout.pick(8) return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) local a = Layout.pick(8) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
         .borrowed_formal_source
@@ -105,9 +104,7 @@ fn static_dispatch_preserves_selected_error_and_unselected_literal_scope() {
 
 #[test]
 fn static_dispatch_selected_missing_fact_cannot_fall_back() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }");
     let ingress = package
         .ordinary_new_claim_ledger
         .ingress_for_test();
@@ -118,7 +115,7 @@ fn static_dispatch_selected_missing_fact_cannot_fall_back() {
         .claim_target(fact.call_source().caller(), site.site())
         .unwrap();
     let claim = claim.clone();
-    let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Main { main() { return 0 } }").unwrap();
+    let foreign = issue_fixture("static box Main { main() { return 0 } }");
     let missing = foreign
         .ordinary_new_claim_ledger
         .borrowed_formal_source

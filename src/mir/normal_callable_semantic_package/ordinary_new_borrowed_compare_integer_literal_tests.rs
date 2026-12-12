@@ -1,4 +1,5 @@
 //! Original literal source membership and same-entry physical observations.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::builder::MirBuilder;
 use crate::mir::resolved_semantics::SourcePathV1;
@@ -10,7 +11,7 @@ fn fixture() -> (
     OwnedExprSiteV1,
 ) {
     let text = "box Transport { birth() {} probe(p): i64 { if p > 0 { return 1 } if 0 > p { return 2 } return 0 } } static box Main { main() { local recv = new Transport() local out = recv.probe(5) return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let package = issue_fixture(text);
     let ledger = package.ordinary_new_claim_ledger.clone();
     let contract = package
         .parameter_contracts

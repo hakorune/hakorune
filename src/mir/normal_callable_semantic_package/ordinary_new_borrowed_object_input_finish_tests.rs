@@ -1,12 +1,11 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use std::rc::Rc;
 type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
 
 fn package() -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Maker { make(size: i64) { return new Token() } relay() { return me.make(7) } ignored() { local item = me.make(8) return 0 } } static box Main { main() { return 0 } }"
-    ).unwrap()
+    issue_fixture("box Token {} box Maker { make(size: i64) { return new Token() } relay() { return me.make(7) } ignored() { local item = me.make(8) return 0 } } static box Main { main() { return 0 } }")
 }
 
 fn restage_original_inputs(package: &mut Package) -> (FunctionOwnerIdV1, Vec<OwnedExprSiteV1>) {
@@ -406,9 +405,7 @@ fn typed_object_input_target_lender_shares_original_storage_and_sibling_failures
 
 #[test]
 fn guarded_object_actuals_refuse_static_source_and_reconstructed_snapshot_drift() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }",
-    ).unwrap();
+    let package = issue_fixture("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }");
     let ledger = &package.ordinary_new_claim_ledger;
     let source = ledger.ingress_for_test();
     let (call, rows, identity) = source
@@ -475,9 +472,7 @@ fn guarded_object_actuals_refuse_static_source_and_reconstructed_snapshot_drift(
 
 #[test]
 fn object_input_finishes_original_literal_sibling_without_a_guarded_declaration() {
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }",
-    ).unwrap();
+    let mut package = issue_fixture("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }");
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let source = ledger.ingress_for_test();
     let (call, literal) = source

@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::{
     LocalCallArgumentV1, TerminalCallArgumentV1,
@@ -523,7 +524,7 @@ fn final_terminal_result_gate_refuses_real_unit_float_missing_and_foreign_contra
     assert!(format!("{error:?}").contains("lexical-instance-call/unit-value-use"), "{error:?}");
     // The same Float declaration/call can independently reach the late gate.
     let float_source = text.replace("recv.unit(1) ", "");
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&float_source).unwrap();
+    let package = issue_fixture(&float_source);
     let ledger = &package.ordinary_new_claim_ledger;
     let slots = ledger.lexical_instance_calls.borrow();
     {

@@ -1,4 +1,5 @@
 //! Packet selection is final incoming + actuals + original Completion, not inventory alone.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StaticLocalSourceSelectionV1;
 
@@ -14,10 +15,7 @@ fn reseal(ledger: &mut OrdinaryNewClaimLedgerV1) {
 const TEXT: &str = "static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) local a = Layout.pick(8) return 0 } }";
 fn package() -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1
 {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        TEXT,
-    )
-    .unwrap()
+    issue_fixture(TEXT)
 }
 
 #[test]
@@ -35,8 +33,7 @@ fn real_bin_size_if_condition_uses_checked_formal_source_for_home() {
         ("original", original),
         ("greater-equal", greater_equal.as_str()),
     ] {
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source)
-            .unwrap();
+        let package = issue_fixture(source);
         let ledger = &package.ordinary_new_claim_ledger;
         let incoming = ledger.ingress_for_test();
         let row = incoming
@@ -124,9 +121,7 @@ fn static_packet_selection_retains_exact_final_source_and_sealed_routes() {
         count += 1;
     }
     assert_eq!(count, 2);
-    let zero = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { word() { return 8 } run() { local a = me.word() local b = me.word() return 0 } } static box Main { main() { return 0 } }",
-    ).unwrap();
+    let zero = issue_fixture("static box Layout { word() { return 8 } run() { local a = me.word() local b = me.word() return 0 } } static box Main { main() { return 0 } }");
     let ledger = &zero.ordinary_new_claim_ledger;
     let originals: Vec<_> = ledger
         .ingress_for_test()
@@ -381,7 +376,7 @@ fn static_packet_physical_selector_preserves_original_error_demand_scope() {
 #[test]
 fn static_packet_lender_rejects_same_shape_scalar_actual_drift() {
     let text = "static box Layout { pick(p, q: i64) { return q } } static box Main { main() { local a = Layout.pick(8, 9) return 0 } }";
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let mut package = issue_fixture(text);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let row = &ledger
         .ingress_for_test()

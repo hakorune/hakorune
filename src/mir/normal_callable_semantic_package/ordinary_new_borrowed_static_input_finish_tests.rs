@@ -3,12 +3,7 @@
 use super::*;
 type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
-fn package(text: &str) -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        text,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 const TEXT: &str = "static box Layout { word() { return 8 } run() { local a = me.word() local b = me.word() return a + b } } static box Main { main() { return 0 } }";
 fn originals(package: &Package) -> Vec<Rc<StaticIncomingSourceV1>> {
     package

@@ -1,4 +1,5 @@
 //! Source-only Instance phase is distinct from executable forwarding.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 #[test]
@@ -8,7 +9,7 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
     let source = "box Transport { birth() { } probe(p): i64 {
         if p <= 8 { return p * 2 } local out = me.sink(p) return 0
     } sink(q): i64 { return 0 } } static box Main { main() { return 0 } }";
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let mut package = issue_fixture(source);
     // Check the source producer's boundary independently of later input closure.
     // Restaging passive actuals does not revoke the preexisting Completion;
     // this row itself must still refuse executable argument lending.
@@ -38,7 +39,7 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
         ordinary.validate_input_v1(input, prepared, Some(&package.parameter_contracts)).unwrap();
         assert!(ordinary.validate_input_v1(input, prepared, None).is_err(),
             "passive Instance syntax cannot replace the complete declaration census");
-        let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+        let foreign = issue_fixture(source);
         foreign.batch().with_lowering_input(slot, |other| {
             let method = other.function().method_call_source_v1(site.site()).unwrap();
             assert!(super::super::call_result_source::ordinary_argument_call_source_v1(
@@ -407,7 +408,7 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
             assert!(revalidate_passive_instance_incoming_with_array_context_v1(&ingress, parameters, original, &drifted, &classes, None)
                 .unwrap_err().contains("reconstructed-snapshot"));
             assert!(super::super::super::borrowed_formal_actuals::instance_source::reconstruct_instance_source_actuals_v1(&ingress, parameters, original, identity, None).is_err());
-            let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Main { main() { return 0 } }").unwrap();
+            let foreign = issue_fixture("static box Main { main() { return 0 } }");
             assert!(super::super::super::borrowed_formal_actuals::instance_source::reconstruct_instance_source_actuals_v1(
                 &ingress, parameters, original, identity, Some(&foreign.ordinary_new_claim_ledger),
             ).unwrap_err().contains("foreign-ingress"));
@@ -439,7 +440,7 @@ fn owning_object_local_input_keeps_qualified_sibling_and_refuses_phase_and_censu
             relay(size: i64) {{ local out = me.make(size) return out }}
             qualified() {{ return me.make(7) }}
         }} static box Main {{ main() {{ return 0 }} }}");
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let mut package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let source = ledger.borrowed_formal_source.as_ref().unwrap();
         let ingress = source.as_ref().unwrap();
@@ -497,7 +498,7 @@ fn returned_field_input_keeps_qualified_object_phase_and_refuses_instance_drift(
             qualified(h) { if h == null { return new Token() } return me.consume(h) }
             probe() { local a = me.seed() local b = me.consume(a.child) return 0 } }
         static box Main { main() { return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let package = issue_fixture(text);
     let ledger = &package.ordinary_new_claim_ledger;
     let source = ledger.borrowed_formal_source.as_ref().unwrap();
     let ingress = source.as_ref().unwrap();

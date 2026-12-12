@@ -1,11 +1,9 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 #[test]
 fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Size { norm(size) { if size <= 0 { return 1 } return size } run(size) { local n = me.norm(size) return 0 } } static box Layout { pass(size) { return Size.norm(size) } } static box Main { main() { return 0 } }",
-    )
-    .unwrap();
+    let package = issue_fixture("static box Size { norm(size) { if size <= 0 { return 1 } return size } run(size) { local n = me.norm(size) return 0 } } static box Layout { pass(size) { return Size.norm(size) } } static box Main { main() { return 0 } }");
     let ledger = &package.ordinary_new_claim_ledger;
     let ingress = ledger.ingress_for_test();
     let original = ingress

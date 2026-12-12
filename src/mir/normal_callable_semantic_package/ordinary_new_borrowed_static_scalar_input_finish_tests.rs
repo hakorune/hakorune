@@ -1,4 +1,5 @@
 //! Whole-cohort scalar closure and the sibling-removal refusal.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::ValueId;
 
@@ -6,9 +7,7 @@ const SOURCE: &str = "static box Size { mul(p) { if p <= 8 { return p * 2 } retu
 
 #[test]
 fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
-    let qualified_only = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Size { mul(p) { if p <= 8 { return p * 2 } return 0 } } static box Layout { class_size() { return Size.mul(4) } } static box Main { main() { return 0 } }"
-    ).unwrap();
+    let qualified_only = issue_fixture("static box Size { mul(p) { if p <= 8 { return p * 2 } return 0 } } static box Layout { class_size() { return Size.mul(4) } } static box Main { main() { return 0 } }");
     let ledger = &qualified_only.ordinary_new_claim_ledger;
     let ingress = ledger.ingress_for_test();
     for call in ingress.source_incoming.exact_rows() {
@@ -23,7 +22,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
         } else {
             SOURCE.to_owned()
         };
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source).unwrap();
+        let mut package = issue_fixture(&source);
         let ledger = &package.ordinary_new_claim_ledger;
         let ingress = ledger.ingress_for_test();
         let owner = package

@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
 use std::rc::Rc;
@@ -53,10 +54,7 @@ fn bool_entry_rejects_non_return_context_and_unbound_caller_actual() {
 
 fn package(body: &str, main: &str) -> VerifiedNormalCallableSemanticPackageV1 {
     let source = format!("box Transport {{ birth() {{ }} probe(p): i64 {{ {body} }} sink(q): i64 {{ return 0 }} }} static box Main {{ main() {{ {main} }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &source,
-    )
-    .unwrap()
+    issue_fixture(&source)
 }
 
 fn target(
@@ -91,7 +89,7 @@ fn installed_ordinary_loan_borrows_all_actual_domains_without_reclassifying_form
         bool_caller(): i64 { local recv = new Transport() local out = recv.probe(true) return 0 }
         home_caller(): i64 { local recv = new Transport() local out = recv.probe(recv) return 0 }
     } static box Main { main() { return 0 } }";
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let package = issue_fixture(source);
     let (owner, parameters) = target(&package);
     let ledger = &package.ordinary_new_claim_ledger;
     let ingress = ledger.ingress_for_test();
@@ -450,7 +448,7 @@ fn static_opaque_loan_preserves_the_ordinary_source_failure() {
     let source = "box Transport { birth() { } probe(p): i64 { return 0 } }
         static box Utility { probe(p): i64 { return 0 } }
         static box Main { main() { local recv = new Transport() local out = recv.probe(0) return 0 } }";
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let mut package = issue_fixture(source);
     Rc::get_mut(&mut package.ordinary_new_claim_ledger)
         .unwrap()
         .borrowed_formal_source = Some(Err("unrelated-source-error".into()));
@@ -516,7 +514,7 @@ fn ordered_projection_corruption_is_terminal_for_entry_and_taken_call() {
         let source = "box Transport { birth() { } probe(p, q: i64): i64 { return q } }
             static box Main { main() { local recv = new Transport()
                 local a = recv.probe(true, 7) local b = recv.probe(false, 8) return 0 } }";
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+        let mut package = issue_fixture(source);
         let (owner, parameters) = target(&package);
         let foreign_binding = parameters[0].1;
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
@@ -597,10 +595,7 @@ fn mixed_projection_package(
     main: &str,
 ) -> VerifiedNormalCallableSemanticPackageV1 {
     let source = format!("box Transport {{ birth() {{ }} probe(p, q: {scalar_type}): i64 {{ return q }} }} static box Main {{ main() {{ {main} }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &source,
-    )
-    .unwrap()
+    issue_fixture(&source)
 }
 
 #[test]

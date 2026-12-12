@@ -1,4 +1,5 @@
 //! Source-only nullable Return and field-write requirements.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 #[test]
@@ -33,7 +34,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
             "if p == null { return null } if n <= 0 { return null } p.value = n return p"
         } else { "if p == null { return null } return p" };
         let text = format!("box Item {{ value: i64 birth() {{ me.value = 5 }} }} box Leaf {{ birth() {{}} maybe(p: Item, n) {{ {body} }} }} static box Main {{ main() {{ return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let source = ledger.ingress_for_test();
         let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("Leaf", "maybe", 2);
@@ -92,7 +93,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
             assert_eq!(pair.receiver.2.site(), write.write().receiver_site());
             assert_eq!(pair.value.2.site(), write.write().assignment().value_site());
             assert!(checked_field_write_pair_v1(owner, &[], draft, frames[0]).is_err());
-            let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+            let foreign = issue_fixture(&text);
             let foreign_ledger = &foreign.ordinary_new_claim_ledger;
             let foreign_source = foreign_ledger.ingress_for_test();
             let foreign_contract = foreign.parameter_contracts.iter().find(|row|
@@ -116,7 +117,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
             assert!(!draft.uses.iter().any(|row| matches!(row.kind,
                 BorrowedFormalUseDraftKindV1::FieldReadOperand { .. })));
         }
-        let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let foreign = issue_fixture(&text);
         assert!(foreign.ordinary_new_claim_ledger.callable_result_classes.recheck_borrowed_formal_return_source_v1(returned).is_err());
         if let Some(write) = receiver {
             assert!(foreign.ordinary_new_claim_ledger.field_write_claims.recheck_original_write_source_v1(write).is_err());

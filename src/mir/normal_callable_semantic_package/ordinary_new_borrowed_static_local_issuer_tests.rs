@@ -1,4 +1,5 @@
 //! The local issuer corroborates exact source identity at the callback seam.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::{
     issue_static_source_local_for_test, BorrowedCallActualRequestV1, BorrowedCallArgumentsV1,
@@ -6,9 +7,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 
 #[test]
 fn static_local_issuer_rejects_same_arity_corrupted_source_arguments() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }");
     let ledger = &package.ordinary_new_claim_ledger;
     let source = ledger.ingress_for_test();
     let fact = source.static_arguments.values().next().unwrap();

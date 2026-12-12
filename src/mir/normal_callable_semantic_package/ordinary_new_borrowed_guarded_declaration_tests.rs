@@ -1,10 +1,9 @@
 //! Declaration and required-input correspondence use the same original source.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 fn guarded_package() -> VerifiedNormalCallableSemanticPackageV1 {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } relayHandle(token: Token, size) { if token == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }",
-    ).unwrap()
+    issue_fixture("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } relayHandle(token: Token, size) { if token == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }")
 }
 
 #[test]

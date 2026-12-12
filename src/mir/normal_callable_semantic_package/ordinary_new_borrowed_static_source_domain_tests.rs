@@ -5,12 +5,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
-fn package(source: &str) -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        source,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 fn ingress(
     package: &Package,
 ) -> &super::super::super::borrowed_formal_source::PreparedBorrowedFormalIngressV1 {

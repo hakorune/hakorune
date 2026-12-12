@@ -1,4 +1,5 @@
 //! Original Instance input/result laws and whole-cohort refusals.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 #[test]
@@ -11,7 +12,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
         .replace("local out = me.take(h, size)", "local anchor = me.take(h, size) local out = me.take(h, size)")
         .replace("local out = me.take(alias, size)", "local anchor = me.take(alias, size) local out = me.take(alias, size)");
     let text = if missing_guard { missing_guard_text.as_str() } else { text };
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let mut package = issue_fixture(text);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     if missing_guard {
         let source = ledger.ingress_mut_for_test();
@@ -195,7 +196,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
     .contains("cohort-unfinished"));
     ledger.completion_index.insert(original.callee, saved);
     // Borrowing a foreign original signature must fail even after installation.
-    let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let foreign = issue_fixture(text);
     ledger.original_instance_input_issuance.get_mut().unwrap().1 =
         foreign.physical_signature.clone();
     let source = ledger.ingress_for_test();

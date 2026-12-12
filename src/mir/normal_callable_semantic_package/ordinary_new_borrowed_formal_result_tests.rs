@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
 use std::rc::Rc;
@@ -9,10 +10,7 @@ fn package(
     arguments: &str,
 ) -> VerifiedNormalCallableSemanticPackageV1 {
     let text = format!("box Transport {{ birth() {{ }} probe({parameters}) {result} {{ {body} }} }} static box Main {{ main() {{ local recv = new Transport() local out = recv.probe({arguments}) return 0 }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &text,
-    )
-    .unwrap()
+    issue_fixture(&text)
 }
 
 fn take(package: &VerifiedNormalCallableSemanticPackageV1) -> LexicalInstanceCallDispositionRowV1 {
@@ -645,8 +643,7 @@ fn scalar_source_loan_requires_same_live_original_result_without_execution_permi
         box Parent { child: Transport birth() { me.child = new Transport() }
             run(p) { return me.child.probe(p) } }
         static box Main { main() { local recv = new Parent() return recv.run(true) } }";
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source)
-        .unwrap();
+    let mut package = issue_fixture(source);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let site = ledger.lexical_instance_calls.borrow().iter().find_map(|(site, slot)| {
         match slot {

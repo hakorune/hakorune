@@ -1,4 +1,5 @@
 //! Passive source atoms do not infer flow, ownership or transport capability.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::borrowed_actual_source_atom_v1;
 
@@ -32,9 +33,7 @@ fn borrowed_source_atoms_preserve_literal_tags_signed_site_and_unsupported_spell
 
 #[test]
 fn borrowed_source_atoms_keep_parameter_identity_without_home_or_scalar_grant() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Transport { probe(p): i64 { return 0 } forward(p) { local out = me.probe(p) return 0 } } static box Main { main() { local s = new Transport() local out = s.forward(7) return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("box Transport { probe(p): i64 { return 0 } forward(p) { local out = me.probe(p) return 0 } } static box Main { main() { local s = new Transport() local out = s.forward(7) return 0 } }");
     let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
     let mut instance_rows = 0;
     for row in ingress.source_incoming.source_rows_v1().filter(|row| row.source.instance().is_some()) {

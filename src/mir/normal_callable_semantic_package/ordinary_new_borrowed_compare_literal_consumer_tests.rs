@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::{BasicBlock, CompareOp, ConstValue, MirType};
 fn fixture(side: usize, cross: bool) -> (MirFunction, Binding, Vec<Binding>, Binding) {
@@ -172,8 +173,7 @@ fn borrowed_literal_consumer_rejects_unreachable_copy_and_deleted_root() {
 
 #[test]
 fn borrowed_literal_consumer_failed_handoff_preserves_unpublished_state() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Transport { birth() {} probe(p): i64 { if p > 0 { return 1 } return 0 } } static box Main { main() { local recv = new Transport() return recv.probe(5) } }").unwrap();
+    let package = issue_fixture("box Transport { birth() {} probe(p): i64 { if p > 0 { return 1 } return 0 } } static box Main { main() { local recv = new Transport() return recv.probe(5) } }");
     let ledger = &package.ordinary_new_claim_ledger;
     let contract = package
         .parameter_contracts

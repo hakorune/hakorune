@@ -1,4 +1,5 @@
 //! Exact source loan and original completion, without final operand inference.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::builder::MirBuilder;
 use crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1 as Family;
@@ -12,7 +13,7 @@ fn fixture(
     OwnedExprSiteV1,
 ) {
     let text = format!("box Transport {{ birth() {{}} probe(p,q): i64 {{ if {condition} {{ return 1 }} return 0 }} }} static box Main {{ main() {{ local recv = new Transport() local out = recv.probe(5,6) return 0 }} }}");
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+    let package = issue_fixture(&text);
     let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
     let contract = package
         .parameter_contracts
@@ -118,9 +119,7 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
 
 #[test]
 fn borrowed_compare_source_requires_exact_operator_owner_and_entry() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Token {} box Transport { probe(p,q): i64 { if p == q { return 1 } return 0 } } static box Main { main() { local recv = new Transport() local token = new Token() local n = recv.probe(token,token) return 0 } }"
-    ).unwrap();
+    let package = issue_fixture("box Token {} box Transport { probe(p,q): i64 { if p == q { return 1 } return 0 } } static box Main { main() { local recv = new Transport() local token = new Token() local n = recv.probe(token,token) return 0 } }");
     let object_ledger = &package.ordinary_new_claim_ledger;
     let formal = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap();
     let object_source = object_ledger.ingress_for_test();
@@ -384,9 +383,7 @@ fn borrowed_compare_consumer_handoff_rejects_missing_and_orphan_groups() {
 #[test]
 fn mixed_instance_compare_shares_original_body_source_qualification() {
     for missing_guard in [false, true] {
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-            "box Handle {} box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(handle: Handle, size): i64 { if handle == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }",
-        ).unwrap();
+        let mut package = issue_fixture("box Handle {} box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(handle: Handle, size): i64 { if handle == null { return 0 } if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Main { main() { return 0 } }");
         let owner = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap().owner;
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         let source = ledger.ingress_for_test();

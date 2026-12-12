@@ -1,4 +1,5 @@
 //! Original Mul source/append observations, not finished execution permission.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::builder::MirBuilder;
 
@@ -10,7 +11,7 @@ fn fixture(
     OwnedExprSiteV1,
 ) {
     let text = format!("box Transport {{ birth() {{}} probe(p,q): i64 {{ {body} }} }} static box Main {{ main() {{ local recv = new Transport() local out = recv.probe(5,6) return 0 }} }}");
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+    let package = issue_fixture(&text);
     let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
     let contract = package
         .parameter_contracts

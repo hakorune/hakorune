@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1;
 
@@ -106,9 +107,7 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
         assert!(ledger.checked_local_scalar_call_result_v1(&row).unwrap_err().contains("source-missing-or-drift"));
         row.scalar_result = retained;
         ledger.checked_local_scalar_call_result_v1(&row).unwrap();
-        let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-            "static box Main { main() { return 0 } }",
-        ).unwrap();
+        let foreign = issue_fixture("static box Main { main() { return 0 } }");
         assert!(ledger.checked_root_array_holder_caller_v1(observation.owner(), &foreign.selected,
             ledger.original_parameter_contracts.as_ref()).unwrap_err()
             .contains("original-issuance-drift"));

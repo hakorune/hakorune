@@ -1,4 +1,5 @@
 //! Pending source evidence cannot regain permission through a result annotation.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1;
 
@@ -191,7 +192,7 @@ fn field_array_result_retains_one_read_and_all_original_returns() {
         ("local v = me.values.get(0) local h = new Handle(v) local peer = new Handle(v) return v", 1),
     ] {
         let text = format!("box Handle {{ n: i64 birth(n) {{ me.n = n }} }} box Page {{ values: ArrayBox = new ArrayBox() birth() {{ }} probe(handle): i64 {{ if handle <= 0 {{ return 0 }} me.values.set(0, 7) {body} }} relay(handle): i64 {{ if handle <= 0 {{ return 0 }} return me.probe(handle) }} }} static box Main {{ main() {{ local scalar = 7 local h = new Handle(scalar) return 0 }} }}");
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+        let package = issue_fixture(&text);
         let ledger = &package.ordinary_new_claim_ledger;
         let contract = package.parameter_contracts.iter().find(|row|
             package.selected.key_for_batch_slot(row.batch_slot).is_some_and(|key|
@@ -253,9 +254,7 @@ fn field_array_result_retains_one_read_and_all_original_returns() {
 
 #[test]
 fn parameterless_result_source_requires_original_parameter_census() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "box Probe { zero() { return true } one(p) { return true } } static box Main { main() { return 0 } }",
-    ).unwrap();
+    let package = issue_fixture("box Probe { zero() { return true } one(p) { return true } } static box Main { main() { return 0 } }");
     for arity in [0, 1] {
         let contract = package.parameter_contracts.iter().find(|row|
             matches!(package.selected.key_for_batch_slot(row.batch_slot),
@@ -285,7 +284,7 @@ fn parameterless_result_source_requires_original_parameter_census() {
 #[test]
 fn qualified_scalar_family_keeps_preflight_and_retained_loss_fail_closed() {
     let text = "box Handle { block_id: i64 birth() { me.block_id = 0 } } box Leaf { probe(p: Handle) { if p == null { return false } return true } } box Parent { child: Leaf birth() { me.child = new Leaf() } run(p: Handle) { if p == null { return false } return me.child.probe(p) } qualified() { local h = new Handle() return me.run(h) } } static box Main { main() { return 0 } }";
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
+    let mut package = issue_fixture(text);
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let ingress = ledger.ingress_for_test();
     let original = ingress.source_incoming.exact_rows().find(|row|

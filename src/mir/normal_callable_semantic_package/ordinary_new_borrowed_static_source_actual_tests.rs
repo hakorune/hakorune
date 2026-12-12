@@ -1,12 +1,5 @@
 //! Same source port retains Static symbolic actuals without executable proofs.
-fn package(
-    source: &str,
-) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        source,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 use super::*;
 
 const TEXT: &str = "static box Layout { pick(p) { local alias: i64 = p if p <= 0 { return 0 } return 1 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) local a = Layout.pick(8) return 0 } }";

@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 
 fn package(
@@ -270,10 +271,7 @@ fn mixed_package(
     main: &str,
 ) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
     let source = format!("box Transport {{ birth() {{ }} probe(p, q: {scalar_type}): i64 {{ return 0 }} }} static box Main {{ main() {{ {main} }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &source,
-    )
-    .unwrap()
+    issue_fixture(&source)
 }
 
 fn mixed_candidates(
@@ -559,10 +557,7 @@ fn nested_package(
     main: &str,
 ) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
     let source = format!("box Transport {{ birth() {{ }} probe({parameters}): i64 {{ return 0 }} wrap(x: i64): i64 {{ return x }} pair(x: i64, y: i64): i64 {{ return x }} }} static box Main {{ main() {{ local recv = new Transport() {main} }} }}");
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        &source,
-    )
-    .unwrap()
+    issue_fixture(&source)
 }
 
 fn assert_nested_consumers(

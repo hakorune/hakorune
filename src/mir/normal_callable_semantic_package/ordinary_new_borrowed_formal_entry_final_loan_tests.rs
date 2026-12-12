@@ -89,7 +89,7 @@ fn final_entry_loan_does_not_hide_pending_or_changed_incoming() {
 #[test]
 fn static_entry_loan_requires_original_successful_completion() {
     for rejected in 0..3 {
-        let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Layout { pick(p) { return 0 } } static box Main { main() { local a = Layout.pick(7) return 0 } }").unwrap();
+        let mut package = issue_fixture("static box Layout { pick(p) { return 0 } } static box Main { main() { local a = Layout.pick(7) return 0 } }");
         let owner = package
             .ordinary_new_claim_ledger
             .ingress_for_test()
@@ -106,7 +106,7 @@ fn static_entry_loan_requires_original_successful_completion() {
         if rejected == 1 {
             ledger.completion_index.insert(owner, Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::OwnerClosureMismatch));
         } else if rejected == 2 {
-            let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Foreign { pick(p) { return 0 } } static box Main { main() { local a = Foreign.pick(7) return 0 } }").unwrap();
+            let foreign = issue_fixture("static box Foreign { pick(p) { return 0 } } static box Main { main() { local a = Foreign.pick(7) return 0 } }");
             let completion = foreign
                 .ordinary_new_claim_ledger
                 .completion_index

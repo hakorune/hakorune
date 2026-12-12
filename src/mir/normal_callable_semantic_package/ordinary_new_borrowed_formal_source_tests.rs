@@ -1,3 +1,4 @@
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 
@@ -9,7 +10,7 @@ fn real_bin_size_checked_add_initializer_advances_home_prefix() {
         SourceStmtSiteV1,
     };
     let source = include_str!("../../../lang/src/hako_alloc/memory/size_class_box.hako");
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
+    let package = issue_fixture(source);
     let key = crate::mir::builder::CanonicalSameModuleCallableKeyV1::static_box_method(
         "SizeClassBox",
         "bin_size",
@@ -59,7 +60,7 @@ fn real_bin_size_positive_literal_divide_advances_only_local_home() {
         ),
     ];
     for (source, first_uncovered) in variants {
-        let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source).unwrap();
+        let package = issue_fixture(&source);
         let key = crate::mir::builder::CanonicalSameModuleCallableKeyV1::static_box_method(
             "SizeClassBox",
             "bin_size",

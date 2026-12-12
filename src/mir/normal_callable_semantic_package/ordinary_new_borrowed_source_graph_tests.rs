@@ -6,12 +6,7 @@ use super::*;
 use std::rc::Rc;
 type Package =
     crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
-fn package(source: &str) -> Package {
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        source,
-    )
-    .unwrap()
-}
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture as package;
 const INSTANCE: &str = "box Heap { lookup(p) { return 0 } unused(q) { return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }";
 const STATIC: &str = "static box Layout { class_id(p) { local alias: i64 = p return 0 } } static box Main { main() { local k = Layout.class_id(7) return 0 } }";
 

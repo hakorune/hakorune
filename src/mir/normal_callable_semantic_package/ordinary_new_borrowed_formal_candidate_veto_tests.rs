@@ -1,12 +1,11 @@
 //! A source candidate must retain scanner vetoes beside otherwise good input.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 
 #[test]
 fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
-    let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) return 0 } } static box Main { main() { local heap = new Heap() local a = heap.lookup(7) local b = heap.lookup(8) return 0 } }",
-    ).unwrap();
+    let mut package = issue_fixture("static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) return 0 } } static box Main { main() { local heap = new Heap() local a = heap.lookup(7) local b = heap.lookup(8) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
         .ingress_for_test();
@@ -516,9 +515,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
 
 #[test]
 fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        "static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) local recv = new Heap() local out = recv.sink(size) return 0 } sink(value) { local k = Layout.class_id(value) return 0 } } static box Main { main() { local heap = new Heap() local out = heap.lookup(7) return 0 } }",
-    ).unwrap();
+    let package = issue_fixture("static box Layout { class_id(size) { local alias: i64 = size return 0 } } box Heap { lookup(size) { local k = Layout.class_id(size) local recv = new Heap() local out = recv.sink(size) return 0 } sink(value) { local k = Layout.class_id(value) return 0 } } static box Main { main() { local heap = new Heap() local out = heap.lookup(7) return 0 } }");
     let source = package
         .ordinary_new_claim_ledger
         .ingress_for_test();
@@ -571,9 +568,9 @@ fn original_qualified_opaque_input_demands_whole_callee_without_global_cycle() {
 
 fn original_qualified_package(scalar: bool) -> crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1 {
     if scalar {
-        return crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("box Handle { block_id: i64 birth() { me.block_id = 0 } } box Maker { values: ArrayBox = new ArrayBox() birth() {} make(handle): i64 { if handle == null { return 0 } me.values.set(0, 7) return me.values.get(handle.block_id) } } box Holder { child: Maker birth() { me.child = new Maker() } relay(handle: Handle): i64 { if handle == null { return 0 } return me.child.make(handle) } relayAlias(handle: Handle): i64 { if handle == null { return 0 } local alias = handle return me.child.make(alias) } qualified(): i64 { local h = new Handle() local n = me.relay(h) return me.relayAlias(h) } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }").unwrap();
+        return issue_fixture("box Handle { block_id: i64 birth() { me.block_id = 0 } } box Maker { values: ArrayBox = new ArrayBox() birth() {} make(handle): i64 { if handle == null { return 0 } me.values.set(0, 7) return me.values.get(handle.block_id) } } box Holder { child: Maker birth() { me.child = new Maker() } relay(handle: Handle): i64 { if handle == null { return 0 } return me.child.make(handle) } relayAlias(handle: Handle): i64 { if handle == null { return 0 } local alias = handle return me.child.make(alias) } qualified(): i64 { local h = new Handle() local n = me.relay(h) return me.relayAlias(h) } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }");
     }
-    crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }").unwrap()
+    issue_fixture("box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }")
 }
 
 #[test]
