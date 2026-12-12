@@ -584,7 +584,7 @@ fn source_pre_effect(
     assert!(retained_source.binding_handoff_pending_v1());
     let handoff = retained_source.take_binding_handoff_v1().unwrap();
     assert_eq!(handoff, original);
-    assert!(Rc::ptr_eq(handoff.source().unwrap(), &source));
+    assert!(Rc::ptr_eq(handoff.source(), &source));
     assert!(!retained_source.binding_handoff_pending_v1());
     assert!(retained_source.take_binding_handoff_v1().unwrap_err().contains("already-taken"));
     drop(retained);

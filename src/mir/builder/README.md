@@ -887,18 +887,10 @@ iteration-local. This remains source-only; Dynamic operation results,
 prepared representation, PHI, backend metadata, route selection, retry, and
 fallback remain closed.
 
-The caller-zero `Outside(body-only rebind)` terminal now transports one
-move-only `CallableLoopOutsideReasonV1` containing the exact owner, Loop site,
-and grouped `CallableLoopOutsideRowV1` rows. Each Outside row keeps an
-observed `BindingRefV1`, its `(site, role)` receipts, and the explicit
-`BodyOnlyRebind` kind together. Ready schedules use the separate
-`CallableLoopReadyBindingRowV1` / `CallableLoopReadyBindingClassV1` vocabulary;
-Outside observation is never presented as an admitted Ready `Carrier`. Later
-code must not reconstruct either relation from separate binding/site arrays.
-The Outside remainder is checked by a private validator without issuing a
-throwaway Verified schedule, while `RawLoopChildEntry` consumes `Outside` only
-as a typed terminal. No ordinary JoinIR consumer, Builder effect, fallback,
-retry, or source-to-Recipe relation is opened by this transport slice.
+The checked body-only remainder retains each observed `BindingRefV1`,
+its ordered `(site, role)` receipts and its `BodyOnlyRebind` kind.
+It stays separate from the Ready schedule's carrier rows and is checked
+before `RawLoopChildEntry` lends the retained source and schedule.
 
 ### Callable Loop source-aware Facts issuer I0 / route-neutral planner I0 (retired)
 

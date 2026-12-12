@@ -56,11 +56,10 @@ impl CallableLoopBindingSourceV1 {
 }
 
 impl CallableLoopBindingProjectionDispositionV1 {
-    pub(in crate::mir::builder) fn source(&self) -> Result<&Rc<CallableLoopBindingSourceV1>, String> {
+    pub(in crate::mir::builder) fn source(&self) -> &Rc<CallableLoopBindingSourceV1> {
         match self {
-            Self::Ready(row) => Ok(&row.source),
-            Self::ReadyWithBodyOnly(row) => Ok(&row.source),
-            Self::Outside(_) => Err(freeze("outside-first-cohort")),
+            Self::Ready(row) => &row.source,
+            Self::ReadyWithBodyOnly(row) => &row.source,
         }
     }
 

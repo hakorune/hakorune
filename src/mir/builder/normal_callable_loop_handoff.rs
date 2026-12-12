@@ -40,32 +40,6 @@ pub(super) enum CallableLoopReadyBindingClassV1 {
 pub(super) enum CallableLoopBindingProjectionDispositionV1 {
     Ready(VerifiedCallableSemanticLoopBindingScheduleV1),
     ReadyWithBodyOnly(CallableLoopReadyBodyOnlyProductV1),
-    Outside(CallableLoopOutsideReasonV1),
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(super) struct CallableLoopOutsideReasonV1 {
-    owner: FunctionOwnerIdV1,
-    loop_site: SourceNodeSiteV1,
-    rows: Box<[CallableLoopOutsideRowV1]>,
-}
-
-impl CallableLoopOutsideReasonV1 {
-
-    pub(super) fn into_terminal_error(self) -> String {
-        let receipt_count = self
-            .rows
-            .iter()
-            .map(|row| row.receipts().len())
-            .sum::<usize>();
-        format!(
-            "[freeze:contract][callable-loop-handoff/outside-first-cohort] owner={:?} loop_site={:?} rows={} receipts={}",
-            self.owner,
-            self.loop_site.segments(),
-            self.rows.len(),
-            receipt_count,
-        )
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

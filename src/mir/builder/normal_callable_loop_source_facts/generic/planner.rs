@@ -53,7 +53,7 @@ pub(in crate::mir) fn issue_preissued_callable_loop_source_plan_v1(
         matches!(condition.node(), crate::ast::ASTNode::Literal {
             value: crate::ast::LiteralValue::Bool(true), ..
         }))?;
-    let bindings = Rc::clone(handoff.source()?);
+    let bindings = Rc::clone(handoff.source());
     let (source, frame, _) = membership.into_parts();
     // The original ledger includes reads inside opaque children too. Do not
     // replace this complete passive census with only traversable plan leaves.
@@ -77,7 +77,7 @@ impl RetainedCallableLoopSourceV1 {
         -> Result<CallableLoopBindingProjectionDispositionV1, String> {
         let handoff = self.binding_handoff.borrow_mut().take()
             .ok_or("[freeze:contract][preissued-loop/binding-handoff-already-taken]")?;
-        if !Rc::ptr_eq(handoff.source()?, &self.bindings) {
+        if !Rc::ptr_eq(handoff.source(), &self.bindings) {
             return Err("[freeze:contract][preissued-loop/binding-source-drift]".into());
         }
         Ok(handoff)
