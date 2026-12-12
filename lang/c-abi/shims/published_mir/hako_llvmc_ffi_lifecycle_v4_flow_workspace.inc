@@ -131,6 +131,26 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
   return 1;
 }
 
+/* Return one for a reachable lane, zero for a disproved lane, or minus one
+ * when the incoming state cannot justify the guarded End. */
+static int lv4_dynamic_carrier_guard_lane(hako_lv4_function_index* fn, yyjson_val* term,
+    uint32_t target, hako_lv4_state* outgoing) {
+  if (!fn->has_dynamic_carriers || !lv4_is(term, "op", "branch")) return 1;
+  hako_lv4_value* guarded = lv4_guarded_carrier_end(fn, term, NULL);
+  if (!guarded || guarded->carrier_flag == SIZE_MAX) return 1;
+  hako_lv4_state possible = outgoing[guarded->origin];
+  if (possible != LV4_DYNAMIC_CARRIER_LIVE && possible != LV4_DYNAMIC_CARRIER_BORROWED &&
+      possible != LV4_DYNAMIC_CARRIER_JOINED) return -1;
+  if (target == lv4_u(term, "then")) {
+    if (possible == LV4_DYNAMIC_CARRIER_BORROWED) return 0;
+    outgoing[guarded->origin] = LV4_DYNAMIC_CARRIER_LIVE;
+  } else {
+    if (possible == LV4_DYNAMIC_CARRIER_LIVE) return 0;
+    outgoing[guarded->origin] = 0;
+  }
+  return 1;
+}
+
 /* Read a snapshot, consume each moved obligation once, then install the
  * Phi destinations. A borrowed input leaves its exact stable Home live. */
 static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predecessor,

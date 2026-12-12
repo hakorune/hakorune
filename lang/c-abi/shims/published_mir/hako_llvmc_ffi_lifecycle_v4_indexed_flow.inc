@@ -770,21 +770,9 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     if (!next) return 0;
     int edge_faulted = ei ? failed : faulted;
     hako_lv4_state* outgoing = ei ? state : normal;
-    if (fn->has_dynamic_carriers && lv4_is(term, "op", "branch")) {
-      hako_lv4_value* guarded = lv4_guarded_carrier_end(fn, term, NULL);
-      if (guarded && guarded->carrier_flag != SIZE_MAX) {
-        hako_lv4_state possible = outgoing[guarded->origin];
-        if (possible != LV4_DYNAMIC_CARRIER_LIVE && possible != LV4_DYNAMIC_CARRIER_BORROWED &&
-            possible != LV4_DYNAMIC_CARRIER_JOINED) return 0;
-        if (next->id == lv4_u(term, "then")) {
-          if (possible == LV4_DYNAMIC_CARRIER_BORROWED) continue;
-          outgoing[guarded->origin] = LV4_DYNAMIC_CARRIER_LIVE;
-        } else {
-          if (possible == LV4_DYNAMIC_CARRIER_LIVE) continue;
-          outgoing[guarded->origin] = 0;
-        }
-      }
-    }
+    int carrier_lane = lv4_dynamic_carrier_guard_lane(fn, term, next->id, outgoing);
+    if (carrier_lane < 0) return 0;
+    if (!carrier_lane) continue;
     hako_lv4_state* projected = normal + stride;
     if (fn->has_text_carriers || fn->has_counted || fn->has_dynamic_carriers || (birth && edge_faulted)) {
       memcpy(projected, outgoing, stride * sizeof(*projected));
