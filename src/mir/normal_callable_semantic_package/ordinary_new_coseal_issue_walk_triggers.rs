@@ -370,7 +370,44 @@ pub(super) fn typed_static_walk_owners_v1(
     Ok(owners)
 }
 
-/// One declaration walk, with original Text-result dependencies before callers.
+/// Original reaching definitions of static arguments that need a callee
+/// result before the caller can install its local. These sites only order the
+/// existing declaration walk; Completion still proves each result.
+fn original_static_argument_result_sites_v1<'a>(
+    input: ResolvedFunctionLoweringInputV1<'a>,
+    consumer: &'a crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1,
+) -> impl Iterator<Item = OwnedExprSiteV1> + 'a {
+    use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
+    use crate::mir::resolved_semantics::{
+        source_value_flow::SourceValueOriginV1, ResolvedLexicalRefV1,
+    };
+
+    let function = input.function();
+    let flow = function.expression_source().value_flow();
+    consumer
+        .parameters()
+        .iter()
+        .zip(consumer.argument_sites())
+        .filter_map(move |(parameter, site)| {
+            if parameter.kind != CallableParameterContractKindV1::OpaqueHandle {
+                return None;
+            }
+            let flow = flow?;
+            let (binding, value) = flow.read_at(site)?;
+            if function.variable_ref(site) != Some(ResolvedLexicalRefV1::Local(binding))
+                || flow.read_has_no_normal_flow(site)
+            {
+                return None;
+            }
+            let origin = flow.alias_origin(value, |read| function.variable_ref(read))?;
+            let SourceValueOriginV1::Expression(producer) = flow.origin(origin)? else {
+                return None;
+            };
+            Some(OwnedExprSiteV1::new(input.owner(), producer.clone()))
+        })
+}
+
+/// One declaration walk, with original lifecycle result dependencies before callers.
 /// The graph orders existing loans; it creates no Completion or result authority.
 pub(super) fn text_completion_order_v1<'a>(
     source: &Result<super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1, String>,
@@ -389,6 +426,19 @@ pub(super) fn text_completion_order_v1<'a>(
         return Ok(declarations);
     };
     let mut dependencies = std::collections::BTreeMap::<u32, Vec<u32>>::new();
+    let declarations_by_owner: std::collections::BTreeMap<_, _> =
+        declarations.iter().map(|row| (row.owner(), row.batch_slot())).collect();
+    let mut argument_results = std::collections::BTreeSet::new();
+    for consumer in source.original_static_input_sources_v1() {
+        let Some(&caller_slot) = declarations_by_owner.get(&consumer.call_site().owner()) else {
+            continue;
+        };
+        batch
+            .with_lowering_input(caller_slot, |input| {
+                argument_results.extend(original_static_argument_result_sites_v1(input, consumer));
+            })
+            .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
+    }
     for original in source.original_static_input_sources_v1() {
         let Some(caller) = declarations
             .iter()
@@ -423,7 +473,10 @@ pub(super) fn text_completion_order_v1<'a>(
                 source.requires_text_return_walk_v1(input, results, None)
             })
             .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
-        if (required || original.carries_owned_dynamic_result_v1()) && caller.batch_slot() != callee.batch_slot() {
+        if (required || original.carries_owned_dynamic_result_v1()
+            || argument_results.contains(original.call_site()))
+            && caller.batch_slot() != callee.batch_slot()
+        {
             let children = dependencies.entry(caller.batch_slot()).or_default();
             if !children.contains(&callee.batch_slot()) {
                 children.push(callee.batch_slot());
