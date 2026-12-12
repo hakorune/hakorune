@@ -180,20 +180,16 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("root-exit-binding-drift"));
             }
         }
-        super::super::root_cleanup_graph::ordered_paths::validate(
-            function, bindings, entry, order, projection,
-            &self.planned_text_array_releases(owner),
-        )?;
         if let Some(projection) = projection {
-            super::super::root_cleanup_graph::ordered_structure::validate_projected(
-                function,
-                bindings,
-                entry,
-                projection,
-                order.ingress_result_for_entry(entry),
-                order.borrowed_expression_fault_v1(),
+            super::super::root_cleanup_graph::validate_projected_exit_v1(
+                function, bindings, entry, order, projection, projection,
+                &self.planned_text_array_releases(owner),
             )?;
         } else {
+            super::super::root_cleanup_graph::ordered_paths::validate(
+                function, bindings, entry, order, None,
+                &self.planned_text_array_releases(owner),
+            )?;
             super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
                 function,
                 bindings,

@@ -350,31 +350,18 @@ pub(in super::super) fn validate_finished_cleanup_entry(
     }
     order.validate_direct_entry(ledger, owner, exit, entry, bindings, finishing)?;
     order.validate_null_return(entry, bindings, Some(projection), finishing)?;
-    root_cleanup_graph::ordered_paths::validate_with_packet_projection_v1(
-        function,
-        bindings,
-        entry,
-        order,
-        finishing,
-        Some(projection),
-        &ledger.planned_text_array_releases(owner),
-    )?;
-    match finishing {
-        Some(finishing) => root_cleanup_graph::ordered_structure::validate_projected(
-            function,
-            bindings,
-            entry,
-            finishing,
-            order.ingress_result_for_entry(entry),
-            order.borrowed_expression_fault_v1(),
-        ),
-        None => root_cleanup_graph::ordered_structure::validate_finished_call(
-            function,
-            bindings,
-            entry,
-            order.ingress_result_for_entry(entry),
-        ),
+    let text_arrays = ledger.planned_text_array_releases(owner);
+    if let Some(finishing) = finishing {
+        return root_cleanup_graph::validate_projected_exit_v1(
+            function, bindings, entry, order, finishing, projection, &text_arrays,
+        );
     }
+    root_cleanup_graph::ordered_paths::validate_with_packet_projection_v1(
+        function, bindings, entry, order, None, Some(projection), &text_arrays,
+    )?;
+    root_cleanup_graph::ordered_structure::validate_finished_call(
+        function, bindings, entry, order.ingress_result_for_entry(entry),
+    )
 }
 
 pub(super) fn validate_finished_implicit_cleanup(

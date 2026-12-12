@@ -4,7 +4,8 @@
 
 use super::{freeze, BasicBlockId, MirFunction, MirInstruction};
 use crate::mir::instruction::InvokeOperation;
-use crate::mir::EdgeArgs;
+use super::root_home::{RootHomeCleanupOrderV1, RootHomeExitEntry};
+use crate::mir::{EdgeArgs, ValueId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem::{discriminant, Discriminant};
 
@@ -19,6 +20,25 @@ pub(super) mod ordered_paths;
 
 #[path = "root_cleanup_order_structure.rs"]
 pub(super) mod ordered_structure;
+
+/// Check both independent graph obligations at the same projected exit.
+pub(super) fn validate_projected_exit_v1(
+    function: &MirFunction,
+    bindings: &Bindings,
+    entry: &RootHomeExitEntry,
+    order: &RootHomeCleanupOrderV1,
+    projection: &super::physical_boundary::FinishedBindings,
+    packet_projection: &super::physical_boundary::FinishedBindings,
+    text_arrays: &BTreeSet<ValueId>,
+) -> Result<(), String> {
+    ordered_paths::validate_with_packet_projection_v1(
+        function, bindings, entry, order, Some(projection), Some(packet_projection), text_arrays,
+    )?;
+    ordered_structure::validate_projected(
+        function, bindings, entry, projection,
+        order.ingress_result_for_entry(entry), order.borrowed_expression_fault_v1(),
+    )
+}
 
 // Reachability alone admits a release loop. The original emitted cleanup must
 // be a DAG, including the no-opt case where no deleted node is followed.
