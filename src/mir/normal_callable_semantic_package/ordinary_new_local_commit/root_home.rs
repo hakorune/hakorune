@@ -7,7 +7,7 @@
 use super::*;
 #[path = "root_home/validation.rs"]
 mod validation;
-use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
+use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, RootHomeExitKeyV1};
 #[path = "root_home_cleanup_order.rs"]
 mod cleanup_order;
 #[path = "root_home/loop_carrier.rs"]
@@ -131,6 +131,33 @@ pub(crate) enum HomeCleanupActionV1 {
     Invoke(InvokeOperation),
     GuardedInvoke { condition: ValueId, operation: InvokeOperation },
     ArrayRelease(ValueId),
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    fn lexical_dynamic_home_end_v1(&self, home: &LiveHomeV1) -> Result<Option<HomeCleanupActionV1>, String> {
+        match home {
+            LiveHomeV1::DynamicRebind(frame) => {
+                CallValidationContextV1::Lowering(self)
+                    .with_original_rebind_v1(frame, |packet| {
+                        if !frame.is_lexical_dynamic_rebind_v1() || !frame.retains_dynamic_root_v2() {
+                            return Err(freeze("rebind-expression/dynamic-carrier-source"));
+                        }
+                        Ok(Some(InvokeOperation::DynamicCarrierEnd { carrier: packet.value() }.into()))
+                    })
+            }
+            LiveHomeV1::DynamicBranch(source) => {
+                let points = self.branch_dynamic_phis.borrow();
+                let point = points.get(&(source.site().clone(), source.binding()))
+                    .filter(|point| std::rc::Rc::ptr_eq(point.source(), source))
+                    .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))?;
+                Ok(Some(HomeCleanupActionV1::GuardedInvoke {
+                    condition: point.ownership(),
+                    operation: InvokeOperation::DynamicCarrierEnd { carrier: point.relation().values().0 },
+                }))
+            }
+            _ => Ok(None),
+        }
+    }
 }
 
 impl From<InvokeOperation> for HomeCleanupActionV1 {
