@@ -183,6 +183,40 @@ is produced, and the record value is published only after all checks pass.
 
 Ordinary boxes do not support `with` copy/update semantics.
 
+Value versus object (decided 2026-12-12, user decision recorded in ADR-003):
+
+```hako
+box Counter { n: i64 = 0 }
+local a = new Counter { n: 1 }
+local alias = a                   // same object
+local b = copy a                  // new outer object; child Boxes stay shared
+b.n = 10                          // a.n and alias.n stay 1
+
+record Point { x: i64, y: i64 }
+local p = Point { x: 1, y: 2 }    // records are built without `new`
+local q = p with { x: 10 }        // p.x stays 1
+
+a == alias                        // true: same object
+a == b                            // false even with equal fields
+q == Point { x: 10, y: 2 }        // true: records compare by content
+```
+
+- `=` passes the value; for a box that value is the same object.
+- `copy a` on a box makes one new outer object (shallow). Fields follow the
+  ordinary `=` rule, so child Boxes are shared; declaration initializers are not
+  re-run. Copy the child explicitly, or make it a record, when it must be
+  independent.
+- `with` is record-only and builds a new value from the named fields.
+- `==` compares records by content and boxes by identity (§4.3).
+- Record fields hold immutable values only. Implementation order: numbers
+  (`i64`, `usize`), then Bool, data-free enums and finite nested records, then
+  immutable `String` through the existing Text acquire/End owners. Mutable Boxes
+  are not record fields. Records have no methods; functions over records live
+  in static boxes.
+- Current reach: the canonical public MIR to closed EXE route does not yet
+  carry records, and box `copy` is not implemented (only numeric and Bool
+  `copy`).
+
 Design SSOT:
 
 - `docs/development/current/main/design/record-box-two-surface-one-substrate-ssot.md`
@@ -571,9 +605,14 @@ Equality follows these rules.
 - `String != String` is the logical negation of the same String/Text equality.
 - Cross-kind coercions (Number-only):
   - `Integer` ↔ `Float` only, with a precise rule (avoid accidental true via float rounding)
-- `BoxRef == BoxRef` is pointer identity (`Arc::ptr_eq`). Target (2026-11-03,
-  ownership.md §0 rule 7): it becomes a compile error at the cutover, and content
-  comparison is written field by field or in an ordinary method.
+- `BoxRef == BoxRef` is object identity (decided 2026-12-12, ADR-003; this
+  replaces the 2026-11-03 compile-error target of ownership.md §0 rule 7).
+  Content comparison is written field by field or in an ordinary method such
+  as `equals`.
+- `Record == Record` compares content (decided 2026-12-12): both operands are
+  evaluated once, left to right; records of the same declared type compare
+  each field with its own `==` in declaration order; different declared types
+  are not equal.
 - `Void` is treated as equal to `BoxRef(VoidBox)` and `BoxRef(MissingBox)` for backward compatibility.
 - Other mixed kinds are `false` (not an error).
 

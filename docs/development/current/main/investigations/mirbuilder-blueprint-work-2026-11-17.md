@@ -406,7 +406,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | F4-ex | ADR-004 を作る時の最初の確かめ(同上): BoxTorrent mini の確保失敗(`apps/boxtorrent-mini/main.hako:74` が `""` を返し、:220 の `store.put` の結果を確かめない。9 個目の chunk で復元が失敗)。途中まで登録した物の片付け、成功時に呼び手へ渡す事、cleanup 中の Fault でも元の失敗を保つ事を、Result・`?`・cleanup だけで書けるか | ADR-004 の時 |
 | DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の利用者向けの早見表(同上)。中の決まりは `docs/reference/language/option.md` と `hako-option-null-no-match-policy-ssot.md` にある。docs だけ | 予定 |
 | DY-1 | 違う型を入れ直している変数の数え(同上): selfhost のコードで、無注釈の変数のうち本当に別の型を入れ直す物、Dynamic でないと書きにくい処理、Dynamic のためのコンパイラの複雑さを分けて数える。数えだけ | Stage1 の後 |
-| RC-1 | record の欄に入った Box の不変性(同上): `with` の後で中の Box を変えた時に元の record から見えるか。案は浅い不変性(欄は変えられない、中の Box は共有、`with` で深いコピーはしない)。言語の意味なので決めるのはユーザー | record の実装か ADR-004 の時に聞く |
+| RC-1 | record を正規の道(公開 MIR → 閉じた EXE)で通す。意味はユーザー決定 2026-12-12(ADR-003): 欄は不変の値だけ、数 → Bool・enum・入れ子 → `String` の順、box の `==` は同じ物か・record の `==` は中身、box の `copy` は外側だけ。最初の 3 歩: 宣言だけの record で `equals`・`toString` が作られて公開 JSON → EXE が止まる所を直す、`survey-record/p/r1_local.hako` の構築・`with`・読み、`r10_eq.hako` の等値 | Stage1 の壁の後 |
 
 selfhost の後(順は、その時に決める):
 

@@ -307,8 +307,9 @@ record_field:= IDENT ':' TYPE_REF ('=' record_default_expr)? ','?
            ; ARG-DATA-003: scalar literal defaults are accepted for local
            ; record construction defaults. They are not runtime stored fields.
            ; MVP fields must be typed and non-weak.
-           ; Target (2026-11-03): `record` and `with` retire around the cutover;
-           ; user-defined groups are boxes (ownership.md §0 Types, ADR-002 "record / box").
+           ; `record` and `with` stay (user decisions 2026-11-30 and 2026-12-12,
+           ; ADR-003); this replaces the 2026-11-03 retirement target. Fields hold
+           ; immutable values only; semantics in types.md "Record vs Box".
 
 expr      := logic
 logic     := compare (('&&' | '||') compare)*

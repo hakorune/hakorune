@@ -17,6 +17,13 @@ mark at `=`, arguments, field stores or `return`. Nothing on this page changes
 until the ADR-003 check passes; the `edit` implementation and the 3b cutover
 are not started meanwhile. If the check fails, §0 stands as written.
 
+Decided under ADR-003 (user decisions 2026-11-30 and 2026-12-12): `record` and
+`with` stay as the identity-free value surface, box `==` is object identity
+(not a compile error), record `==` compares content, and box `copy a` makes one
+new outer object with child Boxes shared. These replace the §0 record/with
+retirement and the box `==` compile-error target; §0 text below is kept
+unchanged until the ADR-003 check passes. Examples: types.md "Record vs Box".
+
 This page is the source-language authority for ownership, ordinary aliases,
 Home transfer, and the explicit boundary that adds an independent owner.
 
