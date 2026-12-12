@@ -32,9 +32,7 @@ impl FinalizedRootSourceHandoffV1 {
                         if source.call().owner() != owner || !sites.insert(source.call().clone()) {
                             return Err(freeze("finished-borrowed-set/source-membership"));
                         }
-                        let write = projection
-                            .binding(write.0, &write.1)?
-                            .ok_or_else(|| freeze("finished-borrowed-set/write-removed"))?;
+                        let write = projection.required_binding(&write, || freeze("finished-borrowed-set/write-removed"))?;
                         let coordinate = find_finished_producer(symbol, &write, function)?;
                         if !coordinates.insert(coordinate)
                             || projection

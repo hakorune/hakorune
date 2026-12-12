@@ -247,9 +247,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         None => bindings.to_vec(),
     };
     if let Some(original) = &order.original_frame {
-        let frame = projection
-            .binding(original.0, &original.1)?
-            .ok_or_else(|| freeze("root-frame-missing"))?;
+        let frame = projection.required_binding(&original, || freeze("root-frame-missing"))?;
         let MirInstruction::FaultFrameEnter { dst, .. } = frame.1 else {
             return Err(freeze("root-frame-missing"));
         };
@@ -280,9 +278,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         );
     }
     if let Some(original) = order.null_return_binding() {
-        let finished = projection
-            .binding(original.0, &original.1)?
-            .ok_or_else(|| freeze("terminal-null/producer-removed"))?;
+        let finished = projection.required_binding(&original, || freeze("terminal-null/producer-removed"))?;
         mandatory.push(finished);
     }
     if let Some(producers) = ledger.validate_return_expression_producer_v1(
@@ -340,9 +336,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         ) => {
             for original in [invoke, result, frame] {
                 mandatory.push(match finishing {
-                    Some(finishing) => finishing
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("final-cleanup/entry-binding-missing"))?,
+                    Some(finishing) => finishing.required_binding(&original, || freeze("final-cleanup/entry-binding-missing"))?,
                     None => original.clone(),
                 });
             }

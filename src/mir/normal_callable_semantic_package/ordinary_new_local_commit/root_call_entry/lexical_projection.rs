@@ -591,9 +591,7 @@ fn require_recorded(
 ) -> Result<(), String> {
     let mapped = finishing
         .map(|projection| {
-            projection
-                .binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("lexical-i64/producer-record-drift"))
+            projection.required_binding(&original, || freeze("lexical-i64/producer-record-drift"))
         })
         .transpose()?;
     let expected = mapped.as_ref().unwrap_or(original);

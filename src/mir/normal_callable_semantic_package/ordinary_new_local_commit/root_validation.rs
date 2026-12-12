@@ -392,9 +392,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .ok_or_else(|| freeze("literal-return-unconsumed"))?;
             for original in [producer, returned_binding] {
                 let binding = match projection {
-                    Some(projection) => projection
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("literal-physical-drift"))?,
+                    Some(projection) => projection.required_binding(&original, || freeze("literal-physical-drift"))?,
                     None => original.clone(),
                 };
                 if !function.blocks.get(&binding.0).is_some_and(|block| {
@@ -531,9 +529,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 continue;
             };
             for original in entry.copy_dependencies(self)? {
-                let finished = projection
-                    .binding(original.0, &original.1)?
-                    .ok_or_else(|| freeze("forwarded-copy/removed"))?;
+                let finished = projection.required_binding(&original, || freeze("forwarded-copy/removed"))?;
                 let MirInstruction::Copy { .. } = &finished.1 else {
                     return Err(freeze("forwarded-copy/finished-instruction"));
                 };

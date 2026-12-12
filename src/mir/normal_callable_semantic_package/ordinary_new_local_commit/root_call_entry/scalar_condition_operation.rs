@@ -476,9 +476,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     bindings,
                 )?;
                 visit(
-                    projection
-                        .binding(invoke.0, &invoke.1)?
-                        .ok_or_else(|| freeze("bool-condition/required-producer-removed"))?,
+                    projection.required_binding(&invoke, || freeze("bool-condition/required-producer-removed"))?,
                 )?;
             }
             Ok(())

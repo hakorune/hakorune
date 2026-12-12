@@ -29,9 +29,7 @@ pub(super) fn project(
             let compare = projection
                 .relation_binding(function, compare)?
                 .ok_or_else(|| freeze("finished-borrowed-write/guard-removed"))?;
-            let branch = projection
-                .binding(branch.0, &branch.1)?
-                .ok_or_else(|| freeze("finished-borrowed-write/branch-removed"))?;
+            let branch = projection.required_binding(&branch, || freeze("finished-borrowed-write/branch-removed"))?;
             let nonnull = projection
                 .destination(condition.arms().1)
                 .ok_or_else(|| freeze("finished-borrowed-write/nonnull-removed"))?;

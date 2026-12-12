@@ -180,8 +180,7 @@ impl FinalizedRootSourceHandoffV1 {
             let producer = packet.outer_bindings()?.1;
             if !matches!(&producer.1, MirInstruction::InvokeNormalResult { dst, .. } if dst == result)
                 || !bindings.contains(producer) { return Err(freeze("received-birth/original-producer")); }
-            let final_producer = finishing.binding(producer.0, &producer.1)?
-                .ok_or_else(|| freeze("received-birth/producer-removed"))?;
+            let final_producer = finishing.required_binding(&producer, || freeze("received-birth/producer-removed"))?;
             if !matches!(&final_producer.1, MirInstruction::InvokeNormalResult { dst, .. } if *dst == argument_value)
                 || function.blocks.get(&final_producer.0).into_iter().flat_map(|block| block.all_instructions())
                     .filter(|instruction| **instruction == final_producer.1).count() != 1
@@ -225,11 +224,9 @@ impl FinalizedRootSourceHandoffV1 {
                         && call.arguments.iter().eq(actual.arguments().iter().map(|arg| arg.payload()))));
                 let original_birth = birth.next().ok_or_else(|| freeze("received-birth/original-birth"))?;
                 if birth.next().is_some() { return Err(freeze("received-birth/duplicate-birth")); }
-                let birth = finishing.binding(original_birth.0, &original_birth.1)?
-                    .ok_or_else(|| freeze("received-birth/mandatory-birth"))?;
+                let birth = finishing.required_binding(&original_birth, || freeze("received-birth/mandatory-birth"))?;
                 let original_invoke = packet.outer_bindings()?.0;
-                let invoke = finishing.binding(original_invoke.0, &original_invoke.1)?
-                    .ok_or_else(|| freeze("received-birth/mandatory-support-invoke"))?;
+                let invoke = finishing.required_binding(&original_invoke, || freeze("received-birth/mandatory-support-invoke"))?;
                 let projected = FinalizedObjectReturnFieldSupportV1::new(
                     selected.into_iter().cloned().collect(), entry, copies,
                     [invoke, final_producer.clone()], loan.callee_ordinal(), Some(birth));

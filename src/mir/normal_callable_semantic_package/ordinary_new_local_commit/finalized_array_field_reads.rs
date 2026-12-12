@@ -307,8 +307,7 @@ impl FinalizedRootSourceHandoffV1 {
                     // Invoke has no dst: use its canonical block/landing
                     // projection, then require exact retained census and one
                     // final coordinate. Scalar relations use relation_binding.
-                    let finished = projection.binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("finished-field-append/invoke-removed"))?;
+                    let finished = projection.required_binding(&original, || freeze("finished-field-append/invoke-removed"))?;
                     let count = function.blocks.iter().flat_map(|(block, body)|
                         body.all_instructions().map(move |row| (*block, row)))
                         .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
@@ -363,8 +362,7 @@ impl FinalizedRootSourceHandoffV1 {
                 group.validate_recorded_in_context(CallValidationContextV1::Finalized(self), function, Some(projection))?;
             }
             self.ledger.validate_checked_field_census_v1(owner, function, CallValidationContextV1::Finalized(self), Some(projection), |original| {
-                let mapped = projection.binding(original.0, &original.1)?
-                    .ok_or_else(|| freeze("finished-received-field/binding-removed"))?;
+                let mapped = projection.required_binding(&original, || freeze("finished-received-field/binding-removed"))?;
                 if !projection.recorded().contains(&mapped) { return Err(freeze("finished-received-field/binding-unrecorded")); }
                 Ok(Some(mapped))
             })

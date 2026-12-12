@@ -133,9 +133,7 @@ impl EmittedOwnedArrayReadV1 {
         let value = self.value_with_source_v1(call_site, &self.source, ledger)?;
         self.check_physical_v1(function, Some(projection), ledger)?;
         let mapped = |original: &Binding| -> Result<Binding, String> {
-            let binding = projection
-                .binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("owned-array-read-finished-producer-removed"))?;
+            let binding = projection.required_binding(&original, || freeze("owned-array-read-finished-producer-removed"))?;
             if !projection.recorded().contains(&binding) {
                 return Err(freeze("owned-array-read-finished-unrecorded"));
             }

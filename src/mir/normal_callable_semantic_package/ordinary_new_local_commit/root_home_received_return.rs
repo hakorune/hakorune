@@ -171,9 +171,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     instruction.dst_value() == Some(row.contract.value)
                 })?;
                 let mandatory = match producer_projection {
-                    Some(projection) => projection
-                        .binding(producer.0, &producer.1)?
-                        .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+                    Some(projection) => projection.required_binding(&producer, || freeze("root-exit-binding-drift"))?,
                     None => producer.clone(),
                 };
                 return Ok(Some(vec![mandatory]));
@@ -245,9 +243,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 (hold, return_projection),
             ] {
                 mandatory.push(match projection {
-                    Some(projection) => projection
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+                    Some(projection) => projection.required_binding(&original, || freeze("root-exit-binding-drift"))?,
                     None => original.clone(),
                 });
             }
@@ -301,9 +297,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .ok_or_else(|| freeze("expression/residence-original-pair"))?,
         ] {
             mandatory.push(match producer_projection {
-                Some(projection) => projection
-                    .binding(original.0, &original.1)?
-                    .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+                Some(projection) => projection.required_binding(&original, || freeze("root-exit-binding-drift"))?,
                 None => original.clone(),
             });
         }
@@ -323,9 +317,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("expression/residence-original-pair"));
         }
         mandatory.push(match return_projection {
-            Some(projection) => projection
-                .binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+            Some(projection) => projection.required_binding(&original, || freeze("root-exit-binding-drift"))?,
             None => original.clone(),
         });
         let returned = match return_projection {
@@ -443,9 +435,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let producer = match producer_projection {
-            Some(projection) => projection
-                .binding(producer.0, &producer.1)?
-                .ok_or_else(|| freeze("received-return/producer-removed"))?,
+            Some(projection) => projection.required_binding(&producer, || freeze("received-return/producer-removed"))?,
             None => producer.clone(),
         };
         let MirInstruction::InvokeNormalResult { dst, .. } = &producer.1 else {

@@ -662,9 +662,7 @@ fn checked_projection(
     projection: &super::super::physical_boundary::FinishedBindings,
     original: &Binding,
 ) -> Result<Binding, String> {
-    let finished = projection
-        .binding(original.0, &original.1)?
-        .ok_or_else(|| freeze("mixed-return/mandatory-producer-removed"))?;
+    let finished = projection.required_binding(&original, || freeze("mixed-return/mandatory-producer-removed"))?;
     checked_projection_membership(function, projection, &finished)?;
     Ok(finished)
 }

@@ -351,9 +351,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 )
             });
             let Some(keys) = keys.next() else { continue };
-            let mapped = finishing
-                .binding(keys.0, &keys.1)?
-                .ok_or_else(|| freeze("map-get-binding-missing"))?;
+            let mapped = finishing.required_binding(&keys, || freeze("map-get-binding-missing"))?;
             if !finishing.recorded().contains(&mapped) {
                 return Err(freeze("keys-count-binding-unrecorded"));
             }
@@ -432,9 +430,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 context,
             )?;
             visit(
-                finishing
-                    .binding(invoke.0, &invoke.1)?
-                    .ok_or_else(|| freeze("map-get-binding-missing"))?,
+                finishing.required_binding(&invoke, || freeze("map-get-binding-missing"))?,
             )?;
         }
         Ok(())

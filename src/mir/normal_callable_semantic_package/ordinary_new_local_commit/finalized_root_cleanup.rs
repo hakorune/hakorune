@@ -516,9 +516,7 @@ impl FinalizedRootSourceHandoffV1 {
                         {
                             continue;
                         }
-                        let binding = projection
-                            .binding(original.0, &original.1)?
-                            .ok_or_else(|| freeze("array-construction/binding-removed"))?;
+                        let binding = projection.required_binding(&original, || freeze("array-construction/binding-removed"))?;
                         if !projection.recorded().contains(&binding) {
                             return Err(freeze("array-construction/binding-unrecorded"));
                         }
@@ -594,9 +592,7 @@ impl FinalizedRootSourceHandoffV1 {
                         return Ok(());
                     }
                     for original in &candidates {
-                        let binding = projection
-                            .binding(original.0, &original.1)?
-                            .ok_or_else(|| freeze("array-construction/exit-binding-removed"))?;
+                        let binding = projection.required_binding(&original, || freeze("array-construction/exit-binding-removed"))?;
                         if !projection.recorded().contains(&binding) {
                             return Err(freeze("array-construction/exit-binding-unrecorded"));
                         }

@@ -616,9 +616,7 @@ fn project_recorded(
     projection: &physical_boundary::FinishedBindings,
     original: &Binding,
 ) -> Result<(String, Binding), String> {
-    let finished = projection
-        .binding(original.0, &original.1)?
-        .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
+    let finished = projection.required_binding(&original, || freeze("finished-local-call/producer-removed"))?;
     if !projection.recorded().contains(&finished) {
         return Err(format!(
             "{} symbol={symbol} original={original:?} finished={finished:?}",
