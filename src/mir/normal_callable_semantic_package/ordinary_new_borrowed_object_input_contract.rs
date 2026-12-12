@@ -12,13 +12,11 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<OriginalInstanceInputKindV1>, String> {
         let catalog = self
             .original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts
-            .next()
-            .ok_or_else(|| freeze("object-input/original-contract-missing"))?;
-        if contracts.next().is_some() {
-            return Err(freeze("object-input/original-contract-duplicate"));
-        }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("object-input/original-contract-missing"),
+            || freeze("object-input/original-contract-duplicate"),
+        )?;
         if contract.mode != CallableParameterDeclarationModeV1::InstanceBoxMethod {
             return Ok(None);
         }

@@ -398,9 +398,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut callers = catalog.for_owner(loan.call().owner());
         let caller = callers.next().ok_or_else(|| freeze("object-return/support-caller"))?;
         if callers.next().is_some() { return Err(freeze("object-return/support-caller")); }
-        let mut callees = catalog.for_owner(target.callee_owner());
-        let callee = callees.next().ok_or_else(|| freeze("object-return/support-callee"))?;
-        if callees.next().is_some() || callee.batch_slot != target.target_batch_slot() {
+        let reject_contract = || freeze("object-return/support-callee");
+        let callee = catalog.unique_for_owner(target.callee_owner(), reject_contract, reject_contract)?;
+        if callee.batch_slot != target.target_batch_slot() {
             return Err(freeze("object-return/support-callee"));
         }
         let mut composed = Vec::new();

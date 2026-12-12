@@ -273,13 +273,11 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let catalog = self
             .original_parameter_contracts.as_ref();
-        let mut matching = catalog.for_owner(owner);
-        let contract = matching
-            .next()
-            .ok_or_else(|| freeze("static-input/contract-missing"))?;
-        if matching.next().is_some() {
-            return Err(freeze("static-input/contract-duplicate"));
-        }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("static-input/contract-missing"),
+            || freeze("static-input/contract-duplicate"),
+        )?;
         let completion = self
             .completion_index
             .get(&owner)

@@ -46,9 +46,11 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         if !demanded { return Ok(None); }
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| freeze("borrowed-result-entry/contract-missing"))?;
-        if contracts.next().is_some() { return Err(freeze("borrowed-result-entry/contract-duplicate")); }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("borrowed-result-entry/contract-missing"),
+            || freeze("borrowed-result-entry/contract-duplicate"),
+        )?;
         if contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
             || contract.parameters.iter().any(|row| !row.kind.is_ordinary_borrowed_handle()
                 && !matches!(row.kind, CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64()))
@@ -174,9 +176,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     owner: FunctionOwnerIdV1,
 ) -> Result<Option<BorrowedEntryOwnerViewV1<'a>>, String> {
     let Some(definition) = source.source_definition_for(owner) else { return Ok(None); };
-    let mut rows = catalog.for_owner(owner);
-    let contract = rows.next().ok_or_else(|| freeze("mixed-entry/contract-missing"))?;
-    if rows.next().is_some() { return Err(freeze("mixed-entry/contract-duplicate")); }
+    let contract = catalog.unique_for_owner(
+        owner,
+        || freeze("mixed-entry/contract-missing"),
+        || freeze("mixed-entry/contract-duplicate"),
+    )?;
     if contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
         || contract.parameters.iter().any(|row| !row.kind.is_ordinary_borrowed_handle()
             && !matches!(row.kind, CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64()))
@@ -243,13 +247,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     let Some(definition) = source.source_definition_for(owner) else {
         return Ok(None);
     };
-    let mut rows = catalog.for_owner(owner);
-    let contract = rows
-        .next()
-        .ok_or_else(|| freeze("mixed-entry/contract-missing"))?;
-    if rows.next().is_some() {
-        return Err(freeze("mixed-entry/contract-duplicate"));
-    }
+    let contract = catalog.unique_for_owner(
+        owner,
+        || freeze("mixed-entry/contract-missing"),
+        || freeze("mixed-entry/contract-duplicate"),
+    )?;
     if contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
             || !contract.parameters.iter().any(|row| matches!(row.kind, CallableParameterContractKindV1::DeclaredObject(_)))
             || !contract.parameters.iter().any(|row| row.kind == CallableParameterContractKindV1::OpaqueHandle)

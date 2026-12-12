@@ -290,16 +290,19 @@ impl OrdinaryNewClaimLedgerV1 {
         key: &CanonicalSameModuleCallableKeyV1, binding: BindingRefV1, ordinal: u32,
     ) -> Result<(), String> {
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| freeze("callable-result/nullable-parameter"))?;
-        if contracts.next().is_some()
-            || contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("callable-result/nullable-parameter"),
+            || freeze("callable-result/nullable-ordinal"),
+        )?;
+        if contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
             || contract.parameters.len() != key.arity() as usize
             || contract.parameters.iter().enumerate().any(|(ordinal, row)|
                 row.ordinal as usize != ordinal || row.binding.owner() != owner)
             || contract.parameters.iter().filter(|row| row.ordinal == ordinal
-                && row.binding == binding && row.kind.is_ordinary_borrowed_handle()).count() != 1
-        { return Err(freeze("callable-result/nullable-ordinal")); }
+                && row.binding == binding && row.kind.is_ordinary_borrowed_handle()).count() != 1 {
+            return Err(freeze("callable-result/nullable-ordinal"));
+        }
         if let Some(declaration) = self.callable_result_classes.borrowed_result_declaration_v1(key) {
             use crate::mir::callable_parameter_contract::CallableParameterContractKindV1 as Kind;
             if declaration.owner() != owner || contract.parameters.iter().filter(|row|

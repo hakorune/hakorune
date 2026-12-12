@@ -185,9 +185,11 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn take_ordinary_entry_bindings_v1(&self, owner: FunctionOwnerIdV1)
         -> Result<std::collections::BTreeSet<BindingRefV1>, String> {
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut rows = catalog.for_owner(owner);
-        let row = rows.next().ok_or_else(|| freeze("borrowed-entry/original-contract-missing"))?;
-        if rows.next().is_some() { return Err(freeze("borrowed-entry/original-contract-duplicate")); }
+        let row = catalog.unique_for_owner(
+            owner,
+            || freeze("borrowed-entry/original-contract-missing"),
+            || freeze("borrowed-entry/original-contract-duplicate"),
+        )?;
         let mut result = std::collections::BTreeSet::new();
         for parameter in &row.parameters {
             if parameter.demand != crate::mir::resolved_semantics::HomeDemandV1::Home { continue; }

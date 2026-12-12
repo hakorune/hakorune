@@ -92,9 +92,11 @@ impl OrdinaryNewClaimLedgerV1 {
         &'a self, source: &'a PreparedBorrowedFormalIngressV1, owner: FunctionOwnerIdV1,
     ) -> Result<Option<BorrowedEntryOwnerViewV1<'a>>, String> {
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| freeze("instance-input/contract-missing"))?;
-        if contracts.next().is_some() { return Err(freeze("instance-input/contract-duplicate")); }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("instance-input/contract-missing"),
+            || freeze("instance-input/contract-duplicate"),
+        )?;
         if contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod {
             return Ok(None);
         }
@@ -192,13 +194,11 @@ impl OrdinaryNewClaimLedgerV1 {
             // incoming as a Static execution veto. Mode is original source law.
             let catalog = self
                 .original_parameter_contracts.as_ref();
-            let mut contracts = catalog.for_owner(owner);
-            let contract = contracts
-                .next()
-                .ok_or_else(|| freeze("borrowed-entry/original-contract-missing"))?;
-            if contracts.next().is_some() {
-                return Err(freeze("borrowed-entry/original-contract-duplicate"));
-            }
+            let contract = catalog.unique_for_owner(
+                owner,
+                || freeze("borrowed-entry/original-contract-missing"),
+                || freeze("borrowed-entry/original-contract-duplicate"),
+            )?;
             if contract.mode != crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod {
                 return Ok(None);
             }
@@ -599,13 +599,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     {
         return Ok(None);
     }
-    let mut contracts = catalog.for_owner(owner);
-    let contract = contracts
-        .next()
-        .ok_or_else(|| freeze("borrowed-guarded/declaration-missing"))?;
-    if contracts.next().is_some() {
-        return Err(freeze("borrowed-guarded/declaration-duplicate"));
-    }
+    let contract = catalog.unique_for_owner(
+        owner,
+        || freeze("borrowed-guarded/declaration-missing"),
+        || freeze("borrowed-guarded/declaration-duplicate"),
+    )?;
     if contract.mode != Mode::InstanceBoxMethod
         || contract.parameters.is_empty()
         || contract

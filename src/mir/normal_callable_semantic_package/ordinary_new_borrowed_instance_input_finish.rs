@@ -348,13 +348,11 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<&'a hakorune_mir_defs::CanonicalSameModuleCallableKeyV1, String> {
         let catalog = self
             .original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts
-            .next()
-            .ok_or_else(|| freeze("array-lifecycle/caller-missing"))?;
-        if contracts.next().is_some() {
-            return Err(freeze("array-lifecycle/caller-duplicate"));
-        }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("array-lifecycle/caller-missing"),
+            || freeze("array-lifecycle/caller-duplicate"),
+        )?;
         match selected.key_for_batch_slot(contract.batch_slot) {
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) => Ok(key),
             None => {

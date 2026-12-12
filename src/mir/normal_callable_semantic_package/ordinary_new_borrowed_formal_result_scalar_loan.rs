@@ -514,9 +514,11 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| freeze("callable-scalar/contract-missing"))?;
-        if contracts.next().is_some() { return Err(freeze("callable-scalar/contract-duplicate")); }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("callable-scalar/contract-missing"),
+            || freeze("callable-scalar/contract-duplicate"),
+        )?;
         Ok(contract.mode == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod)
     }
 
@@ -592,12 +594,11 @@ impl OrdinaryNewClaimLedgerV1 {
             current_proof.require_source_scalar_v1()?;
             let completion = self.completion_source_for_owner_v1(current)
                 .ok_or_else(|| freeze("callable-scalar/completion-missing"))?;
-            let mut contracts = catalog.for_owner(current);
-            let contract = contracts.next()
-                .ok_or_else(|| freeze("callable-scalar/contract-missing"))?;
-            if contracts.next().is_some() {
-                return Err(freeze("callable-scalar/contract-duplicate"));
-            }
+            let contract = catalog.unique_for_owner(
+                current,
+                || freeze("callable-scalar/contract-missing"),
+                || freeze("callable-scalar/contract-duplicate"),
+            )?;
             if let Some((original_owner, batch_slot, key)) = &current_proof.parameterless_instance {
                 if *original_owner != current || *batch_slot != contract.batch_slot
                     || !contract.parameters.is_empty()

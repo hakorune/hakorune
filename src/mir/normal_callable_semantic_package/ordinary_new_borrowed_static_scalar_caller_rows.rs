@@ -406,13 +406,11 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let catalog = self
             .original_parameter_contracts.as_ref();
-        let mut declarations = catalog.for_owner(owner);
-        let declaration = declarations
-            .next()
-            .ok_or_else(|| freeze("static-scalar/original-contract-missing"))?;
-        if declarations.next().is_some() {
-            return Err(freeze("static-scalar/original-contract-duplicate"));
-        }
+        let declaration = catalog.unique_for_owner(
+            owner,
+            || freeze("static-scalar/original-contract-missing"),
+            || freeze("static-scalar/original-contract-duplicate"),
+        )?;
         if declaration.mode != CallableParameterDeclarationModeV1::StaticBoxMethod {
             return Ok(None);
         }

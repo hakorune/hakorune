@@ -89,11 +89,10 @@ fn map_argument_edge(
         return false;
     }
     let callee_owner = target.callable().owner();
-    let mut contracts = parameters.for_owner(callee_owner);
-    let Some(contract) = contracts.next() else {
+    let Ok(contract) = parameters.unique_for_owner(callee_owner, || (), || ()) else {
         return false;
     };
-    if contracts.next().is_some() || contract.parameters.len() != row.argument_sites.len() {
+    if contract.parameters.len() != row.argument_sites.len() {
         return false;
     }
     // Caller side: the sealed terminal Call carrying this exact call site
@@ -267,14 +266,11 @@ pub(super) fn exact_formals(
     }) {
         return false;
     }
-    let mut matches = parameters.for_owner(target.callable().owner());
-    let Some(contract) = matches.next() else {
+    let Ok(contract) = parameters.unique_for_owner(target.callable().owner(), || (), || ()) else {
         return false;
     };
-    if matches.next().is_some()
-        || contract.parameters.len() != row.argument_sites.len()
-        || target.signature().arity() != row.argument_sites.len()
-    {
+    if contract.parameters.len() != row.argument_sites.len()
+        || target.signature().arity() != row.argument_sites.len() {
         return false;
     }
     batch

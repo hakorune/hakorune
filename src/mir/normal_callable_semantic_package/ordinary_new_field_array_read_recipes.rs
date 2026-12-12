@@ -80,9 +80,11 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Rc<FieldArrayReadRecipeV1>, String> {
         let (selected, _) = self.original_instance_input_issuance.get().ok_or_else(|| array_fault("read-original-issuance-missing"))?;
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| array_fault("read-original-contract-missing"))?;
-        if contracts.next().is_some() { return Err(array_fault("read-original-contract-duplicate")); }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || array_fault("read-original-contract-missing"),
+            || array_fault("read-original-contract-duplicate"),
+        )?;
         let Some(SelectedNormalCallableKeyV1::Cataloged(caller)) = selected.key_for_batch_slot(contract.batch_slot) else { return Err(array_fault("read-original-caller-missing")) };
         if source.caller() != caller { return Err(array_fault("read-original-caller-drift")); }
         Ok(Rc::new(FieldArrayReadRecipeV1::new(source)))

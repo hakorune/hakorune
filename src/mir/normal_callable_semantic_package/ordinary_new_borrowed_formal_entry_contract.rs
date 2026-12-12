@@ -96,9 +96,11 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Box<[BorrowedFormalDomainV1]>, String> {
         use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 as Mode;
         let catalog = self.original_parameter_contracts.as_ref();
-        let mut contracts = catalog.for_owner(owner);
-        let contract = contracts.next().ok_or_else(|| freeze("borrowed-entry/entry-owner"))?;
-        if contracts.next().is_some() { return Err(freeze("borrowed-entry/original-contract-duplicate")); }
+        let contract = catalog.unique_for_owner(
+            owner,
+            || freeze("borrowed-entry/entry-owner"),
+            || freeze("borrowed-entry/original-contract-duplicate"),
+        )?;
         if contract.mode == Mode::StaticBoxMethod { return self.checked_static_input_domains_for_owner_v1(owner); }
         let sums: Vec<_> = contract.parameters.iter().filter(|row| row.kind.is_ordinary_borrowed_handle())
             .map(|row| (row, source.lend_source_value_sum_v1(row.binding))).collect();

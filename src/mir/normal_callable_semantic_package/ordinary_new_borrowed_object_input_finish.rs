@@ -319,13 +319,11 @@ impl OrdinaryNewClaimLedgerV1 {
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
     ) -> Result<Option<&[LocalCallArgumentV1]>, String> {
         let source = self.require_borrowed_formal_ingress_v1(|| freeze("object-input/source-missing"))?;
-        let mut matching = contracts.for_owner(target.callee_owner());
-        let contract = matching
-            .next()
-            .ok_or_else(|| freeze("object-input/contract-missing"))?;
-        if matching.next().is_some() {
-            return Err(freeze("object-input/contract-duplicate"));
-        }
+        let contract = contracts.unique_for_owner(
+            target.callee_owner(),
+            || freeze("object-input/contract-missing"),
+            || freeze("object-input/contract-duplicate"),
+        )?;
         let Some(kind) = self.selected_instance_input_protocol_v1(source, contract.owner)? else {
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[instance-input] owner={:?} no selected input protocol", contract.owner);
