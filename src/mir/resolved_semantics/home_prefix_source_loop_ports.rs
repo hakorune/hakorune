@@ -14,6 +14,16 @@ pub(crate) enum SourceLoopPortKindV1 {
     Continue(SourceStmtSiteV1),
 }
 
+impl SourceLoopPortKindV1 {
+    pub(crate) fn edge_v1(&self) -> Edge {
+        match self {
+            Self::Backedge => Edge::Backedge,
+            Self::Break(site) => Edge::Break(site.clone()),
+            Self::Continue(site) => Edge::Continue(site.clone()),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct SourceLoopPortSnapshotV1 {
     pub(crate) kind: SourceLoopPortKindV1,
@@ -72,6 +82,12 @@ impl CheckedSourceLoopBindingIncomingV1 {
     pub(crate) fn after_incoming(&self) -> &[CheckedSourceLoopIncomingValueV1] {
         &self.after_incoming
     }
+
+    pub(crate) fn incoming_at_v1<'a>(&'a self, edge: &'a Edge)
+        -> impl Iterator<Item = &'a CheckedSourceLoopIncomingValueV1> {
+        self.header_incoming.iter().chain(&self.after_incoming)
+            .filter(move |row| &row.edge == edge)
+    }
 }
 
 #[derive(Debug)]
@@ -80,14 +96,6 @@ pub(crate) struct CheckedSourceLoopIncomingValueV1 {
     pub(crate) value: SourceValueRefV1,
     pub(crate) origin: SourceValueRefV1,
     pub(crate) producer: SourceLoopValueProducerV1,
-}
-
-fn port_edge(kind: &SourceLoopPortKindV1) -> Edge {
-    match kind {
-        SourceLoopPortKindV1::Backedge => Edge::Backedge,
-        SourceLoopPortKindV1::Break(site) => Edge::Break(site.clone()),
-        SourceLoopPortKindV1::Continue(site) => Edge::Continue(site.clone()),
-    }
 }
 
 fn exact_edges(incoming: &[(Edge, SourceValueRefV1)], expected: &[Edge]) -> bool {
@@ -322,7 +330,7 @@ pub(crate) fn verify_incoming(
     let mut header_edges = vec![Edge::LoopEntry];
     let mut after_edges = vec![Edge::ConditionFalse];
     for port in ports {
-        let edge = port_edge(&port.kind);
+        let edge = port.kind.edge_v1();
         let edges = if matches!(edge, Edge::Break(_)) {
             &mut after_edges
         } else {
@@ -382,7 +390,7 @@ pub(crate) fn verify_incoming(
                         Edge::Backedge | Edge::Break(_) | Edge::Continue(_) => {
                             let port = ports
                                 .iter()
-                                .find(|port| port_edge(&port.kind) == *edge)
+                                .find(|port| port.kind.edge_v1() == *edge)
                                 .ok_or("source Loop port snapshot missing")?;
                             // A transient path loan shares the inventory; it never
                             // escapes into a snapshot or the immutable result.

@@ -17,7 +17,6 @@ use std::{rc::Rc, collections::{BTreeMap, BTreeSet}};
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
 use crate::mir::resolved_semantics::{OwnedExprSiteV1,
     CoreMethodHomeParameterRelationV1 as Parameter, CoreMethodHomeResultRelationV1 as ResultKind};
-use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
 use crate::mir::resolved_value_profile::{expression_projection::ExpressionLeafClassV1 as Leaf,
     expression_class::ExpressionValueClassV1 as Class};
 
@@ -624,22 +623,15 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     pub(crate) fn port_dynamic_carrier_fault_producers_v2(
         &self, port: usize,
     ) -> Result<Vec<(crate::mir::resolved_semantics::BindingRefV1, SourceProducer)>, String> {
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1 as Port;
-        use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
         let port = self.source.ports.get(port).ok_or_else(|| reject("execution-normal-port"))?;
         if port.normal_ends().is_empty() {
             return Ok(Vec::new());
         }
-        let edge = match &port.kind {
-            Port::Backedge => Edge::Backedge,
-            Port::Break(site) => Edge::Break(site.clone()),
-            Port::Continue(site) => Edge::Continue(site.clone()),
-        };
+        let edge = port.kind.edge_v1();
         let incoming = self.source.incoming.as_ref().map_err(|reason| reject(reason))?;
         incoming.iter().filter(|carrier| self.has_owned_dynamic_carrier_v2(carrier.basis.binding()))
             .map(|carrier| {
-                let mut rows = carrier.header_incoming().iter().chain(carrier.after_incoming().iter())
-                    .filter(|row| row.edge == edge);
+                let mut rows = carrier.incoming_at_v1(&edge);
                 let row = rows.next().ok_or_else(|| reject("execution-carrier-edge-missing"))?;
                 if rows.next().is_some() {
                     return Err(reject("execution-carrier-edge-duplicate"));
@@ -659,19 +651,12 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     /// verified execution walk, not binding-map order or physical SSA IDs.
     pub(crate) fn port_fault_homes_v2(&self, port: usize)
         -> Result<Vec<crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1>, String> {
-        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopPortKindV1 as Port};
-        use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
         let port = self.source.ports.get(port).ok_or_else(|| reject("execution-normal-port"))?;
-        let edge = match &port.kind {
-            Port::Backedge => Edge::Backedge,
-            Port::Break(site) => Edge::Break(site.clone()),
-            Port::Continue(site) => Edge::Continue(site.clone()),
-        };
+        let edge = port.kind.edge_v1();
         let incoming = self.source.incoming.as_ref().map_err(|reason| reject(reason))?;
         let mut selected = Vec::new();
         for carrier in incoming.iter() {
-            let mut rows = carrier.header_incoming().iter().chain(carrier.after_incoming().iter())
-                .filter(|row| row.edge == edge);
+            let mut rows = carrier.incoming_at_v1(&edge);
             let row = rows.next().ok_or_else(|| reject("execution-text-edge-missing"))?;
             if rows.next().is_some() { return Err(reject("execution-text-edge-duplicate")); }
             if let SourceProducer::Text(TextProducer::Residence(acquisition)) = &row.producer {
