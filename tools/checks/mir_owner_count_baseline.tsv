@@ -50,3 +50,4 @@ map_outcome_end_writers	1
 storage_mode_name_owners	1
 plugin_fallback_policy_owners	0
 loop_carrier_transition_owners	1
+source_binary_rhs_domain_owners	1
