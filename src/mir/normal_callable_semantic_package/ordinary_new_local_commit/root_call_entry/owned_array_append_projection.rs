@@ -257,9 +257,7 @@ impl EmittedOwnedArrayAppendV1 {
         }
         let map = |original: &Binding| -> Result<Binding, String> {
             match projection {
-                Some(projection) => projection
-                    .binding(original.0, &original.1)?
-                    .ok_or_else(|| freeze("array-append/producer-removed")),
+                Some(projection) => projection.required_binding(&original, || freeze("array-append/producer-removed")),
                 None => Ok(original.clone()),
             }
         };

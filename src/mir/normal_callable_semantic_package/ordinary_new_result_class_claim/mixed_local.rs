@@ -2,6 +2,7 @@
 //! This loan issues neither a received Home nor an executable result packet.
 use super::call_witness::OriginalLocalCallSourceV1;
 use super::*;
+use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::AppMainSourceRefV1;
 use crate::mir::normal_callable_semantic_package::{
     selected_mapping::VerifiedSelectedCallableBatchMapV1,
@@ -250,22 +251,7 @@ impl OrdinaryNewResultClassClaimsV1 {
                 let (binding, ordinal) =
                     source.formal_actual_v1(batch, parameters, callee_ordinal)?;
                 let witnesses = source.compose_at_v1(call, self, batch, parameters)?;
-                let classes_agree = batch
-                    .with_lowering_input(source.caller_slot, |input| {
-                        witnesses.iter().all(|witness| {
-                            child_relation::class_agrees(
-                                witness.origin(),
-                                object,
-                                input,
-                                source.caller_slot,
-                                batch,
-                                constructors,
-                                parameters,
-                            )
-                        })
-                    })
-                    .map_err(|_| "mixed-local/caller-input")?;
-                if !classes_agree {
+                if !witness_classes_agree_v1(&source, &witnesses, object, batch, constructors, parameters)? {
                     return Err("mixed-local/class-disagreement");
                 }
                 MixedCallerAnchorV1::Formal {
@@ -386,22 +372,7 @@ impl OrdinaryNewResultClassClaimsV1 {
             return Err("mixed-local/formal-drift");
         }
         let current = original.compose_at_v1(loan.call(), self, batch, parameters)?;
-        if !batch
-            .with_lowering_input(original.caller_slot, |input| {
-                current.iter().all(|witness| {
-                    child_relation::class_agrees(
-                        witness.origin(),
-                        loan.object,
-                        input,
-                        original.caller_slot,
-                        batch,
-                        constructors,
-                        parameters,
-                    )
-                })
-            })
-            .map_err(|_| "mixed-local/caller-input")?
-        {
+        if !witness_classes_agree_v1(&original, &current, loan.object, batch, constructors, parameters)? {
             return Err("mixed-local/class-drift");
         }
         if current.len() != witnesses.len()
@@ -492,8 +463,7 @@ impl OrdinaryNewResultClassClaimsV1 {
                 unreachable!()
             };
             let current = self.checked_acquired_roots_v1(source, loan.fresh_class())?;
-            if current.len() != retained.len()
-                || current.iter().zip(retained).any(|(a, b)| !Rc::ptr_eq(a, b))
+            if !witness::original_roots_match_v1(&current, retained)
             {
                 return Err("mixed-local/acquisition-roots-drift");
             }
@@ -503,29 +473,15 @@ impl OrdinaryNewResultClassClaimsV1 {
             return Err("mixed-local/composed-census");
         }
         for (root, witness) in roots.iter().zip(witnesses) {
-            let ResultWitnessStepV1::Call {
-                site,
-                key,
-                callee,
-                substitution,
-            } = witness.step()
-            else {
-                return Err("mixed-local/witness-role");
-            };
-            if site != loan.call()
-                || witness.site() != loan.call()
-                || key != loan.key()
-                || !Rc::ptr_eq(callee, root)
-            {
-                return Err("mixed-local/witness-identity");
-            }
+            let substitution = witness.checked_call_substitution_v1(
+                loan.call(), loan.key(), root,
+                "mixed-local/witness-role", "mixed-local/witness-identity",
+            )?;
             match (root.formal_ordinal(), substitution) {
                 (None, None) => {}
                 (Some(original), Some(ResultSupportSubstitutionV1::Formal(actual)))
                     if original == loan.callee_ordinal
-                        && actual.callee_ordinal == original
-                        && actual.binding == *binding
-                        && actual.caller_ordinal == *ordinal
+                        && actual.matches_formal_v1(original, *binding, *ordinal)
                         && loan
                             .source
                             .actuals
@@ -568,4 +524,23 @@ impl OrdinaryNewResultClassClaimsV1 {
         }
         Ok(roots)
     }
+}
+
+fn witness_classes_agree_v1(
+    source: &OriginalLocalCallSourceV1,
+    witnesses: &[Rc<ResultOriginWitnessV1>],
+    object: CanonicalObjectIdV1,
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+    parameters: &OwnedCallableParameterContractsV1,
+) -> Result<bool, &'static str> {
+    batch
+        .with_lowering_input(source.caller_slot, |input| {
+            witnesses.iter().all(|witness| {
+                child_relation::class_agrees(
+                    witness.origin(), object, input, source.caller_slot, batch, constructors, parameters,
+                )
+            })
+        })
+        .map_err(|_| "mixed-local/caller-input")
 }

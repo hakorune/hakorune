@@ -651,6 +651,12 @@ pub(crate) enum OrdinaryNewCoSealIssueV1 {
     AppMainIdentityDuplicate,
 }
 
+impl OrdinaryNewCoSealIssueV1 {
+    pub(super) fn borrowed_formal_ingress(site: OwnedExprSiteV1, issue: String) -> Self {
+        Self::BorrowedFormalIngress { site, issue }
+    }
+}
+
 #[cfg(test)]
 #[path = "ordinary_new_lexical_instance_call_tests.rs"]
 mod lexical_instance_call_tests;

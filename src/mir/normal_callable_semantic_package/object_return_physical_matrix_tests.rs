@@ -1,4 +1,5 @@
 //! Actual source -> Instance draft -> finishing for the admitted Object result matrix.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::lower_app_main_for_test;
 use super::*;
 use crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1;
 
@@ -98,15 +99,6 @@ fn original_main_object_return_matrix_preserves_source_cleanup_and_finished_refu
                             .core().object()
                     })
                     .collect();
-                let main = package
-                    .declaration_catalog()
-                    .source_backed_app_main()
-                    .unwrap();
-                let declaration = package
-                    .batch()
-                    .declarations()
-                    .find(|row| row.identity().same_as(main.parser_identity()))
-                    .unwrap();
                 let expected_target = package
                     .batch()
                     .declarations()
@@ -122,22 +114,7 @@ fn original_main_object_return_matrix_preserves_source_cleanup_and_finished_refu
                     )
                     .unwrap();
                 let mut builder = MirBuilder::new();
-                let mut function = package
-                    .batch()
-                    .with_lowering_input_and_source_identity(
-                        declaration.batch_slot(),
-                        |input, identity| {
-                            builder.lower_map_dependency_for_test(
-                                input,
-                                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                                main.parser_identity(),
-                                identity.method_source_observation().cloned(),
-                                std::rc::Rc::clone(ledger),
-                                None,
-                            )
-                        },
-                    )
-                    .unwrap()
+                let mut function = lower_app_main_for_test(&mut builder, &package, None)
                     .unwrap_or_else(|issue| panic!("{label}: {issue}"));
                 ledger.with_local_call_binding_groups_for_test(completion.owner(), |groups| {
                     assert_eq!(groups.len(), usize::from(received), "{label}");

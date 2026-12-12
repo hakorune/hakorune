@@ -71,9 +71,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     .into_iter()
                     .filter(|(_, instruction)| matches!(instruction, MirInstruction::Invoke { .. }))
                     .map(|binding| match finishing {
-                        Some(projection) => projection
-                            .binding(binding.0, &binding.1)?
-                            .ok_or_else(|| freeze("argument-expression/enclosing-invoke-removed")),
+                        Some(projection) => projection.required_binding(&binding, || freeze("argument-expression/enclosing-invoke-removed")),
                         None => Ok(binding),
                     })
                     .collect::<Result<Vec<_>, String>>()?;
@@ -86,9 +84,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .map(|packet| {
                 let original = packet.invoke_binding();
                 let current = match finishing {
-                    Some(projection) => projection
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("dynamic-expression/invoke-removed"))?,
+                    Some(projection) => projection.required_binding(&original, || freeze("dynamic-expression/invoke-removed"))?,
                     None => original.clone(),
                 };
                 let mut arguments = packet.argument_bindings_in_context_v1(context)?.0;
@@ -96,8 +92,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 let effects = arguments.into_iter()
                     .filter(|(_, instruction)| matches!(instruction, MirInstruction::Invoke { .. }))
                     .map(|binding| match finishing {
-                        Some(projection) => projection.binding(binding.0, &binding.1)?
-                            .ok_or_else(|| freeze("dynamic-expression/argument-effect-removed")),
+                        Some(projection) => projection.required_binding(&binding, || freeze("dynamic-expression/argument-effect-removed")),
                         None => Ok(binding),
                     }).collect::<Result<Vec<_>, String>>()?;
                 Ok((current, effects, packet))

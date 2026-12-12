@@ -180,10 +180,7 @@ pub(super) fn validate_selected_new_argument_contracts_v1(
         let demand = birth
             .map(|birth| birth.text_formal_source_v1(row.ordinal()))
             .transpose()
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))?
             .flatten();
         if demand.is_none() {
             let issue = SelectedNewArgumentUnavailableV1::ArgumentNotTrivial {
@@ -191,10 +188,7 @@ pub(super) fn validate_selected_new_argument_contracts_v1(
                 site: row.site().clone(),
                 reason: Some("constructor Text formal contract is not connected"),
             };
-            return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue: crate::mir::resolved_semantics::home_new_prefix::argument_source_unavailable_tag_v1(&issue),
-            });
+            return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), crate::mir::resolved_semantics::home_new_prefix::argument_source_unavailable_tag_v1(&issue)));
         }
     }
     Ok(())

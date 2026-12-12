@@ -188,18 +188,14 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             let reference = need.reference();
             if let Some(loan) = original_mixed_local_loan_v1(need, batch, constructors, selected,
                 contracts, field_write_claims, callable_result_classes, app_main)
-                .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: reference.call_site.clone(), issue,
-                })? {
+                .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue))? {
                 need.set_result_requirement(LexicalCallSourceResultRequirementV1::MixedLocal(Box::new(loan)));
                 continue;
             }
             if let Some(loan) = callable_result_classes.borrowed_nullable_return_source_v1(batch,
                 selected, field_write_claims, contracts, &reference.call_site,
                 app_main.map(|main| main.caller_source_ref_v1()))
-                .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: reference.call_site.clone(), issue: freeze(issue),
-                })? {
+                .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), freeze(issue)))? {
                 need.set_result_requirement(LexicalCallSourceResultRequirementV1::BorrowedNullableCall(Box::new(loan)));
                 continue;
             }
@@ -212,10 +208,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                 field_write_claims,
                 callable_result_classes,
              app_main.map(|main| main.caller_source_ref_v1()))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: reference.call_site.clone(),
-                issue,
-            })? {
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue))? {
                 need.set_result_requirement(
                     LexicalCallSourceResultRequirementV1::BorrowedNullableCall(Box::new(super::super::result_class_claim::BorrowedCallSourceLoanV1::Local(loan))),
                 );
@@ -223,9 +216,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             }
             attach_owning_object_local_input_v1(need, batch, constructors, selected, contracts,
                 callable_result_classes, app_main)
-                .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: reference.call_site.clone(), issue,
-                })?;
+                .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue))?;
             let qualifications = callable_result_classes
                 .qualifications_for_call(&reference.call_site, &reference.target);
             if qualifications.is_empty() {
@@ -238,30 +229,21 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                         ),
                     );
                 } else if let Some(original) = original_returns.get(&reference.callee_owner) {
-                    if let Some(original) = original.as_ref().map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                        site: reference.call_site.clone(), issue: issue.clone(),
-                    })? {
-                        if !original.matches(&reference) { return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                            site: reference.call_site.clone(), issue: "original-return/target-identity".into(),
-                        }); }
+                    if let Some(original) = original.as_ref().map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue.clone()))? {
+                        if !original.matches(&reference) { return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), "original-return/target-identity".into())); }
                         if original.is_unit_candidate_v1() {
                             let discard = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
                                 batch, constructors, reference.call_site.owner(), |_, input| {
                                     input.body_shape().is_some_and(|shape| shape.statements().iter().any(|statement|
                                         matches!(statement, crate::mir::resolved_semantics::BodyStatementShapeV1::SequenceItem { site }
                                             if site.node() == reference.call_site.site().node())))
-                                }).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                    site: reference.call_site.clone(), issue,
-                                })?;
+                                }).map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue))?;
                             if discard {
                                 need.set_result_requirement(LexicalCallSourceResultRequirementV1::UnitDiscardSource(original.clone()));
                             } else if !definitions.contains_key(&reference.callee_owner) {
                                 // Original Unit has no result projection. Existing borrowed-use
                                 // drafts retain their own pending-result diagnostics.
-                                return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                    site: reference.call_site.clone(),
-                                    issue: freeze("lexical-instance-call/unit-value-use"),
-                                });
+                                return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), freeze("lexical-instance-call/unit-value-use")));
                             }
                         } else if need.owning_object_input_v1().is_none()
                             && original.selects_scalar_return_source_v1(definitions.contains_key(&reference.callee_owner))
@@ -314,19 +296,17 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         for need in rows.iter().filter_map(|row| row.as_ref().ok().and_then(Option::as_ref)) {
             if let Some(loan) = need.result_requirement().borrowed_nullable_local_source() {
                 if producers.insert(loan.call().clone(), Box::new(loan.clone())).is_some() {
-                    return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                        site: loan.call().clone(), issue: freeze("borrowed-formal/duplicate-source-call"),
-                    });
+                    return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(loan.call().clone(), freeze("borrowed-formal/duplicate-source-call")));
                 }
             }
         }
         let producers = super::super::result_class_claim::BorrowedNullableLocalSourceLoanV1::canonical_supports_v1(&producers)
-            .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site, issue: freeze(issue) })?;
+            .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site, freeze(issue)))?;
         for need in rows.iter_mut().filter_map(|row| row.as_mut().ok().and_then(Option::as_mut)) {
             if let Some(loan) = need.result_requirement().borrowed_nullable_call_source() {
                 let mut canonical = loan.clone();
                 canonical.canonical_supports_v1(&producers).map_err(|issue|
-                    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: loan.call().clone(), issue: freeze(issue) })?;
+                    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(loan.call().clone(), freeze(issue)))?;
                 need.set_result_requirement(LexicalCallSourceResultRequirementV1::BorrowedNullableCall(Box::new(canonical)));
             }
             let PreparedSourceCallNeedV1::Lexical(target) = need else { continue; };
@@ -346,7 +326,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                 Ok(original.clone())
             };
             let original = check().map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: target.call_site.clone(), issue })?;
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(target.call_site.clone(), issue))?;
             target.borrowed_receiver_source = Some(Box::new(BorrowedReceiverSourceV1::OrdinaryCall(*original)));
         }
     }
@@ -419,7 +399,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         let mut previous = Vec::new();
         for _ in 0..=max_steps {
             let promoted = promote_grounded_computed_scalar_sources_v1(&pending, &mut needs, contracts)
-                .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site, issue })?;
+                .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site, issue))?;
             if promoted {
                 original_inventory = build_original_inventory(&needs);
                 if recheck_source_graphs(&mut needs, &mut original_inventory) {
@@ -438,7 +418,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             } else {
                 let joined = match original_inventory.as_mut() {
                     Ok(original) => original.join_instance_result_classes_v1(&classes, batch, constructors, contracts)
-                        .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site, issue })?,
+                        .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site, issue))?,
                     Err(_) => false,
                 };
                 if crate::config::env::builder_debug_enabled() {
@@ -478,17 +458,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                         if need.stored().is_some() {
                             let eligible = if let Some(loan) = need.owning_object_input_v1() {
                                 callable_result_classes.recheck_owning_object_local_input_roots_v1(loan)
-                                    .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                        site: need.reference().call_site, issue: freeze(issue),
-                                    })?;
+                                    .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(need.reference().call_site, freeze(issue)))?;
                                 true
                             } else { match need.result_requirement() {
                                 LexicalCallSourceResultRequirementV1::MixedLocal(loan) => {
                                     callable_result_classes.recheck_mixed_local_source_v1(batch, selected, constructors,
                                         field_write_claims, contracts, loan, app_main.map(|main| main.caller_source_ref_v1())).map_err(|issue|
-                                        OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                            site: need.reference().call_site, issue: issue.into(),
-                                        })?;
+                                        OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(need.reference().call_site, issue.into()))?;
                                     true
                                 }
                                 LexicalCallSourceResultRequirementV1::BorrowedNullableCall(
@@ -504,25 +480,16 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                                         callable_result_classes,
                                      app_main.map(|main| main.caller_source_ref_v1()))
                                     .map_err(|issue| {
-                                        OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                            site: need.reference().call_site,
-                                            issue,
-                                        }
+                                        OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(need.reference().call_site, issue)
                                     })?;
                                     true
                                 }
                                 LexicalCallSourceResultRequirementV1::ScalarReturnSource(original) => {
                                     let reference = need.reference();
-                                    let proof = pending.get(&reference.callee_owner).ok_or_else(|| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                        site: reference.call_site.clone(), issue: "original-return/result-missing".into(),
-                                    })?.as_ref().map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                        site: reference.call_site.clone(), issue: issue.clone(),
-                                    })?;
+                                    let proof = pending.get(&reference.callee_owner).ok_or_else(|| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), "original-return/result-missing".into()))?.as_ref().map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue.clone()))?;
                                     if !original.matches(&reference) || !proof.matches_original_return_v1(original)
                                         || !grounded.contains(&reference.callee_owner) || !original.corroborates_scalar_class_v1(proof.class)
-                                    { return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                        site: reference.call_site, issue: "original-return/source-unproven".into(),
-                                    }); }
+                                    { return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site, "original-return/source-unproven".into())); }
                                     true
                                 }
                                 LexicalCallSourceResultRequirementV1::UnitDiscardSource(original) => {
@@ -554,10 +521,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                                     callable_result_classes,
                                 )
                                 .map_err(|issue| {
-                                    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                                        site: need.reference().call_site,
-                                        issue,
-                                    }
+                                    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(need.reference().call_site, issue)
                                 })?,
                             }};
                             if !eligible {

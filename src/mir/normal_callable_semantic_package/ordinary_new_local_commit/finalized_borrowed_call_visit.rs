@@ -1,4 +1,6 @@
 //! Existing retained call packets, lent without changing their source authority.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 use crate::mir::normal_callable_semantic_package::{
     CallValidationContextV1, PreparedBorrowedFormalActualV1,
@@ -145,7 +147,7 @@ impl FinalizedRootSourceHandoffV1 {
                         group.validate_recorded_in_context(context, function, Some(projection))?;
                         packet.frame().source().receiver_v1().require_finished_birth_v1(self, module)?;
                         let row = packet.invoke();
-                        visit(function, projection.binding(row.0, &row.1)?.ok_or_else(|| freeze("map-get-binding-missing"))?)?;
+                        visit(function, projection.required_binding(&row, || freeze("map-get-binding-missing"))?)?;
                     }
                     Ok(())
                 })
@@ -658,7 +660,7 @@ impl FinalizedRootSourceHandoffV1 {
     }
 
     fn finished_text_function_v1<'a>(module: &'a MirModule, symbol: &str) -> Result<&'a MirFunction, String> {
-        module.functions.get(symbol).filter(|function| function.signature.name == symbol)
+        finished_function(module, symbol)
             .ok_or_else(|| freeze("finished-local-call/child-not-finished"))
     }
 
@@ -670,8 +672,7 @@ impl FinalizedRootSourceHandoffV1 {
         function: &MirFunction, symbol: &str, projection: &physical_boundary::FinishedBindings,
         original: &(BasicBlockId, MirInstruction),
     ) -> Result<(BasicBlockId, MirInstruction), String> {
-        let finished = projection.binding(original.0, &original.1)?
-            .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
+        let finished = projection.required_binding(&original, || freeze("finished-local-call/producer-removed"))?;
         if !projection.recorded().contains(&finished) {
             return Err(freeze("finished-local-call/producer-unrecorded"));
         }

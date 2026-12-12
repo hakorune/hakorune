@@ -1,4 +1,6 @@
 //! Borrow original source inventories and finished cleanup before any affine move.
+use super::super::finalized_source_projection::finished_function;
+
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::ObjectReturnAcquisitionV1;
 
@@ -53,10 +55,7 @@ impl OrdinaryNewClaimLedgerV1 {
         projection: &physical_boundary::FinishedBindings,
         root: bool,
     ) -> Result<BTreeSet<SourceStmtSiteV1>, String> {
-        let function = module
-            .functions
-            .get(symbol)
-            .filter(|function| function.signature.name == symbol)
+        let function = finished_function(module, symbol)
             .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
         let completion = self
             .completion_for_owner(owner)

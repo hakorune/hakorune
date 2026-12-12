@@ -82,7 +82,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut rows = self.local_commits.borrow_mut();
         let Some(LocalCommitV1::CallReceived(row)) = rows.get_mut(site) else { return Err(freeze("mixed-call/record-without-begin")); };
-        row.progress = CallReceivedProgress::Emitted { result, bindings, packet: Some(packet), phase: CallReceivedPhase::ExpressionCompleted };
+        row.progress = CallReceivedProgress::emitted(result, bindings, Some(packet));
         Ok(())
     }
 }

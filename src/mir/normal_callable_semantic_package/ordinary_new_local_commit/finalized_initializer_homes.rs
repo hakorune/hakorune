@@ -274,8 +274,7 @@ impl FinalizedRootSourceHandoffV1 {
                         if packet.owner() != owner { return Err(freeze("finished-initializer-home/source-owner")); }
                         group.validate_recorded_in_context(CallValidationContextV1::Finalized(self), function, Some(projection))?;
                         let original = packet.install_binding().ok_or_else(|| freeze("finished-initializer-home/install-missing"))?;
-                        let finished = projection.binding(original.0, &original.1)?
-                            .ok_or_else(|| freeze("finished-initializer-home/install-removed"))?;
+                        let finished = projection.required_binding(&original, || freeze("finished-initializer-home/install-removed"))?;
                         let count = function.blocks.iter().flat_map(|(block, body)|
                             body.all_instructions().map(move |row| (*block, row)))
                             .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
@@ -298,8 +297,7 @@ impl FinalizedRootSourceHandoffV1 {
                     super::finalized_root_cleanup::validate_finished_cleanup_entry(context, owner, site,
                         function, projection, order, entry, bindings, Some(projection))?;
                     for original in events {
-                    let finished = projection.binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("root-exit-binding-drift"))?;
+                    let finished = projection.required_binding(&original, || freeze("root-exit-binding-drift"))?;
                     let count = function.blocks.iter().flat_map(|(block, body)|
                         body.all_instructions().map(move |row| (*block, row)))
                         .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();

@@ -133,9 +133,7 @@ impl EmittedOwnedArrayReadV1 {
         let value = self.value_with_source_v1(call_site, &self.source, ledger)?;
         self.check_physical_v1(function, Some(projection), ledger)?;
         let mapped = |original: &Binding| -> Result<Binding, String> {
-            let binding = projection
-                .binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("owned-array-read-finished-producer-removed"))?;
+            let binding = projection.required_binding(&original, || freeze("owned-array-read-finished-producer-removed"))?;
             if !projection.recorded().contains(&binding) {
                 return Err(freeze("owned-array-read-finished-unrecorded"));
             }
@@ -224,12 +222,7 @@ impl EmittedOwnedArrayReadV1 {
                 return Err(freeze("owned-array-read-physical-binding-drift"));
             }
         }
-        let invoke = match projection {
-            Some(projection) => projection
-                .binding(self.invoke.0, &self.invoke.1)?
-                .ok_or_else(|| freeze("owned-array-read-physical-get-removed"))?,
-            None => self.invoke.clone(),
-        };
+        let invoke = super::physical_boundary::FinishedBindings::required_or_original(projection, &self.invoke, || freeze("owned-array-read-physical-get-removed"))?;
         let MirInstruction::Invoke {
             fault_landing,
             fault_frame,

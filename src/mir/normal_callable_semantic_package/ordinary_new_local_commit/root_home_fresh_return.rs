@@ -308,24 +308,17 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("fresh-return/allocation-identity"));
         }
         let allocation = match producer_projection {
-            Some(projection) => projection
-                .binding(allocation.0, &allocation.1)?
-                .ok_or_else(|| freeze("fresh-return/allocation-removed"))?,
+            Some(projection) => projection.required_binding(&allocation, || freeze("fresh-return/allocation-removed"))?,
             None => allocation.clone(),
         };
         let producer = match producer_projection {
-            Some(projection) => projection
-                .binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("fresh-return/producer-removed"))?,
+            Some(projection) => projection.required_binding(&original, || freeze("fresh-return/producer-removed"))?,
             None => original.clone(),
         };
         let MirInstruction::InvokeNormalResult { dst, .. } = &producer.1 else {
             return Err(freeze("fresh-return/producer-kind"));
         };
-        let returned = match return_projection {
-            Some(projection) => projection.bindings(bindings)?,
-            None => bindings.to_vec(),
-        };
+        let returned = super::physical_boundary::FinishedBindings::bindings_or_original(return_projection, bindings)?;
         let mut returns = returned
             .iter()
             .filter_map(|(_, instruction)| match instruction {

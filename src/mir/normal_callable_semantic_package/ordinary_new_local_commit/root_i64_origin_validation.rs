@@ -1,4 +1,6 @@
 //! Mandatory post-CFG origin validation over the existing finished groups.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
 
@@ -149,7 +151,7 @@ impl FinalizedRootSourceHandoffV1 {
             .collect();
         for owner in owners {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
-                let function = module.functions.get(symbol).filter(|function| function.signature.name == symbol)
+                let function = finished_function(module, symbol)
                     .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
                 let geometry = geometries.get(&(function as *const MirFunction))
                     .ok_or_else(|| freeze("final-call-visit/function-missing"))?;

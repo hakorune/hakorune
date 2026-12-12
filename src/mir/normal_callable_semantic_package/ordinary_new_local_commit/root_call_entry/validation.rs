@@ -115,9 +115,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 packet.validate_recorded_projected(&recorded, packet_finishing)?;
                 let (original_invoke, original_projection) = packet.outer_bindings()?;
                 let mapped = |original: &(BasicBlockId, MirInstruction)| match packet_finishing {
-                    Some(finishing) => finishing
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("lexical-terminal/original-outer-drift")),
+                    Some(finishing) => finishing.required_binding(&original, || freeze("lexical-terminal/original-outer-drift")),
                     None => Ok(original.clone()),
                 };
                 if mapped(original_invoke)? != *invoke

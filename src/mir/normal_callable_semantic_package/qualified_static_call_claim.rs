@@ -390,9 +390,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn local_static_call_predic
     let requires_tagged_input = move |site: &crate::mir::resolved_semantics::OwnedExprSiteV1| {
         match ingress {
             Some(ingress) => ingress.has_tagged_static_source_call_v1(site).map_err(|issue| {
-                super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: site.clone(), issue,
-                }
+                super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue)
             }),
             None => Ok(false),
         }
@@ -441,10 +439,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn local_static_call_predic
         let original = claims
             .incoming_source(key, &owned, call, selected, contracts, None, app_main)
             .map_err(|issue| {
-                super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: owned.clone(),
-                    issue,
-                }
+                super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(owned.clone(), issue)
             })?;
         needs_static_source_walk |= original.is_some_and(|row| {
             incoming_source::StaticIncomingSourceV1::exact_i64_input_result_v1(
@@ -502,7 +497,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn claim_for_source_site_v1
         if returns_call_value {
             if let Some(call) = input.function().method_call(site.site()) {
                 let original = claims.incoming_source(key, site, call, selected, contracts, None, app_main)
-                    .map_err(|issue| super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?;
+                    .map_err(|issue| super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))?;
                 if original.is_some_and(|row| {
                     super::model::OwnedCallableParameterContractV1::ordinary_source_input_cohort_v1(
                         &row.contract().parameters,
@@ -539,10 +534,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn claim_for_source_site_v1
     let loan = claims
         .incoming_source(key, site, call, selected, contracts, None, app_main)
         .map_err(|issue| {
-            super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            }
+            super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue)
         })?
         .ok_or_else(reject)?;
     if loan.contract().parameters.len() != call.arguments().len() {

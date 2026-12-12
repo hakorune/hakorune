@@ -14,17 +14,17 @@ raw_unaryop_constructors	2
 qualified_alias_constructor_candidates	2
 opaque_operator_forms	0
 opaque_owner_forms	0
-definition_scan_candidates	239
+definition_scan_candidates	236
 incoming_call_contract_owners	1
 forward_argument_origin_owners	1
 instance_actual_identity_payloads	1
 returned_field_actual_identity_owners	1
 object_actual_phase_owners	1
 # RULES.md §8 shape ratchet (G-1): branches on a list's shape instead of an upstream answer.
-shape_len_literal_compares	237
+shape_len_literal_compares	228
 shape_len_matches	1
 shape_exact_slice_patterns	238
-shape_nested_matches	102
+shape_nested_matches	100
 builder_branch_terminator_writers	1
 static_incoming_source_entries	1
 branch_binding_join_entries	1
@@ -65,3 +65,8 @@ dynamic_carrier_receiver_owners	1
 active_expression_reference_owners	1
 loop_entry_carrier_basis_owners	1
 ordinary_branch_carrier_join_owners	1
+# DL-17a shares the original constructor and emission owners.
+borrowed_formal_ingress_issue_writers	2
+map_read_fact_writers	1
+retained_local_emission_progress_owners	1
+source_loop_branch_phi_writers	1

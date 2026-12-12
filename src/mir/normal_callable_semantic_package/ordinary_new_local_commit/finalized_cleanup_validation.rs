@@ -1,4 +1,6 @@
 //! Finished root exit source, binding, and cleanup validation.
+use super::finalized_source_projection::finished_function;
+
 use super::*;
 impl FinalizedRootSourceHandoffV1 {
     pub(in crate::mir) fn validate_finalized_root_cleanup_v1(
@@ -109,10 +111,7 @@ impl FinalizedRootSourceHandoffV1 {
                         .ok_or_else(|| freeze("final-cleanup/entry-missing"))?;
                     self.ledger
                         .with_finished_projection(*owner, |symbol, projection| {
-                            let function = module
-                                .functions
-                                .get(symbol)
-                                .filter(|f| f.signature.name == symbol)
+                            let function = finished_function(module, symbol)
                                 .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
                             validate_finished_cleanup_entry(
                                 CallValidationContextV1::Finalized(self),
@@ -140,10 +139,7 @@ impl FinalizedRootSourceHandoffV1 {
                     }
                     self.ledger
                         .with_finished_projection(*owner, |symbol, projection| {
-                            let function = module
-                                .functions
-                                .get(symbol)
-                                .filter(|f| f.signature.name == symbol)
+                            let function = finished_function(module, symbol)
                                 .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
                             validate_finished_cleanup_entry(
                                 CallValidationContextV1::Finalized(self),
@@ -242,14 +238,9 @@ pub(in super::super) fn validate_finished_cleanup_entry(
             &order.result_cancellation_v1()?,
         )?;
     }
-    let mut mandatory = match finishing {
-        Some(finishing) => finishing.bindings(bindings)?,
-        None => bindings.to_vec(),
-    };
+    let mut mandatory = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, bindings)?;
     if let Some(original) = &order.original_frame {
-        let frame = projection
-            .binding(original.0, &original.1)?
-            .ok_or_else(|| freeze("root-frame-missing"))?;
+        let frame = projection.required_binding(&original, || freeze("root-frame-missing"))?;
         let MirInstruction::FaultFrameEnter { dst, .. } = frame.1 else {
             return Err(freeze("root-frame-missing"));
         };
@@ -280,9 +271,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         );
     }
     if let Some(original) = order.null_return_binding() {
-        let finished = projection
-            .binding(original.0, &original.1)?
-            .ok_or_else(|| freeze("terminal-null/producer-removed"))?;
+        let finished = projection.required_binding(&original, || freeze("terminal-null/producer-removed"))?;
         mandatory.push(finished);
     }
     if let Some(producers) = ledger.validate_return_expression_producer_v1(
@@ -340,9 +329,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         ) => {
             for original in [invoke, result, frame] {
                 mandatory.push(match finishing {
-                    Some(finishing) => finishing
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("final-cleanup/entry-binding-missing"))?,
+                    Some(finishing) => finishing.required_binding(&original, || freeze("final-cleanup/entry-binding-missing"))?,
                     None => original.clone(),
                 });
             }
@@ -359,31 +346,18 @@ pub(in super::super) fn validate_finished_cleanup_entry(
     }
     order.validate_direct_entry(ledger, owner, exit, entry, bindings, finishing)?;
     order.validate_null_return(entry, bindings, Some(projection), finishing)?;
-    root_cleanup_graph::ordered_paths::validate_with_packet_projection_v1(
-        function,
-        bindings,
-        entry,
-        order,
-        finishing,
-        Some(projection),
-        &ledger.planned_text_array_releases(owner),
-    )?;
-    match finishing {
-        Some(finishing) => root_cleanup_graph::ordered_structure::validate_projected(
-            function,
-            bindings,
-            entry,
-            finishing,
-            order.ingress_result_for_entry(entry),
-            order.borrowed_expression_fault_v1(),
-        ),
-        None => root_cleanup_graph::ordered_structure::validate_finished_call(
-            function,
-            bindings,
-            entry,
-            order.ingress_result_for_entry(entry),
-        ),
+    let text_arrays = ledger.planned_text_array_releases(owner);
+    if let Some(finishing) = finishing {
+        return root_cleanup_graph::validate_projected_exit_v1(
+            function, bindings, entry, order, finishing, projection, &text_arrays,
+        );
     }
+    root_cleanup_graph::ordered_paths::validate_with_packet_projection_v1(
+        function, bindings, entry, order, None, Some(projection), &text_arrays,
+    )?;
+    root_cleanup_graph::ordered_structure::validate_finished_call(
+        function, bindings, entry, order.ingress_result_for_entry(entry),
+    )
 }
 
 pub(super) fn validate_finished_implicit_cleanup(
@@ -430,10 +404,7 @@ pub(super) fn lend_conditional_end_bindings(
     bindings: &[(BasicBlockId, MirInstruction)],
     finishing: Option<&physical_boundary::FinishedBindings>,
 ) -> Result<(), String> {
-    let finished = match finishing {
-        Some(projection) => projection.bindings(bindings)?,
-        None => bindings.to_vec(),
-    };
+    let finished = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, bindings)?;
     for binding in finished {
         if !matches!(
             binding.1,

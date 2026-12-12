@@ -1,9 +1,9 @@
 //! Handle-result and lexical-handle call lanes reach physical lowering.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::lower_app_main_for_test;
 use super::physical::{cleanup_path_releases, follow_jumps};
 use super::*;
-use crate::mir::builder::SelectedNormalCallableKeyV1;
 use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
-use crate::mir::{MirBuilder, MirInstruction, ValueId};
+use crate::mir::{MirInstruction, ValueId};
 
 #[test]
 fn handle_result_local_call_installs_owned_home_and_releases_at_exit() {
@@ -19,29 +19,8 @@ fn handle_result_local_call_installs_owned_home_and_releases_at_exit() {
     )
     .expect("handle-result local call package");
     let mut loans = package.direct_call_loans.take().unwrap();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let mut builder = MirBuilder::new();
-    let mut function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                Some(&mut loans),
-            )
-        })
-        .unwrap()
+    let mut function = lower_app_main_for_test(&mut builder, &package, Some(&mut loans))
         .expect("handle-result local call lowering");
     loans.finish_empty().expect("the handle Call row is consumed");
     // Exactly one Call{result:Handle} invoke feeding one InvokeNormalResult.
@@ -238,15 +217,6 @@ fn lexical_handle_result_call_installs_owned_home_and_releases_at_exit() {
     // No bare `FunctionCall` exists here — the only call edge is the
     // lexical `w.make(0)`, so this package carries no direct-call loans.
     let mut loans = package.direct_call_loans.take();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let ledger = package.ordinary_new_claim_ledger.clone();
     // The sealed observation owes a lifecycle commit before emission.
     let completion = ledger.root_completion_for_test();
@@ -264,19 +234,7 @@ fn lexical_handle_result_call_installs_owned_home_and_releases_at_exit() {
     );
     assert!(!ledger.map_demands_consumed());
     let mut builder = MirBuilder::new();
-    let mut function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                loans.as_mut(),
-            )
-        })
-        .unwrap()
+    let mut function = lower_app_main_for_test(&mut builder, &package, loans.as_mut())
         .expect("lexical handle-result lowering");
     // Exactly one instance-receiver Handle invoke feeding one projection.
     let mut received = None;
@@ -533,29 +491,8 @@ fn handle_result_local_call_admits_uniform_class_multi_exit_callee() {
     )
     .expect("uniform-class multi-exit callee package");
     let mut loans = package.direct_call_loans.take().unwrap();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let mut builder = MirBuilder::new();
-    let function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                Some(&mut loans),
-            )
-        })
-        .unwrap()
+    let function = lower_app_main_for_test(&mut builder, &package, Some(&mut loans))
         .expect("uniform-class multi-exit handle call lowers");
     loans.finish_empty().expect("the handle Call row is consumed");
     let received: Vec<ValueId> = function

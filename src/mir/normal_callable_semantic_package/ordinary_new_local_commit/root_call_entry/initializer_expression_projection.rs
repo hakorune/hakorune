@@ -1,5 +1,6 @@
 //! Source selection for the same Local initializer physical consumer.
 use super::*;
+use super::expression_projection::materialize_pair_matches;
 use crate::mir::instruction::StringInvokeOperand as Operand;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
 use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
@@ -387,16 +388,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             return Err(freeze("initializer-expression/snapshot-root"));
         }
         if let Some([invoke, normal]) = &self.contract.purpose_acquisition {
-            if !matches!(&invoke.1, MirInstruction::Invoke {
-                    operation: InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::Materialize { .. }),
-                    normal_landing, .. } if *normal_landing == normal.0)
-                || normal.1
-                    != (MirInstruction::InvokeNormalResult {
-                        invoke_block: invoke.0,
-                        dst: self.value(),
-                    })
-                || !self.original.contains(invoke)
-                || !self.original.contains(normal)
+            if !materialize_pair_matches(&self.original, invoke, normal, self.value(), None)
             {
                 return Err(freeze("initializer-expression/snapshot-pair"));
             }

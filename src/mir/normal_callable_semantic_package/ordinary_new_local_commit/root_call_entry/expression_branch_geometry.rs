@@ -22,11 +22,7 @@ impl BranchPhiPhysicalV1 {
         let pending = &self.pending;
         let relation = &self.relation;
         let values = self.inputs.each_ref().map(|input| input.binding_value().1);
-        let map_block = |block| {
-            finishing
-                .and_then(|projection| projection.destination(block))
-                .unwrap_or(block)
-        };
+        let map_block = |block| finished_or_original_block_v1(finishing, block);
         let actual = |row: &Binding| -> Result<Option<Binding>, String> {
             match finishing {
                 Some(projection) if row.1.dst_value().is_some() => {
@@ -114,6 +110,10 @@ impl BranchPhiPhysicalV1 {
         }
         Ok(())
     }
+}
+
+pub(super) fn finished_or_original_block_v1(finishing: Option<&Finished>, block: BasicBlockId) -> BasicBlockId {
+    finishing.and_then(|projection| projection.destination(block)).unwrap_or(block)
 }
 
 fn branch_reaches_v1(

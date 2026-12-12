@@ -1,8 +1,8 @@
 //! Source-to-selected-consumer dependency; ordinary package install stays stopped.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::lower_app_main_for_test;
 use super::*;
-use crate::mir::builder::SelectedNormalCallableKeyV1;
 use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation, MapInvokeOperation};
-use crate::mir::{MirBuilder, MirInstruction, MirModule, ValueId};
+use crate::mir::{MirInstruction, MirModule, ValueId};
 
 #[test]
 fn terminal_call_probe_is_scoped_to_its_source_owner() {
@@ -44,29 +44,8 @@ fn local_map_call_then_terminal_map_call_reaches_physical_lowering() {
     )
     .expect("bounded local plus terminal Map package");
     let mut loans = package.direct_call_loans.take().unwrap();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let mut builder = MirBuilder::new();
-    let function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                Some(&mut loans),
-            )
-        })
-        .unwrap()
+    let function = lower_app_main_for_test(&mut builder, &package, Some(&mut loans))
         .expect("physical Main lowering");
     loans.finish_empty().expect("both Call rows consumed");
     crate::mir::verification::MirVerifier::new_strict()
@@ -110,32 +89,8 @@ fn source_terminal_call_preserves_both_cleanup_paths_through_finishing() {
             ))
             .unwrap();
             let mut loans = package.direct_call_loans.take().unwrap();
-            let main = package
-                .declaration_catalog()
-                .source_backed_app_main()
-                .unwrap();
-            let declaration = package
-                .batch()
-                .declarations()
-                .find(|row| row.identity().same_as(main.parser_identity()))
-                .unwrap();
             let mut builder = MirBuilder::new();
-            let mut function = package
-                .batch()
-                .with_lowering_input_and_source_identity(
-                    declaration.batch_slot(),
-                    |input, identity| {
-                        builder.lower_map_dependency_for_test(
-                            input,
-                            SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                            main.parser_identity(),
-                            identity.method_source_observation().cloned(),
-                            std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                            Some(&mut loans),
-                        )
-                    },
-                )
-                .unwrap()
+            let mut function = lower_app_main_for_test(&mut builder, &package, Some(&mut loans))
                 .unwrap_or_else(|e| panic!("{prefix}: {e}"));
             loans.finish_empty().unwrap();
             let ledger = &package.ordinary_new_claim_ledger;
@@ -321,29 +276,8 @@ fn source_terminal_call_payload_moves_into_final_root_handoff() {
     )
     .unwrap();
     let mut loans = package.direct_call_loans.take().unwrap();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let mut builder = MirBuilder::new();
-    let mut function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                Some(&mut loans),
-            )
-        })
-        .unwrap()
+    let mut function = lower_app_main_for_test(&mut builder, &package, Some(&mut loans))
         .unwrap();
     loans.finish_empty().unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
@@ -419,29 +353,8 @@ fn map_result_local_call_installs_lease_and_releases_at_exit() {
     )
     .expect("map-result local call package");
     let mut loans = package.direct_call_loans.take().unwrap();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let mut builder = MirBuilder::new();
-    let mut function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                Some(&mut loans),
-            )
-        })
-        .unwrap()
+    let mut function = lower_app_main_for_test(&mut builder, &package, Some(&mut loans))
         .expect("map-result local call lowering");
     loans.finish_empty().expect("the map Call row is consumed");
     // Exactly one Call{result:Map} invoke feeding one InvokeNormalResult.

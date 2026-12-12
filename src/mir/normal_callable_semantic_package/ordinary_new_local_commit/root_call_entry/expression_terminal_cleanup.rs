@@ -41,16 +41,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                             == Some(input)
                     });
                 if !(input.is_text() || snapshot)
-                    || !matches!(&invoke.1, MirInstruction::Invoke {
-                    operation: InvokeOperation::String(Operation::Materialize { value }), normal_landing, .. }
-                        if value == input && *normal_landing == normal.0)
-                    || normal.1
-                        != (MirInstruction::InvokeNormalResult {
-                            invoke_block: invoke.0,
-                            dst: value,
-                        })
-                    || !self.original.contains(invoke)
-                    || !self.original.contains(normal)
+                    || !materialize_pair_matches(self.original, invoke, normal, value, Some(input))
                 {
                     return Err(freeze("rebind-expression/materialize-result"));
                 }

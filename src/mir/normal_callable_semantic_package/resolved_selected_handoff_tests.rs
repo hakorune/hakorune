@@ -173,6 +173,17 @@ fn declared_instance_selected_handoff_consumes_locator_and_finishes() {
     let mut port = installed.begin_lowering(&context).expect("same catalog");
 
     consume_declared_instance_selected_rows(&mut port, Some(&call_site));
+    let key = CanonicalSameModuleCallableKeyV1::test_instance_box_method("Counter", "value", 1);
+    let mut repeated = 0;
+    let second = port.with_selected_cataloged_lowering_input_signature_and_declared_instance_locator(
+        admission(&key),
+        |_, _, _| repeated += 1,
+    );
+    assert_eq!(
+        second,
+        Err(NormalCallableSemanticPackageInstallIssueV1::DuplicateSelectedKey),
+    );
+    assert_eq!(repeated, 0, "a duplicate selected key cannot reach its callback");
     port.take_object_definitions(&context)
         .expect("explicit definition transfer for semantic-only test");
     port.complete()

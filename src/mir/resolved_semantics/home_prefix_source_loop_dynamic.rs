@@ -75,9 +75,7 @@ pub(crate) struct DynamicBranchInputV1 {
 }
 impl BranchNormalDynamicSourceV1 {
     pub(crate) fn corroborates_original(&self) -> bool {
-        self.flow.branch_join_inputs_at(self.value, self.binding, &self.site)
-            .is_some_and(|original| original.iter().map(|(edge, value)| (edge, value))
-                .eq(self.incoming().iter().map(|(edge, value, _)| (edge, value))))
+        self.original_edges_match()
             && self.incoming().iter().all(|(_, value, input)| {
                 input.producer.matches_value_v1(&self.flow, self.binding, *value)
             })

@@ -121,10 +121,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         return Err(freeze("expression/residence-original-pair"));
                     }
                 }
-                let returned = match return_projection {
-                    Some(projection) => projection.bindings(bindings)?,
-                    None => bindings.to_vec(),
-                };
+                let returned = super::physical_boundary::FinishedBindings::bindings_or_original(return_projection, bindings)?;
                 if returned
                     .iter()
                     .filter_map(|(_, instruction)| match instruction {
@@ -171,9 +168,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     instruction.dst_value() == Some(row.contract.value)
                 })?;
                 let mandatory = match producer_projection {
-                    Some(projection) => projection
-                        .binding(producer.0, &producer.1)?
-                        .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+                    Some(projection) => projection.required_binding(&producer, || freeze("root-exit-binding-drift"))?,
                     None => producer.clone(),
                 };
                 return Ok(Some(vec![mandatory]));
@@ -219,10 +214,7 @@ impl OrdinaryNewClaimLedgerV1 {
             {
                 return Err(freeze("expression/residence-original-pair"));
             }
-            let returned = match return_projection {
-                Some(projection) => projection.bindings(bindings)?,
-                None => bindings.to_vec(),
-            };
+            let returned = super::physical_boundary::FinishedBindings::bindings_or_original(return_projection, bindings)?;
             if returned
                 .iter()
                 .filter_map(|(_, instruction)| match instruction {
@@ -245,9 +237,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 (hold, return_projection),
             ] {
                 mandatory.push(match projection {
-                    Some(projection) => projection
-                        .binding(original.0, &original.1)?
-                        .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+                    Some(projection) => projection.required_binding(&original, || freeze("root-exit-binding-drift"))?,
                     None => original.clone(),
                 });
             }
@@ -301,9 +291,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .ok_or_else(|| freeze("expression/residence-original-pair"))?,
         ] {
             mandatory.push(match producer_projection {
-                Some(projection) => projection
-                    .binding(original.0, &original.1)?
-                    .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+                Some(projection) => projection.required_binding(&original, || freeze("root-exit-binding-drift"))?,
                 None => original.clone(),
             });
         }
@@ -323,15 +311,10 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("expression/residence-original-pair"));
         }
         mandatory.push(match return_projection {
-            Some(projection) => projection
-                .binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("root-exit-binding-drift"))?,
+            Some(projection) => projection.required_binding(&original, || freeze("root-exit-binding-drift"))?,
             None => original.clone(),
         });
-        let returned = match return_projection {
-            Some(projection) => projection.bindings(bindings)?,
-            None => bindings.to_vec(),
-        };
+        let returned = super::physical_boundary::FinishedBindings::bindings_or_original(return_projection, bindings)?;
         let mut returns = returned.iter().filter_map(|(_, row)| match row {
             MirInstruction::Return { value } => Some(value),
             _ => None,
@@ -390,7 +373,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let CallReceivedProgress::Emitted {
             bindings: produced,
-            packet,
+            detail: packet,
             ..
         } = &row.progress
         else {
@@ -443,18 +426,13 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let producer = match producer_projection {
-            Some(projection) => projection
-                .binding(producer.0, &producer.1)?
-                .ok_or_else(|| freeze("received-return/producer-removed"))?,
+            Some(projection) => projection.required_binding(&producer, || freeze("received-return/producer-removed"))?,
             None => producer.clone(),
         };
         let MirInstruction::InvokeNormalResult { dst, .. } = &producer.1 else {
             return Err(freeze("received-return/producer-kind"));
         };
-        let returned = match return_projection {
-            Some(projection) => projection.bindings(bindings)?,
-            None => bindings.to_vec(),
-        };
+        let returned = super::physical_boundary::FinishedBindings::bindings_or_original(return_projection, bindings)?;
         let mut returns = returned
             .iter()
             .filter_map(|(_, instruction)| match instruction {

@@ -1,7 +1,8 @@
 //! Source-claim preparation and assembly for the ordinary-New cohort.
 //! This private move preserves source loans, claim order and failure boundaries.
 use super::super::coseal_helpers::is_direct_local_initializer;
-use super::super::BirthAbiHandoffV1;
+use crate::mir::normal_callable_semantic_package::instance_constructor_semantic::VerifiedInstanceConstructorSemanticRowV1;
+use super::super::{BirthAbiHandoffV1, OrdinaryNewTrivialArgumentV1};
 use super::*;
 use crate::ast::ASTNode;
 use crate::mir::plugin_source_calls::NewSourceTargetV1;
@@ -155,22 +156,11 @@ pub(super) fn append_source_claims(
             constructor,
             birth_handoff,
         } = candidate;
-        let argument_rows = argument_observations
-            .remove(&site)
-            .map(convert_selected_new_arguments)
-            .unwrap_or_else(|| {
-                Err(SelectedNewArgumentUnavailableV1::SourceMismatch {
-                    new_site: site.clone(),
-                })
-            });
+        let argument_rows = claim_arguments_v1(&mut argument_observations, &site);
 
         if let super::super::OrdinaryNewConstructorDispositionV1::Birth(_) = &constructor {
             if let Some(birth) = instance_constructors.birth_for(&box_source, arity).ok().flatten() {
-                use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::candidate as take;
-                take::validate_take_declarations_v1(&site, &class, birth)?;
-                if let Ok(rows) = &argument_rows {
-                    take::validate_take_actuals_v1(&site, &class, birth, rows)?;
-                }
+                validate_birth_take_v1(&site, &class, birth, argument_rows.as_deref().ok())?;
             }
         }
         if claims
@@ -187,31 +177,10 @@ pub(super) fn append_source_claims(
                 return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
             }
         }
-        let children = {
-            let mut visiting = std::collections::BTreeSet::new();
-            owned_field_children_of(
-                &site,
-                batch,
-                instance_constructors,
-                &box_source,
-                destruction,
-                &field_residences,
-                owned_field_children,
-                &mut visiting,
-            )?
-        };
-        if (destruction).requires_field_end() {
-            match owned_field_children.entry(object) {
-                std::collections::btree_map::Entry::Vacant(entry) => {
-                    entry.insert(children.clone());
-                }
-                std::collections::btree_map::Entry::Occupied(entry) if *entry.get() == children => {
-                }
-                std::collections::btree_map::Entry::Occupied(_) => {
-                    return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
-                }
-            }
-        }
+        let children = seal_claim_owned_children_v1(
+            batch, instance_constructors, field_residences, owned_field_children,
+            &site, &box_source, object, destruction,
+        )?;
         claims.push(OrdinaryNewAdmissionClaimV1 {
             core: OrdinaryNewClaimCoreV1 {
                 site: site.clone(),
@@ -245,15 +214,18 @@ pub(super) fn append_source_claims(
             constructor,
             birth_handoff,
         } = resolution;
-        let argument_rows = argument_observations
-            .remove(&site)
-            .map(convert_selected_new_arguments)
-            .unwrap_or_else(|| {
-                Err(SelectedNewArgumentUnavailableV1::SourceMismatch {
-                    new_site: site.clone(),
-                })
-            });
+        let argument_rows = claim_arguments_v1(&mut argument_observations, &site);
 
+        if matches!(&constructor, super::super::OrdinaryNewConstructorDispositionV1::Birth(_)) {
+            if let Some(birth) = instance_constructors
+                .birth_for(&box_source, arity)
+                .ok()
+                .flatten()
+                .filter(|row| row.formal_contracts().iter().any(|formal| formal.is_take()))
+            {
+                validate_birth_take_v1(&site, &class, birth, argument_rows.as_deref().ok())?;
+            }
+        }
         if claims
             .iter()
             .any(|claim: &OrdinaryNewAdmissionClaimV1| claim.core.site == site)
@@ -273,31 +245,10 @@ pub(super) fn append_source_claims(
                 return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
             }
         }
-        let children = {
-            let mut visiting = std::collections::BTreeSet::new();
-            owned_field_children_of(
-                &site,
-                batch,
-                instance_constructors,
-                &box_source,
-                destruction,
-                &field_residences,
-                owned_field_children,
-                &mut visiting,
-            )?
-        };
-        if (destruction).requires_field_end() {
-            match owned_field_children.entry(object) {
-                std::collections::btree_map::Entry::Vacant(entry) => {
-                    entry.insert(children.clone());
-                }
-                std::collections::btree_map::Entry::Occupied(entry) if *entry.get() == children => {
-                }
-                std::collections::btree_map::Entry::Occupied(_) => {
-                    return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
-                }
-            }
-        }
+        let children = seal_claim_owned_children_v1(
+            batch, instance_constructors, field_residences, owned_field_children,
+            &site, &box_source, object, destruction,
+        )?;
         result_claims.push(OrdinaryNewResultClaimV1 {
             core: OrdinaryNewClaimCoreV1 {
                 site: site.clone(),
@@ -315,6 +266,59 @@ pub(super) fn append_source_claims(
             },
             home_prefix,
         });
+    }
+    Ok(())
+}
+
+fn claim_arguments_v1(
+    observations: &mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
+    site: &OwnedExprSiteV1,
+) -> Result<Box<[OrdinaryNewTrivialArgumentV1]>, SelectedNewArgumentUnavailableV1> {
+    observations
+        .remove(site)
+        .map(convert_selected_new_arguments)
+        .unwrap_or_else(|| {
+            Err(SelectedNewArgumentUnavailableV1::SourceMismatch { new_site: site.clone() })
+        })
+}
+
+fn seal_claim_owned_children_v1(
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+    residences: &field_write_claim::OwnedFieldResidencesV1,
+    cache: &mut BTreeMap<hakorune_mir_defs::CanonicalObjectIdV1, Option<Box<[OwnedFieldChildV1]>>>,
+    site: &OwnedExprSiteV1,
+    box_source: &crate::parser::ParserOrdinaryBoxSourceRowV1,
+    object: hakorune_mir_defs::CanonicalObjectIdV1,
+    destruction: crate::mir::function::ObjectDestructionDispositionV1,
+) -> Result<Option<Box<[OwnedFieldChildV1]>>, OrdinaryNewCoSealIssueV1> {
+    let children = owned_field_children_of(
+        site, batch, constructors, box_source, destruction, residences, cache, &mut BTreeSet::new(),
+    )?;
+    if destruction.requires_field_end() {
+        match cache.entry(object) {
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                entry.insert(children.clone());
+            }
+            std::collections::btree_map::Entry::Occupied(entry) if *entry.get() == children => {}
+            std::collections::btree_map::Entry::Occupied(_) => {
+                return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
+            }
+        }
+    }
+    Ok(children)
+}
+
+fn validate_birth_take_v1(
+    site: &OwnedExprSiteV1,
+    class: &str,
+    birth: &VerifiedInstanceConstructorSemanticRowV1,
+    arguments: Option<&[OrdinaryNewTrivialArgumentV1]>,
+) -> Result<(), OrdinaryNewCoSealIssueV1> {
+    use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::candidate as take;
+    take::validate_take_declarations_v1(site, class, birth)?;
+    if let Some(arguments) = arguments {
+        take::validate_take_actuals_v1(site, class, birth, arguments)?;
     }
     Ok(())
 }
@@ -441,13 +445,13 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
     move |site: &OwnedExprSiteV1, request| {
         if let crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1::FormalFieldWriteReceiver { target, root, .. } = request {
             let ingress = borrowed_formal_source.as_ref().map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue: issue.clone() })?;
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue.clone()))?;
             if !ingress.consult_view_use_v1(input, site, request).map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })? {
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))? {
                 return Ok(false);
             }
             let class = ingress.source_object_view_v1(root).map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?;
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))?;
             let Some(class) = class else { return Ok(false); };
             let Some(box_source) = coverage.rows().iter().find(|row| row.name() == class.class()) else {
                 return Ok(false);
@@ -465,7 +469,7 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
             return match borrowed_formal_source {
                 Ok(ingress) => results.checked_nested_field_return_v1(ingress, input, site, exit, receiver),
                 Err(_) => Ok(false),
-            }.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            }.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
         }
         if let crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1::IntegerFieldArrayReturn { exit } = request {
             return match results.get(&input.owner()) {
@@ -473,24 +477,19 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
                 // No retained read product selects this conditional source consult.
                 // Other result families keep their original Return classifier.
                 Some(Err(_)) | None => Ok(false),
-            }.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            }.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
         }
         let source = match borrowed_formal_source {
             Ok(source) => source,
             Err(issue) if matches!(request,
                 crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1::IntegerMulReturn { .. }) => {
-                return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: site.clone(), issue: issue.clone(),
-                });
+                return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue.clone()));
             }
             Err(_) => return Ok(false),
         };
         source
             .consult_view_use_v1(input, site, request)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))
     }
 }
 
@@ -523,7 +522,7 @@ pub(super) fn source_call_arguments_v1(
         return super::super::StoredMapGetSourceLoanV1::issue_for_site_v1(
             input, site, batch, selected, constructors, receiver, entry, classes, fields,
         ).map(|loan| loan.map(BorrowedCallArgumentsV1::StoredMapGetSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
     }
     if let BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {
         // The generic retained lane still records its existing Array writes.
@@ -616,10 +615,7 @@ pub(super) fn has_receiver_home_call_v1(
             })
         },
     )
-    .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    })
+    .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))
 }
 
 /// Nullable observations retain their existing homes-aware source walk.

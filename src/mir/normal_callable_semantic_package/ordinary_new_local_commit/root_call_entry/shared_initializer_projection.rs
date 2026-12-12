@@ -188,7 +188,7 @@ impl SharedLocalCommitV1 {
         let invoke = invocations.next().ok_or_else(|| freeze("shared-initializer/invoke-missing"))?;
         if invocations.next().is_some() { return Err(freeze("shared-initializer/invoke-duplicate")); }
         let mapped = match projection {
-            Some(projection) => projection.binding(invoke.0, &invoke.1)?.ok_or_else(|| freeze("shared-initializer/invoke-removed"))?,
+            Some(projection) => projection.required_binding(&invoke, || freeze("shared-initializer/invoke-removed"))?,
             None => invoke.clone(),
         };
         let MirInstruction::Invoke { operation: InvokeOperation::Shared(operation), fault_frame, normal_landing, fault_landing } = &mapped.1 else {

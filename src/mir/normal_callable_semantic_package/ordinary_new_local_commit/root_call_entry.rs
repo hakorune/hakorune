@@ -333,9 +333,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(());
         };
         let map = |binding: &(BasicBlockId, MirInstruction)| {
-            projection
-                .binding(binding.0, &binding.1)?
-                .ok_or_else(|| freeze("root-call-binding-contracted"))
+            projection.required_binding(&binding, || freeze("root-call-binding-contracted"))
         };
         let mapped_local_bindings = local_bindings
             .iter()

@@ -38,7 +38,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 };
                 let CallReceivedProgress::Emitted {
                     bindings,
-                    packet: Some(packet),
+                    detail: Some(packet),
                     ..
                 } = &row.progress
                 else {
@@ -497,12 +497,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("receiver-object/record-destination-drift"));
             }
         }
-        row.progress = CallReceivedProgress::Emitted {
-            result,
-            bindings,
-            packet,
-            phase: CallReceivedPhase::ExpressionCompleted,
-        };
+        row.progress = CallReceivedProgress::emitted(result, bindings, packet);
         Ok(())
     }
 }

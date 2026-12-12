@@ -81,6 +81,31 @@ fn return_position_new_mints_result_claim_and_construction_relation() {
     );
     drop(result_claims);
     assert_install_admits(package);
+    let factory = |actual| {
+        format!(
+            "box Leaf {{ value: i64 birth(value: i64) {{ me.value = value }} }}
+             box T {{ a: Leaf n: i64 birth(take x: Leaf) {{ me.a = move x me.n = 4 }}
+                 get(): i64 {{ return me.n }} }}
+             static box Main {{ mk(): T {{ local l = new Leaf(4) return new T({actual}) }}
+                 main() {{ local r = Main.mk() return 7 }} }}"
+        )
+    };
+    assert!(issue(&factory("move l")).is_ok());
+    let Err(error) = issue(&factory("l")) else {
+        panic!("return construction must not implicitly take a Leaf");
+    };
+    assert!(
+        matches!(
+            error,
+            super::NormalCallableSemanticPackageIssueV1::OrdinaryNew {
+                _error: super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::TakeActualRequiresMove {
+                    ordinal: 0, ..
+                },
+            }
+        ),
+        "{error:?}"
+    );
+
 }
 
 #[test]

@@ -285,7 +285,8 @@ impl ExpressionReferenceReadV1 {
         function: &MirFunction,
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
-        if let Reference::Scalar(source) = original_reference(frame, node)? {
+        let reference = original_reference(frame, node)?;
+        if let Reference::Scalar(source) = reference {
             if matches!(self.producer, ReferenceProducerV1::Phi(_)) {
                 validate_source(
                     frame.source(),
@@ -308,7 +309,7 @@ impl ExpressionReferenceReadV1 {
                 function,
             )?;
         }
-        if let Reference::LoopText(original) = original_reference(frame, node)? {
+        if let Reference::LoopText(original) = reference {
             let relation =
                 loop_text_reference_relation_v1(frame, node, original, &self.read, context)?;
             if !matches!(&self.producer, ReferenceProducerV1::Phi(point) if std::rc::Rc::ptr_eq(point, &relation))
@@ -316,7 +317,7 @@ impl ExpressionReferenceReadV1 {
                 return Err(freeze("source-loop/text-point-binding"));
             }
         }
-        if let Reference::LoopDynamic(original) = original_reference(frame, node)? {
+        if let Reference::LoopDynamic(original) = reference {
             let relation = loop_dynamic_reference_relation_v1(
                 frame.source(),
                 node,
@@ -331,7 +332,7 @@ impl ExpressionReferenceReadV1 {
                 return Err(freeze("source-loop/dynamic-point-binding"));
             }
         }
-        let entry = match original_reference(frame, node)? {
+        let entry = match reference {
             Reference::ArgumentEntry(required) => Some(prepare_entry(
                 required, None, &self.read, context, function,
             )?),
@@ -502,47 +503,25 @@ impl ExpressionReferenceReadV1 {
         if !source.matches_node(plan, node) {
             return Err(freeze("expression/reference-source-node"));
         }
-        match source {
+        let producer = match source {
             Reference::Alias(_) => {
-                read.value_for(
-                    plan.owner(),
-                    plan.nodes()[node].site().node(),
-                    source.binding(),
-                )
-                .map_err(|error| error.to_string())?;
-                let (initialized, _) = read.loan_local_initializer_v1(source.binding())?;
-                let producer = definition_for_initializer(initialized, function, context)?;
-                validate_dependencies(read.binding_observation_v2(), &producer, context, function)?;
-                Ok(PreparedExpressionReferenceReadV1 {
-                    producer,
-                    deferred_i64: false,
-                })
+                alias_reference_v1(plan, node, source, read, context, function, None)?.1
             }
             Reference::NullableResult(frame) => {
                 let (_, normal) = context.nullable_result_read_v1(frame, read, function, None)?;
-                let producer = ReferenceProducerV1::Definition(normal);
-                validate_dependencies(read.binding_observation_v2(), &producer, context, function)?;
-                Ok(PreparedExpressionReferenceReadV1 {
-                    producer,
-                    deferred_i64: false,
-                })
+                ReferenceProducerV1::Definition(normal)
             }
             Reference::DynamicInvocationResult(initializer) => {
-                let (_, binding) = ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
+                let (_, binding) = Self::dynamic_initializer_result_producer_v1(
                     initializer,
                     plan.owner(),
                     plan.nodes()[node].site().node(),
                     read,
                     context,
                 )?;
-                let producer = ReferenceProducerV1::Definition(binding);
-                validate_dependencies(read.binding_observation_v2(), &producer, context, function)?;
-                Ok(PreparedExpressionReferenceReadV1 {
-                    producer,
-                    deferred_i64: false,
-                })
+                ReferenceProducerV1::Definition(binding)
             }
-            Reference::Scalar(source) => Self::prepare_scalar_read_v2(
+            Reference::Scalar(source) => return Self::prepare_scalar_read_v2(
                 plan,
                 source
                     .original_read()
@@ -552,25 +531,19 @@ impl ExpressionReferenceReadV1 {
                 function,
             ),
             Reference::FiniteEntry { read: original, .. } => {
-                Ok(PreparedExpressionReferenceReadV1 {
-                    deferred_i64: false,
-                    producer: ReferenceProducerV1::Entry(prepare_entry(
-                        original.requirement(),
-                        Some(original),
-                        read,
-                        context,
-                        function,
-                    )?),
-                })
+                ReferenceProducerV1::Entry(prepare_entry(
+                    original.requirement(), Some(original), read, context, function,
+                )?)
             }
-            Reference::DynamicEntry(original) => Ok(PreparedExpressionReferenceReadV1 {
-                deferred_i64: false,
-                producer: ReferenceProducerV1::Entry(prepare_dynamic_entry(
-                    original, read, context, function,
-                )?),
-            }),
-            _ => Err(freeze("expression/reference-source-node")),
+            Reference::DynamicEntry(original) => ReferenceProducerV1::Entry(prepare_dynamic_entry(
+                original, read, context, function,
+            )?),
+            _ => return Err(freeze("expression/reference-source-node")),
+        };
+        if let ReferenceProducerV1::Definition(_) = &producer {
+            validate_dependencies(read.binding_observation_v2(), &producer, context, function)?;
         }
+        Ok(PreparedExpressionReferenceReadV1 { producer, deferred_i64: false })
     }
     pub(in crate::mir) fn source_reference_value_v1(
         &self,
@@ -600,21 +573,8 @@ impl ExpressionReferenceReadV1 {
         }
         match source {
             Reference::Alias(_) => {
-                let value = self
-                    .read
-                    .value_for(
-                        plan.owner(),
-                        plan.nodes()[node].site().node(),
-                        source.binding(),
-                    )
-                    .map_err(|error| error.to_string())?;
-                let (initialized, _) = self.read.loan_local_initializer_v1(source.binding())?;
-                let expected = match finishing {
-                    Some(finishing) => ReferenceProducerV1::Definition(
-                        finishing.captured_definition(initialized)?.clone(),
-                    ),
-                    None => definition_for_initializer(initialized, function, context)?,
-                };
+                let (value, expected) =
+                    alias_reference_v1(plan, node, source, &self.read, context, function, finishing)?;
                 if self.producer != expected {
                     return Err(freeze("expression/reference-source-node"));
                 }
@@ -723,6 +683,28 @@ impl ExpressionReferenceReadV1 {
             _ => Err(freeze("expression/reference-source-node")),
         }
     }
+}
+
+fn alias_reference_v1(
+    plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+    node: usize,
+    source: &Reference,
+    read: &ExactLexicalReadV1,
+    context: CallValidationContextV1<'_>,
+    function: &MirFunction,
+    finishing: Option<&Finished>,
+) -> Result<(ValueId, ReferenceProducerV1), String> {
+    let value = read
+        .value_for(plan.owner(), plan.nodes()[node].site().node(), source.binding())
+        .map_err(|error| error.to_string())?;
+    let (initialized, _) = read.loan_local_initializer_v1(source.binding())?;
+    let producer = match finishing {
+        Some(finishing) => ReferenceProducerV1::Definition(
+            finishing.captured_definition(initialized)?.clone(),
+        ),
+        None => definition_for_initializer(initialized, function, context)?,
+    };
+    Ok((value, producer))
 }
 
 #[path = "expression_binding_provenance.rs"]

@@ -75,7 +75,7 @@ impl OrdinaryNewResultClassClaimsV1 {
             return Err("nullable-input/result-class-drift");
         }
         let roots = self.checked_original_source_roots_v1(&loan.source.key, loan.source.callee_owner)?;
-        if roots.len() != loan.roots.len() || roots.iter().zip(&loan.roots).any(|(a, b)| !Rc::ptr_eq(a, b)) {
+        if !super::witness::original_roots_match_v1(&roots, &loan.roots) {
             return Err("nullable-input/original-roots-drift");
         }
         Ok(())

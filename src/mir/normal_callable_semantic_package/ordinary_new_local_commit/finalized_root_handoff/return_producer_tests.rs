@@ -181,9 +181,9 @@ pub(super) fn received_return_joint_drift_and_missing_producer() {
                                 panic!("Received emission")
                             };
                             *phase = if failure == 3 {
-                                CallReceivedPhase::ExpressionCompleted
+                                EmittedValuePhase::ExpressionCompleted
                             } else {
-                                CallReceivedPhase::Installed
+                                EmittedValuePhase::Installed
                             };
                         }
                         let exits = ledger.root_exits.borrow();
@@ -220,7 +220,7 @@ pub(super) fn received_return_joint_drift_and_missing_producer() {
                         let LocalCommitV1::CallReceived(row) = rows.get_mut(&site).unwrap() else {
                             panic!("Self Received commit")
                         };
-                        let CallReceivedProgress::Emitted { packet, .. } = &mut row.progress else {
+                        let CallReceivedProgress::Emitted { detail: packet, .. } = &mut row.progress else {
                             panic!("Self Received emission")
                         };
                         assert!(packet.is_some());

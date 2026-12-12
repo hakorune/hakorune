@@ -1,4 +1,5 @@
 //! Local/finishing dependency checks; full source artifact proof lives in host tests.
+use crate::mir::normal_callable_semantic_package::brand_catalog_tests::lower_app_main_for_test;
 use super::brand_catalog_tests::issue_with_brand_catalog as issue;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
 use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
@@ -243,29 +244,8 @@ fn return_boundary_map_literal_transfers_its_lease_to_return() {
     ] {
         let source = format!("static box Main {{ main() {{ {body} }} }}");
         let package = issue(&source).unwrap();
-        let main = package
-            .declaration_catalog()
-            .source_backed_app_main()
-            .unwrap();
-        let declaration = package
-            .batch()
-            .declarations()
-            .find(|row| row.identity().same_as(main.parser_identity()))
-            .unwrap();
         let mut builder = MirBuilder::new();
-        let function = package
-            .batch()
-            .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-                builder.lower_map_dependency_for_test(
-                    input,
-                    SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                    main.parser_identity(),
-                    identity.method_source_observation().cloned(),
-                    std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                    None,
-                )
-            })
-            .unwrap()
+        let function = lower_app_main_for_test(&mut builder, &package, None)
             .unwrap_or_else(|e| panic!("{body}: {e}"));
         let mut maps = Vec::new();
         for block in function.blocks.values() {
@@ -318,29 +298,8 @@ fn return_installed_map_local_transfers_its_lease_to_return() {
     // transfer and `Return{map}` consumes the live lease.
     let source = "static box Main { main() { local m = %{\"a\" => 1} return m } }";
     let package = issue(source).unwrap();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .unwrap();
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap();
     let mut builder = MirBuilder::new();
-    let function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                None,
-            )
-        })
-        .unwrap()
+    let function = lower_app_main_for_test(&mut builder, &package, None)
         .expect("map-local return lowering");
     let map = function
         .blocks

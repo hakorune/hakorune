@@ -491,13 +491,7 @@ impl FinalizedRootSourceHandoffV1 {
                     if prior != &outcome { return Err(freeze("borrowed-return/exit-disagreement")); }
                 } else { outcomes.push(outcome); }
             }
-            outcomes.sort_by_key(|row| row.returned.0);
-            let actual: BTreeSet<_> = function.blocks.iter().filter_map(|(id, block)|
-                matches!(block.terminator, Some(MirInstruction::Return { .. })).then_some(*id)).collect();
-            if actual != outcomes.iter().map(|row| row.returned.0).collect() {
-                return Err(freeze("borrowed-return/return-census"));
-            }
-            Ok(outcomes)
+            complete_return_census(function, outcomes, "borrowed-return/return-census")
         })
     }
 
@@ -629,15 +623,22 @@ impl FinalizedRootSourceHandoffV1 {
                     if prior != &outcome { return Err(freeze("mixed-return/exit-disagreement")); }
                 } else { outcomes.push(outcome); }
             }
-            outcomes.sort_by_key(|row| row.returned.0);
-            let actual: BTreeSet<_> = function.blocks.iter().filter_map(|(id, block)|
-                matches!(block.terminator, Some(MirInstruction::Return { .. })).then_some(*id)).collect();
-            if actual != outcomes.iter().map(|row| row.returned.0).collect() {
-                return Err(freeze("mixed-return/return-census"));
-            }
-            Ok(outcomes)
+            complete_return_census(function, outcomes, "mixed-return/return-census")
         })
     }
+}
+
+/// The ordered physical Return census checks both coverage and cardinality.
+fn complete_return_census(
+    function: &MirFunction, mut outcomes: Vec<FinalizedObjectReturnOutcomeV1>, reason: &'static str,
+) -> Result<Vec<FinalizedObjectReturnOutcomeV1>, String> {
+    outcomes.sort_by_key(|row| row.returned.0);
+    let actual = function.blocks.iter().filter_map(|(id, block)|
+        matches!(block.terminator, Some(MirInstruction::Return { .. })).then_some(*id));
+    if actual.ne(outcomes.iter().map(|row| row.returned.0)) {
+        return Err(freeze(reason));
+    }
+    Ok(outcomes)
 }
 
 fn original_local_packet<'a>(
@@ -662,9 +663,7 @@ fn checked_projection(
     projection: &super::super::physical_boundary::FinishedBindings,
     original: &Binding,
 ) -> Result<Binding, String> {
-    let finished = projection
-        .binding(original.0, &original.1)?
-        .ok_or_else(|| freeze("mixed-return/mandatory-producer-removed"))?;
+    let finished = projection.required_binding(&original, || freeze("mixed-return/mandatory-producer-removed"))?;
     checked_projection_membership(function, projection, &finished)?;
     Ok(finished)
 }

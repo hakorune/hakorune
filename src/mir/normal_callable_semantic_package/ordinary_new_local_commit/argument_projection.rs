@@ -619,8 +619,7 @@ impl FinalizedRootSourceHandoffV1 {
                         && call.arguments.iter().eq(actual.arguments().iter().map(|argument| argument.payload()))));
             let original = births.next().ok_or_else(|| freeze("argument-source-drift"))?;
             if births.next().is_some() { return Err(freeze("argument-source-drift")); }
-            let finished = projection.binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("argument-source-drift"))?;
+            let finished = projection.required_binding(&original, || freeze("argument-source-drift"))?;
             let coordinate = super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;
             Ok(Some((domain, finished, coordinate)))
         })

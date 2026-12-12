@@ -13,6 +13,10 @@ use syn::{Attribute, Expr, Meta, Token};
 const PATTERNS: &[(&str, &str)] = &[
     ("owned_array_append_writers", "OwnedArrayInvokeOperation::Append expression constructors"),
     ("counted_map_install_writers", "MapInvokeOperation::InstallCounted expression constructors"),
+    ("map_read_fact_writers", "source MapReadFactV1 constructors"),
+    ("source_loop_branch_phi_writers", "source Loop recipe BranchPhi constructors"),
+    ("borrowed_formal_ingress_issue_writers", "callable-package BorrowedFormalIngress constructors"),
+    ("retained_local_emission_progress_owners", "physical emission progress types for Map, OwnedArray and CallReceived"),
     ("map_install_value_writers", "MapInvokeOperation::InstallValue expression constructors in Builder"),
     ("map_outcome_end_writers", "MapInvokeOperation::EndOutcome expression constructors in Builder"),
     ("counted_box_retain_writers", "CountedBoxInvokeOperation::Retain expression constructors"),
@@ -678,6 +682,18 @@ impl<'a> Visit<'a> for Census<'_> {
         }
         visit::visit_item_struct(self, item);
     }
+    fn visit_item_enum(&mut self, item: &'a syn::ItemEnum) {
+        if test_only(&item.attrs) {
+            return;
+        }
+        let name = item.ident.to_string();
+        let progress = matches!(name.as_str(), "MapProgress" | "CallReceivedProgress" | "EmittedValueProgress")
+            || (name == "Progress" && self.path.ends_with("ordinary_new_local_commit/owned_array.rs"));
+        if progress {
+            self.hit("retained_local_emission_progress_owners", item.ident.span());
+        }
+        visit::visit_item_enum(self, item);
+    }
     fn visit_expr_struct(&mut self, item: &'a syn::ExprStruct) {
         if test_only(&item.attrs) {
             return;
@@ -702,6 +718,9 @@ impl<'a> Visit<'a> for Census<'_> {
         } else {
             symbol.ident.to_string()
         };
+        if self.expand(&name).contains("MapReadFactV1") {
+            self.hit("map_read_fact_writers", symbol.ident.span());
+        }
         if self.expand(&name).contains("SourceLoopCarrierTransitionV2") {
             self.hit("loop_carrier_transition_owners", symbol.ident.span());
         }
@@ -716,6 +735,15 @@ impl<'a> Visit<'a> for Census<'_> {
                 owner.ident.to_string()
             };
             let owners = self.expand(&parent);
+            if symbol.ident == "BranchPhi"
+                && owners.contains("LoopOperationV2")
+                && self.path.ends_with("source_loop_v2_projector.rs")
+            {
+                self.hit("source_loop_branch_phi_writers", symbol.ident.span());
+            }
+            if symbol.ident == "BorrowedFormalIngress" && owners.contains("OrdinaryNewCoSealIssueV1") {
+                self.hit("borrowed_formal_ingress_issue_writers", symbol.ident.span());
+            }
             if symbol.ident == "Append" && owners.contains("OwnedArrayInvokeOperation") {
                 self.hit("owned_array_append_writers", symbol.ident.span());
             }

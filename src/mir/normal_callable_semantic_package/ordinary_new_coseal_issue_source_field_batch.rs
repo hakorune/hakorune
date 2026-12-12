@@ -125,27 +125,18 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         }
         let received = if request.received.is_some() && !stored_get {
             let context = received_context.ok_or_else(|| {
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: request.site.clone(),
-                    issue: "received-field/context-missing".into(),
-                }
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), "received-field/context-missing".into())
             })?;
             Some(
                 field_reads::ReceivedFieldReadSourceV1::issue(
                     context,
                     ingress.as_ref().map_err(Clone::clone).map_err(|issue| {
-                        OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                            site: request.site.clone(),
-                            issue,
-                        }
+                        OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue)
                     })?,
                     request,
                 )
                 .map_err(|issue| {
-                    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                        site: request.site.clone(),
-                        issue,
-                    }
+                    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue)
                 })?,
             )
         } else {
@@ -164,10 +155,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
             }
         } else if request.formal {
             match formal_class(request.home).map_err(|issue| {
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: request.site.clone(),
-                    issue,
-                }
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue)
             })? {
                 Some(class) => Some(class),
                 None => return Ok(None),
@@ -183,9 +171,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                         if plan.nodes().first().is_some_and(|node| node.site() == request.site.site()) => {
                         let call_site = OwnedExprSiteV1::new(plan.owner(), call.site().clone());
                         let source = ingress.as_ref().map_err(Clone::clone).map_err(|issue|
-                            OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?;
+                            OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?;
                         source.original_map_field_actual_source_v1(&call_site, *ordinal, request.site.site())
-                            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?
+                            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?
                             .and_then(|(_, get, field)| (get == frame.source()).then(||
                                 source.field_value_class_v1(field).map(|class| (field.field(), class))).flatten())
                     }
@@ -215,13 +203,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
             let declaration = LocalFieldReadSourceV1::from_declaration(source.field(),
                 LocalFieldReadResultV1::BorrowedObject(Rc::clone(source)), Some(source.child_class().into()));
             Some(LocalFieldReadSourceV1::with_receiver_return_v1(&declaration, returned)
-                .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?)
+                .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?)
         } else if object_obligation {
             match (received_context, receiver_proof) {
                 (Some((batch, _, classes, _, _)), _) if map_argument_field.is_some() => {
                     let Some(parent) = alias_class.as_deref() else { return Ok(None); };
                     super::field_source::dynamic_stored_child_field_v1(batch, constructors, classes, parent, &request.field)
-                        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?
+                        .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?
                         .filter(|loan| map_argument_field.as_ref().is_some_and(|(field, class)|
                             loan.field() == *field && loan.child_class() == class.as_ref()))
                         .map(|loan| LocalFieldReadSourceV1::from_declaration(loan.field(),
@@ -240,7 +228,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                     } else {
                         super::field_source::dynamic_stored_child_field_v1(batch, constructors, classes,
                             parent.name(), &request.field)
-                    }.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?;
+                    }.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?;
                     loan.map(|loan| LocalFieldReadSourceV1::from_declaration(loan.field(),
                         LocalFieldReadResultV1::BorrowedObject(Rc::new(loan)), declared.map(Into::into)))
                 },
@@ -292,10 +280,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 field,
                 declared.as_deref(),
             )
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: request.site.clone(),
-                issue,
-            })?;
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?;
             let descriptor = LocalFieldReadSourceV1::from_declaration(
                 field,
                 LocalFieldReadResultV1::Scalar,
@@ -303,10 +288,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
             );
             Some(
                 LocalFieldReadSourceV1::with_owned_ready(&descriptor, ready).map_err(|issue| {
-                    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                        site: request.site.clone(),
-                        issue,
-                    }
+                    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue)
                 })?,
             )
         } else {
@@ -393,10 +375,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         }
         let mut source = match received.as_ref().filter(|_| request.path.is_none()) {
             Some(received) => LocalFieldReadSourceV1::with_received(&source, received.clone())
-                .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: request.site.clone(),
-                    issue,
-                })?,
+                .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?,
             None => source,
         };
         if request.path.as_ref().is_some_and(|path| path.is_intermediate())
@@ -419,10 +398,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                         source.field(),
                     )
                     .map_err(|issue| {
-                        OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                            site: request.site.clone(),
-                            issue,
-                        }
+                        OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue)
                     })?,
                 )
             } else {
@@ -439,12 +415,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 let loan = classes.returned_field_source_v1(batch, selected, constructors, &request.site,
                     &mut |site| super::super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
                         .map_err(|_| "expression-path/returned-target"))
-                    .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue: issue.into() })?;
+                    .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue.into()))?;
                 if let Some(loan) = &loan {
                     classes.recheck_returned_field_graph_v1(loan, fields,
                         &mut |site| super::super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
                             .map_err(|_| "expression-path/returned-target"))
-                        .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue: issue.into() })?;
+                        .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue.into()))?;
                 }
                 loan
             } else {
@@ -458,16 +434,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 returned,
                 results,
                 ingress.as_ref().map_err(|issue| {
-                    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                        site: request.site.clone(),
-                        issue: issue.clone(),
-                    }
+                    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue.clone())
                 })?,
             )
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: request.site.clone(),
-                issue,
-            })?;
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?;
             source = LocalFieldReadSourceV1::with_statement_path(&source, path);
         }
         let numeric_source = match &demand {
@@ -482,10 +452,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 super::super::super::lexical_instance_call::ExpressionFieldSourceLoanV1::from_read(
                     results,
                     ingress.as_ref().map_err(|issue| {
-                        OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                            site: request.site.clone(),
-                            issue: issue.clone(),
-                        }
+                        OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue.clone())
                     })?,
                     Rc::clone(plan),
                     request,
@@ -495,21 +462,18 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                         Some(terminal_home::ExpressionFieldRootSourceV1::issue(constructors,
                             candidates, coverage, receiver_proof, entry_home, received.as_ref(),
                             request, source.field()).map_err(|issue|
-                                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?)
+                                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?)
                     } else if request.formal && source.declared_type_name() == Some("i64")
                         && ingress.as_ref().is_ok_and(|ingress| ingress.formal_object_view(request.home).is_some()) {
                         Some(terminal_home::ExpressionFieldRootSourceV1::issue_formal_v1(coverage,
                             ingress.as_ref().map_err(|issue|
-                                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue: issue.clone() })?,
+                                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue.clone()))?,
                             request, source.field()).map_err(|issue|
-                                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })?)
+                                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))?)
                     } else { None },
                 )
                 .map_err(|issue| {
-                    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                        site: request.site.clone(),
-                        issue,
-                    }
+                    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue)
                 })?,
             ),
         };
@@ -692,5 +656,5 @@ fn borrow_fixed_array_source(
         let source = LocalFieldReadSourceV1::from_declaration(canonical, LocalFieldReadResultV1::BorrowedArray(alias), declared);
         LocalFieldReadSourceV1::with_array_reads(&source, reads).map(Some)
     }).map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
-    result.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: request.site.clone(), issue })
+    result.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(request.site.clone(), issue))
 }

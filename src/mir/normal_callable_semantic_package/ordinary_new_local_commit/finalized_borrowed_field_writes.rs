@@ -32,8 +32,7 @@ impl FinalizedRootSourceHandoffV1 {
                 group.validate_recorded_in_context(CallValidationContextV1::Finalized(self),
                     function, Some(projection))?;
                 let original = packet.invoke_binding();
-                let invoke = projection.binding(original.0, &original.1)?
-                    .ok_or_else(|| freeze("finished-borrowed-write/invoke-removed"))?;
+                let invoke = projection.required_binding(&original, || freeze("finished-borrowed-write/invoke-removed"))?;
                 let coordinate = find_finished_producer(symbol, &invoke, function)?;
                 if !coordinates.insert(coordinate)
                     || projection.recorded().iter().filter(|row| **row == invoke).count() != 1

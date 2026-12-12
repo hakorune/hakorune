@@ -142,7 +142,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         if !frame.is_lexical_dynamic_rebind_v1() || !frame.retains_dynamic_root_v2() {
                             return Err(freeze("rebind-expression/dynamic-carrier-source"));
                         }
-                        Ok(Some(InvokeOperation::DynamicCarrierEnd { carrier: packet.value() }.into()))
+                        Ok(Some(HomeCleanupActionV1::dynamic_end(packet.value(), None)))
                     })
             }
             LiveHomeV1::DynamicBranch(source) => {
@@ -150,10 +150,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 let point = points.get(&(source.site().clone(), source.binding()))
                     .filter(|point| std::rc::Rc::ptr_eq(point.source(), source))
                     .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))?;
-                Ok(Some(HomeCleanupActionV1::GuardedInvoke {
-                    condition: point.ownership(),
-                    operation: InvokeOperation::DynamicCarrierEnd { carrier: point.relation().values().0 },
-                }))
+                Ok(Some(HomeCleanupActionV1::dynamic_end(
+                    point.relation().values().0, Some(point.ownership()),
+                )))
             }
             _ => Ok(None),
         }
@@ -167,6 +166,14 @@ impl From<InvokeOperation> for HomeCleanupActionV1 {
 }
 
 impl HomeCleanupActionV1 {
+    fn dynamic_end(carrier: ValueId, owned: Option<ValueId>) -> Self {
+        let operation = InvokeOperation::DynamicCarrierEnd { carrier };
+        match owned {
+            Some(condition) => Self::GuardedInvoke { condition, operation },
+            None => Self::Invoke(operation),
+        }
+    }
+
     pub(crate) fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
             Self::Invoke(operation) => operation.rewrite_values(rewrite),

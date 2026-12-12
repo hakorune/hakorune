@@ -93,8 +93,7 @@ impl EmittedFieldReadArgumentV1 {
             .ok_or_else(|| freeze("field-argument/source-missing"))?;
         if expected_ordinal != ordinal { return Err(freeze("field-argument/ordinal-drift")); }
         let map = |original: &Binding| -> Result<Binding, String> {
-            let mapped = projection.binding(original.0, &original.1)?
-                .ok_or_else(|| freeze("field-argument/finished-producer-removed"))?;
+            let mapped = projection.required_binding(&original, || freeze("field-argument/finished-producer-removed"))?;
             if !projection.recorded().contains(&mapped) {
                 return Err(freeze("field-argument/finished-unrecorded"));
             }

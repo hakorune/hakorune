@@ -118,12 +118,7 @@ impl FieldMapKeyReadEmissionV1 {
         let key_frame = expression.require_unique(
             |row| matches!(row, MirInstruction::FaultFrameEnter { dst, .. } if *dst == fault_frame),
         )?;
-        let actual_frame = match finishing {
-            Some(p) => p
-                .binding(key_frame.0, &key_frame.1)?
-                .ok_or_else(|| freeze("map-get-frame-drift"))?,
-            None => key_frame.clone(),
-        };
+        let actual_frame = super::physical_boundary::FinishedBindings::required_or_original(finishing, &key_frame, || freeze("map-get-frame-drift"))?;
         if !super::super::physical_boundary::check_binding(
             function,
             None,
@@ -145,12 +140,7 @@ impl FieldMapKeyReadEmissionV1 {
                 ..Default::default()
             },
         )?;
-        let actual_invoke = match finishing {
-            Some(p) => p
-                .binding(invoke.0, &invoke.1)?
-                .ok_or_else(|| freeze("map-get-binding-missing"))?,
-            None => invoke.clone(),
-        };
+        let actual_invoke = super::physical_boundary::FinishedBindings::required_or_original(finishing, &invoke, || freeze("map-get-binding-missing"))?;
         let MirInstruction::Jump {
             target,
             edge_args: None,

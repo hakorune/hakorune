@@ -18,42 +18,13 @@ pub(in crate::mir::normal_callable_semantic_package) struct MapLocalProgress {
     pub(super) progress: MapProgress,
     pub(super) placement: MapPlacementV1,
 }
-#[derive(Debug)]
-pub(super) enum MapProgress {
-    Emitting,
-    Emitted {
-        result: ValueId,
-        bindings: Vec<(BasicBlockId, MirInstruction)>,
-        phase: MapPhase,
-        stores: BTreeMap<OwnedExprSiteV1, std::ops::Range<usize>>,
-    },
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum MapPhase {
-    ExpressionCompleted,
-    Installed,
-    Checked,
-}
+pub(super) type MapProgress = progress::EmittedValueProgress<BTreeMap<OwnedExprSiteV1, std::ops::Range<usize>>>;
 impl MapLocalProgress {
     pub(super) fn initializer(&self) -> Option<ValueId> {
-        match self.progress {
-            MapProgress::Emitted {
-                result,
-                phase: MapPhase::ExpressionCompleted,
-                ..
-            } => Some(result),
-            _ => None,
-        }
+        self.progress.initializer()
     }
     pub(super) fn local(&self) -> Option<ValueId> {
-        match self.progress {
-            MapProgress::Emitted {
-                result,
-                phase: MapPhase::Installed | MapPhase::Checked,
-                ..
-            } => Some(result),
-            _ => None,
-        }
+        self.progress.local()
     }
     /// The emitted map lease value regardless of install/check phase. A
     /// binding-less row (return boundary or call argument) names this value
@@ -66,54 +37,21 @@ impl MapLocalProgress {
         }
     }
     pub(super) fn install(&mut self, local: ValueId) {
-        match &mut self.progress {
-            MapProgress::Emitted { result, phase, .. }
-                if *result == local && *phase == MapPhase::ExpressionCompleted =>
-            {
-                *phase = MapPhase::Installed
-            }
-            _ => unreachable!("Map local batch preflight"),
-        }
+        self.progress.install(local, "Map local batch preflight");
     }
     pub(super) fn mark_checked(&mut self) {
-        match &mut self.progress {
-            // A return-bound Map never installs into a local: emission
-            // completes it directly. Local-bound rows still require the
-            // install step before they can check.
-            MapProgress::Emitted { phase, .. }
-                if *phase != MapPhase::ExpressionCompleted || self.binding.is_none() =>
-            {
-                *phase = MapPhase::Checked
-            }
-            _ => unreachable!("Map emission batch validation"),
-        }
+        self.progress.mark_checked(self.binding.is_some(), "Map emission batch validation");
     }
     pub(super) fn is_complete(&self) -> bool {
-        matches!(
-            self.progress,
-            MapProgress::Emitted {
-                phase: MapPhase::Checked,
-                ..
-            }
-        )
+        self.progress.is_complete()
     }
     pub(super) fn checked_bindings(&self) -> Result<&[(BasicBlockId, MirInstruction)], String> {
-        match &self.progress {
-            MapProgress::Emitted {
-                bindings,
-                phase: MapPhase::Checked,
-                ..
-            } => Ok(bindings),
-            _ => Err(freeze("artifact-map-unchecked")),
-        }
+        self.progress.checked_bindings("artifact-map-unchecked")
     }
     /// The recorded emission snapshot before the Checked phase — a sibling
     /// row's unwind chain may carry this binding's release among them.
     pub(super) fn emitted_bindings(&self) -> &[(BasicBlockId, MirInstruction)] {
-        match &self.progress {
-            MapProgress::Emitted { bindings, .. } => bindings,
-            _ => &[],
-        }
+        self.progress.emitted_bindings()
     }
 }
 impl OrdinaryNewClaimLedgerV1 {
@@ -519,12 +457,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !matches!(row.progress, MapProgress::Emitting) || bindings.is_empty() {
             return Err(freeze("map-record-state"));
         }
-        row.progress = MapProgress::Emitted {
-            result,
-            bindings,
-            phase: MapPhase::ExpressionCompleted,
-            stores: BTreeMap::new(),
-        };
+        row.progress = MapProgress::emitted(result, bindings, BTreeMap::new());
         Ok(())
     }
     pub(crate) fn map_initializer_matches(

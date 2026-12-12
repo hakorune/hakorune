@@ -616,9 +616,7 @@ fn project_recorded(
     projection: &physical_boundary::FinishedBindings,
     original: &Binding,
 ) -> Result<(String, Binding), String> {
-    let finished = projection
-        .binding(original.0, &original.1)?
-        .ok_or_else(|| freeze("finished-local-call/producer-removed"))?;
+    let finished = projection.required_binding(&original, || freeze("finished-local-call/producer-removed"))?;
     if !projection.recorded().contains(&finished) {
         return Err(format!(
             "{} symbol={symbol} original={original:?} finished={finished:?}",
@@ -642,3 +640,11 @@ mod scalar_source_tests;
 
 #[path = "finalized_borrowed_declaration.rs"]
 mod borrowed_declaration;
+
+/// Lend a completed function only under its exact published symbol.
+pub(super) fn finished_function<'a>(
+    module: &'a crate::mir::MirModule,
+    symbol: &str,
+) -> Option<&'a crate::mir::MirFunction> {
+    module.functions.get(symbol).filter(|function| function.signature.name == symbol)
+}

@@ -15,10 +15,7 @@ fn borrowed_formal_ingress_issue(
     site: &OwnedExprSiteV1,
     issue: String,
 ) -> OrdinaryNewCoSealIssueV1 {
-    OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    }
+    OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue)
 }
 
 /// The same callback prepares observations or demands the already-staged row.
@@ -88,10 +85,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             || holder.binding() != binding
             || holder.append_candidate(site).is_none()
         {
-            return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue: "[freeze:contract][array-holder/append-source-drift]".into(),
-            });
+            return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), "[freeze:contract][array-holder/append-source-drift]".into()));
         }
         return Ok(Some(BorrowedCallArgumentsV1::NamedArrayHolderSource(holder.clone())));
     }
@@ -115,10 +109,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             return Ok(None);
         };
         let target = loan.target();
-        let issue = || OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(),
-            issue: "dynamic-source-target-identity".to_owned(),
-        };
+        let issue = || OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), "dynamic-source-target-identity".to_owned());
         let Some(call) = input.function().method_call(site.site()) else {
             return Err(issue());
         };
@@ -328,9 +319,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         if response.as_ref().is_some_and(|response| !matches!(response,
             BorrowedCallArgumentsV1::BorrowedNullableReturnSource { loan, .. }
                 if loan.return_statement() == Some(statement))) {
-            return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(), issue: "borrowed-nullable/source-identity".into(),
-            });
+            return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), "borrowed-nullable/source-identity".into()));
         }
         return Ok(response);
     }
@@ -438,16 +427,12 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             (Some(source), Some(read)) => !source.matches_value_v1(read.read()),
             _ => true,
         } {
-            return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(), issue: super::super::lexical_instance_call::freeze("borrowed-actual/unsupported-or-unavailable"),
-            });
+            return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), super::super::lexical_instance_call::freeze("borrowed-actual/unsupported-or-unavailable")));
         }
         if (read_receiver.is_some() || actuals.iter().any(|actual| matches!(actual.value,
             crate::mir::resolved_semantics::home_new_prefix::BorrowedCallActualValueV1::DeclaredRead(_))))
             && !source.as_ref().is_ok_and(|source| source.call_preserves_read_loans_v1(input, batch, contracts, site)) {
-            return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(), issue: super::super::lexical_instance_call::freeze("borrowed-actual/unsupported-or-unavailable"),
-            });
+            return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), super::super::lexical_instance_call::freeze("borrowed-actual/unsupported-or-unavailable")));
         }
         let ordinary = super::super::lexical_instance_call::original_owned_call_target_v1(
             source, targets, classes, site,
@@ -541,10 +526,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         BorrowedCallActualRequestV1::QualifiedStaticSourceArguments(_)
     ) {
         let sites = static_source_sites.as_ref().map_err(|issue| {
-            OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue: issue.clone(),
-            }
+            OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue.clone())
         })?;
         // Original purpose permits source projection, never executable membership.
         let scalar_source = source
