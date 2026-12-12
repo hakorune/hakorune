@@ -67,11 +67,7 @@ fn field_receiver_callee_keeps_dominated_view_sites_outside_transport() {
     );
     let prepared = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .expect("production source preparation")
-        .as_ref()
-        .expect("complete source cohort");
+        .expect_ingress_for_test("production source preparation", "complete source cohort");
     let check_owner = formal_owner_named(&package, "p");
     assert!(
         !prepared.definitions.contains_key(&check_owner),
@@ -110,11 +106,7 @@ fn get_result_index_rejects_plain_copy_of_get_result() {
     );
     let prepared = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .expect("production source preparation")
-        .as_ref()
-        .expect("complete source cohort");
+        .expect_ingress_for_test("production source preparation", "complete source cohort");
     let check_owner = formal_owner_named(&package, "p");
     assert!(!prepared.definitions.contains_key(&check_owner));
     let sites = view_sites_of(prepared, check_owner);

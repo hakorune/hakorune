@@ -16,11 +16,7 @@ fn ingress(
 ) -> &super::super::super::borrowed_formal_source::PreparedBorrowedFormalIngressV1 {
     package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
 }
 fn formal(package: &Package, class: &str, name: &str) -> BindingRefV1 {
     let key = crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(

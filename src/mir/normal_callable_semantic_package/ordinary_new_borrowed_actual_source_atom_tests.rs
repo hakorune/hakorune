@@ -35,7 +35,7 @@ fn borrowed_source_atoms_keep_parameter_identity_without_home_or_scalar_grant() 
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
         "box Transport { probe(p): i64 { return 0 } forward(p) { local out = me.probe(p) return 0 } } static box Main { main() { local s = new Transport() local out = s.forward(7) return 0 } }"
     ).unwrap();
-    let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
     let mut instance_rows = 0;
     for row in ingress.source_incoming.source_rows_v1().filter(|row| row.source.instance().is_some()) {
         assert!(super::static_source::prepare_static_source_actuals_v1(ingress, &package.parameter_contracts, &row.call, &[]).unwrap().is_none(),

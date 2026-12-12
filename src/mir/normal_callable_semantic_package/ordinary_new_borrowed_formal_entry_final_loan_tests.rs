@@ -20,12 +20,7 @@ fn final_entry_loan_retains_original_targets_and_rechecks_recorded_values() {
             .unwrap();
         assert_eq!(loan.formals(), &[(0, parameters[0].1)]);
         assert_eq!(loan.incoming_targets().count(), 2);
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         for (target, original) in loan.incoming_targets().zip(source.incoming.iter()) {
             let super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(target) =
                 target.unwrap()
@@ -97,11 +92,7 @@ fn static_entry_loan_requires_original_successful_completion() {
         let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog("static box Layout { pick(p) { return 0 } } static box Main { main() { local a = Layout.pick(7) return 0 } }").unwrap();
         let owner = package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap()
+            .ingress_for_test()
             .incoming[0]
             .callee;
         let slot = package

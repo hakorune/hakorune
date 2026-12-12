@@ -110,11 +110,7 @@ fn return_missing_source_incoming_and_ordered_proof_reject_before_take() {
             }
             1 => {
                 ledger
-                    .borrowed_formal_source
-                    .as_mut()
-                    .unwrap()
-                    .as_mut()
-                    .unwrap()
+                    .ingress_mut_for_test()
                     .incoming = Box::new([]);
                 "borrowed-terminal/incoming-missing"
             }
@@ -367,11 +363,7 @@ fn nested_borrowed_missing_incoming_and_actual_drift_refuse_before_outer_take() 
             .clone();
         if missing {
             ledger
-                .borrowed_formal_source
-                .as_mut()
-                .unwrap()
-                .as_mut()
-                .unwrap()
+                .ingress_mut_for_test()
                 .incoming = Box::new([]);
         } else {
             ledger

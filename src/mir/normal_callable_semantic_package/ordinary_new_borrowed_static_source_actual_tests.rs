@@ -19,11 +19,7 @@ fn current_owner_nonopaque_actual_retains_original_source_without_entry() {
     let package = package("static box Layout { pick(p: i64): i64 { return p + 1 } run(): i64 { local k = me.pick(8) return k } } static box Main { main() { return 0 } }");
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let original = ingress
         .source_incoming
         .static_observations()
@@ -84,11 +80,7 @@ fn current_owner_input_direct_return_uses_original_source_arguments() {
     let package = package("static box Layout { pick(p: i64): i64 { return p + 1 } run(): i64 { return me.pick(8) } } static box Main { main() { return 0 } }");
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let original = ingress
         .source_incoming
         .static_observations()
@@ -123,12 +115,7 @@ fn static_source_port_retains_original_forward_and_denies_executable() {
     let package = package(TEXT);
     let claims = &package.source_static_claims_for_test;
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let fact = ingress.static_arguments.values().next().unwrap();
     let rows = ledger
         .borrowed_formal_actuals
@@ -186,12 +173,7 @@ fn static_source_port_checks_required_integer_and_exact_forward_identity() {
     let package = package(&TEXT.replacen("return 0", "return p + 1", 1));
     let claims = &package.source_static_claims_for_test;
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let fact = ingress.static_arguments.values().next().unwrap();
     let (claim, _) = claims
         .claim_target(fact.call_source().caller(), fact.call().site())
@@ -264,12 +246,7 @@ fn static_source_port_repeated_observation_and_failed_walk_revoke_source() {
     let package = package(TEXT);
     let claims = &package.source_static_claims_for_test;
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let fact = ingress.static_arguments.values().next().unwrap();
     let (claim, _) = claims
         .claim_target(fact.call_source().caller(), fact.call().site())
@@ -339,12 +316,7 @@ fn static_source_port_rejects_substituted_candidate_and_corrupted_ordered_view()
     let package = package(TEXT);
     let claims = &package.source_static_claims_for_test;
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let fact = ingress.static_arguments.values().next().unwrap();
     let (claim, _) = claims
         .claim_target(fact.call_source().caller(), fact.call().site())
@@ -406,12 +378,7 @@ fn static_source_local_retains_original_observation_in_canonical_completion() {
     for (text, home_count) in [(TEXT, 0), (with_home.as_str(), 1)] {
         let package = package(text);
         let ledger = &package.ordinary_new_claim_ledger;
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let fact = source.static_arguments.values().next().unwrap();
         let observation = ledger
             .local_call_for_owner(fact.call().owner(), fact.call().site())
@@ -453,12 +420,7 @@ fn static_entry_profile_closes_original_incoming_and_retains_completion() {
     let package = package(CLOSED_TEXT);
     let claims = &package.source_static_claims_for_test;
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let fact = source.static_arguments.values().next().unwrap();
     assert!(source
         .definitions
@@ -534,12 +496,7 @@ fn static_entry_main_literal_retains_only_canonical_local_flow_without_home() {
     let package = package("static box Layout { pick(p) { return 0 } } static box Main { main() { local k = Layout.pick(7) return 0 } }");
     let claims = &package.source_static_claims_for_test;
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     assert!(
         source.static_arguments.is_empty(),
         "no formal-root fact in parameterless Main"
@@ -576,12 +533,7 @@ fn static_entry_main_literal_retains_only_canonical_local_flow_without_home() {
 fn static_entry_transports_integer_bool_null_without_promoting_integer_agreement() {
     let package = package("static box Layout { pick(p) { return 0 } } static box Main { main() { local a = Layout.pick(-7) local b = Layout.pick(true) local c = Layout.pick(null) return 0 } }");
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     assert_eq!(source.incoming.len(), 3);
     let owner = source.incoming[0].callee;
     let formal = source.incoming[0].arguments[0].2;
@@ -618,11 +570,7 @@ fn static_entry_refuses_same_shaped_reissued_incoming_rc() {
     let retained = Rc::clone(
         package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap()
+            .ingress_for_test()
             .source_incoming
             .static_observations()
             .values()
@@ -654,12 +602,7 @@ fn static_entry_refuses_same_shaped_reissued_incoming_rc() {
     assert!(!Rc::ptr_eq(&retained, &reissued));
     drop(main);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_mut()
-        .unwrap()
-        .as_mut()
-        .unwrap();
+    let source = ledger.ingress_mut_for_test();
     let call = &mut source.incoming[0];
     call.source =
         super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(reissued);
@@ -698,12 +641,7 @@ fn static_entry_refuses_same_shaped_reissued_incoming_rc() {
 fn static_entry_installed_loan_retains_all_actuals_and_physical_source() {
     let package = package("static box Layout { pick(p) { return 0 } } static box Main { main() { local a = Layout.pick(-7) local b = Layout.pick(true) local c = Layout.pick(null) return 0 } }");
     let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
-    let owner = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+    let owner = ledger.ingress_for_test()
         .incoming[0]
         .callee;
     let slot = package
@@ -744,12 +682,7 @@ fn static_entry_installed_loan_retains_all_actuals_and_physical_source() {
 fn static_entry_mode_lender_rejects_mixed_original_incoming_modes() {
     let mut package = package(CLOSED_TEXT);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_mut()
-        .unwrap()
-        .as_mut()
-        .unwrap();
+    let source = ledger.ingress_mut_for_test();
     let instance = source
         .incoming
         .iter()

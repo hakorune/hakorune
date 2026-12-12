@@ -14,7 +14,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
     let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     if missing_guard {
-        let source = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
+        let source = ledger.ingress_mut_for_test();
         let calls: std::collections::BTreeMap<_, _> = source.source_incoming.exact_rows()
             .filter(|call| call.source.target().name() == "take").map(|call| (call.call.owner(), call.call.clone())).collect();
         for call in calls.into_values() { assert!(source.guarded_actuals.remove(&(call, 1)).is_some()); }
@@ -116,12 +116,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
             &package.result_contracts,
         )
         .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     for call in &original_calls {
         let rows = ledger.borrowed_formal_actuals[&call.call].as_ref().unwrap();
         rows.require_executable_v1().unwrap();
@@ -167,12 +162,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
         .call
         .clone();
     let saved_sibling = ledger.borrowed_formal_actuals.remove(&sibling).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let rows = ledger.borrowed_formal_actuals[&original.call]
         .as_ref()
         .unwrap();
@@ -190,12 +180,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
         .insert(sibling, saved_sibling);
     // Removing own Completion must invalidate an already finished actual row.
     let saved = ledger.completion_index.remove(&original.callee).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let rows = ledger.borrowed_formal_actuals[&original.call]
         .as_ref()
         .unwrap();
@@ -213,12 +198,7 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
     let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
     ledger.original_instance_input_issuance.get_mut().unwrap().1 =
         foreign.physical_signature.clone();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let rows = ledger.borrowed_formal_actuals[&original.call]
         .as_ref()
         .unwrap();

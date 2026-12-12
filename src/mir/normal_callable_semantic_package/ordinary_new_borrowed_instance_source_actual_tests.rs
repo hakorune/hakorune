@@ -22,16 +22,16 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
         }
     }).expect("original Instance source identity retained");
     let mut staged = super::prepare_instance_source_actuals_v1(
-        ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap(),
+        ledger.ingress_for_test(),
         &package.parameter_contracts, &site, &identity.candidates,
     ).unwrap().unwrap();
     let slot = package.batch().declarations().find(|row| row.owner() == site.owner()).unwrap().batch_slot();
     package.batch().with_lowering_input(slot, |input| {
         let previous = Ok(staged.clone());
         super::super::bind_argument_sources_v1(input,
-            ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap(),
+            ledger.ingress_for_test(),
             Some(&package.parameter_contracts), &site, Some(&previous), Some(&mut staged)).unwrap();
-        let prepared = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let prepared = ledger.ingress_for_test();
         let method = input.function().method_call_source_v1(site.site()).unwrap();
         let ordinary = super::super::call_result_source::ordinary_argument_call_source_v1(
             prepared, &site, method).unwrap().unwrap();
@@ -49,7 +49,7 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
     }).unwrap();
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let mut observed = BTreeMap::from([(site.clone(), Ok(super::prepare_instance_source_actuals_v1(
-        ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap(),
+        ledger.ingress_for_test(),
         &package.parameter_contracts, &site, &identity.candidates).unwrap().unwrap()))]);
     super::super::stage_observed_call_actuals_v1(&mut observed, &site, Ok(Some(staged)));
     ledger.borrowed_formal_actuals.insert(site.clone(), observed.remove(&site).unwrap());
@@ -480,9 +480,9 @@ fn owning_object_local_input_keeps_qualified_sibling_and_refuses_phase_and_censu
         let local_site = local.call_site().clone();
         let sibling = sibling.clone();
         let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap()
+        ledger.ingress_mut_for_test()
             .source_incoming.remove_exact_row_for_test(&local_site);
-        assert!(ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+        assert!(ledger.ingress_for_test()
             .original_owning_object_input_callee_v1(&sibling).is_err(),
             "loss of sole LOCAL demand must not silently deselect its sibling");
     }

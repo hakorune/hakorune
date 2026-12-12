@@ -19,11 +19,7 @@ fn static_retention_keeps_raw_opaque_facts_and_literal_sibling_after_pruning() {
     let package = package();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(ingress.static_arguments.len(), 2);
     assert_eq!(ingress.source_incoming.static_observations().len(), 2);
     let facts: Vec<_> = ingress.static_arguments.values().collect();
@@ -79,11 +75,7 @@ fn static_retention_main_literal_observation_uses_original_main_loan() {
     .unwrap();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let main_contract = package
         .parameter_contracts
         .iter()
@@ -252,11 +244,7 @@ fn static_retention_orphan_fact_key_refuses_inventory() {
     .unwrap();
     let ledger = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let fact = ledger.static_arguments.values().next().unwrap();
     let foreign = OwnedExprSiteV1::new(fact.target_formal().owner(), fact.call().site().clone());
     let mut arguments = BTreeMap::new();
@@ -298,11 +286,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
     .unwrap();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let context = StaticIncomingContextV1 {
         claims: &foreign.source_static_claims_for_test,
         arguments: &ingress.static_arguments,

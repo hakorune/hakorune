@@ -18,12 +18,7 @@ fn pending_stored_result_rejects_projection_and_completion_permission() {
         let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text)
             .expect("healthy opaque callee with declared forwarding caller");
         let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let target = source
             .incoming
             .iter()
@@ -122,12 +117,7 @@ fn conflicting_conditional_classes_do_not_depend_on_wrapper_order() {
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text)
             .expect("unselected conditional conflict retains the existing outside-profile boundary");
         let ledger = &package.ordinary_new_claim_ledger;
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         assert!(
             source.definitions.is_empty(),
             "no conditional candidate enters strict ingress"
@@ -227,7 +217,7 @@ fn field_array_result_retains_one_read_and_all_original_returns() {
                 .filter_map(|argument| argument.field_array_read().map(|source| (argument, source))).collect();
             assert_eq!(arguments.len(), 2, "both New uses retain the original Array read");
             assert!(Rc::ptr_eq(arguments[0].1, arguments[1].1), "one original local wrapper across New uses");
-            let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = ledger.ingress_for_test();
             let passive = BorrowedResultCohortV1::prepared(BTreeMap::new(),
                 Rc::clone(ledger.borrowed_i64_results.field_candidates.as_ref().unwrap()));
             let unavailable = BorrowedResultCohortV1::unavailable("test/original-new-unavailable".into());
@@ -297,7 +287,7 @@ fn qualified_scalar_family_keeps_preflight_and_retained_loss_fail_closed() {
     let text = "box Handle { block_id: i64 birth() { me.block_id = 0 } } box Leaf { probe(p: Handle) { if p == null { return false } return true } } box Parent { child: Leaf birth() { me.child = new Leaf() } run(p: Handle) { if p == null { return false } return me.child.probe(p) } qualified() { local h = new Handle() return me.run(h) } } static box Main { main() { return 0 } }";
     let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let original = ingress.source_incoming.exact_rows().find(|row|
         row.source.target().owner() == "Parent" && row.source.target().name() == "run").unwrap().clone();
     let target = original.source.require_instance().unwrap();

@@ -199,6 +199,40 @@ impl OrdinaryNewClaimLedgerV1 {
                 .is_some_and(carries_map)
     }
     #[cfg(test)]
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package) fn ingress_for_test(
+        &self,
+    ) -> &lexical_instance_call::PreparedBorrowedFormalIngressV1 {
+        self.expect_ingress_for_test("borrowed formal source selected", "borrowed formal ingress prepared")
+    }
+
+    #[cfg(test)]
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package) fn expect_ingress_for_test(
+        &self,
+        selected: &str,
+        prepared: &str,
+    ) -> &lexical_instance_call::PreparedBorrowedFormalIngressV1 {
+        self.borrowed_formal_source
+            .as_ref()
+            .expect(selected)
+            .as_ref()
+            .expect(prepared)
+    }
+
+    #[cfg(test)]
+    #[track_caller]
+    pub(in crate::mir::normal_callable_semantic_package) fn ingress_mut_for_test(
+        &mut self,
+    ) -> &mut lexical_instance_call::PreparedBorrowedFormalIngressV1 {
+        self.borrowed_formal_source
+            .as_mut()
+            .expect("borrowed formal source selected")
+            .as_mut()
+            .expect("borrowed formal ingress prepared")
+    }
+
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn root_completion_for_test(
         &self,
     ) -> &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1 {

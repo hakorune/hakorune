@@ -20,12 +20,7 @@ fn real_bin_size_checked_add_initializer_advances_home_prefix() {
         .batch_slot(&crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
         .unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let prepared = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let prepared = ledger.ingress_for_test();
     package.batch().with_lowering_input(slot, |input| {
         let draft = prepared.source_definition_for(input.owner()).unwrap();
         let (site, binary) = draft.uses.iter().find_map(|row| match &row.kind {
@@ -173,11 +168,7 @@ fn package_issuer_prepares_ignored_formal_without_changing_source_kind() {
     );
     let prepared = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .expect("production source preparation")
-        .as_ref()
-        .expect("complete source cohort");
+        .expect_ingress_for_test("production source preparation", "complete source cohort");
     assert_eq!(prepared.definitions.len(), 1);
     assert_eq!(prepared.incoming.len(), 1);
     assert!(prepared.forwards.is_empty());
@@ -203,11 +194,7 @@ fn finite_mutual_forwarding_is_prepared_by_the_real_package_issuer() {
     );
     let prepared = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .expect("complete finite graph");
+        .expect_ingress_for_test("borrowed formal source selected", "complete finite graph");
     assert_eq!(prepared.definitions.len(), 2);
     assert_eq!(prepared.forwards.len(), 2);
     assert_eq!(prepared.incoming.len(), 3);
@@ -223,11 +210,7 @@ fn legitimate_nontransport_use_is_outside_profile_before_selection() {
         );
         let prepared = package
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .expect("profile-outside is not source corruption");
+            .expect_ingress_for_test("borrowed formal source selected", "profile-outside is not source corruption");
         assert!(prepared.definitions.is_empty(), "body: {body}");
         assert!(prepared.incoming.is_empty());
     }
@@ -242,11 +225,7 @@ fn forwarding_to_outside_profile_removes_dependent_cohort_before_selection() {
     );
     let prepared = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .expect("finite profile pruning");
+        .expect_ingress_for_test("borrowed formal source selected", "finite profile pruning");
     assert!(prepared.definitions.is_empty());
     assert!(prepared.forwards.is_empty());
 }
@@ -346,11 +325,7 @@ fn final_corroboration_rejects_changed_incoming_argument_ordinal() {
     );
     let original = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let caller = original.incoming[0].call.owner();
     let app_main_slot = package
         .batch()
@@ -431,11 +406,7 @@ fn checked_integer_return_walk_trigger_keeps_source_only_membership_passive() {
         );
         let owner = product
             .ordinary_new_claim_ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap()
+            .ingress_for_test()
             .incoming[0]
             .callee;
         let slot = product
@@ -451,7 +422,7 @@ fn checked_integer_return_walk_trigger_keeps_source_only_membership_passive() {
                 assert!(ledger.normal_exit_projection_v1(owner, exit).unwrap().is_some(), "{body}");
             }
             product.batch().with_lowering_input(slot, |input| {
-                let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+                let source = ledger.ingress_for_test();
                 assert!(source.integer_return_target(owner) || source.integer_mul_return_target(input));
                 for exit in exits {
                     let site = OwnedExprSiteV1::new(owner, SourcePathV1::from_node(exit.node())
@@ -473,12 +444,7 @@ fn checked_integer_return_walk_trigger_keeps_source_only_membership_passive() {
         inspect(&product);
         {
             let ledger = std::rc::Rc::get_mut(&mut product.ordinary_new_claim_ledger).unwrap();
-            let source = ledger
-                .borrowed_formal_source
-                .as_mut()
-                .unwrap()
-                .as_mut()
-                .unwrap();
+            let source = ledger.ingress_mut_for_test();
             source.retain_only_source_definition_for_test(owner);
             assert!(!source.definitions.contains_key(&owner));
             assert!(source.source_only_definitions.contains_key(&owner));

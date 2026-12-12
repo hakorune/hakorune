@@ -14,8 +14,7 @@ fn source_graph_instance_forward_keeps_complete_original_source_sum() {
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
             &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable,
         ).unwrap();
-        let source = package.ordinary_new_claim_ledger.borrowed_formal_source
-            .as_ref().unwrap().as_ref().unwrap();
+        let source = package.ordinary_new_claim_ledger.ingress_for_test();
         let incoming: Vec<_> = source.source_incoming.source_rows_v1()
             .filter(|row| row.source.target().name() == "ingest").collect();
         assert_eq!(incoming.len(), 1 + usize::from(!extra.is_empty()));
@@ -30,8 +29,7 @@ fn source_graph_instance_forward_keeps_complete_original_source_sum() {
 #[test]
 fn source_graph_instance_registration_without_static_context_preserves_legacy_and_identity() {
     let package = package("box Pipe { ingest(p) { return 0 } relay(q) { local n = me.ingest(q) return 0 } } box Other { ingest(p) { return 0 } } static box Main { main() { local pipe = new Pipe() local n = pipe.relay(7) return 0 } }");
-    let source = package.ordinary_new_claim_ledger.borrowed_formal_source
-        .as_ref().unwrap().as_ref().unwrap();
+    let source = package.ordinary_new_claim_ledger.ingress_for_test();
     let calls = source.source_incoming.source_rows_v1()
         .filter_map(|row| row.source.require_instance().ok().map(|target| (row.call.clone(), target)))
         .collect();

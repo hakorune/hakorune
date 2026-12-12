@@ -30,12 +30,7 @@ fn fixture(
                 .into_boxed_slice()),
         )
         .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let site = source.definitions[&owner]
         .uses
         .iter()
@@ -81,12 +76,7 @@ fn borrowed_mul_retains_same_source_and_actual_append_with_complete_coverage() {
             .prepare_borrowed_mul_source_v1(owner, &site, Some(BinOp::Mul))
             .unwrap()
             .unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         for row in &source.definitions[&owner].uses {
             if let Use::MulOperand { binary, source, .. } = &row.kind {
                 if binary == &site {
@@ -212,12 +202,7 @@ fn borrowed_mul_rejects_source_entry_operator_and_append_drift() {
         .is_err());
     let (mut ledger, owner, site) = fixture("if p <= q { return p * q } return 0");
     let state = Rc::get_mut(&mut ledger).expect("fixture owns the ledger");
-    let source = state
-        .borrowed_formal_source
-        .as_mut()
-        .unwrap()
-        .as_mut()
-        .unwrap();
+    let source = state.ingress_mut_for_test();
     let definition = source.definitions.remove(&owner).unwrap();
     source.source_only_definitions.insert(owner, definition);
     assert!(ledger.has_borrowed_mul_source_v1(owner));

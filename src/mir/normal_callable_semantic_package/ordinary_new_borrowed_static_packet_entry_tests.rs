@@ -38,12 +38,7 @@ fn real_bin_size_if_condition_uses_checked_formal_source_for_home() {
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source)
             .unwrap();
         let ledger = &package.ordinary_new_claim_ledger;
-        let incoming = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let incoming = ledger.ingress_for_test();
         let row = incoming
             .source_incoming
             .exact_rows()
@@ -102,12 +97,7 @@ fn real_bin_size_if_condition_uses_checked_formal_source_for_home() {
 fn static_packet_selection_retains_exact_final_source_and_sealed_routes() {
     let package = package();
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let mut count = 0;
     for row in &source.incoming {
         let super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) =
@@ -139,11 +129,7 @@ fn static_packet_selection_retains_exact_final_source_and_sealed_routes() {
     ).unwrap();
     let ledger = &zero.ordinary_new_claim_ledger;
     let originals: Vec<_> = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
         .source_incoming
         .exact_rows()
         .filter_map(|row| match &row.source {
@@ -179,7 +165,7 @@ fn current_owner_one_input_packet_requires_original_completed_cohort() {
     let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source_text)
         .expect("original size-class source");
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = ledger.ingress_for_test();
     let row = source.incoming.iter().find(|row| matches!(&row.source,
         super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)
             if original.caller().name() == "size_to_bin" && original.target().name() == "normalize_size"
@@ -212,7 +198,7 @@ fn original_good_size_usize_uses_scalar_formal_source_not_borrowed_incoming() {
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source_text)
         .expect("original policy and four literal callers");
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let wrapper = crate::mir::builder::CanonicalSameModuleCallableKeyV1::static_box_method(
         "SizeClassBox", "good_size_usize", 1,
     );
@@ -260,12 +246,7 @@ fn scalar_formal_forward_refuses_a_different_declared_abi() {
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&source)
         .expect("wrong declared ABI remains a source-backed package");
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let outgoing = ingress
         .source_incoming
         .static_observations()
@@ -305,7 +286,7 @@ fn current_owner_one_input_packet_can_follow_executable_caller_entry() {
         "static box SizeClassBox { normalize_size(size) { if size <= 0 { return 1 } return size } size_to_bin(size) { local n = me.normalize_size(size) return 0 } } static box Main { main() { local n = SizeClassBox.size_to_bin(7) return 0 } }",
     ).expect("same-shape executable caller");
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = ledger.ingress_for_test();
     let row = source.incoming.iter().find(|row| matches!(&row.source,
         super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original)
             if original.caller().name() == "size_to_bin" && original.target().name() == "normalize_size"
@@ -320,12 +301,7 @@ fn static_packet_selection_refuses_missing_and_rejected_callee_completion() {
     for rejected in [false, true] {
         let mut package = package();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let row = source
             .incoming
             .iter()
@@ -359,12 +335,7 @@ fn static_packet_physical_selector_preserves_original_error_demand_scope() {
         panic!("sealed source selection");
     };
     let selected = rows.keys().next().unwrap().clone();
-    let sibling = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+    let sibling = ledger.ingress_for_test()
         .incoming
         .iter()
         .find(|row| {
@@ -413,11 +384,7 @@ fn static_packet_lender_rejects_same_shape_scalar_actual_drift() {
     let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let row = &ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+        .ingress_for_test()
         .incoming[0];
     let site = row.call.clone();
     let actuals = ledger
@@ -443,12 +410,7 @@ fn static_packet_lender_rejects_same_shape_scalar_actual_drift() {
 fn static_packet_route_preflight_refuses_partial_marking_on_missing_completion() {
     let mut package = package();
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let owner = source
         .incoming
         .iter()

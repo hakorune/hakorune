@@ -35,7 +35,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
         let text = format!("box Item {{ value: i64 birth() {{ me.value = 5 }} }} box Leaf {{ birth() {{}} maybe(p: Item, n) {{ {body} }} }} static box Main {{ main() {{ return 0 }} }}");
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
         let ledger = &package.ordinary_new_claim_ledger;
-        let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let source = ledger.ingress_for_test();
         let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("Leaf", "maybe", 2);
         let owner = package.parameter_contracts.iter().find(|row|
             package.selected.key_for_batch_slot(row.batch_slot)
@@ -94,7 +94,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
             assert!(checked_field_write_pair_v1(owner, &[], draft, frames[0]).is_err());
             let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
             let foreign_ledger = &foreign.ordinary_new_claim_ledger;
-            let foreign_source = foreign_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let foreign_source = foreign_ledger.ingress_for_test();
             let foreign_contract = foreign.parameter_contracts.iter().find(|row|
                 foreign.selected.key_for_batch_slot(row.batch_slot)
                     == Some(&crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key.clone()))).unwrap();

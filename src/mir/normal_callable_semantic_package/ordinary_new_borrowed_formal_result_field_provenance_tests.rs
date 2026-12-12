@@ -104,10 +104,10 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Counter" && key.name() == "read")).unwrap().owner;
         let original = ledger.borrowed_i64_results.original_return_source_v1(&owner).unwrap().unwrap();
-        assert_eq!(original.is_text_return_v1(ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()), text_only, "{body}");
-        assert_eq!(original.is_nullable_text_return_request_v1(ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()), nullable_text, "{body}");
+        assert_eq!(original.is_text_return_v1(ledger.ingress_for_test()), text_only, "{body}");
+        assert_eq!(original.is_nullable_text_return_request_v1(ledger.ingress_for_test()), nullable_text, "{body}");
         let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
-        assert!(!original.is_text_return_v1(foreign.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()),
+        assert!(!original.is_text_return_v1(foreign.ordinary_new_claim_ledger.ingress_for_test()),
             "an equal-shaped foreign flow cannot lend this local Return class");
     }
     // All original writer RHSs, rather than only Birth, decide this class.
@@ -119,7 +119,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         let ledger = &package.ordinary_new_claim_ledger;
         let field = ledger.field_value_source("Page", "value").unwrap().as_ref().unwrap();
         assert_eq!(field.writers().count(), 2);
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let sum = ingress.source_field_value_sum_v1(&ledger.field_write_claims, field).expect("all writer RHSs close");
         assert_eq!(sum.text_only(), expected, "replacement={replacement}: {sum:?}");
         let text_source = crate::mir::normal_callable_semantic_package::TextFieldValueSourceV1::lend(
@@ -194,7 +194,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
             let proof = result.as_ref().unwrap();
             proof.require_source_i64_v1().unwrap();
             let expression = &proof.expressions[0];
-            let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
             assert!(ingress.source_field_value_sum_v1(&package.ordinary_new_claim_ledger.field_write_claims,
                 &context.sources()[&("Leaf".into(), "n".into())]).is_some_and(|sum| sum.signed_only()));
             assert_eq!(expression.fields().cloned().collect::<BTreeSet<_>>(),
@@ -259,7 +259,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         let owner = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Page" && key.name() == "read")).unwrap().owner;
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let original = ledger.borrowed_i64_results.original_return_source_v1(&owner).unwrap().unwrap();
         assert_eq!(original.is_text_return_v1(ingress), expected, "{body}");
         for (site, method) in package.batch().with_lowering_input(

@@ -32,12 +32,7 @@ fn fixture(
                 .into_boxed_slice()),
         )
         .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let site = source.definitions[&owner]
         .uses
         .iter()
@@ -85,12 +80,7 @@ fn borrowed_compare_original_completion_retains_each_canonical_operand_receipt()
                 loan.witnesses.len(),
                 if condition == "p > q" { 2 } else { 1 }
             );
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             for witness in &loan.witnesses {
                 let original = source.definitions[&owner]
                     .uses
@@ -133,7 +123,7 @@ fn borrowed_compare_source_requires_exact_operator_owner_and_entry() {
     ).unwrap();
     let object_ledger = &package.ordinary_new_claim_ledger;
     let formal = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap();
-    let object_source = object_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let object_source = object_ledger.ingress_for_test();
     let object_site = object_source.source_definition_for(formal.owner).unwrap().uses.iter()
         .find_map(|row| match &row.kind { Use::CompareOperand { binary, .. } => Some(binary.clone()), _ => None }).unwrap();
     assert!(!object_source.candidate_integer_agreement(formal.parameters[0].binding));
@@ -399,7 +389,7 @@ fn mixed_instance_compare_shares_original_body_source_qualification() {
         ).unwrap();
         let owner = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap().owner;
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let source = ledger.ingress_for_test();
         assert!(!source.definitions.contains_key(&owner));
         let site = source.source_only_definitions[&owner].uses.iter().find_map(|row| match &row.kind {
             Use::CompareOperand { binary, .. } => Some(binary.clone()),
@@ -407,7 +397,7 @@ fn mixed_instance_compare_shares_original_body_source_qualification() {
         }).unwrap();
         assert!(ledger.checked_source_instance_input_entry_v1(source, owner).unwrap().is_some());
         if missing_guard {
-            ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().guarded_actuals.clear();
+            ledger.ingress_mut_for_test().guarded_actuals.clear();
         } else {
             let missing_entry = ledger.comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Le)).unwrap_err();
             assert!(missing_entry.contains("borrowed-entry/entry-values-missing"));

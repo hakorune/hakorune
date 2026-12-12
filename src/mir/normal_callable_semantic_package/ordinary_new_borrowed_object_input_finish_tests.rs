@@ -189,11 +189,7 @@ fn qualified_input(
 ) {
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let target = source
         .source_incoming
         .exact_rows()
@@ -237,12 +233,7 @@ fn typed_object_input_completed_lender_rechecks_missing_or_refused_sibling() {
     let mut package = package();
     let (target, loan) = qualified_input(&package);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let sibling = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+    let sibling = ledger.ingress_for_test()
         .source_incoming
         .exact_rows()
         .find(|row| row.call != *loan.call())
@@ -364,12 +355,7 @@ fn typed_object_input_target_lender_shares_original_storage_and_sibling_failures
         generic(ledger, &target).unwrap().unwrap().0,
         qualified.as_ptr()
     );
-    let sibling_target = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap()
+    let sibling_target = ledger.ingress_for_test()
         .source_incoming
         .exact_rows()
         .find(|row| row.call != *loan.call())
@@ -424,12 +410,7 @@ fn guarded_object_actuals_refuse_static_source_and_reconstructed_snapshot_drift(
         "box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }",
     ).unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let (call, rows, identity) = source
         .source_incoming
         .exact_rows()
@@ -498,12 +479,7 @@ fn object_input_finishes_original_literal_sibling_without_a_guarded_declaration(
         "box Token {} box Maker { make(size) { if size <= 0 { return new Token() } return new Token() } qualified() { return me.make(7) } relay(size) { if size <= 0 { return 0 } local item = me.make(size) return 0 } } static box Layout { id(p): i64 { return 0 } } static box Main { main() { local n = Layout.id(7) return 0 } }",
     ).unwrap();
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let (call, literal) = source
         .source_incoming
         .exact_rows()
@@ -549,12 +525,7 @@ fn object_input_finishes_original_literal_sibling_without_a_guarded_declaration(
             &package.physical_signature,
         )
         .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let finished = ledger.borrowed_formal_actuals[&call.call].as_ref().unwrap();
     finished.ordered_arguments_for_v1(&call).unwrap();
     assert!(

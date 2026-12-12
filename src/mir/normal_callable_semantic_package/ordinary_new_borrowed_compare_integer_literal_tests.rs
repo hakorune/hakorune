@@ -24,12 +24,7 @@ fn fixture() -> (
             Ok(vec![(0, contract.parameters[0].binding, ValueId(72))].into_boxed_slice()),
         )
         .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let site = source.definitions[&owner]
         .uses
         .iter()
@@ -164,12 +159,7 @@ fn borrowed_literal_final_loan_rejects_same_value_different_source_and_changed_d
             .record_borrowed_compare_integer_literal_v1(loan, &completed)
             .unwrap();
         let other_site = {
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             source.definitions[&owner]
                 .uses
                 .iter()

@@ -8,7 +8,7 @@ fn original_accepts_bool_entry_uses_one_source_only_cohort() {
     let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source)
         .expect("original SizeClassBox source issues");
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let original = ingress.source_incoming.static_observations().values()
         .filter_map(|row| row.as_ref().ok())
         .find(|row| row.caller().name() == "accepts_usize" && row.target().name() == "accepts")
@@ -30,9 +30,9 @@ fn original_accepts_bool_entry_uses_one_source_only_cohort() {
     assert_eq!(loan.incoming_targets().count(), 1);
     drop(entry);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap()
+    ledger.ingress_mut_for_test()
         .source_incoming.remove_exact_row_for_test(&site);
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     assert!(ledger.checked_completed_static_bool_entry_v1(ingress, owner).is_err());
 }
 
@@ -67,11 +67,7 @@ fn target(
 ) {
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let owner = source.incoming[0].callee;
     let contract = package
         .parameter_contracts
@@ -98,7 +94,7 @@ fn installed_ordinary_loan_borrows_all_actual_domains_without_reclassifying_form
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(source).unwrap();
     let (owner, parameters) = target(&package);
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     assert!(ledger.original_instance_input_kind_v1(ingress, owner).unwrap().is_some());
     assert!(ledger.selected_instance_input_protocol_v1(ingress, owner).unwrap().is_none());
     assert!(!ledger.original_instance_input_requires_reconstruction_v1(ingress, owner).unwrap());
@@ -341,7 +337,7 @@ fn scalar_entry_retains_original_domain_and_finite_census_boundaries() {
         .unwrap()
         .expect("computed return with one closed Integer incoming");
     let formal = &contract.parameters[0];
-    let canonical = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+    let canonical = ledger.ingress_for_test()
         .lend_source_value_sum_v1(formal.binding).unwrap();
     assert!(entry.formal_domain_v1(formal.ordinal, formal.binding).unwrap()
         .is_some_and(|domain| domain.signed_only() && Rc::ptr_eq(domain.source_sum_v1(), &canonical)));
@@ -359,14 +355,14 @@ fn scalar_entry_retains_original_domain_and_finite_census_boundaries() {
             let structure = ledger.finite_entry_for_owner_v1(owner).unwrap().expect("original finite structure");
             let domain = structure.finite_domain_for_formal_v1(0, binding).unwrap();
             assert_eq!(domain.text_only(), text_only);
-            let canonical = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+            let canonical = ledger.ingress_for_test()
                 .lend_source_value_sum_v1(binding).unwrap();
             assert!(Rc::ptr_eq(domain, &canonical));
             assert_eq!(domain.alternatives().len(), if text_only { 1 } else { 3 });
             assert!(structure.check_finite_entry_values_v1(&[]).is_err());
             assert!(structure.check_finite_entry_values_v1(&[(1, binding, crate::mir::ValueId(72))]).is_err());
             if mutation != 0 {
-                let source = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
+                let source = ledger.ingress_mut_for_test();
                 let call = source.source_incoming.source_rows_v1().find(|row| row.callee == owner).unwrap().call.clone();
                 if mutation == 1 { source.source_incoming.remove_exact_row_for_test(&call); }
                 else { source.source_incoming.duplicate_object_row_for_test(&call); }
@@ -389,11 +385,7 @@ fn selected_entry_retains_copied_formal_forwarding_in_the_same_cohort() {
     );
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(source.definitions.len(), 2);
     for owner in source.definitions.keys() {
         let contract = package
@@ -492,12 +484,7 @@ fn entry_value_recording_cannot_bypass_another_callee_actual_failure() {
     );
     let (owner, parameters) = target(&package);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let other = source
         .incoming
         .iter()

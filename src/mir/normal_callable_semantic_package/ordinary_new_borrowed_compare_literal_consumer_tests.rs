@@ -187,12 +187,7 @@ fn borrowed_literal_consumer_failed_handoff_preserves_unpublished_state() {
             Ok(vec![(0, contract.parameters[0].binding, ValueId(72))].into_boxed_slice()),
         )
         .unwrap();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let site = source.definitions[&owner].uses.iter().find_map(|row| {
         if let super::super::super::super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1::CompareOperand { source, .. } = &row.kind {
             source.integer_literal().map(|(site, _)| site.clone())

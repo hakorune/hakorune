@@ -5,12 +5,7 @@ fn static_execution_scope_preserves_original_forward_dependencies() {
     for mutation in 0..10 {
         let mut package = package();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let forward = source.forwards.first().expect("original forwarding source");
         let owner = forward.callee_formal.owner();
         let dependency = forward.source_formal.owner();
@@ -46,12 +41,7 @@ fn static_execution_scope_preserves_original_forward_dependencies() {
                 }
             }
             4..=9 => {
-                let source = ledger
-                    .borrowed_formal_source
-                    .as_mut()
-                    .unwrap()
-                    .as_mut()
-                    .unwrap();
+                let source = ledger.ingress_mut_for_test();
                 match mutation {
                     4 => source.forwards[0].binding = callee_formal,
                     5 => {
@@ -81,12 +71,7 @@ fn static_execution_scope_preserves_original_forward_dependencies() {
             }
             _ => unreachable!(),
         }
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let calls: Vec<_> = source.incoming.iter().collect();
         let error = ledger
             .checked_static_execution_owners_v1(source, owner, &calls)
@@ -104,12 +89,7 @@ fn static_execution_scope_preserves_original_forward_dependencies() {
 fn static_execution_scope_refuses_removed_original_incoming() {
     let package = package();
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let forward = source.forwards.first().expect("original forwarding source");
     let owner = forward.callee_formal.owner();
     let calls: Vec<_> = source
@@ -170,12 +150,7 @@ fn static_execution_scope_preserves_unrelated_object_source_integrity() {
         for mutation in 0..7 {
             let mut package = scoped_object_package(guarded);
             let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             let passive = source
             .incoming
             .iter()
@@ -295,18 +270,10 @@ fn static_execution_scope_preserves_unrelated_object_source_integrity() {
                 ).expect("existing declared Object view fixture");
                     let donor_source = donor
                         .ordinary_new_claim_ledger
-                        .borrowed_formal_source
-                        .as_ref()
-                        .unwrap()
-                        .as_ref()
-                        .unwrap();
+                        .ingress_for_test();
                     let view = donor_source.object_views.values().next().unwrap().clone();
                     ledger
-                        .borrowed_formal_source
-                        .as_mut()
-                        .unwrap()
-                        .as_mut()
-                        .unwrap()
+                        .ingress_mut_for_test()
                         .object_views
                         .insert(passive_argument.2, view);
                 }
@@ -320,12 +287,7 @@ fn static_execution_scope_preserves_unrelated_object_source_integrity() {
                 }
                 _ => unreachable!(),
             }
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             let error = ledger
                 .checked_borrowed_entry_incoming_core_v1(source, owner, true)
                 .unwrap_err();

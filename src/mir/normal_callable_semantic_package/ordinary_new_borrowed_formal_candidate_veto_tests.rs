@@ -9,11 +9,7 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
     ).unwrap();
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let fact = source.static_arguments.values().next().unwrap();
     assert!(source.candidate_integer_agreement(fact.formal()));
     assert!(!source.contains_definition_for_test(fact.formal().owner()));
@@ -82,8 +78,8 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
     );
     let owner = contract.owner;
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().source_incoming = inventory;
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    ledger.ingress_mut_for_test().source_incoming = inventory;
+    let ingress = ledger.ingress_for_test();
     assert!(ledger.original_instance_input_requires_reconstruction_v1(ingress, owner)
         .unwrap_err().contains("instance-input/original-incoming-coverage"));
 }
@@ -164,7 +160,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             let resize_key = CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocPage", "resizeInPlace", 2);
             let resize_slot = package.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(resize_key)).unwrap();
             let resize_contract = package.parameter_contracts.iter().find(|row| row.batch_slot == resize_slot).unwrap();
-            let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
             let resize_draft = ingress.source_definition_for(resize_contract.owner).expect("actual saved resize draft");
             package.batch().with_lowering_input(resize_slot, |input| {
                 let formal = resize_contract.parameters[1].binding;
@@ -273,7 +269,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 assert!(loan.corroborates_retained(original));
                 assert!(original.required_i64_arguments().is_empty());
                 assert!(original.require_qualified_scalar_source_v1().is_err());
-                let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+                let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
                 assert!(ingress.source_definition_for(input.owner()).is_some(), "original Mul closes formal-use source only");
                 assert!(!ingress.contains_definition_for_test(input.owner()), "CurrentOwner-only source is not executable entry");
                 let draft = ingress.source_definition_for(input.owner()).unwrap();
@@ -342,8 +338,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                     assert!(page_witnesses.iter().any(|original| std::rc::Rc::ptr_eq(original, callee)), "same leaf witness, no reissue");
                 }
             }
-            let source = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap()
-                .as_ref().expect("retained original source incoming");
+            let source = package.ordinary_new_claim_ledger.expect_ingress_for_test("borrowed formal source selected", "retained original source incoming");
             for (class, method) in [
                 ("SizeClassBox", "normalize_size"),
                 ("SizeClassBox", "size_to_bin"),
@@ -458,8 +453,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 // ExactI64 result membership does not demand an integer input
                 // here. Opaque source arguments still need their own scalar view.
                 assert!(claim.required_i64_arguments().is_empty());
-                let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source
-                    .as_ref().unwrap().as_ref().unwrap();
+                let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
                 let call = crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), site.clone());
                 let fact = ingress.static_arguments.get(&(call.clone(), 0))
                     .expect("same original opaque static argument fact");
@@ -527,11 +521,7 @@ fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
     ).unwrap();
     let source = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     assert_eq!(source.static_arguments.len(), 2);
     for fact in source.static_arguments.values() {
         assert!(source.candidate_integer_agreement(fact.formal()));
@@ -550,7 +540,7 @@ fn candidate_integer_forward_retains_agreement_without_reviving_transport() {
 fn original_qualified_opaque_input_demands_whole_callee_without_global_cycle() {
     let mut package = original_qualified_package(false);
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let source = ledger.ingress_for_test();
     let calls: Vec<_> = source.source_incoming.exact_rows()
         .filter(|row| row.source.target().owner() == "Maker" && row.source.target().name() == "make")
         .cloned().collect();

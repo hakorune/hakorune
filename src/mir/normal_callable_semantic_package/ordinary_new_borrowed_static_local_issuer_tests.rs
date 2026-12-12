@@ -10,12 +10,7 @@ fn static_local_issuer_rejects_same_arity_corrupted_source_arguments() {
         "static box Layout { pick(p) { return 0 } } box Heap { lookup(size) { local k = Layout.pick(size) return 0 } } static box Main { main() { local heap = new Heap() local k = heap.lookup(7) return 0 } }"
     ).unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let fact = source.static_arguments.values().next().unwrap();
     let original = ledger
         .local_call_for_owner(fact.call().owner(), fact.call().site())

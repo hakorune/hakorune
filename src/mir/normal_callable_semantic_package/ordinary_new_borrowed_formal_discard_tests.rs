@@ -117,11 +117,11 @@ fn borrowed_statement_discard_retains_original_actuals_without_local_destination
         assert!(ledger.owned_array_lifecycle_recipes_v1(&package.result_contracts)
             .unwrap_err().contains("caller-key-unavailable"));
         ledger.app_main_catalog_key = key;
-        let source = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
+        let source = ledger.ingress_mut_for_test();
         let owner = source.app_main_owner.take();
         assert!(ledger.owned_array_lifecycle_recipes_v1(&package.result_contracts)
             .unwrap_err().contains("root-caller-identity"));
-        ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap().app_main_owner = owner;
+        ledger.ingress_mut_for_test().app_main_owner = owner;
         ledger.owned_array_lifecycle_recipes_v1(&package.result_contracts).unwrap();
     }
     for body in ["", "local scratch = 0", "return", "if true { return } local scratch = 0"] {

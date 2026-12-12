@@ -214,7 +214,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
         if expected {
             let context = results.field_candidates.as_ref().unwrap();
             let key = ("Item".into(), "n".into());
-            let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+            let ingress = ledger.ingress_for_test();
             let contract = package.parameter_contracts.iter().find(|row| matches!(
                 package.selected.key_for_batch_slot(row.batch_slot),
                 Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Writer" && key.name() == "write")).unwrap();
@@ -313,7 +313,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
         let read_owner = named("read");
         let seed_owner = named("seed");
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let proof = ledger.borrowed_i64_results[&read_owner].as_ref().unwrap();
         assert_eq!(proof.class, if operand { BorrowedResultClassV1::Bool } else { BorrowedResultClassV1::I64 });
         let edges = source_dependencies_v1(proof, ingress).unwrap();
@@ -334,7 +334,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
             Some((loan, Rc::clone(expression.plan()), owned, object.clone(), receiver))
         } else { None };
         ledger.borrowed_i64_results.insert(seed_owner, Err(freeze("test/lost-field-writer-callee")));
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         assert!(!grounded_source_results_with_ingress_v1(&ledger.borrowed_i64_results, ingress).contains(&read_owner));
         if let Some((loan, plan, site, object, receiver)) = field_leaf {
             assert!(loan.recheck(&ledger.borrowed_i64_results, ingress, &plan,
@@ -360,7 +360,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
         assert!(Rc::ptr_eq(context, &component.original));
         assert_eq!(component.fields.contains(&("Counter".into(), "n".into())), expected, "{birth}");
         let empty = BorrowedResultCohortV1::prepared(BTreeMap::new(), Rc::clone(context));
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let (plan, foreign_plan, site, object, receiver) = package.batch().declarations().find_map(|declaration| {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
                 let shape = input.body_shape()?;
@@ -415,11 +415,7 @@ fn composed_result_corroboration_rejects_foreign_dependencies_and_propagates_cal
         let mut package = issue("return 7", "local out = recv.leaf(p) return out").unwrap();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         let original: Vec<_> = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap()
+            .ingress_for_test()
             .incoming
             .iter()
             .map(|row| Ok(Some(row.source.require_instance().unwrap().clone())))
@@ -695,7 +691,7 @@ fn counted_loop_certifies_only_the_exact_index_read() {
         let contract = package.parameter_contracts.iter().find(|row| matches!(
             package.selected.key_for_batch_slot(row.batch_slot),
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Page" && key.name() == "read")).unwrap();
-        let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = ledger.ingress_for_test();
         let gets: Vec<_> = package.batch().with_lowering_input(contract.batch_slot, |input| {
             input.function().method_calls().filter(|(_, method)| method.selector() == "get")
                 .map(|(site, _)| site.clone()).collect()
@@ -714,7 +710,7 @@ fn forwarded_constructor_field_preserves_original_object_class() {
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(program).unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
     let source = ledger.field_value_source("Chunk", "handle").unwrap().as_ref().unwrap();
-    let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = ledger.ingress_for_test();
     let sum = ingress.source_field_value_sum_v1(&ledger.field_write_claims, source)
         .expect("the exact constructor input closes the complete field writer sum");
     assert_eq!(sum.nullable_object_class_v1(), Some(("Handle", false)));
@@ -765,7 +761,7 @@ fn array_set_and_push_join_original_element_sources() {
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
                 if key.owner() == "Sink" && key.name() == "accept"
         )).expect("original sink contract");
-        let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         let sum = ingress.source_value_sum_v1(contract.parameters[0].binding).expect("closed original element sum");
         assert!(sum.alternatives().contains(&SourceValueAlternativeV1::Text), "strict out-of-bounds can produce Text");
         if source.contains("push(true)") { assert!(sum.alternatives().contains(&SourceValueAlternativeV1::Bool)); }
@@ -790,7 +786,7 @@ fn array_write_uses_original_formal_field_source() {
         Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key))
             if key.owner() == "Sink" && key.name() == "accept"
     )).expect("original sink contract");
-    let ingress = package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+    let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
     let sum = ingress.source_value_sum_v1(contract.parameters[0].binding).expect("closed formal-field element sum");
     assert!(sum.alternatives().contains(&SourceValueAlternativeV1::SignedI64));
     assert!(sum.alternatives().contains(&SourceValueAlternativeV1::Text));

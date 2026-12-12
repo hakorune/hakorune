@@ -110,11 +110,7 @@ fn static_dispatch_selected_missing_fact_cannot_fall_back() {
     ).unwrap();
     let ingress = package
         .ordinary_new_claim_ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+        .ingress_for_test();
     let fact = ingress.static_arguments.values().next().unwrap();
     let site = fact.call().clone();
     let (claim, _) = package

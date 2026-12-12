@@ -7,12 +7,7 @@ fn selected_static_cohort_forwarded_actuals_reject_staged_candidate_drift() {
     )
     .unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let ingress = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let ingress = ledger.ingress_for_test();
     let original = ingress
         .source_incoming
         .static_observations()

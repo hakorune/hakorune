@@ -11,12 +11,7 @@ fn guarded_package() -> VerifiedNormalCallableSemanticPackageV1 {
 fn guarded_declaration_binds_complete_empty_incoming_and_exact_original_ordinals() {
     let package = guarded_package();
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let (owner, draft) = source
         .source_only_definitions
         .iter()
@@ -107,12 +102,7 @@ fn guarded_declaration_and_reconstruction_refuse_lost_original_guard_or_catalog(
     for lose_catalog in [false, true] {
         let mut package = guarded_package();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let owner = source
             .source_only_definitions
             .keys()
@@ -126,31 +116,17 @@ fn guarded_declaration_and_reconstruction_refuse_lost_original_guard_or_catalog(
             .unwrap();
         if lose_catalog {
             ledger.original_parameter_contracts = Default::default();
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             assert!(ledger
                 .checked_guarded_instance_definition_v1(source, owner)
                 .unwrap_err()
                 .contains("borrowed-guarded/declaration-missing"));
         } else {
             ledger
-                .borrowed_formal_source
-                .as_mut()
-                .unwrap()
-                .as_mut()
-                .unwrap()
+                .ingress_mut_for_test()
                 .guarded_actuals
                 .clear();
-            let source = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap();
+            let source = ledger.ingress_for_test();
             assert!(ledger
                 .checked_guarded_instance_definition_v1(source, owner)
                 .unwrap()
@@ -165,12 +141,7 @@ fn guarded_receiver_packet_never_retries_old_protocol_after_guard_loss() {
     for after_take in [false, true] {
         let mut package = guarded_package();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let source = ledger
-            .borrowed_formal_source
-            .as_ref()
-            .unwrap()
-            .as_ref()
-            .unwrap();
+        let source = ledger.ingress_for_test();
         let target = source
             .source_incoming
             .exact_rows()
@@ -200,11 +171,7 @@ fn guarded_receiver_packet_never_retries_old_protocol_after_guard_loss() {
             None
         };
         ledger
-            .borrowed_formal_source
-            .as_mut()
-            .unwrap()
-            .as_mut()
-            .unwrap()
+            .ingress_mut_for_test()
             .guarded_actuals
             .clear();
         if let Some(row) = consumed {

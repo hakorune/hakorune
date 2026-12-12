@@ -17,12 +17,7 @@ fn package(
 
 fn take(package: &VerifiedNormalCallableSemanticPackageV1) -> LexicalInstanceCallDispositionRowV1 {
     let ledger = &package.ordinary_new_claim_ledger;
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let call = &source.incoming[0].call;
     ledger
         .take_lexical_instance_call(call.owner(), call.site())
@@ -159,11 +154,7 @@ fn borrowed_call_refuses_missing_or_uncorroborated_result_source() {
             }
             _ => {
                 ledger
-                    .borrowed_formal_source
-                    .as_mut()
-                    .unwrap()
-                    .as_mut()
-                    .unwrap()
+                    .ingress_mut_for_test()
                     .definitions
                     .remove(&row.callee_owner());
                 "mul-entry-owner"
@@ -441,7 +432,7 @@ fn borrowed_call_result_keeps_unannotated_i64_bounded() {
     for actual in ["0", "true"] {
         let package = package("p", "", "return p", actual);
         let ledger = &package.ordinary_new_claim_ledger;
-        let source = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
+        let source = ledger.ingress_for_test();
         let mut incoming = source.source_incoming.source_rows_v1();
         let call = &incoming.next().expect("the original Dynamic call").call;
         assert!(incoming.next().is_none(), "{actual}: extra incoming call");
@@ -514,12 +505,7 @@ fn original_argument_lender_rejects_duplicate_incoming_and_argument_drift() {
         let site = row.call_site().clone();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         if duplicate {
-            let source = ledger
-                .borrowed_formal_source
-                .as_mut()
-                .unwrap()
-                .as_mut()
-                .unwrap();
+            let source = ledger.ingress_mut_for_test();
             let mut incoming = source.incoming.to_vec();
             incoming.push(incoming[0].clone());
             source.incoming = incoming.into_boxed_slice();
@@ -560,12 +546,7 @@ fn scalar_source_loan_requires_same_live_original_result_without_execution_permi
         for mutation in 0..5 {
             let mut package = package("p", "", body, "0");
             let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-            let original = ledger
-                .borrowed_formal_source
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap()
+            let original = ledger.ingress_for_test()
                 .incoming[0]
                 .source
                 .require_instance()
@@ -682,7 +663,7 @@ fn scalar_source_loan_requires_same_live_original_result_without_execution_permi
         loan, row.source_target(), &package.result_contracts,
     ).unwrap();
     assert!(!ledger.uses_object_packet_protocol_v1(&row).unwrap());
-    let ingress = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
+    let ingress = ledger.ingress_mut_for_test();
     ingress.incoming = ingress.incoming.iter().filter(|call| call.call != site)
         .cloned().collect::<Vec<_>>().into_boxed_slice();
     ingress.definitions.remove(&row.callee_owner());

@@ -103,12 +103,7 @@ fn compare_fixture_for(
     let (_, row, _, ledger, _, _) =
         crate::mir::builder::lexical_call_projection_forwarded_fixture(package, BasicBlockId(0));
     let owner = row.call_site().owner();
-    let source = ledger
-        .borrowed_formal_source
-        .as_ref()
-        .unwrap()
-        .as_ref()
-        .unwrap();
+    let source = ledger.ingress_for_test();
     let binary = source.definitions[&owner]
         .uses
         .iter()
