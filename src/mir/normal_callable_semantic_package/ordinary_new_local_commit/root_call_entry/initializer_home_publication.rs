@@ -136,27 +136,25 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
     ) -> Result<Option<InvokeOperation>, String> {
-        let Some(previous) = frame.previous_text() else {
-            return Ok(None);
-        };
-        let operations = self.prior_home_unwind_for(&[
-            crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Text(previous.clone()),
-        ])?;
-        if operations.len() != 1
-            || !matches!(
-                operations[0],
-                HomeCleanupActionV1::Invoke(InvokeOperation::String(
-                    crate::mir::instruction::StringInvokeOperation::End { .. }
-                ))
-            )
-        {
-            return Err(freeze("rebind-expression/old-text-end"));
-        }
-        Ok(operations.into_iter().find_map(|action| match action {
-            HomeCleanupActionV1::Invoke(operation) => Some(operation),
-            _ => None,
-        }))
+        frame.previous_text()
+            .map(|previous| self.exact_text_residence_end_v1(previous, "rebind-expression/old-text-end"))
+            .transpose()
     }
+
+    fn exact_text_residence_end_v1(
+        &self,
+        acquisition: &crate::mir::resolved_semantics::home_new_prefix::TextResidenceAcquisitionV1,
+        missing: &str,
+    ) -> Result<InvokeOperation, String> {
+        use crate::mir::instruction::StringInvokeOperation as Op;
+        use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+        let unwind = self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
+        let [HomeCleanupActionV1::Invoke(end @ InvokeOperation::String(Op::End { .. }))] =
+            unwind.as_slice()
+        else { return Err(freeze(missing)); };
+        Ok(end.clone())
+    }
+
     fn published_expression_home_v1<T>(
         &self,
         site: &OwnedExprSiteV1,
@@ -387,7 +385,7 @@ impl OrdinaryNewClaimLedgerV1 {
         missing_residence: &str,
     ) -> Result<Option<crate::mir::instruction::InvokeOperation>, String> {
         use crate::mir::instruction::{InvokeOperation, StringInvokeOperation as Op};
-        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopTextProducerV1 as Producer};
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
 
         let operation = match producer {
             Producer::Static { .. } => return Ok(None),
@@ -395,13 +393,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 value: read.loan_text_join_v1(producer)?.value(),
             }),
             Producer::BranchNormal(_) => read.loan_text_branch_v1(producer)?.end_operation_v1(),
-            Producer::Residence(acquisition) => {
-                let unwind = self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                let [HomeCleanupActionV1::Invoke(end @ InvokeOperation::String(Op::End { .. }))] =
-                    unwind.as_slice()
-                else { return Err(freeze(missing_residence)); };
-                end.clone()
-            }
+            Producer::Residence(acquisition) =>
+                self.exact_text_residence_end_v1(acquisition, missing_residence)?,
             Producer::After { .. } => return Err(freeze(unsupported)),
         };
         Ok(Some(operation))
@@ -633,11 +626,10 @@ impl OrdinaryNewClaimLedgerV1 {
                 if !frame.prior_homes().starts_with(&prior) {
                     return Err(freeze("rebind-expression/old-home-missing"));
                 }
-                let suffix = self.prior_home_unwind_for(&prior)?;
-                if !unwind.ends_with(&suffix) {
-                    return Err(freeze("rebind-expression/old-home-missing"));
-                }
-                result.insert(unwind.len() - suffix.len(), end.clone().into());
+                let at = self.text_end_insertion_v1(
+                    unwind, prior.into_iter(), "rebind-expression/old-home-missing",
+                )?;
+                result.insert(at, end.clone().into());
                 Ok(result)
             },
         )
