@@ -19,11 +19,7 @@ impl LexicalCallArgumentProjectionV1 {
         else {
             return Err(freeze("dynamic-expression/argument-purpose"));
         };
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-            call: original,
-            ordinal: position,
-            ..
-        } = packet.frame.source().root()
+        let Some((original, position)) = packet.frame.source().root().call_argument()
         else {
             return Err(freeze("dynamic-expression/argument-purpose"));
         };
@@ -259,7 +255,7 @@ impl LexicalCallArgumentProjectionV1 {
             return Ok(());
         };
         let source = packet.frame.source();
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call: original, ordinal: position, .. } = source.root()
+        let Some((original, position)) = source.root().call_argument()
             else { return Err(freeze("argument-expression/source-purpose")) };
         if source.owner() != call.owner()
             || original.site() != call.site()

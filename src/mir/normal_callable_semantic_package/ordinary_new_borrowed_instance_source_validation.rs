@@ -288,9 +288,7 @@ fn original_unknown_scalar_actual_v1(
             crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding),
         ) if node.site() == &candidate.site
             && binding.owner() == call.call.owner()
-            && matches!(plan.root(), ExpressionPlanRootV1::CallArgument {
-                call: original, ordinal, ..
-            } if original.site() == call.call.site() && *ordinal == candidate.ordinal) => *binding,
+            && plan.root().call_argument().is_some_and(|(original, ordinal)| original.site() == call.call.site() && *ordinal == candidate.ordinal) => *binding,
         _ => return None,
     };
     ingress
@@ -354,14 +352,7 @@ fn original_local_object_binding_actual_v1(
         return None;
     }
     if node.site() != &candidate.site
-        || !matches!(
-            plan.root(),
-            ExpressionPlanRootV1::CallArgument {
-                call: original,
-                ordinal,
-                ..
-            } if original.site() == call.call.site() && *ordinal == candidate.ordinal
-        )
+        || !plan.root().call_argument().is_some_and(|(original, ordinal)| original.site() == call.call.site() && *ordinal == candidate.ordinal)
     {
         return None;
     }

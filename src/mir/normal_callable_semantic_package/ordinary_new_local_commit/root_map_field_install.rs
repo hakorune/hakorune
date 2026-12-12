@@ -77,8 +77,7 @@ impl PreparedMapFieldInstallV1 {
             || self.key.key.source().nodes().len() != 1
             || self.key.key.source().owner() != set.owner()
             || self.key.key.source().nodes()[0].site() != set.arguments()[0].site()
-            || !matches!(self.key.key.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. }
-                if std::sync::Arc::ptr_eq(call, set))
+            || !self.key.key.source().root().call_argument_at(0).is_some_and(|call| std::sync::Arc::ptr_eq(call, set))
         {
             return Err(freeze("map-get-shape"));
         }

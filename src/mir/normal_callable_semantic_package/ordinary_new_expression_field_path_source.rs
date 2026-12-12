@@ -64,7 +64,7 @@ impl StatementFieldPathSourceV1 {
                     declaration.declared_type_name(), &request.field)?),
             LocalFieldReadResultV1::Text(text) if !path.is_intermediate() => StatementFieldValueV1::Text(Rc::clone(text)),
             LocalFieldReadResultV1::BorrowedObject(child) if !path.is_intermediate()
-                && matches!(path.plan().root(), ExpressionPlanRootV1::CallArgument { .. })
+                && path.plan().root().call_argument().is_some()
                 && matches!(request.received, Some(crate::mir::resolved_semantics::home_new_prefix::ReceivedFieldReadRequestV1::StoredMapGet { .. }))
                 && child.field() == declaration.field() => StatementFieldValueV1::BorrowedObject(Rc::clone(child)),
             _ => return Err(fault("expression-path/value-role")),
@@ -182,7 +182,7 @@ impl StatementFieldPathSourceV1 {
                 Ok(())
             },
             StatementFieldValueV1::BorrowedObject(source) => {
-                let ExpressionPlanRootV1::CallArgument { call, ordinal, .. } = path.plan().root() else {
+                let Some((call, ordinal)) = path.plan().root().call_argument() else {
                     return Err(fault("expression-path/source-role"));
                 };
                 let Some(crate::mir::resolved_semantics::home_new_prefix::ReceivedFieldReadRequestV1::StoredMapGet { frame, .. }) = &self.request.received else {

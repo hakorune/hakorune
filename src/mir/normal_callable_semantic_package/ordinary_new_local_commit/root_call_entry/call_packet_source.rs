@@ -402,15 +402,8 @@ impl<'a> CallPacketSourceLoanV1<'a> {
                                 .nodes()
                                 .first()
                                 .is_some_and(|node| node.site() == site)
-                            && matches!(
-                                frame.source().root(),
-                                crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                    call,
-                                    ordinal: position,
-                                    ..
-                                } if call.site() == observation.site().site()
-                                    && *position == formal.ordinal
-                            )
+                            && frame.source().root().call_argument().is_some_and(|(call, position)| call.site() == observation.site().site()
+                                    && *position == formal.ordinal)
                     })
                 }
                 _ => false,

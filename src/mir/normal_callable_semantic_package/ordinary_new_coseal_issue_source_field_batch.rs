@@ -197,7 +197,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         if matches!((&demand, &request.received),
             (LocalFieldReadDemandV1::SourceExpression { plan, .. },
              Some(crate::mir::resolved_semantics::home_new_prefix::ReceivedFieldReadRequestV1::StoredMapGet { .. }))
-                if matches!(plan.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { .. }))
+                if plan.root().call_argument().is_some())
             && map_argument_field.is_none() {
             return Ok(None);
         }

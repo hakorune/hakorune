@@ -43,7 +43,7 @@ impl LexicalCallArgumentProjectionV1 {
             return Err(freeze("argument-expression/borrowed-packet-required"));
         };
         let source = packet.frame.source();
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call: outer, ordinal: position, .. } = source.root()
+        let Some((outer, position)) = source.root().call_argument()
             else { return Err(freeze("argument-expression/source-purpose")) };
         if !std::rc::Rc::ptr_eq(original.frame(), &packet.frame)
             || packet.completion
@@ -339,7 +339,7 @@ impl EmittedLexicalCallProjectionV1 {
                 continue;
             }
             if let LexicalCallArgumentProjectionV1::Expression(packet) = argument {
-                let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: position, .. } = packet.frame.source().root()
+                let Some((call, position)) = packet.frame.source().root().call_argument()
                     else { return Err(freeze("argument-expression/source-purpose")) };
                 if packet.frame.source().owner() != self.call_site().owner()
                     || call.site() != self.call_site().site()
@@ -497,9 +497,7 @@ use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
         assert_eq!(frames[0].source().owner(), frames[1].source().owner());
         let context = CallValidationContextV1::Lowering(ledger);
         let source = frames[0].source();
-        let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-            call, ordinal, ..
-        } = source.root()
+        let Some((call, ordinal)) = source.root().call_argument()
         else {
             panic!("expected the original call argument");
         };

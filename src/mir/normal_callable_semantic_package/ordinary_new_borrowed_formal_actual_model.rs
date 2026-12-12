@@ -586,11 +586,7 @@ impl PreparedBorrowedCallActualsV1 {
                 ArgumentExpressionV1::Source(plan) => plan,
                 ArgumentExpressionV1::Qualified(frame) => frame.source(),
             };
-            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                call: expression_call,
-                ordinal: expression_ordinal,
-                ..
-            } = plan.root()
+            let Some((expression_call, expression_ordinal)) = plan.root().call_argument()
             else {
                 return Err(reject());
             };
@@ -721,8 +717,7 @@ pub(super) fn validate_computed_actual_source_v1(
                     .nodes()
                     .first()
                     .is_none_or(|node| node.site() != &actual.site)
-                || !matches!(frame.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call: outer, ordinal, .. }
-                    if outer.site() == call.site() && *ordinal == actual.ordinal)
+                || !frame.source().root().call_argument().is_some_and(|(outer, ordinal)| outer.site() == call.site() && *ordinal == actual.ordinal)
                 || formal.ordinal != actual.ordinal
                 || !matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
             {

@@ -313,7 +313,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
             && !tagged
             && !expression.is_some_and(|plan| plan.owner() == site.owner()
                 && (scalar_return
-                    || matches!(plan.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { .. })
+                    || plan.root().call_argument().is_some()
                     // Any other use site takes this result only while its
                     // actuals are still passive source rows; once another
                     // writer advanced them, that writer keeps the call.

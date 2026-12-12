@@ -224,11 +224,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
                 ArgumentExpressionV1::Source(plan) => Rc::clone(plan),
                 ArgumentExpressionV1::Qualified(frame) => Rc::clone(frame.source()),
             };
-            let ExpressionPlanRootV1::CallArgument {
-                call: original,
-                ordinal,
-                ..
-            } = plan.root()
+            let Some((original, ordinal)) = plan.root().call_argument()
             else {
                 return Err(reject());
             };
@@ -278,7 +274,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn refine_computed_carrier_
     frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<(), String> {
     for frame in frames {
-        let ExpressionPlanRootV1::CallArgument { ordinal, .. } = frame.source().root() else {
+        let Some((_, ordinal)) = frame.source().root().call_argument() else {
             return Err(freeze("borrowed-static/argument-frame-identity"));
         };
         let index = *ordinal as usize;

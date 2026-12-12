@@ -212,11 +212,7 @@ pub(super) fn dynamic_invocation_argument_source_v1(
         ArgumentExpressionV1::Source(plan) => Rc::clone(plan),
         ArgumentExpressionV1::Qualified(frame) => Rc::clone(frame.source()),
     };
-    let ExpressionPlanRootV1::CallArgument {
-        statement: _,
-        call,
-        ordinal: source_ordinal,
-    } = plan.root()
+    let Some((call, source_ordinal)) = plan.root().call_argument()
     else {
         return Err(reject());
     };
@@ -413,8 +409,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     };
     let reject = || freeze("borrowed-static/core-source-identity");
     let plan = identity.slots.get(&ordinal).filter(|plan| {
-        matches!(plan.root(), ExpressionPlanRootV1::CallArgument { call: original, .. }
-            if std::sync::Arc::ptr_eq(original, call))
+        plan.root().call_argument().is_some_and(|(original, _)| std::sync::Arc::ptr_eq(original, call))
     }).ok_or_else(reject)?;
     let candidate = identity.candidates.get(ordinal as usize)
         .filter(|candidate| candidate.ordinal == ordinal && &candidate.site == arg.site())
@@ -530,7 +525,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_text_entry_read_v1(
     root: BindingRefV1,
 ) -> Result<crate::mir::normal_callable_semantic_package::BorrowedFormalEntryReadRequirementV1, String>
 {
-    let ExpressionPlanRootV1::CallArgument { ordinal, call, .. } = loan.plan().root() else {
+    let Some((call, ordinal)) = loan.plan().root().call_argument() else {
         return Err(freeze("borrowed-text-entry/source-identity"));
     };
     if !loan.text_operand_is(read)
@@ -591,14 +586,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_field_array_text_en
         || input.owner() != site.owner()
         || plan.owner() != input.owner()
         || method.owner() != input.owner()
-        || !matches!(
-            plan.root(),
-            ExpressionPlanRootV1::CallArgument {
-                call,
-                ordinal: 0,
-                ..
-            } if std::sync::Arc::ptr_eq(call, method)
-        )
+        || !plan.root().call_argument_at(0).is_some_and(|call| std::sync::Arc::ptr_eq(call, method))
         || !plan.nodes().iter().any(|node| {
             node.site() == read
                 && matches!(

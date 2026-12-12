@@ -19,8 +19,7 @@ fn corroborates_argument_plan_v1(
     ordinal: u32,
     site: &SourceExprSiteV1,
 ) -> bool {
-    matches!(plan.root(), ExpressionPlanRootV1::CallArgument { call, ordinal: original, .. }
-        if *original == ordinal && std::sync::Arc::ptr_eq(call, source.method_source()))
+    plan.root().call_argument().is_some_and(|(call, original)| *original == ordinal && std::sync::Arc::ptr_eq(call, source.method_source()))
         && plan.owner() == source.call_site().owner()
         && source.argument_sites().get(ordinal as usize) == Some(site)
         && plan.nodes().first().is_some_and(|node| node.site() == site)
@@ -219,7 +218,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_computed_argument_p
         phase: BorrowedCallActualEvidencePhaseV1::SourceStatic(identity), ..
     }) = rows else { return Err(reject()) };
     for frame in frames {
-        let ExpressionPlanRootV1::CallArgument { ordinal, .. } = frame.source().root() else {
+        let Some((_, ordinal)) = frame.source().root().call_argument() else {
             return Err(reject());
         };
         let slot = identity.argument_sources.get_mut(ordinal).ok_or_else(reject)?;
@@ -575,7 +574,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expres
     String,
 > {
     let reject = || freeze("borrowed-static/argument-frame-identity");
-    let ExpressionPlanRootV1::CallArgument { call, ordinal, .. } = frame.source().root() else {
+    let Some((call, ordinal)) = frame.source().root().call_argument() else {
         return Err(reject());
     };
     if input.owner() != site.owner()

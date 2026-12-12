@@ -178,8 +178,7 @@ pub(super) fn bind_original_argument_plans_v1(
             crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(
                 input, method, candidate.ordinal).map_err(|_| reject())?.into()
         };
-        if !matches!(plan.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, .. }
-                if std::sync::Arc::ptr_eq(call, method))
+        if !plan.root().call_argument().is_some_and(|(call, _)| std::sync::Arc::ptr_eq(call, method))
             || input
                 .function()
                 .source_site_inventory()
@@ -209,7 +208,7 @@ pub(super) fn validate_original_argument_plans_v1(
     let mut outer = None;
     for (index, candidate) in candidates.iter().enumerate() {
         let plan = plans.get(&(index as u32)).ok_or_else(reject)?;
-        let ExpressionPlanRootV1::CallArgument { call, ordinal, .. } = plan.root() else {
+        let Some((call, ordinal)) = plan.root().call_argument() else {
             return Err(reject());
         };
         if candidate.ordinal as usize != index
@@ -409,13 +408,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_take_homes_v1(
                 }
             }
         }
-        children.sort_by_key(|frame| match frame.source().root() {
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { ordinal, .. } => *ordinal,
-            _ => u32::MAX,
+        children.sort_by_key(|frame| {
+            frame.source().root().call_argument().map_or(u32::MAX, |(_, ordinal)| *ordinal)
         });
         let mut ordinals = BTreeSet::new();
         for frame in &children {
-            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal, .. } = frame.source().root() else {
+            let Some((call, ordinal)) = frame.source().root().call_argument() else {
                 return Err(freeze("borrowed-actual/argument-source-identity"));
             };
             if call.site() != site.site() || !ordinals.insert(*ordinal) {
