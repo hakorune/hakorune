@@ -272,7 +272,7 @@ fn build_mir_json_root_emits_direct_array_access_plans() {
         load_decision["proof_ids"],
         serde_json::json!(["exact_front_contract"])
     );
-    assert_eq!(load_decision["miss_reason"], serde_json::Value::Null);
+    assert_eq!(load_decision.get("miss_reason"), Some(&serde_json::Value::Null));
     assert_eq!(load_decision["source_plan_kind"], "DirectArrayAccessPlan");
     assert_eq!(store["cfg_shape"], "checked_branching");
     assert_eq!(store["store_semantics"], "append_or_overwrite");

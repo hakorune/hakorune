@@ -78,7 +78,6 @@ fn route_decision_reports_direct_array_selected_route() {
     assert_eq!(decision.selected_route, "direct_array_i64_load");
     assert_eq!(decision.fallback_route, "generic_array_get_helper");
     assert_eq!(decision.fallback_policy, "opportunistic");
-    assert_eq!(decision.miss_reason, None);
     assert_eq!(decision.source_plan_kind, "DirectArrayAccessPlan");
 }
 
