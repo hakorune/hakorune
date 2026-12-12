@@ -403,7 +403,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | # | やる事 | 状態 |
 |---|---|---|
 | ST-10b | Stage1 の :43 の合流(片側は借用、片側は所有の Dynamic): Astra の案 1。ST-5 の「値と解放の責任を同じ辺で合流」を通常の局所にも使い、Resolve の `branch_join` 1 か所で決める。新しい公開名なし。:44 の static Text と Dynamic の合流で公開の入力を広げる必要が出たら止めて相談 | 束 33 の締めの後 |
-| DL-17 | sonnet の 6 回目の数え(`normal_callable_semantic_package` の残り 約 10.7 万行)の「すぐできる」約 3,900 行(本体 約 2,900・test 約 980)と、食い違い 35 件と判断が要る 4 つ(Bool 条件の葉、lexical receiver の class を SUM へ、Map の読みの鎖を 1 本に、静的な実引数の確かめ直しの表)の数え。寄せるのは数えを見てユーザーが決める | ST-10b の後 |
+| DL-17 | sonnet の 6 回目の数え(`normal_callable_semantic_package` の残り)。ユーザーの決定(2026-12-13、Astra の形): 片付ける前に両方の答えの差を記録 → 「すぐできる」約 3,900 行 → 同じ入力で照合 → 安全の穴(`take`・`move` が return・payload の `new` で働くか、locator 付きの貸しの重複)を先に直す → ④ 静的な実引数 → ① Bool 条件の葉 → ③ Map の読みの鎖を 1 本 → ② lexical receiver の class を SUM、の順に寄せる。成功 → 拒否は所有の欠落・呼び先の誤りを示せた時だけ、別 commit | ST-10b の後 |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
