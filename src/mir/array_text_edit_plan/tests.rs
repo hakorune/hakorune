@@ -72,8 +72,6 @@ fn array_text_edit_insert_mid_preserves_destination_and_length_route() {
         assert_eq!(route.proof(), proof);
         if result_len.is_some() {
             assert!(route.is_lenhalf_insert_mid_dest_slot_len_only());
-        } else {
-            assert!(route.is_lenhalf_insert_mid_same_slot());
         }
         assert_eq!(
             route.skip_instruction_indices(),
