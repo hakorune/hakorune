@@ -240,6 +240,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | ST-6 | Stage1 単体で一番多い壁(`json_frag.hako:141` の `read_int_from`)と ST-5 の整理 | 済(`e45ec2ec1e`、統合 `75e15e0d62`): 整理 5 つ(各全件差 0、本体 −18)。元の実引数に届く値の証明を source の計算の結果まで広げ、:141 の両引数を String・I64 で確定。区分 C 0、名前付き拒否が後ろへ 19 入力(Stage1 単体 13/68、11 本は :317 の `block0_segment` へ)。止まる差 0、公開 C 名・JSON の差 0。入口の次の壁は `using_collector_box.hako:211` の `trim(s)` の source loan。本体 +58 |
 | DL-13 | sonnet の 4 回目の数えの「すぐできる」を片付け(振る舞いを変えない) | 済(`ff95e3b828`、統合 `98c1c10f9d`): 全件・Stage1 68 本・CounterBox・BoxTorrent mini の差 0、公開 JSON・C 名の差 0。`src/mir` 本体 −1,725・test −249、runtime 本体 −436。test の作り手の共通化(314 か所)、Resolve walk の文脈を 1 型に、Loop の元の引数照合 6→1 など。古い Python 下ろし・benchmark・mir_map の無い path 395 行を削除。見込み 1.65 万行は前提違いで大きく外れた(非 PURE の fixture などは残す)。束 30 の締め(`c41d87b5fd`): 止まる差 0、expected 233/611/0(ST-5 +3)、ST-5〜DL-13 で本体 −628。 |
 | DL-14 | 古い env の道の退役と、いつも赤い guard(ユーザーの決定 2026-12-12) | 済(`5b9b18fee0`、統合 `ea0e6e989c`): `NYASH_MIR_UNIFIED_CALL=0`・`NYASH_JSON_SCHEMA_V1=0` の V0 書き手と unified-off の発行を退役、Python の旧 `call`・`boxcall` 下ろしも退役(raw −1,515)。source-plan guard は今の 3 file を見る 68 行へ、VM の guard は削除。既定の出力差 0、公開 JSON・C 名の差 0。比べる smoke は基点 1/4 → 4/4。`src` 本体 −520、tools raw −1,163。C の旧読み口 7 か所(約 105〜170 行)は公開 JSON の読む面なので判断待ち。 |
+| DL-15 | sonnet の 5 回目の数え(実引数の準備)の「すぐできる」と、食い違いの数え | 済(`5963d5fcbe`、統合 `866ee31d1c`): 全件・Stage1・CounterBox・BoxTorrent mini の差 0、公開 JSON・C 名の差 0。`src/mir` 本体 −367・test −1,019。台帳の直読み 103→51、CallArgument の形 45→7、incoming の site 探し 39→3。食い違いの数え: SUM と旧い Integer の差 D-8 1,362 本・D-1 59 本、別名 D-4 99 本、Instance/Object の再構成 X4 50 本、loan の 2 回目の規則は差 0。寄せるのは判断待ち。 |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -395,7 +396,6 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| DL-15 | sonnet の 5 回目の数え(実引数の準備、`ordinary_new_borrowed_*` 約 6 万行)の「すぐできる」約 3,250 行(本体 約 1,800・test 約 1,450): test の ingress 取り出しの写し 211 か所、plan・ledger・契約の手書きの読み口を既存の持ち主へ。判断が要る 3 つ(到達の解き手を SUM 1 つに、元の実引数を準備する判定、同じ loan の 2 回目の規則)はユーザー待ち | 次 |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
