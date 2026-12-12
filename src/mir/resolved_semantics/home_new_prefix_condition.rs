@@ -505,6 +505,10 @@ pub(super) fn observe_loop<E>(
         return Ok(None);
     };
 
+    if local_call_flow::has_condition_actual_walk_v1(condition) {
+        return Ok(Some(frame));
+    }
+
     // A LoopCondition's call nodes are retained by its BoolCondition owner,
     // while their argument purposes live as separate checked expression
     // frames. Stage those frames here so conditional calls can reuse them at
@@ -534,7 +538,7 @@ fn install_source<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     source: Rc<ExpressionSourcePlanV1>,
     source_references: &[(usize, CheckedExpressionReferenceV1)],
-    mut static_operand: Option<LocalCallObservationV1>,
+    static_operand: Option<LocalCallObservationV1>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
     local_calls: &mut Vec<LocalCallObservationV1>,
@@ -545,9 +549,36 @@ fn install_source<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, E> {
+    local_call_flow::select_condition_actuals_v1(
+        input, &source, locals, local_calls, path_calls,
+        |statement, local_calls, path_calls| {
+            qualify_source_v1(
+                input, &source, source_references, static_operand, locals, homes,
+                local_calls, path_calls, fields, actuals, statement,
+            )
+        },
+    )
+}
+
+fn qualify_source_v1<E>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    source: &Rc<ExpressionSourcePlanV1>,
+    source_references: &[(usize, CheckedExpressionReferenceV1)],
+    mut static_operand: Option<LocalCallObservationV1>,
+    locals: &PrefixLocalFlow<'_>,
+    homes: &[LiveHomeV1],
+    local_calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+    fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    actuals: &mut impl FnMut(
+        &OwnedExprSiteV1,
+        BorrowedCallActualRequestV1<'_>,
+    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+    statement: Option<&crate::mir::compiler::located::LocatedStmtV1<'_>>,
+) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, E> {
     use super::expression_plan::CheckedScalarReferenceV1 as Scalar;
     let Some(prepared) = super::expression_plan::prepare_expression_calls_v1(
-        &source,
+        source,
         super::expression_plan::ExpressionLeafProfileV1::BoolCondition,
         &BTreeMap::new(),
         homes,
@@ -559,8 +590,21 @@ fn install_source<E>(
                 return Ok(static_operand.take().map(ExpressionCallSourceV1::Ordinary));
             }
             match local_call_flow::issue_source_expression_call_v1(
-                input, &source, site, homes, locals.local_aggregate_read_source_v1(&source, site, homes),
-                &mut |binding| locals.field_alias_call_path(binding), actuals,
+                input, &source, site, homes, locals.local_aggregate_read_source_v1(source, site, homes),
+                &mut |binding| locals.field_alias_call_path(binding),
+                &mut |site, request| {
+                    // The Core loan is checked before this request. Only the
+                    // ordinary result needs the separately owned actuals.
+                    if let (Some(statement), BorrowedCallActualRequestV1::DynamicInvocationSource { .. }) =
+                        (statement, &request)
+                    {
+                        local_call_flow::stage_argument_expressions(
+                            input, statement, site, locals, true, homes,
+                            local_calls, path_calls, fields, actuals,
+                        )?;
+                    }
+                    actuals(site, request)
+                },
             )? {
                 Some(ExpressionCallSourceV1::Core(core)) if core.local_array_v1().is_some() => {
                     return Ok(Some(ExpressionCallSourceV1::Core(core)));
@@ -576,7 +620,7 @@ fn install_source<E>(
                 site,
                 BorrowedCallActualRequestV1::ExpressionCoreSource {
                     input,
-                    plan: &source,
+                    plan: source,
                 },
             )? {
                 Some(BorrowedCallArgumentsV1::ExpressionCoreSource(core)) => {
@@ -592,7 +636,7 @@ fn install_source<E>(
             }
             local_call_flow::issue_source_scalar_frame_call_v1(
                 input,
-                &source,
+                source,
                 site,
                 homes,
                 &mut |binding| locals.field_alias_call_path(binding),
@@ -647,14 +691,14 @@ fn install_source<E>(
             }
             continue;
         };
-        let integer_order = locals.borrowed_integer_order_read(&source, node.site(), root);
+        let integer_order = locals.borrowed_integer_order_read(source, node.site(), root);
         let prefer_tagged =
             super::argument_expression::scalar_dynamic_demand_v1(input, locals, local_calls, node.site(), true);
         if !prefer_tagged {
             if let Some(BorrowedCallArgumentsV1::FiniteEntryRead(read)) = actuals(
                 &owned,
                 BorrowedCallActualRequestV1::FiniteEntryRead {
-                    input, plan: &source, read: node.site(), binding, root,
+                    input, plan: source, read: node.site(), binding, root,
                 },
             )? {
                 // The original signed entry already owns the checked Integer
@@ -679,7 +723,7 @@ fn install_source<E>(
             if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = actuals(
                 &owned,
                 BorrowedCallActualRequestV1::DynamicEntryRead {
-                    input, plan: &source, read: node.site(), binding, root,
+                    input, plan: source, read: node.site(), binding, root,
                     integer_order: integer_order.as_ref(),
                 },
             )? {

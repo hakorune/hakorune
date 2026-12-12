@@ -369,6 +369,10 @@ impl EmittedBoolConditionProjectionV1 {
         }
         Ok(node)
     }
+    pub(super) fn dynamic_calls_v1(&self) -> impl Iterator<Item = &crate::mir::normal_callable_semantic_package::EmittedDynamicInvocationCallProjectionV1> {
+        source::condition_dynamic_call_packets(&self.nodes)
+    }
+
     pub(super) fn validate_prefix_recorded(&self, bindings: &[Binding]) -> Result<(), String> {
         if self.prefix.is_empty() || !self.prefix.contains(&self.entry) {
             return Err(freeze("bool-condition/entry-membership"));
@@ -381,7 +385,7 @@ impl EmittedBoolConditionProjectionV1 {
         for packet in self.calls() {
             packet.validate_recorded(bindings)?;
         }
-        for packet in source::condition_dynamic_call_packets(&self.nodes) {
+        for packet in self.dynamic_calls_v1() {
             packet.validate_recorded_projected_v1(bindings, None)?;
         }
         Ok(())

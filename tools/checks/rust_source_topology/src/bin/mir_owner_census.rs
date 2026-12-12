@@ -21,6 +21,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("static_incoming_source_entries", "fn incoming_source or incoming_source_in_census in the static claim owner"),
     ("expression_dynamic_argument_loan_issuers", "Dynamic invocation loan constructors in the ordinary argument owner"),
     ("static_argument_transport_owners", "static argument Forwarded transport projections"),
+    ("conditional_argument_preparation_owners", "shared condition sites preparing original call actuals"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
@@ -699,6 +700,9 @@ impl<'a> Visit<'a> for Census<'_> {
         if let Expr::Path(path) = &*item.func {
             let mut segments = path.path.segments.iter().rev();
             if let (Some(method), Some(owner)) = (segments.next(), segments.next()) {
+                if method.ident == "select_condition_actuals_v1" && owner.ident == "local_call_flow" {
+                    self.hit("conditional_argument_preparation_owners", method.ident.span());
+                }
                 if method.ident == "with_keys" && owner.ident == "BindingSsaBuilderV1" {
                     self.hit("function_binding_ssa_constructors", method.ident.span());
                 }

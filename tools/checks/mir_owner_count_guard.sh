@@ -84,6 +84,8 @@ approved.setdefault("loop_value_join_owners", 2)
 approved.setdefault("expression_dynamic_argument_loan_issuers", 2)
 # ST-2 delegates the original static forwarding decision to one projection.
 approved.setdefault("static_argument_transport_owners", 2)
+# ST-3 uses a shared original-actual preparation entry for if and Loop conditions.
+approved.setdefault("conditional_argument_preparation_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

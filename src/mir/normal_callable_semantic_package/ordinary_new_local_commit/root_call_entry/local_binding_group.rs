@@ -622,6 +622,18 @@ impl RootLifecyclePrefixBindingGroupV1 {
         ))
     }
 
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+    fn collect_condition_dynamic_calls_v1<'a>(
+        &'a self,
+        calls: &mut Vec<&'a crate::mir::normal_callable_semantic_package::EmittedDynamicInvocationCallProjectionV1>,
+    ) {
+        if let Some(condition) = self.bool_condition() {
+            for packet in condition.dynamic_calls_v1() {
+                packet.collect_dynamic_call_tree_v1(calls);
+            }
+        }
+    }
+
     pub(super) fn bool_condition(&self) -> Option<&EmittedBoolConditionProjectionV1> {
         match &self.proof {
             PrefixPhysicalProofV1::BoolCondition(packet) => Some(packet),

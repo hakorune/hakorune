@@ -464,6 +464,45 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actu
     Ok(true)
 }
 
+/// The source tree already records all conditional edges. Only complete
+/// trees can lend earlier call proofs without introducing new reach decisions.
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn has_condition_actual_walk_v1(
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+) -> bool {
+    !source.children_always_known_v1() && source.ordered_postorder_v1().is_ok()
+}
+
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn select_condition_actuals_v1<T, E>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    locals: &PrefixLocalFlow<'_>,
+    local_calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut std::collections::BTreeSet<OwnedExprSiteV1>,
+    prepare: impl FnOnce(
+        Option<&crate::mir::compiler::located::LocatedStmtV1<'_>>,
+        &mut Vec<LocalCallObservationV1>,
+        &mut std::collections::BTreeSet<OwnedExprSiteV1>,
+    ) -> Result<Option<T>, E>,
+) -> Result<Option<T>, E> {
+    if !has_condition_actual_walk_v1(source) {
+        return prepare(None, local_calls, path_calls);
+    }
+    let Ok(statement) = input.source().exact_stmt(source.root().statement()) else {
+        return Ok(None);
+    };
+    let before = local_calls.len();
+    let mut prepared_calls = local_calls.clone();
+    let mut prepared_path = std::collections::BTreeSet::new();
+    let condition = locals.select_expression_plans_v1(|| {
+        prepare(Some(&statement), &mut prepared_calls, &mut prepared_path)
+    })?;
+    if condition.is_some() {
+        local_calls.extend(prepared_calls.drain(before..));
+        path_calls.extend(prepared_path);
+    }
+    Ok(condition)
+}
+
 fn stage_argument_roots_v1<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
