@@ -157,6 +157,14 @@ impl HomesV1 {
         self.0.retain(|home| !bindings.contains(&home.binding()));
         self.1.retain(|end| !bindings.contains(&end.source.binding()));
     }
+    pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn replace_known_v2(
+        &mut self, previous: &LiveHomeV1, replacement: LiveHomeV1,
+    ) {
+        let index = self.0.iter().position(|home| home == previous)
+            .expect("validated home slot");
+        self.move_at(index, replacement);
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn remove_at(&mut self, index: usize) {
         self.0.remove(index);
     }

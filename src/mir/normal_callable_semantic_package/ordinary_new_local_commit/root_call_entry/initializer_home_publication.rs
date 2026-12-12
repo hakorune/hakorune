@@ -478,8 +478,12 @@ impl OrdinaryNewClaimLedgerV1 {
                     if !frame.prior_homes().starts_with(prior) {
                         return Err(freeze(reason));
                     }
-                    let at = self.text_end_insertion_v1(&unwind, prior.iter().cloned(), reason)?;
-                    unwind.insert(at, end);
+                    if let Some(displaced) = product.displaced_dynamic_entry_home_v2(*binding) {
+                        self.replace_loop_entry_end_v2(&displaced, &mut unwind, end)?;
+                    } else {
+                        let at = self.text_end_insertion_v1(&unwind, prior.iter().cloned(), reason)?;
+                        unwind.insert(at, end);
+                    }
                 }
                 Producer::Scalar(_) => return Err(freeze("source-loop/carrier-point-binding")),
             }

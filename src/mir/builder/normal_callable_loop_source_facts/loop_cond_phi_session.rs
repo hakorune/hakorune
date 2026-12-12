@@ -177,7 +177,13 @@ struct State {
     finished: bool,
     shared: Option<crate::mir::builder::resolved_lowering::canonical_ssa::SharedFunctionControlV1>,
     checked: Option<CheckedPointsV2>,
-    ownership_flags: Option<(crate::mir::builder::CompletedConstV1, crate::mir::builder::CompletedConstV1)>,
+    ownership_flags: Option<OwnershipConstantsV2>,
+}
+
+#[derive(Debug)]
+struct OwnershipConstantsV2 {
+    borrowed: Option<crate::mir::builder::CompletedConstV1>,
+    owned: crate::mir::builder::CompletedConstV1,
 }
 impl State {
     fn is_active(&self) -> bool {
@@ -237,10 +243,14 @@ impl SourceLoopPhiSessionV1 {
                 (builder.alloc_typed(crate::mir::MirType::Bool), builder.alloc_typed(crate::mir::MirType::Bool)))
         }).collect();
         let ownership_flags = if ownership_destinations.iter().any(Option::is_some) {
-            Some((
-                crate::mir::builder::emission::constant::emit_bool_recorded(builder, false)?,
-                crate::mir::builder::emission::constant::emit_bool_recorded(builder, true)?,
-            ))
+            let has_borrowed_entry = entries.iter().zip(&ownership_destinations)
+                .any(|((binding, _, _, _), flags)| flags.is_some()
+                    && product.source.headers[binding].owned_dynamic_entry_home_v2().is_none());
+            let borrowed = has_borrowed_entry
+                .then(|| crate::mir::builder::emission::constant::emit_bool_recorded(builder, false))
+                .transpose()?;
+            let owned = crate::mir::builder::emission::constant::emit_bool_recorded(builder, true)?;
+            Some(OwnershipConstantsV2 { borrowed, owned })
         } else {
             None
         };
@@ -314,9 +324,10 @@ impl SourceLoopPhiSessionV1 {
         })
     }
     pub(in crate::mir::builder) fn ownership_constants_v2(&self) -> Vec<(BasicBlockId, crate::mir::MirInstruction)> {
-        self.state.borrow().ownership_flags.as_ref()
-            .map(|(borrowed, owned)| vec![borrowed.original().clone(), owned.original().clone()])
-            .unwrap_or_default()
+        self.state.borrow().ownership_flags.iter()
+            .flat_map(|flags| flags.borrowed.iter().chain(std::iter::once(&flags.owned)))
+            .map(|flag| flag.original().clone())
+            .collect()
     }
 
     pub(in crate::mir::builder) fn define_ownership_edge_v2(
@@ -325,19 +336,27 @@ impl SourceLoopPhiSessionV1 {
         producer: &ValueProducer,
     ) -> Result<(), String> {
         let state = self.state.borrow();
-        let row = state.checked.as_ref().and_then(|checked| checked.carriers.get(&binding))
-            .ok_or_else(|| freeze("checked-point-binding"))?;
+        let checked = state.checked.as_ref().ok_or_else(|| freeze("checked-point-binding"))?;
+        let row = checked.carriers.get(&binding).ok_or_else(|| freeze("checked-point-binding"))?;
         let Some((head, after)) = row.ownership else { return Ok(()); };
         let (header_block, after_block) = state.scope.ok_or_else(|| freeze("checked-finish-scope"))?;
         let destination = if block == header_block { head } else if block == after_block {
             after
         } else { return Err(freeze("checked-finish-scope")); };
-        let (borrowed, owned) = state.ownership_flags.as_ref().ok_or_else(|| freeze("checked-finish-entry"))?;
+        let flags = state.ownership_flags.as_ref().ok_or_else(|| freeze("checked-finish-entry"))?;
         let value = match (edge, producer) {
-            (crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry, _) => borrowed.value(),
+            (crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry, _) => {
+                let basis = checked.product.source.headers.get(&binding)
+                    .ok_or_else(|| freeze("checked-point-binding"))?;
+                if basis.owned_dynamic_entry_home_v2().is_some() {
+                    flags.owned.value()
+                } else {
+                    flags.borrowed.as_ref().ok_or_else(|| freeze("checked-finish-entry"))?.value()
+                }
+            }
             (_, ValueProducer::Dynamic(DynamicProducer::Header(basis))) if basis.binding() == binding => head,
             (_, ValueProducer::Dynamic(DynamicProducer::BindingRebind(frame)))
-                if frame.target() == binding && frame.retains_dynamic_root_v2() => owned.value(),
+                if frame.target() == binding && frame.retains_dynamic_root_v2() => flags.owned.value(),
             _ => return Err(freeze("checked-point-association")),
         };
         let shared = state.shared.as_ref().ok_or_else(|| freeze("checked-control-missing"))?;

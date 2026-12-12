@@ -1,0 +1,25 @@
+static box Sink {
+  apply(t) { local text = "" + t; return text.length() }
+}
+
+static box Main {
+  scan(src) {
+    local piece = src.substring(0, 3)
+    local end = piece.length()
+    loop(end > 0 && (piece.substring(end - 1, end) == "x" || piece.substring(end - 1, end) == "y")) {
+      end = end - 1
+    }
+    return Sink.apply(piece.substring(0, end))
+  }
+
+  retain_untyped_input() {
+    return me.scan(false)
+  }
+
+  main() {
+    print(me.scan("abc"))
+    print(me.scan("abx"))
+    print(me.scan("axy"))
+    return me.scan("xyx")
+  }
+}

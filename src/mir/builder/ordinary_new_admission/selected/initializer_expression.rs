@@ -471,20 +471,13 @@ pub(in crate::mir::builder) fn emit(
             )
         })
         .transpose()?;
-    if let (Some(unwind), Some((product, _))) = (&unwind, &loop_residency) {
-        // Every call of this loop expression Faults with the same live Text carriers.
-        let plain = ledger.prior_home_unwind_for(frame.prior_homes())?;
-        let ends: Vec<_> = unwind
-            .iter()
-            .filter(|operation| !plain.contains(operation))
-            .cloned()
-            .collect();
+    if let Some((product, _)) = &loop_residency {
+        let homes: Vec<_> = frame.prior_homes().iter().map(|home| home.binding()).collect();
+        let ends = crate::mir::builder::control_flow::plan::lowerer::carrier_ends(
+            ledger, state, product, product.expression_carrier_fault_producers_v2(frame.source())?, &homes,
+        )?;
         for call in frame.evaluation().calls() {
-            ledger.record_loop_call_text_carrier_ends_v2(
-                call.site().clone(),
-                product.source.condition.prior_homes().len(),
-                ends.clone(),
-            )?;
+            ledger.record_loop_call_text_carrier_ends_v2(call.site().clone(), product, ends.clone())?;
         }
     }
     use expression_value::TextMaterialization;

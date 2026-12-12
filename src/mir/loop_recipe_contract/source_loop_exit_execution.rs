@@ -156,7 +156,7 @@ fn verify_carrier_port(
             .filter(|home| home.binding() == *binding)
             .collect();
         let SourceProducer::Text(producer) = &state.producer else {
-            if !carrier_homes.is_empty()
+            if !state.basis.admits_dynamic_carrier_home_v2(homes)
                 || !matches!(&state.producer, SourceProducer::Dynamic(DynamicProducer::Header(_))
                     | SourceProducer::Dynamic(DynamicProducer::BindingRebind(_))) {
                 return Err(reject("execution-text-edge-producer"));

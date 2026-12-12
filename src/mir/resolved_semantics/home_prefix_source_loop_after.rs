@@ -91,14 +91,19 @@ impl PrefixLocalFlow<'_> {
                     .map(|_| (*binding, AfterClass::Text))
             } else if basis.entry_producer().class()
                 == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic {
-                let no_home = !homes.iter().any(|home| home.binding() == *binding);
+                let owns = product.has_owned_dynamic_carrier_v2(*binding);
+                let home_matches = if owns {
+                    basis.admits_dynamic_carrier_home_v2(homes)
+                } else {
+                    !homes.iter().any(|home| home.binding() == *binding)
+                };
                 let Some((after, _)) = flow.loop_join(product.source.source.site(), *binding, Join::LoopAfter) else {
                     return None;
                 };
                 let incoming = product.source.incoming.as_ref().ok()?;
                 let mut rows = incoming.iter().filter(|row| row.after == after
                     && row.basis.binding() == *binding && Rc::ptr_eq(&row.basis, basis));
-                (no_home && rows.next().is_some() && rows.next().is_none())
+                (home_matches && rows.next().is_some() && rows.next().is_none())
                     .then_some((*binding, AfterClass::Dynamic))
             } else {
                 None
@@ -134,9 +139,14 @@ impl PrefixLocalFlow<'_> {
                 AfterClass::Dynamic => {
                     self.store(binding, StoredLocal::TaggedDynamic);
                     if product.has_owned_dynamic_carrier_v2(binding) {
-                        homes.install(LiveHomeV1::DynamicLoopAfter {
+                        let home = LiveHomeV1::DynamicLoopAfter {
                             product: Rc::clone(&product), binding,
-                        });
+                        };
+                        if let Some(entry) = product.source.headers[&binding].owned_dynamic_entry_home_v2() {
+                            homes.replace_known_v2(&entry, home);
+                        } else {
+                            homes.install(home);
+                        }
                     }
                 }
                 AfterClass::Scalar => self.store(

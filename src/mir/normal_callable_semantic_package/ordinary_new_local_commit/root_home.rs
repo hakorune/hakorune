@@ -10,6 +10,8 @@ mod validation;
 use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
 #[path = "root_home_cleanup_order.rs"]
 mod cleanup_order;
+#[path = "root_home/loop_carrier.rs"]
+mod loop_carrier;
 #[path = "root_home/implicit.rs"]
 mod implicit;
 #[path = "root_home/prepare.rs"]
@@ -437,62 +439,6 @@ impl OrdinaryNewClaimLedgerV1 {
         order.fault_sequences()
     }
 
-    /// Record the Header/Residence Text carriers an in-loop `return` still owes
-    /// (older than the loop's own Homes, younger than its prior Homes).
-    pub(crate) fn attach_loop_return_carrier_ends_v2(
-        &self,
-        owner: FunctionOwnerIdV1,
-        site: &SourceStmtSiteV1,
-        prior: Vec<BindingRefV1>,
-        ends: Vec<(RootHomeReleaseSubjectV1, HomeCleanupActionV1)>,
-    ) -> Result<(), String> {
-        if ends.is_empty() {
-            return Ok(());
-        }
-        let exit: RootHomeExitKeyV1 = site.clone().into();
-        let origins = ends
-            .into_iter()
-            .map(|(subject, operation)| RootHomeReleaseOriginV1 {
-                subject,
-                exit: exit.clone(),
-                operation,
-            })
-            .collect();
-        if self
-            .loop_return_text_ends
-            .borrow_mut()
-            .insert((owner, exit), (prior, origins))
-            .is_some()
-        {
-            return Err(freeze("loop-return-text-ends/duplicate"));
-        }
-        Ok(())
-    }
-
-    pub(crate) fn record_loop_call_text_carrier_ends_v2(
-        &self,
-        call: OwnedExprSiteV1,
-        prior_len: usize,
-        ends: Vec<HomeCleanupActionV1>,
-    ) -> Result<(), String> {
-        if crate::config::env::builder_debug_enabled() {
-            eprintln!("[loop-call-ends] record call={call:?} prior_len={prior_len} ends={ends:?}");
-        }
-        if ends.is_empty() {
-            return Ok(());
-        }
-        if self
-            .loop_call_text_ends
-            .borrow_mut()
-            .insert(call, (prior_len, ends))
-            .is_some()
-        {
-            return Err(freeze("loop-call-text-ends/duplicate"));
-        }
-        Ok(())
-    }
-
-
     pub(in crate::mir) fn record_lexical_text_phi_v1(
         &self,
         observed: &Rc<BranchTextPhiObservationV1>,
@@ -567,105 +513,36 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("loop-call-text-ends/homes"))?;
         let retained = current.iter().filter(|home| prefix.contains(home)).cloned();
         let at = self.text_end_insertion_v1(unwind, retained, "loop-call-text-ends/suffix")?;
-        unwind.splice(at..at, ends.iter().cloned());
+        let mut additions = Vec::new();
+        for (entry, end) in ends {
+            if let Some(home) = entry {
+                self.replace_loop_entry_end_v2(home, unwind, end.clone())?;
+            } else {
+                additions.push(end.clone());
+            }
+        }
+        unwind.splice(at..at, additions);
         Ok(())
     }
 
-    /// Project source-owned responsibilities; the optional override retains
-    /// loop carrier cleanup, which is not an expression Home transfer.
-    pub(crate) fn expression_home_unwind_at_v1(
+    pub(super) fn replace_loop_entry_end_v2(
         &self,
-        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        override_unwind: Option<&[HomeCleanupActionV1]>,
-    ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        if current
-            .iter()
-            .any(|home| !frame.prior_homes().contains(home))
-        {
-            return Err(freeze("borrowed-actual/source-identity"));
-        }
-        if let Some(original) = override_unwind {
-            let mut projected = original.to_vec();
-            for home in frame
-                .prior_homes()
-                .iter()
-                .filter(|home| !current.contains(home))
-            {
-                for operation in self.prior_home_unwind_for(std::slice::from_ref(home))? {
-                    let mut positions =
-                        projected
-                            .iter()
-                            .enumerate()
-                            .filter_map(|(index, candidate)| {
-                                (candidate == &operation).then_some(index)
-                            });
-                    let position = positions
-                        .next()
-                        .ok_or_else(|| freeze("borrowed-actual/source-identity"))?;
-                    if positions.next().is_some() {
-                        return Err(freeze("borrowed-actual/source-identity"));
-                    }
-                    projected.remove(position);
-                }
-            }
-            return Ok(projected);
-        }
-        let mut unwind = self.prior_home_unwind_for(current)?;
-        use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1 as Root;
-        if let Root::CallArgument { call, .. } = frame.source().root() {
-            let site = OwnedExprSiteV1::new(frame.source().owner(), call.site().clone());
-            self.with_loop_call_text_ends_at_state_v1(
-                &site,
-                frame.prior_homes(),
-                current,
-                &mut unwind,
-            )?;
-        } else {
-            self.with_lexical_text_ends_at_state_v1(
-                frame.source().owner(),
-                frame.source().root().statement().node(),
-                current,
-                &mut unwind,
-            )?;
-        }
-        Ok(unwind)
-    }
-
-    /// Apply the recorded Text carrier Ends to the same return order that
-    /// validators reconstruct from the original sources.
-    pub(in crate::mir::normal_callable_semantic_package) fn adopt_return_text_ends_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        exit: &RootHomeExitKeyV1,
-        order: &mut RootHomeCleanupOrderV1,
+        home: &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1,
+        unwind: &mut [HomeCleanupActionV1],
+        end: HomeCleanupActionV1,
     ) -> Result<(), String> {
-        let recorded = self.loop_return_text_ends.borrow();
-        if let Some((prior, ends)) = recorded.get(&(owner, exit.clone())) {
-            order.insert_text_carrier_ends(prior, ends)?;
+        let original = self.prior_home_unwind_for(std::slice::from_ref(home))?;
+        let mut original = original.iter();
+        let old = original.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
+        if original.next().is_some() {
+            return Err(freeze("source-loop/cleanup-carrier-source"));
         }
-        let Some(completion) = self.completion_for_owner(owner) else {
-            return Ok(());
-        };
-        let Some(flow) = completion.cleanup().root_flow() else {
-            return Ok(());
-        };
-        let site = match exit.explicit_site() {
-            Some(site) => site.node().clone(),
-            None => match completion.implicit_body_end() {
-                Some((body, _)) => body.root(),
-                None => return Ok(()),
-            },
-        };
-        for end in flow.branch_text_ends_at_v1(&site).iter().rev() {
-            let prior: Vec<_> = end.older.iter().map(|home| home.binding()).collect();
-            let origin = RootHomeReleaseOriginV1 {
-                subject: RootHomeReleaseSubjectV1::TextCarrier(end.source.binding()),
-                exit: exit.clone(),
-                operation: self.lexical_text_end_operation_v1(end)?,
-            };
-            order.insert_text_carrier_ends(&prior, &[origin])?;
+        let mut matches = unwind.iter_mut().filter(|operation| **operation == *old);
+        let entry = matches.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
+        if matches.next().is_some() {
+            return Err(freeze("source-loop/cleanup-carrier-source"));
         }
+        *entry = end;
         Ok(())
     }
 

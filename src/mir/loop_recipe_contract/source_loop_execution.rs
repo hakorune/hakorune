@@ -646,6 +646,12 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
                 Ok((carrier.basis.binding(), producer))
             }).collect()
     }
+    /// A carrier with its own Entry Home replaces that exact lexical End.
+    /// Borrowed Entry carriers add an End alongside the original support.
+    pub(crate) fn displaced_dynamic_entry_home_v2(&self, binding: BindingRefV1) -> Option<LiveHomeV1> {
+        self.source.headers.get(&binding)?.owned_dynamic_entry_home_v2()
+    }
+
     /// Complete port Fault responsibility with genuine acquired Text roots
     /// forwarded on Normal. Their acquisition order comes from the SAME
     /// verified execution walk, not binding-map order or physical SSA IDs.
