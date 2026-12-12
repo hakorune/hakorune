@@ -402,6 +402,11 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す(ptr+len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
 | PX-3 | plugin の呼び出しを薄くする(Astra と web の相談 2026-12-10): ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、全宣言の照合を prepare に集める(kernel の中だけ)③ 型付きの C の入口を `.so` で(新しい ABI、名前はユーザーの決定)④ 条件を証明できる Box だけ全体ロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま | 種の後 |
 | PX-4 | plugin の ABI を 1 本にする(ユーザーの方向 2026-12-10): 型付きの C の入口だけにし、名前は `hako_<提供元>_<Box>_v<版>_<method>`(ユーザーが承認)。header と包みは型付きの宣言から作る。作る → 使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と古い呼び出し口を消す | 種の後 |
+| DX-1 | 利用者向けのエラー表示(外部 AI の評価 2026-12-12、ユーザー OK): 内部の拒否名・Fault reason はそのまま残し、別の層で「どの行の、どの引数が、何の型を要るのに何を渡したか」を見せる。新しい公開の出力の形になるので、作る前に形をユーザーに確かめる | Stage1 の壁の後 |
+| F4-ex | ADR-004 を作る時の最初の確かめ(同上): BoxTorrent mini の確保失敗(`apps/boxtorrent-mini/main.hako:74` が `""` を返し、:220 の `store.put` の結果を確かめない。9 個目の chunk で復元が失敗)。途中まで登録した物の片付け、成功時に呼び手へ渡す事、cleanup 中の Fault でも元の失敗を保つ事を、Result・`?`・cleanup だけで書けるか | ADR-004 の時 |
+| DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の利用者向けの早見表(同上)。中の決まりは `docs/reference/language/option.md` と `hako-option-null-no-match-policy-ssot.md` にある。docs だけ | 予定 |
+| DY-1 | 違う型を入れ直している変数の数え(同上): selfhost のコードで、無注釈の変数のうち本当に別の型を入れ直す物、Dynamic でないと書きにくい処理、Dynamic のためのコンパイラの複雑さを分けて数える。数えだけ | Stage1 の後 |
+| RC-1 | record の欄に入った Box の不変性(同上): `with` の後で中の Box を変えた時に元の record から見えるか。案は浅い不変性(欄は変えられない、中の Box は共有、`with` で深いコピーはしない)。言語の意味なので決めるのはユーザー | record の実装か ADR-004 の時に聞く |
 
 selfhost の後(順は、その時に決める):
 
