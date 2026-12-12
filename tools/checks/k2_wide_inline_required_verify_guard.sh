@@ -19,7 +19,7 @@ run_cargo_test_filter_group "$TAG" "required inline verifier acceptance" \
   mir_preserves_rune_lowering_inline_required_as_inline_plan_metadata
 
 rg -F -q 'pub(crate) mod inline_leaf' src/mir/mod.rs
-rg -F -q 'check_leaf_inline_shape' src/mir/inline_leaf.rs
+rg -F -q 'fn check_leaf_inline_shape_with(' src/mir/inline_leaf.rs
 rg -F -q 'check_required_inline_shape' src/mir/inline_leaf.rs
 rg -F -q 'DEFAULT_REQUIRED_LEAF_INLINE_MAX_INSTRUCTIONS' src/mir/inline_leaf.rs
 rg -F -q 'check_required_inline_plans' src/mir/verification/inline_required.rs

@@ -210,21 +210,6 @@ impl BasicBlock {
         self.return_env_layout = Some(env.layout);
     }
 
-    /// Get Return environment metadata
-    pub fn return_env(&self) -> Option<EdgeArgs> {
-        if matches!(self.terminator, Some(MirInstruction::Return { .. })) {
-            match (self.return_env.as_ref(), self.return_env_layout) {
-                (Some(values), Some(layout)) => Some(EdgeArgs {
-                    layout,
-                    values: values.clone(),
-                }),
-                _ => None,
-            }
-        } else {
-            None
-        }
-    }
-
 
     /// Add a predecessor
     pub fn add_predecessor(&mut self, pred: BasicBlockId) {

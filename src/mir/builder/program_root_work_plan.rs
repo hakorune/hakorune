@@ -178,13 +178,6 @@ impl PreparedProgramRootRuntimeWorkV1 {
             Self::SelectedNormal(work) => work.len(),
         }
     }
-    #[cfg(test)]
-    fn statement_at(&self, index: usize) -> &ASTNode {
-        match self {
-            Self::RawCompatibility(statements) => &statements[index],
-            Self::SelectedNormal(work) => work.statement_at(index),
-        }
-    }
 }
 impl PreparedProgramDeferredStaticBoxWorkV1 {
     pub(super) fn into_parts(self) -> (String, crate::ast::BoxMethodInventoryV1) {

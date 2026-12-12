@@ -106,21 +106,6 @@ impl CompletedVariableAssignmentV1 {
         }
     }
 
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn replace_target_for_test(&mut self, target: &str) {
-        self.target = target.into();
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn replace_rhs_for_test(&mut self, rhs: ValueId) {
-        self.rhs = rhs;
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn replace_assigned_for_test(&mut self, assigned: ValueId) {
-        self.assigned = assigned;
-    }
-
     pub(in crate::mir::builder) fn discard(self) {}
 }
 

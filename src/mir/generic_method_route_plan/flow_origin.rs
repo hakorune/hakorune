@@ -5,7 +5,7 @@ use crate::mir::value_origin::ValueDefMap;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, MirType, ValueId};
 
 use super::{
-    method_args_without_redundant_receiver, typed_object_value_box_name, FieldHandleOriginMap,
+    typed_object_value_box_name, FieldHandleOriginMap,
 };
 
 pub(super) fn generic_array_flow_origin_box_name(

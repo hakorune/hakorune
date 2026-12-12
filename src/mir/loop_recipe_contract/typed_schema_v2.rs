@@ -145,9 +145,6 @@ impl VerifiedLoopRecipeV2 {
         &self.0
     }
 
-    pub(crate) fn root_loop(&self) -> LoopNodeKeyV1 {
-        self.0.root_loop
-    }
 }
 
 pub(crate) struct LoopRecipeVerifierV2;

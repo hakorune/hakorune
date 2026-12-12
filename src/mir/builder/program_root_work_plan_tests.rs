@@ -52,15 +52,6 @@ fn box_declaration(name: &str, is_static: bool) -> ASTNode {
     }
 }
 
-fn instance_box_with_birth(name: &str) -> ASTNode {
-    let mut declaration = box_declaration(name, false);
-    let ASTNode::BoxDeclaration { constructors, .. } = &mut declaration else {
-        unreachable!()
-    };
-    constructors.insert("birth/0".to_owned(), function("birth"));
-    declaration
-}
-
 
 
 

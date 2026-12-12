@@ -51,9 +51,6 @@ impl PortAwarePreparedDraftBodyV1 {
 
 #[cfg(test)]
 impl PortAwarePreparedDraftBodyV1 {
-    pub(in crate::mir::builder) const fn returns_value_for_test(&self) -> bool {
-        self.returns_value
-    }
 }
 
 pub(in crate::mir::builder) fn prepare_port_aware_draft_body_completion_v1(

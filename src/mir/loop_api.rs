@@ -14,8 +14,6 @@ use super::{BasicBlockId, MirInstruction, ValueId};
 
 /// Minimal API for constructing loops and emitting instructions
 pub trait LoopBuilderApi {
-    /// Allocate a new basic block id
-    fn new_block(&mut self) -> BasicBlockId;
     /// Get current block id
     fn current_block(&self) -> Result<BasicBlockId, String>;
     /// Switch current block, creating it if needed

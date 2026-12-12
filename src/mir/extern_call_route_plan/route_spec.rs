@@ -65,7 +65,6 @@ pub struct ExternCallRouteSpec {
     return_shape: &'static str,
     value_demand: &'static str,
     effect_tags: &'static [&'static str],
-    accepts_void_result: bool,
 }
 
 impl ExternCallRouteSpec {
@@ -102,9 +101,6 @@ impl ExternCallRouteSpec {
     pub fn effect_tags(&self) -> &'static [&'static str] {
         self.effect_tags
     }
-    pub fn accepts_void_result(&self) -> bool {
-        self.accepts_void_result
-    }
     pub fn accepts_symbol(&self, symbol: &str) -> bool {
         self.symbol == symbol || self.aliases.contains(&symbol)
     }
@@ -126,7 +122,6 @@ macro_rules! strict_json_tree_route {
             return_shape: $return_shape,
             value_demand: "runtime_i64",
             effect_tags: &[concat!("analysis.strict_json_tree_v0.", $suffix)],
-            accepts_void_result: false,
         }
     };
 }
@@ -144,7 +139,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle_or_null",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["read.env"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::EnvSet,
@@ -158,7 +152,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["write.env"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::EnvNowMs,
@@ -172,7 +165,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["read.time"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringConcat,
@@ -186,7 +178,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["string.concat"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringConcat3,
@@ -200,7 +191,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["string.concat"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringInsert,
@@ -214,7 +204,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["string.insert"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringSubstring,
@@ -228,7 +217,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["string.substring"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringSubstringConcat,
@@ -242,7 +230,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["string.substring"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringSubstringConcat3,
@@ -256,7 +243,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["string.substring"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::StringSubstringLen,
@@ -270,7 +256,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["string.substring_len"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::AnyHandleLive,
@@ -284,7 +269,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["read.any.handle_live"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::ArraySlotAppendAny,
@@ -298,7 +282,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["array.slot_append"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::ArraySlotLenI64,
@@ -312,7 +295,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["array.slot_len"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::ArraySlotLoadI64,
@@ -326,7 +308,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["array.slot_load"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::ArraySlotStoreI64,
@@ -340,7 +321,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["array.slot_store_i64"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicSlotCasI64,
@@ -354,7 +334,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.atomic.slot_cas"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicSlotFetchAddI64,
@@ -368,7 +347,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.atomic.slot_fetch_add"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicSlotLoadI64,
@@ -382,7 +360,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.atomic.slot_load"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicSlotStoreI64,
@@ -396,7 +373,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.atomic.slot_store"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicPtrCasOrdered,
@@ -410,7 +386,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "native_ptr_nullable",
         value_demand: "native_ptr_nullable",
         effect_tags: &["hako.atomic.ptr_cas"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicPtrLoadOrdered,
@@ -424,7 +399,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "native_ptr_nullable",
         value_demand: "native_ptr_nullable",
         effect_tags: &["hako.atomic.ptr_load"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAtomicPtrStoreOrdered,
@@ -438,7 +412,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "native_ptr_nullable",
         effect_tags: &["hako.atomic.ptr_store"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoMemAlloc,
@@ -452,7 +425,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "native_ptr_nullable",
         value_demand: "native_ptr_nullable",
         effect_tags: &["hako.mem.alloc"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoMemFree,
@@ -466,7 +438,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "c_void",
         value_demand: "no_payload",
         effect_tags: &["hako.mem.free"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoOsvmReserveBytesI64,
@@ -480,7 +451,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "native_ptr_nullable",
         value_demand: "native_ptr_nullable",
         effect_tags: &["hako.osvm.reserve"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoOsvmCommitBytesI64,
@@ -494,7 +464,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.osvm.commit"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoOsvmDecommitBytesI64,
@@ -508,7 +477,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.osvm.decommit"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoOsvmUnreserveBytesI64,
@@ -522,7 +490,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.osvm.unreserve"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoTlsCacheSlotGetI64,
@@ -536,7 +503,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.tls.cache_slot_get"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoTlsCacheSlotSetI64,
@@ -550,7 +516,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.tls.cache_slot_set"],
-        accepts_void_result: true,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoWorkerCurrentIdI64,
@@ -564,7 +529,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "runtime_i64",
         effect_tags: &["hako.worker.current_id"],
-        accepts_void_result: false,
     },
     ExternCallRouteSpec {
         kind: ExternCallRouteKind::HakoAnalysisDecodedUtf8ByteLenV0,
@@ -578,7 +542,6 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "scalar_i64",
         value_demand: "string_handle",
         effect_tags: &["analysis.decoded_utf8_byte_len_v0"],
-        accepts_void_result: false,
     },
     strict_json_tree_route!(
         HakoAnalysisStrictJsonTreeKindV0,
@@ -669,6 +632,5 @@ static EXTERN_CALL_ROUTE_SPECS: &[ExternCallRouteSpec] = &[
         return_shape: "string_handle_or_null",
         value_demand: "runtime_i64_or_handle",
         effect_tags: &["hostbridge.extern"],
-        accepts_void_result: false,
     },
 ];

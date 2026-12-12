@@ -1,10 +1,6 @@
 use super::{BasicBlockId, MirBuilder, MirInstruction, ValueId};
 
 impl crate::mir::loop_api::LoopBuilderApi for MirBuilder {
-    fn new_block(&mut self) -> BasicBlockId {
-        self.core_ctx.next_block()
-    }
-
     fn current_block(&self) -> Result<BasicBlockId, String> {
         self.function_state
             .current_block

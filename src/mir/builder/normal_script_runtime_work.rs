@@ -121,14 +121,6 @@ impl PreparedNormalScriptRuntimeWorkV1 {
     pub(super) fn admission_at(&self, index: usize) -> &NormalScriptRuntimeStatementAdmissionV1 {
         &self.admissions[index].admission
     }
-    #[cfg(test)]
-    pub(super) fn source_statement_index_at(&self, index: usize) -> usize {
-        self.admissions[index].source_statement_index
-    }
-    #[cfg(test)]
-    pub(super) fn statement_at(&self, index: usize) -> &ASTNode {
-        &self.statements[index]
-    }
 }
 
 pub(super) fn lower_cataloged_nonmain_static_box_v1<Port>(
