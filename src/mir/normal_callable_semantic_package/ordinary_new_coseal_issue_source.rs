@@ -1,7 +1,8 @@
 //! Source-claim preparation and assembly for the ordinary-New cohort.
 //! This private move preserves source loans, claim order and failure boundaries.
 use super::super::coseal_helpers::is_direct_local_initializer;
-use super::super::BirthAbiHandoffV1;
+use crate::mir::normal_callable_semantic_package::instance_constructor_semantic::VerifiedInstanceConstructorSemanticRowV1;
+use super::super::{BirthAbiHandoffV1, OrdinaryNewTrivialArgumentV1};
 use super::*;
 use crate::ast::ASTNode;
 use crate::mir::plugin_source_calls::NewSourceTargetV1;
@@ -166,11 +167,7 @@ pub(super) fn append_source_claims(
 
         if let super::super::OrdinaryNewConstructorDispositionV1::Birth(_) = &constructor {
             if let Some(birth) = instance_constructors.birth_for(&box_source, arity).ok().flatten() {
-                use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::candidate as take;
-                take::validate_take_declarations_v1(&site, &class, birth)?;
-                if let Ok(rows) = &argument_rows {
-                    take::validate_take_actuals_v1(&site, &class, birth, rows)?;
-                }
+                validate_birth_take_v1(&site, &class, birth, argument_rows.as_deref().ok())?;
             }
         }
         if claims
@@ -254,6 +251,16 @@ pub(super) fn append_source_claims(
                 })
             });
 
+        if matches!(&constructor, super::super::OrdinaryNewConstructorDispositionV1::Birth(_)) {
+            if let Some(birth) = instance_constructors
+                .birth_for(&box_source, arity)
+                .ok()
+                .flatten()
+                .filter(|row| row.formal_contracts().iter().any(|formal| formal.is_take()))
+            {
+                validate_birth_take_v1(&site, &class, birth, argument_rows.as_deref().ok())?;
+            }
+        }
         if claims
             .iter()
             .any(|claim: &OrdinaryNewAdmissionClaimV1| claim.core.site == site)
@@ -315,6 +322,20 @@ pub(super) fn append_source_claims(
             },
             home_prefix,
         });
+    }
+    Ok(())
+}
+
+fn validate_birth_take_v1(
+    site: &OwnedExprSiteV1,
+    class: &str,
+    birth: &VerifiedInstanceConstructorSemanticRowV1,
+    arguments: Option<&[OrdinaryNewTrivialArgumentV1]>,
+) -> Result<(), OrdinaryNewCoSealIssueV1> {
+    use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::candidate as take;
+    take::validate_take_declarations_v1(site, class, birth)?;
+    if let Some(arguments) = arguments {
+        take::validate_take_actuals_v1(site, class, birth, arguments)?;
     }
     Ok(())
 }
