@@ -8,6 +8,24 @@ use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
 use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
 use std::rc::Rc;
 type Binding = (BasicBlockId, MirInstruction);
+
+pub(super) fn materialize_pair_matches(
+    original: &[Binding],
+    invoke: &Binding,
+    normal: &Binding,
+    result: ValueId,
+    input: Option<&Operand>,
+) -> bool {
+    matches!(&invoke.1, MirInstruction::Invoke {
+        operation: InvokeOperation::String(Operation::Materialize { value }),
+        normal_landing,
+        ..
+    } if input.is_none_or(|input| value == input) && *normal_landing == normal.0)
+        && matches!(normal.1, MirInstruction::InvokeNormalResult { invoke_block, dst }
+            if invoke_block == invoke.0 && dst == result)
+        && original.contains(invoke)
+        && original.contains(normal)
+}
 #[path = "expression_reference_read.rs"]
 mod reference_read;
 pub(in crate::mir) use reference_read::{

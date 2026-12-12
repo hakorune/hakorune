@@ -1,5 +1,6 @@
 //! Existing computed-argument physical proof, within the lexical argument family.
 use super::*;
+use super::super::super::expression_projection::materialize_pair_matches;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::{CarrierHandoffV1, ExpressionContinuationPolicyV1};
 
 impl EmittedArgumentExpressionProjectionV1 {
@@ -120,16 +121,7 @@ impl EmittedArgumentExpressionProjectionV1 {
                     && matches!(input, crate::mir::instruction::StringInvokeOperand::Dynamic(_)
                         | crate::mir::instruction::StringInvokeOperand::DynamicCarrier(_));
                 if !(input.is_text() || snapshot || checked_dynamic)
-                    || !matches!(&invoke.1, MirInstruction::Invoke {
-                    operation: InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::Materialize { value }),
-                    normal_landing, .. } if value == input && *normal_landing == normal.0)
-                    || normal.1
-                        != (MirInstruction::InvokeNormalResult {
-                            invoke_block: invoke.0,
-                            dst: value,
-                        })
-                    || !self.body.bindings.contains(invoke)
-                    || !self.body.bindings.contains(normal)
+                    || !materialize_pair_matches(&self.body.bindings, invoke, normal, value, Some(input))
                 {
                     return Err(freeze("argument-expression/result"));
                 }
