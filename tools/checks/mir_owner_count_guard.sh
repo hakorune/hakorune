@@ -88,6 +88,8 @@ approved.setdefault("static_argument_transport_owners", 2)
 approved.setdefault("conditional_argument_preparation_owners", 1)
 # ST-4 reads the original Dynamic argument through the common reaching-value owner.
 approved.setdefault("dynamic_argument_read_owners", 1)
+# ST-5 shares one source lifecycle issuer for carrier replacements.
+approved.setdefault("loop_carrier_transition_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

@@ -22,6 +22,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("expression_dynamic_argument_loan_issuers", "Dynamic invocation loan constructors in the ordinary argument owner"),
     ("static_argument_transport_owners", "static argument Forwarded transport projections"),
     ("conditional_argument_preparation_owners", "shared condition sites preparing original call actuals"),
+    ("loop_carrier_transition_owners", "SourceLoopCarrierTransitionV2 construction in production"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
@@ -645,6 +646,15 @@ impl<'a> Visit<'a> for Census<'_> {
             }
         }
         let symbol = item.path.segments.last().expect("nonempty constructor path");
+        let name = if symbol.ident == "Self" {
+            self.impl_type.clone().unwrap_or_default()
+        } else {
+            symbol.ident.to_string()
+        };
+        if self.expand(&name).contains("SourceLoopCarrierTransitionV2") {
+            self.hit("loop_carrier_transition_owners", symbol.ident.span());
+        }
+
         let actions = if let Some(owner) = item.path.segments.iter().rev().nth(1) {
             let parent = if owner.ident == "Self" {
                 self.impl_type.clone().unwrap_or_default()
