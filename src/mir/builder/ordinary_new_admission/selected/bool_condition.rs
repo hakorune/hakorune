@@ -219,11 +219,9 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
         Some(read)
     } else { None };
     let carrier_reads = source_loop.map(|product| {
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
-        let carriers = product.expression_carrier_fault_producers_v2(frame.source())?;
-        if !carriers.iter().any(|(_, producer)| matches!(producer, Producer::Dynamic(_))) {
+        let Some(carriers) = product.dynamic_expression_carrier_fault_producers_v2(frame.source())? else {
             return Ok(None);
-        }
+        };
         carriers.iter().map(|(binding, _)| state.observe_binding_value_v2(*binding)
             .map_err(|error| error.to_string()))
             .collect::<Result<Vec<_>, String>>().map(Some)

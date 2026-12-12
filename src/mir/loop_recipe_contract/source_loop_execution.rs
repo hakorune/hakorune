@@ -15,7 +15,7 @@ use carrier_state::{initial_carrier_state, transition_rebind};
 use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as DynamicProducer;
 use std::{rc::Rc, collections::{BTreeMap, BTreeSet}};
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
-use crate::mir::resolved_semantics::{OwnedExprSiteV1,
+use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1,
     CoreMethodHomeParameterRelationV1 as Parameter, CoreMethodHomeResultRelationV1 as ResultKind};
 use crate::mir::resolved_value_profile::{expression_projection::ExpressionLeafClassV1 as Leaf,
     expression_class::ExpressionValueClassV1 as Class};
@@ -81,7 +81,7 @@ fn transferred_by_array_core(frame: &Evaluation, node: usize) -> bool {
 }
 fn fault(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, frame: &Evaluation,
     node: usize, prior_acquisitions: &[usize],
-    carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
+    carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
 ) -> Result<SourceLoopFaultV2, String> {
     let site = OwnedExprSiteV1::new(input.owner(), frame.source().nodes()[node].site().clone());
     let continuation = crate::mir::resolved_control_flow::issue_loop_expression_fault_continuation_v1(
@@ -91,7 +91,7 @@ fn fault(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, frame: &E
 }
 fn evaluation(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, frame: &Evaluation,
     homes: &[LiveHomeV1], retain_root: bool,
-    carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
+    carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
 ) -> Result<SourceLoopEvaluationLifecycleV2, String> {
     if frame.prior_homes() != homes { return Err(reject("execution-prior-homes")); }
     let mut acquisitions = Vec::new();
@@ -295,7 +295,7 @@ fn evaluation(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, fram
 fn record_call_carriers(
     call: &LocalCallObservationV1,
     homes: &[LiveHomeV1],
-    carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
+    carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
     points: &mut SourceLoopReturnCarriersV2,
 ) -> Result<(), String> {
     if call.prior_homes() != homes {
@@ -315,7 +315,7 @@ fn bool_condition_execution(
     source: &Summary,
     frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
     homes: &[LiveHomeV1],
-    carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
+    carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
     points: &mut SourceLoopReturnCarriersV2,
 ) -> Result<SourceLoopEvaluationLifecycleV2, String> {
     if frame.source().owner() != input.owner() || frame.prior_homes() != homes
@@ -373,7 +373,7 @@ use exit_execution::{lexical_fault_carriers_covered, normal_port};
 fn branch_text_carrier_join(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
-    binding: crate::mir::resolved_semantics::BindingRefV1,
+    binding: BindingRefV1,
     then_state: &SourceLoopCarrierStateV2,
     else_state: &SourceLoopCarrierStateV2,
 ) -> Result<SourceLoopCarrierStateV2, String> {
@@ -411,9 +411,9 @@ fn branch_text_carrier_join(
 fn merge_text_carrier_branches(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
-    mut then_carriers: BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
-    else_carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
-) -> Result<BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>, String> {
+    mut then_carriers: BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
+    else_carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
+) -> Result<BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>, String> {
     if then_carriers.keys().ne(else_carriers.keys()) {
         return Err(reject("execution-text-branch-membership"));
     }
@@ -431,9 +431,9 @@ fn merge_text_carrier_branches(
 }
 
 fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Body,
-    mut homes: Vec<LiveHomeV1>, mut carriers: BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
+    mut homes: Vec<LiveHomeV1>, mut carriers: BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
     output: &mut Vec<SourceLoopEvaluationLifecycleV2>, returns: &mut SourceLoopReturnCarriersV2,
-) -> Result<Option<(Vec<LiveHomeV1>, BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>)>, String> {
+) -> Result<Option<(Vec<LiveHomeV1>, BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>)>, String> {
     for statement in tree.statements.iter() {
         match statement {
             Statement::Return(source) => {
@@ -612,7 +612,7 @@ pub(super) fn verify(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summar
 
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     pub(crate) fn has_owned_dynamic_carrier_v2(
-        &self, binding: crate::mir::resolved_semantics::BindingRefV1,
+        &self, binding: BindingRefV1,
     ) -> bool {
         self.execution.first().is_some_and(|entry| entry.carriers.iter().any(|state|
             state.basis.binding() == binding && matches!(state.producer, SourceProducer::Dynamic(_))))
@@ -622,7 +622,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     pub(crate) fn port_dynamic_carrier_fault_producers_v2(
         &self, port: usize,
-    ) -> Result<Vec<(crate::mir::resolved_semantics::BindingRefV1, SourceProducer)>, String> {
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
         let port = self.source.ports.get(port).ok_or_else(|| reject("execution-normal-port"))?;
         if port.normal_ends().is_empty() {
             return Ok(Vec::new());
@@ -704,7 +704,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     /// Carriers and their producers at this exact in-loop `return`.
     pub(crate) fn return_carriers_v2(
         &self, returned: &Rc<crate::mir::resolved_semantics::home_new_prefix::SourceLoopReturnV1>,
-    ) -> Result<Vec<(crate::mir::resolved_semantics::BindingRefV1, SourceProducer)>, String> {
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
         let mut rows = self.returns.iter().filter(|(point, _)| matches!(point, SourceLoopCarrierPointV2::Return(row) if Rc::ptr_eq(row, returned)));
         let (_, carriers) = rows.next().ok_or_else(|| reject("execution-return-carriers-missing"))?;
         if rows.next().is_some() { return Err(reject("execution-return-carriers-duplicate")); }
@@ -715,7 +715,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     /// Carriers and their producers when this Call's Fault can occur.
     pub(crate) fn call_carriers_v2(
         &self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-    ) -> Result<Vec<(crate::mir::resolved_semantics::BindingRefV1, SourceProducer)>, String> {
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
         let mut rows = self.returns.iter().filter(|(point, _)| matches!(point, SourceLoopCarrierPointV2::Call(row) if row == site));
         let (_, carriers) = rows.next().ok_or_else(|| reject("execution-call-carriers-missing"))?;
         if rows.next().is_some() { return Err(reject("execution-call-carriers-duplicate")); }
@@ -724,7 +724,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
         ).collect())
     }
     pub(crate) fn expression_carrier_fault_producers_v2(&self, source: &Rc<Source>)
-        -> Result<Vec<(crate::mir::resolved_semantics::BindingRefV1, SourceProducer)>, String> {
+        -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
         let mut rows = self.schedule().frames().iter().zip(self.execution.iter())
             .filter(|(frame, _)| Rc::ptr_eq(frame.source(), source));
         let (_, lifecycle) = rows.next().ok_or_else(|| reject("schedule-original-frame"))?;
@@ -735,5 +735,12 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
         Ok(lifecycle.carriers.iter().map(|state|
             (state.basis.binding(), state.producer.clone())
         ).collect())
+    }
+
+    pub(crate) fn dynamic_expression_carrier_fault_producers_v2(&self, source: &Rc<Source>)
+        -> Result<Option<Vec<(BindingRefV1, SourceProducer)>>, String> {
+        let carriers = self.expression_carrier_fault_producers_v2(source)?;
+        Ok(carriers.iter().any(|(_, producer)| matches!(producer, SourceProducer::Dynamic(_)))
+            .then_some(carriers))
     }
 }
