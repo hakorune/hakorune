@@ -553,8 +553,7 @@ impl Projector<'_> {
                     for source in demanded_text_branch_joins_v2(self.source)?
                         .into_iter().filter(|source| source.site() == site) {
                         if !source.corroborates_original() { return Err(reject("text-branch-obligation")); }
-                        let [(_, _, yes), (_, _, no)] = source.incoming()
-                            else { return Err(reject("text-branch-obligation")); };
+                        let (yes, no) = source.normal_producers();
                         let then_value = text_producer_value_v2(yes, self.source, &self.recipe,
                             &self.values, &self.bindings, &self.schedule)
                             .ok_or_else(|| reject("text-branch-value-unavailable"))?;
@@ -584,9 +583,7 @@ impl Projector<'_> {
                     }
                     let mut projected_dynamic = Vec::new();
                     for source in dynamic_joins {
-                        let [(_, _, yes), (_, _, no)] = source.incoming() else {
-                            return Err(reject("dynamic-branch-obligation"));
-                        };
+                        let (yes, no) = source.normal_producers();
                         if !source.corroborates_original() || source.site() != site {
                             return Err(reject("dynamic-branch-obligation"));
                         }

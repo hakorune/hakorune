@@ -61,7 +61,7 @@ pub(crate) struct BranchNormalSourceV1<Producer> {
     pub(super) value: SourceValueRefV1,
     pub(super) binding: BindingRefV1,
     pub(super) site: SourceStmtSiteV1,
-    pub(super) incoming: Box<[(Edge, SourceValueRefV1, Producer)]>,
+    pub(super) incoming: Box<[(Edge, SourceValueRefV1, Producer); 2]>,
 }
 pub(crate) type BranchNormalTextSourceV1 = BranchNormalSourceV1<SourceLoopTextProducerV1>;
 
@@ -98,9 +98,10 @@ impl<Producer> BranchNormalSourceV1<Producer> {
             return Err(Failure::Owner);
         }
         let (value, incoming) = flow.branch_join(site, binding).ok_or(Failure::Missing)?;
-        let [(then_edge, then_value), (else_edge, else_value)] = incoming else {
-            return Err(Failure::Arms(incoming));
-        };
+        let pair: &[(Edge, SourceValueRefV1); 2] =
+            incoming.try_into().map_err(|_| Failure::Arms(incoming))?;
+        let (then_edge, then_value) = &pair[0];
+        let (else_edge, else_value) = &pair[1];
         if !matches!((then_edge, else_edge), (Edge::ThenNormal, Edge::ElseNormal)) {
             return Err(Failure::Order(then_edge, else_edge));
         }
@@ -138,7 +139,10 @@ impl<Producer> BranchNormalSourceV1<Producer> {
             && self.value == value
     }
     pub(crate) fn incoming(&self) -> &[(Edge, SourceValueRefV1, Producer)] {
-        &self.incoming
+        self.incoming.as_slice()
+    }
+    pub(crate) fn normal_producers(&self) -> (&Producer, &Producer) {
+        (&self.incoming[0].2, &self.incoming[1].2)
     }
     pub(crate) fn identity_v1(&self) -> SourceBranchIdentityV1 {
         (

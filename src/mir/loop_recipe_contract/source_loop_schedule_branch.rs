@@ -50,7 +50,7 @@ impl ScheduleCheck<'_, '_> {
                 )
                 .ok_or_else(reason)
             };
-            let incoming = [value(then_source)?, value(else_source)?];
+            let incoming = (value(then_source)?, value(else_source)?);
             if !join.source.corroborates_original() || join.source.site() != site {
                 return Err(reason());
             }
@@ -66,9 +66,7 @@ impl ScheduleCheck<'_, '_> {
         }
         for join in text_joins {
             let reason = || reject("schedule-text-operation-source");
-            let [(_, _, then_source), (_, _, else_source)] = join.source.incoming() else {
-                return Err(reason());
-            };
+            let (then_source, else_source) = join.source.normal_producers();
             let value = |source| {
                 text_producer_value_v2(
                     source,
@@ -80,7 +78,7 @@ impl ScheduleCheck<'_, '_> {
                 )
                 .ok_or_else(reason)
             };
-            let incoming = [value(then_source)?, value(else_source)?];
+            let incoming = (value(then_source)?, value(else_source)?);
             if !join.source.corroborates_original() || join.source.site() != site {
                 return Err(reason());
             }
@@ -96,9 +94,7 @@ impl ScheduleCheck<'_, '_> {
         }
         for join in dynamic_joins {
             let reason = || reject("schedule-operation-source");
-            let [(_, _, then_source), (_, _, else_source)] = join.source.incoming() else {
-                return Err(reason());
-            };
+            let (then_source, else_source) = join.source.normal_producers();
             let then_value =
                 dynamic_branch_value_v1(&then_source.producer, self.values).ok_or_else(reason)?;
             let else_value =
@@ -113,7 +109,7 @@ impl ScheduleCheck<'_, '_> {
             self.verify_branch_phi(
                 &mut branch,
                 join,
-                [then_value, else_value],
+                (then_value, else_value),
                 Some(LoopValueClassV2::Dynamic),
             )
             .ok_or_else(reason)?;
@@ -125,7 +121,7 @@ impl ScheduleCheck<'_, '_> {
         &mut self,
         branch: &mut NormalBranch<'_>,
         join: &SourceLoopBranchPhiV2<Source>,
-        [then_value, else_value]: [LoopValueKeyV1; 2],
+        (then_value, else_value): (LoopValueKeyV1, LoopValueKeyV1),
         class: Option<LoopValueClassV2>,
     ) -> Option<()> {
         if branch.block.items.get(*branch.position) != Some(&join.item)

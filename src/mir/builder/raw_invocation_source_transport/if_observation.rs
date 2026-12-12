@@ -79,7 +79,7 @@ struct IfStateObserverV1 {
 struct DynamicBranchJoinV1 {
     source: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
     flags: [Option<crate::mir::builder::emission::constant::CompletedConstV1>; 2],
-    destination: Option<ValueId>,
+    prepared_phi: Option<(ValueId, [BasicBlockId; 2])>,
 }
 impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
@@ -145,19 +145,19 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         &mut self, builder: &mut MirBuilder, exits: [Option<BasicBlockId>; 2],
     ) -> Result<(), String> {
         for join in &mut self.dynamic_joins {
-            let [Some(then_exit), Some(else_exit)] = exits else {
-                return Err("Dynamic If requires both original Normal edges".into());
-            };
+            let (then_exit, else_exit) = exits[0].zip(exits[1])
+                .ok_or("Dynamic If requires both original Normal edges")?;
+            let predecessors = [then_exit, else_exit];
             let merge = builder.function_state.current_block.ok_or("Dynamic If merge missing")?;
             let value = builder.alloc_typed(crate::mir::MirType::Bool);
             let shared = builder.function_control_for_owner_v1(join.source.binding().owner())?;
             let mut control = shared.borrow_mut();
             control.reserve_planned_phi(builder, merge, value)?;
-            for (input, predecessor) in join.flags.iter().zip([then_exit, else_exit]) {
+            for (input, predecessor) in join.flags.iter().zip(predecessors) {
                 let input = input.as_ref().ok_or("Dynamic If ownership input missing")?;
                 control.define_planned_phi_edge(merge, value, predecessor, input.value())?;
             }
-            join.destination = Some(value);
+            join.prepared_phi = Some((value, predecessors));
         }
         Ok(())
     }
@@ -235,16 +235,15 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         for join in &self.dynamic_joins {
             let binding = join.source.binding();
             let claims = self.claims.as_ref().ok_or("Dynamic If source claims missing")?;
-            let [Some(then_exit), Some(else_exit)] = exits else {
+            let (flag, predecessors) = join.prepared_phi.ok_or("Dynamic If ownership Phi missing")?;
+            if predecessors.map(Some) != exits {
                 return Err("Dynamic If requires both original Normal edges".into());
-            };
+            }
             let inputs = [self.state.borrow().observe_snapshot_binding_v1(&arms[0], binding).map_err(|error| error.to_string())?,
                 self.state.borrow().observe_snapshot_binding_v1(&arms[1], binding).map_err(|error| error.to_string())?];
             let value = *source_values.get(&binding).ok_or("Dynamic If value missing")?;
-            let flag = join.destination.ok_or("Dynamic If ownership Phi missing")?;
-            let [Some(then_flag), Some(else_flag)] = &join.flags else {
-                return Err("Dynamic If ownership input missing".into());
-            };
+            let (then_flag, else_flag) = join.flags[0].as_ref().zip(join.flags[1].as_ref())
+                .ok_or("Dynamic If ownership input missing")?;
             let function = builder.function_state.current_function.as_ref().ok_or("Dynamic If function missing")?;
             let index = &mut builder.function_state.local_ssa_correspondence;
             let relation = index.loan(function, value, value).ok_or("Dynamic If value relation missing")?;
@@ -253,7 +252,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             index.require_member(&ownership)?;
             let observation = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::prepare_branch_dynamic_phi_v1(
                 Rc::clone(&join.source), Rc::clone(self.pending.as_ref().ok_or("Dynamic If condition missing")?),
-                self.branch.clone().ok_or("Dynamic If branch missing")?, [then_exit, else_exit], inputs,
+                self.branch.clone().ok_or("Dynamic If branch missing")?, predecessors, inputs,
                 relation, ownership, [then_flag.original().clone(), else_flag.original().clone()],
                 crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function,
             )?;
@@ -289,7 +288,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 if !text_sources.iter().any(|old| old.as_ref() == source.as_ref()) { text_sources.push(source); }
             }
             dynamic_joins.extend(claims.branch_dynamic_sources_v1(owner, &site).into_iter().map(|source|
-                DynamicBranchJoinV1 { source, flags: [None, None], destination: None }));
+                DynamicBranchJoinV1 { source, flags: [None, None], prepared_phi: None }));
         }
         let mut read_sources = Vec::new();
         if let (Some(input), Some(claims), Some(node)) = (self.source_input, &self.ordinary_new_claim_ledger, self.current_source_site_v1()) {
