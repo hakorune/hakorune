@@ -243,6 +243,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DL-15 | sonnet の 5 回目の数え(実引数の準備)の「すぐできる」と、食い違いの数え | 済(`5963d5fcbe`、統合 `866ee31d1c`): 全件・Stage1・CounterBox・BoxTorrent mini の差 0、公開 JSON・C 名の差 0。`src/mir` 本体 −367・test −1,019。台帳の直読み 103→51、CallArgument の形 45→7、incoming の site 探し 39→3。食い違いの数え: SUM と旧い Integer の差 D-8 1,362 本・D-1 59 本、別名 D-4 99 本、Instance/Object の再構成 X4 50 本、loan の 2 回目の規則は差 0。寄せるのは判断待ち。 |
 | ST-7 | Stage1 入口の次の壁(`using_collector_box.hako:211` の `StringHelpers.trim(s)` の source loan) | 済(`056bac0265`、統合 `6dace46c5e`): 完了した Static result の既存の持ち主に、元の動的呼び出しと lifecycle の照合を足して、:211 の結果を Dynamic で登録(持ち主 1→1、下の段の枝 0)。区分 C 0、止まる差 0、公開 JSON・C 名の差 0。拒否 → 拒否は q06 の 1 本(同じ名前・位置で外包だけ)。入口 3 本の内側の次は :212 の受け手 qualification、外側 :38 は同じ。本体 +2。束 31 の締め(`a1f6044b34`): 止まる差 0、expected 233/611/0、DL-14〜ST-7 で `src` 本体 −885・test −1,442。 |
 | UN-1 | 実引数の準備の食い違いを 1 つに(① 到達は SUM、② 作り直しは Instance 側) | 済(`834a1e2395`、統合 `b138376c49`): 1 回目は成功 → 拒否 2 本(BoxTorrent mini・mimalloc の field の証拠)で止め、SUM を強くした。2 回目は宣言のクラスが非 null として読まれて EXE で止め、「クラス」と「非 null(実流入だけ)」を分けた。到達と実引数の証拠選択の持ち主を各 2→1。1,531 本で止まる差 0、physical・公開 JSON の差 0。purge 系 4 本は拒否名だけ移動(基点で同じ式の prefix 欠落を確認)。本体 −397 |
+| UN-1d | 同じ loan の 2 回目の決まりを 1 つに(Astra の形) | 済(`6d20795495`、統合 `89358730c9`): Compare・Mul・literal の ValueId の重複判定を owner 別の台帳 1 か所に(持ち主 3→1)。literal の同じ site の再評価は許したまま、Mul の同じ site の拒否は Mul に。渡した後の追加の拒否を全種類に(別 commit)。400 本で止まる差 0、拒否の時・名前・位置の移動 0。本体 +28 |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -398,7 +399,6 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| UN-1d | 同じ loan の 2 回目の決まりを 1 つに(ユーザーの決定 2026-12-12、Astra の形): 「同じ ValueId の 2 回目を拒否」を台帳の 1 か所に置き Compare・Mul・literal が読む。literal の同じ site の再評価は許したまま、Mul の同じ site の拒否は Mul に残す。渡した後の追加の拒否は全種類に共通(拒否の時が変わるので別 commit)。DL-15 の数えで差 0 本 | 締めの後に未登録の literal を渡すと登録時に拒否する事を、既存の再評価 test に加えて確かめる。 |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
