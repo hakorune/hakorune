@@ -103,6 +103,7 @@ approved.setdefault("incoming_site_inline_filters", 39)
 approved.setdefault("qualified_carrier_return_owners", 1)
 # UN-1 retires the separate original formal source projection.
 approved.setdefault("original_formal_source_union_owners", 2)
+approved.setdefault("original_argument_source_selectors", 2)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

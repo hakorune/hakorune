@@ -25,7 +25,13 @@ impl InstanceSourceActualIdentityV1 {
             return Err(freeze("borrowed-object/forward-source-identity"));
         }
         for actual in self.candidates.iter() {
-            validate_object_field_actual_v1(ingress, self.source.call_site(), actual)?;
+            let observed = original_object_field_actual_v1(ingress, self.source.call_site(), actual)?;
+            let retained = self.field_loans.iter()
+                .find(|(ordinal, _)| *ordinal == actual.ordinal)
+                .map(|(_, loan)| loan);
+            if observed != retained {
+                return Err(freeze("borrowed-object/field-original-source-drift"));
+            }
             validate_original_sibling_argument_v1(ingress, &self.source, actual)?;
         }
         self.original.validate_plans(&self.source, &self.argument_sources)
@@ -136,13 +142,16 @@ pub(super) fn prepare_object_source_actuals_v1(
         return Err(freeze("borrowed-object/source-opaque-identity"));
     }
     let mut arguments = Vec::with_capacity(actuals.len());
+    let mut field_loans = Vec::new();
     for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
         if actual.ordinal != formal.ordinal
             || target.argument_sites().get(index) != Some(&actual.site)
         {
             return Err(freeze("borrowed-object/source-actual-identity"));
         }
-        validate_object_field_actual_v1(prepared, call, actual)?;
+        if let Some(loan) = original_object_field_actual_v1(prepared, call, actual)? {
+            field_loans.push((actual.ordinal, loan.clone()));
+        }
         let scalar_forward = scalar_forward_v1(prepared, call, actual);
         if target
             .object_source_forwards()
@@ -193,7 +202,10 @@ pub(super) fn prepare_object_source_actuals_v1(
         });
     }
     Ok(Some(PreparedBorrowedCallActualsV1::original_instance_input_v1(
-        prepared, target, original, actuals, arguments, BorrowedCallActualEvidencePhaseV1::SourceObject,
+        prepared, target, original, actuals, arguments, |mut identity| {
+            identity.field_loans = field_loans.into_boxed_slice();
+            BorrowedCallActualEvidencePhaseV1::SourceObject(identity)
+        },
     )))
 }
 
@@ -217,15 +229,16 @@ fn scalar_forward_v1(
         .then_some((binding, binding))
 }
 
-fn validate_object_field_actual_v1(
-    prepared: &PreparedBorrowedFormalIngressV1, call: &OwnedExprSiteV1,
+fn original_object_field_actual_v1<'a>(
+    prepared: &'a PreparedBorrowedFormalIngressV1, call: &OwnedExprSiteV1,
     actual: &BorrowedCallActualCandidateV1,
-) -> Result<(), String> {
-    if matches!(&actual.value, BorrowedCallActualValueV1::ReceivedField { .. }) {
-        prepared.observed_returned_field_actual_v1(call, actual, "borrowed-object/field-original-source-drift")?
-            .ok_or_else(|| freeze("borrowed-object/field-original-source-missing"))?;
+) -> Result<Option<&'a super::super::super::result_class_claim::ReturnedFieldSourceLoanV1>, String> {
+    if !matches!(&actual.value, BorrowedCallActualValueV1::ReceivedField { .. }) {
+        return Ok(None);
     }
-    Ok(())
+    prepared.observed_returned_field_actual_v1(call, actual, "borrowed-object/field-original-source-drift")?
+        .map(Some)
+        .ok_or_else(|| freeze("borrowed-object/field-original-source-missing"))
 }
 
 fn validate_original_sibling_argument_v1(
@@ -305,7 +318,7 @@ pub(super) fn reconstruct_object_source_actuals_v1(
         prepared,
         contracts,
         call,
-        &identity.candidates,
+        identity,
         ledger,
     )?
     else {
@@ -318,75 +331,12 @@ pub(super) fn reconstruct_object_source_actuals_v1(
     Ok(Some(regenerated))
 }
 
-/// One original per-argument constructor context, independent of result law.
+/// Reconstruct the original arguments independently of the result contract.
 pub(super) fn reconstruct_original_argument_protocol_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &OwnedCallableParameterContractsV1,
     call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    candidates: &[BorrowedCallActualCandidateV1],
-    ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
-) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
-    reconstruct_original_argument_protocol_with_sources_v1(
-        prepared,
-        contracts,
-        call,
-        candidates,
-        &mut |ordinal, site, formal| {
-            let Some(candidate) = candidates
-                .iter()
-                .find(|actual| actual.ordinal == ordinal && &actual.site == site)
-            else {
-                return Err(freeze("borrowed-object/field-candidate-missing"));
-            };
-            let core_integer = if let BorrowedCallActualValueV1::MethodCall(method) = &candidate.value {
-                contracts.for_owner(call.callee).next()
-                    .and_then(|row| row.parameters.iter().find(|row| row.binding == formal))
-                    .filter(|row| matches!(row.kind, CallableParameterContractKindV1::OpaqueHandle))
-                    .map(|row| static_source::core_argument_source_v1(prepared,
-                        &OwnedExprSiteV1::new(call.call.owner(), site.clone()), method, &row.kind))
-                    .transpose()?.flatten().is_some_and(|core| core.source().target().result()
-                        == crate::mir::resolved_semantics::CoreMethodHomeResultRelationV1::I64ToCaller)
-            } else { false };
-            if core_integer || matches!(
-                candidate.value,
-                BorrowedCallActualValueV1::Expression | BorrowedCallActualValueV1::Unknown
-            ) {
-                return ledger
-                    .map(|ledger| {
-                        ledger
-                            .borrowed_expression_actual_source_v1(&call.call, ordinal, site)
-                            .map(|actual| Some(actual.source))
-                    })
-                    .unwrap_or(Ok(None));
-            }
-            let BorrowedCallActualValueV1::ReceivedField {
-                parent,
-                acquisition,
-            } = &candidate.value
-            else {
-                return Ok(None);
-            };
-            let Some(ledger) = ledger else {
-                return Ok(None);
-            };
-            ledger.retained_returned_field_read_source_v1(&call.call, ordinal, *parent, acquisition)?
-            .map(crate::mir::normal_callable_semantic_package::ReadActualSourceLoanV1::from_field_v1).transpose()
-            .map(|row| row.map(BorrowedFormalActualSourceV1::Read))
-        },
-        ledger,
-    )
-}
-
-pub(super) fn reconstruct_original_argument_protocol_with_sources_v1(
-    prepared: &PreparedBorrowedFormalIngressV1,
-    contracts: &OwnedCallableParameterContractsV1,
-    call: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
-    candidates: &[BorrowedCallActualCandidateV1],
-    source_actual: &mut dyn FnMut(
-        u32,
-        &SourceExprSiteV1,
-        BindingRefV1,
-    ) -> Result<Option<BorrowedFormalActualSourceV1>, String>,
+    identity: &InstanceSourceActualIdentityV1,
     ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<Option<PreparedBorrowedCallActualsV1>, String> {
     if let Some(ledger) = ledger {
@@ -396,6 +346,7 @@ pub(super) fn reconstruct_original_argument_protocol_with_sources_v1(
             return Err(freeze("borrowed-object/source-ledger-drift"));
         }
     }
+    let candidates = &identity.candidates;
     let ObjectInputActualContextV1::Prepared { guarded_definition } =
         original_object_input_context_v1(prepared, contracts, call, candidates, ledger)?
     else {
@@ -413,7 +364,11 @@ pub(super) fn reconstruct_original_argument_protocol_with_sources_v1(
         None,
         &mut |_| None,
         guarded_definition,
-        source_actual,
+        &mut |ordinal, site, formal| {
+            super::instance_validation::select_original_instance_actual_source_v1(
+                prepared, contracts, call, identity, ordinal, site, formal, ledger,
+            )
+        },
     )
 }
 
