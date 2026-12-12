@@ -123,13 +123,8 @@ impl VerifiedSourceValueFlowV1 {
         site: &SourceExprSiteV1,
         binding: BindingRefV1,
     ) -> Option<SourceValueRefV1> {
-        if !self.complete || binding.owner() != self.owner {
-            return None;
-        }
-        self.reads
-            .get(site)
-            .filter(|read| read.binding == binding)
-            .map(|read| read.value)
+        let (observed, value) = self.read_at(site)?;
+        (observed == binding).then_some(value)
     }
     /// Whether this exact generation reaches a read or a subsequent join.
     pub(crate) fn has_consumer_v1(&self, value: SourceValueRefV1) -> bool {
