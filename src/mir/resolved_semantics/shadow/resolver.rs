@@ -307,6 +307,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         }
     }
 
+    #[cfg(test)]
     pub(super) fn finish_qualified_receiver_observations(
         self,
     ) -> Result<

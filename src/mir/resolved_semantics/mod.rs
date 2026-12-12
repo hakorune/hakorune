@@ -202,8 +202,9 @@ pub use records::{
 };
 pub(crate) use resolver::{
     AppMainFreeStaticResolverIssueV1, FunctionSemanticResolverSessionV1, ResolveFunctionErrorV1,
-    ResolveScriptOutcomeV1,
 };
+#[cfg(test)]
+pub(crate) use resolver::ResolveScriptOutcomeV1;
 pub(crate) use resolver_core_method_callable_contract::{
     ResolverCoreMethodCallableContractIssuerV1, ResolverCoreMethodCallableContractRejectV1,
     VerifiedResolverCoreMethodCallableContractV1, VerifiedResolverOrdinaryCoreMethodSourceV1,
@@ -214,8 +215,10 @@ pub(crate) use selected_callable_deferred::SelectedCallableResolverSourceIdentit
 pub(crate) use selected_callable_deferred::{
     SelectedCallableResolverDeferredBatchV1, SelectedCallableResolverInputV1,
 };
+#[cfg(test)]
+pub(in crate::mir) use shadow::observe_qualified_receiver_shadow_view_v0;
 pub(in crate::mir) use shadow::{
-    observe_callable_lexical_source_v1, observe_qualified_receiver_shadow_view_v0,
+    observe_callable_lexical_source_v1,
     CallableLexicalObservationV1,
     observe_script_method_calls_shadow_view_v0, FileCallScopeV1, ShadowMethodCallReceiverV0,
     ShadowQualifiedReceiverDispositionV0, ShadowResolveErrorV0,

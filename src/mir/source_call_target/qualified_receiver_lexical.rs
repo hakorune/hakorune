@@ -1,20 +1,25 @@
 //! Exact lexical dispositions for pre-verified qualified MethodCall receivers.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+#[cfg(test)]
+use std::collections::BTreeSet;
 
+#[cfg(test)]
 use crate::ast::ASTNode;
 use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, VerifiedSameModuleCallableDeclarationV1,
 };
 use crate::mir::resolved_semantics::{
-    observe_qualified_receiver_shadow_view_v0, FunctionSyntaxViewV1, ShadowMethodCallReceiverV0,
-    ShadowQualifiedReceiverDispositionV0, SourceExprSiteV1,
+    ShadowMethodCallReceiverV0, ShadowQualifiedReceiverDispositionV0, SourceExprSiteV1,
 };
 
-use super::{
-    QualifiedReceiverLexicalDispositionErrorV1, SameModuleCallableSourceReceiverPolicyV1,
-    VerifiedSourceMethodCallSiteV1,
+#[cfg(test)]
+use crate::mir::resolved_semantics::{
+    observe_qualified_receiver_shadow_view_v0, FunctionSyntaxViewV1,
 };
+#[cfg(test)]
+use super::SameModuleCallableSourceReceiverPolicyV1;
+use super::{QualifiedReceiverLexicalDispositionErrorV1, VerifiedSourceMethodCallSiteV1};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QualifiedReceiverLexicalDispositionV1 {
@@ -107,6 +112,7 @@ impl<'catalog> VerifiedQualifiedReceiverLexicalDispositionsV1<'catalog> {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn verify(
         call_sites: &[&VerifiedSourceMethodCallSiteV1<'catalog>],
     ) -> Result<Self, QualifiedReceiverLexicalDispositionErrorV1> {
@@ -196,6 +202,7 @@ impl<'catalog> VerifiedQualifiedReceiverLexicalDispositionsV1<'catalog> {
         self.rows.get(call.receiver_site()).copied()
     }
 
+    #[cfg(test)]
     pub(crate) fn rows(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, QualifiedReceiverLexicalDispositionV1)> {

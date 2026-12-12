@@ -10,8 +10,10 @@ use crate::mir::resolved_semantics::{
     RecordSchemaDemandV1, ScriptSyntaxViewV1, SourceExprSiteV1, VerifiedScriptRootDemandWindowV1,
 };
 
+#[cfg(test)]
+use super::product::ShadowQualifiedReceiverDispositionV0;
 use super::product::{
-    ShadowMethodCallObservationV0, ShadowQualifiedReceiverDispositionV0, ShadowResolveErrorV0,
+    ShadowMethodCallObservationV0, ShadowResolveErrorV0,
     ShadowResolvedFunctionV0, ShadowResolvedOwnerV0,
 };
 use super::resolver::{
@@ -32,6 +34,7 @@ pub(super) fn resolve_function_shadow_v0(
     resolve_function_shadow_view_v0(view)
 }
 
+#[cfg(test)]
 pub(in crate::mir::resolved_semantics) fn resolve_function_shadow_view_v0(
     view: FunctionSyntaxViewV1<'_>,
 ) -> Result<ShadowResolvedFunctionV0, ShadowResolveErrorV0> {
@@ -92,6 +95,7 @@ pub(in crate::mir::resolved_semantics) fn resolve_owner_shadow_view_with_profile
     .map(|resolver| resolver.finish_owner(root_profile))
 }
 
+#[cfg(test)]
 pub(in crate::mir::resolved_semantics) fn resolve_script_shadow_view_v0<'ast>(
     view: ScriptSyntaxViewV1<'ast>,
     window: &'ast VerifiedScriptRootDemandWindowV1,
@@ -149,6 +153,7 @@ pub(in crate::mir::resolved_semantics) fn resolve_script_owner_shadow_view_with_
     .map(|resolver| resolver.finish_owner(profile))
 }
 
+#[cfg(test)]
 fn resolve_shadow_view<'ast>(
     view: FunctionSyntaxViewV1<'ast>,
     lambda_mode: ShadowLambdaModeV0,
@@ -184,6 +189,7 @@ fn resolve_shadow_view_with_profile<'ast>(
     .map(|resolver| resolver.finish_owner(root_profile))
 }
 
+#[cfg(test)]
 pub(in crate::mir) fn observe_qualified_receiver_shadow_view_v0(
     view: FunctionSyntaxViewV1<'_>,
     requested_sites: BTreeSet<SourceExprSiteV1>,

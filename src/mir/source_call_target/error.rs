@@ -1,5 +1,7 @@
 use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
-use crate::mir::resolved_semantics::{ShadowResolveErrorV0, SourceExprSiteV1};
+#[cfg(test)]
+use crate::mir::resolved_semantics::ShadowResolveErrorV0;
+use crate::mir::resolved_semantics::SourceExprSiteV1;
 
 use crate::mir::policies::source_method_reserved_route::{
     SourceMethodReservedRouteDispositionV1, SourceMethodReservedRouteFailureV1,
@@ -48,6 +50,7 @@ pub(crate) enum QualifiedReceiverLexicalDispositionErrorV1 {
         caller: CanonicalSameModuleCallableKeyV1,
         site: SourceExprSiteV1,
     },
+    #[cfg(test)]
     ShadowTraversal(ShadowResolveErrorV0),
 }
 

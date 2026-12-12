@@ -193,6 +193,7 @@ pub(crate) enum ShadowResolveErrorV0 {
         name: Box<str>,
         site: SourceExprSiteV1,
     },
+    #[cfg(test)]
     QualifiedReceiverObservationCoverageMismatch {
         missing: Box<[SourceExprSiteV1]>,
         extra: Box<[SourceExprSiteV1]>,
