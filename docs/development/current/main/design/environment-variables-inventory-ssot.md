@@ -164,7 +164,7 @@
 | `NYASH_NY_COMPILER_DEBUG` | bool | false | Ny compiler debug | 低 |
 | `NYASH_NY_COMPILER_VERBOSE` | bool | false | Ny compiler verbose | 低 |
 
-### G. MIR/検証系 (12個)
+### G. MIR/検証系
 
 | 変数名 | 型 | デフォルト | 目的 | 使用頻度 |
 |--------|------|----------|------|----------|
@@ -174,7 +174,6 @@
 | `NYASH_TRACE_VARMAP` | bool | false | Trace variable map | 低 |
 | `NYASH_DCE_TRACE` | bool | false | DCE trace | 低 |
 | `NYASH_FAIL_FAST` | bool | true | Fail-fast mode | 高 |
-| `NYASH_MIR_UNIFIED_CALL` | bool | false | Unified call | 低 |
 | `NYASH_SYNTAX_SUGAR_LEVEL` | ? | ? | (使用箇所不明) | - |
 | `NYASH_LEGACY_LOOPBUILDER` | bool | false | Legacy loop builder (開発用) | 低 |
 | `NYASH_CHECK_MIR` | bool | false | Check MIR | 低 |
