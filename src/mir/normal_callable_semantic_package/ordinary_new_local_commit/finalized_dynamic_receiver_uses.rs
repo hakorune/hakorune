@@ -79,6 +79,7 @@ impl FinalizedRootSourceHandoffV1 {
                     for packet in group.lexical_packets() {
                         packet.collect_computed_argument_dynamic_calls_v1(&mut computed);
                     }
+                    group.collect_condition_dynamic_calls_v1(&mut computed);
                     if direct.peek().is_none() && computed.is_empty() {
                         continue;
                     }
