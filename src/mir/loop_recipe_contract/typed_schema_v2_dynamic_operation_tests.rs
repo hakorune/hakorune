@@ -2,7 +2,7 @@ use super::ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopCarrierKeyV1, LoopItemKeyV1, LoopNodeKeyV1,
     LoopValueKeyV1,
 };
-use super::producer_id::LoopRecipeProducerIdV1;
+use super::LoopRecipeProducerIdV1;
 use super::schema::{
     LoopNodeSourceBindingV1, LoopRecipeProvenanceV1, LoopRecipeSourceBindingV1,
     LoopRecipeSourceOwnerV1, LoopSourcePathStepV1, LoopSourcePathV1,

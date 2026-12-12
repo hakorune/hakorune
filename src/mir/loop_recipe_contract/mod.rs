@@ -1,30 +1,7 @@
 //! Neutral selfhost-portable recursive Loop recipe contract.
 
-// Shared resolver-function declaration lookup for physical-ready producers.
-// Caller-zero common V2 operation/control/coverage projections.
-// Caller-zero typed source-backed After boundary; no allocation or CFG.
-// Caller-zero V2 physical-ID-free layout input transport.
-// Caller-zero source-backed CompareI64 producer relation transport.
-// Caller-zero source-backed condition operand inventory transport.
-// Caller-zero source-backed initial-index seed transport; no physical effect.
-// Caller-zero source-backed StringLen target realization; no physical Call.
-// Caller-zero source-backed StringSubstring target realization; no physical Call.
-// Caller-zero source-backed complete predicate branch-plan transport.
-// Caller-zero same-cohort Return-read logical/layout/Join co-seal view.
-// Caller-zero source-segment allocation demand; synthetic After is separate.
 mod error;
 mod ids;
-// Canonical draft builder: single key allocator + source-anchor co-recorder.
-// Main0 Continue and the selected variable-bound Mul producer use this owner.
-mod producer_id;
-// Caller-zero source-to-Recipe/Join Return binding; no physical effect.
-// Caller-zero product-first JOINIR input façade; no physical consumer.
-// Caller-zero logical output product and typed consumer; no JoinIR/MIR materialization.
-// Caller-zero Builder-free prephysical ingress; no physical IDs or session state.
-// Caller-zero parent-retaining TextEq site contract; no physical target.
-// Source-bound TextEq occurrence view; no physical IDs/runtime wire.
-// Caller-zero source-backed scalar-scan corridor view; no physical effect.
-// Typed row façade is currently exercised by focused tests only.
 mod bool_region;
 mod schema;
 mod schema_v2;
@@ -46,18 +23,9 @@ pub(crate) use retained_source_loop::RetainedSourceLoopProductV1;
 mod typed_schema_v2;
 mod typed_schema_v2_structure;
 
-
-
-
-
 #[cfg(test)]
 #[path = "producer_id_migration_tests.rs"]
 mod producer_id_migration_tests;
-
-
-
-
-
 
 #[cfg(test)]
 #[path = "typed_schema_v2_text_tests.rs"]
@@ -84,7 +52,9 @@ pub(crate) use ids::{
     LoopBindingKeyV1, LoopBlockKeyV1, LoopCarrierKeyV1, LoopExitKeyV1, LoopItemKeyV1,
     LoopNodeKeyV1, LoopValueKeyV1,
 };
-pub(crate) use producer_id::LoopRecipeProducerIdV1;
+#[cfg(test)]
+pub(crate) use producer_id_migration_tests::LoopRecipeProducerIdV1;
+#[cfg(test)]
 pub(crate) use schema::{
     LoopNodeSourceBindingV1,
     LoopRecipeProvenanceV1, LoopRecipeSourceBindingV1, LoopRecipeSourceOwnerV1, LoopSourcePathStepV1,
