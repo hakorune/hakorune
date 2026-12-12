@@ -92,16 +92,11 @@ impl BranchNormalScalarSourceV1 {
     }
 
     pub(crate) fn corroborates_original(&self) -> bool {
-        self.flow.is_complete()
-            && self.flow.owner() == self.binding.owner()
-            && matches!(self.flow.origin(self.value), Some(SourceValueOriginV1::Join {
-                binding, site, kind: SourceValueJoinKindV1::BranchNormal, incoming
-            }) if *binding == self.binding && site.node() == self.site.node()
-                && incoming.len() == 2 && self.incoming.len() == 2
-                && incoming.iter().zip(self.incoming.iter()).all(|((edge, value), (observed, original, _))|
-                    edge == observed && value == original)
-                && matches!((&incoming[0].0, &incoming[1].0),
-                    (SourceValueEdgeV1::ThenNormal, SourceValueEdgeV1::ElseNormal)))
+        self.incoming.len() == 2
+            && self.flow.branch_join_inputs_at(self.value, self.binding, &self.site)
+                .is_some_and(|incoming| incoming.iter().zip(self.incoming.iter())
+                    .all(|((edge, value), (observed, original, _))|
+                        edge == observed && value == original))
     }
 }
 

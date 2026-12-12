@@ -53,6 +53,28 @@ impl VerifiedSourceValueFlowV1 {
         matching.next().is_none().then_some(result)
     }
 
+    /// Corroborate the same original ordered predecessors at an already
+    /// issued branch value. The producer still belongs to each consumer.
+    pub(crate) fn branch_join_inputs_at(
+        &self,
+        value: SourceValueRefV1,
+        binding: BindingRefV1,
+        statement: &SourceStmtSiteV1,
+    ) -> Option<&[(SourceValueEdgeV1, SourceValueRefV1)]> {
+        if !self.complete || binding.owner() != self.owner {
+            return None;
+        }
+        let SourceValueOriginV1::Join {
+            binding: original, site, kind: SourceValueJoinKindV1::BranchNormal, incoming,
+        } = self.origin(value)? else {
+            return None;
+        };
+        let expected = [&SourceValueEdgeV1::ThenNormal, &SourceValueEdgeV1::ElseNormal];
+        (*original == binding && site.node() == statement.node()
+            && incoming.iter().map(|(edge, _)| edge).eq(expected))
+            .then_some(incoming.as_ref())
+    }
+
     /// Exact original normal-branch join for one source statement and local.
     /// This is passive reaching-definition evidence; consumers still prove
     /// the producer and value class for both ordered arms.
