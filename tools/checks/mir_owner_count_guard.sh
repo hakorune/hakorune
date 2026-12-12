@@ -80,6 +80,8 @@ approved.setdefault("storage_mode_name_owners", 6)
 approved.setdefault("plugin_fallback_policy_owners", 2)
 # JS-1 retired the Recipe closure and left Resolve as the loop value join owner.
 approved.setdefault("loop_value_join_owners", 2)
+# Text and Dynamic carrier proofs share Resolve normal-edge selection.
+approved.setdefault("ordinary_branch_carrier_join_owners", 1)
 # ST-1 reads the existing Dynamic loan when preparing an expression.
 approved.setdefault("expression_dynamic_argument_loan_issuers", 2)
 # ST-2 delegates the original static forwarding decision to one projection.

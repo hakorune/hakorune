@@ -17,6 +17,7 @@ pub(crate) enum BindingRebindDestinationV1 {
     DeclaredRead(super::super::BorrowedResultReadV1),
     Integer,
     Bool,
+    DynamicLocal { support: BindingRefV1 },
     DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
     TextStatic(SourceExprSiteV1),
     TextRetiresScope {
@@ -79,7 +80,13 @@ impl CheckedBindingRebindFrameV1 {
         )
     }
     pub(crate) fn retains_dynamic_root_v2(&self) -> bool {
-        self.is_dynamic_loop_carrier_v1() && self.evaluation.owned_result_nodes().contains(&0)
+        self.is_dynamic_rebind_v1() && self.evaluation.owned_result_nodes().contains(&0)
+    }
+    pub(crate) fn is_dynamic_rebind_v1(&self) -> bool {
+        self.is_dynamic_loop_carrier_v1() || self.is_lexical_dynamic_rebind_v1()
+    }
+    pub(crate) fn is_lexical_dynamic_rebind_v1(&self) -> bool {
+        matches!(self.destination, BindingRebindDestinationV1::DynamicLocal { .. })
     }
     pub(crate) fn owned_dynamic_loop_carrier_v2(&self) -> Option<&Rc<LoopHeaderValueBasisV1>> {
         match &self.destination {
@@ -129,7 +136,9 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     };
     macro_rules! reject_rebind {
         ($stage:literal) => {{
-            let _ = $stage;
+            if crate::config::env::builder_debug_enabled() {
+                eprintln!("[rebind-expression] statement={:?} declined gate={}", source.root().statement(), $stage);
+            }
             return Ok(None);
         }};
     }
@@ -199,6 +208,13 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         {
             return Ok(None)
         }
+        BindingRebindDestinationV1::DynamicLocal { support }
+            if support == target || support.owner() != source.owner()
+                || !prior_homes.contains(&LiveHomeV1::Stable(*support))
+                || prior_homes.iter().any(|home| home.binding() == *target) =>
+        {
+            return Ok(None)
+        }
         _ => {}
     }
     if !source.children_always_known_v1() {
@@ -261,17 +277,23 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         BindingRebindDestinationV1::DeclaredRead(_) => Class::BoxReference,
         BindingRebindDestinationV1::Integer => Class::I64,
         BindingRebindDestinationV1::Bool => Class::Bool,
-        BindingRebindDestinationV1::DynamicLoopCarrier(_) => Class::Dynamic,
+        BindingRebindDestinationV1::DynamicLoopCarrier(_) | BindingRebindDestinationV1::DynamicLocal { .. } => Class::Dynamic,
         _ => Class::String,
     };
     let text = class == Class::String;
     if evaluation.transfers_node(0) || evaluation.root_class() != Leaf::Value(class) {
         reject_rebind!("root-class-or-transfer");
     }
+    if matches!(destination, BindingRebindDestinationV1::DynamicLocal { .. })
+        && !evaluation.owned_result_nodes().contains(&0)
+    {
+        reject_rebind!("owned-result-destination");
+    }
     // Rebinding a non-owning Text root keeps its original read and child
     // acquisitions; the destination decides whether an owned root is legal.
     if !text && evaluation.owned_result_nodes().contains(&0) {
         let supported = match &destination {
+            BindingRebindDestinationV1::DynamicLocal { .. } => true,
             BindingRebindDestinationV1::DynamicLoopCarrier(basis) => match basis.entry_producer() {
                 SourceLoopValueProducerV1::Dynamic(entry) => entry.invocation_home_v1()
                     .is_some_and(|home| prior_homes.contains(&LiveHomeV1::Stable(home))),

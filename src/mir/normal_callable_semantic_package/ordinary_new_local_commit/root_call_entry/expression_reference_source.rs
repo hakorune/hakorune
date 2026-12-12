@@ -272,20 +272,21 @@ pub(super) fn loop_dynamic_reference_relation_v1(
     read: &ExactLexicalReadV1,
     context: CallValidationContextV1<'_>,
     function: &MirFunction,
+    finishing: Option<&Finished>,
 ) -> Result<std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>, String> {
     if !source.matches_source_node(plan, node) {
         return Err(freeze("source-loop/dynamic-point-binding"));
     }
-    ExpressionReferenceReadV1::validate_dynamic_binding_v2(
-        source.binding(),
-        source.producer(),
-        read.binding_observation_v2(),
-        context,
-        function,
-    )?;
     let point = read
         .binding_observation_v2()
         .loan_dynamic_join_v1(source.producer())?;
+    if let Some(branch) = point.branch() {
+        branch.validate(context, function, finishing)?;
+    } else {
+        ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+            source.binding(), source.producer(), read.binding_observation_v2(), context, function,
+        )?;
+    }
     if point.binding() != source.binding() || point.value() != read.source_value().2 {
         return Err(freeze("source-loop/dynamic-point-binding"));
     }

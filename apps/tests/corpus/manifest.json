@@ -55005,6 +55005,32 @@
       }
     },
     {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-owned-carrier.hako",
+      "sha256": "eb88ea7782be63db12fe2f28b10176a4e1a385d74b85447d674e950ed458b848",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "3\n2\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/loop-local-branch-owned-carrier.hako",
+      "sha256": "74d2e689cb1b4cba407afb95b45e7cd5a9a0f2c1552ae323068407d6c47426ff",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "3\n2\nResult: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-carrier-borrow/owned-loop-carrier.hako",
       "sha256": "78503ef3360934f9b51795e296bee3b8245128d2dbc7a219e265f9b6818d02b8",
       "groups": [

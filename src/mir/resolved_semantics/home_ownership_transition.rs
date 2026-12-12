@@ -87,6 +87,55 @@ impl HomesV1 {
         Some(Self(then_homes, ends))
     }
 
+    pub(crate) fn join_branch_v1(
+        then: &Self, otherwise: &Self,
+        text: &[std::rc::Rc<BranchNormalTextSourceV1>],
+        dynamic: &[std::rc::Rc<BranchNormalDynamicSourceV1>],
+    ) -> Option<Self> {
+        if dynamic.is_empty() {
+            return Self::join_text_v1(then, otherwise, text);
+        }
+        let mut then = then.project_dynamic_arm_v1(dynamic, 0)?;
+        let mut otherwise = otherwise.project_dynamic_arm_v1(dynamic, 1)?;
+        let conditional = |home: &LiveHomeV1| matches!(home, LiveHomeV1::DynamicBranch(source)
+            if dynamic.iter().any(|expected| std::rc::Rc::ptr_eq(expected, source)));
+        let (mut left, mut right) = (then.0.iter().peekable(), otherwise.0.iter().peekable());
+        let mut combined = Vec::new();
+        while left.peek().is_some() || right.peek().is_some() {
+            let home = match (left.peek().copied(), right.peek().copied()) {
+                (Some(a), Some(b)) if a == b => { right.next(); left.next() }
+                (Some(a), _) if conditional(a) && !otherwise.0.contains(a) => left.next(),
+                (_, Some(b)) if conditional(b) && !then.0.contains(b) => right.next(),
+                _ => return None,
+            }?;
+            combined.push(home.clone());
+        }
+        then.0 = combined.clone();
+        otherwise.0 = combined;
+        Self::join_text_v1(&then, &otherwise, text)
+    }
+
+    fn project_dynamic_arm_v1(
+        &self, sources: &[std::rc::Rc<BranchNormalDynamicSourceV1>], arm: usize,
+    ) -> Option<Self> {
+        let mut homes = self.clone();
+        for source in sources {
+            let (_, _, input) = source.incoming().get(arm)?;
+            let mut positions = self.0.iter().enumerate()
+                .filter(|(_, home)| home.binding() == source.binding());
+            if let Some(owned) = &input.owned {
+                let (index, home) = positions.next()?;
+                if home != owned || positions.next().is_some() { return None; }
+                homes.move_at(index, LiveHomeV1::DynamicBranch(source.clone()));
+            } else if positions.next().is_some()
+                || !self.0.contains(&LiveHomeV1::Stable(input.support?))
+            {
+                return None;
+            }
+        }
+        Some(homes)
+    }
+
     fn project_text_arm_v1(
         &self, sources: &[std::rc::Rc<BranchNormalTextSourceV1>], arm: usize,
     ) -> Option<(Vec<LiveHomeV1>, Vec<BranchTextEndV1>)> {

@@ -384,6 +384,101 @@ impl BranchTextPhiObservationV1 {
     }
 }
 
+/// The ownership Phi and the existing value Phi have the same ordered
+/// Normal predecessors. Source ownership determines each incoming flag.
+#[derive(Debug)]
+pub(in crate::mir) struct BranchDynamicPhiObservationV1 {
+    source: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+    physical: BranchPhiPhysicalV1,
+    ownership: std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>,
+    flags: [Binding; 2],
+}
+
+impl BranchDynamicPhiObservationV1 {
+    pub(in crate::mir) fn source(&self) -> &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1> {
+        &self.source
+    }
+    pub(in crate::mir) fn relation(&self) -> &std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1> {
+        &self.physical.relation
+    }
+    pub(in crate::mir) fn ownership(&self) -> ValueId { self.ownership.values().0 }
+    pub(in crate::mir) fn pending(&self) -> &std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1> {
+        &self.physical.pending
+    }
+    pub(in crate::mir) fn ownership_bindings_v1(&self) -> Result<[&Binding; 3], String> {
+        Ok([self.ownership.identity_phi_binding_v1()?, &self.flags[0], &self.flags[1]])
+    }
+
+    pub(in crate::mir) fn validate(
+        &self, context: CallValidationContextV1<'_>, function: &MirFunction, finishing: Option<&Finished>,
+    ) -> Result<(), String> {
+        let reason = "source-loop/dynamic-branch-correlation";
+        context.ledger().require_branch_dynamic_source_v1(&self.source)?;
+        context.ledger().with_physical_geometry_v1(function, finishing, context.is_finalized(), |geometry, _| {
+            self.physical.validate(geometry, finishing, reason)?;
+            self.ownership.require_completed_v1()?;
+            let project = |row: &Binding| -> Result<Option<Binding>, String> {
+                if let Some(projection) = finishing {
+                    return projection.relation_binding(geometry, row);
+                }
+                geometry.matches_exact_definition(row.0, &row.1, true)
+                    .then(|| Some(row.clone())).ok_or_else(|| freeze(reason))
+            };
+            self.ownership.verify_projected_with_geometry(geometry, &mut |row| project(row))?;
+            let carrier = project(self.physical.relation.identity_phi_binding_v1()?)?
+                .ok_or_else(|| freeze(reason))?;
+            let flag = project(self.ownership.identity_phi_binding_v1()?)?
+                .ok_or_else(|| freeze(reason))?;
+            let mut expected = Vec::with_capacity(2);
+            for (index, (_, _, input)) in self.source.incoming().iter().enumerate() {
+                let proof = project(&self.flags[index])?.ok_or_else(|| freeze(reason))?;
+                let predecessor = finishing.and_then(|p| p.destination(self.physical.exits[index]))
+                    .unwrap_or(self.physical.exits[index]);
+                let MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(owned) } = proof.1 else {
+                    return Err(freeze(reason));
+                };
+                if proof.0 != predecessor || owned != input.owned.is_some() {
+                    return Err(freeze(reason));
+                }
+                expected.push((predecessor, dst));
+                ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+                    self.source.binding(), &input.producer, &self.physical.inputs[index], context, function,
+                )?;
+            }
+            expected.sort_by_key(|edge| edge.0);
+            if flag.0 != carrier.0 || !matches!(flag.1, MirInstruction::Phi { dst, ref inputs, .. }
+                if dst == self.ownership() && inputs.as_slice() == expected)
+            {
+                return Err(freeze(reason));
+            }
+            Ok(())
+        })
+    }
+}
+
+impl ExpressionReferenceReadV1 {
+    pub(in crate::mir) fn prepare_branch_dynamic_phi_v1(
+        source: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        pending: std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1>,
+        branch: Binding,
+        exits: [BasicBlockId; 2],
+        inputs: [BindingValueObservationV2; 2],
+        relation: std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>,
+        ownership: std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>,
+        flags: [Binding; 2],
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+    ) -> Result<std::rc::Rc<BranchDynamicPhiObservationV1>, String> {
+        let observed = std::rc::Rc::new(BranchDynamicPhiObservationV1 {
+            source, ownership, flags,
+            physical: BranchPhiPhysicalV1 { pending, branch, exits, inputs, relation,
+                jumps: branch_exit_jumps_v1(function, exits)? },
+        });
+        observed.validate(context, function, None)?;
+        Ok(observed)
+    }
+}
+
 impl BranchScalarPhiObservationV1 {
     pub(in crate::mir) fn pending(
         &self,

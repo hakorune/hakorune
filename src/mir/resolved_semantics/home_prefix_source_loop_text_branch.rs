@@ -56,14 +56,16 @@ impl SourceLoopTextProducerV1 {
 /// Exact, ordered normal inputs of one source Text branch join. This carries
 /// source ownership only; it does not choose an arm or issue a physical value.
 #[derive(Debug, Clone)]
-pub(crate) struct BranchNormalTextSourceV1 {
+pub(crate) struct BranchNormalSourceV1<Producer> {
     pub(super) flow: Arc<VerifiedSourceValueFlowV1>,
     pub(super) value: SourceValueRefV1,
     pub(super) binding: BindingRefV1,
     pub(super) site: SourceStmtSiteV1,
-    pub(super) incoming: Box<[(Edge, SourceValueRefV1, SourceLoopTextProducerV1)]>,
+    pub(super) incoming: Box<[(Edge, SourceValueRefV1, Producer); 2]>,
 }
-impl PartialEq for BranchNormalTextSourceV1 {
+pub(crate) type BranchNormalTextSourceV1 = BranchNormalSourceV1<SourceLoopTextProducerV1>;
+
+impl<Producer> PartialEq for BranchNormalSourceV1<Producer> {
     fn eq(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.flow, &other.flow)
             && self.value == other.value
@@ -71,7 +73,7 @@ impl PartialEq for BranchNormalTextSourceV1 {
             && self.site == other.site
     }
 }
-impl Eq for BranchNormalTextSourceV1 {}
+impl<Producer> Eq for BranchNormalSourceV1<Producer> {}
 pub(crate) enum TextBranchJoinFailureV1<'flow> {
     Owner,
     Missing,
@@ -82,23 +84,24 @@ pub(crate) enum TextBranchJoinFailureV1<'flow> {
     Witness,
 }
 
-impl BranchNormalTextSourceV1 {
-    pub(crate) fn prepare<'flow>(
+impl<Producer> BranchNormalSourceV1<Producer> {
+    pub(super) fn prepare_normal<'flow>(
         flow: &'flow Arc<VerifiedSourceValueFlowV1>,
         owner: FunctionOwnerIdV1,
         binding: BindingRefV1,
         site: &SourceStmtSiteV1,
-        then_producer: impl FnOnce(SourceValueRefV1) -> Option<SourceLoopTextProducerV1>,
-        else_producer: impl FnOnce(SourceValueRefV1) -> Option<SourceLoopTextProducerV1>,
+        then_producer: impl FnOnce(SourceValueRefV1) -> Option<Producer>,
+        else_producer: impl FnOnce(SourceValueRefV1) -> Option<Producer>,
     ) -> Result<Rc<Self>, TextBranchJoinFailureV1<'flow>> {
         use TextBranchJoinFailureV1 as Failure;
-        if flow.owner() != owner {
+        if flow.owner() != owner || binding.owner() != owner {
             return Err(Failure::Owner);
         }
         let (value, incoming) = flow.branch_join(site, binding).ok_or(Failure::Missing)?;
-        let [(then_edge, then_value), (else_edge, else_value)] = incoming else {
-            return Err(Failure::Arms(incoming));
-        };
+        let pair: &[(Edge, SourceValueRefV1); 2] =
+            incoming.try_into().map_err(|_| Failure::Arms(incoming))?;
+        let (then_edge, then_value) = &pair[0];
+        let (else_edge, else_value) = &pair[1];
         if !matches!((then_edge, else_edge), (Edge::ThenNormal, Edge::ElseNormal)) {
             return Err(Failure::Order(then_edge, else_edge));
         }
@@ -108,14 +111,13 @@ impl BranchNormalTextSourceV1 {
         ]);
         let flow = Arc::clone(flow);
         let site = site.clone();
-        let source = Rc::new(Self {
+        Ok(Rc::new(Self {
             flow,
             value,
             binding,
             site,
             incoming,
-        });
-        source.corroborates_original().then_some(source).ok_or(Failure::Witness)
+        }))
     }
     pub(crate) fn binding(&self) -> BindingRefV1 {
         self.binding
@@ -126,7 +128,7 @@ impl BranchNormalTextSourceV1 {
     pub(crate) fn site(&self) -> &SourceStmtSiteV1 {
         &self.site
     }
-    pub(crate) fn matches_source(
+    pub(super) fn matches_identity(
         &self,
         flow: &Arc<VerifiedSourceValueFlowV1>,
         binding: BindingRefV1,
@@ -135,10 +137,12 @@ impl BranchNormalTextSourceV1 {
         Arc::ptr_eq(&self.flow, flow)
             && self.binding == binding
             && self.value == value
-            && self.corroborates_original()
     }
-    pub(crate) fn incoming(&self) -> &[(Edge, SourceValueRefV1, SourceLoopTextProducerV1)] {
-        &self.incoming
+    pub(crate) fn incoming(&self) -> &[(Edge, SourceValueRefV1, Producer)] {
+        self.incoming.as_slice()
+    }
+    pub(crate) fn normal_producers(&self) -> (&Producer, &Producer) {
+        (&self.incoming[0].2, &self.incoming[1].2)
     }
     pub(crate) fn identity_v1(&self) -> SourceBranchIdentityV1 {
         (
@@ -148,6 +152,26 @@ impl BranchNormalTextSourceV1 {
             self.site.clone(),
         )
     }
+}
+impl BranchNormalTextSourceV1 {
+    pub(crate) fn prepare<'flow>(
+        flow: &'flow Arc<VerifiedSourceValueFlowV1>,
+        owner: FunctionOwnerIdV1,
+        binding: BindingRefV1,
+        site: &SourceStmtSiteV1,
+        then_producer: impl FnOnce(SourceValueRefV1) -> Option<SourceLoopTextProducerV1>,
+        else_producer: impl FnOnce(SourceValueRefV1) -> Option<SourceLoopTextProducerV1>,
+    ) -> Result<Rc<Self>, TextBranchJoinFailureV1<'flow>> {
+        let source = Self::prepare_normal(flow, owner, binding, site, then_producer, else_producer)?;
+        source.corroborates_original().then_some(source).ok_or(TextBranchJoinFailureV1::Witness)
+    }
+
+    pub(crate) fn matches_source(
+        &self, flow: &Arc<VerifiedSourceValueFlowV1>, binding: BindingRefV1, value: SourceValueRefV1,
+    ) -> bool {
+        self.matches_identity(flow, binding, value) && self.corroborates_original()
+    }
+
     pub(crate) fn includes_branch_v1(&self, original: &Self) -> bool {
         let mut pending = vec![self];
         let mut seen = BTreeSet::new();

@@ -78,7 +78,9 @@ fn source_home_end_plans_v1(
     let mut result = Vec::new();
     let mut available = true;
     for binding in homes {
-        let plans = if let LiveHomeV1::DynamicLoopAfter { product, binding } = binding {
+        let plans = if let Some(plan) = ledger.lexical_dynamic_home_end_v1(binding)? {
+            vec![(super::RootHomeReleaseSubjectV1::Binding(binding.binding()), plan)]
+        } else if let LiveHomeV1::DynamicLoopAfter { product, binding } = binding {
             let (carrier, condition) = ledger.dynamic_loop_after_home_v2(product, *binding)?
                 .ok_or_else(|| freeze("source-loop/dynamic-after-home"))?;
             vec![(
@@ -126,6 +128,7 @@ fn source_home_end_plans_v1(
                     super::RootHomeReleaseSubjectV1::Text(acquisition.clone())
                 }
                 LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. }
+                | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
                 | LiveHomeV1::DynamicLoopAfter { .. } => subject,
                 LiveHomeV1::Moved { binding, .. } => match subject {
                     super::RootHomeReleaseSubjectV1::Binding(_) => {
@@ -584,6 +587,9 @@ impl super::OrdinaryNewClaimLedgerV1 {
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
         home: &LiveHomeV1,
     ) -> Result<bool, String> {
+        if matches!(home, LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)) {
+            return Ok(self.lexical_dynamic_home_end_v1(home)?.is_some());
+        }
         if let LiveHomeV1::DynamicLoopAfter { product, binding } = home {
             return Ok(self.dynamic_loop_after_home_v2(product, *binding)?.is_some());
         }

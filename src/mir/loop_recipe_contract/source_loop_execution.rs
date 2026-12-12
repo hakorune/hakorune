@@ -517,13 +517,15 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     }
                 } else if let Some(rebind) = frame.rebind_frame() {
                     let mut lifecycle = evaluation(input, source, rebind.evaluation(), &homes,
-                        rebind.is_text_residence() || rebind.is_dynamic_loop_carrier_v1(), &carriers)?;
+                        rebind.is_text_residence() || rebind.is_dynamic_rebind_v1(), &carriers)?;
                     if rebind.is_text_residence() {
                         homes.retain(|home| home.binding() != rebind.target());
                     }
                     lifecycle.carrier_transition = transition_rebind(rebind, &mut carriers)?;
                     if rebind.is_text_residence() && lifecycle.carrier_transition.is_none() {
                         homes.push(LiveHomeV1::Text(rebind.text_acquisition_v1()));
+                    } else if rebind.is_lexical_dynamic_rebind_v1() {
+                        homes.push(LiveHomeV1::DynamicRebind(Rc::clone(rebind)));
                     }
                     output.push(lifecycle);
                 } else { return Err(reject("execution-root-purpose")); }
@@ -560,7 +562,7 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                 homes = outgoing;
                 carriers = outgoing_carriers;
             }
-            Statement::If { site, condition, then_body, else_body, .. } => {
+            Statement::If { site, condition, then_body, else_body, dynamic_joins, .. } => {
                 output.push(bool_condition_execution(input, source, condition, &homes, &carriers, returns)?);
                 let then_homes = body(input, source, then_body, homes.clone(), carriers.clone(), output, returns)?;
                 let else_homes = match else_body {
@@ -571,11 +573,12 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     (None, None) => return Ok(None),
                     (Some(state), None) | (None, Some(state)) => state,
                     (Some((a_homes, a_carriers)), Some((b_homes, b_carriers))) => {
-                        if a_homes != b_homes {
-                            return Err(reject("execution-branch-home-join"));
-                        }
+                        use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
+                        let joined = HomesV1::join_branch_v1(
+                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &[], dynamic_joins,
+                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         let carriers = merge_text_carrier_branches(input, site, a_carriers, &b_carriers)?;
-                        (a_homes, carriers)
+                        (joined.into_boxed_slice().into_vec(), carriers)
                     }
                 };
                 homes = joined_homes;

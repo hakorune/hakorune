@@ -24,7 +24,7 @@ mod dynamic;
 mod branch;
 use branch::validate_scalar_binding_observation_v1;
 pub(in crate::mir) use branch::{
-    BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
 };
 
 #[derive(Debug, Clone)]
@@ -95,7 +95,7 @@ impl ExpressionReferenceReadV1 {
         function: &MirFunction,
         finishing: Option<&crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings>,
     ) -> Result<(), String> {
-        self.validate_layout(frame, node, context, function)?;
+        self.validate_layout(frame, node, context, function, finishing)?;
         if let source @ (Reference::NullableResult(_)
         | Reference::Alias(_)
         | Reference::DynamicInvocationResult(_)) = original_reference(frame, node)?
@@ -239,6 +239,7 @@ impl ExpressionReferenceReadV1 {
                     read,
                     context,
                     function,
+                    None,
                 )?)
             }
             Reference::ArgumentEntry(requirement) => ReferenceProducerV1::Entry(prepare_entry(
@@ -282,6 +283,7 @@ impl ExpressionReferenceReadV1 {
         node: usize,
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
+        finishing: Option<&Finished>,
     ) -> Result<(), String> {
         if let Reference::Scalar(source) = original_reference(frame, node)? {
             if matches!(self.producer, ReferenceProducerV1::Phi(_)) {
@@ -322,6 +324,7 @@ impl ExpressionReferenceReadV1 {
                 &self.read,
                 context,
                 function,
+                finishing,
             )?;
             if !matches!(&self.producer, ReferenceProducerV1::Phi(point) if std::rc::Rc::ptr_eq(point, &relation))
             {
@@ -695,7 +698,7 @@ impl ExpressionReferenceReadV1 {
             }
             Reference::LoopDynamic(original) => {
                 let relation = loop_dynamic_reference_relation_v1(
-                    plan, node, original, &self.read, context, function,
+                    plan, node, original, &self.read, context, function, finishing,
                 )?;
                 if !matches!(&self.producer, ReferenceProducerV1::Phi(point) if std::rc::Rc::ptr_eq(point, &relation))
                 {

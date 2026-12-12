@@ -7,7 +7,7 @@
 use super::*;
 #[path = "root_home/validation.rs"]
 mod validation;
-use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
+use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, RootHomeExitKeyV1};
 #[path = "root_home_cleanup_order.rs"]
 mod cleanup_order;
 #[path = "root_home/loop_carrier.rs"]
@@ -131,6 +131,33 @@ pub(crate) enum HomeCleanupActionV1 {
     Invoke(InvokeOperation),
     GuardedInvoke { condition: ValueId, operation: InvokeOperation },
     ArrayRelease(ValueId),
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    fn lexical_dynamic_home_end_v1(&self, home: &LiveHomeV1) -> Result<Option<HomeCleanupActionV1>, String> {
+        match home {
+            LiveHomeV1::DynamicRebind(frame) => {
+                CallValidationContextV1::Lowering(self)
+                    .with_original_rebind_v1(frame, |packet| {
+                        if !frame.is_lexical_dynamic_rebind_v1() || !frame.retains_dynamic_root_v2() {
+                            return Err(freeze("rebind-expression/dynamic-carrier-source"));
+                        }
+                        Ok(Some(InvokeOperation::DynamicCarrierEnd { carrier: packet.value() }.into()))
+                    })
+            }
+            LiveHomeV1::DynamicBranch(source) => {
+                let points = self.branch_dynamic_phis.borrow();
+                let point = points.get(&(source.site().clone(), source.binding()))
+                    .filter(|point| std::rc::Rc::ptr_eq(point.source(), source))
+                    .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))?;
+                Ok(Some(HomeCleanupActionV1::GuardedInvoke {
+                    condition: point.ownership(),
+                    operation: InvokeOperation::DynamicCarrierEnd { carrier: point.relation().values().0 },
+                }))
+            }
+            _ => Ok(None),
+        }
+    }
 }
 
 impl From<InvokeOperation> for HomeCleanupActionV1 {
@@ -456,6 +483,36 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    pub(in crate::mir) fn branch_dynamic_sources_v1(
+        &self, owner: FunctionOwnerIdV1, site: &SourceStmtSiteV1,
+    ) -> Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>> {
+        self.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow())
+            .map_or_else(Vec::new, |flow| flow.branch_dynamic_sources_v1(site))
+    }
+
+    pub(super) fn require_branch_dynamic_source_v1(
+        &self, source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+    ) -> Result<(), String> {
+        if source.corroborates_original() && self.branch_dynamic_sources_v1(source.binding().owner(), source.site())
+            .iter().any(|original| Rc::ptr_eq(original, source))
+        {
+            Ok(())
+        } else {
+            Err(freeze("source-loop/dynamic-branch-source"))
+        }
+    }
+
+    pub(in crate::mir) fn record_branch_dynamic_phi_v1(
+        &self, observation: &Rc<BranchDynamicPhiObservationV1>,
+    ) -> Result<(), String> {
+        let source = observation.source();
+        let mut points = self.branch_dynamic_phis.borrow_mut();
+        let key = (source.site().clone(), source.binding());
+        if points.contains_key(&key) { return Err(freeze("source-loop/dynamic-branch-source")); }
+        points.insert(key, Rc::clone(observation));
+        Ok(())
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn lexical_text_end_operation_v1(
         &self,
         end: &crate::mir::resolved_semantics::home_new_prefix::BranchTextEndV1,
@@ -706,7 +763,7 @@ pub(crate) use call_entry::{
 };
 pub(in crate::mir) use call_entry::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };

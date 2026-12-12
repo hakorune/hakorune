@@ -29,6 +29,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("qualified_carrier_return_owners", "original completed carrier return qualification"),
     ("source_loop_original_call_lookups", "original Call ledger lookups in the source Loop verifier"),
     ("builder_loop_point_phi_lookups", "primary and ownership Phi identity lookups in Builder materialization"),
+    ("ordinary_branch_carrier_join_owners", "Resolve normal-edge lookup for borrowed and owned carriers"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
@@ -862,6 +863,11 @@ impl<'a> Visit<'a> for Census<'_> {
             self.hit(key, item.method.span());
         }
         match method.as_str() {
+            "branch_join" if self.path.file_name().and_then(|name| name.to_str()).is_some_and(
+                |name| name.starts_with("home_prefix_source_loop_"))
+            => {
+                self.hit("ordinary_branch_carrier_join_owners", item.method.span());
+            }
             "method_call_source_v1" if self.path.ends_with("home_prefix_source_loop_verify.rs") => {
                 self.hit("source_loop_original_call_lookups", item.method.span());
             }

@@ -49,22 +49,24 @@ impl SourceLoopScheduledFrameV2 {
 }
 
 /// Coordinate projection retained by the original If, never a new source proof.
-#[derive(Debug, Clone)]
-pub(crate) struct SourceLoopBranchPhiV2 {
-    pub(crate) source: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>,
+#[derive(Debug)]
+pub(crate) struct SourceLoopBranchPhiV2<Source = crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1> {
+    pub(crate) source: Rc<Source>,
     pub(crate) item: LoopItemKeyV1,
     pub(crate) result: LoopValueKeyV1,
     pub(crate) binding: Option<LoopBindingKeyV1>,
     pub(crate) write_item: Option<LoopItemKeyV1>,
 }
-#[derive(Debug, Clone)]
-pub(crate) struct SourceLoopTextBranchPhiV2 {
-    pub(crate) source: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,
-    pub(crate) item: LoopItemKeyV1,
-    pub(crate) result: LoopValueKeyV1,
-    pub(crate) binding: Option<LoopBindingKeyV1>,
-    pub(crate) write_item: Option<LoopItemKeyV1>,
+impl<Source> Clone for SourceLoopBranchPhiV2<Source> {
+    fn clone(&self) -> Self {
+        Self { source: Rc::clone(&self.source), item: self.item, result: self.result,
+            binding: self.binding, write_item: self.write_item }
+    }
 }
+pub(crate) type SourceLoopTextBranchPhiV2 = SourceLoopBranchPhiV2<
+    crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>;
+pub(crate) type SourceLoopDynamicBranchPhiV2 = SourceLoopBranchPhiV2<
+    crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>;
 #[derive(Debug, Clone)]
 pub(crate) enum SourceLoopScheduledStepV2 {
     /// Private lexical boundary around a contiguous part of the same Recipe block.
@@ -86,7 +88,8 @@ pub(crate) enum SourceLoopScheduledStepV2 {
         store: crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1 },
     If { item: LoopItemKeyV1, site: SourceStmtSiteV1, bundle: ResolvedIfRegionBundleV1,
         condition: usize, then_block: LoopBlockKeyV1, else_block: Option<LoopBlockKeyV1>,
-        joins: Vec<SourceLoopBranchPhiV2>, text_joins: Vec<SourceLoopTextBranchPhiV2> },
+        joins: Vec<SourceLoopBranchPhiV2>, text_joins: Vec<SourceLoopTextBranchPhiV2>,
+        dynamic_joins: Vec<SourceLoopDynamicBranchPhiV2> },
     Return { source: Rc<crate::mir::resolved_semantics::home_new_prefix::SourceLoopReturnV1>,
         operations: Range<usize>, item: LoopItemKeyV1, exit: LoopExitKeyV1 },
     Exit { item: LoopItemKeyV1, site: SourceStmtSiteV1, record: ResolvedExitRecordV1,
@@ -175,6 +178,11 @@ impl SourceLoopScheduleDraftV2 {
             SourceLoopScheduledStepV2::If { joins, .. } => Some(joins.as_slice()), _ => None,
         }).flatten()
     }
+    pub(super) fn dynamic_joins_v2(&self) -> impl Iterator<Item = &SourceLoopDynamicBranchPhiV2> {
+        self.blocks.values().flatten().filter_map(|step| match step {
+            SourceLoopScheduledStepV2::If { dynamic_joins, .. } => Some(dynamic_joins.as_slice()), _ => None,
+        }).flatten()
+    }
     pub(super) fn text_joins_v2(&self) -> impl Iterator<Item = &SourceLoopTextBranchPhiV2> {
         self.blocks.values().flatten().filter_map(|step| match step {
             SourceLoopScheduledStepV2::If { text_joins, .. } => Some(text_joins.as_slice()), _ => None,
@@ -227,6 +235,9 @@ impl SourceLoopScheduleDraftV2 {
 
 #[path = "source_loop_schedule_verify.rs"]
 mod verify;
+
+#[path = "source_loop_schedule_branch.rs"]
+mod branch;
 
 #[path = "source_loop_schedule_child.rs"]
 mod child;
@@ -543,7 +554,7 @@ impl ScheduleCheck<'_, '_> {
                     if !available.contains(&frame.result) { return Err(reject("schedule-result-unavailable")); }
                     self.frames.push(*index); position = frame.items.end;
                 }
-                SourceLoopScheduledStepV2::If { item, site, bundle, condition, then_block, else_block, joins, text_joins } => {
+                SourceLoopScheduledStepV2::If { item, site, bundle, condition, then_block, else_block, joins, text_joins, dynamic_joins } => {
                     if block.items.get(position) != Some(item) || !self.items.insert(*item)
                         || self.frames.last() != Some(condition) { return Err(reject("schedule-if-order")); }
                     let frame = &self.draft.frames[*condition];
@@ -558,99 +569,10 @@ impl ScheduleCheck<'_, '_> {
                     let yes = self.block(*then_block, available.clone())?;
                     let no = match else_block { Some(key) => self.block(*key, available.clone())?, None => Some(available.clone()) };
                     position += 1;
-                    for join in joins {
-                        let [(_, _, then_source), (_, _, else_source)] = join.source.incoming() else {
-                            return Err(reject("schedule-operation-source"));
-                        };
-                        let then_value = super::source_loop_v2::producer_value_v2(then_source, self.source, self.recipe,
-                            self.values, self.bindings, self.draft).ok_or_else(|| reject("schedule-operation-source"))?;
-                        let else_value = super::source_loop_v2::producer_value_v2(else_source, self.source, self.recipe,
-                            self.values, self.bindings, self.draft).ok_or_else(|| reject("schedule-operation-source"))?;
-                        if !join.source.corroborates_original() || join.source.site() != site
-                            || block.items.get(position) != Some(&join.item) || !self.items.insert(join.item)
-                            || self.draft.operations.contains_key(&join.item)
-                            || yes.as_ref().is_none_or(|values| !values.contains(&then_value))
-                            || no.as_ref().is_none_or(|values| !values.contains(&else_value))
-                            || available.contains(&join.result)
-                            || !matches!(self.recipe.items[join.item.raw() as usize].item,
-                                LoopRecipeItemV2::Operation { operation: LoopOperationV2::BranchPhi {
-                                    source_if, then_value: actual_yes, else_value: actual_no, result
-                                } } if source_if == *item && actual_yes == then_value && actual_no == else_value
-                                    && result == join.result) {
-                            return Err(reject("schedule-operation-source"));
-                        }
-                        position += 1;
-                        match (join.binding, join.write_item) {
-                            (Some(binding), Some(write_item)) => {
-                                let is_carrier = self.recipe.carriers.iter().any(|row|
-                                    row.owner_loop == self.recipe.root_loop && row.binding == binding
-                                        && row.class == LoopValueClassV2::I64);
-                                if self.bindings.get(&join.source.binding()) != Some(&binding)
-                                    || !self.source.headers.contains_key(&join.source.binding())
-                                    || !join.source.corroborates_original() || !is_carrier
-                                    || block.items.get(position) != Some(&write_item)
-                                    || !self.items.insert(write_item)
-                                    || self.draft.operations.contains_key(&write_item)
-                                    || !matches!(self.recipe.items[write_item.raw() as usize].item,
-                                        LoopRecipeItemV2::Operation { operation: LoopOperationV2::WriteBinding {
-                                            binding: actual_binding, value
-                                        } } if actual_binding == binding && value == join.result) {
-                                    return Err(reject("schedule-operation-source"));
-                                }
-                                position += 1;
-                            }
-                            (None, None) => {}
-                            _ => return Err(reject("schedule-operation-source")),
-                        }
-                    }
-                    for join in text_joins {
-                        let [(_, _, then_source), (_, _, else_source)] = join.source.incoming() else {
-                            return Err(reject("schedule-text-operation-source"));
-                        };
-                        let then_value = super::source_loop_v2::text_producer_value_v2(then_source,
-                            self.source, self.recipe, self.values, self.bindings, self.draft)
-                            .ok_or_else(|| reject("schedule-text-operation-source"))?;
-                        let else_value = super::source_loop_v2::text_producer_value_v2(else_source,
-                            self.source, self.recipe, self.values, self.bindings, self.draft)
-                            .ok_or_else(|| reject("schedule-text-operation-source"))?;
-                        if !join.source.corroborates_original() || join.source.site() != site
-                            || block.items.get(position) != Some(&join.item) || !self.items.insert(join.item)
-                            || self.draft.operations.contains_key(&join.item)
-                            || yes.as_ref().is_none_or(|values| !values.contains(&then_value))
-                            || no.as_ref().is_none_or(|values| !values.contains(&else_value))
-                            || available.contains(&join.result)
-                            || self.recipe.values.get(join.result.raw() as usize)
-                                .is_none_or(|value| value.key != join.result || value.class != LoopValueClassV2::Text)
-                            || !matches!(self.recipe.items[join.item.raw() as usize].item,
-                                LoopRecipeItemV2::Operation { operation: LoopOperationV2::BranchPhi {
-                                    source_if, then_value: actual_yes, else_value: actual_no, result
-                                } } if source_if == *item && actual_yes == then_value && actual_no == else_value
-                                    && result == join.result) {
-                            return Err(reject("schedule-text-operation-source"));
-                        }
-                        position += 1;
-                        match (join.binding, join.write_item) {
-                            (Some(binding), Some(write_item)) => {
-                                let is_carrier = self.recipe.carriers.iter().any(|row|
-                                    row.owner_loop == self.recipe.root_loop && row.binding == binding
-                                        && row.class == LoopValueClassV2::Text);
-                                if self.bindings.get(&join.source.binding()) != Some(&binding)
-                                    || !self.source.headers.contains_key(&join.source.binding())
-                                    || !is_carrier || block.items.get(position) != Some(&write_item)
-                                    || !self.items.insert(write_item)
-                                    || self.draft.operations.contains_key(&write_item)
-                                    || !matches!(self.recipe.items[write_item.raw() as usize].item,
-                                        LoopRecipeItemV2::Operation { operation: LoopOperationV2::WriteBinding {
-                                            binding: actual_binding, value
-                                        } } if actual_binding == binding && value == join.result) {
-                                    return Err(reject("schedule-text-operation-source"));
-                                }
-                                position += 1;
-                            }
-                            (None, None) => {}
-                            _ => return Err(reject("schedule-text-operation-source")),
-                        }
-                    }
+                    self.verify_normal_branch_joins(
+                        block, &mut position, *item, site, yes.as_ref(), no.as_ref(), &available,
+                        joins, text_joins, dynamic_joins,
+                    )?;
                     match (yes, no) {
                         (None, None) => alive = false,
                         (Some(values), None) | (None, Some(values)) => available = values,
@@ -661,6 +583,9 @@ impl ScheduleCheck<'_, '_> {
                     }
                     for join in text_joins {
                         if !available.insert(join.result) { return Err(reject("schedule-text-result-unavailable")); }
+                    }
+                    for join in dynamic_joins {
+                        if !available.insert(join.result) { return Err(reject("schedule-result-unavailable")); }
                     }
                 }
                 SourceLoopScheduledStepV2::Return { source, operations, item, exit } => {

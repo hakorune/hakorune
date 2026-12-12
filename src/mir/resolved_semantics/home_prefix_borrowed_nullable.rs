@@ -191,9 +191,8 @@ impl PrefixLocalFlow<'_> {
             return None;
         }
         let original = self.input.function().method_call_source_v1(call.site())?;
-        let frame = self.dynamic_invocation_result_reference_v1(original.receiver_site())?;
-        let home = frame.dynamic_home_binding_v1()?;
-        homes.contains(&LiveHomeV1::Stable(home)).then_some(ObservedCallReceiverV1::Carrier(frame))
+        let read = self.current_dynamic_argument_read_v1(original.receiver_site(), homes)?;
+        read.is_lexical_dynamic_carrier_v1().then_some(ObservedCallReceiverV1::Carrier(read))
     }
 
     /// Borrow a Dynamic local only through the exact initializer frame that

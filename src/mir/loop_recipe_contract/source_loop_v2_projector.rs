@@ -146,6 +146,13 @@ impl Projector<'_> {
                         }
                     }
                     DynamicProducer::After { .. } => return Err(reject("dynamic-after-read-in-loop-body")),
+                    DynamicProducer::BranchNormal(join) => {
+                        if !join.corroborates_original() || role != Role::IterationLocal {
+                            return Err(reject("dynamic-branch-obligation"));
+                        }
+                        return self.schedule.dynamic_joins_v2().find(|row| Rc::ptr_eq(&row.source, join))
+                            .map(|row| row.result).ok_or_else(|| reject("local-result-unavailable"));
+                    }
                 }
                 None
             }
@@ -502,7 +509,7 @@ impl Projector<'_> {
                     self.body(block, body)?;
                     self.schedule.close_program(block, marker);
                 }
-                Statement::If { site, bundle, condition, then_body, else_body } => {
+                Statement::If { site, bundle, condition, then_body, else_body, dynamic_joins } => {
                     let condition_frame = self.schedule.frame_count();
                     let condition = self.condition(block, condition)?;
                     let then_block = self.block();
@@ -546,8 +553,7 @@ impl Projector<'_> {
                     for source in demanded_text_branch_joins_v2(self.source)?
                         .into_iter().filter(|source| source.site() == site) {
                         if !source.corroborates_original() { return Err(reject("text-branch-obligation")); }
-                        let [(_, _, yes), (_, _, no)] = source.incoming()
-                            else { return Err(reject("text-branch-obligation")); };
+                        let (yes, no) = source.normal_producers();
                         let then_value = text_producer_value_v2(yes, self.source, &self.recipe,
                             &self.values, &self.bindings, &self.schedule)
                             .ok_or_else(|| reject("text-branch-value-unavailable"))?;
@@ -575,8 +581,26 @@ impl Projector<'_> {
                             source, item: phi, result, binding, write_item,
                         });
                     }
+                    let mut projected_dynamic = Vec::new();
+                    for source in dynamic_joins {
+                        let (yes, no) = source.normal_producers();
+                        if !source.corroborates_original() || source.site() != site {
+                            return Err(reject("dynamic-branch-obligation"));
+                        }
+                        let then_value = dynamic_branch_value_v1(&yes.producer, &self.values)
+                            .ok_or_else(|| reject("local-result-unavailable"))?;
+                        let else_value = dynamic_branch_value_v1(&no.producer, &self.values)
+                            .ok_or_else(|| reject("local-result-unavailable"))?;
+                        let result = self.value(LoopValueClassV2::Dynamic);
+                        let phi = self.item(block, LoopRecipeItemV2::Operation {
+                            operation: LoopOperationV2::BranchPhi { source_if: item, then_value, else_value, result },
+                        });
+                        projected_dynamic.push(super::super::source_loop_schedule::SourceLoopDynamicBranchPhiV2 {
+                            source: Rc::clone(source), item: phi, result, binding: None, write_item: None,
+                        });
+                    }
                     self.schedule.step(block, SourceLoopScheduledStepV2::If { item, site: site.clone(), bundle: *bundle,
-                        condition: condition_frame, then_block, else_block, joins, text_joins });
+                        condition: condition_frame, then_block, else_block, joins, text_joins, dynamic_joins: projected_dynamic });
                 }
                 Statement::Return(source) => {
                     let start = self.recipe.blocks[block.raw() as usize].items.len();

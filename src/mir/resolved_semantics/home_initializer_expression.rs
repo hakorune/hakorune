@@ -153,7 +153,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     dynamic_entry_reads: &[crate::mir::normal_callable_semantic_package::DynamicEntryReadV1],
     dynamic_local_reference: &mut impl FnMut(
         &SourceExprSiteV1,
-    ) -> Option<Rc<CheckedInitializerExpressionFrameV1>>,
+    ) -> Option<CheckedExpressionReferenceV1>,
     signed_root_sum: Option<Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>>,
     // A selected source Loop body evaluates even a scalar literal or plain
     // read through one complete frame; the caller proves that context.
@@ -198,11 +198,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     let mut initial = Vec::new();
     for (node, original) in source.nodes().iter().enumerate() {
         if prepared.is_active_reference(node) {
-            if let Some(frame) = dynamic_local_reference(original.site()) {
-                initial.push((
-                    node,
-                    CheckedExpressionReferenceV1::DynamicInvocationResult(frame),
-                ));
+            if let Some(read) = dynamic_local_reference(original.site()) {
+                initial.push((node, read));
             }
         }
     }

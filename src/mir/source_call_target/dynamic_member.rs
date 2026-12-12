@@ -88,7 +88,7 @@ impl DynamicMemberArgumentSourceV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ReceiverOriginV1 {
     Formal(BindingRefV1),
-    Carrier(std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
+    Carrier(std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1>),
 }
 
 /// Exact Dynamic member message/source relation for one call site.
@@ -128,11 +128,9 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
         }
     }
 
-    pub(crate) fn carrier_receiver_v1(&self) -> Option<&std::rc::Rc<
-        crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1,
-    >> {
+    pub(crate) fn carrier_receiver_v1(&self) -> Option<&crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1> {
         match &self.receiver_origin {
-            ReceiverOriginV1::Carrier(frame) => Some(frame),
+            ReceiverOriginV1::Carrier(frame) => Some(frame.as_ref()),
             ReceiverOriginV1::Formal(_) => None,
         }
     }
@@ -142,13 +140,18 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
     pub(crate) fn from_carrier_read_v1(
         input: ResolvedFunctionLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
-        frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>,
+        read: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1,
     ) -> Option<Self> {
         let call = input.function().method_call_source_v1(site)?;
-        let binding = frame.binding();
+        use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
+        let binding = read.binding();
+        let exact_read = match read {
+            Reference::DynamicInvocationResult(frame) => frame.is_dynamic_value() && frame.source().owner() == input.owner(),
+            Reference::LoopDynamic(read) => read.read() == call.receiver_site(),
+            _ => false,
+        };
         if call.owner() != input.owner()
-            || frame.source().owner() != input.owner()
-            || !frame.is_dynamic_value()
+            || !exact_read
             || call.result_site() != call.site()
             || call.arguments().len() != call.arity() as usize
             || call.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
@@ -157,7 +160,7 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
             return None;
         }
         Some(Self::from_original(
-            input.owner(), call, binding, ReceiverOriginV1::Carrier(std::rc::Rc::clone(frame)),
+            input.owner(), call, binding, ReceiverOriginV1::Carrier(std::rc::Rc::new(read.clone())),
         ))
     }
 

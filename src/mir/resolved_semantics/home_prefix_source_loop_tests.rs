@@ -171,6 +171,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         condition,
         then_body,
         else_body,
+        ..
     } = &control.statements[1]
     else {
         panic!("original If")

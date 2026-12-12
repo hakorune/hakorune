@@ -134,6 +134,22 @@ pub(crate) struct RootHomeFlow {
     pub(super) comparison_prefix_homes: crate::mir::resolved_semantics::borrowed_integer_comparison::ComparisonPrefixHomes,
 }
 impl RootHomeFlow {
+    pub(crate) fn branch_dynamic_sources_v1(
+        &self, site: &SourceStmtSiteV1,
+    ) -> Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>> {
+        let mut sources = Vec::new();
+        let homes = self.exits.values().filter_map(|row| row.as_ref().ok()).flat_map(|row| row.homes())
+            .chain(self.lexical_ends.values().filter_map(|row| row.as_ref().ok()).flat_map(|row| row.homes()))
+            .chain(self.expression_plans.iter().filter_map(|plan| plan.evaluation()).flat_map(|row| row.prior_homes()));
+        for home in homes {
+            if let LiveHomeV1::DynamicBranch(source) = home {
+                if source.site() == site && !sources.iter().any(|old| std::rc::Rc::ptr_eq(old, source)) {
+                    sources.push(std::rc::Rc::clone(source));
+                }
+            }
+        }
+        sources
+    }
     pub(crate) fn named_arrays(&self) -> &[super::NamedArrayHomeObservationV1] {
         &self.named_arrays
     }

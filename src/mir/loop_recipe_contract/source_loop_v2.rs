@@ -314,6 +314,19 @@ pub(super) fn integer_operation_v2(frame: &Evaluation, node: usize) -> Option<Lo
 
 /// Resolve only an original immutable producer already present in this product.
 /// Shared by projection and independent source/schedule checking.
+pub(super) fn dynamic_branch_value_v1(
+    producer: &DynamicProducer, values: &[SourceLoopValueV2],
+) -> Option<LoopValueKeyV1> {
+    let source = match producer {
+        DynamicProducer::Initializer(frame) => frame.source(),
+        DynamicProducer::BindingRebind(frame) => frame.source(),
+        _ => return None,
+    };
+    let mut values = values.iter().filter(|row| row.node == 0 && Rc::ptr_eq(&row.source, source));
+    let value = values.next()?.value;
+    values.next().is_none().then_some(value)
+}
+
 pub(super) fn producer_value_v2(producer: &Producer, source: &Summary, recipe: &LoopRecipeV2,
     values: &[SourceLoopValueV2], bindings: &BTreeMap<BindingRefV1, LoopBindingKeyV1>,
     schedule: &SourceLoopScheduleDraftV2,

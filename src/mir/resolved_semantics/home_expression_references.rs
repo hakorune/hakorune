@@ -23,12 +23,30 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     Scalar(CheckedScalarReferenceV1),
 }
 impl CheckedExpressionReferenceV1 {
+    pub(crate) fn is_lexical_dynamic_carrier_v1(&self) -> bool {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        match self {
+            Self::DynamicInvocationResult(_) => true,
+            Self::LoopDynamic(read) => match read.producer() {
+                Producer::BranchNormal(_) => true,
+                Producer::BindingRebind(frame) => frame.is_lexical_dynamic_rebind_v1(),
+                _ => false,
+            },
+            _ => false,
+        }
+    }
     pub(crate) fn has_live_dynamic_carrier_v2(&self, homes: &[LiveHomeV1]) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
         let support = match self {
             Self::DynamicInvocationResult(frame) => frame.dynamic_home_binding_v1(),
             Self::LoopDynamic(read) => match read.producer() {
+                Producer::BindingRebind(frame) if frame.is_lexical_dynamic_rebind_v1() =>
+                    return homes.contains(&LiveHomeV1::DynamicRebind(Rc::clone(frame))),
                 Producer::BindingRebind(frame) => return frame.retains_dynamic_root_v2(),
+                Producer::BranchNormal(source) =>
+                    return homes.contains(&LiveHomeV1::DynamicBranch(Rc::clone(source)))
+                        && source.incoming().iter().all(|(_, _, input)| input.support
+                            .is_none_or(|binding| homes.contains(&LiveHomeV1::Stable(binding)))),
                 Producer::After { product, binding }
                     if product.has_owned_dynamic_carrier_v2(*binding) =>
                 {

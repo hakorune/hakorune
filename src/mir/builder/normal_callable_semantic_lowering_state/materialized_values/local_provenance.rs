@@ -236,7 +236,7 @@ impl LocalProvenanceV1 {
         if self.root != root
             || self.root_value != result
             || frame.target() != root
-            || !frame.is_dynamic_loop_carrier_v1()
+            || !frame.is_dynamic_rebind_v1()
             || frame.evaluation().root_class() != dynamic
             || frame
                 .source()

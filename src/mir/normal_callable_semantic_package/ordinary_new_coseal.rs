@@ -154,7 +154,7 @@ pub(crate) use local_commit::{
 };
 pub(in crate::mir) use local_commit::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };
@@ -354,6 +354,10 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     branch_text_phis: RefCell<BTreeMap<
         (SourceStmtSiteV1, BindingRefV1),
         Rc<BranchTextPhiObservationV1>,
+    >>,
+    branch_dynamic_phis: RefCell<BTreeMap<
+        (SourceStmtSiteV1, BindingRefV1),
+        Rc<BranchDynamicPhiObservationV1>,
     >>,
     // Physical closures of the original source flow’s lexical body ends.
     lexical_cleanup: RefCell<BTreeMap<

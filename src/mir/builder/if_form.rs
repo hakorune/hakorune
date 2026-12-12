@@ -57,6 +57,11 @@ pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
     ) -> Result<(), String> {
         Ok(())
     }
+    fn prepare_merge(
+        &mut self,
+        _builder: &mut MirBuilder,
+        _normal_exits: [Option<crate::mir::BasicBlockId>; 2],
+    ) -> Result<(), String> { Ok(()) }
     fn completed_merge(
         &mut self,
         _builder: &mut MirBuilder,
@@ -330,6 +335,10 @@ impl MirBuilder {
             if else_var_map_end.contains_key(name.as_str()) {
                 self.hint_join_result(name.as_str());
             }
+        }
+        // Derived SSA inputs must join before the shared block is sealed.
+        if let Some(observer) = observer.as_deref_mut() {
+            observer.prepare_merge(self, normal_exits)?;
         }
         let slots = observer.as_deref().map_or(&[][..], |observer| observer.source_slots_v1());
         let joined = self.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[

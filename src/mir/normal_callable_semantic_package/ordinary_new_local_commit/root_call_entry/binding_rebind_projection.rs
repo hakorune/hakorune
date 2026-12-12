@@ -192,7 +192,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         let dynamic_root = self.contract.frame.evaluation().root_class()
             == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic);
-        if dynamic_root != self.contract.frame.is_dynamic_loop_carrier_v1() {
+        if dynamic_root != self.contract.frame.is_dynamic_rebind_v1() {
             return Err(freeze("rebind-expression/dynamic-carrier-source"));
         }
         self.validate_effective_root()?;

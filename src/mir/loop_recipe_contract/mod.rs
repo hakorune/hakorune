@@ -12,7 +12,7 @@ mod source_loop_execution;
 mod source_loop_schedule;
 mod source_loop_v2;
 pub(crate) use source_loop_schedule::{
-    SourceLoopBranchPhiV2, SourceLoopScheduledStepV2, SourceLoopTextBranchPhiV2,
+    SourceLoopBranchPhiV2, SourceLoopDynamicBranchPhiV2, SourceLoopScheduledStepV2, SourceLoopTextBranchPhiV2,
 };
 pub(crate) use source_loop_v2::{produce_source_loop_recipe_v2, VerifiedSourceLoopRecipeProductV2};
 mod source_loop_bool;

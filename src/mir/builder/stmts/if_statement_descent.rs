@@ -188,6 +188,10 @@ impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_
         if let Some(state) = self.state.as_mut() { state.completed_merge(builder, exits, source_values)?; }
         Ok(())
     }
+    fn prepare_merge(&mut self, builder: &mut MirBuilder, exits: [Option<crate::mir::BasicBlockId>; 2]) -> Result<(), String> {
+        if let Some(state) = self.state.as_mut() { state.prepare_merge(builder, exits)?; }
+        Ok(())
+    }
 }
 
 pub(in crate::mir::builder) fn drive_if_statement_v1<Port>(

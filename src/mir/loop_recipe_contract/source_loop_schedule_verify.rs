@@ -32,6 +32,16 @@ impl SourceLoopScheduleDraftV2 {
             self.text_joins_v2().filter(|join| &join.source == source).count() != 1) {
             return Err(reject("schedule-text-operation-source"));
         }
+        let mut dynamic = Vec::new();
+        source.control.as_ref().map_err(|reason| reject(reason))?.visit(&mut |statement| {
+            if let Statement::If { dynamic_joins, .. } = statement {
+                dynamic.extend(dynamic_joins);
+            }
+        });
+        if dynamic.len() != self.dynamic_joins_v2().count() || dynamic.iter().any(|source|
+            self.dynamic_joins_v2().filter(|join| Rc::ptr_eq(&join.source, source)).count() != 1) {
+            return Err(reject("schedule-operation-source"));
+        }
         if source.source.owner() != input.owner() || self.frames.len() != execution.len()
             || self.blocks.len() != recipe.blocks.len() || recipe.loops.len() != 1
             || self.operations.len() + self.blocks.values().flatten()
@@ -43,6 +53,7 @@ impl SourceLoopScheduleDraftV2 {
                 + self.joins_v2().filter(|join| join.write_item.is_some()).count()
                 + self.text_joins_v2().count()
                 + self.text_joins_v2().filter(|join| join.write_item.is_some()).count()
+                + self.dynamic_joins_v2().count()
                 + self.blocks.values().flatten().map(|step| match step {
                     SourceLoopScheduledStepV2::ChildLoop { inputs, outputs, .. } =>
                         inputs.iter().filter(|row| row.1.is_some()).count()

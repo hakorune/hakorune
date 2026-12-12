@@ -109,6 +109,7 @@ impl<'source> PrefixLocalFlow<'source> {
             | StoredLocal::Shared { .. }
             | StoredLocal::Text { .. }
             | StoredLocal::TextBranch { .. }
+            | StoredLocal::LexicalDynamic(_)
             | StoredLocal::LoopText { .. }
             | StoredLocal::FieldAlias { .. }
             | StoredLocal::NamedArrayHolder(_)
