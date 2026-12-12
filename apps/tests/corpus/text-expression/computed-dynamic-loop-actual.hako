@@ -1,0 +1,19 @@
+static box Main {
+    main() {
+        local result = me.scan("xy")
+        print(result)
+        return 0
+    }
+
+    other_input() { return me.scan(7) }
+
+    scan(text) {
+        local length = text.length()
+        local end = length
+        local visits = 0
+        loop(visits < 1 && text.substring(end - 1, end) == "y") {
+            visits = visits + 1
+        }
+        return visits
+    }
+}

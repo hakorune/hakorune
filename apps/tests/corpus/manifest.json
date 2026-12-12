@@ -58415,6 +58415,32 @@
       }
     },
     {
+      "path": "apps/tests/corpus/text-expression/computed-dynamic-alias-actual.hako",
+      "sha256": "e7f85d2732f9744b7e50bfa150d8ac337a1126aca8222c91727e1a8bb04750d5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "1\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/text-expression/computed-dynamic-loop-actual.hako",
+      "sha256": "5c3443656a373de4ee24b847fcecd0e9563bc17e332d6bbbd6163845ee97cd68",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "1\nResult: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/text-expression/short-circuit-loop-evaluate.hako",
       "sha256": "0855c4411cbf4a8ed3761dc189c2b46e0e6388e1db985cdd3703575a71717bc6",
       "groups": [
