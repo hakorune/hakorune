@@ -101,6 +101,7 @@ Refs: [RULES](../../../RULES.md), [CURRENT_STATE](../CURRENT_STATE.toml), [Home 
 3. [ ] **次の順序（11-06決定、[記録](selfhost-call-order-consult-2026-11-06.md)）**: ①型付き呼出しの合成→②結果契約（scalar/Bool/nullable/String）・基本式・container・混在field・fieldへ入れない`take`→③`edit`とADRの残り（`from`/`take place`/`match`/`update`/`sync box`）→④9課題の組合せ確認、3bと旧経路退役→徹底的な整理→⑤selfhost部分集合の`.hako` parser parity、selfhost。文法凍結は不変。[S1〜S3a](mirbuilder-structure-refactor-queue-d0-2026-08-23.md)・Bool・S3b・String・object・staticの箱とString・結果種類一元化・nullable・S4・基本式一部・書き手整理・正規化1回目・String長着地。保留: GenericG0はLoop cohortと同時、S6C・Dynamicは残す。
 
 ## 検証コマンド
+- ST-4 の閉じた EXE では、同じ呼び出しの計算した Dynamic carrier と借りている別名を両方渡し、if と Loop 条件で結果を確かめる。
 - ST-3 の corpus 2 本で、短絡で不適合な受け手を評価しない場合と、到達した右側を含む Loop の実行結果をそれぞれ閉じた EXE で確かめる。
 - tagged Integer の Fault は `tools/smokes/v2/profiles/integration/apps/tagged_integer_fault_exe.sh`。既存の比較テストとは別に、実 EXE の stderr に出る primary と終了値を同時に検査する。
 - NR-2 の既存 scalar 条件テストに完成 MIR の演算子・左右の入れ替えを検査する負例を置く。source と writer が同じ誤りを共有する場合は通常の成功例だけでは検出できない。 VD-1 の Invoke テストは、単発の app smoke で見つけにくい順の揺れと、拒否が全件残ることを確かめる。
