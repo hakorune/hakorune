@@ -651,6 +651,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     };
     let mut sums = source_sum::resolve_original_source_sums_v1(
         &product,
+        inventory,
         contracts,
         constructors,
         &expression_roots,

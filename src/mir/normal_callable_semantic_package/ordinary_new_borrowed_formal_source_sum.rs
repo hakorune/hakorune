@@ -352,6 +352,7 @@ impl CoreRequestNode {
 }
 pub(super) fn resolve_original_source_sums_v1(
     source: &OriginalFormalSeedProductV1,
+    inventory: &BorrowedIncomingInventoryV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     initializer_roots: &[OriginalFormalActualSeedV1],
@@ -544,6 +545,14 @@ pub(super) fn resolve_original_source_sums_v1(
                 // A formal declared `i64` has the declared class by rule, whether or not
                 // a call site supplies a seed for it.
                 row.atoms.insert(SourceValueAlternativeV1::SignedI64);
+                row.unconditional = true;
+            } else if let Some(class) = row.constraints.first()
+                .filter(|_| inventory.has_completed_empty_source_v1(binding.owner()))
+            {
+                // A completed empty census supplies a nominal class only.
+                // Keep null possible until actual incoming values prove otherwise.
+                row.atoms.insert(SourceValueAlternativeV1::Null);
+                row.atoms.insert(SourceValueAlternativeV1::Object(class.clone()));
                 row.unconditional = true;
             } else {
                 row.invalid = true;
