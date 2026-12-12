@@ -186,39 +186,15 @@ pub(super) fn prepare_object_source_actuals_v1(
                 site: actual.site.clone(),
             },
             CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64() => {
-                match actual.value {
-                    BorrowedCallActualValueV1::Integer(value) => {
-                        LocalCallArgumentV1::Integer(value)
-                    }
-                    BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer)
-                        if binding.owner() == call.owner() =>
-                    {
-                        LocalCallArgumentV1::Scalar(binding)
-                    }
-                    _ => return Err(freeze("borrowed-object/nonopaque-integer-unproved")),
-                }
+                model::original_i64_argument_v1(call.owner(), &actual.value)
+                    .ok_or_else(|| freeze("borrowed-object/nonopaque-integer-unproved"))?
             }
             _ => return Err(freeze("borrowed-object/input-contract-unsupported")),
         });
     }
-    let candidates = Rc::from(actuals);
-    let source_actuals = model::OriginalSourceActualsV1::issue(prepared, original.contract.clone(), &candidates, &arguments);
-    Ok(Some(PreparedBorrowedCallActualsV1 {
-        phase: BorrowedCallActualEvidencePhaseV1::SourceObject(InstanceSourceActualIdentityV1 {
-            source: target.clone(),
-            incoming_arguments: original.arguments.clone(),
-            candidates,
-            original: source_actuals,
-            argument_sources: BTreeMap::new(),
-            receiver_read: None,
-            array_loans: Box::new([]),
-            field_loans: Box::new([]),
-        }),
-        opaque_actuals: Box::new([]),
-        ordered_arguments: arguments.into_boxed_slice(),
-        static_executable_arguments: Box::new([]),
-        dynamic_invocation_arguments: None,
-    }))
+    Ok(Some(PreparedBorrowedCallActualsV1::original_instance_input_v1(
+        prepared, target, original, actuals, arguments, BorrowedCallActualEvidencePhaseV1::SourceObject,
+    )))
 }
 
 /// A source-proven integer actual rides the same opaque forward position as a

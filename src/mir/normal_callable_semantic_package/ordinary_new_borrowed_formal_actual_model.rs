@@ -237,6 +237,35 @@ pub(in crate::mir::normal_callable_semantic_package) struct PreparedBorrowedCall
 }
 
 impl PreparedBorrowedCallActualsV1 {
+    pub(super) fn original_instance_input_v1(
+        ingress: &PreparedBorrowedFormalIngressV1,
+        target: &super::super::LexicalInstanceCallSourceTargetV1,
+        incoming: &super::super::borrowed_formal_uses::BorrowedIncomingCallDraftV1,
+        candidates: &[BorrowedCallActualCandidateV1],
+        ordered: Vec<LocalCallArgumentV1>,
+        phase: impl FnOnce(instance_source::InstanceSourceActualIdentityV1) -> BorrowedCallActualEvidencePhaseV1,
+    ) -> Self {
+        let candidates = Rc::from(candidates);
+        let original = OriginalSourceActualsV1::issue(ingress, incoming.contract.clone(), &candidates, &ordered);
+        let identity = instance_source::InstanceSourceActualIdentityV1 {
+            source: target.clone(),
+            incoming_arguments: incoming.arguments.clone(),
+            candidates,
+            original,
+            argument_sources: BTreeMap::new(),
+            receiver_read: None,
+            array_loans: Box::new([]),
+            field_loans: Box::new([]),
+        };
+        Self {
+            phase: phase(identity),
+            opaque_actuals: Box::new([]),
+            ordered_arguments: ordered.into_boxed_slice(),
+            static_executable_arguments: Box::new([]),
+            dynamic_invocation_arguments: None,
+        }
+    }
+
     pub(super) fn numeric_static_finish_v1(
         &self,
     ) -> Option<(&static_input_finish::StaticInputFinishV1, &static_numeric_evidence::StaticScalarActualV1)> {
@@ -780,4 +809,17 @@ pub(super) fn validate_computed_actual_source_v1(
         }
     }
     Ok(())
+}
+
+pub(super) fn original_i64_argument_v1(
+    owner: FunctionOwnerIdV1,
+    actual: &BorrowedCallActualValueV1,
+) -> Option<LocalCallArgumentV1> {
+    match actual {
+        BorrowedCallActualValueV1::Integer(value) => Some(LocalCallArgumentV1::Integer(*value)),
+        BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer) if binding.owner() == owner => {
+            Some(LocalCallArgumentV1::Scalar(*binding))
+        }
+        _ => None,
+    }
 }

@@ -510,40 +510,23 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
                 site: actual.site.clone(),
             }
         } else {
-            match (&formal.kind, &actual.value) {
-                (
-                    CallableParameterContractKindV1::ExactTrivial(abi),
-                    BorrowedCallActualValueV1::Integer(value),
-                ) if abi.is_i64() => LocalCallArgumentV1::Integer(*value),
-                (
-                    CallableParameterContractKindV1::ExactTrivial(abi),
-                    BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer),
-                ) if abi.is_i64() && binding.owner() == site.owner() => {
-                    LocalCallArgumentV1::Scalar(*binding)
+            match &formal.kind {
+                CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64() => {
+                    model::original_i64_argument_v1(site.owner(), &actual.value)
+                        .ok_or_else(|| freeze("borrowed-instance/nonopaque-source-unsupported"))?
                 }
                 _ => return Err(freeze("borrowed-instance/nonopaque-source-unsupported")),
             }
         };
         ordered.push(argument);
     }
-    let candidates = Rc::from(actuals);
-    let source_actuals = model::OriginalSourceActualsV1::issue(ingress, original.contract.clone(), &candidates, &ordered);
-    Ok(Some(PreparedBorrowedCallActualsV1 {
-        phase: BorrowedCallActualEvidencePhaseV1::SourceInstance(InstanceSourceActualIdentityV1 {
-            source: target.clone(),
-            incoming_arguments: original.arguments.clone(),
-            candidates,
-            original: source_actuals,
-            argument_sources: BTreeMap::new(),
-            receiver_read: None,
-            array_loans: array_loans.into_boxed_slice(),
-            field_loans: field_loans.into_boxed_slice(),
-        }),
-        opaque_actuals: Box::new([]),
-        ordered_arguments: ordered.into_boxed_slice(),
-        static_executable_arguments: Box::new([]),
-        dynamic_invocation_arguments: None,
-    }))
+    Ok(Some(PreparedBorrowedCallActualsV1::original_instance_input_v1(
+        ingress, target, original, actuals, ordered, |mut identity| {
+            identity.array_loans = array_loans.into_boxed_slice();
+            identity.field_loans = field_loans.into_boxed_slice();
+            BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
+        },
+    )))
 }
 
 /// Selection remains independent of final transport incoming membership.
