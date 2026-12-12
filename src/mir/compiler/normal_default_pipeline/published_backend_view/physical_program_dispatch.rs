@@ -11,7 +11,7 @@ use super::{
 };
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
 use crate::mir::function::ObjectDestructionDispositionV1;
-use crate::mir::instruction::{DynamicInvocationOperandV1 as Operand, InvokeOperation};
+use crate::mir::instruction::InvokeOperation;
 use hakorune_mir_defs::{CanonicalObjectIdV1, CanonicalSameModuleCallableKeyV1 as Key};
 use serde_json::{json, Value};
 use std::{collections::BTreeSet, rc::Rc};
@@ -44,7 +44,7 @@ impl ProgramDispatchV1 {
             else {
                 continue;
             };
-            if !matches!(op.receiver(), Operand::TaggedDynamic(_)) {
+            if op.receiver().tagged_value().is_none() {
                 continue;
             }
             let arity =

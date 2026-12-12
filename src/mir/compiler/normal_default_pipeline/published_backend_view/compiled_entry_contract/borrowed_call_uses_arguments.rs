@@ -175,7 +175,7 @@ impl BorrowedCallUses {
             state.copy(&copy, Some(coordinate))?;
         }
         source.with_finished_dynamic_receiver_uses_v1(owner, function, |formal, formals, coordinate, instruction, copies, _| {
-            if !entry_values.iter().any(|(_, binding, _)| *binding == formal)
+            if formal.is_some_and(|formal| !entry_values.iter().any(|(_, binding, _)| *binding == formal))
                 || formals.iter().flatten().any(|formal| !entry_values.iter().any(|(_, binding, _)| binding == formal))
                 || state.dynamic_receivers.insert(coordinate, (formal, formals, instruction)).is_some()
             {
@@ -680,17 +680,19 @@ impl FunctionUses {
             let MirInstruction::Invoke { operation: InvokeOperation::DynamicInvocation(call), fault_frame, .. } = instruction else {
                 return Err(fault("borrowed-use/dynamic-receiver"));
             };
-            let crate::mir::instruction::DynamicInvocationOperandV1::TaggedDynamic(receiver) = call.receiver() else {
-                return Err(fault("borrowed-use/dynamic-receiver"));
-            };
             let original = |value| tracked.get(&value).or(views.views.get(&value));
-            if instruction != expected || tracked.get(receiver) != Some(formal)
+            let receiver_matches = match formal {
+                Some(formal) => call.receiver().tagged_value()
+                    .is_some_and(|value| tracked.get(&value) == Some(formal)),
+                None => matches!(call.receiver(), crate::mir::instruction::DynamicCallOperandV1::Carrier(value)
+                    if original(*value).is_none()),
+            };
+            if instruction != expected || !receiver_matches
                 || original(*fault_frame).is_some() || call.arguments().len() != formals.len()
                 || call.arguments().iter().zip(formals).any(|(argument, formal)| {
                     let actual = argument.value().and_then(original);
                     match formal {
-                        Some(formal) => actual != Some(formal) || !matches!(argument,
-                            crate::mir::instruction::DynamicInvocationOperandV1::TaggedDynamic(_)),
+                        Some(formal) => actual != Some(formal) || argument.tagged_value().is_none(),
                         None => actual.is_some(),
                     }
                 })

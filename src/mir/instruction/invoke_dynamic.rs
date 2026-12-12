@@ -31,19 +31,85 @@ impl DynamicMaterializationOperandV1 {
     }
 }
 
+/// The published physical format already admits a live carrier in an Invoke.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DynamicCallOperandV1 {
+    Original(DynamicInvocationOperandV1),
+    Carrier(ValueId),
+}
+
+impl DynamicCallOperandV1 {
+    pub(crate) fn for_receiver(
+        target: &crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1,
+        value: ValueId,
+    ) -> Self {
+        if target.carrier_receiver_v1().is_some() {
+            Self::Carrier(value)
+        } else {
+            DynamicInvocationOperandV1::TaggedDynamic(value).into()
+        }
+    }
+
+    pub(crate) fn borrowed_text(&self) -> Option<&super::StringInvokeOperand> {
+        match self {
+            Self::Original(DynamicInvocationOperandV1::BorrowedText(operand)) => Some(operand),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn tagged_value(&self) -> Option<ValueId> {
+        match self {
+            Self::Original(DynamicInvocationOperandV1::TaggedDynamic(value)) => Some(*value),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn value(&self) -> Option<ValueId> {
+        match self {
+            Self::Original(operand) => operand.value(),
+            Self::Carrier(value) => Some(*value),
+        }
+    }
+
+    fn rewrite_value(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
+        match self {
+            Self::Original(operand) => operand.rewrite_value(rewrite),
+            Self::Carrier(value) => rewrite(value),
+        }
+    }
+}
+
+impl From<DynamicInvocationOperandV1> for DynamicCallOperandV1 {
+    fn from(value: DynamicInvocationOperandV1) -> Self {
+        Self::Original(value)
+    }
+}
+
+impl serde::Serialize for DynamicCallOperandV1 {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Original(operand) => operand.serialize(serializer),
+            Self::Carrier(value) => serde_json::json!({
+                "kind": "dynamic_carrier",
+                "value": value.as_u32(),
+            }).serialize(serializer),
+        }
+    }
+}
+
 /// A selector and ordered actuals retained from one admitted source call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DynamicInvocationOperationV1 {
     selector: Box<str>,
-    receiver: DynamicInvocationOperandV1,
-    arguments: Box<[DynamicInvocationOperandV1]>,
+    receiver: DynamicCallOperandV1,
+    arguments: Box<[DynamicCallOperandV1]>,
 }
 
 impl DynamicInvocationOperationV1 {
     pub(crate) fn from_source(
         source: &crate::mir::dynamic_invocation_contract::DynamicInvocationSourceLoanV1,
-        receiver: DynamicInvocationOperandV1,
-        arguments: Vec<DynamicInvocationOperandV1>,
+        receiver: DynamicCallOperandV1,
+        arguments: Vec<DynamicCallOperandV1>,
     ) -> Result<Self, String> {
         let target = source.target();
         if arguments.len() != target.dispatch().arity() as usize
@@ -51,9 +117,9 @@ impl DynamicInvocationOperationV1 {
         {
             return Err("[freeze:contract][dynamic-invocation/arity-drift]".into());
         }
-        if matches!(receiver, DynamicInvocationOperandV1::BorrowedText(_))
+        if receiver.borrowed_text().is_some()
             || arguments.iter().any(|argument|
-                matches!(argument, DynamicInvocationOperandV1::BorrowedText(operand) if !operand.is_text()))
+                argument.borrowed_text().is_some_and(|operand| !operand.is_text()))
         {
             return Err("[freeze:contract][dynamic-invocation/text-argument-domain]".into());
         }
@@ -67,17 +133,17 @@ impl DynamicInvocationOperationV1 {
     pub(crate) fn selector(&self) -> &str {
         &self.selector
     }
-    pub(crate) fn receiver(&self) -> &DynamicInvocationOperandV1 {
+    pub(crate) fn receiver(&self) -> &DynamicCallOperandV1 {
         &self.receiver
     }
-    pub(crate) fn arguments(&self) -> &[DynamicInvocationOperandV1] {
+    pub(crate) fn arguments(&self) -> &[DynamicCallOperandV1] {
         &self.arguments
     }
 
     pub(crate) fn used_values(&self) -> Vec<ValueId> {
         std::iter::once(&self.receiver)
             .chain(self.arguments.iter())
-            .filter_map(DynamicInvocationOperandV1::value)
+            .filter_map(DynamicCallOperandV1::value)
             .collect()
     }
 

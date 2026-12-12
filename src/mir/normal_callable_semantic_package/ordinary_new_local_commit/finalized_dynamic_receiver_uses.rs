@@ -7,7 +7,7 @@ impl FinalizedRootSourceHandoffV1 {
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
         mut visit: impl FnMut(
-            BindingRefV1,
+            Option<BindingRefV1>,
             Vec<Option<BindingRefV1>>,
             (BasicBlockId, usize),
             MirInstruction,
@@ -60,7 +60,11 @@ impl FinalizedRootSourceHandoffV1 {
                     super::finalized_source_projection::find_finished_producer(symbol, &row, function)
                 }).transpose()?;
                 for packet in direct {
-                    visit_packet(packet, checked_scalar)?;
+                    let mut tree = Vec::new();
+                    packet.collect_dynamic_call_tree_v1(&mut tree);
+                    for (index, call) in tree.into_iter().enumerate() {
+                        visit_packet(call, if index == 0 { checked_scalar } else { None })?;
+                    }
                 }
                 for packet in computed {
                     visit_packet(packet, None)?;
@@ -79,7 +83,10 @@ impl FinalizedRootSourceHandoffV1 {
                         continue;
                     }
                     group.validate_recorded_in_context(context, function, Some(projection))?;
-                    for packet in direct.chain(computed) {
+                    for packet in direct {
+                        packet.collect_dynamic_call_tree_v1(&mut computed);
+                    }
+                    for packet in computed {
                         visit_packet(packet, None)?;
                     }
                 }

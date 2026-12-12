@@ -65,22 +65,26 @@ impl LexicalCallArgumentProjectionV1 {
         ordinal: usize,
         site: &crate::mir::resolved_semantics::SourceExprSiteV1,
         context: CallValidationContextV1<'_>,
-    ) -> Result<crate::mir::instruction::DynamicInvocationOperandV1, String> {
+    ) -> Result<crate::mir::instruction::DynamicCallOperandV1, String> {
         use crate::mir::instruction::{DynamicInvocationOperandV1 as Dynamic, StringInvokeOperand as String};
         use super::super::super::expression_projection::EvaluatedExpressionValueV1 as Value;
 
         let packet = self.dynamic_call_argument_v1(source, call, ordinal, site)?;
         let value = packet.validate_source(context)?;
         if packet.completion == ArgumentCompletionV1::OwnedTextDeferred {
-            return Ok(Dynamic::BorrowedText(String::OwnedString(value)));
+            return Ok(Dynamic::BorrowedText(String::OwnedString(value)).into());
         }
-        match packet.body.values.first().and_then(Option::as_ref) {
-            Some(Value::Operand(String::NormalInteger(_))) => Ok(Dynamic::Integer(value)),
-            Some(Value::Operand(String::Dynamic(_))) => Ok(Dynamic::TaggedDynamic(value)),
-            Some(Value::Bool(_)) => Ok(Dynamic::Bool(value)),
-            Some(Value::Null(_)) => Ok(Dynamic::Null),
-            _ => Err(freeze("dynamic-expression/argument-result")),
+        if packet.completion == ArgumentCompletionV1::DynamicCarrierDeferred {
+            return Ok(crate::mir::instruction::DynamicCallOperandV1::Carrier(value));
         }
+        let operand = match packet.body.values.first().and_then(Option::as_ref) {
+            Some(Value::Operand(String::NormalInteger(_))) => Dynamic::Integer(value),
+            Some(Value::Operand(String::Dynamic(_))) => Dynamic::TaggedDynamic(value),
+            Some(Value::Bool(_)) => Dynamic::Bool(value),
+            Some(Value::Null(_)) => Dynamic::Null,
+            _ => return Err(freeze("dynamic-expression/argument-result")),
+        };
+        Ok(operand.into())
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)

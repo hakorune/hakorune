@@ -3,6 +3,12 @@ use super::{
     BorrowedCallActualCandidateV1, LocalCallArgumentV1, QualifiedStaticCallClaimV1,
     StaticScalarCallClaimV1,
 };
+#[derive(Debug, Clone)]
+pub(crate) enum ObservedCallReceiverV1 {
+    Declared(super::DeclaredReadReceiverV1),
+    Carrier(std::rc::Rc<super::CheckedInitializerExpressionFrameV1>),
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum BorrowedCallActualRequestV1<'a> {
     /// Same admitted Call's source-proven moves, before any physical emission.
@@ -15,12 +21,12 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
     Observe(
         crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
         &'a [BorrowedCallActualCandidateV1],
-        Option<&'a super::DeclaredReadReceiverV1>,
+        Option<&'a ObservedCallReceiverV1>,
     ),
     ObserveQualifiedArguments(
         crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
         &'a [BorrowedCallActualCandidateV1],
-        Option<&'a super::DeclaredReadReceiverV1>,
+        Option<&'a ObservedCallReceiverV1>,
         &'a [std::rc::Rc<super::CheckedArgumentExpressionFrameV1>],
     ),
     ProspectiveComputedArgumentSource(

@@ -88,34 +88,36 @@ impl ExpressionReferenceReadV1 {
         Ok(dependencies)
     }
 }
-pub(super) fn dynamic_initializer_result_producer_v1(
-    initializer: &std::rc::Rc<
-        crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1,
-    >,
-    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    site: &crate::mir::resolved_semantics::SourceNodeSiteV1,
-    read: &ExactLexicalReadV1,
-    context: CallValidationContextV1<'_>,
-) -> Result<(ValueId, Binding), String> {
-    if !initializer.is_dynamic_value() || initializer.source().owner() != owner {
-        return Err(freeze("expression/dynamic-initializer-source"));
-    }
-    let binding = initializer.binding();
-    let value = read
-        .value_for(owner, site, binding)
-        .map_err(|error| error.to_string())?;
-    let (initialized, _) = read.loan_local_initializer_v1(binding)?;
-    context.with_original_initializer_v1(initializer, |packet| {
-        let same_frame = std::rc::Rc::ptr_eq(packet.frame(), initializer);
-        if !same_frame
-            || !(packet.has_dynamic_carrier() || packet.has_dynamic_alias())
-            || packet.local_value() != value
-            || packet.value() != initialized
-        {
+impl ExpressionReferenceReadV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn dynamic_initializer_result_producer_v1(
+        initializer: &std::rc::Rc<
+            crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1,
+        >,
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        site: &crate::mir::resolved_semantics::SourceNodeSiteV1,
+        read: &ExactLexicalReadV1,
+        context: CallValidationContextV1<'_>,
+    ) -> Result<(ValueId, Binding), String> {
+        if !initializer.is_dynamic_value() || initializer.source().owner() != owner {
             return Err(freeze("expression/dynamic-initializer-source"));
         }
-        Ok((value, packet.dynamic_read_binding_v1()?.clone()))
-    })
+        let binding = initializer.binding();
+        let value = read
+            .value_for(owner, site, binding)
+            .map_err(|error| error.to_string())?;
+        let (initialized, _) = read.loan_local_initializer_v1(binding)?;
+        context.with_original_initializer_v1(initializer, |packet| {
+            let same_frame = std::rc::Rc::ptr_eq(packet.frame(), initializer);
+            if !same_frame
+                || !(packet.has_dynamic_carrier() || packet.has_dynamic_alias())
+                || packet.local_value() != value
+                || packet.value() != initialized
+            {
+                return Err(freeze("expression/dynamic-initializer-source"));
+            }
+            Ok((value, packet.dynamic_read_binding_v1()?.clone()))
+        })
+    }
 }
 
 // Common class dispatch for the SAME checked Loop source binding. The three

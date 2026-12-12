@@ -167,14 +167,16 @@ pub(crate) struct EmittedArgumentExpressionProjectionV1 {
     >,
 }
 impl LexicalCallArgumentProjectionV1 {
-    pub(super) fn collect_computed_argument_dynamic_calls_v1<'packet>(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn collect_computed_argument_dynamic_calls_v1<'packet>(
         &'packet self,
         calls: &mut Vec<&'packet EmittedDynamicInvocationCallProjectionV1>,
     ) {
         match self {
             Self::Expression(packet) => {
                 if packet.frame.is_computed_borrowed_carrier_v1() {
-                    calls.extend(packet.body.dynamic_calls.iter().map(std::rc::Rc::as_ref));
+                    for call in &packet.body.dynamic_calls {
+                        call.collect_dynamic_call_tree_v1(calls);
+                    }
                 }
                 for call in &packet.body.calls {
                     call.collect_computed_argument_dynamic_calls_v1(calls);

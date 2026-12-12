@@ -189,6 +189,7 @@ mod string;
 pub use string::{StringInvokeOperand, StringInvokeOperation};
 #[path = "invoke_dynamic.rs"]
 mod dynamic;
+pub(crate) use dynamic::DynamicCallOperandV1;
 pub use dynamic::{DynamicInvocationOperandV1, DynamicInvocationOperationV1, DynamicMaterializationOperandV1};
 pub use map::{InvokeNormalResultKind, MapInvokeOperation, MapPlacementV1, MapValueKind};
 

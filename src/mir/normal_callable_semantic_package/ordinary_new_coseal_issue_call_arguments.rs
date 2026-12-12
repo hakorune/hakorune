@@ -4,7 +4,7 @@ use super::super::lexical_instance_call::{
     prepare_completed_static_lifecycle_actuals_v1, BorrowedResultCohortV1,
     PreparedLexicalInstanceCallSourceTargetsV1,
 };
-use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1};
+use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, ObservedCallReceiverV1};
 
 #[path = "ordinary_new_received_handle_arguments.rs"]
 mod received_handle;
@@ -107,39 +107,13 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             });
     }
     if let BorrowedCallActualRequestV1::DynamicInvocationSource { input, plan } = request {
-        let original_owned = super::super::lexical_instance_call::original_owned_call_target_v1(
-            source, targets, classes, site,
-        ).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: site.clone(), issue,
-        })?.is_some();
-        let lexical_result_source = super::super::lexical_instance_call::
-            lexical_scalar_result_source_owns_arguments_v1(targets, site)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })?;
-        // The runtime has no provider for a user-box member, so an exact static
-        // target at this site is the only executable meaning of the call.
-        let static_target = super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(), issue,
-            })?.is_some();
-        if original_owned || lexical_result_source || static_target {
-            if crate::config::env::builder_debug_enabled() {
-                eprintln!("[dynamic-source] {site:?} not dynamic: original_owned={original_owned} lexical_result_source={lexical_result_source} static_target={static_target} dynamic_candidates={}",
-                    dynamic_source_calls.iter().filter(|target| target.owner() == input.owner() && target.call_site() == site.site()).count());
-            }
-            return Ok(None);
-        }
-        let mut candidates = dynamic_source_calls.iter().filter(|target| {
-            target.owner() == input.owner() && target.call_site() == site.site()
-        });
-        let Some(target) = candidates.next() else {
-            if crate::config::env::builder_debug_enabled() {
-                eprintln!("[dynamic-source] {site:?} has no source-bound dynamic member call");
-            }
+        let Some(loan) = pending.get(site)
+            .and_then(|observed| observed.as_ref().ok())
+            .and_then(|observed| observed.dynamic_invocation_source_v1())
+        else {
             return Ok(None);
         };
+        let target = loan.target();
         let issue = || OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
             site: site.clone(),
             issue: "dynamic-source-target-identity".to_owned(),
@@ -147,14 +121,12 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         let Some(call) = input.function().method_call(site.site()) else {
             return Err(issue());
         };
-        if candidates.next().is_some()
-            || input.owner() != site.owner()
+        if input.owner() != site.owner()
             || plan.owner() != input.owner()
             || !plan.contains_call_site_v1(site)
             || call.owner() != input.owner()
             || target.result_site() != site.site()
             || target.receiver_binding().owner() != input.owner()
-            || target.dynamic_origin().owner() != input.owner()
             || call.receiver_site() != target.receiver_site()
             || call.arity() != target.dispatch().arity()
             || call.arguments().len() != target.arguments().len()
@@ -174,7 +146,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             .collect::<Vec<_>>()
             .into_boxed_slice();
         return Ok(Some(BorrowedCallArgumentsV1::DynamicInvocationSource {
-            loan: crate::mir::dynamic_invocation_contract::DynamicInvocationSourceLoanV1::from_admitted_target_v1(target),
+            loan: loan.clone(),
             arguments,
         }));
     }
@@ -504,7 +476,11 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         let read_receiver = super::super::lexical_instance_call::original_lexical_target_at_v1(targets, site)
             .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?
             .and_then(|target| target.declared_read_receiver_v1());
-        if match (read_receiver, current_receiver) {
+        let declared_receiver = current_receiver.and_then(|observed| match observed {
+            ObservedCallReceiverV1::Declared(read) => Some(read),
+            ObservedCallReceiverV1::Carrier(_) => None,
+        });
+        if match (read_receiver, declared_receiver) {
             (None, None) => false,
             (Some(source), Some(read)) => !source.matches_value_v1(read.read()),
             _ => true,
@@ -537,25 +513,22 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
                 site: site.clone(), issue,
             })?.is_some();
+        let dynamic_owns_arguments = !ordinary && !lexical_result_source && !static_target;
+        let carrier_target = match current_receiver {
+            Some(ObservedCallReceiverV1::Carrier(frame)) if dynamic_owns_arguments =>
+                crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1::from_carrier_read_v1(
+                    input, site.site(), frame,
+                ),
+            _ => None,
+        };
         let mut dynamic_targets = dynamic_source_calls.iter().filter(|target| {
-            !ordinary
-                && !lexical_result_source
-                && !static_target
-                && target.owner() == input.owner()
-                && target.call_site() == site.site()
-        });
-        let first_dynamic = dynamic_targets.next();
-        let prepared = match (first_dynamic, dynamic_targets.next()) {
+            dynamic_owns_arguments && target.owner() == input.owner() && target.call_site() == site.site()
+        }).chain(carrier_target.as_ref());
+        let prepared = match (dynamic_targets.next(), dynamic_targets.next()) {
             (Some(target), None) => super::super::lexical_instance_call::
-                prepare_dynamic_invocation_argument_actuals_v1(
-                    input,
-                    target,
-                    actuals,
-                    pending.get(site),
-                )
+                prepare_dynamic_invocation_argument_actuals_v1(input, target, actuals, pending.get(site))
                 .map(Some),
-            (Some(_), Some(_)) => Err("dynamic-argument/duplicate-source-target".to_owned()),
-            (None, Some(_)) => Err("dynamic-argument/duplicate-source-target".to_owned()),
+            (_, Some(_)) => Err("dynamic-argument/duplicate-source-target".to_owned()),
             (None, None) => (|| {
                 let refined = source.as_ref().ok().map(|prepared| {
                     let mut refined = prepared.refine_fresh_take_actuals_v1(input, site, contracts, actuals)?;
@@ -596,8 +569,8 @@ pub(super) fn borrowed_call_arguments_callback_v1(
                     rows.as_mut(),
                 )?;
                 super::super::lexical_instance_call::bind_computed_argument_plans_v1(rows.as_mut(), frames)?;
-                if let Some(rows) = rows.as_mut() { rows.bind_declared_receiver_v1(current_receiver)?; }
-                else if current_receiver.is_some() { return Err(super::super::lexical_instance_call::freeze("borrowed-instance/receiver-source-identity")); }
+                if let Some(rows) = rows.as_mut() { rows.bind_declared_receiver_v1(declared_receiver)?; }
+                else if declared_receiver.is_some() { return Err(super::super::lexical_instance_call::freeze("borrowed-instance/receiver-source-identity")); }
                 Ok(rows)
             }),
         };

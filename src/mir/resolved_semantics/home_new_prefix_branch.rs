@@ -173,7 +173,7 @@ pub(super) fn stage_subtree_call_actuals<E>(
                     input,
                     &actuals,
                     locals
-                        .declared_read_call_receiver_v1(&call_site, prefix_known)
+                        .observed_call_receiver_v1(&call_site, prefix_known, homes)
                         .as_ref(),
                 ),
             )?;

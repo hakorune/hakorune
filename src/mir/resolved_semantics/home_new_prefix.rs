@@ -687,7 +687,7 @@ fn observe_plugin_call_v1(
 #[path = "home_borrowed_call_port.rs"]
 mod borrowed_call_port;
 pub(crate) use borrowed_call_port::{
-    BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, ObjectCallSourceSupportV1,
+    BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, ObjectCallSourceSupportV1, ObservedCallReceiverV1,
 };
 
 #[cfg(test)]

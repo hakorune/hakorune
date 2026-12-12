@@ -374,7 +374,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         initial.push((0, proof));
     }
     for (node, frame) in local_dynamic_reads {
-        if prepared.transfers_node_v1(node) || !seed_nodes.insert(node) {
+        // The selected call owns transferred receiver and argument reads.
+        if prepared.transfers_node_v1(node) {
+            continue;
+        }
+        if !seed_nodes.insert(node) {
             return Ok(None);
         }
         initial.push((node, CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
