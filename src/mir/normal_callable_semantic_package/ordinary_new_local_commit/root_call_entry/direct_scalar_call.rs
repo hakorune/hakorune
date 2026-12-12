@@ -503,38 +503,10 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         bindings.push(binding.clone());
-        let packet = DirectScalarCallProjectionV1 {
-            origin: ScalarCallSourceV1::Static {
-                original,
-                observations,
-                projections,
-                transport,
-            },
-            source,
-            dependencies,
-            arguments,
-            physical: DirectScalarPhysicalV1::Plain(binding),
-            original: bindings.clone(),
-            params: function.params.clone(),
-            param_types: function.signature.params.clone(),
-            carriers: function.metadata.physical_param_carriers.clone(),
-        };
-        packet.validate(
-            CallValidationContextV1::Lowering(self),
-            function,
-            None,
-            &bindings,
-            None,
-        )?;
-        let owner = packet.source.owner();
-        let group = RootLifecyclePrefixBindingGroupV1 {
-            site: packet.source.site().clone(),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::DirectScalar(Rc::new(packet)),
-            projected: false,
-        };
-        self.prepare_local_call_binding_group(owner, group)?
-            .commit()
+        self.commit_direct_scalar_call(
+            ScalarCallSourceV1::Static { original, observations, projections, transport },
+            source, dependencies, arguments, DirectScalarPhysicalV1::Plain(binding), bindings, function,
+        )
     }
     pub(crate) fn record_source_required_plain_call_v1(
         &self,
@@ -560,33 +532,11 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("direct-scalar/required-call-source"))?
             .clone();
         let bindings = vec![binding.clone()];
-        let packet = DirectScalarCallProjectionV1 {
-            origin: ScalarCallSourceV1::Direct(row),
-            source,
-            dependencies: argument_dependencies(function, &arguments)?,
-            arguments,
-            physical: DirectScalarPhysicalV1::Plain(binding),
-            original: bindings.clone(),
-            params: function.params.clone(),
-            param_types: function.signature.params.clone(),
-            carriers: function.metadata.physical_param_carriers.clone(),
-        };
-        packet.validate(
-            CallValidationContextV1::Lowering(self),
-            function,
-            None,
-            &bindings,
-            None,
-        )?;
-        let owner = packet.source.owner();
-        let group = RootLifecyclePrefixBindingGroupV1 {
-            site: packet.source.site().clone(),
-            bindings: bindings.into(),
-            proof: PrefixPhysicalProofV1::DirectScalar(Rc::new(packet)),
-            projected: false,
-        };
-        self.prepare_local_call_binding_group(owner, group)?
-            .commit()
+        let dependencies = argument_dependencies(function, &arguments)?;
+        self.commit_direct_scalar_call(
+            ScalarCallSourceV1::Direct(row), source, dependencies, arguments,
+            DirectScalarPhysicalV1::Plain(binding), bindings, function,
+        )
     }
     pub(crate) fn record_root_direct_scalar_call_bindings_v1(
         &self,
@@ -611,12 +561,28 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let bindings = combined;
+        let dependencies = argument_dependencies(function, &arguments)?;
+        self.commit_direct_scalar_call(
+            ScalarCallSourceV1::Direct(row), source, dependencies, arguments,
+            DirectScalarPhysicalV1::Invoke { invoke, normal }, bindings, function,
+        )
+    }
+    fn commit_direct_scalar_call(
+        &self,
+        origin: ScalarCallSourceV1,
+        source: LocalCallObservationV1,
+        dependencies: Vec<Binding>,
+        arguments: Vec<ValueId>,
+        physical: DirectScalarPhysicalV1,
+        bindings: Vec<Binding>,
+        function: &MirFunction,
+    ) -> Result<(), String> {
         let packet = DirectScalarCallProjectionV1 {
-            origin: ScalarCallSourceV1::Direct(row),
+            origin,
             source,
-            dependencies: argument_dependencies(function, &arguments)?,
+            dependencies,
             arguments,
-            physical: DirectScalarPhysicalV1::Invoke { invoke, normal },
+            physical,
             original: bindings.clone(),
             params: function.params.clone(),
             param_types: function.signature.params.clone(),
