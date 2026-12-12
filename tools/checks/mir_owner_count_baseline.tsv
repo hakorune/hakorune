@@ -62,3 +62,4 @@ original_argument_source_selectors	1
 borrowed_materialization_duplicate_owners	1
 dynamic_carrier_receiver_owners	1
 active_expression_reference_owners	1
+loop_entry_carrier_basis_owners	1

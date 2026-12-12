@@ -23,6 +23,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("static_argument_transport_owners", "static argument Forwarded transport projections"),
     ("conditional_argument_preparation_owners", "shared condition sites preparing original call actuals"),
     ("loop_carrier_transition_owners", "SourceLoopCarrierTransitionV2 construction in production"),
+    ("loop_entry_carrier_basis_owners", "LoopHeaderValueBasisV1 construction and Entry ownership"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
     ("source_binary_rhs_domain_owners", "source binary normal-result RHS domain decisions"),
     ("qualified_carrier_return_owners", "original completed carrier return qualification"),
@@ -689,6 +690,9 @@ impl<'a> Visit<'a> for Census<'_> {
         };
         if self.expand(&name).contains("SourceLoopCarrierTransitionV2") {
             self.hit("loop_carrier_transition_owners", symbol.ident.span());
+        }
+        if self.expand(&name).contains("LoopHeaderValueBasisV1") {
+            self.hit("loop_entry_carrier_basis_owners", symbol.ident.span());
         }
 
         let actions = if let Some(owner) = item.path.segments.iter().rev().nth(1) {
