@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use hakorune_mir_builder::BindingContext;
 
+#[cfg(test)]
 use crate::ast::Span;
 use crate::mir::builder::compilation_context::RecordLocalValue;
 use crate::mir::builder::type_context::TypeContext;
@@ -58,6 +59,14 @@ impl FunctionLoweringStateV1 {
     }
 
     pub(super) fn is_closed_for_external_commit(&self) -> bool {
+        #[cfg(test)]
+        let test_slots_closed = self.scope.loop_header_stack.is_empty()
+            && self.scope.loop_exit_stack.is_empty()
+            && self.compilation.reserved_value_ids.is_empty()
+            && self.value_origins.value_origin_spans.is_empty();
+        #[cfg(not(test))]
+        let test_slots_closed = true;
+
         self.current_function.is_none()
             && self.current_block.is_none()
             && self.variable_ctx.is_empty()
@@ -70,14 +79,11 @@ impl FunctionLoweringStateV1 {
             && self.binding_ctx.is_empty()
             && self.resolved_binding_state.session_success_is_closed(false)
             && self.scope.lexical_scope_stack.is_empty()
-            && self.scope.loop_header_stack.is_empty()
-            && self.scope.loop_exit_stack.is_empty()
+            && test_slots_closed
             && self.scope.if_merge_stack.is_empty()
             && self.scope.function_param_names.is_empty()
             && self.scope.fastmem_region_stack.is_empty()
-            && self.compilation.reserved_value_ids.is_empty()
             && self.compilation.record_local_values.is_empty()
-            && self.value_origins.value_origin_spans.is_empty()
             && self.value_origins.value_origin_callers.is_empty()
             && self.pending_phis.is_empty()
             && self.local_ssa_map.is_empty()
@@ -98,7 +104,9 @@ impl FunctionLoweringStateV1 {
 #[derive(Debug, Default)]
 pub(super) struct FunctionScopeStateV1 {
     pub(super) lexical_scope_stack: Vec<LexicalScopeFrame>,
+    #[cfg(test)]
     pub(super) loop_header_stack: Vec<BasicBlockId>,
+    #[cfg(test)]
     pub(super) loop_exit_stack: Vec<BasicBlockId>,
     pub(super) if_merge_stack: Vec<BasicBlockId>,
     pub(super) function_param_names: HashSet<String>,
@@ -193,8 +201,18 @@ impl FunctionCompilationScratchV1 {
 /// FunctionOwned leaves split from the mixed `CompilationContext`.
 #[derive(Debug, Default)]
 pub(super) struct FunctionCompilationScratchV1 {
+    #[cfg(test)]
     pub(super) reserved_value_ids: HashSet<ValueId>,
     pub(super) record_local_values: HashMap<ValueId, RecordLocalValue>,
+}
+
+impl FunctionCompilationScratchV1 {
+    pub(super) fn value_id_is_reserved(&self, _id: &ValueId) -> bool {
+        #[cfg(test)]
+        { self.reserved_value_ids.contains(_id) }
+        #[cfg(not(test))]
+        { false }
+    }
 }
 
 /// ValueId-keyed metadata facts currently missing from the legacy snapshot.
@@ -202,12 +220,14 @@ pub(super) struct FunctionCompilationScratchV1 {
 /// `value_origin_newbox` stays in `TypeContext`; it must not be duplicated here.
 #[derive(Debug, Default)]
 pub(super) struct FunctionValueOriginFactsV1 {
+    #[cfg(test)]
     pub(super) value_origin_spans: HashMap<ValueId, Span>,
     pub(super) value_origin_callers: HashMap<ValueId, String>,
 }
 
 impl FunctionValueOriginFactsV1 {
 
+    #[cfg(test)]
     #[inline]
     pub(super) fn span(&self, value: ValueId) -> Option<Span> {
         self.value_origin_spans.get(&value).copied()

@@ -30,8 +30,7 @@ impl super::super::MirBuilder {
             if !self
                 .function_state
                 .compilation
-                .reserved_value_ids
-                .contains(&candidate)
+                .value_id_is_reserved(&candidate)
             {
                 return candidate;
             }
