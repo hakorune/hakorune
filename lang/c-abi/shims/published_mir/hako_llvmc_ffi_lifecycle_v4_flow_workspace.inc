@@ -131,6 +131,37 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
   return 1;
 }
 
+/* Read a snapshot, consume each moved obligation once, then install the
+ * Phi destinations. A borrowed input leaves its exact stable Home live. */
+static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predecessor,
+    yyjson_val* target, const hako_lv4_state* before, hako_lv4_state* after) {
+  yyjson_val* rows = yyjson_obj_get(target, "instructions");
+  for (int install = 0; install <= 1; install++) {
+    for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
+      yyjson_val* phi = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
+      if (!lv4_is(phi, "op", "phi")) break;
+      hako_lv4_value* dest = lv4_index_value(fn, lv4_u(phi, "dst"));
+      if (!dest || dest->kind != LV4_DYNAMIC_CARRIER) continue;
+      hako_lv4_value* from = lv4_carrier_phi_input(fn, dest, predecessor);
+      hako_lv4_value* flag = lv4_carrier_phi_input(fn, &fn->values[dest->carrier_flag], predecessor);
+      if (!from || !flag || !lv4_dynamic_carrier_live(from, before)) return 0;
+      int loan = lv4_is(flag->instruction, "op", "const_bool") &&
+          !yyjson_is_true(yyjson_obj_get(flag->instruction, "value"));
+      hako_lv4_state mode = loan ? LV4_DYNAMIC_CARRIER_BORROWED : before[from->origin];
+      if (install) {
+        if (after[dest->origin] ||
+            ((mode & LV4_DYNAMIC_CARRIER_BORROWED) &&
+             (dest->carrier_support < 0 || after[dest->carrier_support] != LV4_DYNAMIC_CARRIER_LIVE))) return 0;
+        after[dest->origin] = mode;
+      } else if (!loan) {
+        if (!after[from->origin]) return 0;
+        after[from->origin] = 0;
+      }
+    }
+  }
+  return 1;
+}
+
 /* A join of the same sole live Home at two acquisition ranks (a replacement
  * End that succeeded versus faulted) orders nothing: no other rank exists. */
 static int lv4_sole_home_rank_join(const hako_lv4_state* saved, const hako_lv4_state* state,
@@ -164,6 +195,15 @@ static int lv4_indexed_deliver(hako_lv4_worklist* work, size_t target,
       if ((saved[i] == LV4_MAP_VIEW_EXPIRED && state[i] == LV4_LIVE) ||
           (state[i] == LV4_MAP_VIEW_EXPIRED && saved[i] == LV4_LIVE)) {
         changed |= saved[i] != LV4_MAP_VIEW_EXPIRED; saved[i] = LV4_MAP_VIEW_EXPIRED;
+        continue;
+      }
+      if (i >= work->count &&
+          ((saved[i] == LV4_DYNAMIC_CARRIER_LIVE || saved[i] == LV4_DYNAMIC_CARRIER_BORROWED ||
+            saved[i] == LV4_DYNAMIC_CARRIER_JOINED) &&
+           (state[i] == LV4_DYNAMIC_CARRIER_LIVE || state[i] == LV4_DYNAMIC_CARRIER_BORROWED ||
+            state[i] == LV4_DYNAMIC_CARRIER_JOINED))) {
+        hako_lv4_state joined = saved[i] | state[i];
+        changed |= joined != saved[i]; saved[i] = joined;
         continue;
       }
       if (lv4_sole_home_rank_join(saved, state, work->count, i)) continue;

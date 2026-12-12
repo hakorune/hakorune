@@ -159,29 +159,44 @@ impl TextJoinPointValueV1 {
 pub(in crate::mir) struct DynamicJoinPointValueV1 {
     source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
     relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+    ownership: Option<ValueId>,
 }
 impl PartialEq for DynamicJoinPointValueV1 {
     fn eq(&self, other: &Self) -> bool {
         self.source == other.source && Rc::ptr_eq(&self.relation, &other.relation)
+            && self.ownership == other.ownership
     }
 }
 impl DynamicJoinPointValueV1 {
     pub(in crate::mir::builder) fn new(
         source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
         relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+        ownership: Option<&crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
         function: &crate::mir::MirFunction,
     ) -> Result<Rc<Self>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
         if !matches!(source, Producer::Header(_) | Producer::After { .. }) {
             return Err("[freeze:contract][local-read/dynamic-loop-point-source-kind]".into());
         }
-        relation.identity_phi_binding_v1()?;
-        if matches!(source, Producer::After { .. }) {
+        let block = relation.identity_phi_binding_v1()?.0;
+        let completed = matches!(source, Producer::After { .. });
+        if completed {
             relation.require_completed_v1()?;
         }
         relation.verify(function)?;
-        Ok(Rc::new(Self { source, relation }))
+        let ownership = ownership.map(|flag| {
+            flag.verify(function)?;
+            if completed {
+                flag.require_completed_v1()?;
+            }
+            if flag.identity_phi_binding_v1()?.0 != block || flag.values().0 == relation.values().0 {
+                return Err("[freeze:contract][local-read/dynamic-loop-point-source-kind]".to_owned());
+            }
+            Ok(flag.values().0)
+        }).transpose()?;
+        Ok(Rc::new(Self { source, relation, ownership }))
     }
+    pub(in crate::mir) fn ownership(&self) -> Option<ValueId> { self.ownership }
     pub(in crate::mir) fn binding(&self) -> BindingRefV1 {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
         match &self.source {

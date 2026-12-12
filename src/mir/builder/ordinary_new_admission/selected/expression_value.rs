@@ -20,7 +20,7 @@ pub(super) use cleanup::{
     bool_condition_temporary_operations_v1, check_i64_destination_v1, finish_bool_condition_continuation_v1,
     finish_deferred_argument_continuation, finish_dynamic_initializer_continuation,
     finish_rebind_continuation, finish_residence_with_displaced_continuation,
-    finish_carrier_return, finish_scalar_continuation, finish_value_continuation_v1, materialize_carrier_return_v1, materialize_text_root,
+    finish_carrier_handoff, finish_scalar_continuation, finish_value_continuation_v1, materialize_carrier_return_v1, materialize_text_root,
     materialize_text_root_for_destination_v1,
 };
 
@@ -118,8 +118,9 @@ pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut Ca
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1, comparison: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     retained_argument_frames: &[std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
+    unwind: Option<&[HomeCleanupActionV1]>,
 ) -> Result<EmittedExpressionBodyV1, String> {
-    emit_body_with_prefix(builder, state, ledger, frame, Some(comparison), None, None, None,
+    emit_body_with_prefix(builder, state, ledger, frame, Some(comparison), None, unwind, None,
         &mut |builder, state, call, acquired, values, bindings|
             super::terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                 builder, state, ledger, frame, call, acquired, values, bindings,

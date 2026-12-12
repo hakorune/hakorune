@@ -23,12 +23,24 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     Scalar(CheckedScalarReferenceV1),
 }
 impl CheckedExpressionReferenceV1 {
-    pub(crate) fn invocation_carrier_home_v1(&self) -> Option<super::super::BindingRefV1> {
-        match self {
+    pub(crate) fn has_live_dynamic_carrier_v2(&self, homes: &[LiveHomeV1]) -> bool {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        let support = match self {
             Self::DynamicInvocationResult(frame) => frame.dynamic_home_binding_v1(),
-            Self::LoopDynamic(read) => read.producer().invocation_home_v1(),
+            Self::LoopDynamic(read) => match read.producer() {
+                Producer::BindingRebind(frame) => return frame.retains_dynamic_root_v2(),
+                Producer::After { product, binding }
+                    if product.has_owned_dynamic_carrier_v2(*binding) =>
+                {
+                    return homes.contains(&LiveHomeV1::DynamicLoopAfter {
+                        product: Rc::clone(product), binding: *binding,
+                    });
+                }
+                producer => producer.invocation_home_v1(),
+            },
             _ => None,
-        }
+        };
+        support.is_some_and(|owner| homes.contains(&LiveHomeV1::Stable(owner)))
     }
 
     pub(crate) fn source_entry_requirement_v1(

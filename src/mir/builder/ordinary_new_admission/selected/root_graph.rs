@@ -68,6 +68,11 @@ impl RootGraphWriterPortV1 for RawRootGraphWriterV1 {
                     ..
                 }
                 | MirInstruction::Invoke { .. }
+                | MirInstruction::Branch {
+                    then_edge_args: None,
+                    else_edge_args: None,
+                    ..
+                }
         ) {
             return Err(freeze("root-graph-terminator-unsupported"));
         }
@@ -193,7 +198,7 @@ pub(super) fn emit_cleanup_suffixes_with_parent_v1(
     fault_nodes.insert(Vec::<usize>::new(), fault_terminal);
     let mut normal_origins = Vec::with_capacity(normal_operations.len());
     for (index, operation) in normal_operations.iter().enumerate().rev() {
-        let fault = if matches!(operation, HomeCleanupActionV1::Invoke(_)) {
+        let fault = if !matches!(operation, HomeCleanupActionV1::ArrayRelease(_)) {
             emit_pending_root_fault_sequence(
                 writer,
                 builder,
@@ -274,8 +279,9 @@ pub(super) fn cleanup_action_step_with_writer(
     fault_next: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<(BasicBlockId, (BasicBlockId, MirInstruction)), String> {
-    let operation = match action {
-        HomeCleanupActionV1::Invoke(operation) => operation,
+    let (operation, condition) = match action {
+        HomeCleanupActionV1::Invoke(operation) => (operation, None),
+        HomeCleanupActionV1::GuardedInvoke { condition, operation } => (operation, Some(condition)),
         HomeCleanupActionV1::ArrayRelease(value) => {
             let entry = writer.reserve_block(builder)?;
             let binding =
@@ -283,7 +289,20 @@ pub(super) fn cleanup_action_step_with_writer(
             return Ok((entry, binding));
         }
     };
-    let entry = cleanup_step_with_writer(writer, builder, frame, operation, normal_next, fault_next, bindings)?;
+    let invoke = cleanup_step_with_writer(writer, builder, frame, operation, normal_next, fault_next, bindings)?;
+    let entry = if let Some(condition) = condition {
+        let gate = writer.reserve_block(builder)?;
+        writer.append_terminated(builder, gate, MirInstruction::Branch {
+            condition,
+            then_bb: invoke,
+            else_bb: normal_next,
+            then_edge_args: None,
+            else_edge_args: None,
+        }, bindings)?;
+        gate
+    } else {
+        invoke
+    };
     let binding = bindings.last().cloned().ok_or_else(|| freeze("root-home-release-binding-missing"))?;
     Ok((entry, binding))
 }

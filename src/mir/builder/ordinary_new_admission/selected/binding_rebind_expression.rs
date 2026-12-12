@@ -25,7 +25,7 @@ pub(in crate::mir::builder) fn emit(
         CheckedRebindDestinationV1::prepare(builder, state, ledger, Rc::clone(&frame))?;
     let name = destination.name().to_owned();
     let previous = destination.previous();
-    let loop_residency = if frame.text_loop_carrier_v1().is_some() {
+    let loop_residency = if frame.text_loop_carrier_v1().is_some() || frame.owned_dynamic_loop_carrier_v2().is_some() {
         Some((
             source_loop.ok_or_else(|| freeze("rebind-expression/old-text-end"))?,
             state
@@ -43,10 +43,10 @@ pub(in crate::mir::builder) fn emit(
                 .as_ref()
                 .ok_or_else(|| freeze("no-function"))?;
             let (old, unwind) =
-                ledger.prepare_loop_text_rebind_unwind_v2(&frame, product, read, function)?;
+                ledger.prepare_loop_carrier_rebind_unwind_v2(&frame, product, read, function)?;
             (Some(old), Some(unwind))
         }
-        None => (ledger.text_rebind_displaced_end_v1(&frame)?, None),
+        None => (ledger.text_rebind_displaced_end_v1(&frame)?.map(Into::into), None),
     };
     use expression_value::TextMaterialization;
     let materialization = if frame.materializes_root() {

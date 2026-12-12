@@ -70,6 +70,7 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
         use crate::mir::instruction::StringInvokeOperation as StringOp;
         let preserve_operand = matches!(operation,
             InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
+            | InvokeOperation::DynamicCarrierEnd { .. }
             | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
             | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. }));
         let action = (|| {

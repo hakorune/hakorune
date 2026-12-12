@@ -12,6 +12,9 @@ static int lv4_state_empty(const hako_lv4_state* state, size_t count) {
 /* A carrier lease uses its exact SSA origin slot. The kind table distinguishes
  * it from owned object/string/map state and Return requires it to be ended. */
 #define LV4_DYNAMIC_CARRIER_LIVE (UINT64_C(5) << 32)
+/* The joined slot may also lend the token of its separately live source. */
+#define LV4_DYNAMIC_CARRIER_BORROWED (UINT64_C(1) << 56)
+#define LV4_DYNAMIC_CARRIER_JOINED (LV4_DYNAMIC_CARRIER_LIVE | LV4_DYNAMIC_CARRIER_BORROWED)
 #define LV4_CARRIER_ARRAY_LIVE (UINT64_C(6) << 32)
 #define LV4_SHARED_BORROW_LIVE (UINT64_C(7) << 32)
 /* Stays an outstanding view obligation, but cannot be read. */

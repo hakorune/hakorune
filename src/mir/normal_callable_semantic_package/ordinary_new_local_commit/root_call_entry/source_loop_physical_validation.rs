@@ -39,6 +39,9 @@ pub(super) fn validate_owned_v2(
         }
     }
     claim(graph.result.original(), false)?;
+    for constant in &graph.carrier_constants {
+        claim(constant, false)?;
+    }
     for frame in &graph.frames {
         let mut dependencies = Vec::new();
         frame

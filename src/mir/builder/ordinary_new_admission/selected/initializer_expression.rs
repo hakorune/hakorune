@@ -445,7 +445,7 @@ pub(in crate::mir::builder) fn emit(
     let loop_residency = source_loop
         .map(|product| {
             let reads = product
-                .expression_text_fault_producers_v2(frame.source())?
+                .expression_carrier_fault_producers_v2(frame.source())?
                 .iter()
                 .map(|(binding, _)| {
                     state
@@ -459,7 +459,7 @@ pub(in crate::mir::builder) fn emit(
     let unwind = loop_residency
         .as_ref()
         .map(|(product, reads)| {
-            ledger.prepare_loop_expression_text_unwind_v2(
+            ledger.prepare_loop_expression_carrier_unwind_v2(
                 frame.evaluation(),
                 product,
                 reads,

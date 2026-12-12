@@ -201,6 +201,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                     index,
                     &consume_receiver,
                     &retained_argument_frames,
+                    self.active_source_loop_product.as_ref(),
                 )?
             }
             Node::Reference(_) => {
@@ -340,6 +341,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                     index,
                     &consume_receiver,
                     &retained_argument_frames,
+                    self.active_source_loop_product.as_ref(),
                 )?
             }
             Node::MethodCall

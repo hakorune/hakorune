@@ -66,6 +66,7 @@ pub(in crate::mir) enum BoolConditionValueProofV1 {
         >,
         /// The receiver reads a Core input borrows through the shared path read.
         path_reads: Box<[Rc<crate::mir::builder::ExactLexicalReadV1>]>,
+        carrier_reads: Option<Vec<crate::mir::builder::BindingValueObservationV2>>,
         entry: Option<Binding>,
         terminal: Option<Binding>,
         continuation: Option<Binding>,
@@ -184,6 +185,32 @@ impl BoolConditionSealV1 {
     }
 }
 impl EmittedBoolConditionProjectionV1 {
+    fn comparison_carrier_unwind_v2(
+        &self,
+        node: &BoolConditionNodeProjectionV1,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&Finished>,
+    ) -> Result<Option<Vec<HomeCleanupActionV1>>, String> {
+        let BoolConditionValueProofV1::ScalarInvocation { carrier_reads, .. } = &node.proof
+            else { return Err(freeze("bool-condition/text-comparison-source")); };
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
+        match (&self.materialization, carrier_reads) {
+            (BoolConditionOuterV2::SourceLoop { product, .. }, Some(reads)) => {
+                context.ledger().loop_expression_carrier_unwind_v2(
+                    self.frame.evaluation(), product, reads, context, function, finishing,
+                ).map(Some)
+            }
+            (BoolConditionOuterV2::SourceLoop { product, .. }, None)
+                if product.expression_carrier_fault_producers_v2(self.frame.source())?.iter()
+                    .any(|(_, producer)| matches!(producer, Producer::Dynamic(_))) =>
+            {
+                Err(freeze("bool-condition/carrier-source"))
+            }
+            (_, None) => Ok(None),
+            _ => Err(freeze("bool-condition/carrier-source")),
+        }
+    }
     pub(super) fn comparison_inputs_v1<'a>(
         &'a self,
         node: &'a BoolConditionNodeProjectionV1,

@@ -97,6 +97,13 @@ fn edges(terminal: &MirInstruction) -> Result<Vec<(usize, BasicBlockId)>, String
             target,
             edge_args: None,
         } => Ok(vec![(0, *target)]),
+        MirInstruction::Branch {
+            then_bb,
+            else_bb,
+            then_edge_args: None,
+            else_edge_args: None,
+            ..
+        } => Ok(vec![(0, *then_bb), (1, *else_bb)]),
         MirInstruction::Invoke {
             operation:
                 InvokeOperation::HomeRelease { .. }

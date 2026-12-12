@@ -196,7 +196,7 @@ fn planned_array_releases<'plan>(
 ) -> BTreeSet<crate::mir::ValueId> {
     steps.into_iter().filter_map(|action| match action {
         HomeCleanupActionV1::ArrayRelease(value) => Some(*value),
-        HomeCleanupActionV1::Invoke(_) => None,
+        HomeCleanupActionV1::Invoke(_) | HomeCleanupActionV1::GuardedInvoke { .. } => None,
     }).chain(text_arrays.iter().copied()).collect()
 }
 
@@ -271,7 +271,7 @@ fn cleanup_step(
     expected: &HomeCleanupActionV1,
     frame: Option<crate::mir::ValueId>,
     planned_arrays: &BTreeSet<crate::mir::ValueId>,
-) -> Result<(CleanupCursor, Option<BasicBlockId>), String> {
+) -> Result<(CleanupCursor, Option<BasicBlockId>, Option<BasicBlockId>), String> {
     match (expected, cursor.next_release(function, planned_arrays)?) {
         (HomeCleanupActionV1::ArrayRelease(_), Some((index, row)))
             if expected.matches_instruction(row) =>
@@ -282,11 +282,42 @@ fn cleanup_step(
                     ..cursor
                 },
                 None,
+                None,
             ))
         }
         (HomeCleanupActionV1::Invoke(operation), None) => {
             let (normal, fault_edge) = release(function, cursor.block, operation, frame)?;
-            Ok((CleanupCursor::at(normal), Some(fault_edge)))
+            Ok((CleanupCursor::at(normal), Some(fault_edge), None))
+        }
+        (HomeCleanupActionV1::GuardedInvoke { condition, operation }, None) => {
+            let MirInstruction::Branch {
+                condition: actual, then_bb, else_bb, then_edge_args: None, else_edge_args: None,
+            } = terminal(function, cursor.block)? else {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[ordered-path] guard {:?}: expected {expected:?}, found {:?}", cursor.block, terminal(function, cursor.block)?);
+                }
+                return Err(fault("ordered-path/operation"));
+            };
+            if condition != actual || then_bb == else_bb {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[ordered-path] guard {:?}: expected {condition:?}, found {actual:?}; targets {then_bb:?}/{else_bb:?}", cursor.block);
+                }
+                return Err(fault("ordered-path/operation"));
+            }
+            let invoked = cleanup_terminal(
+                function, CleanupCursor::at(*then_bb), None, planned_arrays,
+            )?;
+            let (normal, fault_edge) = release(function, invoked, operation, frame)?;
+            let joined = CleanupCursor::at(normal).skip_forwarding(
+                function, Some(*else_bb), planned_arrays,
+            )?;
+            if joined != CleanupCursor::at(*else_bb) {
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[ordered-path] guard {:?} joins {:?}, expected {else_bb:?}", cursor.block, joined.block);
+                }
+                return Err(fault("ordered-path/operation"));
+            }
+            Ok((joined, Some(fault_edge), Some(invoked)))
         }
         _ => Err(fault("ordered-path/operation")),
     }
@@ -335,7 +366,8 @@ fn pending_operations_with_resolver_v2(
         }
         consumed.insert(cursor.block);
         let expected = resolve(cursor.block, operation)?;
-        let (normal, fault_edge) = cleanup_step(function, cursor, &expected, frame, planned_arrays)?;
+        let (normal, fault_edge, invoked) = cleanup_step(function, cursor, &expected, frame, planned_arrays)?;
+        consumed.extend(invoked);
         cursor = normal.skip_forwarding(function, stop, planned_arrays)?;
         if Some(cursor.block) == stop {
             return Err(fault("ordered-path/fault-continuation"));
@@ -381,9 +413,10 @@ fn normal_steps_with_resolver_v2(
         }
         let cover = check_normal(step, cursor.block, expected)?;
         let operation = resolve(cursor.block, expected)?;
-        let (next, fault_edge) = cleanup_step(function, cursor, &operation, frame, planned_arrays)?;
+        let (next, fault_edge, invoked) = cleanup_step(function, cursor, &operation, frame, planned_arrays)?;
         if cover {
             covered.insert(cursor.block);
+            covered.extend(invoked);
         }
         if let Some(fault_edge) = fault_edge {
             covered.extend(pending_operations_with_resolver_v2(

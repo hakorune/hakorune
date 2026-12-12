@@ -587,7 +587,12 @@ impl EmittedBoolConditionProjectionV1 {
                     if !scoped_calls.is_empty() {
                         return Err(freeze("bool-condition/scoped-call-source"));
                     }
+                    let carrier_unwind = self.comparison_carrier_unwind_v2(node, context, function, finishing)?;
                     let projection = self.comparison_inputs_v1(node)?;
+                    let projection = match &carrier_unwind {
+                        Some(unwind) => projection.with_prior_home_unwind(unwind),
+                        None => projection,
+                    };
                     projection.validate_continuation_v1(
                         context,
                         function,

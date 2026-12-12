@@ -7,6 +7,8 @@ typedef struct {
   yyjson_val* definition_block;
   int kind, origin, object_id_set, kind_class, counted_nullable, counted_map;
   size_t kind_parent, alias_root;
+  size_t carrier_flag;
+  int carrier_support;
   unsigned char alias_state, seed_state;
 } hako_lv4_value;
 
@@ -28,7 +30,7 @@ typedef struct hako_lv4_function_index {
   int receiver_object_set;
   uint32_t return_object;
   int return_object_state;
-  int has_text_carriers, has_owned_parameters, has_counted;
+  int has_text_carriers, has_owned_parameters, has_counted, has_dynamic_carriers;
   int has_map_support, has_map_views;
   /* Sibling table and the scalar-leaf fact: a body whose only effects are
      scalar field reads/writes can never mutate a Map slot or any residence. */
@@ -45,7 +47,7 @@ typedef struct hako_lv4_function_index {
 } hako_lv4_function_index;
 
 static size_t lv4_state_count(const hako_lv4_function_index* fn) {
-  return fn->block_count + ((fn->has_text_carriers || fn->has_owned_parameters || fn->has_counted) ? fn->value_count : 0);
+  return fn->block_count + ((fn->has_text_carriers || fn->has_owned_parameters || fn->has_counted || fn->has_dynamic_carriers) ? fn->value_count : 0);
 }
 typedef struct hako_lv4_layout_index {
   uint32_t id;
@@ -301,9 +303,13 @@ static int lv4_transparent_alias_kind(hako_lv4_function_index* fn, hako_lv4_valu
 
 #include "hako_llvmc_ffi_lifecycle_v4_counted_index.inc"
 
+#include "hako_llvmc_ffi_lifecycle_v4_dynamic_carrier_index.inc"
+
 static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn) {
   for (size_t i = 0; i < fn->value_count; i++) {
     fn->values[i].kind_parent = i;
+    fn->values[i].carrier_flag = SIZE_MAX;
+    fn->values[i].carrier_support = -1;
     if (in->measurement) in->measurement->v4_index_resolves++;
     if (!lv4_index_seed(in, fn, &fn->values[i])) return 0;
   }
@@ -333,13 +339,19 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
     }
     value->kind = resolved;
     if (value->kind == LV4_BAD) return 0;
+    if (value->kind == LV4_DYNAMIC_CARRIER && lv4_is(value->instruction, "op", "phi")) {
+      if (i > INT_MAX || fn->block_count > INT_MAX - i) return 0;
+      value->origin = (int)(fn->block_count + i);
+      fn->has_dynamic_carriers = 1;
+    }
   }
-  if (!lv4_counted_index(in, fn)) return 0;
+  if (!lv4_counted_index(in, fn) ||
+      (fn->has_dynamic_carriers && !lv4_index_carrier_ownership(fn))) return 0;
   for (size_t i = 0; i < fn->value_count; i++) {
     hako_lv4_value* value = &fn->values[i];
     if (!lv4_is(value->instruction, "op", "phi") ||
         value->kind == LV4_I64 || value->kind == LV4_BOOL || value->kind == LV4_TEXT_OPERAND ||
-        value->kind == LV4_COUNTED) continue;
+        value->kind == LV4_COUNTED || value->kind == LV4_DYNAMIC_CARRIER) continue;
     hako_lv4_value* root = lv4_value_alias_root(fn, value);
     /* A readonly graph retains all Calls instead of choosing one origin. */
     if (root == value && lv4_read_result_join_root(fn, value)) {
@@ -361,8 +373,13 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
         value->kind == LV4_MAP_VIEW || value->kind == LV4_TEXT_VIEW || value->kind == LV4_OWNED_STRING)
       return 0;
     if (value->kind == LV4_I64 || value->kind == LV4_BOOL) continue;
-    hako_lv4_value* source = lv4_value_alias_root(fn, value);
+    hako_lv4_value* source = value->kind == LV4_DYNAMIC_CARRIER ?
+        lv4_carrier_copy_root(fn, value) : lv4_value_alias_root(fn, value);
     if (!source || source->kind != value->kind) return 0;
+    if (value->kind == LV4_DYNAMIC_CARRIER) {
+      value->carrier_flag = source->carrier_flag;
+      value->carrier_support = source->carrier_support;
+    }
     if (lv4_read_result_join_root(fn, value)) {
       if (!lv4_read_call_graph(fn, value, NULL, NULL)) return 0;
       continue; /* No Call's origin, object or lease is assigned to this graph. */

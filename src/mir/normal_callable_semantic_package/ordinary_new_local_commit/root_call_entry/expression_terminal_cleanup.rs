@@ -373,10 +373,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 return Err(freeze("expression/residence-install-shape"));
             };
             let expected_previous = match displaced {
-                Some(InvokeOperation::String(
+                Some(HomeCleanupActionV1::Invoke(InvokeOperation::String(
                     crate::mir::instruction::StringInvokeOperation::End { value }
                     | crate::mir::instruction::StringInvokeOperation::EndIfOwned { value },
-                )) => Some(*value),
+                ))) => Some(*value),
                 Some(_) => return Err(freeze("expression/residence-replacement-kind")),
                 None => None,
             };
@@ -444,13 +444,20 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier }.into());
             normal_indices.iter_mut().for_each(|index| *index += 1);
         }
+        let dynamic_replacement = match forwarded_dynamic_carrier {
+            Some((carrier, CarrierHandoffV1::Rebind)) => Some(carrier),
+            _ => None,
+        };
+        if let Some(carrier) = dynamic_replacement {
+            full.insert(normal_indices.len(), InvokeOperation::DynamicCarrierEnd { carrier }.into());
+        }
         let displaced_after = displaced
             .map(|old| {
                 super::super::super::order_displaced_home_v2(
                     &mut full,
                     &mut normal_indices,
-                    &old.clone().into(),
-                    residence.is_some(),
+                    old,
+                    residence.is_some() || dynamic_replacement.is_some(),
                 )
             })
             .transpose()?
@@ -473,7 +480,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
             &mut |_, operation| Ok(operation.clone()), &text_arrays,
             &mut |_, _, operation| {
-                if !matches!(operation, HomeCleanupActionV1::Invoke(_)) {
+                if !matches!(operation, HomeCleanupActionV1::Invoke(_) | HomeCleanupActionV1::GuardedInvoke { .. }) {
                     return Err(freeze("expression/normal-cleanup-kind"));
                 }
                 Ok(true)

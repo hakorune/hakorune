@@ -437,6 +437,13 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             fault_landing,
                             ..
                         } => pending.extend([*normal_landing, *fault_landing]),
+                        MirInstruction::Branch {
+                            then_bb,
+                            else_bb,
+                            then_edge_args: None,
+                            else_edge_args: None,
+                            ..
+                        } if covered.contains(&id) => pending.extend([*then_bb, *else_bb]),
                         MirInstruction::ReturnFault { .. } => {}
                         _ => return Err(freeze("print-expression/scope-escape")),
                     }
@@ -467,6 +474,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         binding.1,
                         MirInstruction::Invoke { .. }
                             | MirInstruction::ArrayResidenceRelease { .. }
+                            | MirInstruction::Branch { .. }
                     );
             if !approved || !self.original.contains(binding) && !copies.contains(binding) {
                 return Err(freeze("print-expression/unowned-scope-instruction"));

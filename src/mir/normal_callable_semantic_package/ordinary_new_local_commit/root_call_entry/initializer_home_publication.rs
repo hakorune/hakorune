@@ -228,14 +228,14 @@ impl OrdinaryNewClaimLedgerV1 {
 impl OrdinaryNewClaimLedgerV1 {
     /// The retained source transition, not the descriptor tag, grants the old
     /// residency's End. Ordinary Homes keep their existing unwind authority.
-    pub(in crate::mir) fn prepare_loop_text_rebind_unwind_v2(
+    pub(in crate::mir) fn prepare_loop_carrier_rebind_unwind_v2(
         &self,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         read: &crate::mir::builder::BindingValueObservationV2,
         function: &MirFunction,
-    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
-        self.loop_text_rebind_unwind_v2(
+    ) -> Result<(HomeCleanupActionV1, Vec<HomeCleanupActionV1>), String> {
+        self.loop_carrier_rebind_unwind_v2(
             frame,
             product,
             read,
@@ -245,7 +245,7 @@ impl OrdinaryNewClaimLedgerV1 {
         )
     }
 
-    pub(super) fn loop_text_rebind_unwind_v2(
+    pub(super) fn loop_carrier_rebind_unwind_v2(
         &self,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
@@ -253,9 +253,10 @@ impl OrdinaryNewClaimLedgerV1 {
         context: crate::mir::normal_callable_semantic_package::CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
+    ) -> Result<(HomeCleanupActionV1, Vec<HomeCleanupActionV1>), String> {
         let basis = frame
             .text_loop_carrier_v1()
+            .or_else(|| frame.owned_dynamic_loop_carrier_v2())
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
         let retained = self
             .retained_source_loop_recipe_v2(frame.source().owner(), basis.source().site())?
@@ -264,9 +265,9 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("rebind-expression/old-text-end"));
         }
         let before = product
-            .text_rebind_before_v2(frame)?
+            .carrier_rebind_before_v2(frame)?
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
-        let unwind = self.loop_expression_text_unwind_v2(
+        let unwind = self.loop_expression_carrier_unwind_v2(
             frame.evaluation(),
             product,
             std::slice::from_ref(read),
@@ -275,14 +276,15 @@ impl OrdinaryNewClaimLedgerV1 {
             finishing,
         )?;
         let reason = "rebind-expression/old-text-end";
-        if !before.permits_rebind_end_v1(basis) {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
+        if matches!(before, Producer::Text(text) if !text.permits_rebind_end_v1(basis)) {
             return Err(freeze(reason));
         }
-        let old = self.project_loop_text_end_v1(read, before, reason, reason)?
+        let old = self.project_loop_carrier_end_v2(read, before, reason, reason)?
             .ok_or_else(|| freeze(reason))?;
         if unwind
             .iter()
-            .filter(|operation| **operation == HomeCleanupActionV1::from(old.clone()))
+            .filter(|operation| **operation == old)
             .count()
             != 1
         {
@@ -359,14 +361,14 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn prepare_loop_expression_text_unwind_v2(
+    pub(in crate::mir) fn prepare_loop_expression_carrier_unwind_v2(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         reads: &[crate::mir::builder::BindingValueObservationV2],
         function: &MirFunction,
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        self.loop_expression_text_unwind_v2(
+        self.loop_expression_carrier_unwind_v2(
             frame,
             product,
             reads,
@@ -405,7 +407,37 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(Some(operation))
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn loop_expression_text_unwind_v2(
+    pub(in crate::mir) fn project_loop_carrier_end_v2(
+        &self,
+        read: &crate::mir::builder::BindingValueObservationV2,
+        producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1,
+        unsupported: &str,
+        missing_residence: &str,
+    ) -> Result<Option<HomeCleanupActionV1>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            SourceLoopDynamicProducerV1 as Dynamic, SourceLoopValueProducerV1 as Producer,
+        };
+        let end = match producer {
+            Producer::Text(text) => return self.project_loop_text_end_v1(
+                read, text, unsupported, missing_residence,
+            ).map(|operation| operation.map(Into::into)),
+            Producer::Dynamic(source @ (Dynamic::Header(_) | Dynamic::After { .. })) => {
+                let point = read.loan_dynamic_join_v1(source)?;
+                HomeCleanupActionV1::GuardedInvoke {
+                    condition: point.ownership().ok_or_else(|| freeze(missing_residence))?,
+                    operation: InvokeOperation::DynamicCarrierEnd { carrier: point.value() },
+                }
+            }
+            Producer::Dynamic(Dynamic::BindingRebind(frame)) if frame.retains_dynamic_root_v2() => {
+                let (carrier, _) = read.loan_checked_rebind_v1(frame)?;
+                InvokeOperation::DynamicCarrierEnd { carrier }.into()
+            }
+            _ => return Err(freeze(unsupported)),
+        };
+        Ok(Some(end))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn loop_expression_carrier_unwind_v2(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
@@ -419,7 +451,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !product.owns_expression_v2(frame.source()) {
             return Err(freeze("source-loop/text-point-binding"));
         }
-        let sources = product.expression_text_fault_producers_v2(frame.source())?;
+        let sources = product.expression_carrier_fault_producers_v2(frame.source())?;
         if reads.len() != sources.len() || sources.len() > 1 {
             // Distinct conditional Header generations need a source acquisition
             // order; the source map's key order never supplies that proof.
@@ -427,13 +459,36 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut unwind = self.prior_home_unwind_for(frame.prior_homes())?;
         for ((binding, producer), read) in sources.iter().zip(reads) {
-            super::expression_projection::ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
-                *binding, producer, read, context, function, finishing)?;
-            if let Some(end) = self.project_loop_text_end_v1(
-                read, producer, "source-loop/text-point-binding", "rebind-expression/old-text-end",
-            )? {
-                unwind = self
-                    .loop_text_unwind_with_end_v2(frame, product, *binding, producer, &end, &unwind)?;
+            use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
+            use super::expression_projection::ExpressionReferenceReadV1;
+            match producer {
+                Producer::Text(text) => {
+                    ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
+                        *binding, text, read, context, function, finishing,
+                    )?;
+                    if let Some(end) = self.project_loop_text_end_v1(
+                        read, text, "source-loop/text-point-binding", "rebind-expression/old-text-end",
+                    )? {
+                        unwind = self.loop_text_unwind_with_end_v2(
+                            frame, product, *binding, text, &end, &unwind,
+                        )?;
+                    }
+                }
+                Producer::Dynamic(dynamic) => {
+                    ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+                        *binding, dynamic, read, context, function,
+                    )?;
+                    let reason = "source-loop/dynamic-point-binding";
+                    let end = self.project_loop_carrier_end_v2(read, producer, reason, reason)?
+                        .ok_or_else(|| freeze(reason))?;
+                    let prior = product.source.condition.prior_homes();
+                    if !frame.prior_homes().starts_with(prior) {
+                        return Err(freeze(reason));
+                    }
+                    let at = self.text_end_insertion_v1(&unwind, prior.iter().cloned(), reason)?;
+                    unwind.insert(at, end);
+                }
+                Producer::Scalar(_) => return Err(freeze("source-loop/carrier-point-binding")),
             }
         }
         Ok(unwind)

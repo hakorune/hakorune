@@ -75,7 +75,17 @@ fn source_home_end_plans_v1(
     let mut result = Vec::new();
     let mut available = true;
     for binding in homes {
-        let plans = if let Some((subject, end)) = ledger.installed_external_home_end_v1(binding) {
+        let plans = if let LiveHomeV1::DynamicLoopAfter { product, binding } = binding {
+            let (carrier, condition) = ledger.dynamic_loop_after_home_v2(product, *binding)?
+                .ok_or_else(|| freeze("source-loop/dynamic-after-home"))?;
+            vec![(
+                super::RootHomeReleaseSubjectV1::Binding(*binding),
+                HomeCleanupActionV1::GuardedInvoke {
+                    condition,
+                    operation: InvokeOperation::DynamicCarrierEnd { carrier },
+                },
+            )]
+        } else if let Some((subject, end)) = ledger.installed_external_home_end_v1(binding) {
             vec![(super::RootHomeReleaseSubjectV1::Binding(subject), end.into())]
         } else if let Some(plans) = ledger.take_entry_home_end_plan_v1(binding)? {
             plans
@@ -112,7 +122,8 @@ fn source_home_end_plans_v1(
                 LiveHomeV1::Text(acquisition) => {
                     super::RootHomeReleaseSubjectV1::Text(acquisition.clone())
                 }
-                LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. } => subject,
+                LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. }
+                | LiveHomeV1::DynamicLoopAfter { .. } => subject,
                 LiveHomeV1::Moved { binding, .. } => match subject {
                     super::RootHomeReleaseSubjectV1::Binding(_) => {
                         super::RootHomeReleaseSubjectV1::Binding(*binding)
@@ -604,11 +615,30 @@ impl super::OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze(reason))
     }
 
+    fn dynamic_loop_after_home_v2(
+        &self,
+        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        binding: crate::mir::resolved_semantics::BindingRefV1,
+    ) -> Result<Option<(ValueId, ValueId)>, String> {
+        let roles = self.loop_cond_after_roles.borrow();
+        let Some(role) = roles.get(&(binding.owner(), product.source.source.site().clone())) else {
+            return Ok(None);
+        };
+        let proof = role.source_proof_v2();
+        if !std::rc::Rc::ptr_eq(proof.product(), product) {
+            return Err(freeze("source-loop/dynamic-after-home"));
+        }
+        proof.points().dynamic_carrier_after_v2(binding).map(Some)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn source_home_installed_v1(
         &self,
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
         home: &LiveHomeV1,
     ) -> Result<bool, String> {
+        if let LiveHomeV1::DynamicLoopAfter { product, binding } = home {
+            return Ok(self.dynamic_loop_after_home_v2(product, *binding)?.is_some());
+        }
         if self.installed_external_home_end_v1(home).is_some() {
             return Ok(true);
         }

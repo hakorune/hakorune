@@ -31,8 +31,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         // still owes it an End. The published Text checker has no evidence
         // for skipping a younger concrete Text Home on a Normal End.
         let mut retained_text = false;
-        for (index, (home, _, _)) in full.iter().enumerate() {
-            if !matches!(home, Some(LiveHomeV1::Text(_)) | None) {
+        for (index, (home, subject, _)) in full.iter().enumerate() {
+            if !(matches!(home, Some(LiveHomeV1::Text(_))) ||
+                home.is_none() && matches!(subject, super::super::RootHomeReleaseSubjectV1::TextCarrier(_)))
+            {
                 continue;
             }
             if !normal.contains(&index) {
@@ -104,6 +106,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
 pub(in crate::mir) struct SourceLoopExitV2 {
     product: Rc<Product>,
     port: usize,
+    carrier_reads: Vec<crate::mir::builder::BindingValueObservationV2>,
 }
 
 pub(in crate::mir) type SourceLoopCleanupPlanV2 = SourceCleanupPlanV2<SourceLoopExitV2>;
@@ -123,6 +126,8 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         product: &Rc<Product>,
         port: usize,
+        carrier_reads: Vec<crate::mir::builder::BindingValueObservationV2>,
+        function: &MirFunction,
     ) -> Result<SourceLoopCleanupPlanV2, String> {
         CallValidationContextV1::Lowering(self).require_original_source_loop_v2(product)?;
         let original = self
@@ -134,24 +139,44 @@ impl OrdinaryNewClaimLedgerV1 {
         if !Rc::ptr_eq(original, product) {
             return Err(freeze("source-loop/cleanup-product-drift"));
         }
-        let source = product
-            .source
-            .ports
-            .get(port)
+        let exit = SourceLoopExitV2 { product: Rc::clone(product), port, carrier_reads };
+        let context = CallValidationContextV1::Lowering(self);
+        let (full, normal) = exit.cleanup_order_v2(context, function)?;
+        SourceCleanupPlanV2::new(exit, product.source.source.owner(), full, normal)
+    }
+}
+
+impl SourceLoopExitV2 {
+    fn cleanup_order_v2(
+        &self,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+    ) -> Result<(Vec<SourceCleanupRowV2>, Vec<usize>), String> {
+        let ledger = context.ledger();
+        let source = self.product.source.ports.get(self.port)
             .ok_or_else(|| freeze("source-loop/cleanup-port"))?;
-        let homes: Vec<_> = product.port_fault_homes_v2(port)?.into_iter().rev().collect();
-        let (full, normal) = super::super::source_home_end_selection_v2(self,
-            &self.local_commits.borrow(),
-            &homes,
-            source.normal_ends(),
-        )?
-        .ok_or_else(|| freeze("source-loop/cleanup-end-unavailable"))?;
-        SourceCleanupPlanV2::new(
-            SourceLoopExitV2 { product: Rc::clone(product), port },
-            product.source.source.owner(),
-            full.into_iter().map(|(home, subject, operation)| (Some(home), subject, operation)).collect(),
-            normal,
-        )
+        let homes: Vec<_> = self.product.port_fault_homes_v2(self.port)?.into_iter().rev().collect();
+        let (full, mut normal) = super::super::source_home_end_selection_v2(
+            ledger, &ledger.local_commits.borrow(), &homes, source.normal_ends(),
+        )?.ok_or_else(|| freeze("source-loop/cleanup-end-unavailable"))?;
+        let mut full: Vec<_> = full.into_iter()
+            .map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
+        let carriers = self.product.port_dynamic_carrier_fault_producers_v2(self.port)?;
+        if carriers.len() != self.carrier_reads.len() || carriers.len() > 1 {
+            return Err(freeze("source-loop/cleanup-carrier-order"));
+        }
+        for ((binding, producer), read) in carriers.iter().zip(&self.carrier_reads) {
+            ExpressionReferenceReadV1::validate_loop_binding_v2(*binding, producer, read, context, function)?;
+            let prior = self.product.source.condition.prior_homes();
+            let at = full.iter().position(|(home, _, _)| home.as_ref().is_some_and(|home|
+                prior.contains(home))).unwrap_or(full.len());
+            let end = ledger.project_loop_carrier_end_v2(
+                read, producer, "source-loop/cleanup-carrier-source", "source-loop/cleanup-carrier-end",
+            )?.ok_or_else(|| freeze("source-loop/cleanup-carrier-end"))?;
+            full.insert(at, (None, super::super::RootHomeReleaseSubjectV1::Binding(*binding), end));
+            super::super::root_home::splice_cleanup_indices_v2(&mut normal, at, 1, false);
+        }
+        Ok((full, normal))
     }
 }
 

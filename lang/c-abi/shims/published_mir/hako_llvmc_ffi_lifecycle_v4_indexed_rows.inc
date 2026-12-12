@@ -12,8 +12,7 @@ static int lv4_handle_alias_readable(const hako_lv4_input* in,
 /* A Normal result remains readable only for the exact live carrier origin. */
 static int lv4_dynamic_carrier_readable(const hako_lv4_value* value,
     const hako_lv4_state* state, int faulted) {
-  return !faulted && value->origin >= 0 &&
-      state[value->origin] == LV4_DYNAMIC_CARRIER_LIVE;
+  return !faulted && lv4_dynamic_carrier_live(value, state);
 }
 
 /* Bare integer guards have no MIR Fault edge. Remember any verified visit
@@ -46,6 +45,8 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
         if (state[value->origin] != LV4_LIVE) return 0;
       } else if (value->kind == LV4_TEXT_OPERAND) {
         if (!lv4_text_readable(fn, value, state)) return 0;
+      } else if (value->kind == LV4_DYNAMIC_CARRIER) {
+        if (!lv4_dynamic_carrier_readable(value, state, faulted)) return 0;
       } else if (value->kind == LV4_HANDLE) {
         if (!lv4_value_alias_root(fn, value) ||
             !lv4_handle_alias_readable(in, fn, value, state, lv4_u(block, "id"))) return 0;

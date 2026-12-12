@@ -555,19 +555,20 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         "only substring root transfers to ch, which ends at the real Loop ports"
     );
     let product = Rc::new(product);
+    let mut homes = homes;
     let after_site = SourcePathV1::root_body(4).child(P::Value).expr();
     let binding = *product.source.headers.keys().next().unwrap();
     assert!(
         !locals.apply_source_loop_after_v2(
             Rc::clone(&product),
-            &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(binding)]
+            &mut HomesV1::entry(vec![LiveHomeV1::Stable(binding)])
         ),
         "wrong entry Home snapshot cannot publish even one carrier"
     );
     assert!(locals.current_scalar_read_v1(&after_site, &calls).is_none());
-    assert!(locals.apply_source_loop_after_v2(Rc::clone(&product), &homes));
+    assert!(locals.apply_source_loop_after_v2(Rc::clone(&product), &mut homes));
     assert!(
-        !locals.apply_source_loop_after_v2(Rc::clone(&product), &homes),
+        !locals.apply_source_loop_after_v2(Rc::clone(&product), &mut homes),
         "one original slot attaches once"
     );
     let read = locals

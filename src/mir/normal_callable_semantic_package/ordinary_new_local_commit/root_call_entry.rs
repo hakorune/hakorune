@@ -9,6 +9,7 @@ use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) enum CarrierHandoffV1 {
     LocalOrArgument,
     PendingReturn,
+    Rebind,
 }
 
 #[derive(Default)]
@@ -17,7 +18,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     pub residence: Option<&'a (BasicBlockId, MirInstruction)>,
     pub inherited: Option<&'a ExpressionCallTransientPrefixV1<'frame>>,
     pub defer_owned_argument: bool,
-    pub displaced: Option<&'a InvokeOperation>,
+    pub displaced: Option<&'a HomeCleanupActionV1>,
     pub purpose_acquisition: Option<&'a [(BasicBlockId, MirInstruction); 2]>,
     pub forwarded_dynamic_carrier: Option<(ValueId, CarrierHandoffV1)>,
 }

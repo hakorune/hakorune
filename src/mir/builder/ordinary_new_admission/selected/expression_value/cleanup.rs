@@ -218,7 +218,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_residenc
     {
         return Err(freeze("expression/residence-acquisition-order"));
     }
-    finish_continuation(builder, expression, Some(root), displaced, false)
+    finish_continuation(builder, expression, Some(root), displaced.map(Into::into), false)
 }
 
 /// An owned argument lends its entire remaining stack to the enclosing Call.
@@ -374,7 +374,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
     builder: &mut MirBuilder,
     expression: &mut EmittedExpressionValueV1,
     frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
-    displaced: Option<InvokeOperation>,
+    displaced: Option<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if frame.declared_read_v1().is_some() {
         if !matches!(
@@ -384,6 +384,12 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
             return Err(freeze("expression/scalar-continuation-result"));
         }
         return finish_body_continuation(builder, &mut expression.body, None, None, false);
+    }
+    if frame.retains_dynamic_root_v2() {
+        let Operand::DynamicCarrier(carrier) = expression.value.as_operand()? else {
+            return Err(freeze("expression/return-carrier-origin"));
+        };
+        return finish_carrier_handoff(builder, &mut expression.body, *carrier, displaced);
     }
     if !frame.is_text_residence() {
         return finish_continuation(
@@ -409,7 +415,7 @@ fn finish_continuation(
     builder: &mut MirBuilder,
     expression: &mut EmittedExpressionValueV1,
     residence: Option<ValueId>,
-    displaced: Option<InvokeOperation>,
+    displaced: Option<HomeCleanupActionV1>,
     dynamic_loop_carrier: bool,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     let scalar_result = matches!(
@@ -460,7 +466,7 @@ fn finish_body_continuation(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
     residence: Option<ValueId>,
-    displaced: Option<InvokeOperation>,
+    displaced: Option<HomeCleanupActionV1>,
     materialized: bool,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if let Some(value) = residence {
@@ -469,9 +475,9 @@ fn finish_body_continuation(
             .current_block
             .ok_or_else(|| freeze("no-block"))?;
         let replaces = match displaced.as_ref() {
-            Some(InvokeOperation::String(
+            Some(HomeCleanupActionV1::Invoke(InvokeOperation::String(
                 Operation::End { value } | Operation::EndIfOwned { value },
-            )) => Some(*value),
+            ))) => Some(*value),
             Some(_) => return Err(freeze("expression/residence-replacement-kind")),
             None => None,
         };
@@ -503,10 +509,11 @@ fn finish_body_continuation(
     finish_body_cleanup(builder, body, normal, fault, displaced)
 }
 
-pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_return(
+pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_handoff(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
     carrier: ValueId,
+    displaced: Option<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if body.temporaries.last() != Some(&(0, ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) {
         return Err(freeze("expression/return-carrier-origin"));
@@ -514,7 +521,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_
     let fault = FaultCleanupPlanV1::owed_operations(&body.temporaries, &body.homes)?;
     body.temporaries.pop();
     let normal = FaultCleanupPlanV1::owed_operations(&body.temporaries, &[])?;
-    finish_body_cleanup(builder, body, normal, fault, None)
+    finish_body_cleanup(builder, body, normal, fault, displaced)
 }
 
 fn finish_body_cleanup(
@@ -522,7 +529,7 @@ fn finish_body_cleanup(
     body: &mut EmittedExpressionBodyV1,
     normal: Vec<HomeCleanupActionV1>,
     fault: Vec<HomeCleanupActionV1>,
-    displaced: Option<InvokeOperation>,
+    displaced: Option<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if (body.fault_frame.is_none() || body.root_cleanup.is_some())
         && (!normal.is_empty() || displaced.is_some())

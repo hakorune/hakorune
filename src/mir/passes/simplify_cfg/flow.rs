@@ -56,18 +56,19 @@ pub(super) fn find_threadable_branch_jump(
 
         let block = function.blocks.get(&block_id)?;
         let MirInstruction::Branch {
+            condition,
             then_bb,
             else_bb,
             then_edge_args,
             else_edge_args,
-            ..
         } = block.terminator.as_ref()?
         else {
             continue;
         };
 
+        let retain_join = preserved.contains(condition);
         if let Some((target, rewrite_phi, clear_edge_args)) =
-            threadable_jump_target(function, block_id, *then_bb, then_edge_args.as_ref(), preserved)
+            threadable_jump_target(function, block_id, *then_bb, then_edge_args.as_ref(), preserved, retain_join)
         {
             if target != *else_bb {
                 return Some((
@@ -97,7 +98,7 @@ pub(super) fn find_threadable_branch_jump(
         }
 
         if let Some((target, rewrite_phi, clear_edge_args)) =
-            threadable_jump_target(function, block_id, *else_bb, else_edge_args.as_ref(), preserved)
+            threadable_jump_target(function, block_id, *else_bb, else_edge_args.as_ref(), preserved, retain_join)
         {
             if target != *then_bb {
                 return Some((
@@ -136,8 +137,14 @@ fn threadable_jump_target(
     middle_id: BasicBlockId,
     edge_args: Option<&crate::mir::EdgeArgs>,
     preserved: &std::collections::BTreeSet<ValueId>,
+    retain_join: bool,
 ) -> Option<(BasicBlockId, bool, bool)> {
     let middle_block = function.blocks.get(&middle_id)?;
+    // A source-consumed condition lends an exact shared join. Threading one
+    // arm could let a different predecessor absorb that join during merging.
+    if retain_join && middle_block.predecessors.len() > 1 {
+        return None;
+    }
     if !middle_block.instructions.is_empty() {
         return None;
     }

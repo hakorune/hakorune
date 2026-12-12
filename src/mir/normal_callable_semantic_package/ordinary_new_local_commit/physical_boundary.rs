@@ -401,6 +401,12 @@ impl PhysicalBoundary {
                     break;
                 }
                 if predecessors.get(&target).map(Vec::as_slice) != Some(&[cursor][..]) {
+                    if crate::config::env::builder_mir_compile_trace() {
+                        eprintln!(
+                            "[physical-boundary/contraction] function={} source={cursor:?} target={target:?} predecessors={:?}",
+                            function.signature.name, predecessors.get(&target),
+                        );
+                    }
                     return Err(fault("contraction-predecessor"));
                 }
                 current = walk_graph
