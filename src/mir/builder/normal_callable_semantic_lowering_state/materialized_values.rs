@@ -1,5 +1,6 @@
 //! Original local materialization evidence travels with the existing value slot.
 use super::*;
+use crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1;
 use crate::mir::builder::stmts::{local_initializer_operands, CompletedLocalBindingV1};
 use crate::mir::{BasicBlockId, MirInstruction};
 
@@ -29,12 +30,27 @@ impl PartialEq for LocalProducerPurposeV1 {
         }
     }
 }
+/// Corroborate the same primary Phi for Header and After. A Header can
+/// still be open while the backedge is written; an After is complete.
+fn verify_loop_point_phi(
+    relation: &LocalSsaPhysicalRelationV1,
+    completed: bool,
+    function: &crate::mir::MirFunction,
+) -> Result<BasicBlockId, String> {
+    let block = relation.identity_phi_binding_v1()?.0;
+    if completed {
+        relation.require_completed_v1()?;
+    }
+    relation.verify(function)?;
+    Ok(block)
+}
+
 /// An immutable source coordinate borrows the SAME indexed physical Phi.
 /// This is a value purpose, not a second loop registry or a completion grant.
 #[derive(Debug, Clone)]
 pub(in crate::mir) struct ScalarJoinPointValueV1 {
     source: crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1,
-    relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+    relation: Rc<LocalSsaPhysicalRelationV1>,
     branch: Option<Rc<crate::mir::normal_callable_semantic_package::BranchScalarPhiObservationV1>>,
 }
 impl PartialEq for ScalarJoinPointValueV1 {
@@ -45,18 +61,14 @@ impl PartialEq for ScalarJoinPointValueV1 {
 impl ScalarJoinPointValueV1 {
     pub(in crate::mir::builder) fn new(
         source: crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1,
-        relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+        relation: Rc<LocalSsaPhysicalRelationV1>,
         function: &crate::mir::MirFunction,
     ) -> Result<Rc<Self>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1 as Producer;
         if !matches!(source, Producer::LoopHeader(_) | Producer::LoopAfter { .. }) {
             return Err("[freeze:contract][local-read/loop-point-source-kind]".into());
         }
-        relation.identity_phi_binding_v1()?;
-        if matches!(source, Producer::LoopAfter { .. }) {
-            relation.require_completed_v1()?;
-        }
-        relation.verify(function)?;
+        verify_loop_point_phi(&relation, matches!(source, Producer::LoopAfter { .. }), function)?;
         Ok(Rc::new(Self {
             source,
             relation,
@@ -94,7 +106,7 @@ impl ScalarJoinPointValueV1 {
     }
     pub(in crate::mir) fn relation(
         &self,
-    ) -> &Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1> {
+    ) -> &Rc<LocalSsaPhysicalRelationV1> {
         &self.relation
     }
 }
@@ -104,7 +116,7 @@ impl ScalarJoinPointValueV1 {
 #[derive(Debug, Clone)]
 pub(in crate::mir) struct TextJoinPointValueV1 {
     source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
-    relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+    relation: Rc<LocalSsaPhysicalRelationV1>,
 }
 impl PartialEq for TextJoinPointValueV1 {
     fn eq(&self, other: &Self) -> bool {
@@ -114,18 +126,14 @@ impl PartialEq for TextJoinPointValueV1 {
 impl TextJoinPointValueV1 {
     pub(in crate::mir::builder) fn new(
         source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
-        relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+        relation: Rc<LocalSsaPhysicalRelationV1>,
         function: &crate::mir::MirFunction,
     ) -> Result<Rc<Self>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
         if !matches!(source, Producer::Header(_) | Producer::After { .. }) {
             return Err("[freeze:contract][local-read/text-loop-point-source-kind]".into());
         }
-        relation.identity_phi_binding_v1()?;
-        if matches!(source, Producer::After { .. }) {
-            relation.require_completed_v1()?;
-        }
-        relation.verify(function)?;
+        verify_loop_point_phi(&relation, matches!(source, Producer::After { .. }), function)?;
         Ok(Rc::new(Self { source, relation }))
     }
     pub(in crate::mir) fn binding(&self) -> BindingRefV1 {
@@ -148,7 +156,7 @@ impl TextJoinPointValueV1 {
     }
     pub(in crate::mir) fn relation(
         &self,
-    ) -> &Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1> {
+    ) -> &Rc<LocalSsaPhysicalRelationV1> {
         &self.relation
     }
 }
@@ -158,7 +166,7 @@ impl TextJoinPointValueV1 {
 #[derive(Debug, Clone)]
 pub(in crate::mir) struct DynamicJoinPointValueV1 {
     source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
-    relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+    relation: Rc<LocalSsaPhysicalRelationV1>,
     ownership: Option<ValueId>,
 }
 impl PartialEq for DynamicJoinPointValueV1 {
@@ -170,20 +178,16 @@ impl PartialEq for DynamicJoinPointValueV1 {
 impl DynamicJoinPointValueV1 {
     pub(in crate::mir::builder) fn new(
         source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
-        relation: Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
-        ownership: Option<&crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>,
+        relation: Rc<LocalSsaPhysicalRelationV1>,
+        ownership: Option<&LocalSsaPhysicalRelationV1>,
         function: &crate::mir::MirFunction,
     ) -> Result<Rc<Self>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
         if !matches!(source, Producer::Header(_) | Producer::After { .. }) {
             return Err("[freeze:contract][local-read/dynamic-loop-point-source-kind]".into());
         }
-        let block = relation.identity_phi_binding_v1()?.0;
         let completed = matches!(source, Producer::After { .. });
-        if completed {
-            relation.require_completed_v1()?;
-        }
-        relation.verify(function)?;
+        let block = verify_loop_point_phi(&relation, completed, function)?;
         let ownership = ownership.map(|flag| {
             flag.verify(function)?;
             if completed {
@@ -217,7 +221,7 @@ impl DynamicJoinPointValueV1 {
     }
     pub(in crate::mir) fn relation(
         &self,
-    ) -> &Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1> {
+    ) -> &Rc<LocalSsaPhysicalRelationV1> {
         &self.relation
     }
 }
@@ -375,106 +379,69 @@ impl MaterializedValuesV1 {
         &mut self,
         point: Rc<ScalarJoinPointValueV1>,
     ) -> Result<(), String> {
-        let binding = point.binding();
-        if self.get(&binding) != Some(&point.value()) {
-            return Err("[freeze:contract][local-read/loop-point-publication]".into());
-        }
-        self.attach_provenance(
-            binding,
-            Some(LocalProvenanceV1 {
-                root: binding,
-                root_value: point.value(),
-                copies: Vec::new(),
-                purpose: LocalProducerPurposeV1::ScalarJoin(point),
-                local_initializer: None,
-            }),
-        );
-        Ok(())
+        self.attach_join_provenance(
+            point.binding(), point.value(), LocalProducerPurposeV1::ScalarJoin(point),
+            "[freeze:contract][local-read/loop-point-publication]",
+        )
     }
 
     pub(super) fn attach_text_join_v1(
         &mut self,
         point: Rc<TextJoinPointValueV1>,
     ) -> Result<(), String> {
-        let binding = point.binding();
-        if self.get(&binding) != Some(&point.value()) {
-            return Err("[freeze:contract][local-read/text-loop-point-publication]".into());
-        }
-        self.attach_provenance(
-            binding,
-            Some(LocalProvenanceV1 {
-                root: binding,
-                root_value: point.value(),
-                copies: Vec::new(),
-                purpose: LocalProducerPurposeV1::TextJoin(point),
-                local_initializer: None,
-            }),
-        );
-        Ok(())
+        self.attach_join_provenance(
+            point.binding(), point.value(), LocalProducerPurposeV1::TextJoin(point),
+            "[freeze:contract][local-read/text-loop-point-publication]",
+        )
     }
 
     pub(super) fn attach_branch_read_v1(
         &mut self,
         point: Rc<crate::mir::normal_callable_semantic_package::BranchReadPhiObservationV1>,
     ) -> Result<(), String> {
-        let binding = point.binding();
-        let value = point.relation().values().0;
-        if self.get(&binding) != Some(&value) {
-            return Err("[freeze:contract][local-read/branch-publication]".into());
-        }
-        self.attach_provenance(
-            binding,
-            Some(LocalProvenanceV1 {
-                root: binding,
-                root_value: value,
-                copies: Vec::new(),
-                purpose: LocalProducerPurposeV1::BranchRead(point),
-                local_initializer: None,
-            }),
-        );
-        Ok(())
+        self.attach_join_provenance(
+            point.binding(), point.relation().values().0, LocalProducerPurposeV1::BranchRead(point),
+            "[freeze:contract][local-read/branch-publication]",
+        )
     }
 
     pub(super) fn attach_branch_text_v1(
         &mut self,
         point: Rc<crate::mir::normal_callable_semantic_package::BranchTextPhiObservationV1>,
     ) -> Result<(), String> {
-        let binding = point.source().binding();
-        let value = point.relation().values().0;
-        if self.get(&binding) != Some(&value) {
-            return Err("[freeze:contract][local-read/text-branch-publication]".into());
-        }
-        self.attach_provenance(
-            binding,
-            Some(LocalProvenanceV1 {
-                root: binding,
-                root_value: value,
-                copies: Vec::new(),
-                purpose: LocalProducerPurposeV1::BranchText(point),
-                local_initializer: None,
-            }),
-        );
-        Ok(())
+        self.attach_join_provenance(
+            point.source().binding(), point.relation().values().0, LocalProducerPurposeV1::BranchText(point),
+            "[freeze:contract][local-read/text-branch-publication]",
+        )
     }
 
     pub(super) fn attach_dynamic_join_v1(
         &mut self,
         point: Rc<DynamicJoinPointValueV1>,
     ) -> Result<(), String> {
-        let binding = point.binding();
-        if self.get(&binding) != Some(&point.value()) {
-            return Err("[freeze:contract][local-read/dynamic-loop-point-publication]".into());
+        self.attach_join_provenance(
+            point.binding(), point.value(), LocalProducerPurposeV1::DynamicJoin(point),
+            "[freeze:contract][local-read/dynamic-loop-point-publication]",
+        )
+    }
+
+    fn attach_join_provenance(
+        &mut self,
+        binding: BindingRefV1,
+        value: ValueId,
+        purpose: LocalProducerPurposeV1,
+        diagnostic: &'static str,
+    ) -> Result<(), String> {
+        if self.get(&binding) != Some(&value) {
+            return Err(diagnostic.into());
         }
-        self.attach_provenance(
-            binding,
-            Some(LocalProvenanceV1 {
-                root: binding,
-                root_value: point.value(),
-                copies: Vec::new(),
-                purpose: LocalProducerPurposeV1::DynamicJoin(point),
-                local_initializer: None,
-            }),
-        );
+        self.attach_provenance(binding, Some(LocalProvenanceV1 {
+            root: binding,
+            root_value: value,
+            copies: Vec::new(),
+            purpose,
+            local_initializer: None,
+        }));
         Ok(())
     }
 
