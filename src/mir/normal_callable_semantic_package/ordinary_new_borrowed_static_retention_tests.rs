@@ -304,9 +304,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
     let facts: Vec<_> = ingress.static_arguments.values().collect();
     let fact = facts[1];
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == fact.call().owner())
+        .parameter_contracts.for_owner(fact.call().owner()).next()
         .unwrap();
     let caller =
         caller_key_for_function(&package.selected, contract.batch_slot, false, None).unwrap();

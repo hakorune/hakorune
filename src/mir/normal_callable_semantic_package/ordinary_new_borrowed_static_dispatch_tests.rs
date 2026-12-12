@@ -74,9 +74,7 @@ fn static_dispatch_preserves_selected_error_and_unselected_literal_scope() {
     };
     for (site, expected) in [(selected, true), (&sibling, false)] {
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == site.owner())
+            .parameter_contracts.for_owner(site.owner()).next()
             .unwrap();
         package
             .batch()

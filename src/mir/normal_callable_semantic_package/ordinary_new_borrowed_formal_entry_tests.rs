@@ -68,9 +68,7 @@ fn target(
         .ingress_for_test();
     let owner = source.incoming[0].callee;
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == owner)
+        .parameter_contracts.for_owner(owner).next()
         .unwrap();
     (
         owner,
@@ -97,9 +95,7 @@ fn installed_ordinary_loan_borrows_all_actual_domains_without_reclassifying_form
     assert!(ledger.selected_instance_input_protocol_v1(ingress, owner).unwrap().is_none());
     assert!(!ledger.original_instance_input_requires_reconstruction_v1(ingress, owner).unwrap());
     let declaration = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == owner)
+        .parameter_contracts.for_owner(owner).next()
         .unwrap();
     let key = package
         .selected
@@ -387,9 +383,7 @@ fn selected_entry_retains_copied_formal_forwarding_in_the_same_cohort() {
     assert_eq!(source.definitions.len(), 2);
     for owner in source.definitions.keys() {
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == *owner)
+            .parameter_contracts.for_owner(*owner).next()
             .unwrap();
         let parameters: Vec<_> = contract
             .parameters
@@ -419,9 +413,7 @@ fn foreign_installed_instance_loan_cannot_be_classified_outside_profile() {
     );
     let (owner, _) = target(&foreign);
     let declaration = foreign
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == owner)
+        .parameter_contracts.for_owner(owner).next()
         .unwrap();
     let key = foreign
         .selected

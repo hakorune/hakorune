@@ -64,7 +64,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
         });
         let value = draft.uses.iter().find_map(|row| match &row.kind {
             BorrowedFormalUseDraftKindV1::FieldWriteValue { source, reach } => {
-                package.batch.with_lowering_input(package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().batch_slot,
+                package.batch.with_lowering_input(package.parameter_contracts.for_owner(owner).next().unwrap().batch_slot,
                     |input| assert!(reach.corroborates(input))).unwrap();
                 Some(source)
             }, _ => None,
@@ -80,7 +80,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
             assert_eq!(frames.len(), 1);
             assert!(Rc::ptr_eq(frames[0].source(), write.write().source().unwrap()));
             assert!(frames[0].prior_homes().is_empty());
-            let formals: Vec<_> = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap()
+            let formals: Vec<_> = package.parameter_contracts.for_owner(owner).next().unwrap()
                 .parameters.iter().map(|row| (row.ordinal, row.binding)).collect();
             use super::super::super::borrowed_formal_entry::field_write_source::checked_field_write_pair_v1;
             let pair = checked_field_write_pair_v1(owner, &formals, draft, frames[0]).unwrap();

@@ -376,7 +376,7 @@ fn mixed_instance_compare_shares_original_body_source_qualification() {
         } else {
             let missing_entry = ledger.comparison_operands_at_site_v1(owner, &site, Some(CompareOp::Le)).unwrap_err();
             assert!(missing_entry.contains("borrowed-entry/entry-values-missing"));
-            let contract = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap();
+            let contract = package.parameter_contracts.for_owner(owner).next().unwrap();
             ledger.record_borrowed_ordinary_entry_values_v1(owner, Ok(contract.parameters.iter()
                 .map(|row| (row.ordinal, row.binding, ValueId(70 + row.ordinal)))
                 .collect::<Vec<_>>().into_boxed_slice())).unwrap();

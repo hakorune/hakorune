@@ -415,9 +415,7 @@ fn mixed_actuals_reject_foreign_nonopaque_scalar_bindings() {
         .ingress_for_test();
     let callee = source.incoming[0].callee;
     let foreign = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == callee)
+        .parameter_contracts.for_owner(callee).next()
         .unwrap()
         .parameters[1]
         .binding;
@@ -517,9 +515,7 @@ fn installed_entry_demands_nonopaque_actual_proof_before_borrowed_values() {
             .ingress_for_test();
         let callee = source.incoming[0].callee;
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == callee)
+            .parameter_contracts.for_owner(callee).next()
             .unwrap();
         let key = package
             .selected
@@ -591,9 +587,7 @@ fn assert_nested_consumers(
         }
     }
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == callee)
+        .parameter_contracts.for_owner(callee).next()
         .unwrap();
     let key = package
         .selected

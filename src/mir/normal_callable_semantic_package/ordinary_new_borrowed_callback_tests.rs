@@ -29,9 +29,7 @@ fn borrowed_source_error_demands_parameter_target_but_not_strict_sibling() {
             .find(|target| target.target().name() == name)
             .unwrap();
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == target.call_site().owner())
+            .parameter_contracts.for_owner(target.call_site().owner()).next()
             .unwrap();
         package
             .batch()

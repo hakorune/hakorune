@@ -24,9 +24,7 @@ fn formal(package: &Package, class: &str, name: &str) -> BindingRefV1 {
             .map(|row| row.batch_slot())
     }).unwrap();
     package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.batch_slot == slot)
+        .parameter_contracts.for_batch_slot(slot).next()
         .unwrap()
         .parameters[0]
         .binding
@@ -410,9 +408,7 @@ fn static_source_domain_missing_claim_or_unsupported_body_never_seeds_a_callee()
 fn raw_target(package: &Package) -> BTreeMap<FunctionOwnerIdV1, BorrowedFormalUsesDraftV1> {
     let p = formal(package, "Layout", "pick");
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == p.owner())
+        .parameter_contracts.for_owner(p.owner()).next()
         .unwrap();
     let draft = package
         .batch()
@@ -483,9 +479,7 @@ fn static_source_domain_rejects_foreign_owner_ordinal_and_mode_contracts() {
     let source = ingress(&package);
     let p = formal(&package, "Layout", "pick");
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == p.owner())
+        .parameter_contracts.for_owner(p.owner()).next()
         .unwrap();
     for (owner, ordinal, mode) in [
         (
@@ -638,9 +632,7 @@ fn static_source_domain_missing_static_authority_retains_instance_same_name_veto
         .find_map(|row| row.source.instance())
         .unwrap();
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == instance.callee_owner())
+        .parameter_contracts.for_owner(instance.callee_owner()).next()
         .unwrap();
     let draft = package
         .batch()

@@ -115,9 +115,7 @@ fn current_owner_scalar_callers_finish_together_and_lend_the_mul_entry() {
                 .is_some());
         }
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == owner)
+            .parameter_contracts.for_owner(owner).next()
             .unwrap();
         ledger
             .record_borrowed_ordinary_entry_values_v1(

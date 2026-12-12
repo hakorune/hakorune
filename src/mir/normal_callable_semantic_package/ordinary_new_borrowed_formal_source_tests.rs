@@ -175,9 +175,7 @@ fn package_issuer_prepares_ignored_formal_without_changing_source_kind() {
     assert!(prepared.forwards.is_empty());
     let callee = prepared.incoming[0].callee;
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == callee)
+        .parameter_contracts.for_owner(callee).next()
         .unwrap();
     assert_eq!(
         contract.parameters[0].kind,
@@ -411,9 +409,7 @@ fn checked_integer_return_walk_trigger_keeps_source_only_membership_passive() {
             .incoming[0]
             .callee;
         let slot = product
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == owner)
+            .parameter_contracts.for_owner(owner).next()
             .unwrap()
             .batch_slot;
         let inspect = |product: &crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1| {

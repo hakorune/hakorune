@@ -21,7 +21,7 @@ fn source_graph_instance_forward_keeps_complete_original_source_sum() {
         let owner = incoming[0].callee;
         assert!(source.source_incoming.source_registered_owners_v1().contains(&owner));
         assert!(!source.definitions.contains_key(&owner), "no executable use draft");
-        let formal = package.parameter_contracts.iter().find(|row| row.owner == owner).unwrap().parameters[0].binding;
+        let formal = package.parameter_contracts.for_owner(owner).next().unwrap().parameters[0].binding;
         assert_eq!(source.source_value_sum_v1(formal).map(|sum| sum.alternatives().clone()), expected, "{extra}");
     }
 }

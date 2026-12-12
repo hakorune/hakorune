@@ -268,9 +268,7 @@ fn current_owner_integer_call_child_keeps_exact_loan_and_refusal_boundaries() {
             .batch_slot(&SelectedNormalCallableKeyV1::Cataloged(caller.clone()))
             .unwrap();
         let contract = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.batch_slot == slot)
+            .parameter_contracts.for_batch_slot(slot).next()
             .unwrap();
         let context = StaticOperandContextV1 {
             index: &package.source_static_claims_for_test,

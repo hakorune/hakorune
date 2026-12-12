@@ -200,10 +200,8 @@ fn original_good_size_usize_uses_scalar_formal_source_not_borrowed_incoming() {
     let wrapper_slot = package.selected.batch_slot(
         &crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(wrapper)
     ).unwrap();
-    let formal = package.parameter_contracts.iter()
-        .find(|row| row.batch_slot == wrapper_slot).unwrap().parameters[0].binding;
-    let contract = package.parameter_contracts.iter()
-        .find(|row| row.batch_slot == wrapper_slot).unwrap();
+    let formal = package.parameter_contracts.for_batch_slot(wrapper_slot).next().unwrap().parameters[0].binding;
+    let contract = package.parameter_contracts.for_batch_slot(wrapper_slot).next().unwrap();
     assert!(matches!(contract.parameters[0].kind,
         crate::mir::callable_parameter_contract::CallableParameterContractKindV1::ExactTrivial(abi)
             if abi == crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1::USIZE));
@@ -252,7 +250,7 @@ fn scalar_formal_forward_refuses_a_different_declared_abi() {
     let caller = package.selected.batch_slot(
         &crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(outgoing.caller().clone()),
     ).unwrap();
-    let binding = package.parameter_contracts.iter().find(|row| row.batch_slot == caller)
+    let binding = package.parameter_contracts.for_batch_slot(caller).next()
         .unwrap().parameters[0].binding;
     let error = super::super::super::borrowed_formal_actuals::check_exact_usize_scalar_caller_v1(
         &package.selected, &package.parameter_contracts, &package.physical_signature, outgoing, binding,

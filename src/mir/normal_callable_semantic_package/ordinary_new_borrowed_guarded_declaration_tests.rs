@@ -60,9 +60,7 @@ fn guarded_declaration_binds_complete_empty_incoming_and_exact_original_ordinals
         .child(SourcePathSegmentV1::Argument(*ordinal + 1))
         .expr();
     let slot = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == owner)
+        .parameter_contracts.for_owner(owner).next()
         .unwrap()
         .batch_slot;
     package.batch.with_owner_lowering_input(slot, owner, |input| {

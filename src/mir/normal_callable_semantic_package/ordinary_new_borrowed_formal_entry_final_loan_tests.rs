@@ -96,9 +96,7 @@ fn static_entry_loan_requires_original_successful_completion() {
             .incoming[0]
             .callee;
         let slot = package
-            .parameter_contracts
-            .iter()
-            .find(|row| row.owner == owner)
+            .parameter_contracts.for_owner(owner).next()
             .unwrap()
             .batch_slot;
         let key = package.selected.key_for_batch_slot(slot).unwrap().clone();

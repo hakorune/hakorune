@@ -282,8 +282,7 @@ fn main_terminal_finish_rejects_foreign_verified_entry_brand() {
         .filter_map(|row| row.as_ref().ok())
         .find(|row| row.call_site().owner() == main)
         .expect("original qualified Main call");
-    let contract = original.parameter_contracts.iter()
-        .find(|row| row.owner == call.callee_owner()).unwrap();
+    let contract = original.parameter_contracts.for_owner(call.callee_owner()).next().unwrap();
     let completion = ledger.completion_index[&contract.owner].as_ref().unwrap();
     assert!(ledger.verify_static_input_header_v1(
         &original.selected, contract, &original.physical_signature,

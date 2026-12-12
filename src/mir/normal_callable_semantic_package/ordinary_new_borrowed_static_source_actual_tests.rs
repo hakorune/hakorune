@@ -216,7 +216,7 @@ fn static_source_port_checks_required_integer_and_exact_forward_identity() {
             "mutation {mutation}"
         );
     }
-    let slot = package.parameter_contracts.iter().find(|row| row.owner == fact.call().owner()).unwrap().batch_slot;
+    let slot = package.parameter_contracts.for_owner(fact.call().owner()).next().unwrap().batch_slot;
     let rows = package.batch().with_lowering_input(slot, |input| {
         let mut rows = prepare_static_source_actuals_v1(ingress, &package.parameter_contracts, fact.call(), &[actual]).unwrap().unwrap();
         bind_argument_sources_v1(input, ingress, None, fact.call(), None, Some(&mut rows)).unwrap();
@@ -638,9 +638,7 @@ fn static_entry_installed_loan_retains_all_actuals_and_physical_source() {
         .incoming[0]
         .callee;
     let slot = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == owner)
+        .parameter_contracts.for_owner(owner).next()
         .unwrap()
         .batch_slot;
     let key = package.selected.key_for_batch_slot(slot).unwrap().clone();

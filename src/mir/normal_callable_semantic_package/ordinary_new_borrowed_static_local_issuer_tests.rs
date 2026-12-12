@@ -15,9 +15,7 @@ fn static_local_issuer_rejects_same_arity_corrupted_source_arguments() {
         .local_call_for_owner(fact.call().owner(), fact.call().site())
         .unwrap();
     let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|row| row.owner == original.owner())
+        .parameter_contracts.for_owner(original.owner()).next()
         .unwrap();
     let (claim, _) = package
         .source_static_claims_for_test
