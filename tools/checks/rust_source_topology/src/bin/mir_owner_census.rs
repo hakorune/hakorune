@@ -19,6 +19,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("counted_box_release_writers", "CountedBoxInvokeOperation::Release expression constructors"),
     ("builder_branch_terminator_writers", "Branch constructors in shared Builder branch emission"),
     ("static_incoming_source_entries", "fn incoming_source or incoming_source_in_census in the static claim owner"),
+    ("expression_dynamic_argument_loan_issuers", "Dynamic invocation loan constructors in the ordinary argument owner"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
@@ -699,6 +700,12 @@ impl<'a> Visit<'a> for Census<'_> {
             if let (Some(method), Some(owner)) = (segments.next(), segments.next()) {
                 if method.ident == "with_keys" && owner.ident == "BindingSsaBuilderV1" {
                     self.hit("function_binding_ssa_constructors", method.ident.span());
+                }
+                if method.ident == "from_admitted_target_v1"
+                    && owner.ident == "DynamicInvocationSourceLoanV1"
+                    && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
+                {
+                    self.hit("expression_dynamic_argument_loan_issuers", method.ident.span());
                 }
             }
             let keys: BTreeSet<_> = self

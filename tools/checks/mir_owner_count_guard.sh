@@ -80,6 +80,8 @@ approved.setdefault("storage_mode_name_owners", 6)
 approved.setdefault("plugin_fallback_policy_owners", 2)
 # JS-1 retired the Recipe closure and left Resolve as the loop value join owner.
 approved.setdefault("loop_value_join_owners", 2)
+# ST-1 reads the existing Dynamic loan when preparing an expression.
+approved.setdefault("expression_dynamic_argument_loan_issuers", 2)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
