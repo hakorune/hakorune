@@ -57,6 +57,16 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
     pub(in crate::mir) fn fault_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.full.iter().map(|row| row.2.clone()).collect()
     }
+    pub(in crate::mir) fn transferred_dynamic_carriers_v2(&self) -> std::collections::BTreeSet<ValueId> {
+        self.full.iter().filter_map(|(home, subject, operation)| match (home, subject, operation) {
+            (_, _, HomeCleanupActionV1::GuardedInvoke {
+                operation: InvokeOperation::DynamicCarrierEnd { carrier }, ..
+            })
+            | (None, super::super::RootHomeReleaseSubjectV1::Binding(_),
+                HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { carrier })) => Some(*carrier),
+            _ => None,
+        }).collect()
+    }
     pub(in crate::mir) fn residuals(&self) -> &[Vec<usize>] {
         &self.residuals
     }
