@@ -437,7 +437,13 @@ impl ports::SourceLoopScanSummaryV1 {
                         condition,
                         then_body,
                         else_body,
+                        dynamic_joins,
                     } => {
+                        if dynamic_joins.iter().any(|join| join.site() != site
+                            || join.binding().owner() != input.owner() || !join.corroborates_original())
+                        {
+                            return Err("source control branch outcome mismatch");
+                        }
                         if input.function().if_region_bundle(site).ok() != Some(bundle)
                             || condition.source().root().statement() != site
                         {

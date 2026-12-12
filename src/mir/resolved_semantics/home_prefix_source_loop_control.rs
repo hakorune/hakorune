@@ -37,6 +37,7 @@ enum Action {
         else_body: Option<SourceBodySiteV1>,
         then_terminated: bool,
         else_terminated: bool,
+        dynamic_joins: Vec<Rc<BranchNormalDynamicSourceV1>>,
     },
     Exit {
         record: ResolvedExitRecordV1,
@@ -94,6 +95,7 @@ pub(crate) enum CheckedSourceLoopStatementV1 {
         condition: Rc<CheckedBoolConditionFrameV1>,
         then_body: CheckedSourceLoopBodyV1,
         else_body: Option<CheckedSourceLoopBodyV1>,
+        dynamic_joins: Vec<Rc<BranchNormalDynamicSourceV1>>,
     },
     Exit {
         site: SourceStmtSiteV1,
@@ -322,6 +324,7 @@ impl SourceLoopControlDraftV1 {
                     else_body,
                     then_terminated,
                     else_terminated,
+                    dynamic_joins,
                 } => {
                     let then_body = self.take_body(&then_body)?;
                     let else_body = else_body
@@ -343,6 +346,7 @@ impl SourceLoopControlDraftV1 {
                         condition,
                         then_body,
                         else_body,
+                        dynamic_joins,
                     }
                 }
             };
@@ -607,6 +611,7 @@ impl PrefixLocalFlow<'_> {
         then_terminated: bool,
         else_terminated: bool,
         available: bool,
+        dynamic_joins: Vec<Rc<BranchNormalDynamicSourceV1>>,
     ) {
         let Some(context) = &self.source_loop else {
             return;
@@ -641,6 +646,7 @@ impl PrefixLocalFlow<'_> {
                 else_body,
                 then_terminated,
                 else_terminated,
+                dynamic_joins,
             },
         );
     }

@@ -248,7 +248,8 @@ pub(super) fn observe<E>(
         prepared,
         &reads,
         &dynamic_reads,
-        &mut |site| locals.dynamic_invocation_result_reference_v1(site),
+        &mut |site| locals.current_dynamic_argument_read_v1(site, homes)
+            .filter(CheckedExpressionReferenceV1::is_lexical_dynamic_carrier_v1),
         signed_root_sum,
         loop_scalar_requested,
         &mut |site| super::argument_expression::entry_formal_reference(input, locals, site),

@@ -32,7 +32,7 @@ impl ExpressionReferenceReadV1 {
                 dependencies.extend_from_slice(copies);
             }
             Source::BindingRebind(frame) => {
-                if frame.target() != binding || !frame.is_dynamic_loop_carrier_v1() {
+                if frame.target() != binding || !frame.is_dynamic_rebind_v1() {
                     return Err(freeze("source-loop/dynamic-rebind-producer"));
                 }
                 context.with_original_rebind_v1(frame, |packet| {
@@ -72,6 +72,21 @@ impl ExpressionReferenceReadV1 {
                     let (_, copies) = read.loan_local_initializer_v1(binding)?;
                     dependencies.extend_from_slice(copies);
                 }
+            }
+            Source::BranchNormal(_) => {
+                let point = read.loan_dynamic_join_v1(source)?;
+                let branch = point.branch().ok_or_else(|| freeze("source-loop/dynamic-branch-source"))?;
+                if context.is_finalized() {
+                    context.ledger().with_finished_projection(binding.owner(), |symbol, projection| {
+                        if symbol != &function.signature.name {
+                            return Err(freeze("source-loop/dynamic-point-binding"));
+                        }
+                        branch.validate(context, function, Some(projection))
+                    })?;
+                } else {
+                    branch.validate(context, function, None)?;
+                }
+                dependencies.push(point.relation().identity_phi_binding_v1()?.clone());
             }
             Source::Header(_) | Source::After { .. } => {
                 let product = context.source_loop_dynamic_point_product_v2(source)?;

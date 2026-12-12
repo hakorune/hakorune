@@ -31,7 +31,8 @@ pub(crate) use scalar::{
     BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, SourceScalarKind,
 };
 pub(crate) use source_loop::{
-    BranchNormalTextSourceV1, LoopHeaderValueBasisV1, LoopTextReadV1, SourceLoopTextProducerV1,
+    BranchNormalDynamicSourceV1, BranchNormalTextSourceV1, LoopHeaderValueBasisV1, LoopTextReadV1, SourceLoopDynamicProducerV1,
+    SourceLoopTextProducerV1,
 };
 #[path = "home_prefix_text.rs"]
 mod text;
@@ -131,6 +132,7 @@ enum StoredLocal {
     DynamicInvocationResult {
         frame: std::rc::Rc<super::CheckedInitializerExpressionFrameV1>,
     },
+    LexicalDynamic(SourceLoopDynamicProducerV1),
     /// Original call result and borrowed root remain distinct, owning nothing.
     BorrowedNullable(borrowed_nullable::BorrowedNullableStateV1),
     StoredMapGet(std::rc::Rc<super::MapFieldGetLocalV1>),

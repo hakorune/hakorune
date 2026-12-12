@@ -60,9 +60,8 @@ impl EmittedDynamicInvocationCallProjectionV1 {
                 if *binding == target.receiver_binding());
         let receiver_home_live = target.carrier_receiver_v1().is_none_or(|producer| {
             producer.binding() == target.receiver_binding()
-                && producer.dynamic_home_binding_v1().is_some_and(|home| {
-                    source.prior_homes().contains(&crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(home))
-                })
+                && producer.matches_node(frame.source(), receiver_node)
+                && producer.has_live_dynamic_carrier_v2(source.prior_homes())
         });
         if !receiver_source || !receiver_home_live
             || receiver.value().is_none_or(|value| receiver != Operand::for_receiver(target, value))
@@ -332,10 +331,27 @@ fn verified_receiver_operand_v1(
     let target = loan.target();
     let value = read.value_for(target.owner(), target.receiver_site().node(), target.receiver_binding())
         .map_err(|error| error.to_string())?;
-    if let Some(initializer) = target.carrier_receiver_v1() {
-        super::expression_projection::ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
-            initializer, target.owner(), target.receiver_site().node(), read, context,
-        )?;
+    if let Some(producer) = target.carrier_receiver_v1() {
+        use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionReferenceV1 as Reference, SourceLoopDynamicProducerV1 as Source};
+        match producer {
+            Reference::DynamicInvocationResult(initializer) => {
+                super::expression_projection::ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
+                    initializer, target.owner(), target.receiver_site().node(), read, context,
+                )?;
+            }
+            Reference::LoopDynamic(source) => match source.producer() {
+                Source::BindingRebind(frame) => {
+                    context.with_original_rebind_v1(frame, |packet| {
+                        if read.binding_observation_v2().loan_checked_rebind_v1(frame)?.0 != packet.value() {
+                            return Err(freeze("dynamic-expression/receiver-source"));
+                        }
+                        Ok(())
+                    })?;
+                }
+                _ => { read.binding_observation_v2().loan_dynamic_join_v1(source.producer())?; }
+            },
+            _ => return Err(freeze("dynamic-expression/receiver-source")),
+        }
     }
     Ok(Operand::for_receiver(target, value))
 }

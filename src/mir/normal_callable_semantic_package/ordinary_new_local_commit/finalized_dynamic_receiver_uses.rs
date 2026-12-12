@@ -74,7 +74,9 @@ impl FinalizedRootSourceHandoffV1 {
             context.with_local_call_group_tree_v2(owner, |groups| {
                 for group in groups {
                     let mut direct = group.initializer().into_iter()
-                        .flat_map(|initializer| initializer.dynamic_calls_v1()).peekable();
+                        .flat_map(|initializer| initializer.dynamic_calls_v1())
+                        .chain(group.rebind().into_iter().flat_map(|rebind| rebind.dynamic_calls_v1()))
+                        .peekable();
                     let mut computed = Vec::new();
                     for packet in group.lexical_packets() {
                         packet.collect_computed_argument_dynamic_calls_v1(&mut computed);

@@ -20,6 +20,7 @@ pub(in crate::mir::builder) fn emit(
     source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    retained_arguments: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<ValueId, String> {
     let destination =
         CheckedRebindDestinationV1::prepare(builder, state, ledger, Rc::clone(&frame))?;
@@ -56,13 +57,13 @@ pub(in crate::mir::builder) fn emit(
     };
     let mut expression = expression_value::emit_binding_write_rhs_v1(
         builder, state, ledger, frame.evaluation(), materialization,
-        unwind.as_deref(), consume_receiver, static_source, None,
+        unwind.as_deref(), consume_receiver, static_source, Some(retained_arguments),
     )?;
     let dynamic_root = frame.evaluation().root_class()
         == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic,
         );
-    if dynamic_root != frame.is_dynamic_loop_carrier_v1() {
+    if dynamic_root != frame.is_dynamic_rebind_v1() {
         return Err(freeze("rebind-expression/dynamic-carrier-source"));
     }
     let value = match &expression.value {
@@ -72,7 +73,7 @@ pub(in crate::mir::builder) fn emit(
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) => *value,
         EvaluatedExpressionValueV1::Operand(value) => match value {
         Operand::NormalInteger(value) if !frame.is_text_residence() => *value,
-        Operand::Dynamic(value) | Operand::DynamicCarrier(value) if frame.is_dynamic_loop_carrier_v1() => *value,
+        Operand::Dynamic(value) | Operand::DynamicCarrier(value) if frame.is_dynamic_rebind_v1() => *value,
         Operand::OwnedString(value) if frame.is_text_residence() => *value,
         _ => return Err(freeze("rebind-expression/result-class")),
         },

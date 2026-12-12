@@ -151,6 +151,12 @@ impl PrefixLocalFlow<'_> {
                         self.store(*binding, StoredLocal::BorrowedNullable(merged));
                         continue;
                     }
+                    if let Some(source) = site.and_then(|site| self.branch_dynamic_join_v1(other, *binding, site)) {
+                        self.store(*binding, StoredLocal::LexicalDynamic(
+                            source_loop::SourceLoopDynamicProducerV1::BranchNormal(source),
+                        ));
+                        continue;
+                    }
                     let Some(merged) = site.and_then(|site|
                         self.branch_text_join_v1(other, *binding, site)) else {
                         return false;

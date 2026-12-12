@@ -502,7 +502,8 @@ pub(super) fn installed_source_home<'a>(
             }
             Ok(row)
         }
-        LiveHomeV1::DynamicLoopAfter { .. } => Err(HomeLookupError::Missing),
+        LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
+        | LiveHomeV1::DynamicLoopAfter { .. } => Err(HomeLookupError::Missing),
         LiveHomeV1::Text(acquisition) => {
             let source = acquisition.source();
             let site = OwnedExprSiteV1::new(source.owner(), source.nodes()[0].site().clone());
@@ -758,7 +759,7 @@ pub(crate) use root_home::{
 };
 pub(in crate::mir) use root_home::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };

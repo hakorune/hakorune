@@ -52,6 +52,7 @@ pub(in crate::mir) struct EmittedLoopForkV2 {
     pub(in crate::mir) condition_materialization: Rc<crate::mir::builder::IfConditionMaterializationV1>,
     pub(in crate::mir) joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchScalarPhiObservationV1>>,
     pub(in crate::mir) text_joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchTextPhiObservationV1>>,
+    pub(in crate::mir) dynamic_joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchDynamicPhiObservationV1>>,
 }
 impl EmittedLoopForkV2 {
     pub(in crate::mir) fn normal_jumps(&self) -> impl Iterator<Item = (BasicBlockId, MirInstruction)> + '_ {
@@ -402,11 +403,11 @@ impl Driver<'_, '_, '_, '_, '_> {
                 Step::Frame(index) => {
                     let prefix = self.product.schedule().frames()[*index].prefix();
                     if matches!(prefix, Prefix::BoolCondition { .. }) {
-                        let Some(Step::If { condition, then_block, else_block, joins, text_joins, .. }) = steps.get(position + 1) else {
+                        let Some(Step::If { condition, then_block, else_block, joins, text_joins, dynamic_joins, .. }) = steps.get(position + 1) else {
                             return Err(reject("condition-without-original-if"));
                         };
                         if condition != index { return Err(reject("if-condition-frame")); }
-                        if !self.branch(builder, *index, *then_block, *else_block, joins, text_joins)? {
+                        if !self.branch(builder, *index, *then_block, *else_block, joins, text_joins, dynamic_joins)? {
                             if position + 2 != limit { return Err(reject("schedule-after-closed-if")); }
                             return Ok(false);
                         }
@@ -468,6 +469,7 @@ impl Driver<'_, '_, '_, '_, '_> {
     }
     fn branch(&mut self, builder: &mut MirBuilder, condition: usize, yes: LoopBlockKeyV1, no: Option<LoopBlockKeyV1>,
         source_joins: &[SourceLoopBranchPhiV2], source_text_joins: &[crate::mir::loop_recipe_contract::SourceLoopTextBranchPhiV2],
+        source_dynamic_joins: &[crate::mir::loop_recipe_contract::SourceLoopDynamicBranchPhiV2],
     )
         -> Result<bool, String> {
         use crate::mir::builder::if_form::IfBranchKindV1;
@@ -513,6 +515,7 @@ impl Driver<'_, '_, '_, '_, '_> {
         }
         let mut joins = Vec::new();
         let mut text_joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchTextPhiObservationV1>> = Vec::new();
+        let mut dynamic_joins = Vec::new();
         if yes_normal || no_normal {
             let claims = self.port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| reject("claims-missing"))?;
             let site = self.product.schedule().frames()[condition].prefix().statement();
@@ -542,6 +545,14 @@ impl Driver<'_, '_, '_, '_, '_> {
                     text_joins.push(Rc::clone(branch));
                 }
             }
+            for scheduled in source_dynamic_joins {
+                let state = self.ledger.borrow();
+                let observation = state.observe_binding_value_v2(scheduled.source.binding()).map_err(|error| error.to_string())?;
+                let source = crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1::BranchNormal(
+                    Rc::clone(&scheduled.source));
+                let point = observation.loan_dynamic_join_v1(&source)?;
+                dynamic_joins.push(Rc::clone(point.branch().ok_or_else(|| reject("if-logical-join-not-canonical"))?));
+            }
             if yes_normal && no_normal {
                 Self::verify_join_sources(
                     builder,
@@ -563,19 +574,24 @@ impl Driver<'_, '_, '_, '_, '_> {
                 {
                     return Err(reject("if-text-join-not-canonical"));
                 }
+                Self::verify_join_sources(
+                    builder, source_dynamic_joins.iter().map(|row| &row.source),
+                    dynamic_joins.iter().map(|row| (row.source(), row.relation())),
+                    "if-logical-join-not-canonical",
+                )?;
             } else if !source_joins.is_empty() {
                 if crate::config::env::builder_debug_local_calls() {
                     eprintln!("[loop-join-debug] joins-with-closed-arm normal=({}, {}) scheduled={}", yes_normal, no_normal, source_joins.len());
                 }
                 return Err(reject("if-logical-join-not-canonical"));
             }
-            if !(yes_normal && no_normal) && !source_text_joins.is_empty() {
+            if !(yes_normal && no_normal) && (!source_text_joins.is_empty() || !source_dynamic_joins.is_empty()) {
                 return Err(reject("if-text-join-not-canonical"));
             }
         }
         self.forks.push(EmittedLoopForkV2 { condition, yes, no, starts: (yes_bb, no_bb), ends: (yes_end, no_end),
             normal: (yes_normal, no_normal), join: (yes_normal || no_normal).then_some(join),
-            condition_materialization: pending, joins, text_joins });
+            condition_materialization: pending, joins, text_joins, dynamic_joins });
         Ok(yes_normal || no_normal)
     }
     /// Scalar and Text keep distinct typed source identities; their physical

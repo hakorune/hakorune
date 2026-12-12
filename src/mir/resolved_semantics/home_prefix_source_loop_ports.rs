@@ -299,6 +299,7 @@ fn dynamic_producer_is_covered(
                     })
                 && port.covered.contains(product.source.source.site())
         }
+        SourceLoopDynamicProducerV1::BranchNormal(_) => false,
     }
 }
 

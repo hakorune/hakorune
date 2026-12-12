@@ -54,11 +54,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     == Some(loan)
                     && target.carrier_receiver_v1().is_some_and(|producer| {
                         producer.binding() == receiver
-                            && producer.dynamic_home_binding_v1().is_some_and(|home| {
-                                observation.prior_homes().contains(
-                                    &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(home),
-                                )
-                            })
+                            && producer.has_live_dynamic_carrier_v2(observation.prior_homes())
                     })
                     && !origins.contains_key(&receiver)
             };

@@ -456,6 +456,36 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    pub(in crate::mir) fn branch_dynamic_sources_v1(
+        &self, owner: FunctionOwnerIdV1, site: &SourceStmtSiteV1,
+    ) -> Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>> {
+        self.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow())
+            .map_or_else(Vec::new, |flow| flow.branch_dynamic_sources_v1(site))
+    }
+
+    pub(super) fn require_branch_dynamic_source_v1(
+        &self, source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+    ) -> Result<(), String> {
+        if source.corroborates_original() && self.branch_dynamic_sources_v1(source.binding().owner(), source.site())
+            .iter().any(|original| Rc::ptr_eq(original, source))
+        {
+            Ok(())
+        } else {
+            Err(freeze("source-loop/dynamic-branch-source"))
+        }
+    }
+
+    pub(in crate::mir) fn record_branch_dynamic_phi_v1(
+        &self, observation: &Rc<BranchDynamicPhiObservationV1>,
+    ) -> Result<(), String> {
+        let source = observation.source();
+        let mut points = self.branch_dynamic_phis.borrow_mut();
+        let key = (source.site().clone(), source.binding());
+        if points.contains_key(&key) { return Err(freeze("source-loop/dynamic-branch-source")); }
+        points.insert(key, Rc::clone(observation));
+        Ok(())
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn lexical_text_end_operation_v1(
         &self,
         end: &crate::mir::resolved_semantics::home_new_prefix::BranchTextEndV1,
@@ -706,7 +736,7 @@ pub(crate) use call_entry::{
 };
 pub(in crate::mir) use call_entry::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };

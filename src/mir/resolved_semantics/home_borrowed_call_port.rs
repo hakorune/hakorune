@@ -6,7 +6,7 @@ use super::{
 #[derive(Debug, Clone)]
 pub(crate) enum ObservedCallReceiverV1 {
     Declared(super::DeclaredReadReceiverV1),
-    Carrier(std::rc::Rc<super::CheckedInitializerExpressionFrameV1>),
+    Carrier(super::CheckedExpressionReferenceV1),
 }
 
 #[derive(Debug, Clone, Copy)]

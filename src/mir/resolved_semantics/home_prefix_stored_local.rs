@@ -94,6 +94,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stored_local_same(lef
             StoredLocal::DynamicInvocationResult { frame: a },
             StoredLocal::DynamicInvocationResult { frame: b },
         ) => std::rc::Rc::ptr_eq(a, b),
+        (StoredLocal::LexicalDynamic(a), StoredLocal::LexicalDynamic(b)) => a == b,
         (StoredLocal::Map { origin: a }, StoredLocal::Map { origin: b }) => a == b,
         (StoredLocal::CountedSlotMap { acquisition: a, nullable: n }, StoredLocal::CountedSlotMap { acquisition: b, nullable: m }) => a == b && n == m,
         (StoredLocal::BorrowedNullable(a), StoredLocal::BorrowedNullable(b)) => a == b,

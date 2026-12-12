@@ -168,6 +168,7 @@ pub(in crate::mir) struct DynamicJoinPointValueV1 {
     source: crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
     relation: Rc<LocalSsaPhysicalRelationV1>,
     ownership: Option<ValueId>,
+    branch: Option<Rc<crate::mir::normal_callable_semantic_package::BranchDynamicPhiObservationV1>>,
 }
 impl PartialEq for DynamicJoinPointValueV1 {
     fn eq(&self, other: &Self) -> bool {
@@ -198,7 +199,21 @@ impl DynamicJoinPointValueV1 {
             }
             Ok(flag.values().0)
         }).transpose()?;
-        Ok(Rc::new(Self { source, relation, ownership }))
+        Ok(Rc::new(Self { source, relation, ownership, branch: None }))
+    }
+    pub(in crate::mir::builder) fn from_branch_v1(
+        branch: Rc<crate::mir::normal_callable_semantic_package::BranchDynamicPhiObservationV1>,
+    ) -> Rc<Self> {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        Rc::new(Self {
+            source: Producer::BranchNormal(Rc::clone(branch.source())),
+            relation: Rc::clone(branch.relation()),
+            ownership: Some(branch.ownership()),
+            branch: Some(branch),
+        })
+    }
+    pub(in crate::mir) fn branch(&self) -> Option<&Rc<crate::mir::normal_callable_semantic_package::BranchDynamicPhiObservationV1>> {
+        self.branch.as_ref()
     }
     pub(in crate::mir) fn ownership(&self) -> Option<ValueId> { self.ownership }
     pub(in crate::mir) fn binding(&self) -> BindingRefV1 {
@@ -206,6 +221,7 @@ impl DynamicJoinPointValueV1 {
         match &self.source {
             Producer::Header(basis) => basis.binding(),
             Producer::After { binding, .. } => *binding,
+            Producer::BranchNormal(source) => source.binding(),
             Producer::Source(_) | Producer::Initializer(_) | Producer::BindingRebind(_) => {
                 unreachable!("constructor checked Loop purpose")
             }

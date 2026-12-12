@@ -440,16 +440,11 @@ pub(super) fn observe_if_statement<'a, E>(
             else_path.unavailable
         );
     }
-    locals.record_source_loop_if_v1(
-        statement.site(),
-        *bundle,
-        then_control_body,
-        else_control_body,
-        then_path.terminated,
-        else_path.terminated,
-        both_paths_available,
-    );
     if then_path.terminated && else_path.terminated {
+        locals.record_source_loop_if_v1(
+            statement.site(), *bundle, then_control_body, else_control_body,
+            true, true, both_paths_available, Vec::new(),
+        );
         // Every path exits inside this `If` — the enclosing path ends here.
         return Ok(true);
     }
@@ -480,11 +475,12 @@ pub(super) fn observe_if_statement<'a, E>(
             let same_homes = then_path.homes == else_path.homes;
             let locals_match = join_locals.join_branch_at(&else_path.locals, Some(statement.site()));
             let text_joins = join_locals.lexical_text_joins_v1(statement.site());
+            let dynamic_joins = join_locals.lexical_dynamic_joins_v1(statement.site());
             let joined = if locals_match && both_paths_available
-                && (!text_joins.is_empty() || !then_path.homes.text_ends_v1().is_empty()
+                && (!dynamic_joins.is_empty() || !text_joins.is_empty() || !then_path.homes.text_ends_v1().is_empty()
                     || !else_path.homes.text_ends_v1().is_empty())
             {
-                HomesV1::join_text_v1(&then_path.homes, &else_path.homes, &text_joins)
+                HomesV1::join_branch_v1(&then_path.homes, &else_path.homes, &text_joins, &dynamic_joins)
             } else if same_homes && locals_match {
                 Some(then_path.homes.clone())
             } else {
@@ -565,6 +561,11 @@ pub(super) fn observe_if_statement<'a, E>(
             join_locals.retain_null_exclusion(proof);
         }
     }
+    let dynamic_joins = join_locals.lexical_dynamic_joins_v1(statement.site());
+    locals.record_source_loop_if_v1(
+        statement.site(), *bundle, then_control_body, else_control_body,
+        then_path.terminated, else_path.terminated, both_paths_available, dynamic_joins,
+    );
     *locals = join_locals;
     homes.commit(join_homes);
     *covered_statements = join_covered;
