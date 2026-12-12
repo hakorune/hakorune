@@ -215,19 +215,6 @@ mod tests {
         ])
     }
 
-    fn spanned_instructions(builder: &MirBuilder) -> Vec<(String, Span)> {
-        builder
-            .function_state
-            .current_function
-            .as_ref()
-            .expect("current function")
-            .blocks
-            .values()
-            .flat_map(|block| block.all_spanned_instructions())
-            .map(|instruction| (format!("{:?}", instruction.inst), instruction.span))
-            .collect()
-    }
-
     fn array_write_count(builder: &MirBuilder) -> usize {
         builder
             .function_state
@@ -313,7 +300,8 @@ mod tests {
         }
     }
 
-    fn lower_selected_map_and_check_its_entries() -> Vec<(String, Span)> {
+    #[test]
+    fn selected_map_writes_entries_without_publishing_map_facts() {
         let mut selected = MirBuilder::new();
         selected.enter_function_for_test("map_port_parity/0".to_owned());
         let selected_value = {
@@ -374,18 +362,6 @@ mod tests {
                     .map_literal_value_types
                     .is_empty()
         );
-        spanned_instructions(&selected)
-    }
-
-    #[test]
-    fn selected_map_is_independent_of_unified_call_mode() {
-        let off = hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
-            lower_selected_map_and_check_its_entries()
-        });
-        let on = hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            lower_selected_map_and_check_its_entries()
-        });
-        assert_eq!(off, on);
     }
 
     #[test]

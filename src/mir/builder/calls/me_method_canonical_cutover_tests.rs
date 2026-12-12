@@ -187,47 +187,43 @@ fn lower_static_target(
 
 #[test]
 fn static_current_owner_target_is_taken_before_header_and_arguments() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder("Helpers.caller/0");
-        let mut port = ArgumentPort::default();
-        let error = lower_static_target(&mut builder, &mut port, "target", vec![integer(1)], 2)
-            .expect_err("source arity must be checked before descent");
+    let mut builder = builder("Helpers.caller/0");
+    let mut port = ArgumentPort::default();
+    let error = lower_static_target(&mut builder, &mut port, "target", vec![integer(1)], 2)
+        .expect_err("source arity must be checked before descent");
 
-        assert!(error.contains("static-target-only/source-arity"));
-        assert!(port.lowered.is_empty(), "no argument may be lowered first");
-    });
+    assert!(error.contains("static-target-only/source-arity"));
+    assert!(port.lowered.is_empty(), "no argument may be lowered first");
 }
 
 #[test]
 fn static_current_owner_lowers_source_arguments_once_without_receiver_prefix() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder("Helpers.caller/0");
-        let mut port = ArgumentPort::default();
-        let result = lower_static_target(
-            &mut builder,
-            &mut port,
-            "target",
-            vec![integer(11), integer(22)],
-            2,
-        )
-        .expect("exact static current-owner target should lower");
+    let mut builder = builder("Helpers.caller/0");
+    let mut port = ArgumentPort::default();
+    let result = lower_static_target(
+        &mut builder,
+        &mut port,
+        "target",
+        vec![integer(11), integer(22)],
+        2,
+    )
+    .expect("exact static current-owner target should lower");
 
-        assert_eq!(port.lowered, [0, 1]);
-        let call = instructions(&builder)
-            .into_iter()
-            .find_map(|instruction| match instruction {
-                MirInstruction::Call(call)
-                    if matches!(&call.callee, Callee::Global(target) if target.display_name() == "Helpers.target/2") =>
-                {
-                    Some((call.dst, call.args))
-                }
+    assert_eq!(port.lowered, [0, 1]);
+    let call = instructions(&builder)
+        .into_iter()
+        .find_map(|instruction| match instruction {
+            MirInstruction::Call(call)
+                if matches!(&call.callee, Callee::Global(target) if target.display_name() == "Helpers.target/2") =>
+            {
+                Some((call.dst, call.args))
+            }
 
-                _ => None,
-            })
-            .expect("static current-owner bridge must emit a typed global call");
-        assert_eq!(call.0, Some(result));
-        assert_eq!(call.1.len(), 2, "static me.method has no receiver prefix");
-    });
+            _ => None,
+        })
+        .expect("static current-owner bridge must emit a typed global call");
+    assert_eq!(call.0, Some(result));
+    assert_eq!(call.1.len(), 2, "static me.method has no receiver prefix");
 }
 
 #[test]
@@ -279,24 +275,22 @@ fn outside_static_current_owner_preserves_declared_instance_sibling() {
 
 #[test]
 fn static_current_owner_argument_failure_does_not_emit_retry_or_fallback() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder("Helpers.caller/0");
-        let mut port = ArgumentPort {
-            fail_at: Some(1),
-            ..ArgumentPort::default()
-        };
-        let error = lower_static_target(
-            &mut builder,
-            &mut port,
-            "target",
-            vec![integer(11), integer(22)],
-            2,
-        )
-        .expect_err("the second argument failure must abort the bridge");
+    let mut builder = builder("Helpers.caller/0");
+    let mut port = ArgumentPort {
+        fail_at: Some(1),
+        ..ArgumentPort::default()
+    };
+    let error = lower_static_target(
+        &mut builder,
+        &mut port,
+        "target",
+        vec![integer(11), integer(22)],
+        2,
+    )
+    .expect_err("the second argument failure must abort the bridge");
 
-        assert_eq!(error, "argument-failure-1");
-        assert_eq!(port.lowered, [0, 1]);
-    });
+    assert_eq!(error, "argument-failure-1");
+    assert_eq!(port.lowered, [0, 1]);
 }
 
 impl crate::mir::builder::recursive_child_lowering::DirectCallDispositionPortV1 for ArgumentPort {}

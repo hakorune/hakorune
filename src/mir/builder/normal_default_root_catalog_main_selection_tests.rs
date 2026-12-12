@@ -87,30 +87,28 @@ gate Build.test {
 
 #[test]
 fn actual_string_helpers_general_result_row_reaches_its_first_loop_carrier() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let source = NyashParser::parse_from_string(include_str!(concat!(
-            "../../../lang/src/shared/common/",
-            "string_helpers.hako"
-        )))
-        .expect("actual StringHelpers source");
-        let source = PreparedNormalDefaultProgramRootV1::seal(source).expect("Program source");
-        let rejected = session()
-            .complete_normal_default_program_root_catalog_lifecycle(
-                source,
-                CallableMainMaterializationPolicyV1::Omitted,
-                NormalRuntimeInputSnapshotV1::empty(),
-            )
-            .expect_err("compatibility static box fate is retired");
-        let error = rejected.error().to_string();
-        // A Compatibility root is exactly the raw lane; its static-box fate
-        // terminal retired with 7167aee18e, so the honest receipt is the
-        // retired freeze, not a silent fallback lowering.
-        assert!(
-            error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/static]"),
-            "{error}"
-        );
-        rejected.discard();
-    });
+    let source = NyashParser::parse_from_string(include_str!(concat!(
+        "../../../lang/src/shared/common/",
+        "string_helpers.hako"
+    )))
+    .expect("actual StringHelpers source");
+    let source = PreparedNormalDefaultProgramRootV1::seal(source).expect("Program source");
+    let rejected = session()
+        .complete_normal_default_program_root_catalog_lifecycle(
+            source,
+            CallableMainMaterializationPolicyV1::Omitted,
+            NormalRuntimeInputSnapshotV1::empty(),
+        )
+        .expect_err("compatibility static box fate is retired");
+    let error = rejected.error().to_string();
+    // A Compatibility root is exactly the raw lane; its static-box fate
+    // terminal retired with 7167aee18e, so the honest receipt is the
+    // retired freeze, not a silent fallback lowering.
+    assert!(
+        error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/static]"),
+        "{error}"
+    );
+    rejected.discard();
 }
 
 #[test]

@@ -18,10 +18,7 @@ fn test_compile_attaches_string_corridor_fact_for_string_length() {
     };
 
     let mut compiler = MirCompiler::new();
-    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        compiler.compile(ast)
-    })
-    .expect("compile should succeed");
+    let result = compiler.compile(ast).expect("compile should succeed");
 
     let len_fact_count = result
         .module
@@ -53,10 +50,7 @@ fn test_compile_attaches_string_corridor_candidate_for_string_length() {
     };
 
     let mut compiler = MirCompiler::new();
-    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        compiler.compile(ast)
-    })
-    .expect("compile should succeed");
+    let result = compiler.compile(ast).expect("compile should succeed");
 
     let direct_kernel_candidate_count = result
         .module

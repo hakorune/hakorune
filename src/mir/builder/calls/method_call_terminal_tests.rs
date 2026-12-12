@@ -226,103 +226,80 @@ fn disconnected_static_and_me_global_terminals_preserve_semantic_target_and_argu
 
 #[test]
 fn static_global_receipt_matches_the_successful_physical_call_destination() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder("terminal_global_receipt/0");
-        let left = crate::mir::builder::emission::constant::emit_integer(&mut builder, 3).unwrap();
-        let right = crate::mir::builder::emission::constant::emit_integer(&mut builder, 4).unwrap();
-        let receipt = emit_static_global_value_terminal_with_receipt_v1(
-            &mut builder,
-            static_target("TerminalCatalogOwner", "call", 2),
-            vec![left, right],
-        )
-        .expect("source-neutral static/global receipt");
+    let mut builder = builder("terminal_global_receipt/0");
+    let left = crate::mir::builder::emission::constant::emit_integer(&mut builder, 3).unwrap();
+    let right = crate::mir::builder::emission::constant::emit_integer(&mut builder, 4).unwrap();
+    let receipt = emit_static_global_value_terminal_with_receipt_v1(
+        &mut builder,
+        static_target("TerminalCatalogOwner", "call", 2),
+        vec![left, right],
+    )
+    .expect("source-neutral static/global receipt");
 
-        let emitted = instructions(&builder);
-        let destination = emitted
-            .iter()
-            .find_map(|instruction| match instruction {
-                MirInstruction::Call(call) => match &call.callee {
-                    Callee::Global(name)
-                        if name.display_name() == "TerminalCatalogOwner.call/2" =>
-                    {
-                        call.dst
-                    }
-                    _ => None,
-                },
-
-                _ => None,
-            })
-            .expect("exact physical global Call");
-        assert_eq!(receipt.final_destination(), destination);
-        assert_eq!(value_fact(&builder, destination), (None, None));
-    });
-}
-
-#[test]
-fn static_global_receipt_publishes_the_owned_typed_target() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder("terminal_global_receipt_typed_target/0");
-        let target = static_target("TerminalCatalogOwner", "call", 0);
-        let expected = target.clone();
-        let receipt =
-            emit_static_global_value_terminal_with_receipt_v1(&mut builder, target, vec![])
-                .expect("typed target receipt");
-
-        let emitted = instructions(&builder);
-        let actual = emitted.iter().find_map(|instruction| match instruction {
+    let emitted = instructions(&builder);
+    let destination = emitted
+        .iter()
+        .find_map(|instruction| match instruction {
             MirInstruction::Call(call) => match &call.callee {
-                Callee::Global(actual)
-                    if call.dst == Some(receipt.final_destination()) && call.args.is_empty() =>
+                Callee::Global(name)
+                    if name.display_name() == "TerminalCatalogOwner.call/2" =>
                 {
-                    Some(actual.clone())
+                    call.dst
                 }
                 _ => None,
             },
 
             _ => None,
-        });
-        assert_eq!(actual, Some(expected));
-    });
+        })
+        .expect("exact physical global Call");
+    assert_eq!(receipt.final_destination(), destination);
+    assert_eq!(value_fact(&builder, destination), (None, None));
 }
 
 #[test]
-fn static_global_receipt_rejects_disabled_unified_without_legacy_retry() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
-        let mut receipt_builder = builder("terminal_global_receipt_disabled/0");
-        let error = emit_static_global_value_terminal_with_receipt_v1(
-            &mut receipt_builder,
-            static_target("TerminalCatalogOwner", "call", 0),
-            vec![],
-        )
-        .expect_err("receipt-required terminal must not use legacy compatibility");
-        assert_eq!(error, UnifiedValueCallReceiptErrorV1::UnifiedDisabled);
-        assert!(instructions(&receipt_builder)
-            .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::Call(_))));
+fn static_global_receipt_publishes_the_owned_typed_target() {
+    let mut builder = builder("terminal_global_receipt_typed_target/0");
+    let target = static_target("TerminalCatalogOwner", "call", 0);
+    let expected = target.clone();
+    let receipt =
+        emit_static_global_value_terminal_with_receipt_v1(&mut builder, target, vec![])
+            .expect("typed target receipt");
+
+    let emitted = instructions(&builder);
+    let actual = emitted.iter().find_map(|instruction| match instruction {
+        MirInstruction::Call(call) => match &call.callee {
+            Callee::Global(actual)
+                if call.dst == Some(receipt.final_destination()) && call.args.is_empty() =>
+            {
+                Some(actual.clone())
+            }
+            _ => None,
+        },
+
+        _ => None,
     });
+    assert_eq!(actual, Some(expected));
 }
 
 #[test]
 fn failed_static_global_call_emission_issues_no_receipt() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder("terminal_global_receipt_failure/0");
-        builder.function_state.current_block = None;
-        let error = emit_static_global_value_terminal_with_receipt_v1(
-            &mut builder,
-            static_target("TerminalCatalogOwner", "call", 0),
-            vec![],
-        )
-        .expect_err("failed physical Call must issue no receipt");
-        assert_eq!(
-            error,
-            UnifiedValueCallReceiptErrorV1::Emission {
-                detail: "No current basic block".into(),
-            }
-        );
-        assert!(instructions(&builder)
-            .iter()
-            .all(|instruction| !matches!(instruction, MirInstruction::Call(_))));
-    });
+    let mut builder = builder("terminal_global_receipt_failure/0");
+    builder.function_state.current_block = None;
+    let error = emit_static_global_value_terminal_with_receipt_v1(
+        &mut builder,
+        static_target("TerminalCatalogOwner", "call", 0),
+        vec![],
+    )
+    .expect_err("failed physical Call must issue no receipt");
+    assert_eq!(
+        error,
+        UnifiedValueCallReceiptErrorV1::Emission {
+            detail: "No current basic block".into(),
+        }
+    );
+    assert!(instructions(&builder)
+        .iter()
+        .all(|instruction| !matches!(instruction, MirInstruction::Call(_))));
 }
 
 #[test]

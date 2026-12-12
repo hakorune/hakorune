@@ -8,24 +8,6 @@
 use crate::mir::definitions::call_unified::{CallFlags, MirCall};
 use crate::mir::{Callee, EffectMask, ValueId};
 
-/// Check if unified call system is enabled
-pub fn is_unified_call_enabled() -> bool {
-    match crate::config::env::builder_unified_call_mode()
-        .as_deref()
-        .map(|s| s.to_ascii_lowercase())
-    {
-        Some(s) if s == "0" || s == "false" || s == "off" => false,
-        _ => true, // default ON during development; explicit opt-out supported
-    }
-}
-
-/// Convert CallTarget to Callee
-/// Main translation layer between builder and MIR representations
-/// Convert CallTarget to Callee with type resolution
-// DEPRECATED: Moved to CalleeResolverBox::resolve() in resolver.rs
-// This function is kept for reference but should not be used.
-// Use CalleeResolverBox instead for all callee resolution.
-
 // DEPRECATED: Moved to EffectsAnalyzerBox in effects_analyzer.rs
 // Use EffectsAnalyzerBox::compute_call_effects() instead.
 pub fn compute_call_effects(callee: &Callee) -> EffectMask {

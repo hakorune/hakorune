@@ -5,7 +5,6 @@ use crate::parser::NyashParser;
 fn unified_stage3_config() -> hakorune_runtime::test_support::ScopedTestConfig {
     hakorune_runtime::test_support::ScopedTestConfig::apply(&[
         ("NYASH_FEATURES", Some("stage3")),
-        ("NYASH_MIR_UNIFIED_CALL", Some("1")),
     ])
 }
 

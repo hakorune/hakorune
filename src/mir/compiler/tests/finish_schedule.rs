@@ -90,11 +90,7 @@ fn test_basic_mir_compilation() {
         span: crate::ast::Span::unknown(),
     };
 
-    // Compile to MIR under the default unified-call selector so a concurrent
-    // selector-mutation window cannot flip the observed route mid-run.
-    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        compiler.compile(ast)
-    });
+    let result = compiler.compile(ast);
     assert!(
         result.is_ok(),
         "Basic MIR compilation should succeed: {:?}",

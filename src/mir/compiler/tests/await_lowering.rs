@@ -16,10 +16,7 @@ fn test_lowering_await_expression() {
         span: crate::ast::Span::unknown(),
     };
     let mut compiler = MirCompiler::new();
-    let result = hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        compiler.compile(ast)
-    })
-    .expect("compile should succeed");
+    let result = compiler.compile(ast).expect("compile should succeed");
     let dump = MirPrinter::new().print_module(&result.module);
     assert!(
         dump.contains("await"),

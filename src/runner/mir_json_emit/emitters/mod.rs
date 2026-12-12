@@ -1,7 +1,6 @@
 mod array_write;
 mod basic;
 mod calls;
-mod calls_compat_v0;
 mod control_flow;
 mod fastmem;
 mod fields;
@@ -10,7 +9,6 @@ mod phi;
 mod sum;
 mod weak;
 
-use super::root::JsonEgressProfile;
 use crate::mir::function::ExactNumericRuntimeCheckContractKind;
 use crate::mir::instruction::plugin_wire::PluginWireDeclarations;
 use crate::mir::MirInstruction as I;
@@ -47,7 +45,6 @@ pub(crate) fn emit_non_phi_instructions(
     func: &crate::mir::MirFunction,
     block: &crate::mir::BasicBlock,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
-    profile: JsonEgressProfile,
     canonical_transport: bool,
     string_seed: bool,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
@@ -69,7 +66,6 @@ pub(crate) fn emit_non_phi_instructions(
             block.id,
             instruction_index,
             copy.as_ref().unwrap_or(inst),
-            profile,
             canonical_transport,
             string_seed,
             boxed_sum_abi_plans,
@@ -96,7 +92,6 @@ fn emit_instruction(
     block: crate::mir::BasicBlockId,
     instruction_index: usize,
     inst: &crate::mir::MirInstruction,
-    profile: JsonEgressProfile,
     canonical_transport: bool,
     string_seed: bool,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
@@ -365,10 +360,12 @@ fn emit_instruction(
             "receiver": receiver.as_u32(),
             "index": index.as_u32(),
         })),
-        I::Call(call) => {
-            calls::emit_call(&call.dst, &call.callee, &call.args, &call.effects, profile)
-                .ok_or_else(|| "MIR JSON emit contract violation: failed to emit Call".to_string())
-        }
+        I::Call(call) => Ok(calls::emit_call(
+            &call.dst,
+            &call.callee,
+            &call.args,
+            &call.effects,
+        )),
 
         I::CheckedCallOutNormalResult { site_id, dst } => Ok(
             control_flow::emit_checked_callout_normal_result(site_id, dst),

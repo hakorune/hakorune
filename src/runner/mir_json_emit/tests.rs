@@ -69,7 +69,6 @@ pub(crate) fn emitted_fixture_op(instruction: MirInstruction) -> String {
             &function,
             block,
             None,
-            super::JsonEgressProfile::CompatibilityV0 { methodize: false },
             false,
             false,
             &[],
@@ -196,11 +195,7 @@ fn null_observation_preserves_compat_wire_without_source_transport_admission() {
     assert!(!crate::mir::contracts::backend_core_ops::is_supported_vm_instruction(&null));
     let mut module = crate::mir::MirModule::new("null_compat".into());
     module.add_function(function);
-    let root = super::root::build_mir_json_root_with_profile(
-        &module,
-        super::root::JsonEgressProfile::CompatibilityV0 { methodize: false },
-    )
-    .unwrap();
+    let root = super::root::build_mir_json_root(&module).unwrap();
     assert_eq!(
         root["functions"][0]["blocks"][0]["instructions"][2],
         serde_json::json!({"op":"compare","operation":"==","lhs":0,"rhs":1,"dst":2})

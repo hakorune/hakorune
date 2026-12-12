@@ -21,14 +21,12 @@ activate_pyvm() {
 activate_bridge() {
   unset NYASH_DISABLE_PLUGINS || true
   export NYASH_NY_COMPILER_TIMEOUT_MS=${NYASH_NY_COMPILER_TIMEOUT_MS:-2000}
-  export NYASH_MIR_UNIFIED_CALL=${NYASH_MIR_UNIFIED_CALL:-1}
   echo "[dev-env] Bridge profile activated (Rust VM bridge; plugins ON)" >&2
 }
 
 reset_env() {
   unset NYASH_DISABLE_PLUGINS || true
   unset NYASH_NY_COMPILER_TIMEOUT_MS || true
-  unset NYASH_MIR_UNIFIED_CALL || true
   unset NYASH_MIR_NO_PHI || true
   unset NYASH_VERIFY_ALLOW_NO_PHI || true
   unset NYASH_LLVM_USE_HARNESS || true
@@ -52,7 +50,6 @@ activate_opbox() {
   export NYASH_OPERATOR_BOX_COMPARE_ADOPT=1
   export NYASH_OPERATOR_BOX_ADD_ADOPT=1
   # Unified call
-  export NYASH_MIR_UNIFIED_CALL=${NYASH_MIR_UNIFIED_CALL:-1}
   echo "[dev-env] Operator Boxes (stringify/compare/add) enabled (adopt+builder-call)" >&2
 }
 

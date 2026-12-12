@@ -26,7 +26,7 @@ vm_hako_caps_require_fixture "$SMOKE_NAME" "$INPUT" || exit 1
 
 set +e
 EMIT_OUT=$(vm_hako_caps_timeout_profile "$RUN_TIMEOUT_SECS" \
-  env NYASH_MIR_UNIFIED_CALL=1 "$NYASH_BIN" --emit-mir-json "$TMP_MIR" "$INPUT" 2>&1)
+  "$NYASH_BIN" --emit-mir-json "$TMP_MIR" "$INPUT" 2>&1)
 EMIT_RC=$?
 set -e
 if [ "$EMIT_RC" -ne 0 ]; then
