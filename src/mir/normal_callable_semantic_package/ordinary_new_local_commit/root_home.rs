@@ -532,9 +532,11 @@ impl OrdinaryNewClaimLedgerV1 {
         end: HomeCleanupActionV1,
     ) -> Result<(), String> {
         let original = self.prior_home_unwind_for(std::slice::from_ref(home))?;
-        let [old] = original.as_slice() else {
+        let mut original = original.iter();
+        let old = original.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
+        if original.next().is_some() {
             return Err(freeze("source-loop/cleanup-carrier-source"));
-        };
+        }
         let mut matches = unwind.iter_mut().filter(|operation| **operation == *old);
         let entry = matches.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
         if matches.next().is_some() {
