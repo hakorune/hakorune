@@ -284,12 +284,16 @@ impl Graph<'_> {
                 {
                     row.invalid = true;
                 }
-                if let Some(original) = source.static_source_v1() {
-                    row.union.push(self.static_return(original));
+                let normal = source.normal_representation();
+                let original = source.static_source_v1().map(|call| self.static_return(call));
+                // A sealed I64 result already supplies a conditional normal
+                // class. The original actuals still owe its exact I64 premises.
+                if let Some(target) = original.filter(|_| normal != Some(Rep::ExactI64)) {
+                    row.union.push(target);
                 } else if let Some(reference) = source.instance_result_v1() {
                     row.instance_result = Some(reference.clone());
                 } else {
-                    match source.normal_representation() {
+                    match normal {
                         Some(Rep::ExactString) => {
                             row.atoms.insert(Value::Text);
                         }
