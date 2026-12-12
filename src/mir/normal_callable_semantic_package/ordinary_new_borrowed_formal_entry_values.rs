@@ -112,6 +112,39 @@ pub(in crate::mir::normal_callable_semantic_package) struct BorrowedOrdinaryEntr
     >,
 }
 
+impl OrdinaryNewClaimLedgerV1 {
+    fn record_validated_consumers_v1<T>(
+        &self,
+        owner: FunctionOwnerIdV1,
+        consumers: T,
+        slot: impl FnOnce(&mut BorrowedOrdinaryEntryPhysicalV1) -> &mut Option<T>,
+        missing: &str,
+        duplicate: &str,
+    ) -> Result<(), String> {
+        let mut entries = self.borrowed_entry_values.borrow_mut();
+        let entry = entries.get_mut(&owner).ok_or_else(|| freeze(missing))?;
+        let slot = slot(entry);
+        if slot.is_some() {
+            return Err(freeze(duplicate));
+        }
+        *slot = Some(consumers);
+        Ok(())
+    }
+}
+
+fn require_consumer_coverage_v1<'a, K: Ord, P, C>(
+    producers: &BTreeMap<K, P>,
+    consumers: Option<&'a BTreeMap<K, C>>,
+    missing: &str,
+    coverage: &str,
+) -> Result<&'a BTreeMap<K, C>, String> {
+    let consumers = consumers.ok_or_else(|| freeze(missing))?;
+    if !consumers.keys().eq(producers.keys()) {
+        return Err(freeze(coverage));
+    }
+    Ok(consumers)
+}
+
 #[path = "ordinary_new_borrowed_alias_materialization.rs"]
 mod alias_materialization;
 pub(in crate::mir) use alias_materialization::BorrowedCompareCarrierOperandLoanV1;

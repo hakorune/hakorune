@@ -61,15 +61,10 @@ impl OrdinaryNewClaimLedgerV1 {
         if staged.is_empty() {
             return Ok(());
         }
-        let mut entries = self.borrowed_entry_values.borrow_mut();
-        let entry = entries
-            .get_mut(&owner)
-            .ok_or_else(|| freeze("borrowed-carrier/entry-missing"))?;
-        if entry.carrier_consumers.is_some() {
-            return Err(freeze("borrowed-carrier/duplicate-handoff"));
-        }
-        entry.carrier_consumers = Some(staged);
-        Ok(())
+        self.record_validated_consumers_v1(
+            owner, staged, |entry| &mut entry.carrier_consumers,
+            "borrowed-carrier/entry-missing", "borrowed-carrier/duplicate-handoff",
+        )
     }
     pub(in crate::mir::normal_callable_semantic_package) fn borrowed_compare_carrier_bindings_v1(
         &self,
