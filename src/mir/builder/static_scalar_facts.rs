@@ -73,15 +73,7 @@ mod tests {
     use super::*;
     use crate::ast::Span;
 
-    fn return_integer(value: i64) -> ASTNode {
-        ASTNode::Return {
-            value: Some(Box::new(ASTNode::Literal {
-                value: LiteralValue::Integer(value),
-                span: Span::unknown(),
-            })),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::return_integer;
 
     #[test]
     fn infers_zero_arg_integer_return_literal() {

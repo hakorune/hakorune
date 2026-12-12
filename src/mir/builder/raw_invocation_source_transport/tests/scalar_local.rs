@@ -11,12 +11,7 @@ fn assignment(target: ASTNode, value: ASTNode) -> ASTNode {
     }
 }
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn new_value(class: &str) -> ASTNode {
     ASTNode::New {

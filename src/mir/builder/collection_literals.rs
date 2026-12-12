@@ -186,19 +186,9 @@ mod tests {
 
     use crate::mir::test_support::ast::integer;
 
-    fn boolean(value: bool) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Bool(value),
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::boolean;
 
-    fn array(elements: Vec<ASTNode>) -> ASTNode {
-        ASTNode::ArrayLiteral {
-            elements,
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::array;
 
     fn nested_array() -> ASTNode {
         array(vec![

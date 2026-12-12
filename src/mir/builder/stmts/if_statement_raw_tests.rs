@@ -8,12 +8,7 @@ use crate::mir::function::{FastMemRegionMetadata, FastMemRegionOrigin};
 use crate::mir::instruction::FastMemRegionId;
 use crate::mir::{BasicBlockId, ConstValue, MirBuilder, MirInstruction, ValueId};
 
-fn bool_lit(value: bool) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Bool(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::boolean as bool_lit;
 
 fn int_lit(value: i64) -> ASTNode {
     int_lit_at(value, Span::unknown())

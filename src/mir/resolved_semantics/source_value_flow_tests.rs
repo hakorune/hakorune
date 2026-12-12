@@ -24,12 +24,7 @@ fn set(value: ASTNode) -> ASTNode {
         span: Span::unknown(),
     }
 }
-fn ret(value: ASTNode) -> ASTNode {
-    ASTNode::Return {
-        value: Some(Box::new(value)),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_value as ret;
 fn local(value: Option<ASTNode>) -> ASTNode {
     ASTNode::Local {
         variables: vec!["x".into()],
@@ -53,16 +48,8 @@ fn repeat(body: Vec<ASTNode>) -> ASTNode {
         span: Span::unknown(),
     }
 }
-fn brk() -> ASTNode {
-    ASTNode::Break {
-        span: Span::unknown(),
-    }
-}
-fn next() -> ASTNode {
-    ASTNode::Continue {
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::break_statement as brk;
+use crate::mir::test_support::ast::continue_statement as next;
 fn resolve(body: Vec<ASTNode>) -> Arc<VerifiedResolvedFunctionV1> {
     let tree = ASTNode::FunctionDeclaration {
         name: "fixture".into(),

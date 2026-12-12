@@ -310,17 +310,9 @@ mod tests {
         assert!(calls[1].contains("pop"));
     }
 
-    fn break_node() -> ASTNode {
-        ASTNode::Break {
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::break_statement as break_node;
 
-    fn continue_node() -> ASTNode {
-        ASTNode::Continue {
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::continue_statement as continue_node;
 
     #[test]
     fn task_scope_prepare_rejects_each_non_local_early_exit_before_effects() {

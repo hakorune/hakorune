@@ -39,42 +39,15 @@ fn blockexpr_root() -> SourceNodeSiteV1 {
     ])
 }
 
-fn function(body: Vec<ASTNode>) -> ASTNode {
-    ASTNode::FunctionDeclaration {
-        name: "fixture".into(),
-        params: Vec::new(),
-        param_decls: Vec::new(),
-        return_type_name: None,
-        body,
-        uses: Vec::new(),
-        contracts: Vec::new(),
-        is_static: true,
-        is_override: false,
-        attrs: DeclarationAttrs::default(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::fixture_function as function;
 
 use crate::mir::test_support::ast::integer as int;
 
 use crate::mir::test_support::ast::variable as var;
 
-fn local(name: &str, initial: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.into()],
-        initial_values: vec![Some(Box::new(initial))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
-fn block_expr(prelude_stmts: Vec<ASTNode>, tail_expr: ASTNode) -> ASTNode {
-    ASTNode::BlockExpr {
-        prelude_stmts,
-        tail_expr: Box::new(tail_expr),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::block_expression as block_expr;
 
 fn assign(name: &str, value: ASTNode) -> ASTNode {
     ASTNode::Assignment {
@@ -92,12 +65,7 @@ fn lambda(body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn return_value(value: ASTNode) -> ASTNode {
-    ASTNode::Return {
-        value: Some(Box::new(value)),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_value;
 
 fn expr(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
     SourceExprSiteV1::from_node(node(segments))

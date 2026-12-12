@@ -112,17 +112,9 @@ mod tests {
         }
     }
 
-    fn break_node() -> ASTNode {
-        ASTNode::Break {
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::break_statement as break_node;
 
-    fn continue_node() -> ASTNode {
-        ASTNode::Continue {
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::continue_statement as continue_node;
 
     #[test]
     fn prepare_rejects_each_escaping_prelude_exit_with_exact_diagnostic() {

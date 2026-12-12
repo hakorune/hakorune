@@ -33,12 +33,7 @@ use crate::mir::{
 };
 use crate::parser::NyashParser;
 pub(super) use crate::mir::test_support::ast::integer as int;
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 pub(super) fn new_expr(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
     ASTNode::New {
         class: class.to_owned(),
@@ -49,20 +44,8 @@ pub(super) fn new_expr(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
     }
 }
 use crate::mir::test_support::ast::string;
-fn boolean(value: bool) -> ASTNode {
-    ASTNode::Literal {
-        value: LiteralValue::Bool(value),
-        span: Span::unknown(),
-    }
-}
-fn add(left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator: BinaryOperator::Add,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::boolean;
+use crate::mir::test_support::ast::add;
 pub(super) fn instructions(builder: &MirBuilder) -> Vec<MirInstruction> {
     builder
         .function_state

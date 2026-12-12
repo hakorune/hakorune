@@ -11,29 +11,11 @@ use crate::parser::NyashParser;
 
 use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.to_owned()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
-fn grouped_assignment(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::GroupedAssignmentExpr {
-        lhs: name.to_owned(),
-        rhs: Box::new(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::grouped_assignment;
 
 fn print(expr: ASTNode) -> ASTNode {
     ASTNode::Print {

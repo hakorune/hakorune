@@ -3,12 +3,7 @@ use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
 
 use crate::mir::test_support::ast::integer;
 
-fn variable(name: &str) -> ASTNode {
-    ASTNode::Variable {
-        name: name.to_owned(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::variable;
 
 fn weak(operand: ASTNode) -> ASTNode {
     ASTNode::UnaryOp {

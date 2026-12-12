@@ -48,21 +48,7 @@ fn function(name: &str, is_static: bool) -> ASTNode {
     }
 }
 
-fn function_with_body(name: &str, is_static: bool, body: Vec<ASTNode>) -> ASTNode {
-    ASTNode::FunctionDeclaration {
-        name: name.to_owned(),
-        params: Vec::new(),
-        param_decls: Vec::<ParamDecl>::new(),
-        return_type_name: None,
-        body,
-        uses: Vec::new(),
-        contracts: Vec::new(),
-        is_static,
-        is_override: false,
-        attrs: DeclarationAttrs::default(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::function as function_with_body;
 
 fn nested_box_with_body(name: &str, is_static: bool, body: Vec<ASTNode>) -> ASTNode {
     let method = function_with_body("run", is_static, body);
@@ -105,15 +91,7 @@ fn nested_box(name: &str, is_static: bool) -> ASTNode {
     nested_box_with_body(name, is_static, vec![function_return_value(1)])
 }
 
-fn function_return_value(value: i64) -> ASTNode {
-    ASTNode::Return {
-        value: Some(Box::new(ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: Span::unknown(),
-        })),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_integer as function_return_value;
 
 fn nested_box_with_constructor(name: &str) -> ASTNode {
     let mut node = nested_box(name, false);

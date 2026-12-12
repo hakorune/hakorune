@@ -318,19 +318,9 @@ mod tests {
         Span::unknown()
     }
 
-    fn integer(value: i64) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::Integer(value),
-            span: span(),
-        }
-    }
+    use crate::mir::test_support::ast::integer;
 
-    fn string(value: &str) -> ASTNode {
-        ASTNode::Literal {
-            value: LiteralValue::String(value.to_string()),
-            span: span(),
-        }
-    }
+    use crate::mir::test_support::ast::string;
 
     fn function_type_op(type_name: ASTNode) -> ASTNode {
         ASTNode::FunctionCall {

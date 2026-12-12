@@ -13,22 +13,9 @@ use crate::mir::test_support::ast::integer as literal;
 
 use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.into()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
-fn assignment(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Assignment {
-        target: Box::new(variable(name)),
-        value: Box::new(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::assignment;
 
 fn fixture_function() -> ASTNode {
     let nested = ASTNode::BlockExpr {

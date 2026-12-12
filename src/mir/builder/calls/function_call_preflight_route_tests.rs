@@ -72,26 +72,13 @@ impl RawFunctionHeaderLookupPortV1 for RecordingPortV1 {
 // capability explicitly unarmed rather than weakening the production bound.
 impl DirectCallDispositionPortV1 for RecordingPortV1 {}
 
-fn literal(value: LiteralValue) -> ASTNode {
-    ASTNode::Literal {
-        value,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::literal;
 
 fn integer(value: i64) -> ASTNode {
     literal(LiteralValue::Integer(value))
 }
 
-fn new_box(name: &str, arguments: Vec<ASTNode>) -> ASTNode {
-    ASTNode::New {
-        class: name.to_string(),
-        type_arguments: Vec::new(),
-        arguments,
-        field_initializers: Vec::new(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::new_box;
 
 fn static_function(name: &str, arity: usize) -> ASTNode {
     let params = (0..arity).map(|index| format!("arg{index}")).collect();

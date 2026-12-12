@@ -87,20 +87,9 @@ fn resolved_shape_keeps_static_current_owner_me_without_forging_a_receiver_bindi
 
 use crate::mir::test_support::ast::integer as int;
 
-fn return_value(value: Option<ASTNode>) -> ASTNode {
-    ASTNode::Return {
-        value: value.map(Box::new),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_statement as return_value;
 
-fn block_expr(prelude_stmts: Vec<ASTNode>, tail_expr: ASTNode) -> ASTNode {
-    ASTNode::BlockExpr {
-        prelude_stmts,
-        tail_expr: Box::new(tail_expr),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::block_expression as block_expr;
 
 #[test]
 fn resolved_shape_issues_typed_block_expr_and_exact_expectation() {

@@ -66,21 +66,9 @@ use crate::mir::test_support::ast::integer;
 
 use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.to_string()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: Vec::new(),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::unannotated_local as local;
 
-fn return_(value: Option<ASTNode>) -> ASTNode {
-    ASTNode::Return {
-        value: value.map(Box::new),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_statement as return_;
 
 fn instructions(builder: &MirBuilder) -> Vec<&MirInstruction> {
     let function = builder

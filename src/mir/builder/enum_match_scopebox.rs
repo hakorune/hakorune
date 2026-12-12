@@ -165,14 +165,7 @@ mod raw_scopebox_route_tests {
         }
     }
 
-    fn local(name: &str, value: ASTNode) -> ASTNode {
-        ASTNode::Local {
-            variables: vec![name.to_string()],
-            initial_values: vec![Some(Box::new(value))],
-            declared_type_names: vec![None],
-            span: Span::unknown(),
-        }
-    }
+    use crate::mir::test_support::ast::local;
 
     fn guard_let_body(temp_name: &str) -> Vec<ASTNode> {
         vec![

@@ -5,14 +5,7 @@ use crate::mir::MirBuilder;
 
 use crate::mir::test_support::ast::integer;
 
-fn binary(operator: BinaryOperator, left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::binary;
 
 fn builder(name: &str) -> MirBuilder {
     let mut builder = MirBuilder::new();

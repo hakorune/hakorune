@@ -7,14 +7,7 @@ use crate::mir::test_support::ast::integer;
 
 use crate::mir::test_support::ast::variable;
 
-fn binary(left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator: BinaryOperator::Add,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::add as binary;
 
 fn assignment(target: ASTNode, value: ASTNode) -> ASTNode {
     ASTNode::Assignment {
@@ -24,13 +17,7 @@ fn assignment(target: ASTNode, value: ASTNode) -> ASTNode {
     }
 }
 
-fn grouped_assignment(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::GroupedAssignmentExpr {
-        lhs: name.to_string(),
-        rhs: Box::new(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::grouped_assignment;
 
 fn builder(name: &str) -> MirBuilder {
     let mut builder = MirBuilder::new();

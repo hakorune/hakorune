@@ -31,23 +31,9 @@ use crate::mir::test_support::ast::integer as literal;
 
 use crate::mir::test_support::ast::variable;
 
-fn method_call(object: ASTNode, method: &str, arguments: Vec<ASTNode>) -> ASTNode {
-    ASTNode::MethodCall {
-        object: Box::new(object),
-        method: method.into(),
-        arguments,
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::method_call;
 
-fn local(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.into()],
-        initial_values: vec![Some(Box::new(value))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
 fn node(segments: Vec<SourcePathSegmentV1>) -> SourceNodeSiteV1 {
     SourceNodeSiteV1::from_segments(segments)

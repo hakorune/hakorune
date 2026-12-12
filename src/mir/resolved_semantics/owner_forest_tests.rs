@@ -57,14 +57,7 @@ use crate::mir::test_support::ast::integer as int;
 
 use crate::mir::test_support::ast::variable;
 
-fn local(name: &str, initializer: ASTNode) -> ASTNode {
-    ASTNode::Local {
-        variables: vec![name.into()],
-        initial_values: vec![Some(Box::new(initializer))],
-        declared_type_names: vec![None],
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::local;
 
 fn lambda(params: &[&str], body: Vec<ASTNode>) -> ASTNode {
     ASTNode::Lambda {
@@ -74,29 +67,11 @@ fn lambda(params: &[&str], body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn return_value(value: ASTNode) -> ASTNode {
-    ASTNode::Return {
-        value: Some(Box::new(value)),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::return_value;
 
-fn add(left: ASTNode, right: ASTNode) -> ASTNode {
-    ASTNode::BinaryOp {
-        operator: BinaryOperator::Add,
-        left: Box::new(left),
-        right: Box::new(right),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::add;
 
-fn assign(name: &str, value: ASTNode) -> ASTNode {
-    ASTNode::Assignment {
-        target: Box::new(variable(name)),
-        value: Box::new(value),
-        span: Span::unknown(),
-    }
-}
+use crate::mir::test_support::ast::assignment as assign;
 
 fn expr_site(segments: Vec<SourcePathSegmentV1>) -> SourceExprSiteV1 {
     SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(segments))
