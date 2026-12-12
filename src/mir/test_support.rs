@@ -153,3 +153,29 @@ pub(crate) fn published_function<'a>(
 ) -> Option<&'a serde_json::Value> {
     functions.iter().find(|function| function["name"] == name)
 }
+
+pub(crate) fn assert_script_source_parity(source: &str, hint: &str) {
+    assert_script_entrypoint_parity(hint, || crate::parser::NyashParser::parse_from_string(source).unwrap());
+}
+
+pub(crate) fn assert_script_program_parity(program: crate::ast::ASTNode, hint: &str) {
+    assert_script_entrypoint_parity(hint, || program.clone());
+}
+
+fn assert_script_entrypoint_parity(hint: &str, program: impl Fn() -> crate::ast::ASTNode) {
+    use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
+
+    let mut facade = MirCompiler::with_options(false);
+    let facade = facade.compile_with_source(program(), Some(hint))
+        .unwrap_or_else(|error| panic!("{hint}: compile_with_source: {error}"));
+    let request = NormalCompileRequestV1::for_mir_mode(program(), Some(hint), Default::default())
+        .unwrap_or_else(|error| panic!("{hint}: normal compile request: {error}"));
+    let normal = MirCompiler::with_options(false).compile_normal(request)
+        .unwrap_or_else(|error| panic!("{hint}: compile_normal: {error}"));
+
+    assert_eq!(
+        MirPrinter::new().print_module(&normal.module),
+        MirPrinter::new().print_module(&facade.module)
+    );
+    assert_eq!(normal.verification_result, facade.verification_result);
+}

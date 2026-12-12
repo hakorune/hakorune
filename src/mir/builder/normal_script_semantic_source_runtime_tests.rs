@@ -12,27 +12,7 @@ use crate::mir::resolved_semantics::{
 use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use crate::parser::NyashParser;
 
-fn assert_selected_parity(source: &str, hint: &str) {
-    let mut legacy = MirCompiler::with_options(false);
-    let legacy = legacy
-        .compile_with_source(NyashParser::parse_from_string(source).unwrap(), Some(hint))
-        .unwrap();
-    let normal = MirCompiler::with_options(false)
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string(source).unwrap(),
-                Some(hint),
-                std::collections::HashMap::new(),
-            )
-            .unwrap(),
-        )
-        .unwrap();
-    assert_eq!(
-        crate::mir::MirPrinter::new().print_module(&normal.module),
-        crate::mir::MirPrinter::new().print_module(&legacy.module)
-    );
-    assert_eq!(normal.verification_result, legacy.verification_result);
-}
+use crate::mir::test_support::assert_script_source_parity as assert_selected_parity;
 
 fn resolved_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
     VerifiedScriptRootDemandEntryV1::new(
