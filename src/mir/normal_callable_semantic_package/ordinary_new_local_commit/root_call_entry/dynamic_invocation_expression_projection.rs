@@ -113,24 +113,8 @@ impl EmittedDynamicInvocationCallProjectionV1 {
         let Some(LocalCallResultSourceV1::DynamicInvocation(loan)) = source.result_source() else {
             return Err(freeze("dynamic-expression/source-loan"));
         };
-        let (receiver_site, receiver_binding, receiver_value) = receiver_read.source_value();
-        if receiver_site
-            != crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                source.owner(),
-                loan.target().receiver_site().clone(),
-            )
-            || receiver_binding != loan.target().receiver_binding()
-            || receiver_binding.owner() != source.owner()
-        {
-            return Err(freeze("dynamic-expression/receiver-read"));
-        }
-        let expected = Self::operation_from_source_v1(
-            frame,
-            source,
-            &arguments,
-            context,
-            Operand::for_receiver(loan.target(), receiver_value),
-        )?;
+        let receiver = verified_receiver_operand_v1(loan, &receiver_read, context)?;
+        let expected = Self::operation_from_source_v1(frame, source, &arguments, context, receiver)?;
         let MirInstruction::Invoke {
             operation: InvokeOperation::DynamicInvocation(actual),
             normal_landing,
@@ -277,28 +261,12 @@ impl EmittedDynamicInvocationCallProjectionV1 {
         context: CallValidationContextV1<'_>,
         original: &[Binding],
     ) -> Result<(), String> {
-        let (receiver_site, receiver_binding, receiver_value) = self.receiver_read.source_value();
         let Some(LocalCallResultSourceV1::DynamicInvocation(loan)) = observed.result_source()
         else {
             return Err(freeze("dynamic-expression/source-loan"));
         };
-        if receiver_site
-            != crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                observed.owner(),
-                loan.target().receiver_site().clone(),
-            )
-            || receiver_binding != loan.target().receiver_binding()
-            || receiver_binding.owner() != observed.owner()
-        {
-            return Err(freeze("dynamic-expression/receiver-read"));
-        }
-        let expected = Self::operation_from_source_v1(
-            frame,
-            observed,
-            &self.arguments,
-            context,
-            Operand::for_receiver(loan.target(), receiver_value),
-        )?;
+        let receiver = verified_receiver_operand_v1(loan, &self.receiver_read, context)?;
+        let expected = Self::operation_from_source_v1(frame, observed, &self.arguments, context, receiver)?;
         let index = unique_node(frame, observed.site().site())?;
         let result = values[index]
             .as_ref()
@@ -354,6 +322,22 @@ impl EmittedDynamicInvocationCallProjectionV1 {
         }
         Ok(())
     }
+}
+
+fn verified_receiver_operand_v1(
+    loan: &crate::mir::dynamic_invocation_contract::DynamicInvocationSourceLoanV1,
+    read: &crate::mir::builder::ExactLexicalReadV1,
+    context: CallValidationContextV1<'_>,
+) -> Result<Operand, String> {
+    let target = loan.target();
+    let value = read.value_for(target.owner(), target.receiver_site().node(), target.receiver_binding())
+        .map_err(|error| error.to_string())?;
+    if let Some(initializer) = target.carrier_receiver_v1() {
+        super::expression_projection::ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
+            initializer, target.owner(), target.receiver_site().node(), read, context,
+        )?;
+    }
+    Ok(Operand::for_receiver(target, value))
 }
 
 fn unique_node(

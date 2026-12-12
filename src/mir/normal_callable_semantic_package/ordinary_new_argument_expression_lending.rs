@@ -255,6 +255,8 @@ pub(super) fn dynamic_invocation_argument_source_v1(
             }
             None => {
                 let child = OwnedExprSiteV1::new(site.owner(), candidate.site.clone());
+                // A carrier receiver uses the host provider contract, which
+                // accepts the child's live carrier as an operand.
                 if target.carrier_receiver_v1().is_none()
                     || !retained_dynamic_argument_result_v1(pending, &child, method)
                 {

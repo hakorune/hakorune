@@ -312,7 +312,7 @@ pub(super) fn reference_operand(
             Err(freeze("expression/reference-source-node"))
         }
         Reference::DynamicInvocationResult(initializer) => {
-            let (value, binding) = dynamic_initializer_result_producer_v1(
+            let (value, binding) = ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
                 initializer,
                 frame.source().owner(),
                 site.site().node(),

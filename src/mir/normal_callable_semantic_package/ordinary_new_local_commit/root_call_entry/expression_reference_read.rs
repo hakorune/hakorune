@@ -20,7 +20,6 @@ mod source;
 use source::*;
 #[path = "expression_reference_dynamic.rs"]
 mod dynamic;
-use dynamic::*;
 #[path = "expression_reference_branch.rs"]
 mod branch;
 use branch::validate_scalar_binding_observation_v1;
@@ -526,7 +525,7 @@ impl ExpressionReferenceReadV1 {
                 })
             }
             Reference::DynamicInvocationResult(initializer) => {
-                let (_, binding) = dynamic_initializer_result_producer_v1(
+                let (_, binding) = ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
                     initializer,
                     plan.owner(),
                     plan.nodes()[node].site().node(),
@@ -641,7 +640,7 @@ impl ExpressionReferenceReadV1 {
                 Ok(value)
             }
             Reference::DynamicInvocationResult(initializer) => {
-                let (value, binding) = dynamic_initializer_result_producer_v1(
+                let (value, binding) = ExpressionReferenceReadV1::dynamic_initializer_result_producer_v1(
                     initializer,
                     plan.owner(),
                     plan.nodes()[node].site().node(),
