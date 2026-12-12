@@ -265,7 +265,7 @@ pub(super) fn has_original_borrowed_walk_v1(
             || source.requires_named_array_holder_walk_v1(owner)
             || source.borrowed_formal_return_target_v1(owner)
     })
-    .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site, issue })
+    .map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site, issue))
 }
 
 /// Original typed Static edges demand complete caller/callee source analysis.

@@ -21,10 +21,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     let Some(brands) = brands else {
         return Ok(false);
     };
-    let refuse = |issue: String| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    };
+    let refuse = |issue: String| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue);
     let targets = targets.as_ref().map_err(|issue| refuse(issue.clone()))?;
     let ledger = input
         .forest()
@@ -95,10 +92,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     Option<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1>,
     OrdinaryNewCoSealIssueV1,
 > {
-    let refuse = |issue: String| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    };
+    let refuse = |issue: String| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue);
     if site.owner() != input.owner() || binding.owner() != input.owner() {
         return Err(refuse(
             "[freeze:contract][array-holder/source-membership]".into(),

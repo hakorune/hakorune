@@ -326,10 +326,7 @@ pub(super) fn has_stored_terminal_v1(
     let shape = input
         .body_shape()
         .filter(|shape| shape.owner() == owner)
-        .ok_or_else(|| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-            site: first.call_site().clone(),
-            issue: "[freeze:contract][stored-child/original-return-shape]".into(),
-        })?;
+        .ok_or_else(|| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(first.call_site().clone(), "[freeze:contract][stored-child/original-return-shape]".into()))?;
     // Source membership selects this obligation, never result-proof availability
     // or Completion success. Print/local operands keep their own consumers.
     let Some(row) = candidates().find(|row| {
@@ -345,10 +342,7 @@ pub(super) fn has_stored_terminal_v1(
         .ok_or_else(|| "[freeze:contract][stored-child/result-source-missing]".to_owned())
         .and_then(|proof| proof.as_ref().map_err(Clone::clone))
         .and_then(|proof| proof.require_source_scalar_v1());
-    demand.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: row.call_site().clone(),
-        issue,
-    })?;
+    demand.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(row.call_site().clone(), issue))?;
     Ok(true)
 }
 

@@ -304,7 +304,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 return Ok(false);
                             };
                             source.has_original_fresh_take_v1(call, ordinal, construction, parameter_contracts)
-                                .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: call.clone(), issue })
+                                .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(call.clone(), issue))
                         },
                     )?;
                 let mut requests = ScanRequestsV1::default();
@@ -324,7 +324,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     input, receiver_proof, selected, &callable_result_classes,
                     &batch_contract_rows,
                     &mut receiver_call_observations,
-                ).map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site, issue })?;
+                ).map_err(|(site, issue)| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site, issue))?;
                 // Destination-less birth index collects in the same
                 // sweep: this declaration's claimed sites are exactly
                 // `candidates` ∪ `result_resolutions` — both push
@@ -449,7 +449,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                 requests.require(ScanRequestV1::FieldScalarWrite, source_claims::requires_field_scalar_walk_v1(&field_write_claims, owner)?);
                 requests.require(ScanRequestV1::RequiredScalarSource, super::lexical_instance_call::required_scalar_source_walk_v1(
                     &borrowed_formal_source, &borrowed_i64_results, parameter_contracts, owner, &callable_result_classes,
-                ).map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: issue.0, issue: issue.1 })?);
+                ).map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(issue.0, issue.1))?);
                 requests.require(ScanRequestV1::StaticSourceLocal, walk_triggers::has_static_source_local_v1(input, &static_source_sites) || has_current_owner_i64_source);
                 // Print expressions need the same original Home scan even
                 // without constructions, borrowed calls or owned temporaries.

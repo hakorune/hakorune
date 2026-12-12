@@ -462,13 +462,13 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
     move |site: &OwnedExprSiteV1, request| {
         if let crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1::FormalFieldWriteReceiver { target, root, .. } = request {
             let ingress = borrowed_formal_source.as_ref().map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue: issue.clone() })?;
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue.clone()))?;
             if !ingress.consult_view_use_v1(input, site, request).map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })? {
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))? {
                 return Ok(false);
             }
             let class = ingress.source_object_view_v1(root).map_err(|issue|
-                OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue })?;
+                OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))?;
             let Some(class) = class else { return Ok(false); };
             let Some(box_source) = coverage.rows().iter().find(|row| row.name() == class.class()) else {
                 return Ok(false);
@@ -486,7 +486,7 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
             return match borrowed_formal_source {
                 Ok(ingress) => results.checked_nested_field_return_v1(ingress, input, site, exit, receiver),
                 Err(_) => Ok(false),
-            }.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            }.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
         }
         if let crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1::IntegerFieldArrayReturn { exit } = request {
             return match results.get(&input.owner()) {
@@ -494,24 +494,19 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
                 // No retained read product selects this conditional source consult.
                 // Other result families keep their original Return classifier.
                 Some(Err(_)) | None => Ok(false),
-            }.map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            }.map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
         }
         let source = match borrowed_formal_source {
             Ok(source) => source,
             Err(issue) if matches!(request,
                 crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1::IntegerMulReturn { .. }) => {
-                return Err(OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                    site: site.clone(), issue: issue.clone(),
-                });
+                return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue.clone()));
             }
             Err(_) => return Ok(false),
         };
         source
             .consult_view_use_v1(input, site, request)
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-                site: site.clone(),
-                issue,
-            })
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))
     }
 }
 
@@ -544,7 +539,7 @@ pub(super) fn source_call_arguments_v1(
         return super::super::StoredMapGetSourceLoanV1::issue_for_site_v1(
             input, site, batch, selected, constructors, receiver, entry, classes, fields,
         ).map(|loan| loan.map(BorrowedCallArgumentsV1::StoredMapGetSource))
-            .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress { site: site.clone(), issue });
+            .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
     }
     if let BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {
         // The generic retained lane still records its existing Array writes.
@@ -637,10 +632,7 @@ pub(super) fn has_receiver_home_call_v1(
             })
         },
     )
-    .map_err(|issue| OrdinaryNewCoSealIssueV1::BorrowedFormalIngress {
-        site: site.clone(),
-        issue,
-    })
+    .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))
 }
 
 /// Nullable observations retain their existing homes-aware source walk.
