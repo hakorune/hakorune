@@ -1,4 +1,4 @@
-from .support import NyashLLVMBuilder, StrlenFastTestCase
+from .support import NyashLLVMBuilder, StrlenFastTestCase, method_call
 
 
 class TestStrlenFastConcatRoutes(StrlenFastTestCase):
@@ -110,8 +110,8 @@ class TestStrlenFastConcatRoutes(StrlenFastTestCase):
                                 {"op": "const", "dst": 3, "value": {"type": "i64", "value": 0}},
                                 {"op": "const", "dst": 4, "value": {"type": "i64", "value": 8}},
                                 {"op": "const", "dst": 5, "value": {"type": "i64", "value": 16}},
-                                {"op": "boxcall", "dst": 6, "box": 2, "method": "substring", "args": [3, 4]},
-                                {"op": "boxcall", "dst": 7, "box": 2, "method": "substring", "args": [4, 5]},
+                                method_call(6, 2, 'substring', [3, 4]),
+                                method_call(7, 2, 'substring', [4, 5]),
                                 {"op": "const", "dst": 8, "value": {"type": "string", "value": "xx"}},
                                 {"op": "newbox", "dst": 9, "type": "StringBox", "args": [8]},
                                 {"op": "binop", "dst": 10, "lhs": 6, "rhs": 9, "operation": "+"},
@@ -148,8 +148,8 @@ class TestStrlenFastConcatRoutes(StrlenFastTestCase):
                                 {"op": "const", "dst": 4, "value": {"type": "i64", "value": 0}},
                                 {"op": "const", "dst": 5, "value": {"type": "i64", "value": 8}},
                                 {"op": "const", "dst": 6, "value": {"type": "i64", "value": 16}},
-                                {"op": "boxcall", "dst": 7, "box": 3, "method": "substring", "args": [4, 5]},
-                                {"op": "boxcall", "dst": 8, "box": 3, "method": "substring", "args": [5, 6]},
+                                method_call(7, 3, 'substring', [4, 5]),
+                                method_call(8, 3, 'substring', [5, 6]),
                                 {"op": "const", "dst": 9, "value": {"type": "string", "value": "xx"}},
                                 {"op": "newbox", "dst": 10, "type": "StringBox", "args": [9]},
                                 {"op": "binop", "dst": 11, "lhs": 7, "rhs": 10, "operation": "+"},
@@ -335,16 +335,16 @@ class TestStrlenFastConcatRoutes(StrlenFastTestCase):
                                 {"op": "const", "dst": 16, "value": {"type": {"kind": "handle", "box_type": "StringBox"}, "value": "xx"}},
                                 {"op": "newbox", "dst": 17, "type": "StringBox", "args": [16]},
                                 {"op": "binop", "dst": 18, "lhs": 10, "rhs": 15, "operation": "/"},
-                                {"op": "boxcall", "dst": 19, "box": 11, "method": "substring", "dst_type": {"kind": "handle", "box_type": "StringBox"}, "args": [14, 18]},
-                                {"op": "boxcall", "dst": 20, "box": 11, "method": "substring", "dst_type": {"kind": "handle", "box_type": "StringBox"}, "args": [18, 10]},
+                                method_call(19, 11, 'substring', [14, 18]),
+                                method_call(20, 11, 'substring', [18, 10]),
                                 {"op": "binop", "dst": 21, "lhs": 19, "rhs": 17, "operation": "+"},
                                 {"op": "binop", "dst": 22, "lhs": 21, "rhs": 20, "operation": "+"},
-                                {"op": "boxcall", "dst": 23, "box": 22, "method": "length", "args": []},
+                                method_call(23, 22, 'length', []),
                                 {"op": "binop", "dst": 24, "lhs": 9, "rhs": 23, "operation": "+"},
                                 {"op": "const", "dst": 26, "value": {"type": "i64", "value": 1}},
                                 {"op": "binop", "dst": 27, "lhs": 8, "rhs": 26, "operation": "+"},
                                 {"op": "binop", "dst": 28, "lhs": 10, "rhs": 26, "operation": "+"},
-                                {"op": "boxcall", "dst": 29, "box": 22, "method": "substring", "dst_type": {"kind": "handle", "box_type": "StringBox"}, "args": [26, 28]},
+                                method_call(29, 22, 'substring', [26, 28]),
                                 {"op": "copy", "dst": 25, "src": 24},
                                 {"op": "jump", "target": 3},
                             ],

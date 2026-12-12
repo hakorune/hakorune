@@ -10,3 +10,20 @@ class StrlenFastTestCase(unittest.TestCase):
 
     def tearDown(self):
         os.environ.pop('NYASH_LLVM_FAST', None)
+
+
+def method_call(dst, receiver, method, args, *, box_name="RuntimeDataBox", certainty="Union"):
+    return {
+        "op": "mir_call",
+        "dst": dst,
+        "mir_call": {
+            "callee": {
+                "type": "Method",
+                "box_name": box_name,
+                "name": method,
+                "receiver": receiver,
+                "certainty": certainty,
+            },
+            "args": args,
+        },
+    }

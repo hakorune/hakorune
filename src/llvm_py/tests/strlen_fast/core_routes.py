@@ -1,11 +1,10 @@
 import os
 
-from .support import NyashLLVMBuilder, StrlenFastTestCase
+from .support import NyashLLVMBuilder, StrlenFastTestCase, method_call
 
 
 class TestStrlenFastCore(StrlenFastTestCase):
     def test_newbox_string_length_fast_lowering(self):
-        # Minimal MIR JSON v0-like: const "hello" → newbox StringBox(arg) → boxcall length
         mir = {
             "functions": [
                 {
@@ -17,7 +16,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                             "instructions": [
                                 {"op": "const", "dst": 10, "value": {"type": "string", "value": "hello"}},
                                 {"op": "newbox", "dst": 20, "type": "StringBox", "args": [10]},
-                                {"op": "boxcall", "dst": 30, "box": 20, "method": "length", "args": []},
+                                method_call(30, 20, 'length', []),
                                 {"op": "ret", "value": 30},
                             ]
                         }
@@ -241,7 +240,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
         self.assertIn('call i64 @"nyash.array.slot_len_h"', ir_txt, msg=ir_txt)
         self.assertNotIn('call i64 @"nyash.any.length_h"', ir_txt, msg=ir_txt)
 
-    def test_boxcall_size_stringish_prefers_string_len_h(self):
+    def test_mir_call_size_stringish_prefers_string_len_h(self):
         mir = {
             "functions": [
                 {
@@ -256,7 +255,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 2, "box": 1, "method": "size", "args": []},
+                                method_call(2, 1, 'size', []),
                                 {"op": "ret", "value": 2},
                             ],
                         }
@@ -270,7 +269,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
         self.assertIn('call i64 @"nyash.string.len_h"', ir_txt, msg=ir_txt)
         self.assertNotIn('call i64 @"nyash.any.length_h"', ir_txt, msg=ir_txt)
 
-    def test_boxcall_size_arrayish_prefers_array_len_h(self):
+    def test_mir_call_size_arrayish_metadata_prefers_array_len_h(self):
         mir = {
             "functions": [
                 {
@@ -285,7 +284,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 2, "box": 1, "method": "size", "args": []},
+                                method_call(2, 1, 'size', []),
                                 {"op": "ret", "value": 2},
                             ],
                         }
@@ -299,7 +298,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
         self.assertIn('call i64 @"nyash.array.slot_len_h"', ir_txt, msg=ir_txt)
         self.assertNotIn('call i64 @"nyash.any.length_h"', ir_txt, msg=ir_txt)
 
-    def test_boxcall_size_mapish_prefers_map_entry_count_i64(self):
+    def test_mir_call_size_mapish_prefers_map_entry_count_i64(self):
         mir = {
             "functions": [
                 {
@@ -314,7 +313,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 2, "box": 1, "method": "size", "args": []},
+                                method_call(2, 1, 'size', []),
                                 {"op": "ret", "value": 2},
                             ],
                         }
@@ -328,7 +327,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
         self.assertIn('call i64 @"nyash.map.entry_count_i64"', ir_txt, msg=ir_txt)
         self.assertNotIn('call i64 @"nyash.any.length_h"', ir_txt, msg=ir_txt)
 
-    def test_boxcall_get_arrayish_integer_key_prefers_array_slot_load_hi(self):
+    def test_mir_call_get_arrayish_integer_key_prefers_array_slot_load_hi(self):
         mir = {
             "functions": [
                 {
@@ -344,7 +343,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 3, "box": 1, "method": "get", "args": [2]},
+                                method_call(3, 1, 'get', [2]),
                                 {"op": "ret", "value": 3},
                             ],
                         }
@@ -359,7 +358,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
         self.assertNotIn('call i64 @"nyash.array.get_hh"', ir_txt, msg=ir_txt)
         self.assertNotIn('call i64 @"nyash.map.slot_load_hh"', ir_txt, msg=ir_txt)
 
-    def test_boxcall_get_arrayish_non_integer_key_prefers_runtime_data_facade(self):
+    def test_mir_call_get_arrayish_non_integer_key_prefers_runtime_data_facade(self):
         mir = {
             "functions": [
                 {
@@ -375,7 +374,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 3, "box": 1, "method": "get", "args": [2]},
+                                method_call(3, 1, 'get', [2]),
                                 {"op": "ret", "value": 3},
                             ],
                         }
@@ -390,7 +389,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
         self.assertNotIn('call i64 @"nyash.array.slot_load_hi"', ir_txt, msg=ir_txt)
         self.assertNotIn('call i64 @"nyash.map.slot_load_hh"', ir_txt, msg=ir_txt)
 
-    def test_boxcall_get_mapish_keeps_map_route(self):
+    def test_mir_call_get_mapish_keeps_map_route(self):
         mir = {
             "functions": [
                 {
@@ -406,7 +405,7 @@ class TestStrlenFastCore(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 3, "box": 1, "method": "get", "args": [2]},
+                                method_call(3, 1, "get", [2], box_name="MapBox", certainty="Known"),
                                 {"op": "ret", "value": 3},
                             ],
                         }

@@ -1,4 +1,4 @@
-from .support import NyashLLVMBuilder, StrlenFastTestCase
+from .support import NyashLLVMBuilder, StrlenFastTestCase, method_call
 
 
 class TestStrlenFastArrayRoutes(StrlenFastTestCase):
@@ -12,9 +12,9 @@ class TestStrlenFastArrayRoutes(StrlenFastTestCase):
                         {
                             "id": 0,
                             "instructions": [
-                                {"op": "boxcall", "dst": 3, "box": 2, "method": "size", "args": []},
+                                method_call(3, 2, 'size', []),
                                 {"op": "const", "dst": 4, "value": {"type": "i64", "value": 0}},
-                                {"op": "boxcall", "dst": 5, "box": 2, "method": "get", "args": [4]},
+                                method_call(5, 2, 'get', [4]),
                                 {"op": "ret", "value": 5},
                             ],
                         }
@@ -49,7 +49,7 @@ class TestStrlenFastArrayRoutes(StrlenFastTestCase):
                             "id": 1,
                             "instructions": [
                                 {"op": "phi", "dst": 5, "incoming": [[2, 0], [5, 2]]},
-                                {"op": "boxcall", "dst": 6, "box": 5, "method": "get", "args": [3]},
+                                method_call(6, 5, 'get', [3]),
                                 {"op": "const", "dst": 8, "value": {"type": "i64", "value": 1}},
                                 {"op": "compare", "dst": 9, "lhs": 7, "rhs": 8, "operation": "<"},
                                 {"op": "branch", "cond": 9, "then": 2, "else": 3},
