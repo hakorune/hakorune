@@ -437,7 +437,7 @@ impl LocalCommitV1 {
                         || matches!(
                             row.progress,
                             CallReceivedProgress::Emitted {
-                                packet: Some(_),
+                                detail: Some(_),
                                 ..
                             }
                         ))

@@ -52,21 +52,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct OwnedArrayLocalProgr
     progress: Progress,
     reads: BTreeMap<OwnedExprSiteV1, Rc<super::owned_array_read::EmittedOwnedArrayReadV1>>,
 }
-#[derive(Debug)]
-enum Progress {
-    Emitting,
-    Emitted {
-        array: ValueId,
-        bindings: Vec<(BasicBlockId, MirInstruction)>,
-        phase: Phase,
-    },
-}
-#[derive(Debug, PartialEq, Eq)]
-enum Phase {
-    ExpressionCompleted,
-    Installed,
-    Checked,
-}
+type Progress = progress::EmittedValueProgress<()>;
 impl OwnedArrayLocalProgress {
     pub(super) fn binding(&self) -> BindingRefV1 {
         self.source.relation().binding()
@@ -85,73 +71,29 @@ impl OwnedArrayLocalProgress {
     }
 
     pub(super) fn initializer(&self) -> Option<ValueId> {
-        match self.progress {
-            Progress::Emitted {
-                array,
-                phase: Phase::ExpressionCompleted,
-                ..
-            } => Some(array),
-            _ => None,
-        }
+        self.progress.initializer()
     }
     pub(super) fn text_copy_local(&self) -> Option<ValueId> {
         self.source.plain_value_source_v1()?;
         self.local()
     }
     pub(super) fn local(&self) -> Option<ValueId> {
-        match self.progress {
-            Progress::Emitted {
-                array,
-                phase: Phase::Installed | Phase::Checked,
-                ..
-            } => Some(array),
-            _ => None,
-        }
+        self.progress.local()
     }
     pub(super) fn install(&mut self, local: ValueId) {
-        match &mut self.progress {
-            Progress::Emitted { array, phase, .. }
-                if *array == local && *phase == Phase::ExpressionCompleted =>
-            {
-                *phase = Phase::Installed
-            }
-            _ => unreachable!("owned Array local installation preflight"),
-        }
+        self.progress.install(local, "owned Array local installation preflight");
     }
     pub(super) fn is_complete(&self) -> bool {
-        matches!(
-            self.progress,
-            Progress::Emitted {
-                phase: Phase::Checked,
-                ..
-            }
-        )
+        self.progress.is_complete()
     }
     pub(super) fn mark_checked(&mut self) {
-        match &mut self.progress {
-            Progress::Emitted { phase, .. }
-                if matches!(*phase, Phase::Installed | Phase::Checked) =>
-            {
-                *phase = Phase::Checked
-            }
-            _ => unreachable!("owned Array construction validation preflight"),
-        }
+        self.progress.mark_checked(true, "owned Array construction validation preflight");
     }
     pub(super) fn emitted_bindings(&self) -> &[(BasicBlockId, MirInstruction)] {
-        match &self.progress {
-            Progress::Emitted { bindings, .. } => bindings,
-            _ => &[],
-        }
+        self.progress.emitted_bindings()
     }
     pub(super) fn checked_bindings(&self) -> Result<&[(BasicBlockId, MirInstruction)], String> {
-        match &self.progress {
-            Progress::Emitted {
-                phase: Phase::Checked,
-                bindings,
-                ..
-            } => Ok(bindings),
-            _ => Err(freeze("owned-array-unchecked")),
-        }
+        self.progress.checked_bindings("owned-array-unchecked")
     }
     pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let array = self.local().expect("installed owned Array");
@@ -326,11 +268,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !matches!(row.progress, Progress::Emitting) {
             return Err(freeze("owned-array-duplicate-record"));
         }
-        row.progress = Progress::Emitted {
-            array,
-            bindings,
-            phase: Phase::ExpressionCompleted,
-        };
+        row.progress = Progress::emitted(array, bindings, ());
         Ok(())
     }
     pub(super) fn validate_owned_array_construction(
@@ -350,7 +288,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("owned-array-installation-drift"));
         }
         let Progress::Emitted {
-            array, bindings, ..
+            result: array, bindings, ..
         } = &row.progress
         else {
             return Err(freeze("owned-array-not-emitted"));

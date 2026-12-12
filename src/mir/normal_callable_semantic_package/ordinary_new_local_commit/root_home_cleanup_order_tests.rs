@@ -418,8 +418,9 @@ fn root_cleanup_order_expands_original_received_homes_and_preserves_fault_only_h
             panic!("received")
         };
         use super::super::super::call_received::{
-            CallReceivedCommitV1, CallReceivedPhase, CallReceivedProgress,
+            CallReceivedCommitV1, CallReceivedProgress,
         };
+        use super::super::super::progress::EmittedValuePhase;
         let duplicate = CallReceivedCommitV1 {
             owner: original.owner,
             binding: original.binding,
@@ -431,8 +432,8 @@ fn root_cleanup_order_expands_original_received_homes_and_preserves_fault_only_h
             progress: CallReceivedProgress::Emitted {
                 result: original.local().unwrap(),
                 bindings: vec![],
-                packet: None,
-                phase: CallReceivedPhase::Installed,
+                detail: None,
+                phase: EmittedValuePhase::Installed,
             },
         };
         let original_result_site = ledger.callable_result_classes.outcomes(&key).unwrap()[0]

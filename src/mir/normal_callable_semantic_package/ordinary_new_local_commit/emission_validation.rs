@@ -213,7 +213,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let CallReceivedProgress::Emitted {
             result,
             bindings,
-            packet,
+            detail: packet,
             ..
         } = &row.progress
         else {

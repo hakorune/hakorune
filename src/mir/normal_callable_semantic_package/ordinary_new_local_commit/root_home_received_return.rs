@@ -390,7 +390,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let CallReceivedProgress::Emitted {
             bindings: produced,
-            packet,
+            detail: packet,
             ..
         } = &row.progress
         else {

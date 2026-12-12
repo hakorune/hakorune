@@ -33,72 +33,26 @@ pub(super) enum CallReceivedReleaseV1 {
     /// The same payload carries a source-issued Fresh/Forward/Null outcome.
     Mixed { formal_ordinal: u32 },
 }
-#[derive(Debug)]
-pub(super) enum CallReceivedProgress {
-    Emitting,
-    Emitted {
-        result: ValueId,
-        bindings: Vec<(BasicBlockId, MirInstruction)>,
-        /// The original physical packet shared with its binding group.
-        packet: Option<std::rc::Rc<EmittedLexicalCallProjectionV1>>,
-        phase: CallReceivedPhase,
-    },
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum CallReceivedPhase {
-    ExpressionCompleted,
-    Installed,
-    Checked,
-}
+pub(super) type CallReceivedProgress = progress::EmittedValueProgress<Option<std::rc::Rc<EmittedLexicalCallProjectionV1>>>;
 impl CallReceivedCommitV1 {
     /// The call's normal-result value before the local install — the
     /// initializer the receiving statement binds.
     pub(super) fn initializer(&self) -> Option<ValueId> {
-        match self.progress {
-            CallReceivedProgress::Emitted {
-                result,
-                phase: CallReceivedPhase::ExpressionCompleted,
-                ..
-            } => Some(result),
-            _ => None,
-        }
+        self.progress.initializer()
     }
     /// The received handle value once the local is installed — the same
     /// value the sole `HomeRelease` reads at the caller's terminal exit.
     pub(super) fn local(&self) -> Option<ValueId> {
-        match self.progress {
-            CallReceivedProgress::Emitted {
-                result,
-                phase: CallReceivedPhase::Installed | CallReceivedPhase::Checked,
-                ..
-            } => Some(result),
-            _ => None,
-        }
+        self.progress.local()
     }
     pub(super) fn install(&mut self, local: ValueId) {
-        match &mut self.progress {
-            CallReceivedProgress::Emitted { result, phase, .. }
-                if *result == local && *phase == CallReceivedPhase::ExpressionCompleted =>
-            {
-                *phase = CallReceivedPhase::Installed
-            }
-            _ => unreachable!("call-received local batch preflight"),
-        }
+        self.progress.install(local, "call-received local batch preflight");
     }
     pub(super) fn mark_checked(&mut self) {
-        match &mut self.progress {
-            CallReceivedProgress::Emitted { phase, .. } => *phase = CallReceivedPhase::Checked,
-            _ => unreachable!("call-received emission batch validation"),
-        }
+        self.progress.mark_checked(false, "call-received emission batch validation");
     }
     pub(super) fn is_complete(&self) -> bool {
-        matches!(
-            self.progress,
-            CallReceivedProgress::Emitted {
-                phase: CallReceivedPhase::Checked,
-                ..
-            }
-        )
+        self.progress.is_complete()
     }
     /// Teardown plan for the received handle: proven owned field
     /// children in reverse declaration order, then the release the sealed
@@ -136,13 +90,6 @@ impl CallReceivedCommitV1 {
             .collect()
     }
     pub(super) fn checked_bindings(&self) -> Result<&[(BasicBlockId, MirInstruction)], String> {
-        match &self.progress {
-            CallReceivedProgress::Emitted {
-                bindings,
-                phase: CallReceivedPhase::Checked,
-                ..
-            } => Ok(bindings),
-            _ => Err(freeze("artifact-handle-unchecked")),
-        }
+        self.progress.checked_bindings("artifact-handle-unchecked")
     }
 }

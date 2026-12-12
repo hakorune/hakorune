@@ -142,3 +142,90 @@ impl NewEmissionProgress {
         }
     }
 }
+
+/// A retained value has the same binding before and after local installation.
+#[derive(Debug)]
+pub(super) enum EmittedValueProgress<Detail> {
+    Emitting,
+    Emitted {
+        result: ValueId,
+        bindings: Vec<(BasicBlockId, MirInstruction)>,
+        phase: EmittedValuePhase,
+        detail: Detail,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum EmittedValuePhase {
+    ExpressionCompleted,
+    Installed,
+    Checked,
+}
+
+impl<Detail> EmittedValueProgress<Detail> {
+    pub(super) fn emitted(
+        result: ValueId,
+        bindings: Vec<(BasicBlockId, MirInstruction)>,
+        detail: Detail,
+    ) -> Self {
+        Self::Emitted { result, bindings, phase: EmittedValuePhase::ExpressionCompleted, detail }
+    }
+
+    pub(super) fn initializer(&self) -> Option<ValueId> {
+        match self {
+            Self::Emitted { result, phase: EmittedValuePhase::ExpressionCompleted, .. } => Some(*result),
+            _ => None,
+        }
+    }
+
+    pub(super) fn local(&self) -> Option<ValueId> {
+        match self {
+            Self::Emitted { result, phase: EmittedValuePhase::Installed | EmittedValuePhase::Checked, .. } => Some(*result),
+            _ => None,
+        }
+    }
+
+    pub(super) fn install(&mut self, local: ValueId, preflight: &'static str) {
+        match self {
+            Self::Emitted { result, phase, .. }
+                if *result == local && *phase == EmittedValuePhase::ExpressionCompleted =>
+            {
+                *phase = EmittedValuePhase::Installed;
+            }
+            _ => unreachable!("{preflight}"),
+        }
+    }
+
+    pub(super) fn mark_checked(&mut self, require_install: bool, preflight: &'static str) {
+        match self {
+            Self::Emitted { phase, .. }
+                if !require_install || *phase != EmittedValuePhase::ExpressionCompleted =>
+            {
+                *phase = EmittedValuePhase::Checked;
+            }
+            _ => unreachable!("{preflight}"),
+        }
+    }
+
+    pub(super) fn is_complete(&self) -> bool {
+        matches!(self, Self::Emitted { phase: EmittedValuePhase::Checked, .. })
+    }
+
+    pub(super) fn emitted_bindings(&self) -> &[(BasicBlockId, MirInstruction)] {
+        match self {
+            Self::Emitted { bindings, .. } => bindings,
+            Self::Emitting => &[],
+        }
+    }
+
+    pub(super) fn checked_bindings(
+        &self,
+        unchecked: &'static str,
+    ) -> Result<&[(BasicBlockId, MirInstruction)], String> {
+        if self.is_complete() {
+            Ok(self.emitted_bindings())
+        } else {
+            Err(freeze(unchecked))
+        }
+    }
+}

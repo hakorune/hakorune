@@ -170,7 +170,7 @@ impl FinalizedRootSourceHandoffV1 {
                 || relation.constructor_owner() != *owner || !relation.constructor_source().same_as(constructor)
                 || relation_store_count != 1
             { return Err(freeze("received-birth/source-relation")); }
-            let CallReceivedProgress::Emitted { result, bindings, packet: Some(packet), .. } = &received.progress else {
+            let CallReceivedProgress::Emitted { result, bindings, detail: Some(packet), .. } = &received.progress else {
                 return Err(freeze("received-birth/received-packet"));
             };
             received.checked_bindings()?;

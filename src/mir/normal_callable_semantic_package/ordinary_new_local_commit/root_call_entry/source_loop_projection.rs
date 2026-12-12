@@ -265,7 +265,7 @@ impl OrdinaryNewClaimLedgerV1 {
             received.checked_bindings()?;
         }
         let CallReceivedProgress::Emitted {
-            packet: Some(retained),
+            detail: Some(retained),
             ..
         } = &received.progress
         else {

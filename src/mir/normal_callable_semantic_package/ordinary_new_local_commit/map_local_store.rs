@@ -65,7 +65,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut rows = self.local_commits.borrow_mut();
         let (bindings, stores) = match rows.get_mut(map_site) {
             Some(LocalCommitV1::Map(row)) => match &mut row.progress {
-                MapProgress::Emitted { bindings, stores, .. } => (bindings, stores),
+                MapProgress::Emitted { bindings, detail: stores, .. } => (bindings, stores),
                 _ => return Err(freeze("map-store-record-state")),
             },
             Some(LocalCommitV1::Counted(row)) if row.effect.object == crate::mir::instruction::CountedBoxTargetV1::Map =>
@@ -89,7 +89,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let rows = self.local_commits.borrow();
         let writes = match rows.get(&map_site) {
             Some(LocalCommitV1::Map(row)) => match &row.progress {
-                MapProgress::Emitted { bindings, stores, .. } => stores.get(site)
+                MapProgress::Emitted { bindings, detail: stores, .. } => stores.get(site)
                     .and_then(|range| bindings.get(range.clone())),
                 _ => None,
             },

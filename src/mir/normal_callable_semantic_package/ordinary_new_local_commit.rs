@@ -44,6 +44,8 @@ pub(super) use physical_validation_scope::{ChildPhysicalValidation, RootNewValid
 #[path = "ordinary_new_local_commit/progress.rs"]
 mod progress;
 use progress::{EmittedLocalProgress, NewEmissionProgress, UnavailableLocalProgress};
+#[cfg(test)]
+use progress::EmittedValuePhase;
 
 /// Physical consumption of one already-issued selected-New argument row.
 ///
@@ -703,7 +705,7 @@ fn freeze(reason: &str) -> String {
 #[path = "ordinary_new_local_commit/call_received.rs"]
 mod call_received;
 use call_received::{
-    CallReceivedCommitV1, CallReceivedPhase, CallReceivedProgress, CallReceivedReleaseV1,
+    CallReceivedCommitV1, CallReceivedProgress, CallReceivedReleaseV1,
 };
 #[path = "ordinary_new_local_commit/emission_prepare.rs"]
 mod emission_prepare;
