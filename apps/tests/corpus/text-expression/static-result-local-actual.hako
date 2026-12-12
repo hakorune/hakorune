@@ -1,0 +1,13 @@
+static box Main {
+  main() {
+    local piece = Producer.wrap("abcde")
+    return Sink.apply(piece)
+  }
+}
+static box Producer {
+  wrap(src) { return me.cut(src) }
+  cut(src) { return src.substring(0, 3) }
+}
+static box Sink {
+  apply(t) { local s = "" + t; return s.length() }
+}

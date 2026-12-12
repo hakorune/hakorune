@@ -476,6 +476,7 @@ fn prepare_original_static_source_actuals_v1(
     if source.call_site() != call || actuals.len() != contract.parameters.len() {
         return Err(reject());
     }
+    use BorrowedFormalActualSourceV1 as Source;
     use StaticArgumentTransportV1 as Transport;
     let mut arguments = Vec::with_capacity(actuals.len());
     let mut argument_transport = Vec::with_capacity(actuals.len());
@@ -526,7 +527,9 @@ fn prepare_original_static_source_actuals_v1(
             | BorrowedCallActualValueV1::Binding(_)
             | BorrowedCallActualValueV1::Expression
                 if formal.kind.is_exact_text_v1() => Transport::Unproved,
-            BorrowedCallActualValueV1::Integer(_) => Transport::I64,
+            BorrowedCallActualValueV1::Integer(value) => {
+                Transport::project_original_v1(prepared, &Source::Integer(*value))
+            }
             BorrowedCallActualValueV1::FreshConstruction(construction)
                 if prepared.has_original_fresh_take_v1(call, actual.ordinal, construction, contracts)? => Transport::Unproved,
             BorrowedCallActualValueV1::Home { binding, root, acquisition, moved }
@@ -587,11 +590,9 @@ fn prepare_original_static_source_actuals_v1(
                 Transport::Unproved
             }
             BorrowedCallActualValueV1::Scalar(binding, kind) if binding.owner() == call.owner() => {
-                if *kind == SourceScalarKind::Integer {
-                    Transport::I64
-                } else {
-                    Transport::Unproved
-                }
+                Transport::project_original_v1(
+                    prepared, &Source::Scalar { binding: *binding, kind: *kind },
+                )
             }
             BorrowedCallActualValueV1::SelfRooted { binding, root } => {
                 let forward_fact = prepared.static_arguments.contains_key(&(call.clone(), actual.ordinal));
@@ -599,7 +600,9 @@ fn prepare_original_static_source_actuals_v1(
                     prepared, source, actual,
                 ).is_some();
                 let transport = if forward_fact {
-                    Transport::forward(prepared, *root)
+                    Transport::project_original_v1(
+                        prepared, &Source::Forwarded { binding: *binding, formal: *root },
+                    )
                 } else if tagged_input {
                     Transport::TaggedBorrow
                 } else if binding.owner() == call.owner()
