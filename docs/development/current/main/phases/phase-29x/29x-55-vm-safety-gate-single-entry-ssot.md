@@ -1,5 +1,5 @@
 ---
-Status: Active
+Status: Historical
 Decision: accepted
 Date: 2026-02-13
 Scope: Phase 29x X29 safety gate 一本化（unsafe route boundary + lifecycle boundary の fail-fast 契約統一）。
@@ -15,6 +15,8 @@ Related:
 ---
 
 # Phase 29x X29: VM Safety Gate Single-Entry SSOT
+
+The VM routes and their guard and smoke were retired. The commands below record the original X29 verification.
 
 ## 0. Goal
 

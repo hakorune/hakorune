@@ -36,17 +36,14 @@ impl UnifiedCallAttemptErrorV1 {
 /// Typed rejection returned by the receipt-required unified-call sibling.
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::mir::builder) enum UnifiedValueCallReceiptErrorV1 {
-    UnifiedDisabled,
     Emission { detail: Box<str> },
     AlternateRoute { route: UnifiedCallAlternateRouteV1 },
     FinalDestinationMissing,
 }
 
 impl UnifiedCallEmitterBox {
-    /// Emit one generic physical Call for a caller that has no compatibility
-    /// route.  Unlike the ordinary facade this refuses legacy emission and
-    /// accepts a no-destination generic Call, which is the shape used by the
-    /// reserved Builtin Print statement.
+    /// Emit one generic physical Call with no destination, as required by
+    /// the reserved Builtin Print statement.
     pub(in crate::mir::builder) fn emit_unified_call_required_v1(
         builder: &mut MirBuilder,
         target: CallTarget,

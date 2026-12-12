@@ -117,7 +117,6 @@ mod tests {
             ("NYASH_FILEBOX_MODE", None),
             ("NYASH_BOX_FACTORY_POLICY", None),
             ("HAKO_MIR_BUILDER_METHODIZE", None),
-            ("NYASH_MIR_UNIFIED_CALL", None),
             ("HAKO_STAGE1_APPLY_USINGS", None),
             ("HAKO_STAGEB_APPLY_USINGS", None),
             ("NYASH_ENABLE_USING", None),
@@ -158,7 +157,6 @@ mod tests {
             envs.get("HAKO_MIR_BUILDER_METHODIZE"),
             Some(&"1".to_string())
         );
-        assert_eq!(envs.get("NYASH_MIR_UNIFIED_CALL"), Some(&"1".to_string()));
         assert_eq!(
             envs.get("HAKO_SELFHOST_NO_DELEGATE"),
             Some(&"1".to_string())
@@ -205,7 +203,6 @@ mod tests {
             ("HAKORUNE_STAGE1_ENTRY", None),
             ("NYASH_NYRT_SILENT_RESULT", Some("0")),
             ("HAKO_MIR_BUILDER_METHODIZE", Some("0")),
-            ("NYASH_MIR_UNIFIED_CALL", Some("0")),
             ("HAKO_STAGEB_APPLY_USINGS", Some("1")),
             ("NYASH_ENABLE_USING", Some("0")),
             ("HAKO_ENABLE_USING", Some("0")),
@@ -225,7 +222,6 @@ mod tests {
             envs.get("HAKO_MIR_BUILDER_METHODIZE"),
             Some(&"1".to_string())
         );
-        assert_eq!(envs.get("NYASH_MIR_UNIFIED_CALL"), Some(&"1".to_string()));
         assert_eq!(envs.get("HAKO_STAGE1_APPLY_USINGS"), Some(&"1".to_string()));
         assert!(!envs.contains_key("HAKO_STAGEB_APPLY_USINGS"));
         assert!(!envs.contains_key("NYASH_ENABLE_USING"));

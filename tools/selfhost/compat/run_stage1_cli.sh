@@ -24,7 +24,6 @@ Defaults:
       NYASH_DISABLE_PLUGINS=1    (when unset)
       NYASH_FILEBOX_MODE=core-ro (when unset)
       HAKO_MIR_BUILDER_METHODIZE=1 (default export; emit mainline route hard-pins 1)
-      NYASH_MIR_UNIFIED_CALL=1     (default export; emit mainline route hard-pins 1)
 
 Examples:
   # preferred

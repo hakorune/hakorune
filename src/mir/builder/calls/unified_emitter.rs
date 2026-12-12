@@ -59,7 +59,6 @@ pub(in crate::mir::builder) fn emit_canonical_instance_value_terminal_v1(
 
 #[cfg(test)]
 mod array_write_timing_tests;
-mod compat_entrypoints;
 #[cfg(test)]
 mod map_write_timing_tests;
 #[cfg(test)]

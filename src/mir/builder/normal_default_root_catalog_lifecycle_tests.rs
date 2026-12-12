@@ -669,37 +669,35 @@ fn catalog_failure_follows_prepare_and_retains_source() {
 
 #[test]
 fn source_bound_static_result_owner_reaches_the_raw_terminal() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let source = NyashParser::parse_from_string(
-            r#"
-                static box StringHelpers {
-                    int_to_str(n) {
-                        local value = me.to_i64("x")
-                        return value
-                    }
-                    to_i64(x) { return x + 1 }
+    let source = NyashParser::parse_from_string(
+        r#"
+            static box StringHelpers {
+                int_to_str(n) {
+                    local value = me.to_i64("x")
+                    return value
                 }
-                "#,
+                to_i64(x) { return x + 1 }
+            }
+            "#,
+    )
+    .expect("source-bound static fixture");
+    let source = PreparedNormalDefaultProgramRootV1::seal(source).expect("Program source");
+    let rejected = session()
+        .complete_normal_default_program_root_catalog_lifecycle(
+            source,
+            CallableMainMaterializationPolicyV1::Omitted,
+            NormalRuntimeInputSnapshotV1::empty(),
         )
-        .expect("source-bound static fixture");
-        let source = PreparedNormalDefaultProgramRootV1::seal(source).expect("Program source");
-        let rejected = session()
-            .complete_normal_default_program_root_catalog_lifecycle(
-                source,
-                CallableMainMaterializationPolicyV1::Omitted,
-                NormalRuntimeInputSnapshotV1::empty(),
-            )
-            .expect_err("compatibility static box fate is retired");
-        let error = rejected.error().to_string();
-        // Reaching the raw terminal is now the retired freeze itself —
-        // 7167aee18e retired the raw runtime-box-fate lane this fixture
-        // deliberately drives.
-        assert!(
-            error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/static]"),
-            "{error}"
-        );
-        rejected.discard();
-    });
+        .expect_err("compatibility static box fate is retired");
+    let error = rejected.error().to_string();
+    // Reaching the raw terminal is now the retired freeze itself —
+    // 7167aee18e retired the raw runtime-box-fate lane this fixture
+    // deliberately drives.
+    assert!(
+        error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/static]"),
+        "{error}"
+    );
+    rejected.discard();
 }
 
 #[test]

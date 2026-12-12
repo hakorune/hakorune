@@ -251,7 +251,6 @@ class NyashLLVMBuilder:
         self.loop_count = 0
         # Heuristics for minor gated fixes
         self.current_function_name: Optional[str] = None
-        self._last_substring_vid: Optional[int] = None
         # Phase 132-Post: PHI Management Box (replaces predeclared_ret_phis dict)
         from phi_manager import PhiManager
         self.phi_manager = PhiManager()

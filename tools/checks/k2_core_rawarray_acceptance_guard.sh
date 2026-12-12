@@ -33,7 +33,6 @@ LANE_TESTS=(
 PYTHON_TESTS=(
   src.llvm_py.tests.test_runtime_data_dispatch_policy
   src.llvm_py.tests.test_collection_method_call
-  src.llvm_py.tests.test_boxcall_collection_policy
   src.llvm_py.tests.test_rawarray_manifest_lock
 )
 

@@ -1,31 +1,27 @@
 #!/usr/bin/env bash
-# emit_boxcall_length_canary_vm.sh — Ensure --emit-mir-json contains boxcall length
+# Check that public MIR JSON emits a StringBox.length Method call.
 
-# Note: test_runner.sh handles shell options; set -euo pipefail conflicts with run_test
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"; if ROOT_GIT=$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null); then ROOT="$ROOT_GIT"; else ROOT="$(cd "$SCRIPT_DIR/../../../../../../../../.." && pwd)"; fi
-source "$ROOT/tools/smokes/v2/lib/test_runner.sh"; require_env || exit 2
-source "$ROOT/tools/smokes/v2/lib/mir_canary.sh" || true
+source "$(dirname "$0")/../../../../lib/test_runner.sh"
+require_env || exit 2
 
-test_emit_boxcall_length_json() {
-  require_env || return 1
-  local SRC
-  SRC=$(mktemp --suffix .hako)
-  cat >"$SRC" <<'HKR'
-static box Main {
-  main() {
-    local s = "nyash"
-    return s.length()
-  }
-}
-HKR
-  local OUT_JSON
-  OUT_JSON=$(mktemp --suffix .json)
-  # Force v0 call shape; ensure we emit mir json from runner
-  # Use --no-optimize to prevent call inlining
-  NYASH_MIR_UNIFIED_CALL=0 NYASH_DISABLE_PLUGINS=1 HAKO_ALLOW_NYASH=1 "$NYASH_BIN" --no-optimize --emit-mir-json "$OUT_JSON" --backend mir "$SRC" >/dev/null 2>&1
-  # Assert tokens (account for pretty-printed JSON with spaces)
-  cat "$OUT_JSON" | assert_has_tokens '"op": "boxcall"' '"method": "length"'
-}
+input="$NYASH_ROOT/apps/tests/corpus/string-length/probes/literal-if.hako"
+output="$(mktemp --suffix .json)"
+trap 'rm -f "$output"' EXIT
 
-run_test "emit_boxcall_length_json" test_emit_boxcall_length_json
+if ! NYASH_DISABLE_PLUGINS=1 HAKO_ALLOW_NYASH=1 \
+    "$NYASH_BIN" --no-optimize --emit-mir-json "$output" --backend mir "$input"; then
+    test_fail "StringBox.length: public MIR JSON emission failed"
+    exit 1
+fi
+
+if ! jq -e 'any(.functions[] | select(.name == "main") | .blocks[].instructions[];
+    .op == "mir_call" and .mir_call.callee.type == "Method" and
+    .mir_call.callee.box_name == "StringBox" and .mir_call.callee.name == "length")' \
+    "$output" >/dev/null; then
+    test_fail "StringBox.length: missing Method in public MIR JSON"
+    exit 1
+fi
+
+test_pass "StringBox.length Method in public MIR JSON"

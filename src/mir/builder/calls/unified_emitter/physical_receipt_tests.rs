@@ -47,158 +47,146 @@ fn emitted_callee(builder: &MirBuilder) -> Callee {
 
 #[test]
 fn canonical_snapshot_preserves_runtime_static_global_target() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder_with_entry("methodize_canonical/0");
+    let mut builder = builder_with_entry("methodize_canonical/0");
 
-        UnifiedCallEmitterBox::emit_unified_call(
-            &mut builder,
-            None,
-            runtime_static_method_target(),
-            vec![],
-        )
-        .expect("canonical target should emit");
+    UnifiedCallEmitterBox::emit_unified_call(
+        &mut builder,
+        None,
+        runtime_static_method_target(),
+        vec![],
+    )
+    .expect("canonical target should emit");
 
-        assert!(matches!(
-            emitted_callee(&builder),
-            Callee::Global(CanonicalGlobalTargetV1::SameModule(
-                CanonicalSameModuleGlobalTargetV1::StaticBoxMethod { .. }
-            ))
-        ));
-    });
+    assert!(matches!(
+        emitted_callee(&builder),
+        Callee::Global(CanonicalGlobalTargetV1::SameModule(
+            CanonicalSameModuleGlobalTargetV1::StaticBoxMethod { .. }
+        ))
+    ));
 }
 
 #[test]
-fn typed_core_ignores_disabled_profile_without_legacy_reentry() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
-        let mut builder = builder_with_entry("physical_core_profile_independent/0");
+fn typed_core_emits_a_canonical_global_callee() {
+    let mut builder = builder_with_entry("physical_core_canonical_global/0");
 
-        UnifiedCallEmitterBox::emit_unified_call(
-            &mut builder,
-            None,
-            runtime_static_method_target(),
-            vec![],
-        )
-        .expect("typed core must not consult the outer profile gate");
+    UnifiedCallEmitterBox::emit_unified_call(
+        &mut builder,
+        None,
+        runtime_static_method_target(),
+        vec![],
+    )
+    .expect("typed core must emit the resolved Global target");
 
-        let (func, callee) = builder
-            .instructions_for_test()
-            .iter()
-            .find_map(|instruction| match instruction {
-                MirInstruction::Call(call) => Some((ValueId::INVALID, call.callee.clone())),
+    let (func, callee) = builder
+        .instructions_for_test()
+        .iter()
+        .find_map(|instruction| match instruction {
+            MirInstruction::Call(call) => Some((ValueId::INVALID, call.callee.clone())),
 
-                _ => None,
-            })
-            .expect("typed core must emit one Call");
-        assert_eq!(func, ValueId::INVALID);
-        assert!(matches!(callee, Callee::Global(_)));
-    });
+            _ => None,
+        })
+        .expect("typed core must emit one Call");
+    assert_eq!(func, ValueId::INVALID);
+    assert!(matches!(callee, Callee::Global(_)));
 }
 
 #[test]
 fn generic_value_call_receipt_matches_the_emitted_final_destination() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder_with_entry("physical_receipt_success/0");
-        builder.recursion_depth = 7;
-        let destination = builder.alloc_value_for_test();
+    let mut builder = builder_with_entry("physical_receipt_success/0");
+    builder.recursion_depth = 7;
+    let destination = builder.alloc_value_for_test();
 
-        let receipt = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-            &mut builder,
-            destination,
-            CallTarget::Global(crate::mir::test_global_target(
-                "physical_receipt_probe/0".to_string(),
-            )),
-            vec![],
-            None,
-        )
-        .expect("generic physical Call receipt");
+    let receipt = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+        &mut builder,
+        destination,
+        CallTarget::Global(crate::mir::test_global_target(
+            "physical_receipt_probe/0".to_string(),
+        )),
+        vec![],
+        None,
+    )
+    .expect("generic physical Call receipt");
 
-        assert_eq!(receipt.final_destination(), destination);
-        assert_eq!(call_destinations(&builder), vec![Some(destination)]);
-        assert_eq!(builder.recursion_depth, 7);
-    });
+    assert_eq!(receipt.final_destination(), destination);
+    assert_eq!(call_destinations(&builder), vec![Some(destination)]);
+    assert_eq!(builder.recursion_depth, 7);
 }
 
 #[test]
 fn failed_generic_call_emission_issues_no_receipt() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder_with_entry("physical_receipt_failure/0");
-        builder.recursion_depth = 7;
-        let destination = builder.alloc_value_for_test();
-        builder.function_state.current_block = None;
+    let mut builder = builder_with_entry("physical_receipt_failure/0");
+    builder.recursion_depth = 7;
+    let destination = builder.alloc_value_for_test();
+    builder.function_state.current_block = None;
 
-        let error = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-            &mut builder,
-            destination,
-            CallTarget::Global(crate::mir::test_global_target(
-                "physical_receipt_probe/0".to_string(),
-            )),
-            vec![],
-            None,
-        )
-        .expect_err("physical Call failure must issue no receipt");
+    let error = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+        &mut builder,
+        destination,
+        CallTarget::Global(crate::mir::test_global_target(
+            "physical_receipt_probe/0".to_string(),
+        )),
+        vec![],
+        None,
+    )
+    .expect_err("physical Call failure must issue no receipt");
 
-        assert_eq!(
-            error,
-            UnifiedValueCallReceiptErrorV1::Emission {
-                detail: "No current basic block".into(),
-            }
-        );
-        assert!(call_destinations(&builder).is_empty());
-        assert_eq!(builder.recursion_depth, 7);
-    });
+    assert_eq!(
+        error,
+        UnifiedValueCallReceiptErrorV1::Emission {
+            detail: "No current basic block".into(),
+        }
+    );
+    assert!(call_destinations(&builder).is_empty());
+    assert_eq!(builder.recursion_depth, 7);
 }
 
 #[test]
 fn unified_depth_overflow_restores_entry_depth_without_publication() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder_with_entry("unified_depth_overflow/0");
-        builder.recursion_depth = 100;
+    let mut builder = builder_with_entry("unified_depth_overflow/0");
+    builder.recursion_depth = 100;
 
-        let error = UnifiedCallEmitterBox::emit_unified_call(
-            &mut builder,
-            None,
-            CallTarget::Global(crate::mir::test_global_target(
-                "depth_overflow_probe/0".to_string(),
-            )),
-            vec![],
-        )
-        .expect_err("unified depth overflow must reject");
+    let error = UnifiedCallEmitterBox::emit_unified_call(
+        &mut builder,
+        None,
+        CallTarget::Global(crate::mir::test_global_target(
+            "depth_overflow_probe/0".to_string(),
+        )),
+        vec![],
+    )
+    .expect_err("unified depth overflow must reject");
 
-        assert!(error.contains("101"));
-        assert_eq!(builder.recursion_depth, 100);
-        assert!(call_destinations(&builder).is_empty());
-    });
+    assert!(error.contains("101"));
+    assert_eq!(builder.recursion_depth, 100);
+    assert!(call_destinations(&builder).is_empty());
 }
 
 #[test]
 fn early_string_rewrite_never_becomes_a_generic_value_receipt() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder_with_entry("physical_receipt_early_rewrite/0");
-        let receiver = builder.alloc_value_for_test();
-        let destination = builder.alloc_value_for_test();
+    let mut builder = builder_with_entry("physical_receipt_early_rewrite/0");
+    let receiver = builder.alloc_value_for_test();
+    let destination = builder.alloc_value_for_test();
 
-        let error = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-            &mut builder,
-            destination,
-            CallTarget::Method {
-                box_type: Some("IntegerBox".to_string()),
-                method: "toString".to_string(),
-                receiver,
-            },
-            vec![],
-            None,
-        )
-        .expect_err("early rewrite is not the generic Call terminal");
+    let error = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+        &mut builder,
+        destination,
+        CallTarget::Method {
+            box_type: Some("IntegerBox".to_string()),
+            method: "toString".to_string(),
+            receiver,
+        },
+        vec![],
+        None,
+    )
+    .expect_err("early rewrite is not the generic Call terminal");
 
-        assert_eq!(
-            error,
-            UnifiedValueCallReceiptErrorV1::AlternateRoute {
-                route: UnifiedCallAlternateRouteV1::EarlyStringLikeRewrite,
-            }
-        );
-        assert_eq!(call_destinations(&builder), vec![Some(destination)]);
-    });
+    assert_eq!(
+        error,
+        UnifiedValueCallReceiptErrorV1::AlternateRoute {
+            route: UnifiedCallAlternateRouteV1::EarlyStringLikeRewrite,
+        }
+    );
+    assert_eq!(call_destinations(&builder), vec![Some(destination)]);
 }
 
 
@@ -219,131 +207,60 @@ fn user_methods_and_equals_use_canonical_method_terminal() {
         ),
     ] {
         println!("case: {case_name}");
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder_with_entry(symbol);
-            let receiver = builder.alloc_value_for_test();
-            let arguments = (0..arity).map(|_| builder.alloc_value_for_test()).collect();
-            let destination = builder.alloc_value_for_test();
+        let mut builder = builder_with_entry(symbol);
+        let receiver = builder.alloc_value_for_test();
+        let arguments = (0..arity).map(|_| builder.alloc_value_for_test()).collect();
+        let destination = builder.alloc_value_for_test();
 
-            let receipt = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-                &mut builder,
-                destination,
-                CallTarget::Method {
-                    box_type: Some("UserBox".to_string()),
-                    method: selector.to_string(),
-                    receiver,
-                },
-                arguments,
-                None,
-            )
-            .expect("method reaches the generic typed terminal");
+        let receipt = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+            &mut builder,
+            destination,
+            CallTarget::Method {
+                box_type: Some("UserBox".to_string()),
+                method: selector.to_string(),
+                receiver,
+            },
+            arguments,
+            None,
+        )
+        .expect("method reaches the generic typed terminal");
 
-            assert_eq!(receipt.final_destination(), destination);
-            assert!(matches!(
-                emitted_callee(&builder),
-                Callee::Method {
-                    box_name,
-                    method,
-                    receiver: Some(_),
-                    ..
-                } if box_name == "UserBox" && method == selector
-            ));
-        });
+        assert_eq!(receipt.final_destination(), destination);
+        assert!(matches!(
+            emitted_callee(&builder),
+            Callee::Method {
+                box_name,
+                method,
+                receiver: Some(_),
+                ..
+            } if box_name == "UserBox" && method == selector
+        ));
     }
 }
 
 #[test]
 fn boxcall_route_never_becomes_a_generic_value_receipt() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-        let mut builder = builder_with_entry("physical_receipt_boxcall/0");
-        let receiver = builder.alloc_value_for_test();
-        let destination = builder.alloc_value_for_test();
+    let mut builder = builder_with_entry("physical_receipt_boxcall/0");
+    let receiver = builder.alloc_value_for_test();
+    let destination = builder.alloc_value_for_test();
 
-        let error = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-            &mut builder,
-            destination,
-            CallTarget::Method {
-                box_type: Some("UnknownBox".to_string()),
-                method: "length".to_string(),
-                receiver,
-            },
-            vec![],
-            None,
-        )
-        .expect_err("BoxCall is not the generic Call terminal");
+    let error = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+        &mut builder,
+        destination,
+        CallTarget::Method {
+            box_type: Some("UnknownBox".to_string()),
+            method: "length".to_string(),
+            receiver,
+        },
+        vec![],
+        None,
+    )
+    .expect_err("BoxCall is not the generic Call terminal");
 
-        assert_eq!(
-            error,
-            UnifiedValueCallReceiptErrorV1::AlternateRoute {
-                route: UnifiedCallAlternateRouteV1::BoxCall,
-            }
-        );
-    });
-}
-
-#[test]
-fn receipt_requirement_rejects_unified_disabled_without_legacy_fallback() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
-        let mut receipt_builder = builder_with_entry("physical_receipt_disabled/0");
-        let destination = receipt_builder.alloc_value_for_test();
-
-        let error = receipt_builder
-            .emit_unified_value_call_with_lookup_receipt_v1(
-                destination,
-                CallTarget::Global(crate::mir::test_global_target(
-                    "physical_receipt_probe/0".to_string(),
-                )),
-                vec![],
-                None,
-            )
-            .expect_err("receipt-required route must not retry through legacy emission");
-
-        assert_eq!(error, UnifiedValueCallReceiptErrorV1::UnifiedDisabled);
-        assert!(call_destinations(&receipt_builder).is_empty());
-
-        let mut ordinary_builder = builder_with_entry("physical_receipt_legacy_parity/0");
-        let ordinary_destination = ordinary_builder.alloc_value_for_test();
-        ordinary_builder
-            .emit_unified_call(
-                Some(ordinary_destination),
-                CallTarget::Global(crate::mir::test_global_target(
-                    "physical_receipt_probe/0".to_string(),
-                )),
-                vec![],
-            )
-            .expect("ordinary compatibility facade retains legacy behavior");
-        assert_eq!(
-            call_destinations(&ordinary_builder),
-            vec![Some(ordinary_destination)]
-        );
-        match emitted_callee(&ordinary_builder) {
-            Callee::Global(target) => {
-                assert_eq!(target.display_name(), "physical_receipt_probe/0");
-            }
-            other => panic!("compatibility facade must emit a Global callee, got {other:?}"),
+    assert_eq!(
+        error,
+        UnifiedValueCallReceiptErrorV1::AlternateRoute {
+            route: UnifiedCallAlternateRouteV1::BoxCall,
         }
-    });
-}
-
-#[test]
-fn ordinary_value_call_under_disabled_profile_mints_canonical_value_callee() {
-    hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "off", || {
-        let mut ordinary_builder = builder_with_entry("physical_receipt_value_parity/0");
-        let destination = ordinary_builder.alloc_value_for_test();
-        ordinary_builder
-            .emit_unified_call(
-                Some(destination),
-                CallTarget::Value(ValueId::new(42)),
-                vec![ValueId::new(7)],
-            )
-            .expect("ordinary compatibility facade emits value calls");
-        assert_eq!(
-            call_destinations(&ordinary_builder),
-            vec![Some(destination)]
-        );
-        match emitted_callee(&ordinary_builder) {
-            Callee::Value(value) => assert_eq!(value, ValueId::new(42)),
-            other => panic!("compatibility facade must emit a Value callee, got {other:?}"),
-        }
-    });
+    );
 }

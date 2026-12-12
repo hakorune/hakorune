@@ -151,13 +151,13 @@ mod tests {
     #[test]
     fn bridge_keeps_receipt_variant_until_outer_display() {
         let error = ScriptDirectStaticPhysicalBridgeErrorV1::CallReceipt(
-            UnifiedValueCallReceiptErrorV1::UnifiedDisabled,
+            UnifiedValueCallReceiptErrorV1::Emission { detail: "No current basic block".into() },
         );
-        assert!(error.to_string().contains("UnifiedDisabled"));
+        assert!(error.to_string().contains("No current basic block"));
         assert!(matches!(
             error,
             ScriptDirectStaticPhysicalBridgeErrorV1::CallReceipt(
-                UnifiedValueCallReceiptErrorV1::UnifiedDisabled
+                UnifiedValueCallReceiptErrorV1::Emission { .. }
             )
         ));
 

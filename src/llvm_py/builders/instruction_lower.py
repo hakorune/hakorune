@@ -12,8 +12,6 @@ from instructions.controlflow.jump import lower_jump
 from instructions.controlflow.branch import lower_branch
 from instructions.ret import lower_return
 from instructions.copy import lower_copy
-from instructions.call import lower_call
-from instructions.boxcall import lower_boxcall
 from instructions.field_access import lower_field_get, lower_field_set
 from instructions.externcall import lower_externcall
 from instructions.typeop import lower_typeop
@@ -46,8 +44,6 @@ SUPPORTED_OPS = {
     "compare",
     "unop",
     "mir_call",
-    "call",
-    "boxcall",
     "externcall",
     "newbox",
     "variant_make",
@@ -198,38 +194,6 @@ def lower_instruction(owner, builder: ir.IRBuilder, inst: Dict[str, Any], func: 
             }
         dst = inst.get("dst")
         lower_mir_call(owner, builder, mir_call, dst, vmap_ctx, ctx.resolver)
-
-    elif op == "call":
-        func_name = inst.get("func")
-        if func_name is None:
-            func_name = inst.get("callee")
-        args = inst.get("args", [])
-        dst = inst.get("dst")
-        lower_call(builder, ctx.module, func_name, args, dst, vmap_ctx, ctx.resolver, ctx.preds, ctx.block_end_values, ctx.bb_map, ctx.lower_ctx)
-
-    elif op == "boxcall":
-        box_vid = inst.get("box")
-        method = inst.get("method")
-        method_id = inst.get("method_id")  # Phase 287 P4: Extract method_id for universal slots
-        args = inst.get("args", [])
-        dst = inst.get("dst")
-        lower_boxcall(builder, ctx.module, box_vid, method, args, dst,
-                      vmap_ctx, ctx.resolver, ctx.preds, ctx.block_end_values, ctx.bb_map, ctx.lower_ctx, method_id)
-        # Optional: honor explicit dst_type for tagging (string handle)
-        try:
-            dst_type = inst.get("dst_type")
-            if dst is not None and isinstance(dst_type, dict):
-                if dst_type.get("kind") == "handle" and dst_type.get("box_type") == "StringBox":
-                    if hasattr(ctx.resolver, 'mark_string'):
-                        ctx.resolver.mark_string(int(dst))
-            # Track last substring for optional esc_json fallback
-            try:
-                if isinstance(method, str) and method == 'substring' and isinstance(dst, int):
-                    owner._last_substring_vid = int(dst)
-            except _SAFE_INSTRUCTION_LOWER_EXC:
-                pass
-        except _SAFE_INSTRUCTION_LOWER_EXC:
-            pass
 
     elif op == "externcall":
         func_name = inst.get("func")

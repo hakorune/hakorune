@@ -117,9 +117,7 @@ fn prior_local_variable_compound_assignment_rebinds_the_script_ledger() {
 }
 
 fn assert_selected_program_parity(program: ASTNode, hint: &str) {
-    hakorune_runtime::test_support::with_env_vars(&[("NYASH_MIR_UNIFIED_CALL", None)], || {
-        crate::mir::test_support::assert_script_program_parity(program, hint);
-    });
+    crate::mir::test_support::assert_script_program_parity(program, hint);
 }
 
 #[test]

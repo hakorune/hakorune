@@ -210,10 +210,6 @@ pub fn builder_debug_field_text_append() -> bool {
     std::env::var_os("HAKO_DEBUG_FIELD_TEXT_APPEND").is_some()
 }
 
-pub fn builder_methodize_env() -> Result<String, std::env::VarError> {
-    hakorune_runtime::config::env::unicode_env_value(builder_methodize_os_env())
-}
-
 fn builder_methodize_os_env() -> Option<std::ffi::OsString> {
     std::env::var_os("HAKO_MIR_BUILDER_METHODIZE")
 }
@@ -320,10 +316,6 @@ pub fn builder_debug_param_receiver() -> bool {
 
 pub fn builder_call_resolve_trace() -> bool {
     env_bool("NYASH_CALL_RESOLVE_TRACE")
-}
-
-pub fn builder_unified_call_mode() -> Option<String> {
-    env_string("NYASH_MIR_UNIFIED_CALL")
 }
 
 pub fn builder_trace_normalize() -> bool {

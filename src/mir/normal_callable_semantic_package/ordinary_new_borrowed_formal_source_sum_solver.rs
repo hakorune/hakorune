@@ -128,17 +128,20 @@ fn solve_components(nodes: &[Node], include_rhs: &[bool]) -> Vec<Option<SourceVa
                 }
             }
         }
+        let external_core_and_object = |node: &Node| {
+            node.required_core.iter().all(|dependency|
+                groups[*dependency] != component && values[*dependency].is_some())
+                && node.required_object.iter().all(|(dependency, class)|
+                    groups[*dependency] != component && values[*dependency].as_ref()
+                        .and_then(SourceValueSumV1::nullable_object_class_v1)
+                        .is_some_and(|(actual, _)| actual == class.as_ref()))
+        };
         // A conditional output can ground only after ALL premises were
         // independently proved outside this component. A spare literal must
         // never justify its other, recursively assumed I64 premise.
         grounded |= members.iter().any(|node| {
             !nodes[*node].atoms.is_empty()
-                && nodes[*node].required_core.iter().all(|dependency|
-                    groups[*dependency] != component && values[*dependency].is_some())
-                && nodes[*node].required_object.iter().all(|(dependency, class)|
-                    groups[*dependency] != component && values[*dependency].as_ref()
-                        .and_then(SourceValueSumV1::nullable_object_class_v1)
-                        .is_some_and(|(actual, _)| actual == class.as_ref()))
+                && external_core_and_object(&nodes[*node])
                 && nodes[*node].required_i64.iter().all(|dependency| {
                     groups[*dependency] != component
                         && values[*dependency]
@@ -171,6 +174,13 @@ fn solve_components(nodes: &[Node], include_rhs: &[bool]) -> Vec<Option<SourceVa
         if !valid || !grounded {
             return;
         }
+        let transfer = |binary: &SourceBinaryTransferV1, rhs_required: bool, candidate: &_| {
+            let lhs = domain(binary.operands[0], component, groups, candidate, values)?;
+            let rhs = rhs_required
+                .then(|| domain(binary.operands[1], component, groups, candidate, values))
+                .flatten();
+            binary.transfer(lhs, rhs)
+        };
         let mut candidate: BTreeMap<_, _> = members
             .iter()
             .map(|node| (*node, nodes[*node].atoms.clone()))
@@ -193,17 +203,10 @@ fn solve_components(nodes: &[Node], include_rhs: &[bool]) -> Vec<Option<SourceVa
                         .cloned(),
                     );
                 }
-                if let Some(binary) = &nodes[*node].binary {
-                    if let Some(lhs) =
-                        domain(binary.operands[0], component, groups, &candidate, values)
-                    {
-                        let rhs = include_rhs[*node]
-                            .then(|| domain(binary.operands[1], component, groups, &candidate, values))
-                            .flatten();
-                        if let Some(result) = binary.transfer(lhs, rhs) {
-                            union.extend(result);
-                        }
-                    }
+                if let Some(result) = nodes[*node].binary.as_ref()
+                    .and_then(|binary| transfer(binary, include_rhs[*node], &candidate))
+                {
+                    union.extend(result);
                 }
                 if union != candidate[node] {
                     candidate.insert(*node, union);
@@ -216,31 +219,14 @@ fn solve_components(nodes: &[Node], include_rhs: &[bool]) -> Vec<Option<SourceVa
         }
         for node in members {
             let value = SourceValueSumV1(candidate[node].clone());
-            valid &= nodes[*node].required_core.iter().all(|dependency|
-                groups[*dependency] != component && values[*dependency].is_some());
-            valid &= nodes[*node].required_object.iter().all(|(dependency, class)|
-                groups[*dependency] != component && values[*dependency].as_ref()
-                    .and_then(SourceValueSumV1::nullable_object_class_v1)
-                    .is_some_and(|(actual, _)| actual == class.as_ref()));
+            valid &= external_core_and_object(&nodes[*node]);
             valid &= !value.0.is_empty()
                 && nodes[*node]
                     .constraints
                     .iter()
                     .all(|name| value.permits_object(name));
-            valid &= nodes[*node].binary.as_ref().is_none_or(|binary| {
-                domain(binary.operands[0], component, groups, &candidate, values).is_some_and(
-                    |lhs| {
-                        binary
-                            .transfer(
-                                lhs,
-                                include_rhs[*node]
-                                    .then(|| domain(binary.operands[1], component, groups, &candidate, values))
-                                    .flatten(),
-                            )
-                            .is_some()
-                    },
-                )
-            });
+            valid &= nodes[*node].binary.as_ref()
+                .is_none_or(|binary| transfer(binary, include_rhs[*node], &candidate).is_some());
             valid &= nodes[*node].required_i64.iter().all(|dependency| {
                 if groups[*dependency] == component {
                     SourceValueSumV1(candidate[dependency].clone()).signed_only()

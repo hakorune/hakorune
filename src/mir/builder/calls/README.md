@@ -109,13 +109,10 @@ never issue that receipt. `unified_emitter/request_boundary.rs` owns the
 receipt-required sibling API; it rejects alternate and legacy routes without
 retry and owns no source classification or result-type publication.
 
-The unified emitter is a configuration-free typed core. The outer
-`MirBuilder` call facade alone reads the explicit unified-call profile and,
-when disabled, enters `emit_legacy_call` for compatibility callers. Required
-receipt ingress and header-aware calls reject the disabled profile before the
-core; the emitter itself never reads the environment or re-enters the legacy
-owner. This keeps compatibility policy at one outer boundary without adding a
-second target authority.
+The `MirBuilder` call facade forwards to the typed unified emitter.
+`RouterPolicy` still selects the terminal BoxCall writer where applicable.
+The emitter marks terminal dispatch so the BoxCall writer cannot re-enter
+unified routing.
 
 ROUTE0 is one behavior-neutral Refactor Series: S0 adds this disconnected port,
 GUARD0 restores one exact recursion-depth guard around raw expression descent,

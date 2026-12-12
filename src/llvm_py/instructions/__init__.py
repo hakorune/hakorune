@@ -12,8 +12,6 @@ from .controlflow.jump import lower_jump
 from .controlflow.branch import lower_branch
 from .ret import lower_return
 from .phi import lower_phi
-from .call import lower_call
-from .boxcall import lower_boxcall
 from .externcall import lower_externcall
 from .typeop import lower_typeop
 from .safepoint import lower_safepoint
@@ -29,7 +27,7 @@ from .ownership import lower_copy_owned, lower_destroy_owned
 __all__ = [
     'lower_const', 'lower_binop', 'lower_compare',
     'lower_jump', 'lower_branch', 'lower_return',
-    'lower_phi', 'lower_call', 'lower_boxcall',
+    'lower_phi',
     'lower_externcall', 'lower_typeop', 'lower_safepoint',
     'lower_barrier', 'lower_newbox',
     'lower_keepalive', 'lower_release_strong',

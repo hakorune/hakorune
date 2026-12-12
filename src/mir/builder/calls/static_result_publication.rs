@@ -171,56 +171,52 @@ mod tests {
 
     #[test]
     fn source_string_and_bool_publication_preserves_exact_result_type() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            for (result, expected) in [("\"猫\"", MirType::String), ("true", MirType::Bool)] {
-                let mut builder = builder("string_publication/0");
-                let demand = source_result_demand(result);
-                let destination = builder.alloc_value_for_test();
-                let target = demand.target().canonical_global_target_v1().unwrap();
-                let emission =
-                    UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-                        &mut builder,
-                        destination,
-                        CallTarget::Global(target),
-                        vec![],
-                        None,
-                    )
-                    .unwrap();
-                let publication =
-                    PreparedStaticCallResultPublicationV1::prepare(demand, emission);
-                publication.commit(&mut builder).unwrap();
-                assert_eq!(
-                    builder.function_state.type_ctx.get_type(destination),
-                    Some(&expected)
-                );
-            }
-        });
+        for (result, expected) in [("\"猫\"", MirType::String), ("true", MirType::Bool)] {
+            let mut builder = builder("string_publication/0");
+            let demand = source_result_demand(result);
+            let destination = builder.alloc_value_for_test();
+            let target = demand.target().canonical_global_target_v1().unwrap();
+            let emission =
+                UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+                    &mut builder,
+                    destination,
+                    CallTarget::Global(target),
+                    vec![],
+                    None,
+                )
+                .unwrap();
+            let publication =
+                PreparedStaticCallResultPublicationV1::prepare(demand, emission);
+            publication.commit(&mut builder).unwrap();
+            assert_eq!(
+                builder.function_state.type_ctx.get_type(destination),
+                Some(&expected)
+            );
+        }
     }
 
     #[test]
     fn successful_physical_receipt_publishes_integer_once() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder("static_result_publication/0");
-            let destination = builder.alloc_value_for_test();
-            let emission = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-                &mut builder,
-                destination,
-                CallTarget::Global(crate::mir::test_global_target(
-                    "StringHelpers.to_i64/1".to_owned(),
-                )),
-                vec![],
-                None,
-            )
-            .expect("generic physical receipt");
-            let publication = PreparedStaticCallResultPublicationV1::prepare(demand(), emission);
-            assert_eq!(publication.destination(), destination);
-            assert_eq!(publication.demand().target().name(), "to_i64");
-            publication.commit(&mut builder).expect("one publication");
-            assert_eq!(
-                builder.function_state.type_ctx.get_type(destination),
-                Some(&MirType::Integer)
-            );
-        });
+        let mut builder = builder("static_result_publication/0");
+        let destination = builder.alloc_value_for_test();
+        let emission = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+            &mut builder,
+            destination,
+            CallTarget::Global(crate::mir::test_global_target(
+                "StringHelpers.to_i64/1".to_owned(),
+            )),
+            vec![],
+            None,
+        )
+        .expect("generic physical receipt");
+        let publication = PreparedStaticCallResultPublicationV1::prepare(demand(), emission);
+        assert_eq!(publication.destination(), destination);
+        assert_eq!(publication.demand().target().name(), "to_i64");
+        publication.commit(&mut builder).expect("one publication");
+        assert_eq!(
+            builder.function_state.type_ctx.get_type(destination),
+            Some(&MirType::Integer)
+        );
     }
 
     #[test]
@@ -235,47 +231,43 @@ mod tests {
 
     #[test]
     fn publication_rejects_existing_type_before_second_write() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder("static_result_publication_duplicate/0");
-            let destination = builder.alloc_value_for_test();
-            builder
-                .function_state
-                .type_ctx
-                .set_type(destination, MirType::Integer);
-            let emission = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-                &mut builder,
-                destination,
-                CallTarget::Global(crate::mir::test_global_target(
-                    "StringHelpers.to_i64/1".to_owned(),
-                )),
-                vec![],
-                None,
-            )
-            .expect("generic physical receipt");
-            let error = PreparedStaticCallResultPublicationV1::prepare(demand(), emission)
-                .commit(&mut builder)
-                .expect_err("duplicate publication");
-            assert!(error.contains("static-call-result-publication/duplicate"));
-        });
+        let mut builder = builder("static_result_publication_duplicate/0");
+        let destination = builder.alloc_value_for_test();
+        builder
+            .function_state
+            .type_ctx
+            .set_type(destination, MirType::Integer);
+        let emission = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+            &mut builder,
+            destination,
+            CallTarget::Global(crate::mir::test_global_target(
+                "StringHelpers.to_i64/1".to_owned(),
+            )),
+            vec![],
+            None,
+        )
+        .expect("generic physical receipt");
+        let error = PreparedStaticCallResultPublicationV1::prepare(demand(), emission)
+            .commit(&mut builder)
+            .expect_err("duplicate publication");
+        assert!(error.contains("static-call-result-publication/duplicate"));
     }
 
     #[test]
     fn failed_physical_call_cannot_create_publication() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder("static_result_publication_failure/0");
-            let destination = builder.alloc_value_for_test();
-            builder.function_state.current_block = None;
-            let result = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
-                &mut builder,
-                destination,
-                CallTarget::Global(crate::mir::test_global_target(
-                    "StringHelpers.to_i64/1".to_owned(),
-                )),
-                vec![],
-                None,
-            );
-            assert!(result.is_err());
-            assert_eq!(builder.function_state.type_ctx.get_type(destination), None);
-        });
+        let mut builder = builder("static_result_publication_failure/0");
+        let destination = builder.alloc_value_for_test();
+        builder.function_state.current_block = None;
+        let result = UnifiedCallEmitterBox::emit_unified_value_call_with_lookup_receipt_v1(
+            &mut builder,
+            destination,
+            CallTarget::Global(crate::mir::test_global_target(
+                "StringHelpers.to_i64/1".to_owned(),
+            )),
+            vec![],
+            None,
+        );
+        assert!(result.is_err());
+        assert_eq!(builder.function_state.type_ctx.get_type(destination), None);
     }
 }

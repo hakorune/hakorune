@@ -294,7 +294,6 @@ mir::builder::calls::method_call_terminal_tests::disconnected_typeop_terminals_p
 mir::builder::calls::method_call_terminal_tests::failed_static_global_call_emission_issues_no_receipt
 mir::builder::calls::method_call_terminal_tests::static_global_receipt_matches_the_successful_physical_call_destination
 mir::builder::calls::method_call_terminal_tests::static_global_receipt_publishes_the_owned_typed_target
-mir::builder::calls::method_call_terminal_tests::static_global_receipt_rejects_disabled_unified_without_legacy_retry
 mir::builder::calls::parameter_setup::tests::duplicate_parameter_publication_fails
 mir::builder::calls::parameter_setup::tests::method_receiver_commits_the_existing_signature_box_fact
 mir::builder::calls::parameter_setup::tests::method_receiver_concrete_conflict_fails_before_receiver_state_mutation
@@ -342,9 +341,7 @@ mir::builder::calls::unified_emitter::physical_receipt_tests::canonical_snapshot
 mir::builder::calls::unified_emitter::physical_receipt_tests::early_string_rewrite_never_becomes_a_generic_value_receipt
 mir::builder::calls::unified_emitter::physical_receipt_tests::failed_generic_call_emission_issues_no_receipt
 mir::builder::calls::unified_emitter::physical_receipt_tests::generic_value_call_receipt_matches_the_emitted_final_destination
-mir::builder::calls::unified_emitter::physical_receipt_tests::ordinary_value_call_under_disabled_profile_mints_canonical_value_callee
-mir::builder::calls::unified_emitter::physical_receipt_tests::receipt_requirement_rejects_unified_disabled_without_legacy_fallback
-mir::builder::calls::unified_emitter::physical_receipt_tests::typed_core_ignores_disabled_profile_without_legacy_reentry
+mir::builder::calls::unified_emitter::physical_receipt_tests::typed_core_emits_a_canonical_global_callee
 mir::builder::calls::unified_emitter::physical_receipt_tests::unified_depth_overflow_restores_entry_depth_without_publication
 mir::builder::calls::unified_emitter::physical_receipt_tests::user_methods_and_equals_use_canonical_method_terminal
 mir::builder::calls::unified_emitter::post_success::tests::external_source_bound_publication_suppresses_signature_annotation
@@ -366,7 +363,7 @@ mir::builder::calls::unified_emitter::temporal_witness_tests::untyped_field_get_
 mir::builder::collection_literals::tests::array_child_failure_keeps_allocation_and_only_prior_write
 mir::builder::collection_literals::tests::selected_array_preserves_element_type_and_write_count
 mir::builder::collection_literals::tests::selected_map_child_failure_stops_before_set_and_later_entry
-mir::builder::collection_literals::tests::selected_map_is_independent_of_unified_call_mode
+mir::builder::collection_literals::tests::selected_map_writes_entries_without_publishing_map_facts
 mir::builder::compilation_context::tests::clearing_method_tail_index_resets_freshness_witness
 mir::builder::compilation_context::tests::test_compilation_context_creation
 mir::builder::compilation_context::tests::test_field_origin_tracking
@@ -4360,13 +4357,7 @@ runner::mir_json_emit::decls::boxed_sum_abi_tests::collect_boxed_sum_abi_plan_va
 runner::mir_json_emit::dynamic_v2_aot_admission::tests::transport_lane_names_match_python_projection
 runner::mir_json_emit::emitters::calls::tests::body_backed_new_closure_rejects_lossy_wire_projection
 runner::mir_json_emit::emitters::calls::tests::canonical_profile_defaults_to_mir_call_for_method
-runner::mir_json_emit::emitters::calls::tests::compatibility_profile_methodize_projects_method_as_mir_call
-runner::mir_json_emit::emitters::calls::tests::compatibility_profile_without_methodize_keeps_boxcall
 runner::mir_json_emit::emitters::calls::tests::empty_new_closure_keeps_descriptor_projection
-runner::mir_json_emit::emitters::calls::tests::v0_print_global_maps_to_externcall
-runner::mir_json_emit::emitters::calls::tests::v0_typed_call_variants_ignore_stale_numeric_func_decoration
-runner::mir_json_emit::emitters::calls::tests::v0_typed_global_call_ignores_stale_numeric_func_decoration
-runner::mir_json_emit::emitters::calls::tests::v0_value_call_wire_is_identical_across_typed_and_legacy_carriers
 runner::mir_json_emit::emitters::sum::tests::variant_make_emits_boxed_sum_site_plan_metadata
 runner::mir_json_emit::emitters::sum::tests::variant_make_emits_local_unit_binding_fact
 runner::mir_json_emit::emitters::sum::tests::variant_make_none_keeps_instantiation_hint_but_uses_resolved_site_plan
@@ -4381,9 +4372,7 @@ runner::mir_json_emit::io::tests::published_preflight_rejects_residual_extern_ro
 runner::mir_json_emit::io::tests::published_preflight_stops_mixed_compatibility_even_without_route_metadata
 runner::mir_json_emit::io::tests::selected_candidate_export_rejects_scrubbed_metadata_clone
 runner::mir_json_emit::io::tests::selected_candidate_export_uses_the_supplied_module_without_refresh_clone
-runner::mir_json_emit::root::tests::both_json_profiles_reject_unretained_named_array_requirement
-runner::mir_json_emit::root::tests::json_profile_selector_matrix_is_finite_and_root_owned
-runner::mir_json_emit::root::tests::json_profile_selector_rejects_mixed_and_invalid_values
+runner::mir_json_emit::root::tests::json_root_rejects_unretained_named_array_requirement
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_rmw_window_routes
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_string_len_window_routes
 runner::mir_json_emit::tests::array_routes::build_mir_json_root_emits_array_text_indexof_const_region_plans

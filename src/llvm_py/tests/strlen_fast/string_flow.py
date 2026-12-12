@@ -1,4 +1,4 @@
-from .support import NyashLLVMBuilder, StrlenFastTestCase
+from .support import NyashLLVMBuilder, StrlenFastTestCase, method_call
 
 
 class TestStrlenFastStringFlow(StrlenFastTestCase):
@@ -115,10 +115,10 @@ class TestStrlenFastStringFlow(StrlenFastTestCase):
                                 {"op": "newbox", "dst": 1, "type": "ArrayBox", "args": []},
                                 {"op": "const", "dst": 2, "value": {"type": "string", "value": "abcdef"}},
                                 {"op": "const", "dst": 3, "value": {"type": "i64", "value": 0}},
-                                {"op": "boxcall", "dst": 4, "box": 1, "method": "set", "args": [3, 2]},
-                                {"op": "boxcall", "dst": 5, "box": 1, "method": "get", "args": [3]},
+                                method_call(4, 1, 'set', [3, 2]),
+                                method_call(5, 1, 'get', [3]),
                                 {"op": "const", "dst": 6, "value": {"type": "i64", "value": 2}},
-                                {"op": "boxcall", "dst": 7, "box": 5, "method": "substring", "dst_type": {"kind": "handle", "box_type": "StringBox"}, "args": [3, 6]},
+                                method_call(7, 5, 'substring', [3, 6]),
                                 {"op": "const", "dst": 8, "value": {"type": "string", "value": "xx"}},
                                 {"op": "newbox", "dst": 9, "type": "StringBox", "args": [8]},
                                 {"op": "binop", "dst": 10, "lhs": 7, "rhs": 9, "operation": "+"},

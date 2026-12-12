@@ -89,83 +89,77 @@ mod tests {
 
     #[test]
     fn exact_i64_publication_is_one_shot() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder();
-            let destination = builder.alloc_value_for_test();
-            let emission = builder
-                .emit_unified_value_call_with_lookup_receipt_v1(
-                    destination,
-                    CallTarget::Global(crate::mir::test_global_target("Helpers.run/1".to_owned())),
-                    vec![],
-                    None,
-                )
-                .expect("generic receipt");
-            let publication = PreparedScriptDirectStaticResultPublicationV1::prepare(
-                &VerifiedCallableResultRepresentationV1::ExactI64,
-                emission,
+        let mut builder = builder();
+        let destination = builder.alloc_value_for_test();
+        let emission = builder
+            .emit_unified_value_call_with_lookup_receipt_v1(
+                destination,
+                CallTarget::Global(crate::mir::test_global_target("Helpers.run/1".to_owned())),
+                vec![],
+                None,
             )
-            .expect("ExactI64");
-            assert_eq!(publication.commit(&mut builder).unwrap(), destination);
-            assert_eq!(
-                builder.function_state.type_ctx.get_type(destination),
-                Some(&MirType::Integer)
-            );
-        });
+            .expect("generic receipt");
+        let publication = PreparedScriptDirectStaticResultPublicationV1::prepare(
+            &VerifiedCallableResultRepresentationV1::ExactI64,
+            emission,
+        )
+        .expect("ExactI64");
+        assert_eq!(publication.commit(&mut builder).unwrap(), destination);
+        assert_eq!(
+            builder.function_state.type_ctx.get_type(destination),
+            Some(&MirType::Integer)
+        );
     }
 
     #[test]
     fn non_exact_representation_is_rejected_before_publication() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder();
-            let destination = builder.alloc_value_for_test();
-            let emission = builder
-                .emit_unified_value_call_with_lookup_receipt_v1(
-                    destination,
-                    CallTarget::Global(crate::mir::test_global_target("Helpers.run/1".to_owned())),
-                    vec![],
-                    None,
-                )
-                .expect("generic receipt");
-            let error = PreparedScriptDirectStaticResultPublicationV1::prepare(
-                &VerifiedCallableResultRepresentationV1::ExactNominalBox { nullable: false,
-                    box_name: "Box".to_owned(),
-                },
-                emission,
+        let mut builder = builder();
+        let destination = builder.alloc_value_for_test();
+        let emission = builder
+            .emit_unified_value_call_with_lookup_receipt_v1(
+                destination,
+                CallTarget::Global(crate::mir::test_global_target("Helpers.run/1".to_owned())),
+                vec![],
+                None,
             )
-            .expect_err("non-ExactI64 must be typed");
-            assert_eq!(
-                error,
-                ScriptDirectStaticPublicationErrorV1::RepresentationMismatch
-            );
-        });
+            .expect("generic receipt");
+        let error = PreparedScriptDirectStaticResultPublicationV1::prepare(
+            &VerifiedCallableResultRepresentationV1::ExactNominalBox { nullable: false,
+                box_name: "Box".to_owned(),
+            },
+            emission,
+        )
+        .expect_err("non-ExactI64 must be typed");
+        assert_eq!(
+            error,
+            ScriptDirectStaticPublicationErrorV1::RepresentationMismatch
+        );
     }
 
     #[test]
     fn duplicate_destination_is_rejected_as_typed_error() {
-        hakorune_runtime::test_support::with_env_var("NYASH_MIR_UNIFIED_CALL", "1", || {
-            let mut builder = builder();
-            let destination = builder.alloc_value_for_test();
-            builder
-                .function_state
-                .type_ctx
-                .set_type(destination, MirType::Integer);
-            let emission = builder
-                .emit_unified_value_call_with_lookup_receipt_v1(
-                    destination,
-                    CallTarget::Global(crate::mir::test_global_target("Helpers.run/1".to_owned())),
-                    vec![],
-                    None,
-                )
-                .expect("generic receipt");
-            let publication = PreparedScriptDirectStaticResultPublicationV1::prepare(
-                &VerifiedCallableResultRepresentationV1::ExactI64,
-                emission,
+        let mut builder = builder();
+        let destination = builder.alloc_value_for_test();
+        builder
+            .function_state
+            .type_ctx
+            .set_type(destination, MirType::Integer);
+        let emission = builder
+            .emit_unified_value_call_with_lookup_receipt_v1(
+                destination,
+                CallTarget::Global(crate::mir::test_global_target("Helpers.run/1".to_owned())),
+                vec![],
+                None,
             )
-            .expect("ExactI64");
-            assert_eq!(
-                publication.commit(&mut builder),
-                Err(ScriptDirectStaticPublicationErrorV1::DuplicatePublication)
-            );
-        });
+            .expect("generic receipt");
+        let publication = PreparedScriptDirectStaticResultPublicationV1::prepare(
+            &VerifiedCallableResultRepresentationV1::ExactI64,
+            emission,
+        )
+        .expect("ExactI64");
+        assert_eq!(
+            publication.commit(&mut builder),
+            Err(ScriptDirectStaticPublicationErrorV1::DuplicatePublication)
+        );
     }
 }

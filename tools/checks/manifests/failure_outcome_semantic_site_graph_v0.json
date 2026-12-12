@@ -986,9 +986,9 @@
     },
     {
       "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/mir/builder/calls/method_call_terminal_tests.rs:378:ConstValue::Void",
+      "evidence_id": "src/mir/builder/calls/method_call_terminal_tests.rs:355:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 378,
+      "line": 355,
       "source_path": "src/mir/builder/calls/method_call_terminal_tests.rs",
       "token": "ConstValue::Void"
     },
@@ -1922,9 +1922,9 @@
     },
     {
       "evidence": "value: crate::mir::ConstValue::Null,",
-      "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:354:ConstValue::Null",
+      "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:356:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 354,
+      "line": 356,
       "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs",
       "token": "ConstValue::Null"
     },
@@ -2354,25 +2354,25 @@
     },
     {
       "evidence": "let callee = crate::mir::Callee::Extern(\"nyash.env.get\".into());",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:326:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:323:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 326,
+      "line": 323,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "\"nyash.env.get\",",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:381:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:378:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 381,
+      "line": 378,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null",
+      "evidence_id": "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 189,
+      "line": 188,
       "source_path": "src/runner/mir_json_emit/tests.rs",
       "token": "ConstValue::Null"
     },
@@ -2780,7 +2780,7 @@
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
-        "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null"
+        "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null"
       ],
       "layer": "implementation",
       "migration_action": "",
@@ -2806,7 +2806,7 @@
         "src/runner/mir_json_emit/canonical_transport.rs:70:ConstValue::Void",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Void",
-        "src/runner/mir_json_emit/tests.rs:189:ConstValue::Null"
+        "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null"
       ],
       "layer": "implementation",
       "migration_action": "",
@@ -2854,8 +2854,8 @@
         "src/llvm_py/instructions/externcall.py:249:env.get",
         "src/llvm_py/instructions/externcall.py:252:env.get",
         "src/llvm_py/instructions/externcall.py:94:env.get",
-        "src/runner/mir_json_emit/io.rs:326:env.get",
-        "src/runner/mir_json_emit/io.rs:381:env.get",
+        "src/runner/mir_json_emit/io.rs:323:env.get",
+        "src/runner/mir_json_emit/io.rs:378:env.get",
         "src/stage1/program_json_v0/brand_checker.rs:272:env.get"
       ],
       "layer": "implementation",
@@ -2964,7 +2964,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:260:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:95:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:344:ConstValue::Null",
-        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:354:ConstValue::Null",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:356:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:134:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:87:ConstValue::Null",
         "src/mir/ownership_ssa/classify.rs:163:ConstValue::Null",
@@ -3056,7 +3056,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:260:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:95:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:344:ConstValue::Null",
-        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:354:ConstValue::Null",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:356:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home/implicit.rs:309:ConstValue::Void",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:134:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:87:ConstValue::Null",
@@ -3738,7 +3738,7 @@
       "current_carrier": "mixed",
       "evidence_refs": [
         "src/host_providers/llvm_codegen/published_array_source_tests.rs:218:ConstValue::Void",
-        "src/mir/builder/calls/method_call_terminal_tests.rs:378:ConstValue::Void",
+        "src/mir/builder/calls/method_call_terminal_tests.rs:355:ConstValue::Void",
         "src/mir/builder/normal_script_root_return_tests.rs:96:ConstValue::Void",
         "src/mir/builder/normal_script_root_return_tests.rs:97:ConstValue::Void",
         "src/mir/builder/stmts/block_driver_tests.rs:111:ConstValue::Void",
@@ -3816,7 +3816,7 @@
       "current_carrier": "ConstValue::Void",
       "evidence_refs": [
         "src/host_providers/llvm_codegen/published_array_source_tests.rs:218:ConstValue::Void",
-        "src/mir/builder/calls/method_call_terminal_tests.rs:378:ConstValue::Void",
+        "src/mir/builder/calls/method_call_terminal_tests.rs:355:ConstValue::Void",
         "src/mir/builder/normal_script_root_return_tests.rs:96:ConstValue::Void",
         "src/mir/builder/normal_script_root_return_tests.rs:97:ConstValue::Void",
         "src/mir/builder/stmts/block_driver_tests.rs:111:ConstValue::Void",

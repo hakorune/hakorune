@@ -140,10 +140,7 @@ fn emit_selected_dynamic_candidate(
     path: &std::path::Path,
     for_process: bool,
 ) -> Result<(), String> {
-    let mut root = super::root::build_mir_json_root_with_profile(
-        module,
-        super::root::JsonEgressProfile::CanonicalV1,
-    )?;
+    let mut root = build_mir_json_root(module)?;
     if for_process {
         annotate_process_result_projection(module, &mut root);
     }

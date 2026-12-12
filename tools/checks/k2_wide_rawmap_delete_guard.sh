@@ -8,14 +8,13 @@ source "$ROOT_DIR/tools/checks/lib/llvmlite_python.sh"
 
 PYTHON_TESTS=(
   src.llvm_py.tests.test_collection_method_call
-  src.llvm_py.tests.test_boxcall_collection_policy
+  src.llvm_py.tests.test_collection_method_call_map.TestCollectionMethodCallMap.test_mapbox_delete_uses_delete_hh
   src.llvm_py.tests.test_rawmap_first_slice_lock
 )
 
 MAP_SLOT_MUTATE_FILE="crates/nyash_kernel/src/plugin/map_slot_mutate.rs"
 MAP_ALIASES_FILE="crates/nyash_kernel/src/plugin/map_aliases.rs"
 MIR_COLLECTION_FILE="src/llvm_py/instructions/mir_call/collection_method_call.py"
-BOXCALL_COLLECTION_FILE="src/llvm_py/instructions/boxcall_runtime_data.py"
 METHOD_CALL_FILE="src/llvm_py/instructions/mir_call/method_call.py"
 
 echo "[k2-wide-rawmap-delete] running narrow RawMap delete acceptance pack"
@@ -38,6 +37,5 @@ rg -F -q 'pub(super) fn map_slot_delete_any(handle: i64, key_any: i64) -> i64' "
 rg -F -q 'nyash.map.delete_hh' "$MAP_ALIASES_FILE"
 rg -F -q 'method_name == MAP_METHOD_DELETE' "$MIR_COLLECTION_FILE"
 rg -F -q 'method in {"get", "push", "set", "has", "clear", "delete"}' "$METHOD_CALL_FILE"
-rg -F -q 'method_name == "delete"' "$BOXCALL_COLLECTION_FILE"
 
 echo "[k2-wide-rawmap-delete] ok"

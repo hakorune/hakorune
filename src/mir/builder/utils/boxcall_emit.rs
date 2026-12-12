@@ -116,7 +116,6 @@ impl super::super::MirBuilder {
         let mut args = args;
         crate::mir::builder::ssa::local::finalize_args(self, &mut args)?;
         // Check environment variable for unified call usage, with safe overrides for core/user boxes
-        let use_unified_env = super::super::calls::call_unified::is_unified_call_enabled();
         // First, try to determine the box type
         let mut box_type: Option<String> = self
             .function_state
@@ -207,8 +206,7 @@ impl super::super::MirBuilder {
         // not already committed this call to the BoxCall route.
         // in_unified_boxcall_fallback is the re-entry guard set by those
         // RouterPolicy BoxCall route decisions.
-        if use_unified_env
-            && matches!(route, crate::mir::builder::router::policy::Route::Unified)
+        if matches!(route, crate::mir::builder::router::policy::Route::Unified)
             && !self.function_state.in_unified_boxcall_fallback
         {
             let target = super::super::CallTarget::Method {

@@ -9,7 +9,6 @@ Related:
   - tools/smokes/v2/profiles/integration/apps/archive/phase29x_thin_rust_gate_vm.sh
   - tools/checks/vm_route_bypass_guard.sh
   - tools/checks/vm_verifier_gate_guard.sh
-  - tools/checks/vm_safety_gate_guard.sh
   - tools/checks/nyrt_core_cabi_surface_guard.sh
 ---
 
