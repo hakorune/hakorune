@@ -496,8 +496,41 @@ static box Main {
         None,
         true,
     );
+    assert_uninitialized_field_receiver();
 }
 
+/// An external writer that never runs cannot initialize the receiver.
+fn assert_uninitialized_field_receiver() {
+    let source = include_str!(
+        "../../../tests/mir_snapshots/uninitialized_field_receiver.hako"
+    );
+    with_source_preflight_fixture(source, |fixture| {
+        assert_driver_receiver(&fixture, "make", None);
+        assert_driver_receiver(&fixture, "check", None);
+    });
+}
+
+fn assert_driver_receiver(
+    fixture: &super::result_class_claim::SourcePreflightFixture<'_>,
+    selector: &str,
+    expected: Option<&CanonicalSameModuleCallableKeyV1>,
+) {
+    let driver = SelectedNormalCallableKeyV1::Cataloged(
+        CanonicalSameModuleCallableKeyV1::instance_box_method("Driver", "go", 1),
+    );
+    let slot = fixture.selected.batch_slot(&driver).expect("original Driver.go method");
+    let site = fixture.batch.with_lowering_input(slot, |input| {
+        let (site, _) = input.function().method_calls()
+            .find(|(_, call)| call.selector() == selector)
+            .expect("original receiver call");
+        OwnedExprSiteV1::new(input.owner(), site.clone())
+    }).expect("borrow original Driver.go method");
+    let mut rows = fixture.targets.iter()
+        .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
+        .filter(|row| row.call_site() == &site);
+    assert_eq!(rows.next().map(|row| row.target()), expected, "{selector}");
+    assert!(rows.next().is_none(), "only one source target may own the site");
+}
 
 fn assert_call_result_receiver(
     source: &str,
@@ -509,27 +542,10 @@ fn assert_call_result_receiver(
         let result_class = expected_class.map(|class| OrdinaryNewResultClassV1::Object(class.into()));
         assert_eq!(fixture.classes.get(&maker), result_class.as_ref());
 
-        let driver = SelectedNormalCallableKeyV1::Cataloged(
-            CanonicalSameModuleCallableKeyV1::instance_box_method("Driver", "go", 1),
-        );
-        let slot = fixture.selected.batch_slot(&driver).expect("original Driver.go method");
-        for (selector, expected) in [
-            ("make", Some(maker)),
-            ("check", expected_class.map(|class|
-                CanonicalSameModuleCallableKeyV1::instance_box_method(class, "check", 0))),
-        ] {
-            let site = fixture.batch.with_lowering_input(slot, |input| {
-                let (site, _) = input.function().method_calls()
-                    .find(|(_, call)| call.selector() == selector)
-                    .expect("original receiver call");
-                OwnedExprSiteV1::new(input.owner(), site.clone())
-            }).expect("borrow original Driver.go method");
-            let mut rows = fixture.targets.iter()
-                .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
-                .filter(|row| row.call_site() == &site);
-            assert_eq!(rows.next().map(|row| row.target()), expected.as_ref(), "{selector}");
-            assert!(rows.next().is_none(), "only one source target may own the site");
-        }
+        assert_driver_receiver(&fixture, "make", Some(&maker));
+        let check = expected_class
+            .map(|class| CanonicalSameModuleCallableKeyV1::instance_box_method(class, "check", 0));
+        assert_driver_receiver(&fixture, "check", check.as_ref());
 
         if expects_writer_loan {
             let ingress = fixture.ingress.as_ref().expect("original borrowed ingress");
@@ -552,7 +568,11 @@ fn assert_call_result_receiver(
                     input.function().variable_ref(actual) else { panic!("original local actual") };
                 (OwnedExprSiteV1::new(input.owner(), site.clone()), actual.clone(), binding)
             }).expect("borrow original Driver.run method");
-            let formal = fixture.parameters.for_batch_slot(slot).next()
+            let go = fixture.targets.iter()
+                .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
+                .find(|target| target.call_site() == &call)
+                .expect("original Driver.run call to Driver.go");
+            let formal = fixture.parameters.for_owner(go.callee_owner()).next()
                 .expect("Driver.go parameter contract").parameters[0].binding;
             let actual_sum = ingress.source_actual_value_sum_v1(&call, 0, &actual, Some(binding))
                 .expect("original local actual loan");
