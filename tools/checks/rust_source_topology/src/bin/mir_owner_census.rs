@@ -18,6 +18,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("owned_array_append_writers", "OwnedArrayInvokeOperation::Append expression constructors"),
     ("counted_map_install_writers", "MapInvokeOperation::InstallCounted expression constructors"),
     ("map_read_fact_writers", "source MapReadFactV1 constructors"),
+    ("map_read_chain_walkers", "source functions selecting unique Map read steps"),
     ("source_loop_branch_phi_writers", "source Loop recipe BranchPhi constructors"),
     ("borrowed_formal_ingress_issue_writers", "callable-package BorrowedFormalIngress constructors"),
     ("retained_local_emission_progress_owners", "physical emission progress types for Map, OwnedArray and CallReceived"),
@@ -452,6 +453,7 @@ struct Census<'a> {
     counts: BTreeMap<&'static str, usize>,
     aliases: &'a Aliases,
     impl_type: Option<String>,
+    map_read_function: Option<(proc_macro2::Span, bool)>,
     path: &'a Path,
     details: Vec<String>,
 }
@@ -463,6 +465,12 @@ impl Census<'_> {
             self.path.display(),
             span.start().line
         ));
+    }
+    fn mark_map_read_function(&mut self) {
+        if let Some((span, false)) = self.map_read_function {
+            self.map_read_function = Some((span, true));
+            self.hit("map_read_chain_walkers", span);
+        }
     }
     fn names(&self, path: &syn::Path) -> BTreeSet<String> {
         let name = path
@@ -659,13 +667,17 @@ impl<'a> Visit<'a> for Census<'_> {
     fn visit_item_fn(&mut self, item: &'a syn::ItemFn) {
         if !test_only(&item.attrs) {
             self.function(&item.sig, Some(&item.block));
+            let enclosing = self.map_read_function.replace((item.sig.ident.span(), false));
             visit::visit_item_fn(self, item);
+            self.map_read_function = enclosing;
         }
     }
     fn visit_impl_item_fn(&mut self, item: &'a syn::ImplItemFn) {
         if !test_only(&item.attrs) {
             self.function(&item.sig, Some(&item.block));
+            let enclosing = self.map_read_function.replace((item.sig.ident.span(), false));
             visit::visit_impl_item_fn(self, item);
+            self.map_read_function = enclosing;
         }
     }
     fn visit_trait_item_fn(&mut self, item: &'a syn::TraitItemFn) {
@@ -826,6 +838,11 @@ impl<'a> Visit<'a> for Census<'_> {
         }
         if let Expr::Path(path) = &*item.func {
             if let Some(callee) = path.path.segments.last() {
+                if callee.ident == "unique_call"
+                    && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
+                {
+                    self.mark_map_read_function();
+                }
                 if callee.ident == "reconstruct_original_argument_protocol_with_sources_v1" {
                     self.hit("original_argument_source_selectors", callee.ident.span());
                 }
@@ -1410,6 +1427,7 @@ fn run() -> Result<(), String> {
             counts: PATTERNS.iter().map(|(key, _)| (*key, 0)).collect(),
             aliases: &aliases,
             impl_type: None,
+            map_read_function: None,
             path: &path,
             details: Vec::new(),
         };

@@ -124,6 +124,8 @@ approved.setdefault("static_actual_policy_owners", 5)
 approved.setdefault("original_expression_copy_writers", 2)
 approved.setdefault("if_arm_snapshot_reads", 9)
 approved.setdefault("loop_carrier_snapshot_scans", 3)
+# DL-17c interprets four Map read contracts in one source walker.
+approved.setdefault("map_read_chain_walkers", 4)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
