@@ -66,7 +66,8 @@ impl OriginalSourceSumsV1 {
         facts: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassClaimsV1,
     ) -> Result<(), String> {
         use crate::mir::normal_callable_semantic_package::{
-            callee_result_kind::CallResultSumSourceV1, ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassV1 as Class,
+            callee_result_kind::{nullable_nominal_alternatives_v1, CallResultSumSourceV1},
+            ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassV1 as Class,
         };
         let mut classes = BTreeMap::new();
         for reference in self.instance_result_references_v1() {
@@ -83,8 +84,7 @@ impl OriginalSourceSumsV1 {
                         || !loan.declared_result_matches_v1(facts.borrowed_result_declaration_v1(&reference.target)) {
                         return Err(freeze("source-sum/caller-owner"));
                     }
-                    let values = CallResultSumSourceV1::NullableNominal(declaration.declared_type())
-                        .original_call_sum_alternatives_v1().ok_or_else(|| freeze("source-sum/caller-owner"))?;
+                    let values = nullable_nominal_alternatives_v1(declaration.declared_type());
                     classes.insert(reference.call_site.clone(), (reference.clone(), values));
                     continue;
                 }

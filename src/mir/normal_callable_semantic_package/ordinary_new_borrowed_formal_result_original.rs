@@ -443,7 +443,7 @@ impl BorrowedResultCohortV1 {
         CallTargetReferenceV1,
         BTreeSet<SourceValueAlternativeV1>,
     )> {
-        use crate::mir::normal_callable_semantic_package::callee_result_kind::CallResultSumSourceV1;
+        use crate::mir::normal_callable_semantic_package::callee_result_kind::nullable_nominal_alternatives_v1;
         // Default-off: why a Call need stays without a result class.
         let unclassified = |reference: &CallTargetReferenceV1, why: &str| {
             if crate::config::env::builder_debug_enabled() {
@@ -469,7 +469,7 @@ impl BorrowedResultCohortV1 {
                 {
                     // MapSlot yields a nominal class with possible Null. This
                     // carries no receiver liveness or entry permission.
-                    let values = CallResultSumSourceV1::NullableNominal(class).original_call_sum_alternatives_v1()?;
+                    let values = nullable_nominal_alternatives_v1(class);
                     return Some((reference, values));
                 }
                 if crate::config::env::builder_debug_enabled() {
@@ -479,7 +479,7 @@ impl BorrowedResultCohortV1 {
                 if retained.is_some_and(|original| original.matches(&reference)
                     && source.is_some_and(|source| original.is_original_text_return_v1(source)))
                 {
-                    return Some((reference, CallResultSumSourceV1::OriginalValue(SourceValueAlternativeV1::Text).original_call_sum_alternatives_v1()?));
+                    return Some((reference, BTreeSet::from([SourceValueAlternativeV1::Text])));
                 }
                 // Result classes belong to the original Return cohort, including
                 // strict input and stored-receiver calls. This source projection
@@ -503,7 +503,7 @@ impl BorrowedResultCohortV1 {
                 if class.is_none() {
                     unclassified(&reference, "return source has no single value class");
                 }
-                Some((reference, CallResultSumSourceV1::OriginalValue(class?).original_call_sum_alternatives_v1()?))
+                Some((reference, BTreeSet::from([class?])))
             })
             .collect()
     }

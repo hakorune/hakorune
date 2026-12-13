@@ -24,9 +24,7 @@ pub(super) enum CallResultSumSourceV1<'a> {
         representation: crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1,
         returns_only_null: bool,
     },
-    NullableNominal(&'a str),
     OwningReturns(&'a [Rc<super::ordinary_new_coseal::result_class_claim::ResultOriginWitnessV1>]),
-    OriginalValue(SourceValueAlternativeV1),
 }
 
 impl CallResultSumSourceV1<'_> {
@@ -43,19 +41,20 @@ impl CallResultSumSourceV1<'_> {
                     BTreeSet::from([Value::Object(box_name.into())]),
                 Rep::ExactNominalBox { nullable: true, .. } if returns_only_null =>
                     BTreeSet::from([Value::Null]),
-                Rep::ExactNominalBox { box_name, nullable: true } =>
-                    return CallResultSumSourceV1::NullableNominal(&box_name).original_call_sum_alternatives_v1(),
+                Rep::ExactNominalBox { box_name, nullable: true } => nullable_nominal_alternatives_v1(&box_name),
                 Rep::OwnedDynamicCarrier | Rep::NullableText => return None,
             }),
-            Self::NullableNominal(class) => Some(BTreeSet::from([Value::Object(class.into()), Value::Null])),
             Self::OwningReturns(roots) => roots.iter().map(|root| match root.origin() {
                 Origin::Fresh(class) => Some(Value::Object(class.clone())),
                 Origin::Null => Some(Value::Null),
                 _ => None,
             }).collect(),
-            Self::OriginalValue(value) => Some(BTreeSet::from([value])),
         }
     }
+}
+
+pub(super) fn nullable_nominal_alternatives_v1(class: &str) -> BTreeSet<SourceValueAlternativeV1> {
+    BTreeSet::from([SourceValueAlternativeV1::Object(class.into()), SourceValueAlternativeV1::Null])
 }
 
 #[derive(Clone, PartialEq, Eq)]
