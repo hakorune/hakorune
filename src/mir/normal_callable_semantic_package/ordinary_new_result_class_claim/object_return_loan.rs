@@ -1,6 +1,7 @@
 //! Typed source loan for the canonical object-return handoff observer.
 //! Carries the same immutable witnesses; no acquired Home or transfer is issued.
 use super::*;
+use crate::mir::normal_callable_semantic_package::LexicalInstanceCallSourceTargetV1;
 use crate::mir::resolved_semantics::OwnedExprSiteV1;
 use std::rc::Rc;
 
@@ -13,6 +14,22 @@ pub(crate) struct ObjectReturnCallQualificationV1 {
     witnesses: Box<[Rc<ResultOriginWitnessV1>]>,
 }
 impl ObjectReturnCallQualificationV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn matches_call_v1(
+        &self,
+        site: &OwnedExprSiteV1,
+        key: &CanonicalSameModuleCallableKeyV1,
+    ) -> bool {
+        self.call() == site && self.key() == key
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn matches_call_sources_v1(
+        rows: &[Self],
+        site: &OwnedExprSiteV1,
+        key: &CanonicalSameModuleCallableKeyV1,
+    ) -> bool {
+        !rows.is_empty() && rows.iter().all(|loan| loan.matches_call_v1(site, key))
+    }
+
     pub(crate) fn value(&self) -> &OwnedExprSiteV1 {
         &self.value
     }
@@ -32,8 +49,7 @@ impl ObjectReturnCallQualificationV1 {
 impl PartialEq for ObjectReturnCallQualificationV1 {
     fn eq(&self, other: &Self) -> bool {
         self.value == other.value
-            && self.call == other.call
-            && self.key == other.key
+            && self.matches_call_v1(other.call(), other.key())
             && self.class == other.class
             && self.witnesses.len() == other.witnesses.len()
             && self
@@ -46,6 +62,17 @@ impl PartialEq for ObjectReturnCallQualificationV1 {
 impl Eq for ObjectReturnCallQualificationV1 {}
 
 impl OrdinaryNewResultClassClaimsV1 {
+    /// Recheck the solver qualification and its membership in the original target.
+    pub(in crate::mir::normal_callable_semantic_package) fn matches_object_return_target_v1(
+        &self,
+        loan: &ObjectReturnCallQualificationV1,
+        target: &LexicalInstanceCallSourceTargetV1,
+    ) -> bool {
+        loan.matches_call_v1(target.call_site(), target.target())
+            && self.object_return_qualification(loan.value()).as_ref() == Some(loan)
+            && target.object_return_sources().is_some_and(|rows| rows.contains(loan))
+    }
+
     /// Shared source identity check, independent of Completion and execution.
     pub(in crate::mir::normal_callable_semantic_package) fn checked_original_source_roots_v1(
         &self,

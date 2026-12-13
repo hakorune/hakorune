@@ -1,5 +1,6 @@
 //! Sole selected-caller incoming scan retains Static/Object transport evidence.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ObjectReturnCallQualificationV1;
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
 
 pub(in crate::mir::normal_callable_semantic_package) fn exact_bool_value_return_site_v1(
@@ -211,10 +212,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     || loan.support_root().owner() != site.owner()
             })
             || qualifications.is_some_and(|rows| {
-                rows.is_empty()
-                    || rows
-                        .iter()
-                        .any(|loan| loan.call() != site || loan.key() != &target.target)
+                !ObjectReturnCallQualificationV1::matches_call_sources_v1(rows, site, &target.target)
             })
             || requirement
                 .object_producer_dependencies()

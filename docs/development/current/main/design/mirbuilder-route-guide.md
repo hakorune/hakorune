@@ -73,6 +73,7 @@ blueprint が持ち主を名指ししているのは if(決定 18)と loop(決�
 - String の長さ・範囲・検索は同じ CoreMethod の law を使う。定数長は `m/string_corridor_recognizer.rs::const_string_length`、実行時は `crates/hakorune_runtime/src/boxes/string_ops.rs` で計算する。checked と generic AOT の handle/pointer はその同じ関数を呼び、C の定数長の再導出と環境変数の切替を撤去した。
 
 - 呼び先の結果では `m/normal_callable_semantic_package/selected_mapping.rs::direct_result` が元の直接出口を callable ごとに照合し、`callee_result_kind.rs::bind` が結果 kind と別に保持する。Lexical/Direct の Lower は既存の Invoke を書き、`m/verification/invoke_call_edge.rs` が実際の結果 kind を照合する。呼び出しごとの nullable・直接構築の出口探索を削除した。
+- Object 結果の元 Call は `ordinary_new_result_class_claim/object_return_loan.rs` が site と key を照合し、完成済みの要求には solver の元の資格と target 内の所属を照合する。`selected/terminal_call/lexical_return.rs` は確認済みの結果を発行し、`m/verification/invoke_call_edge.rs` が完成 MIR の呼び出しを照合する。呼び手ごとの資格の比較を外した。
 
 - Map が支える受け手は、元の Map get または Call 結果の証拠を借り、元の read の SUM で class を確定する。`m/normal_callable_semantic_package/ordinary_new_lexical_instance_call.rs` の site ごとの disposition に同じ借りを保持する。`b/ordinary_new_admission/selected/terminal_call/lexical_i64.rs` はこの借りを読み、値を対応付けて Invoke を書く。`m/normal_callable_semantic_package/ordinary_new_local_commit/call_validation_context.rs::require_borrowed_receiver_v1` と `field_read_argument.rs::validate_map_scalar_callee_v1` が、実際の受け手・借用区間・呼び先の効果を照合する。Lower と完成時に元の Map receiver の資格を判定し直す処理を削除した。
 

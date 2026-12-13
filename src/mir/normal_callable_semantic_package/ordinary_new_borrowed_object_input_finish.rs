@@ -276,16 +276,9 @@ impl OrdinaryNewClaimLedgerV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
     ) -> Result<Option<&[LocalCallArgumentV1]>, String> {
-        if loan.call() != target.call_site()
-            || loan.key() != target.target()
-            || self
-                .callable_result_classes
-                .object_return_qualification(loan.value())
-                .as_ref()
-                != Some(loan)
-            || !target
-                .object_return_sources()
-                .is_some_and(|rows| rows.contains(loan))
+        if !self
+            .callable_result_classes
+            .matches_object_return_target_v1(loan, target)
         {
             return Err(freeze("object-input/return-qualification"));
         }
