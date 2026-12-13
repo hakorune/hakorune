@@ -426,6 +426,13 @@ pub(super) fn text_completion_order_v1<'a>(
         return Ok(declarations);
     };
     let mut dependencies = std::collections::BTreeMap::<u32, Vec<u32>>::new();
+    let mut require_before = |caller, callee| {
+        if caller == callee { return; }
+        let children = dependencies.entry(caller).or_default();
+        if !children.contains(&callee) {
+            children.push(callee);
+        }
+    };
     let mut argument_results = std::collections::BTreeSet::new();
     for consumer in source.original_static_input_sources_v1() {
         let Some(caller_slot) = batch.declaration_slot_for_owner(consumer.call_site().owner()) else {
@@ -468,77 +475,49 @@ pub(super) fn text_completion_order_v1<'a>(
                 source.requires_text_return_walk_v1(input, results, None)
             })
             .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)?;
-        if (required || original.carries_owned_dynamic_result_v1()
-            || argument_results.contains(original.call_site()))
-            && caller.batch_slot() != callee.batch_slot()
+        if required || original.carries_owned_dynamic_result_v1()
+            || argument_results.contains(original.call_site())
         {
-            let children = dependencies.entry(caller.batch_slot()).or_default();
-            if !children.contains(&callee.batch_slot()) {
-                children.push(callee.batch_slot());
-            }
+            require_before(caller.batch_slot(), callee.batch_slot());
         }
     }
-    for target in source.original_instance_source_targets_v1() {
+    let instance_dependency = |target: &super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1|
+        -> Result<_, OrdinaryNewCoSealIssueV1> {
         let Some(caller) = batch.unique_declaration_for_owner(target.call_site().owner())
-            .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)? else { continue; };
+            .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)? else { return Ok(None); };
         let key = crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(target.target().clone());
-        if selected.batch_slot(&key) != Some(target.target_batch_slot()) { continue; }
-        if !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, &caller, None) { continue; }
-        let Some(callee) = batch.declaration_for_slot(target.target_batch_slot()) else {
-            return Err(OrdinaryNewCoSealIssueV1::BatchLoan);
-        };
+        if selected.batch_slot(&key) != Some(target.target_batch_slot())
+            || !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, &caller, None)
+        {
+            return Ok(None);
+        }
+        let callee = batch.declaration_for_slot(target.target_batch_slot())
+            .ok_or(OrdinaryNewCoSealIssueV1::BatchLoan)?;
         if callee.owner() != target.callee_owner()
-            || !selected.identity_for_batch_slot(callee.batch_slot()).is_some_and(|identity| identity.same_as(callee.identity())) {
+            || !selected.identity_for_batch_slot(callee.batch_slot()).is_some_and(|identity| identity.same_as(callee.identity()))
+        {
             return Err(OrdinaryNewCoSealIssueV1::BatchLoan);
         }
+        Ok(Some((caller.batch_slot(), callee.batch_slot(), callee.owner())))
+    };
+    for target in source.original_instance_source_targets_v1() {
+        let Some((caller, callee, owner)) = instance_dependency(target)? else { continue; };
         // Optional ordering information is never an admission or a new veto.
-        if !results.original_return_source_v1(&callee.owner()).is_ok_and(|row|
-            row.is_some_and(|row| row.is_text_return_v1(source))) { continue; }
-        if caller.batch_slot() != callee.batch_slot() {
-            let children = dependencies.entry(caller.batch_slot()).or_default();
-            if !children.contains(&callee.batch_slot()) { children.push(callee.batch_slot()); }
+        if results.original_return_source_v1(&owner).is_ok_and(|row|
+            row.is_some_and(|row| row.is_text_return_v1(source))) {
+            require_before(caller, callee);
         }
     }
-    // A selected lexical result consumer also needs the callee's already
-    // issued completion row. This edge only schedules existing source owners;
-    // it does not classify the result or grant call execution.
+    // Lexical result consumers need the callee's existing completion row.
+    // An optional scheduling edge grants neither admission nor execution.
     if let Ok(lexical_targets) = lexical_targets {
-        for row in lexical_targets {
-            let Ok(Some(target)) = row.as_ref() else { continue };
-            if !target.uses_existing_borrowed_result_v1()
-                || target.target().namespace()
-                    != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
+        for target in lexical_targets.iter().filter_map(|row| row.as_ref().ok()?.as_ref()) {
+            if target.uses_existing_borrowed_result_v1()
+                && target.target().namespace()
+                    == hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
             {
-                continue;
-            }
-            let Ok(Some(caller)) = batch.unique_declaration_for_owner(target.call_site().owner())
-            else {
-                continue;
-            };
-            let key = crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(
-                target.target().clone(),
-            );
-            if selected.batch_slot(&key) != Some(target.target_batch_slot()) {
-                continue;
-            }
-            let Some(callee) = batch.declaration_for_slot(target.target_batch_slot())
-            else {
-                continue;
-            };
-            if callee.owner() != target.callee_owner()
-                || !selected
-                    .identity_for_batch_slot(callee.batch_slot())
-                    .is_some_and(|identity| identity.same_as(callee.identity()))
-            {
-                continue;
-            }
-            if !caller_is_selected_or_checked_main_v1(batch, selected, contracts, main, &caller, None) {
-                continue;
-            }
-            if caller.batch_slot() != callee.batch_slot() {
-                let children = dependencies.entry(caller.batch_slot()).or_default();
-                if !children.contains(&callee.batch_slot()) {
-                    children.push(callee.batch_slot());
+                if let Ok(Some((caller, callee, _))) = instance_dependency(target) {
+                    require_before(caller, callee);
                 }
             }
         }
