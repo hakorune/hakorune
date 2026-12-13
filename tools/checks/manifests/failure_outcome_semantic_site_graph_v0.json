@@ -1777,14 +1777,6 @@
       "token": "ConstValue::Null"
     },
     {
-      "evidence": "ConstValue::Null => LoopValueClassV2::Dynamic,",
-      "evidence_id": "src/mir/loop_recipe_contract/source_loop_v2.rs:342:ConstValue::Null",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 342,
-      "source_path": "src/mir/loop_recipe_contract/source_loop_v2.rs",
-      "token": "ConstValue::Null"
-    },
-    {
       "evidence": "*dst == *argument && matches!(value, crate::mir::ConstValue::Null)",
       "evidence_id": "src/mir/normal_callable_semantic_package/brand_catalog_selected_new_argument_tests.rs:273:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
@@ -2976,7 +2968,6 @@
         "src/mir/global_call_route_plan/void_side_effect_body.rs:101:ConstValue::Null",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:32:ConstValue::Null",
         "src/mir/instruction/invoke_dynamic.rs:27:ConstValue::Null",
-        "src/mir/loop_recipe_contract/source_loop_v2.rs:342:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_field_write_guards.rs:99:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/emission_validation.rs:542:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/field_read_argument_interval.rs:338:ConstValue::Null",
@@ -3070,7 +3061,6 @@
         "src/mir/global_call_route_plan/void_side_effect_body.rs:32:ConstValue::Null",
         "src/mir/global_call_route_plan/void_side_effect_body.rs:32:ConstValue::Void",
         "src/mir/instruction/invoke_dynamic.rs:27:ConstValue::Null",
-        "src/mir/loop_recipe_contract/source_loop_v2.rs:342:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_field_write_guards.rs:99:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/emission_validation.rs:542:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/field_read_argument_interval.rs:338:ConstValue::Null",
