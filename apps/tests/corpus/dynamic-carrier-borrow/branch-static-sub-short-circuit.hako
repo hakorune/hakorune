@@ -1,0 +1,32 @@
+static box Sink {
+  matches(t, index, pattern) {
+    local text = "" + t
+    local suffix = "" + pattern
+    print(text)
+    print(suffix)
+    return 1
+  }
+}
+static box Main {
+  scan(src, replace: i64): i64 {
+    local rest = src.substring(0, 6)
+    local target = rest
+    if replace > 0 {
+      target = rest.substring(1, 6)
+    }
+    local tlen = target.length()
+    if tlen >= 5 && Sink.matches(target, tlen - 5, ".hako") == 1 {
+      print(5)
+    }
+    if tlen >= 6 && Sink.matches(target, tlen - 6, ".hako") == 1 {
+      print(6)
+    }
+    return 0
+  }
+  retain_untyped_input() { return me.scan(false, 0) }
+  main() {
+    local four = me.scan("x.hak", 1)
+    local five = me.scan(".hako", 0)
+    return me.scan("x.hako", 0)
+  }
+}
