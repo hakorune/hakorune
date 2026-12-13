@@ -133,17 +133,11 @@ impl LoweredBoolConditionV1 {
         }
         prefix.extend_from_slice(physical.bindings());
         physical.relation().append_observed_bindings_v1(&mut prefix);
-        let borrowed_reads: Vec<_> = nodes.iter().flat_map(|node| match &node.proof {
-            Proof::OriginalReference(read) => vec![read],
-            Proof::ScalarInvocation { input_reads, .. } => input_reads.values().collect(),
-            _ => Vec::new(),
-        }).collect();
         let borrowed_loop_phis = crate::mir::normal_callable_semantic_package::borrowed_source_loop_phi_relations_v2(
             &self.frame, &nodes,
             crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(&self.ledger),
             expected_product)?;
-        let prefix = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_phis_v2(
-            prefix, borrowed_reads.into_iter())?;
+        let prefix = Node::without_borrowed_reference_phis_v2(&nodes, prefix)?;
         let prefix = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_source_loop_phis_v2(
             prefix, &borrowed_loop_phis)?;
         let mut unique = Vec::new();

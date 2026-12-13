@@ -1,0 +1,33 @@
+// Compare the loop After with the original Dynamic length; exercise zero, nonempty and empty tails.
+static box Sink {
+  read(line, offset: i64) {
+    local s = "" + line
+    print(s)
+    return s.length()
+  }
+}
+static box Main {
+  scan(src, limit: i64): i64 {
+    local n = src.length()
+    local i = 0
+    local line_start = 0
+    loop(i < limit) {
+      local line = src.substring(line_start, i)
+      local ignored = Sink.read(line, 0)
+      line_start = i + 1
+      i = i + 1
+    }
+    if line_start < n {
+      local line = src.substring(line_start, n)
+      return Sink.read(line, 0)
+    }
+    return 0
+  }
+  retain_untyped_input() { return me.scan(false, 0) }
+  main() {
+    print(me.scan("", 0))
+    print(me.scan("abc", 0))
+    print(me.scan("abc", 2))
+    return me.scan("abc", 3)
+  }
+}
