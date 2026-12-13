@@ -410,6 +410,10 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
+| ST-11 | Stage1 の壁 A(`using_collector_box.hako:51`): 合流後の局所を static の実引数に貸す(Astra 2026-12-14 §2)。現値は Resolve の `PrefixLocalFlow`、渡し方は既存の static 引数計画。現値を調べて捨てる処理と出所の選び直し 2→1 を同じ回で消す。先に零使用の `emit_registry_only_arraymap` を退役 | 進行中 |
+| ST-12 | 壁 B Text(`func_scanner.hako:626`): 配列を返す Call の全 Return の要素を既存 SUM で求め、利用側の条件だけを検査(範囲・holder の代入は別に確かめる) | ST-11 の後 |
+| ST-13 | 壁 C(本線にもある `clean_env_value(env.get(...))`): 解決済みの EnvGet の結果を元 site から引数へ貸す。`Unknown` の救済はしない。本線の先頭に出た時に繰り上げ | 後 |
+| CLI-1 | `.hako` の CLI の欠損 env: `stage1_cli_env.hako:134` などの clean の先頭で null を空にする(`"" + null` の TypeError は言語の決まりのまま) | 後(独立) |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
