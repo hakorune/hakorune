@@ -1,6 +1,8 @@
 //! Passive original Return requirements, before result/Completion eligibility.
 //! This immutable source loan has no numeric class or executable disposition.
 use super::*;
+use super::super::borrowed_formal_source::{OriginalBorrowedFormalSourceV1, SourceValueAlternativeV1};
+use super::super::source::CallTargetReferenceV1;
 use crate::mir::resolved_semantics::{BindingKindV1, BodyMeReceiverV1};
 use crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1;
 
@@ -433,6 +435,80 @@ impl BorrowedResultCohortV1 {
         self.rows.get(owner).map(|row| row.original.as_ref().map(Option::as_ref).map_err(Clone::clone))
             .unwrap_or(Ok(None))
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn instance_result_classes_v1(
+        &self,
+        needs: &[Result<Option<PreparedSourceCallNeedV1>, String>],
+        source: Option<&OriginalBorrowedFormalSourceV1>,
+    ) -> Vec<(
+        CallTargetReferenceV1,
+        BTreeSet<SourceValueAlternativeV1>,
+    )> {
+        use SourceValueAlternativeV1 as Value;
+        // Default-off: why a Call need stays without a result class.
+        let unclassified = |reference: &CallTargetReferenceV1, why: &str| {
+            if crate::config::env::builder_debug_enabled() {
+                eprintln!("[result-class] unclassified call={:?} callee={:?}: {why}", reference.call_site, reference.callee_owner);
+            }
+        };
+        needs
+            .iter()
+            .filter_map(|row| {
+                if crate::config::env::builder_debug_enabled() {
+                    if let Err(error) = row { eprintln!("[result-class] need refused: {error}"); }
+                }
+                let need = match row.as_ref().ok()?.as_ref() {
+                    Some(need) => need,
+                    None => {
+                        if crate::config::env::builder_debug_enabled() { eprintln!("[result-class] no need row"); }
+                        return None;
+                    }
+                };
+                let reference = need.reference();
+                if let Some(class) = need.result_requirement().borrowed_nullable_local_source()
+                    .and_then(|loan| loan.map_slot_class_for_original_call_v1(&reference))
+                {
+                    // MapSlot yields a nominal class with possible Null. This
+                    // carries no receiver liveness or entry permission.
+                    let values = BTreeSet::from([Value::Object(class.into()), Value::Null]);
+                    return Some((reference, values));
+                }
+                if crate::config::env::builder_debug_enabled() {
+                    eprintln!("[result-class] need call={:?} callee={:?}", reference.call_site, reference.callee_owner);
+                }
+                if let Some(original) = self.original_return_source_v1(&reference.callee_owner).ok().flatten() {
+                    if original.matches(&reference)
+                        && source.is_some_and(|source| original.is_original_text_return_v1(source))
+                    {
+                        return Some((reference, BTreeSet::from([SourceValueAlternativeV1::Text])));
+                    }
+                }
+                // Result classes belong to the original Return cohort, including
+                // strict input and stored-receiver calls. This source projection
+                // grants neither receiver admission nor execution permission.
+                let original = match need.result_requirement() {
+                    LexicalCallSourceResultRequirementV1::ScalarReturnSource(original) => original,
+                    LexicalCallSourceResultRequirementV1::ExistingBorrowedResult =>
+                        match self.original_return_source_v1(&reference.callee_owner).ok().flatten() {
+                            Some(original) => original,
+                            None => {
+                                unclassified(&reference, "no original return source for the callee");
+                                return None;
+                            }
+                        },
+                    _ => {
+                        unclassified(&reference, "result requirement is not a scalar return source");
+                        return None;
+                    }
+                };
+                let class = self.source_value_alternative_for_v1(&reference, original);
+                if class.is_none() {
+                    unclassified(&reference, "return source has no single value class");
+                }
+                class.map(|class| (reference, BTreeSet::from([class])))
+            })
+            .collect()
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_value_alternative_for_v1(
         &self,
         reference: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1,

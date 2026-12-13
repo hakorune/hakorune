@@ -122,6 +122,7 @@ fn lexical_instance_call_arms_parameter_receiver_with_claim_edge() {
                 &mut |_, _, _| Ok(None),
                 None,
                 None,
+                None,
             )
             .expect("prepare parameter receiver targets");
             for (method, selector) in [("materialize", "readData"), ("releaseAll", "release")] {
@@ -583,6 +584,7 @@ fn assert_call_result_receiver(source: &str, expected_class: Option<&str>) {
                 main.map(|main| main.caller_source_ref_v1()),
                 &BTreeMap::new(),
                 &mut |_, _, _| Ok(None),
+                None,
                 None,
                 None,
             )

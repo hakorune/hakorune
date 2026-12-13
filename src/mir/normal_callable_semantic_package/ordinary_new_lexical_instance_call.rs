@@ -218,7 +218,8 @@ mod mixed_result;
 pub(super) use object_slot::has_original_forwarding_receiver_input_source_v1;
 
 /// One callee-side call site whose lexical receiver still needs a class.
-struct LexicalInstanceCallNeedV1 {
+#[derive(Clone)]
+pub(in crate::mir::normal_callable_semantic_package) struct LexicalInstanceCallNeedV1 {
     owner: FunctionOwnerIdV1,
     /// Batch slot of the function that contains the call site.
     callee_slot: u32,

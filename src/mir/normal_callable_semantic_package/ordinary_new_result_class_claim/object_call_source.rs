@@ -203,6 +203,7 @@ mod tests {
                         &std::collections::BTreeMap::new(),
                         &mut |_, _, _| Ok(None),
                         None, None,
+                        None,
                     )
                     .unwrap();
                 let source = needs.iter().filter_map(|row| row.as_ref().unwrap().as_ref()).find_map(|need| match need {

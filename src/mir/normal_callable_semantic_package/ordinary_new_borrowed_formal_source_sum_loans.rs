@@ -493,6 +493,11 @@ impl OriginalBorrowedFormalSourceV1 {
         flow.origin(flow.read(site, binding)?)?;
         lend_original_point_sum(&self.seeds, &self.inventory, flow, site, binding)
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn receiver_sums_v1(&self) -> Option<OriginalReceiverSumsV1<'_>> {
+        self.seeds.corroborate_original_v1(&self.inventory).then_some(())?;
+        self.seeds.source_sums.as_ref().map(OriginalReceiverSumsV1)
+    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_declared_field_sum_v1(
         &self, class: &str, name: &str,
     ) -> Option<Rc<SourceValueSumV1>> {
@@ -572,6 +577,41 @@ fn lend_original_declared_field_sum(
             && source.writers().all(|writer| writer.owner_box() == Some(class) && writer.field() == name));
     let (_, sum) = rows.next()?;
     rows.next().is_none().then(|| Rc::clone(sum))
+}
+
+/// Shared read-only borrow of one corroborated inventory and solved graph.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+struct OriginalReceiverSumsV1<'a>(&'a OriginalSourceSumsV1);
+
+impl OriginalReceiverSumsV1<'_> {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn lexical_receiver_class_v1(
+        &self,
+        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+        entry_formal: bool,
+    ) -> Option<(Box<str>, bool)> {
+        use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
+        let flow = input.function().expression_source().value_flow()?;
+        let owner = binding.owner();
+        if flow.owner() != owner || !flow.is_complete()
+            || !std::sync::Arc::ptr_eq(flow, self.0.flows.get(&owner)?)
+            || !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding)
+        {
+            return None;
+        }
+        let value = flow.read(site, binding)?;
+        let origin = flow.origin(value)?;
+        let source = self.0.points.get(&(owner, value)).or_else(|| {
+            if entry_formal && matches!(origin, SourceValueOriginV1::Entry(original) if *original == binding) {
+                self.0.values.get(&binding)
+            } else {
+                None
+            }
+        })?;
+        source.nullable_object_class_v1().map(|(class, nullable)| (class.into(), nullable))
+    }
 }
 
 fn lend_original_point_sum(

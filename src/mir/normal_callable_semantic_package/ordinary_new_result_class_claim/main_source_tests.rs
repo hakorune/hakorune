@@ -139,7 +139,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
             let names: Vec<Box<str>> = batch.ordinary_box_coverage().rows().iter().map(|row| row.name().into()).collect();
             let needs = super::super::super::lexical_instance_call::prepare_lexical_source_targets_v1(
                 batch, selected, &[], &BTreeMap::new(), &names, &fields, &facts, parameters,
-                main.map(|main| main.caller_source_ref_v1()), &std::collections::BTreeMap::new(), &mut |_, _, _| Ok(None), Some(constructors), Some(&entries)).unwrap();
+                main.map(|main| main.caller_source_ref_v1()), &std::collections::BTreeMap::new(), &mut |_, _, _| Ok(None), Some(constructors), Some(&entries), None).unwrap();
             let target = needs.iter().filter_map(|row| row.as_ref().unwrap().as_ref()).find_map(|need| match need {
                 super::super::super::lexical_instance_call::PreparedSourceCallNeedV1::Lexical(source)
                     if source.target().owner() == "Item" && source.target().name() == "read" => Some(source), _ => None,
@@ -190,7 +190,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
                 else { panic!("original local key actual"); };
             (OwnedExprSiteV1::new(input.owner(), site.clone()), init.binding(), binding)
         }).unwrap();
-        let loan = facts.borrowed_map_local_receiver_source_v1(batch, selected, &fields, parameters,
+        let loan = facts.borrowed_nullable_local_source_v1(batch, selected, &fields, parameters,
             &call, destination, None).unwrap().expect("original Map LOCAL result");
         assert!(loan.is_map_slot());
         assert_eq!(loan.callee_ordinal(), None);

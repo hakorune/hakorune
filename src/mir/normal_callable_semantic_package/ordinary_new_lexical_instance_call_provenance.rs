@@ -12,8 +12,6 @@ pub(super) struct LexicalReceiverClassSourceV1<'a> {
     callable_result_classes: &'a super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     parameters: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     app_main: Option<AppMainSourceRefV1<'a>>,
-    constructors: Option<&'a crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1>,
-    entries: Option<&'a crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
 }
 
 impl<'a> LexicalReceiverClassSourceV1<'a> {
@@ -24,21 +22,13 @@ impl<'a> LexicalReceiverClassSourceV1<'a> {
         callable_result_classes: &'a super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
         parameters: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         app_main: Option<AppMainSourceRefV1<'a>>,
-        constructors: Option<&'a crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1>,
-        entries: Option<&'a crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
     ) -> Self {
         Self {
             new_classes,
             ordinary_box_names,
             field_write_claims,
-            callable_result_classes, parameters, app_main, constructors, entries,
+            callable_result_classes, parameters, app_main,
         }
-    }
-
-    fn field_write_claim(&self, owner_box: &str, field: &str) -> Option<&str> {
-        self.field_write_claims
-            .get(&(owner_box.into(), field.into()))
-            .map(|class| class.as_ref())
     }
 
     fn callable_result_class(&self, batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -321,13 +311,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         }).map_err(|_| freeze("lexical-instance-call/batch-loan"))
     }
 
-    /// Prove one claim-local receiver's class from its sole initializer
-    /// inside the callee itself: an ordinary-new claim (`local x = new
-    /// C()`), a `me.f` field read whose field carries a field-write
-    /// claim (`local x = me.f` where `me.f = new C()` in birth and no
-    /// other write anywhere stores another shape), or a method call
-    /// whose proven receiver's callee carries a uniform `return new C`
-    /// result claim (`local x = builder.make(...)`).
+    /// Preliminary class evidence that can ground original incoming calls.
     pub(super) fn claim_local_class(
         &self,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -392,59 +376,14 @@ impl LexicalReceiverClassSourceV1<'_> {
                         initializer_site,
                         0,
                     )?;
-                    let (class, borrowed) = if let Some(class) = class { (class, None) } else {
-                        if need.rebound
-                            || !input.forest().callable_source_ledger(input.owner())
-                                .is_ok_and(|ledger| ledger.uncaptured_binding(need.receiver_binding)) { return Ok(None); }
-                        let call = OwnedExprSiteV1::new(need.owner, initializer_site.clone());
-                        if input.function().method_call(initializer_site).is_none() { return Ok(None); }
-                        let direct = if let (Some(constructors), Some(entries)) = (self.constructors, self.entries) {
-                            let entry = entries.for_batch_slot(need.callee_slot);
-                            let receiver = super::super::entry_receiver_box_proof(selected, batch, entry, need.callee_slot);
-                            super::super::StoredMapGetSourceLoanV1::issue_for_site_v1(input, &call, batch, selected,
-                                constructors, receiver, entry, self.callable_result_classes, self.field_write_claims)?
-                                .and_then(|source| DirectMapReceiverSourceV1::issue(input, need.receiver_binding, source))
-                        } else { None };
-                        if let Some(source) = direct {
-                            let class = source.source().payload_source_v1().payload_class_v1().into();
-                            (class, Some(Box::new(BorrowedReceiverSourceV1::DirectMapGet(source))))
-                        } else {
-                            // A completed Map result loan requires a selected instance caller.
-                            // The omitted static key authorizes declaration reads only.
-                            if omitted_caller.is_some() {
-                                return Ok(None);
-                            }
-                            let Some(loan) = self.callable_result_classes.borrowed_map_local_receiver_source_v1(
-                                batch, selected, self.field_write_claims, self.parameters, &call,
-                                need.receiver_binding, self.app_main).map_err(freeze)? else { return Ok(None); };
-                            let (class, _) = loan.map_payload_v1().ok_or_else(|| freeze("borrowed-nullable/source-identity"))?;
-                            (class.into(), Some(Box::new(BorrowedReceiverSourceV1::OrdinaryCall(loan))))
-                        }
-                    };
-                    if !self
-                        .ordinary_box_names
-                        .iter()
-                        .any(|name| name.as_ref() == class.as_ref())
-                    {
-                        return Ok(None);
-                    }
-                    Ok(Some((class, borrowed)))
+                    Ok(class.filter(|class| self.ordinary_box_names.contains(class))
+                        .map(|class| (class, None)))
                 },
             )
             .map_err(|_| freeze("lexical-instance-call/batch-loan"))?
     }
 
-    /// Class provenance for one sole-initializer expression site inside
-    /// the function owning it. `local x = new C()` carries the direct
-    /// claim; `local x = me.f` carries the field-write claim sealed for
-    /// (`owner_box`, `f`) — `me` must resolve to this function's lexical
-    /// receiver binding and the function must be an `InstanceBoxMethod`
-    /// so its selected key names the owning box; `local x = recv.m(...)`
-    /// carries the callee's result-class claim when `recv`'s binding
-    /// resolves to a proven class and `m` uniquely selects an
-    /// `InstanceBoxMethod` that returns `new` of one class on every
-    /// path. Anything else (literals, arithmetic, unknown receivers)
-    /// proves nothing.
+    /// Ground a provisional initializer with an original New, Move or call result.
     fn initializer_class(
         &self,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -506,57 +445,6 @@ impl LexicalReceiverClassSourceV1<'_> {
             return Ok(None);
         };
         match shape.expression_shape(initializer_site) {
-            Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) => {
-                let owner_box: Box<str> = if let Some(BodyExpressionShapeV1::Me {
-                    receiver: BodyMeReceiverV1::Lexical(receiver),
-                    ..
-                }) = shape.expression_shape(object)
-                {
-                    if input
-                        .function()
-                        .binding(*receiver)
-                        .is_none_or(|record| record.kind() != BindingKindV1::Receiver)
-                    {
-                        return Ok(None);
-                    }
-                    let Some(class) = selected.keys().find_map(|selected_key| {
-                        let SelectedNormalCallableKeyV1::Cataloged(key) = selected_key else {
-                            return None;
-                        };
-                        (key.namespace() == SameModuleCallableNamespaceV1::InstanceBoxMethod
-                            && selected.batch_slot(selected_key) == Some(batch_slot))
-                        .then(|| key.owner().into())
-                    }) else {
-                        return Ok(None);
-                    };
-                    class
-                } else {
-                    let Some(ResolvedLexicalRefV1::Local(receiver)) =
-                        input.function().variable_ref(object)
-                    else {
-                        return Ok(None);
-                    };
-                    // Reuse sole-initializer/caller-edge provenance, including
-                    // its rebound veto and recursion bound. Field declarations
-                    // alone cannot choose a receiver class or call target.
-                    let Some(class) = self.binding_class(
-                        batch,
-                        selected,
-                        batch_slot,
-                        owner,
-                        input,
-                        receiver,
-                        depth + 1,
-                    )?
-                    else {
-                        return Ok(None);
-                    };
-                    class
-                };
-                Ok(self
-                    .field_write_claim(&owner_box, field.as_ref())
-                    .map(|class| class.into()))
-            }
             Some(BodyExpressionShapeV1::MethodCall {
                 object,
                 method,
@@ -682,5 +570,151 @@ impl LexicalReceiverClassSourceV1<'_> {
             }
             _ => Ok(None),
         }
+    }
+}
+
+/// Confirm one original receiver using its closed SUM and any independent loan.
+pub(super) fn resolve_sum_receiver_v1(
+    need: &LexicalInstanceCallNeedV1,
+    source: &super::borrowed_formal_source::OriginalReceiverSumsV1<'_>,
+    map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1,
+    provenance: &LexicalReceiverClassSourceV1<'_>,
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    selected: &VerifiedSelectedCallableBatchMapV1,
+    omitted_caller: Option<&CanonicalSameModuleCallableKeyV1>,
+    prepared: &[Result<Option<super::source::PreparedSourceCallNeedV1>, String>],
+    provisional: Option<&super::source::LexicalInstanceCallSourceTargetV1>,
+) -> Result<Option<super::source::LexicalInstanceCallSourceTargetV1>, String> {
+    use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
+    use super::source::LexicalInstanceCallSourceTargetV1;
+
+    let formal = need.parameter_index;
+    if need.rebound && formal.is_some() {
+        return Ok(None);
+    }
+    let proven = batch.with_lowering_input(need.callee_slot, |input| {
+        if input.owner() != need.owner {
+            return Ok(None);
+        }
+        let Some((class, nullable)) = source.lexical_receiver_class_v1(
+            input, &need.receiver_site, need.receiver_binding, formal.is_some(),
+        ) else { return Ok(None); };
+        if !provenance.ordinary_box_names.contains(&class) {
+            return Ok(None);
+        }
+        if !nullable {
+            return Ok(Some((class, None)));
+        }
+        if let Some(ordinal) = formal {
+            let mut declarations = provenance.parameters.for_batch_slot(need.callee_slot);
+            let declared = declarations.next().filter(|row|
+                row.owner == need.owner && declarations.next().is_none())
+                .and_then(|row| row.parameters.get(ordinal as usize))
+                .is_some_and(|parameter| parameter.ordinal == ordinal
+                    && parameter.binding == need.receiver_binding
+                    && matches!(&parameter.kind, CallableParameterContractKindV1::DeclaredObject(name)
+                        if name == &class));
+            return Ok(declared.then_some((class, None)));
+        }
+        let loan = provenance.borrowed_sum_receiver_v1(
+            input, need, &class, batch, selected, omitted_caller, prepared, provisional, map_gets,
+        )?;
+        Ok::<_, String>(loan.map(|loan| (class, Some(Box::new(loan)))))
+    }).map_err(|_| freeze("lexical-instance-call/batch-loan"))??;
+    let Some((class, borrowed_receiver_source)) = proven else {
+        return Ok(None);
+    };
+    let Some((target, target_batch_slot)) =
+        unique_instance_target(selected, &class, &need.selector, need.arity)
+    else {
+        return Ok(None);
+    };
+    if let Some(loan) = &borrowed_receiver_source {
+        if !provenance.borrowed_receiver_interval_v1(batch, need, target_batch_slot, loan)? {
+            return Ok(None);
+        }
+    }
+    if let Some(row) = provisional.filter(|row| row.target() == &target
+        && row.borrowed_receiver_source == borrowed_receiver_source) {
+        return Ok(Some(row.clone()));
+    }
+    let Some(callee_owner) = batch.declarations()
+        .find(|declaration| declaration.batch_slot() == target_batch_slot)
+        .map(|declaration| declaration.owner()) else {
+            return Ok(None);
+        };
+    Ok(Some(LexicalInstanceCallSourceTargetV1 {
+        call_site: OwnedExprSiteV1::new(need.owner, need.call_site.clone()),
+        receiver_site: need.receiver_site.clone(),
+        receiver: LexicalInstanceCallReceiverV1::Lexical(need.receiver_binding),
+        target,
+        target_batch_slot,
+        callee_owner,
+        argument_sites: need.argument_sites.clone(),
+        owning_object_input: None,
+        borrowed_receiver_source,
+        result_requirement: LexicalCallSourceResultRequirementV1::ExistingBorrowedResult,
+    }))
+}
+
+impl LexicalReceiverClassSourceV1<'_> {
+    /// A matching typed acquisition proves how to use the selected receiver.
+    /// Its payload is checked against the closed SUM after nominal selection.
+    fn borrowed_sum_receiver_v1(
+        &self,
+        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        need: &LexicalInstanceCallNeedV1,
+        class: &str,
+        batch: &VerifiedResolvedCallableSemanticBatchV1,
+        selected: &VerifiedSelectedCallableBatchMapV1,
+        omitted_caller: Option<&CanonicalSameModuleCallableKeyV1>,
+        prepared: &[Result<Option<super::source::PreparedSourceCallNeedV1>, String>],
+        provisional: Option<&super::source::LexicalInstanceCallSourceTargetV1>,
+        map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1,
+    ) -> Result<Option<BorrowedReceiverSourceV1>, String> {
+        use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
+        if let Some(read) = provisional.and_then(|row| row.declared_read_receiver_v1()) {
+            return Ok((read.declared_type() == class && read.binding() == need.receiver_binding
+                && read.read().site() == &need.receiver_site && read.corroborates_v1(input))
+                .then(|| BorrowedReceiverSourceV1::DeclaredRead(read.clone())));
+        }
+        if let Some(read) = self.callable_result_classes.declared_read_source_at_v1(
+            batch, selected, self.field_write_claims, self.parameters, input,
+            &need.receiver_site, self.app_main, omitted_caller,
+        ).map_err(freeze)? {
+            return Ok((read.declared_type() == class && read.binding() == need.receiver_binding
+                && read.read().site() == &need.receiver_site && read.corroborates_v1(input))
+                .then(|| BorrowedReceiverSourceV1::DeclaredRead(read)));
+        }
+        let Some(flow) = input.function().expression_source().value_flow() else { return Ok(None); };
+        let Some(SourceValueOriginV1::Expression(site)) = flow.read(&need.receiver_site, need.receiver_binding)
+            .and_then(|value| flow.origin(value)) else { return Ok(None); };
+        let Some(original) = input.function().method_call(site) else { return Ok(None); };
+        let at = OwnedExprSiteV1::new(input.owner(), site.clone());
+        if let Some(source) = map_gets.borrow().get(&at).cloned().transpose()?.flatten() {
+            if source.payload_source_v1().payload_class_v1() != class {
+                return Ok(None);
+            }
+            return Ok(DirectMapReceiverSourceV1::issue(input, need.receiver_binding, source)
+                .map(BorrowedReceiverSourceV1::DirectMapGet));
+        }
+        if omitted_caller.is_some() || need.rebound {
+            return Ok(None);
+        }
+        let mut candidates = prepared.iter().filter_map(|row| row.as_ref().ok()?.as_ref())
+            .filter_map(|row| {
+                let reference = row.reference();
+                if reference.call_site != at || !reference.matches_original_call_v1(input, original) {
+                    return None;
+                }
+                let loan = row.result_requirement().borrowed_nullable_local_source()?;
+                (loan.destination() == need.receiver_binding
+                    && loan.map_slot_class_for_original_call_v1(&reference) == Some(class)).then_some(loan)
+            });
+        let source = candidates.next();
+        if candidates.next().is_some() {
+            return Err(freeze("borrowed-formal/duplicate-source-call"));
+        }
+        Ok(source.cloned().map(BorrowedReceiverSourceV1::OrdinaryCall))
     }
 }

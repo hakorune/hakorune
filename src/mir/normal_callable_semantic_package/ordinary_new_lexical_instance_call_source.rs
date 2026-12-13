@@ -43,7 +43,7 @@ impl BorrowedReceiverSourceV1 {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DirectMapReceiverSourceV1 {
-    source: super::super::StoredMapGetSourceLoanV1,
+    source: std::rc::Rc<super::super::StoredMapGetSourceLoanV1>,
     declaration: crate::mir::resolved_semantics::SourceBindingSiteV1,
     binding: BindingRefV1,
     initializer: OwnedExprSiteV1,
@@ -51,7 +51,7 @@ pub(crate) struct DirectMapReceiverSourceV1 {
 impl DirectMapReceiverSourceV1 {
     pub(super) fn issue(
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
-        binding: BindingRefV1, source: super::super::StoredMapGetSourceLoanV1,
+        binding: BindingRefV1, source: std::rc::Rc<super::super::StoredMapGetSourceLoanV1>,
     ) -> Option<Self> {
         if !super::super::result_class_claim::binding_is_unrebound(input.function(), binding) { return None; }
         let row = input.function().expression_source().sole_initializer(binding)?;
@@ -517,13 +517,14 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
         &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> Result<Option<StoredReceiverSourceV1>, String>,
     constructors: Option<&crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1>,
-    entries: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
+    _entries: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
+    mut candidates: Option<&mut Vec<(usize, LexicalInstanceCallNeedV1)>>,
 ) -> PreparedSourceNeedsV1 {
     let source = provenance::LexicalReceiverClassSourceV1::prepared(
         new_classes,
         ordinary_box_names,
         field_write_claims,
-        callable_result_classes, parameters, app_main, constructors, entries,
+        callable_result_classes, parameters, app_main,
     );
     let mut needs = Vec::new();
     let mut collect = |caller: OriginalCallSourceCallerV1<'_>,
@@ -679,7 +680,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
 
     Ok(needs
         .into_iter()
-        .map(|need| {
+        .enumerate()
+        .map(|(index, need)| {
             let need = match need {
                 SourceReceiverNeedV1::Stored(row) => return row,
                 SourceReceiverNeedV1::ConstructionParent(row) => {
@@ -687,6 +689,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 }
                 SourceReceiverNeedV1::Lexical(need) => need,
             };
+            if let Some(candidates) = &mut candidates {
+                candidates.push((index, need.clone()));
+            }
             (|| -> Result<Option<PreparedSourceCallNeedV1>, String> {
                 let mut borrowed_receiver_source = None;
                 let class = if need.self_receiver {

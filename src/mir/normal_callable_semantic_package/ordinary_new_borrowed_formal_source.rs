@@ -42,7 +42,7 @@ use actual_seed::{
 mod source_seeds;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) use source_seeds::OriginalBorrowedFormalSourceV1;
 pub(super) use source_seeds::{ OriginalIntegerBasisV1, OriginalNewI64InputsLoanV1, OriginalNewSourceLoanV1, OriginalFormalObjectBasisV1};
-pub(super) use source_seeds::{OriginalFormalSeedProductV1, OriginalMapGetLoansV1};
+pub(super) use source_seeds::{OriginalFormalSeedProductV1, OriginalMapGetLoansV1, OriginalReceiverSumsV1};
 pub(in crate::mir::normal_callable_semantic_package) use source_seeds::ClosedOriginalCoreSourceV1;
 #[path = "ordinary_new_borrowed_formal_source_static_cohort.rs"]
 mod static_cohort;

@@ -10,6 +10,7 @@ mod graph;
 use graph::{Graph, Node, OriginalSourceSumGraphV1, project_graph_v1, project_field_sums_v1};
 #[path = "ordinary_new_borrowed_formal_source_sum_loans.rs"]
 mod loans;
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use loans::OriginalReceiverSumsV1;
 pub(in crate::mir) use crate::mir::resolved_semantics::source_value_class::{
     SourceValueAlternativeV1, SourceValueClassFactsV1, SourceValueSumV1,
 };
