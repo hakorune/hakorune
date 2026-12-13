@@ -91,8 +91,16 @@ impl NullableConstructionInitializationV1 {
     pub(super) fn fields(&self) -> &[NullableFieldInitializationV1] { &self.fields }
 }
 
-fn root_position(site: &SourceNodeSiteV1) -> Option<u32> {
+pub(super) fn root_position(site: &SourceNodeSiteV1) -> Option<u32> {
     match site.segments().first()? { Segment::Body(index) => Some(*index), _ => None }
+}
+
+pub(super) fn direct_root_position(site: &SourceNodeSiteV1) -> Option<u32> {
+    let (segment, parents) = site.segments().split_last()?;
+    match segment {
+        Segment::Body(index) if parents.is_empty() => Some(*index),
+        _ => None,
+    }
 }
 
 pub(super) fn issue_nullable_initialization_v1(
@@ -122,17 +130,16 @@ pub(super) fn issue_nullable_initialization_v1(
         if writes.len() > 1 { return Err(issue(NullableInitializationReasonV1::DuplicateWrite, writes[1].statement_site().node())); }
         let assignment = if let Some(write) = writes.first() {
             let statement = write.statement_site().node();
-            if !matches!(statement.segments(), [Segment::Body(_)]) {
+            let Some(position) = direct_root_position(statement) else {
                 let reason = if statement.segments().iter().any(|part| matches!(part,
                     Segment::LoopBodyRoot | Segment::LoopBody(_) | Segment::LoopCondition)) {
                     NullableInitializationReasonV1::LoopWrite
                 } else { NullableInitializationReasonV1::ConditionalWrite };
                 return Err(issue(reason, statement));
-            }
+            };
             if write.form() != ResolvedAssignmentFormV1::Plain {
                 return Err(issue(NullableInitializationReasonV1::ReadBeforeInitialize, statement));
             }
-            let position = root_position(statement).expect("straightline root statement");
             let earlier = |site: &SourceNodeSiteV1| root_position(site).is_some_and(|at| at <= position);
             for expression in shape.expressions() {
                 if let BodyExpressionShapeV1::FieldAccess { site, object, field } = expression {

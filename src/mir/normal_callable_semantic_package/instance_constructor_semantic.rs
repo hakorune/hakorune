@@ -450,15 +450,18 @@ impl InstanceConstructorSourceDataV1 {
         owner: FunctionOwnerIdV1,
         assignment: &crate::mir::resolved_semantics::ResolvedAssignmentSourceV1,
     ) -> bool {
-        use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, SourcePathSegmentV1 as Part};
-        let [Part::Body(index)] = assignment.statement_site().node().segments() else { return false; };
+        use super::instance_constructor_initialization::{direct_root_position, root_position};
+        use crate::mir::resolved_semantics::ResolvedAssignmentFormV1;
+        let Some(index) = direct_root_position(assignment.statement_site().node()) else {
+            return false;
+        };
         let Some(completion) = self.birth_completion() else { return false; };
         completion.owner() == owner && !completion.returns_value()
             && assignment.form() == ResolvedAssignmentFormV1::Plain
             && self.body_shape().is_some_and(|shape| shape.owner() == owner
                 && shape.assignment_sources().iter().filter(|row| *row == assignment).count() == 1)
             && completion.explicit_sites().iter().all(|site|
-                matches!(site.node().segments().first(), Some(Part::Body(exit)) if exit > index))
+                root_position(site.node()).is_some_and(|exit| exit > index))
     }
 
     pub(crate) const fn birth_effect(&self) -> Option<DeclaredInstanceCallSemanticEffectV1> {
