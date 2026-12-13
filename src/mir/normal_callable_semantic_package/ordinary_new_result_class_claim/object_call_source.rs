@@ -171,46 +171,20 @@ mod tests {
     #[test]
     fn nonterminal_object_call_source_retains_every_original_root_and_refuses_drift() {
         let text = "box Token { value: i64 birth(v) { me.value = v } } box Door { make(flag) { if flag == 0 { return null } return new Token(1) } observe(flag) { me.make(flag) return 0 } } static box Main { main() { return 0 } }";
-        super::super::witness_tests::with_source_claims_fixture(
+        super::super::witness_tests::with_source_preflight_fixture(
             text,
-            |batch, selected, constructors, parameters, main, writers| {
-                let (fields, _, classes, _) =
-                    super::super::super::coseal_issue::source_claims::prepare_source_claims(
-                        batch,
-                        selected,
-                        main,
-                        constructors,
-                        parameters,
-                        std::rc::Rc::clone(writers), None,
-                    )
-                    .unwrap();
-                let names: Vec<Box<str>> = batch
-                    .ordinary_box_coverage()
-                    .rows()
-                    .iter()
-                    .map(|row| row.name().into())
-                    .collect();
-                let needs =
-                    super::super::super::lexical_instance_call::prepare_lexical_source_targets_v1(
-                        batch,
-                        selected,
-                        &[],
-                        &BTreeMap::new(),
-                        &names,
-                        &fields,
-                        &classes,
-                        parameters, main.map(|main| main.caller_source_ref_v1()),
-                        &std::collections::BTreeMap::new(),
-                        &mut |_, _, _| Ok(None),
-                        None, None,
-                        None,
-                    )
-                    .unwrap();
-                let source = needs.iter().filter_map(|row| row.as_ref().unwrap().as_ref()).find_map(|need| match need {
-                super::super::super::lexical_instance_call::PreparedSourceCallNeedV1::Lexical(row)
-                    if row.call_site().site().node().segments() == [crate::mir::resolved_semantics::SourcePathSegmentV1::Body(0)] => Some(row),
-                _ => None,
-            }).unwrap();
+            |fixture| {
+                let (batch, selected, classes) = (fixture.batch, fixture.selected, fixture.classes);
+                let mut targets = fixture.targets.iter()
+                    .filter_map(|row| row.as_ref().unwrap().as_ref())
+                    .filter(|row| row.call_site().site().node().segments() ==
+                        [crate::mir::resolved_semantics::SourcePathSegmentV1::Body(0)]);
+                let source = targets.next().expect("target at the original discard call");
+                assert!(targets.next().is_none(), "only one target at the discard call");
+                assert_eq!(
+                    source.target(),
+                    &CanonicalSameModuleCallableKeyV1::instance_box_method("Door", "make", 1),
+                );
                 let loan = classes
                     .object_call_source_v1(batch, selected, source)
                     .unwrap();

@@ -4,13 +4,9 @@
 //! parameters, ambiguous caller classes, call-result receivers — must stay
 //! unarmed so the loop route coverage names them.
 
-use std::collections::BTreeMap;
-use std::rc::Rc;
 
-use super::coseal_issue::{source_claims, test_support::local_construction_classes};
-use super::lexical_instance_call::{prepare_lexical_source_targets_v1, PreparedSourceCallNeedV1};
 use super::result_class_claim::{
-    with_source_claims_fixture, with_source_preflight_fixture, OrdinaryNewResultClassV1,
+    with_source_preflight_fixture, OrdinaryNewResultClassV1,
 };
 use crate::mir::builder::{CanonicalSameModuleCallableKeyV1, SelectedNormalCallableKeyV1};
 use crate::mir::resolved_semantics::{BindingKindV1, OwnedExprSiteV1};
@@ -85,104 +81,58 @@ static box Main {
 /// (`readData`) and statement-position (`release`) rows must be armed.
 #[test]
 fn lexical_instance_call_arms_parameter_receiver_with_claim_edge() {
-    with_source_claims_fixture(
-        PARAM_RECEIVER_SOURCE,
-        |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, classes, _) = source_claims::prepare_source_claims(
-                batch,
-                selected,
-                main,
-                constructors,
-                parameters,
-                Rc::clone(writers),
-                None,
-            )
-            .expect("prepare parameter receiver claims");
-            let names: Vec<Box<str>> = batch
-                .ordinary_box_coverage()
-                .rows()
-                .iter()
-                .map(|row| row.name().into())
-                .collect();
-            let new_classes = local_construction_classes(
-                batch,
-                selected,
-                constructors,
-                main.map(|main| main.batch_slot()),
+    with_source_preflight_fixture(PARAM_RECEIVER_SOURCE, |fixture| {
+        let batch = fixture.batch;
+        let selected = fixture.selected;
+        for (method, selector) in [("materialize", "readData"), ("releaseAll", "release")] {
+            let key = SelectedNormalCallableKeyV1::Cataloged(
+                CanonicalSameModuleCallableKeyV1::instance_box_method(
+                    "ParamManifest",
+                    method,
+                    1,
+                ),
             );
-            let needs = prepare_lexical_source_targets_v1(
-                batch,
-                selected,
-                &[],
-                &new_classes,
-                &names,
-                &fields,
-                &classes,
-                parameters,
-                main.map(|main| main.caller_source_ref_v1()),
-                &BTreeMap::new(),
-                &mut |_, _, _| Ok(None),
-                None,
-                None,
-                None,
-            )
-            .expect("prepare parameter receiver targets");
-            for (method, selector) in [("materialize", "readData"), ("releaseAll", "release")] {
-                let key = SelectedNormalCallableKeyV1::Cataloged(
-                    CanonicalSameModuleCallableKeyV1::instance_box_method(
-                        "ParamManifest",
-                        method,
-                        1,
-                    ),
-                );
-                let slot = selected
-                    .batch_slot(&key)
-                    .expect("original ParamManifest method");
-                batch
-                    .with_lowering_input(slot, |input| {
-                        let (site, _) = input
+            let slot = selected
+                .batch_slot(&key)
+                .expect("original ParamManifest method");
+            batch
+                .with_lowering_input(slot, |input| {
+                    let (site, _) = input
+                        .function()
+                        .method_calls()
+                        .find(|(_, call)| call.selector() == selector)
+                        .expect("original method call");
+                    let site = OwnedExprSiteV1::new(input.owner(), site.clone());
+                    let mut rows = fixture.targets
+                        .iter()
+                        .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
+                        .filter(|row| row.call_site() == &site);
+                    let row = rows.next().expect("parameter receiver must be armed");
+                    assert!(
+                        rows.next().is_none(),
+                        "only one source target may own the site"
+                    );
+                    assert_eq!(
+                        row.target(),
+                        &CanonicalSameModuleCallableKeyV1::instance_box_method(
+                            "ParamStore",
+                            selector,
+                            1,
+                        )
+                    );
+                    let binding = row.receiver_binding().expect("lexical receiver binding");
+                    assert_eq!(binding.owner(), input.owner());
+                    assert_eq!(
+                        input
                             .function()
-                            .method_calls()
-                            .find(|(_, call)| call.selector() == selector)
-                            .expect("original method call");
-                        let site = OwnedExprSiteV1::new(input.owner(), site.clone());
-                        let mut rows = needs.iter().filter_map(|need| {
-                            match need.as_ref().expect("source need") {
-                                Some(PreparedSourceCallNeedV1::Lexical(row))
-                                    if row.call_site() == &site =>
-                                {
-                                    Some(row)
-                                }
-                                _ => None,
-                            }
-                        });
-                        let row = rows.next().expect("parameter receiver must be armed");
-                        assert!(
-                            rows.next().is_none(),
-                            "only one source target may own the site"
-                        );
-                        assert_eq!(
-                            row.target(),
-                            &CanonicalSameModuleCallableKeyV1::instance_box_method(
-                                "ParamStore",
-                                selector,
-                                1,
-                            )
-                        );
-                        let binding = row.receiver_binding().expect("lexical receiver binding");
-                        assert_eq!(binding.owner(), input.owner());
-                        assert_eq!(
-                            input
-                                .function()
-                                .binding(binding)
-                                .map(|record| record.kind()),
-                            Some(BindingKindV1::Parameter { index: 0 }),
-                        );
-                    })
-                    .expect("borrow original ParamManifest method");
-            }
-        },
-    );
+                            .binding(binding)
+                            .map(|record| record.kind()),
+                        Some(BindingKindV1::Parameter { index: 0 }),
+                    );
+                })
+                .expect("borrow original ParamManifest method");
+        }
+    });
 }
 
 /// Claim-local receiver: `local manifest = new ParamManifest()` inside the
@@ -562,7 +512,8 @@ fn assert_call_result_receiver(source: &str, expected_class: Option<&str>) {
             OwnedExprSiteV1::new(input.owner(), site.clone())
         }).expect("borrow original Driver.go method");
 
-        let mut rows = fixture.targets.iter()
+        let mut rows = fixture.targets
+                        .iter()
             .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
             .filter(|row| row.call_site() == &site);
         let expected = expected_class.map(|class|

@@ -165,32 +165,14 @@ use std::collections::BTreeSet;
 #[test]
 fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
     let text = "box Token { value: i64 birth(v) { me.value = v } } box Door { make(flag) { if flag == 0 { return null } return new Token(1) } consume(token) { if token == null { return 0 } return 1 } consumeBad(token) { if token == null { return 0 } return 1 } collect(flag) { if flag == 0 { return 0 } local bad = new ArrayBox() bad.push(0) me.consumeBad(bad.get(0)) local refused = new ArrayBox() refused.push(me.consumeBad(null)) me.consumeBad(refused.get(0)) local arr = new ArrayBox() arr.push(me.make(flag)) me.consume(arr.get(0)) arr.push(me.make(2)) me.consume(arr.get(1)) return 0 } inspect(flag) { local good = me.make(flag) me.consumeBad(good) return 0 } forward(token: Token) { me.consume(token) return 0 } } static box Main { main() { return 0 } }";
-    super::super::super::super::result_class_claim::with_source_claims_fixture(
+    super::super::super::super::result_class_claim::with_source_preflight_fixture(
         text,
-        |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, classes, _) =
-                super::super::super::super::coseal_issue::source_claims::prepare_source_claims(
-                    batch,
-                    selected,
-                    main,
-                    constructors,
-                    parameters,
-                    std::rc::Rc::clone(writers), None,
-                )
-                .unwrap();
-            let names: Vec<Box<str>> = batch
-                .ordinary_box_coverage()
-                .rows()
-                .iter()
-                .map(|row| row.name().into())
-                .collect();
-            let needs = super::super::super::super::lexical_instance_call::prepare_lexical_source_targets_v1(batch, selected, &[], &BTreeMap::new(), &names, &fields, &classes, parameters, main.map(|main| main.caller_source_ref_v1()), &std::collections::BTreeMap::new(), &mut |_,_,_| Ok(None), None, None, None).unwrap();
-            let mut calls = BTreeMap::new();
-            for need in &needs {
-                if let Some(super::super::super::super::lexical_instance_call::PreparedSourceCallNeedV1::Lexical(row)) = need.as_ref().unwrap() {
-                calls.insert(row.call_site().clone(), row);
-            }
-            }
+        |fixture| {
+            let (batch, selected, constructors, parameters, main, classes) =
+                (fixture.batch, fixture.selected, fixture.constructors, fixture.parameters, fixture.main, fixture.classes);
+            let calls: BTreeMap<_, _> = fixture.targets.iter()
+                .filter_map(|row| row.as_ref().unwrap().as_ref())
+                .map(|row| (row.call_site().clone(), row)).collect();
             let target = calls
                 .values()
                 .find(|row| row.target().name() == "consume")

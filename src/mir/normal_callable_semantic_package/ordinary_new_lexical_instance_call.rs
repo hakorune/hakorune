@@ -255,6 +255,35 @@ pub(super) use source::{
     PreparedSourceCallNeedV1, CallTargetReferenceV1,
 };
 
+#[cfg(test)]
+pub(super) fn declared_self_targets_for_test_v1(
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    selected: &VerifiedSelectedCallableBatchMapV1,
+    fields: &super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+    classes: &super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+    parameters: &super::super::model::OwnedCallableParameterContractsV1,
+    main: Option<AppMainSourceRefV1<'_>>,
+) -> Vec<LexicalInstanceCallSourceTargetV1> {
+    use std::collections::BTreeMap;
+
+    let names = batch.ordinary_box_coverage().rows().iter()
+        .map(|row| row.name().into()).collect::<Vec<_>>();
+    prepare_lexical_source_targets_v1(
+        batch, selected, &[], &BTreeMap::new(), &names, fields, classes, parameters,
+        main, &BTreeMap::new(), &mut |_, _, _| Ok(None), None, None, None,
+    ).expect("resolve original declared receivers")
+        .into_iter()
+        .filter_map(|row| match row.expect("inspect original self call") {
+            Some(PreparedSourceCallNeedV1::Lexical(target)) => {
+                assert!(target.is_self_receiver(), "fixture uses only declared self targets");
+                Some(target)
+            }
+            Some(_) => panic!("fixture uses only lexical self calls"),
+            None => None,
+        })
+        .collect()
+}
+
 #[path = "ordinary_new_borrowed_static_argument.rs"]
 mod borrowed_static_argument;
 

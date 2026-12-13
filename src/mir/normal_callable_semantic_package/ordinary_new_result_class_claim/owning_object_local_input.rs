@@ -97,33 +97,25 @@ mod tests {
                     drive(size: i64) { local builder = new Maker() return me.relay(builder, size) } }
                 static box Main { main() { return 0 } }"),
         ] {
-            super::super::with_source_claims_fixture(text, |batch, selected, constructors, parameters, main, writers| {
-                let (fields, _, facts, _) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
-                    batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), None,).unwrap();
+            super::super::with_source_preflight_fixture(text, |fixture| {
+                let (batch, selected, parameters, facts) = (fixture.batch, fixture.selected, fixture.parameters, fixture.classes);
                 let key = CanonicalSameModuleCallableKeyV1::instance_box_method(caller, "relay", if caller == "Maker" { 1 } else { 2 });
                 let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(key)).unwrap();
                 let (call, destination) = batch.with_lowering_input(slot, |input| {
                     let row = input.function().expression_source().initializers().next().unwrap();
                     (crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), row.initializer_site().unwrap().clone()), row.binding())
                 }).unwrap();
-                let names: Vec<Box<str>> = batch.ordinary_box_coverage().rows().iter()
-                    .map(|row| row.name().into()).collect();
-                let mut new_classes = BTreeMap::new();
-                for row in batch.declarations() {
-                    batch.with_lowering_input(row.batch_slot(), |input| {
-                        for construction in input.function().expression_source().constructions() {
-                            new_classes.insert(crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), construction.site().clone()),
-                                construction.class().into());
-                        }
-                    }).unwrap();
-                }
-                use super::super::super::lexical_instance_call::{CallTargetReferenceV1, PreparedSourceCallNeedV1};
-                let needs = super::super::super::lexical_instance_call::prepare_lexical_source_targets_v1(
-                    batch, selected, &[], &new_classes, &names, &fields, &facts, parameters, main.map(|main| main.caller_source_ref_v1()), &std::collections::BTreeMap::new(), &mut |_, _, _| Ok(None), None, None, None).unwrap();
-                let target = needs.iter().filter_map(|row| row.as_ref().unwrap().as_ref()).find_map(|need| match need {
-                    PreparedSourceCallNeedV1::Lexical(target) if target.call_site() == &call => Some(target),
-                    _ => None,
-                }).expect("canonical self or parameter receiver target");
+                    use super::super::super::lexical_instance_call::CallTargetReferenceV1;
+                let mut targets = fixture.targets.iter()
+                    .filter_map(|row| row.as_ref().unwrap().as_ref())
+                    .filter(|target| target.call_site() == &call);
+                let target = targets.next()
+                    .expect("canonical self or parameter receiver target");
+                assert!(targets.next().is_none(), "only one target at the original initializer");
+                assert_eq!(
+                    target.target(),
+                    &CanonicalSameModuleCallableKeyV1::instance_box_method("Maker", "make", 2),
+                );
                 let reference = CallTargetReferenceV1::from_target(target);
                 let loan = facts.owning_object_local_input_source_v1(batch, selected,
                     parameters, &reference, destination, None).unwrap().unwrap();

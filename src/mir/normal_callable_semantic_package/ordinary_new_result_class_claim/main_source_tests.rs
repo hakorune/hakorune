@@ -112,11 +112,9 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
         ("change(key) { me.stats.set(key, new Item()) }", "", "me.change(key)", false),
     ] {
         let text = format!("box Item {{ read() {{ return 1 }} }} box Other {{}} box Holder {{ init {{ stats }} birth() {{ me.stats = new MapBox() {birth_tail} }} find(key) {{ if me.stats.has(key) {{ return me.stats.get(key) }} local item = new Item() me.stats.set(key, item) {between} return item }} probe(key) {{ local item = me.stats.get(key) if item == null {{ return 0 }} local value = item.read() return value }} {extra} }} static box Main {{ main() {{ return 0 }} }}");
-        with_source_claims_fixture(&text, |batch, selected, constructors, parameters, main, writers| {
-            let common = crate::mir::callable_parameter_contract::issue_callable_parameter_contract_v1(batch).unwrap();
-            let entries = crate::mir::resolved_semantics::CallableHomeAbiIssuerV1::issue_source_entry_home_catalog_v1(batch, &common).unwrap();
-            let (fields, _, facts, _) = prepare_source_claims(batch, selected, main, constructors, parameters,
-                std::rc::Rc::clone(writers), Some(&entries)).unwrap();
+        with_source_preflight_fixture(&text, |fixture| {
+            let (batch, selected, constructors, entries, fields, facts) =
+                (fixture.batch, fixture.selected, fixture.constructors, fixture.entries, fixture.fields, fixture.classes);
             let key = CanonicalSameModuleCallableKeyV1::instance_box_method("Holder", "find", 1);
             let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(key.clone())).unwrap();
             batch.with_lowering_input(slot, |input| {
@@ -136,16 +134,23 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
             }).unwrap();
             let probe = CanonicalSameModuleCallableKeyV1::instance_box_method("Holder", "probe", 1);
             let probe_slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(probe)).unwrap();
-            let names: Vec<Box<str>> = batch.ordinary_box_coverage().rows().iter().map(|row| row.name().into()).collect();
-            let needs = super::super::super::lexical_instance_call::prepare_lexical_source_targets_v1(
-                batch, selected, &[], &BTreeMap::new(), &names, &fields, &facts, parameters,
-                main.map(|main| main.caller_source_ref_v1()), &std::collections::BTreeMap::new(), &mut |_, _, _| Ok(None), Some(constructors), Some(&entries), None).unwrap();
-            let target = needs.iter().filter_map(|row| row.as_ref().unwrap().as_ref()).find_map(|need| match need {
-                super::super::super::lexical_instance_call::PreparedSourceCallNeedV1::Lexical(source)
-                    if source.target().owner() == "Item" && source.target().name() == "read" => Some(source), _ => None,
-            });
+            let read_call = batch.with_lowering_input(probe_slot, |input| {
+                let (site, _) = input.function().method_calls()
+                    .find(|(_, call)| call.selector() == "read")
+                    .expect("original Holder.probe receiver call");
+                OwnedExprSiteV1::new(input.owner(), site.clone())
+            }).unwrap();
+            let mut targets = fixture.targets.iter()
+                .filter_map(|row| row.as_ref().unwrap().as_ref())
+                .filter(|target| target.call_site() == &read_call);
+            let target = targets.next();
+            assert!(targets.next().is_none(), "only one target at the original read");
             assert_eq!(target.is_some(), accepted || !between.is_empty());
             if let Some(target) = target {
+                assert_eq!(
+                    target.target(),
+                    &CanonicalSameModuleCallableKeyV1::instance_box_method("Item", "read", 0),
+                );
                 assert!(target.has_borrowed_receiver_source_v1());
                 assert!(target.borrowed_call_receiver_source_v1().is_none());
                 let direct = target.direct_map_receiver_source_v1().unwrap();
