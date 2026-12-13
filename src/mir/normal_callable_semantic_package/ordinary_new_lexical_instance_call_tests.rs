@@ -580,6 +580,8 @@ fn assert_call_result_receiver(
             assert_eq!(actual_sum.alternatives(), field_sum.alternatives());
             assert_eq!(actual_sum.alternatives(), formal_sum.alternatives());
             assert!(ingress.source_actual_value_sum_v1(&call, 0, &actual, Some(formal)).is_none());
+            assert!(ingress.source_actual_value_sum_v1(&call, 1, &actual, Some(binding)).is_none());
+            assert!(ingress.source_actual_value_sum_v1(&call, 0, call.site(), Some(binding)).is_none());
         }
     });
 }
