@@ -44,6 +44,7 @@ pub(crate) use read_value::EvaluatedExpressionValueV1;
 
 #[path = "expression_source_values.rs"]
 mod source_values;
+pub(super) use source_values::{original_const_matches_v1, original_scalar_copy_matches_v1};
 pub(crate) use source_values::{checked_expression_core_operation_v1, checked_expression_core_with_index_v1, FrameFreeExpressionReadV1};
 #[path = "expression_effect_order.rs"]
 mod effect_order;

@@ -2,7 +2,8 @@
 use super::*;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
 use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
-use crate::mir::resolved_semantics::{ResolvedLiteralSourceV1 as Literal, SourceExprSiteV1};
+use crate::mir::resolved_semantics::SourceExprSiteV1;
+use super::super::expression_projection::{original_const_matches_v1, original_scalar_copy_matches_v1};
 use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
 
 pub(super) fn condition_call_packets(
@@ -189,18 +190,7 @@ impl EmittedBoolConditionProjectionV1 {
             let original = &source.nodes()[node.node];
             match (original.source(), &node.proof) {
                 (Node::Literal(literal), BoolConditionValueProofV1::Literal(binding)) => {
-                    if !matches!((literal, &binding.1),
-                        (Literal::Integer(expected), MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(actual) })
-                            if *dst == node.value && expected == actual)
-                        && !matches!((literal, &binding.1),
-                        (Literal::Bool(expected), MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(actual) })
-                            if *dst == node.value && expected == actual)
-                        && !matches!((literal, &binding.1),
-                        (Literal::String(expected), MirInstruction::Const { dst, value: crate::mir::ConstValue::String(actual) })
-                            if *dst == node.value && expected.as_ref() == actual.as_str())
-                        && !matches!((literal, &binding.1), (Literal::Null, MirInstruction::Const {
-                            dst, value: crate::mir::ConstValue::Null }) if *dst == node.value)
-                    {
+                    if !original_const_matches_v1(literal, node.value, &binding.1) {
                         return Err(freeze("bool-condition/literal-source"));
                     }
                     // The captured finisher alone may remove a redundant Const.
@@ -220,10 +210,10 @@ impl EmittedBoolConditionProjectionV1 {
                     if !Rc::ptr_eq(loan.source(), source) {
                         return Err(fail());
                     }
-                    let MirInstruction::Copy { dst, src } = append.1 else {
-                        return Err(fail());
-                    };
-                    if dst != node.value || operand.values() != (self.node(child)?.value, src) {
+                    let (original, current) = operand.values();
+                    if !original_scalar_copy_matches_v1(&append.1, Some(node.value), Some(current))
+                        || original != self.node(child)?.value
+                    {
                         return Err(fail());
                     }
                     operand
