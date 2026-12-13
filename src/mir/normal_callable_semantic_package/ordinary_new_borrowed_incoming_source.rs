@@ -145,6 +145,14 @@ impl BorrowedIncomingSourceV1 {
             Self::Static(_) => None,
         }
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_borrowed_call_result_v1(&self)
+        -> Option<&super::super::super::result_class_claim::BorrowedCallSourceLoanV1> {
+        match self {
+            Self::PendingStored(row) | Self::SelectedStored { original: row, .. } => row.result.borrowed_nullable_call_source(),
+            Self::Instance(row) => row.borrowed_nullable_call_source(),
+            Self::Static(_) => None,
+        }
+    }
     pub(in crate::mir::normal_callable_semantic_package) fn instance(
         &self,
     ) -> Option<&super::super::LexicalInstanceCallSourceTargetV1> {

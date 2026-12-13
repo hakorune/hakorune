@@ -74,6 +74,20 @@ impl OriginalSourceSumsV1 {
                 || row.source.original_instance_reference_v1().as_ref() != Some(reference) {
                 return Err(freeze("source-sum/caller-owner"));
             }
+            if let Some(loan) = row.source.original_borrowed_call_result_v1() {
+                if let Some(declaration) = loan.declared_read_result_v1() {
+                    if loan.call() != &reference.call_site || loan.key() != &reference.target
+                        || loan.callee_owner() != reference.callee_owner || loan.receiver() != &reference.receiver_site
+                        || !loan.declared_result_matches_v1(facts.borrowed_result_declaration_v1(&reference.target)) {
+                        return Err(freeze("source-sum/caller-owner"));
+                    }
+                    classes.insert(reference.call_site.clone(), (reference.clone(), BTreeSet::from([
+                        SourceValueAlternativeV1::Object(declaration.declared_type().into()),
+                        SourceValueAlternativeV1::Null,
+                    ])));
+                    continue;
+                }
+            }
             if !matches!(facts.get(row.source.target()), Some(Class::Object(_) | Class::NullableObject(_))) { continue; }
             let acquired;
             let roots = if let Some(loan) = row.source.original_owning_object_input_v1() {
