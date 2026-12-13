@@ -520,6 +520,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         ));
                         continue;
                     }
+                    // Source identity and its type refusals belong to the complete
+                    // scan. Only the entry-actual obligation follows physical
+                    // selection of the caller.
+                    let scope = if omitted { inventory::IncomingObservationScopeV1::OmittedCaller } else { scope };
+                    seen.insert(*callee);
+                    if legacy { legacy_seen.insert(*callee); }
                     // Resolve a literal null against the original declaration,
                     // before transport selection. Only the exact named, non-null
                     // ordinary object declaration can reject here.
@@ -536,13 +542,15 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         let span = input.source().expr_at(&owned)
                             .map_err(|_| BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()))?
                             .node().span();
-                        return Err(BorrowedIncomingDraftErrorV1::ArgumentTypeMismatch {
+                        observations.push(inventory::IncomingObservationV1::new(scope, Some(*callee),
+                            Err(BorrowedIncomingDraftErrorV1::ArgumentTypeMismatch {
                             call: owned.clone(),
                             ordinal: argument.ordinal(),
                             target: exact.target().clone(),
                             expected: class.clone(),
                             location: [span.line, span.column],
-                        });
+                        })));
+                        continue;
                     }
                     // Capability exclusions apply to the whole callee. Retain
                     // the original row below, including every caller and veto.
@@ -574,10 +582,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             (argument.ordinal(), argument.site().clone(), formal.binding)
                         })
                         .collect();
-                    // Source identity and its type refusals belong to the complete
-                    // scan. Only the entry-actual obligation follows physical
-                    // selection of the caller.
-                    let scope = if omitted { inventory::IncomingObservationScopeV1::OmittedCaller } else { scope };
                     observations.push(inventory::IncomingObservationV1::new(scope,
                         Some(*callee),
                         Ok(BorrowedIncomingCallDraftV1 {
@@ -589,8 +593,6 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                                 .ok_or(BorrowedIncomingDraftErrorV1::SourceIdentity)?,
                         }),
                     ));
-                    seen.insert(*callee);
-                    if legacy { legacy_seen.insert(*callee); }
                 }
                 for observation in &mut observations[first_observation..] {
                     observation.method_source = Some(std::sync::Arc::clone(method));

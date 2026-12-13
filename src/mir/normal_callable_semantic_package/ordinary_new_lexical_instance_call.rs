@@ -1,23 +1,11 @@
 //! Lexical-receiver instance-call disposition for the bounded ordinary-New
 //! cohort.
 //!
-//! The resolver owns the MethodCall, initializer, variable-ref and binding
-//! facts. This issuer joins those facts with the already selected instance
-//! declarations and their physical signatures. It admits three receiver
-//! provenance shapes only:
-//!
-//! * claim-local receivers: `local x = new C()` then `x.m(...)` — the sole
-//!   initializer carries the ordinary-new claim and therefore the class;
-//! * parameter receivers: `m(self_box)` where every selector+arity candidate
-//!   edge in the package passes an argument that carries exactly one
-//!   ordinary-new claim class (the `map_argument_edge` caller->callee
-//!   argument-provenance precedent);
-//! * `me` receivers: `me.m(...)` resolves to a method on the caller's own
-//!   box — the caller declaration's selected key is the sole authority for
-//!   that box name, never an inference.
-//!
-//! It never resolves a name from MIR or C input, never consumes Dynamic
-//! products, and never guesses a receiver class from declared-type spellings.
+//! The resolver owns the method call, read and binding. The original SUM
+//! closes the receiver class at that read and the selected declarations
+//! identify a unique method. The original incoming census keeps unresolved
+//! callers visible. Declared self receivers use the caller's selected box.
+//! Downstream checks retain the receiver's interval and effect evidence.
 
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::LocalRouteWriterV1;
 use super::OrdinaryNewClaimLedgerV1;
@@ -218,6 +206,7 @@ mod mixed_result;
 pub(super) use object_slot::has_original_forwarding_receiver_input_source_v1;
 
 /// One callee-side call site whose lexical receiver still needs a class.
+#[derive(Clone)]
 struct LexicalInstanceCallNeedV1 {
     owner: FunctionOwnerIdV1,
     /// Batch slot of the function that contains the call site.
@@ -243,6 +232,7 @@ mod provenance;
 
 #[path = "ordinary_new_lexical_instance_call_source.rs"]
 mod source;
+use source::prepare_lexical_source_targets_v1;
 pub(in crate::mir::normal_callable_semantic_package) use source::{
     lexical_scalar_result_source_owns_arguments_v1, original_lexical_target_at_v1,
     StoredChildGuardSourceV1, StoredReceiverSourceOriginV1, StoredReceiverSourceV1,
@@ -250,9 +240,38 @@ pub(in crate::mir::normal_callable_semantic_package) use source::{
 pub(crate) use source::LexicalInstanceCallSourceTargetV1;
 pub(super) use source::{BorrowedReceiverSourceV1, DirectMapReceiverSourceV1};
 pub(super) use source::{
-    prepare_lexical_source_targets_v1, PreparedLexicalInstanceCallSourceTargetsV1,
+    PreparedLexicalInstanceCallSourceTargetsV1,
     PreparedSourceCallNeedV1, CallTargetReferenceV1,
 };
+
+#[cfg(test)]
+pub(super) fn declared_self_targets_for_test_v1(
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    selected: &VerifiedSelectedCallableBatchMapV1,
+    fields: &super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+    classes: &super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+    parameters: &super::super::model::OwnedCallableParameterContractsV1,
+    main: Option<AppMainSourceRefV1<'_>>,
+) -> Vec<LexicalInstanceCallSourceTargetV1> {
+    use std::collections::BTreeMap;
+
+    let names = batch.ordinary_box_coverage().rows().iter()
+        .map(|row| row.name().into()).collect::<Vec<_>>();
+    prepare_lexical_source_targets_v1(
+        batch, selected, &[], &BTreeMap::new(), &names, fields, classes, parameters,
+        main, &BTreeMap::new(), &mut |_, _, _| Ok(None), None, &mut Vec::new(),
+    ).expect("resolve original declared receivers")
+        .into_iter()
+        .filter_map(|row| match row.expect("inspect original self call") {
+            Some(PreparedSourceCallNeedV1::Lexical(target)) => {
+                assert!(target.is_self_receiver(), "fixture uses only declared self targets");
+                Some(target)
+            }
+            Some(_) => panic!("fixture uses only lexical self calls"),
+            None => None,
+        })
+        .collect()
+}
 
 #[path = "ordinary_new_borrowed_static_argument.rs"]
 mod borrowed_static_argument;
@@ -281,7 +300,7 @@ pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_actuals
 mod borrowed_formal_result;
 pub(crate) use borrowed_formal_result::ResultPathFieldSourceLoanV1;
 pub(super) use borrowed_formal_result::{
-    required_scalar_source_walk_v1, source_scalar_result_arguments_v1,
+    prepare_required_scalar_source_walk_v1, source_scalar_result_arguments_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_result::BorrowedResultCohortV1;
 pub(crate) use borrowed_formal_result::{

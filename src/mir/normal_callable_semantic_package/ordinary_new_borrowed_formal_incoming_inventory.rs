@@ -100,6 +100,16 @@ impl BorrowedIncomingInventoryV1 {
             .filter(|row| row.scope.source())
             .map(|row| &row.original)
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn argument_type_refusal_v1(&self) -> Option<String> {
+        self.observations.iter().find_map(|row| {
+            let Err(BorrowedIncomingDraftErrorV1::ArgumentTypeMismatch {
+                call, ordinal, target, expected, location: [line, column],
+            }) = &row.original.1 else { return None; };
+            Some(format!(
+                "[type/argument-mismatch] line={line} column={column} call={call:?} target={target:?} argument={ordinal} actual=null formal={expected}",
+            ))
+        })
+    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_refusals_v1(
         &self,
     ) -> SourceIncomingRefusalsV1 {

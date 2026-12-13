@@ -74,6 +74,11 @@ impl<'a> ScalarSourceValidationV1<'a> {
     fn new(source: &'a Result<PreparedBorrowedFormalIngressV1, String>, results: &'a ResultSources) -> Self {
         Self { source, results, grounded: std::cell::OnceCell::new() }
     }
+    fn grounded_v1(&self) -> Result<&BTreeSet<FunctionOwnerIdV1>, String> {
+        let ingress = self.source.as_ref().map_err(Clone::clone)?;
+        Ok(self.grounded.get_or_init(|| grounded_source_results_with_ingress_v1(self.results, ingress)))
+    }
+
     fn demand(&self, target: &LexicalInstanceCallSourceTargetV1) -> Result<&'a BorrowedI64ResultSourceV1, String> {
         let ingress = self.source.as_ref().map_err(Clone::clone)?;
         let results = self.results;
@@ -91,7 +96,7 @@ impl<'a> ScalarSourceValidationV1<'a> {
         }
         if !proof.has_owned_returns_v1(target.callee_owner())
             || proof.returns.iter().collect::<BTreeSet<_>>().len() != proof.returns.len()
-            || !self.grounded.get_or_init(|| grounded_source_results_with_ingress_v1(results, ingress))
+            || !self.grounded_v1()?
                 .contains(&target.callee_owner())
         {
             return Err(freeze("scalar-loan/result-coverage"));
@@ -259,8 +264,9 @@ fn source_scalar_seed_target_v1(
 fn selected_source_scalar_target_v1(
     ingress: &PreparedBorrowedFormalIngressV1, target: &LexicalInstanceCallSourceTargetV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    results: &ResultSources, classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+    validation: &ScalarSourceValidationV1<'_>, classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
 ) -> Result<bool, String> {
+    let results = validation.results;
     if source_scalar_seed_target_v1(ingress, target, contracts, results, classes)? {
         return Ok(true);
     }
@@ -269,7 +275,7 @@ fn selected_source_scalar_target_v1(
         || results.get(&target.callee_owner()).is_some_and(|proof|
             proof.as_ref().is_ok_and(|proof| proof.class == BorrowedResultClassV1::Nullable))
     { return Ok(false); }
-    let grounded = grounded_source_results_with_ingress_v1(results, ingress);
+    let grounded = validation.grounded_v1()?;
     let mut pending = vec![target.callee_owner()];
     let mut seen = BTreeSet::new();
     while let Some(owner) = pending.pop() {
@@ -295,41 +301,50 @@ fn selected_source_scalar_target_v1(
     Ok(false)
 }
 
-/// Select the existing full Home walk from original scalar calls before Completion.
-/// This lends no empty cleanup, input, signature or executable result permission.
-pub(in crate::mir::normal_callable_semantic_package) fn required_scalar_source_walk_v1(
-    source: &Result<PreparedBorrowedFormalIngressV1, String>, results: &ResultSources,
-    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    owner: FunctionOwnerIdV1, classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
-) -> Result<bool, (OwnedExprSiteV1, String)> {
-    let Ok(ingress) = source else { return Ok(false); };
-    let mut pending = Vec::new();
-    for original in ingress.source_incoming.exact_rows() {
-        if let Some(target) = original.source.instance() {
-            if selected_source_scalar_target_v1(ingress, target, contracts, results, classes)
-                .map_err(|issue| (target.call_site().clone(), issue))?
-                && match results.get(&target.callee_owner()) {
-                    Some(Ok(proof)) => matches!(proof.class, BorrowedResultClassV1::I64 | BorrowedResultClassV1::Bool | BorrowedResultClassV1::UnresolvedScalar),
-                    Some(Err(_)) | None => target.callee_owner() == owner,
-                }
-            { pending.push(target); }
-        }
-    }
-    let mut seen = BTreeSet::new();
-    let mut required = false;
+/// Select the full Home walk from the immutable original scalar cohort.
+/// Each declaration still checks its own walk and refuses the same first error.
+pub(in crate::mir::normal_callable_semantic_package) fn prepare_required_scalar_source_walk_v1<'a>(
+    source: &'a Result<PreparedBorrowedFormalIngressV1, String>,
+    results: &'a ResultSources,
+    contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    classes: &'a super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+) -> impl Fn(FunctionOwnerIdV1) -> Result<bool, (OwnedExprSiteV1, String)> + 'a {
     let validation = ScalarSourceValidationV1::new(source, results);
-    while let Some(target) = pending.pop() {
-        // Every edge is checked before deduplicating callee traversal.
-        let proof = validation.demand_once_v1(target, &mut seen)
-            .map_err(|issue| (target.call_site().clone(), issue))?;
-        required |= target.callee_owner() == owner;
-        if let Some(proof) = proof {
-            pending.extend(source_dependencies_v1(proof, ingress)
-                .map_err(|issue| (target.call_site().clone(), issue))?.into_iter()
-                .filter(|(_, role)| *role != SourceDependencyRoleV1::FieldWriter).map(|(target, _)| target));
+    let roots = std::cell::OnceCell::new();
+    move |owner| {
+        let Ok(ingress) = source else { return Ok(false); };
+        let roots = roots.get_or_init(|| -> Result<Vec<_>, (OwnedExprSiteV1, String)> {
+            let mut selected = Vec::new();
+            for target in ingress.source_incoming.exact_rows().filter_map(|row| row.source.instance()) {
+                if selected_source_scalar_target_v1(ingress, target, contracts, &validation, classes)
+                    .map_err(|issue| (target.call_site().clone(), issue))?
+                {
+                    selected.push(target);
+                }
+            }
+            Ok(selected)
+        }).as_ref().map_err(Clone::clone)?;
+        let mut pending: Vec<_> = roots.iter().copied().filter(|target| {
+            match results.get(&target.callee_owner()) {
+                Some(Ok(proof)) => matches!(proof.class, BorrowedResultClassV1::I64 | BorrowedResultClassV1::Bool | BorrowedResultClassV1::UnresolvedScalar),
+                Some(Err(_)) | None => target.callee_owner() == owner,
+            }
+        }).collect();
+        let mut seen = BTreeSet::new();
+        let mut required = false;
+        while let Some(target) = pending.pop() {
+            // Every edge is checked before deduplicating callee traversal.
+            let proof = validation.demand_once_v1(target, &mut seen)
+                .map_err(|issue| (target.call_site().clone(), issue))?;
+            required |= target.callee_owner() == owner;
+            if let Some(proof) = proof {
+                pending.extend(source_dependencies_v1(proof, ingress)
+                    .map_err(|issue| (target.call_site().clone(), issue))?.into_iter()
+                    .filter(|(_, role)| *role != SourceDependencyRoleV1::FieldWriter).map(|(target, _)| target));
+            }
         }
+        Ok(required)
     }
-    Ok(required)
 }
 
 /// Dedicated source demand, outside owning Object and nullable-LOCAL protocols.
@@ -359,11 +374,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_scalar_result_arg
     };
     let original = crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1::original_instance_input_call_v1(ingress, contracts, site)?;
     let target = original.as_ref().and_then(|row| row.source.instance());
-    let selected = target.map(|target| selected_source_scalar_target_v1(ingress, target, contracts, results, classes))
+    let validation = ScalarSourceValidationV1::new(source, results);
+    let selected = target.map(|target| selected_source_scalar_target_v1(ingress, target, contracts, &validation, classes))
         .transpose()?.unwrap_or(false);
     let mut prepared_selected = false;
     for target in &matching {
-        prepared_selected |= selected_source_scalar_target_v1(ingress, target, contracts, results, classes)?;
+        prepared_selected |= selected_source_scalar_target_v1(ingress, target, contracts, &validation, classes)?;
     }
     if !selected && !prepared_selected {
         if crate::config::env::builder_debug_enabled() && (target.is_some() || !matching.is_empty()) {

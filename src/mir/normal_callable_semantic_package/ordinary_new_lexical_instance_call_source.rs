@@ -43,7 +43,7 @@ impl BorrowedReceiverSourceV1 {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DirectMapReceiverSourceV1 {
-    source: super::super::StoredMapGetSourceLoanV1,
+    source: std::rc::Rc<super::super::StoredMapGetSourceLoanV1>,
     declaration: crate::mir::resolved_semantics::SourceBindingSiteV1,
     binding: BindingRefV1,
     initializer: OwnedExprSiteV1,
@@ -51,7 +51,7 @@ pub(crate) struct DirectMapReceiverSourceV1 {
 impl DirectMapReceiverSourceV1 {
     pub(super) fn issue(
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
-        binding: BindingRefV1, source: super::super::StoredMapGetSourceLoanV1,
+        binding: BindingRefV1, source: std::rc::Rc<super::super::StoredMapGetSourceLoanV1>,
     ) -> Option<Self> {
         if !super::super::result_class_claim::binding_is_unrebound(input.function(), binding) { return None; }
         let row = input.function().expression_source().sole_initializer(binding)?;
@@ -500,7 +500,7 @@ pub(super) fn checked_i64_dynamic_destination_v1(
         }).count() == 1
 }
 
-pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_targets_v1(
+pub(super) fn prepare_lexical_source_targets_v1(
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
@@ -517,13 +517,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
         &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> Result<Option<StoredReceiverSourceV1>, String>,
     constructors: Option<&crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1>,
-    entries: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
+    candidates: &mut Vec<(usize, LexicalInstanceCallNeedV1)>,
 ) -> PreparedSourceNeedsV1 {
     let source = provenance::LexicalReceiverClassSourceV1::prepared(
         new_classes,
         ordinary_box_names,
         field_write_claims,
-        callable_result_classes, parameters, app_main, constructors, entries,
+        callable_result_classes, parameters, app_main,
     );
     let mut needs = Vec::new();
     let mut collect = |caller: OriginalCallSourceCallerV1<'_>,
@@ -679,7 +679,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
 
     Ok(needs
         .into_iter()
-        .map(|need| {
+        .enumerate()
+        .map(|(index, need)| {
             let need = match need {
                 SourceReceiverNeedV1::Stored(row) => return row,
                 SourceReceiverNeedV1::ConstructionParent(row) => {
@@ -687,6 +688,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 }
                 SourceReceiverNeedV1::Lexical(need) => need,
             };
+            candidates.push((index, need.clone()));
             (|| -> Result<Option<PreparedSourceCallNeedV1>, String> {
                 let mut borrowed_receiver_source = None;
                 let class = if need.self_receiver {
@@ -705,7 +707,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 } else {
                     match need.parameter_index {
                         Some(index) => {
-                            match source.prove_parameter_class(batch, selected, &need, index)? {
+                            match source.taken_parameter_class(batch, selected, need.callee_slot, index)? {
                                 Some(class) => class,
                                 None => return Ok(None),
                             }
@@ -729,49 +731,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 if need.rebound && (need.self_receiver || need.parameter_index.is_some()) {
                     return Ok(None);
                 }
-                let Some((target, target_batch_slot)) = unique_instance_target(
-                    selected,
-                    class.as_ref(),
-                    need.selector.as_ref(),
-                    need.arity,
-                ) else {
-                    return Ok(None);
-                };
-                let call_site = OwnedExprSiteV1::new(need.owner, need.call_site.clone());
-                let Some(callee_owner) = batch
-                    .declarations()
-                    .find(|declaration| declaration.batch_slot() == target_batch_slot)
-                    .map(|declaration| declaration.owner())
-                else {
-                    return Ok(None);
-                };
-
-                if let Some(loan) = &borrowed_receiver_source {
-                    let interval = source.borrowed_receiver_interval_v1(batch, &need, target_batch_slot, loan)?;
-                    if !interval {
-                        return Ok(None);
-                    }
-                }
-                let receiver = if need.self_receiver {
-                    LexicalInstanceCallReceiverV1::SelfReceiver(need.receiver_binding)
-                } else {
-                    LexicalInstanceCallReceiverV1::Lexical(need.receiver_binding)
-                };
-                Ok(Some(PreparedSourceCallNeedV1::Lexical(
-                    LexicalInstanceCallSourceTargetV1 {
-                        call_site,
-                        receiver_site: need.receiver_site,
-                        receiver,
-                        target,
-                        target_batch_slot,
-                        callee_owner,
-                        argument_sites: need.argument_sites,
-                        owning_object_input: None,
-                        borrowed_receiver_source,
-                        result_requirement:
-                            LexicalCallSourceResultRequirementV1::ExistingBorrowedResult,
-                    },
-                )))
+                source.issue_target_v1(batch, selected, &need, &class, borrowed_receiver_source, None)
+                    .map(|row| row.map(PreparedSourceCallNeedV1::Lexical))
             })()
         })
         .collect())

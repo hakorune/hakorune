@@ -734,4 +734,6 @@ mod witness_tests;
 #[cfg(test)]
 pub(in crate::mir::normal_callable_semantic_package) use witness_tests::source_result_facts_for_test;
 #[cfg(test)]
-pub(in crate::mir::normal_callable_semantic_package) use witness_tests::with_source_claims_fixture;
+pub(in crate::mir::normal_callable_semantic_package) use witness_tests::{
+    with_source_claims_fixture, with_source_preflight_fixture, SourcePreflightFixture,
+};

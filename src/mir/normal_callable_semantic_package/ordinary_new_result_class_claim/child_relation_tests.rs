@@ -613,18 +613,14 @@ fn returned_field_source_closes_original_initializer_dag_and_refuses_incomplete_
                 probe() {{ local a = me.seed(1) {rebind} local b = me.wrap(a.child)
                     local c = me.wrap(b.child) me.consume(c.{field}) return 0 }} }}
             static box Main {{ main() {{ return 0 }} }}");
-        super::super::with_source_claims_fixture(&text, |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, facts, _) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
-                batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), None,).unwrap();
-            let names: Vec<Box<str>> = batch.ordinary_box_coverage().rows().iter()
-                .map(|row| row.name().into()).collect();
-            let needs = super::super::super::lexical_instance_call::prepare_lexical_source_targets_v1(
-                batch, selected, &[], &BTreeMap::new(), &names, &fields, &facts,
-                parameters, main.map(|main| main.caller_source_ref_v1()), &std::collections::BTreeMap::new(), &mut |_, _, _| Ok(None), None, None).unwrap();
-            let targets: Vec<_> = needs.iter().filter_map(|need| match need.as_ref().unwrap().as_ref()? {
-                super::super::super::lexical_instance_call::PreparedSourceCallNeedV1::Lexical(row) => Some(row),
-                _ => None,
-            }).collect();
+        let check_loan = |
+            batch: &VerifiedResolvedCallableSemanticBatchV1,
+            selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
+            constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
+            fields: &super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+            facts: &OrdinaryNewResultClassClaimsV1,
+            targets: Vec<&super::super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1>,
+        | {
             let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(
                 CanonicalSameModuleCallableKeyV1::instance_box_method("Maker", "probe", 0))).unwrap();
             let read = batch.with_lowering_input(slot, |input| {
@@ -672,7 +668,39 @@ fn returned_field_source_closes_original_initializer_dag_and_refuses_incomplete_
             } else {
                 assert!(!matches!(result, Ok(Some(_))), "source counterexample {mutation}: {result:?}");
             }
-        });
+        };
+        if mutation == 0 {
+            super::super::with_source_preflight_fixture(&text, |fixture| {
+                let targets = fixture.targets.iter()
+                    .filter_map(|row| row.as_ref().unwrap().as_ref()).collect();
+                check_loan(
+                    fixture.batch, fixture.selected, fixture.constructors,
+                    fixture.fields, fixture.classes, targets,
+                );
+            });
+        } else {
+            let expected = match mutation {
+                1 => "ordinary-new/borrowed-nullable/local-initializer",
+                2 | 3 => "ordinary-new/returned-field/store-source-incomplete",
+                4 => "ordinary-new/returned-field/field-alternative-missing",
+                5 => "ordinary-new/borrowed-view/declared-object-class",
+                _ => unreachable!(),
+            };
+            let Err(issue) = issue(&text) else { panic!("original refusal for mutation {mutation}"); };
+            assert!(format!("{issue:?}").contains(expected), "mutation {mutation}: {issue:?}");
+            // The package rejects these poisoned fixtures before lending their
+            // field relation. Keep exercising that loan with the resolver's
+            // exact declared self targets for the same source.
+            super::super::with_source_claims_fixture(&text, |batch, selected, constructors, parameters, main, writers| {
+                let (fields, _, facts, _) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
+                    batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), None,
+                ).unwrap();
+                let targets = super::super::super::lexical_instance_call::declared_self_targets_for_test_v1(
+                    batch, selected, &fields, &facts, parameters, main.map(|row| row.caller_source_ref_v1()),
+                );
+                check_loan(batch, selected, constructors, &fields, &facts, targets.iter().collect());
+            });
+        }
     }
 }
 

@@ -48,6 +48,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("instance_actual_identity_payloads", "Object or Instance source actual identity struct"),
     ("returned_field_actual_identity_owners", "fn corroborates_actual_read_v1"),
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
+    ("lexical_receiver_class_owners", "original SUM receiver selection and retired provenance decisions"),
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
     ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
     ("borrowed_materialization_duplicate_owners", "borrowed Compare, Mul, or literal ValueId registration"),
@@ -543,6 +544,16 @@ impl Census<'_> {
             "project_v1" if self.path.ends_with("ordinary_new_borrowed_formal_source_seeds.rs") => {
                 self.hit("original_formal_source_union_owners", sig.ident.span());
             }
+            "resolve_sum_receiver_v1" | "field_write_claim" | "parameter_class"
+                if self.path.ends_with("ordinary_new_lexical_instance_call_provenance.rs") =>
+            {
+                self.hit("lexical_receiver_class_owners", sig.ident.span());
+            }
+            "borrowed_map_local_receiver_source_v1"
+                if self.path.ends_with("ordinary_new_result_class_claim/borrowed_nullable_local.rs") =>
+            {
+                self.hit("lexical_receiver_class_owners", sig.ident.span());
+            }
             "resolve_original_source_sums_v1" => {
                 self.hit("original_formal_source_union_owners", sig.ident.span());
             }
@@ -577,6 +588,12 @@ impl Census<'_> {
         }
         if let Some(body) = body {
             let text = body.to_token_stream().to_string();
+            if name == "claim_local_class"
+                && self.path.ends_with("ordinary_new_lexical_instance_call_provenance.rs")
+                && text.contains("StoredMapGetSourceLoanV1 :: issue_for_site_v1")
+            {
+                self.hit("lexical_receiver_class_owners", sig.ident.span());
+            }
             let static_actual_author = match name.as_str() {
                 "prepare_original_static_source_actuals_v1" => true,
                 "validate_static_source_actuals_v1" => text.contains("let matches = match"),

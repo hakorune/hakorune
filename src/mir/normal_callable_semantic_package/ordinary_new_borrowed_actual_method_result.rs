@@ -22,9 +22,9 @@ type ReadValueConsultV1<'a> = dyn Fn(
     ResolvedFunctionLoweringInputV1<'_>, &CanonicalSameModuleCallableKeyV1, &SourceExprSiteV1,
 ) -> Option<OriginalFormalActualSeedV1> + 'a;
 
+#[derive(Clone)]
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
-struct OriginalActualSourceContextV1
-<'a> {
+struct OriginalActualSourceContextV1<'a> {
     claims: &'a QualifiedStaticCallClaimIndexV1,
     caller: CanonicalSameModuleCallableKeyV1,
     owner: FunctionOwnerIdV1,
@@ -36,14 +36,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn for_point_premise(
         &self,
     ) -> Self {
-        Self {
-            claims: self.claims,
-            caller: self.caller.clone(),
-            owner: self.owner,
-            point_premise: true,
-            field_array_access: self.field_array_access,
-            read_value: self.read_value,
-        }
+        Self { point_premise: true, ..self.clone() }
     }
     /// Check the SAME original Static incoming and callee before source Return expansion.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn require_static_result_input_v1(
@@ -108,14 +101,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
         Ok(())
     }
     pub(super) fn for_legacy_actual(&self) -> Self {
-        Self {
-            claims: self.claims,
-            caller: self.caller.clone(),
-            owner: self.owner,
-            point_premise: false,
-            field_array_access: self.field_array_access,
-            read_value: self.read_value,
-        }
+        Self { point_premise: false, ..self.clone() }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn with_field_array_accesses_v1(
         mut self, consult: &'a FieldArrayAccessConsultV1<'a>,
@@ -123,11 +109,17 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn with_read_values_v1(
         mut self, consult: &'a ReadValueConsultV1<'a>,
     ) -> Self { self.read_value = Some(consult); self }
-    pub(super) fn read_value_seed_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source)
+    fn read_value_seed_v1(
         &self, input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1,
     ) -> Option<OriginalFormalActualSeedV1> {
         if input.owner() != self.owner { return None; }
-        (self.read_value?)(input, &self.caller, site)
+        let seed = (self.read_value?)(input, &self.caller, site)?;
+        // Keep the actual's reaching point so SUM and the borrower share
+        // the same original read proof, including when traversing a local.
+        if !self.point_premise && matches!(&seed, OriginalFormalActualSeedV1::FieldRead { source, .. }
+            if source.has_source_only_birth_v1()) { return None; }
+        Some(seed)
     }
     pub(super) fn is_point_premise(&self) -> bool {
         self.point_premise
@@ -194,34 +186,19 @@ impl<'a> OriginalActualSourceContextV1<'a> {
                 }
             };
         }
-        if let Some(request) = OriginalCoreOperandRequestV1::checked(input, method) {
-            return OriginalMethodResultResolutionV1::ConditionalCore(request);
-        }
-        let Some(inventory) = inventory else {
-            return OriginalMethodResultResolutionV1::Unknown;
-        };
         let call_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-            input.owner(),
-            method.site().clone(),
+            input.owner(), method.site().clone(),
         );
-        let mut rows = inventory
-            .source_rows_v1()
+        let mut rows = inventory.into_iter().flat_map(|inventory| inventory.source_rows_v1())
             .filter(|row| row.call == call_site);
         let Some(row) = rows.next() else {
-            return OriginalMethodResultResolutionV1::Unknown;
+            return OriginalCoreOperandRequestV1::checked(input, method)
+                .map_or(OriginalMethodResultResolutionV1::Unknown, OriginalMethodResultResolutionV1::ConditionalCore);
         };
-        if rows.next().is_some() || row.call.owner() != input.owner() {
-            return OriginalMethodResultResolutionV1::Unknown;
-        }
-        let Some(reference) = row.source.original_instance_reference_v1() else {
-            return OriginalMethodResultResolutionV1::Unknown;
-        };
-        if reference.callee_owner != row.callee
-            || !reference.matches_original_call_v1(input, method)
-        {
-            return OriginalMethodResultResolutionV1::Unknown;
-        }
-        OriginalMethodResultResolutionV1::InstanceResult(reference)
+        let reference = row.source.original_instance_reference_v1().filter(|reference|
+            rows.next().is_none() && reference.callee_owner == row.callee
+                && reference.matches_original_call_v1(input, method));
+        reference.map_or(OriginalMethodResultResolutionV1::Unknown, OriginalMethodResultResolutionV1::InstanceResult)
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked(
         caller: OriginalCallSourceCallerV1<'_>,

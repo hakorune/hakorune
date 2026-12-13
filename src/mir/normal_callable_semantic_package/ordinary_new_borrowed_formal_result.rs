@@ -31,7 +31,7 @@ pub(super) use composition::grounded_source_results_v1;
 #[path = "ordinary_new_borrowed_formal_result_scalar_loan.rs"]
 mod scalar_loan;
 pub(in crate::mir::normal_callable_semantic_package) use scalar_loan::{
-    issue_source_scalar_result_loan_v1, lend_source_scalar_result_arguments_v1, source_scalar_result_arguments_v1, required_scalar_source_walk_v1,
+    issue_source_scalar_result_loan_v1, lend_source_scalar_result_arguments_v1, source_scalar_result_arguments_v1, prepare_required_scalar_source_walk_v1,
     validate_source_scalar_result_loan_v1, corroborate_source_scalar_result_loan_v1,
 };
 
@@ -724,68 +724,3 @@ mod tests;
 #[cfg(test)]
 #[path = "ordinary_new_borrowed_formal_terminal_tests.rs"]
 mod terminal_tests;
-
-pub(super) fn instance_result_classes_v1(
-    pending: &BorrowedResultCohortV1,
-    needs: &[Result<Option<PreparedSourceCallNeedV1>, String>],
-    source: Option<&super::borrowed_formal_source::OriginalBorrowedFormalSourceV1>,
-) -> Vec<(
-    super::source::CallTargetReferenceV1,
-    BTreeSet<super::borrowed_formal_source::SourceValueAlternativeV1>,
-)> {
-    // Default-off: why a Call need stays without a result class.
-    let unclassified = |reference: &super::source::CallTargetReferenceV1, why: &str| {
-        if crate::config::env::builder_debug_enabled() {
-            eprintln!("[result-class] unclassified call={:?} callee={:?}: {why}", reference.call_site, reference.callee_owner);
-        }
-    };
-    needs
-        .iter()
-        .filter_map(|row| {
-            if crate::config::env::builder_debug_enabled() {
-                if let Err(error) = row { eprintln!("[result-class] need refused: {error}"); }
-            }
-            let need = match row.as_ref().ok()?.as_ref() {
-                Some(need) => need,
-                None => {
-                    if crate::config::env::builder_debug_enabled() { eprintln!("[result-class] no need row"); }
-                    return None;
-                }
-            };
-            let reference = need.reference();
-            if crate::config::env::builder_debug_enabled() {
-                eprintln!("[result-class] need call={:?} callee={:?}", reference.call_site, reference.callee_owner);
-            }
-            if let Some(original) = pending.original_return_source_v1(&reference.callee_owner).ok().flatten() {
-                if original.matches(&reference)
-                    && source.is_some_and(|source| original.is_original_text_return_v1(source))
-                {
-                    return Some((reference, BTreeSet::from([super::borrowed_formal_source::SourceValueAlternativeV1::Text])));
-                }
-            }
-            // Result classes belong to the original Return cohort, including
-            // strict input and stored-receiver calls. This source projection
-            // grants neither receiver admission nor execution permission.
-            let original = match need.result_requirement() {
-                LexicalCallSourceResultRequirementV1::ScalarReturnSource(original) => original,
-                LexicalCallSourceResultRequirementV1::ExistingBorrowedResult =>
-                    match pending.original_return_source_v1(&reference.callee_owner).ok().flatten() {
-                        Some(original) => original,
-                        None => {
-                            unclassified(&reference, "no original return source for the callee");
-                            return None;
-                        }
-                    },
-                _ => {
-                    unclassified(&reference, "result requirement is not a scalar return source");
-                    return None;
-                }
-            };
-            let class = pending.source_value_alternative_for_v1(&reference, original);
-            if class.is_none() {
-                unclassified(&reference, "return source has no single value class");
-            }
-            class.map(|class| (reference, BTreeSet::from([class])))
-        })
-        .collect()
-}

@@ -29,6 +29,32 @@ struct BirthStoreSourceRefV1 {
     store_ordinal: usize,
 }
 
+fn birth_store_for_writer<'a>(
+    constructors: &'a VerifiedInstanceConstructorSemanticBatchV1, source: &ConstructorSourceIdV1,
+    class: Option<&str>, write: &ObservedFieldWriteV1, field: CanonicalFieldRefV1,
+) -> Result<Option<(usize, &'a ConstructionStoreV1)>, FieldValueSourceIssueV1> {
+    use FieldValueSourceIssueV1 as Issue;
+    let mut rows = constructors.rows().iter().filter(|row| row.source_id() == source);
+    let row = rows.next().ok_or(Issue::ConstructorIdentity)?;
+    if rows.next().is_some() || row.kind() != ConstructorSourceKindV1::Birth || Some(row.box_name()) != class
+        || write.birth_source() != Some(source) { return Err(Issue::ConstructorIdentity); }
+    let plan = match row.construction_source() {
+        Ok(plan) => plan,
+        Err(crate::mir::normal_callable_semantic_package::ConstructionUnavailableV1::FieldContractUnsupported)
+            if row.object() == field.object() && write.stores_user_construction_v1()
+                && row.initializes_original_field_v1(write.owner(), write.assignment()) => return Ok(None),
+        Err(_) => return Err(Issue::ConstructionUnavailable),
+    };
+    if plan.constructor() != Some(&(source.clone(), write.owner())) || plan.object() != field.object() {
+        return Err(Issue::ConstructorIdentity);
+    }
+    let mut stores = plan.stores().iter().enumerate().filter(|(_, store)| store.assignment() == Some(write.assignment()));
+    let (ordinal, store) = stores.next().ok_or(Issue::StoreIdentity)?;
+    if stores.next().is_some() || store.field() != field || store.receiver_site() != Some(write.receiver_site())
+        || Some(store.receiver_binding()) != write.receiver() { return Err(Issue::StoreIdentity); }
+    Ok(Some((ordinal, store)))
+}
+
 #[derive(Debug)]
 pub(crate) struct DeclaredFieldValueSourceV1 {
     inventory: Rc<OriginalFieldWriterInventoryV1>,
@@ -38,6 +64,7 @@ pub(crate) struct DeclaredFieldValueSourceV1 {
     writers: Box<[usize]>,
     birth_stores: Box<[Option<BirthStoreSourceRefV1>]>,
     qualified_writers: BTreeSet<usize>,
+    source_only_birth: bool,
 }
 impl DeclaredFieldValueSourceV1 {
     pub(crate) fn field(&self) -> CanonicalFieldRefV1 { self.field }
@@ -48,6 +75,8 @@ impl DeclaredFieldValueSourceV1 {
     pub(crate) fn same_inventory(&self, claims: &OrdinaryNewFieldWriteClaimsV1) -> bool {
         Rc::ptr_eq(&self.inventory, &claims.writers)
     }
+
+    pub(crate) fn has_source_only_birth_v1(&self) -> bool { self.source_only_birth }
 
     pub(crate) fn needs_formal_target(&self, ordinal: usize) -> bool {
         self.writers.get(ordinal).is_some_and(|index| self.qualified_writers.contains(index))
@@ -86,24 +115,11 @@ impl DeclaredFieldValueSourceV1 {
         let write = &self.inventory.writes[index];
         let reference = self.birth_stores.get(writer_ordinal).ok_or(Issue::StoreIdentity)?;
         let Some(reference) = reference else {
-            return if write.birth_source().is_none() { Ok(None) } else { Err(Issue::ConstructorIdentity) };
+            return if write.birth_source().is_none() { Ok(None) } else { Err(Issue::ConstructionUnavailable) };
         };
-        let mut matching = constructors.rows().iter()
-            .filter(|row| row.source_id() == &reference.constructor);
-        let row = matching.next().ok_or(Issue::ConstructorIdentity)?;
-        if matching.next().is_some() || row.kind() != ConstructorSourceKindV1::Birth
-            || Some(row.box_name()) != write.owner_box()
-            || write.birth_source() != Some(row.source_id())
-        { return Err(Issue::ConstructorIdentity); }
-        let plan = row.construction_source().as_ref().map_err(|_| Issue::ConstructionUnavailable)?;
-        if plan.constructor() != Some(&(reference.constructor.clone(), write.owner()))
-            || plan.object() != self.field.object()
-        { return Err(Issue::ConstructorIdentity); }
-        let store = plan.stores().get(reference.store_ordinal).ok_or(Issue::StoreIdentity)?;
-        if store.field() != self.field || store.assignment() != Some(write.assignment())
-            || store.receiver_site() != Some(write.receiver_site())
-            || Some(store.receiver_binding()) != write.receiver()
-        { return Err(Issue::StoreIdentity); }
+        let (ordinal, store) = birth_store_for_writer(constructors, &reference.constructor, write.owner_box(), write, self.field)?
+            .ok_or(Issue::ConstructionUnavailable)?;
+        if ordinal != reference.store_ordinal { return Err(Issue::StoreIdentity); }
         Ok(Some(store))
     }
 }
@@ -330,6 +346,7 @@ fn issue_one(
         &OwnedExprSiteV1::new(first.owner(), first.assignment().target_site().clone()), name,
     ).map_err(|_| Issue::Declaration)?.ok_or(Issue::Declaration)?;
     let mut birth_stores = Vec::new();
+    let mut source_only_birth = false;
     for index in &writers {
         let write = &inventory.writes[*index];
         let attributed = match qualified.get(index) {
@@ -343,22 +360,11 @@ fn issue_one(
             || plan.nodes().first().is_none_or(|node| node.site() != write.assignment().value_site())
         { return Err(Issue::OriginalPlan); }
         let reference = if let Some(source) = write.birth_source() {
-            let mut constructors = constructors.rows().iter().filter(|row| row.source_id() == source);
-            let constructor = constructors.next().ok_or(Issue::ConstructorIdentity)?;
-            if constructors.next().is_some() || constructor.kind() != ConstructorSourceKindV1::Birth
-                || constructor.box_name() != class
-            { return Err(Issue::ConstructorIdentity); }
-            let construction = constructor.construction_source().as_ref().map_err(|_| Issue::ConstructionUnavailable)?;
-            if construction.constructor() != Some(&(source.clone(), write.owner()))
-                || construction.object() != field.object()
-            { return Err(Issue::ConstructorIdentity); }
-            let mut stores = construction.stores().iter().enumerate()
-                .filter(|(_, store)| store.assignment() == Some(write.assignment()));
-            let (ordinal, store) = stores.next().ok_or(Issue::StoreIdentity)?;
-            if stores.next().is_some() || store.field() != field
-                || store.receiver_site() != Some(write.receiver_site())
-            || Some(store.receiver_binding()) != write.receiver()
-            { return Err(Issue::StoreIdentity); }
+            let Some((ordinal, _)) = birth_store_for_writer(constructors, source, Some(class), write, field)? else {
+                source_only_birth = true;
+                birth_stores.push(None);
+                continue;
+            };
             Some(BirthStoreSourceRefV1 { constructor: source.clone(), store_ordinal: ordinal })
         } else { None };
         birth_stores.push(reference);
@@ -368,7 +374,18 @@ fn issue_one(
     for constructor in constructors.rows().iter()
         .filter(|row| row.box_name() == class && row.kind() == ConstructorSourceKindV1::Birth)
     {
-        let plan = constructor.construction_source().as_ref().map_err(|_| Issue::ConstructionUnavailable)?;
+        let Ok(plan) = constructor.construction_source() else {
+            // For an unsupported Birth plan the closed census must still
+            // contain precisely its original initializing assignment.
+            if writers.iter().filter(|index| {
+                let write = &inventory.writes[**index];
+                write.birth_source() == Some(constructor.source_id())
+            }).count() != 1 { return Err(Issue::ConstructionUnavailable); }
+            continue;
+        };
+        if source_only_birth && !plan.stores().iter().any(|store| store.field() == field) {
+            return Err(Issue::MissingWriter);
+        }
         for store in plan.stores().iter().filter(|store| store.field() == field) {
             if writers.iter().filter(|index| {
                 let write = &inventory.writes[**index];
@@ -384,6 +401,7 @@ fn issue_one(
         declared_type_reference,
         writers: writers.into_boxed_slice(), birth_stores: birth_stores.into_boxed_slice(),
         qualified_writers: qualified.keys().copied().collect(),
+        source_only_birth,
     })
 }
 

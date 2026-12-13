@@ -145,6 +145,24 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_claims_fixtu
         &std::rc::Rc<super::super::OriginalFieldWriterInventoryV1>,
     ) -> R,
 ) -> R {
+    with_source_fixture_catalogs(source, |batch, selected, constructors, parameters, main, writers, _, _| {
+        test(batch, selected, constructors, parameters, main, writers)
+    })
+}
+
+fn with_source_fixture_catalogs<R>(
+    source: &str,
+    test: impl FnOnce(
+        &VerifiedResolvedCallableSemanticBatchV1,
+        &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
+        &crate::mir::normal_callable_semantic_package::instance_constructor_semantic::VerifiedInstanceConstructorSemanticBatchV1,
+        &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        Option<&super::super::lexical_instance_call::BorrowedAppMainSourceLoanV1<'_>>,
+        &std::rc::Rc<super::super::OriginalFieldWriterInventoryV1>,
+        &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
+        &crate::mir::normal_callable_semantic_package::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1,
+    ) -> R,
+) -> R {
     use crate::mir::builder::{
         issue_source_backed_same_module_callable_catalog_v1, NormalRootExecutionConsumerV1,
     };
@@ -221,7 +239,60 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_claims_fixtu
                 .collect(),
         })
         .collect();
-    test(&batch, &selected, &constructors, &parameters, main.as_ref(), &writers)
+    test(&batch, &selected, &constructors, &parameters, main.as_ref(), &writers, &brands, &static_claims)
+}
+
+pub(in crate::mir::normal_callable_semantic_package) struct SourcePreflightFixture<'a> {
+    pub batch: &'a VerifiedResolvedCallableSemanticBatchV1,
+    pub selected: &'a crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
+    pub constructors: &'a crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
+    pub parameters: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    pub main: Option<&'a super::super::lexical_instance_call::BorrowedAppMainSourceLoanV1<'a>>,
+    pub entries: &'a crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
+    pub fields: &'a super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+    pub classes: &'a OrdinaryNewResultClassClaimsV1,
+    pub targets: &'a [Result<Option<super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1>, String>],
+    pub ingress: &'a Result<super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1, String>,
+}
+
+pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fixture<R>(
+    source: &str,
+    test: impl FnOnce(SourcePreflightFixture<'_>) -> R,
+) -> R {
+    use super::super::coseal_issue::{prepare_source_preflight_v1, source_claims};
+    use std::collections::BTreeMap;
+    with_source_fixture_catalogs(source, |batch, selected, constructors, parameters, main, writers, brands, statics| {
+        let catalog = crate::mir::callable_parameter_contract::issue_callable_parameter_contract_v1(batch).unwrap();
+        let entries = crate::mir::resolved_semantics::CallableHomeAbiIssuerV1::issue_source_entry_home_catalog_v1(
+            batch, &catalog,
+        ).unwrap();
+        let (fields, residences, classes, mut children) = source_claims::prepare_source_claims(
+            batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), Some(&entries),
+        ).unwrap();
+        let mut array_fields = BTreeMap::new();
+        let mut array_writes = Vec::new();
+        let mut array_reads = Vec::new();
+        for box_source in batch.ordinary_box_coverage().rows() {
+            let census = super::super::array_i64_fields::issue_array_i64_fields_v1(
+                selected, batch, constructors, box_source,
+            ).unwrap();
+            if !census.integer_fields.is_empty() {
+                array_fields.insert(box_source.name().into(), census.integer_fields);
+            }
+            array_writes.extend(census.write_fields.into_vec());
+            array_reads.extend(census.field_reads.into_vec());
+        }
+        let (_, _, targets, ingress, _, _) = prepare_source_preflight_v1(
+            Some(brands), batch, selected, &BTreeMap::new(), constructors, parameters, statics,
+            main.map(|main| main.batch_slot()), main, None, &[], &entries, &fields, &classes,
+            &residences, &array_fields, &array_writes, &array_reads, &mut children,
+        ).expect("original source preflight");
+        let targets = targets.expect("resolved source targets");
+        test(SourcePreflightFixture {
+            batch, selected, constructors, parameters, main, entries: &entries,
+            fields: &fields, classes: &classes, targets: &targets, ingress: &ingress,
+        })
+    })
 }
 
 #[path = "main_source_tests.rs"]

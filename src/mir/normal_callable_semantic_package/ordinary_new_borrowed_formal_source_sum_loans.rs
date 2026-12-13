@@ -312,7 +312,16 @@ impl PreparedBorrowedFormalIngressV1 {
         site: &SourceExprSiteV1, binding: BindingRefV1,
     ) -> Option<Rc<SourceValueSumV1>> {
         flow.origin(flow.read(site, binding)?)?;
-        lend_original_point_sum(&self.original_formal_seeds, &self.source_incoming, flow, site, binding)
+        self.lend_prepared_point_sum_v1(flow, site, binding)
+    }
+    fn lend_prepared_point_sum_v1(
+        &self,
+        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<Rc<SourceValueSumV1>> {
+        self.corroborated_original_v1().then_some(())?;
+        self.original_formal_seeds.source_sums.as_ref()?.lend_point_v1(flow, site, binding)
     }
     pub(in crate::mir::normal_callable_semantic_package) fn lend_current_scalar_sum_v1(
         &self,
@@ -325,13 +334,7 @@ impl PreparedBorrowedFormalIngressV1 {
             .flows
             .get(&read.binding().owner())?;
         read.point_for_original_flow_v1(flow)?;
-        lend_original_point_sum(
-            product,
-            &self.source_incoming,
-            flow,
-            read.read(),
-            read.binding(),
-        )
+        self.lend_prepared_point_sum_v1(flow, read.read(), read.binding())
     }
     /// Lend the SAME complete original input census without choosing a protocol.
     /// Known nonfinite alternatives are retained; missing roots remain unselected.
@@ -356,7 +359,7 @@ impl PreparedBorrowedFormalIngressV1 {
     ) -> Option<Rc<SourceValueSumV1>> {
         let product = &self.original_formal_seeds;
         let flow = product.source_sums.as_ref()?.flows.get(&binding.owner())?;
-        lend_original_point_sum(product, &self.source_incoming, flow, site, binding)
+        self.lend_prepared_point_sum_v1(flow, site, binding)
     }
     pub(in crate::mir::normal_callable_semantic_package) fn lend_source_value_sum_v1(
         &self,
@@ -454,14 +457,8 @@ impl OriginalIntegerBasisV1 {
                 sum,
             } => {
                 sum.signed_only()
-                    && lend_original_point_sum(
-                        &source.original_formal_seeds,
-                        &source.source_incoming,
-                        flow,
-                        site,
-                        *binding,
-                    )
-                    .is_some_and(|current| Rc::ptr_eq(sum, &current))
+                    && source.lend_prepared_point_sum_v1(flow, site, *binding)
+                        .is_some_and(|current| Rc::ptr_eq(sum, &current))
             }
             Self::IncomingSourceSum { origin, sum, .. } => {
                 sum.signed_only()
@@ -492,6 +489,11 @@ impl OriginalBorrowedFormalSourceV1 {
     ) -> Option<Rc<SourceValueSumV1>> {
         flow.origin(flow.read(site, binding)?)?;
         lend_original_point_sum(&self.seeds, &self.inventory, flow, site, binding)
+    }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn receiver_sums_v1(&self) -> Option<OriginalReceiverSumsV1<'_>> {
+        self.seeds.corroborate_original_v1(&self.inventory).then_some(())?;
+        self.seeds.source_sums.as_ref().map(OriginalReceiverSumsV1)
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_declared_field_sum_v1(
         &self, class: &str, name: &str,
@@ -574,6 +576,36 @@ fn lend_original_declared_field_sum(
     rows.next().is_none().then(|| Rc::clone(sum))
 }
 
+/// Shared read-only borrow of one corroborated inventory and solved graph.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+struct OriginalReceiverSumsV1<'a>(&'a OriginalSourceSumsV1);
+
+impl OriginalReceiverSumsV1<'_> {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+    fn lexical_receiver_sum_v1(
+        &self,
+        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+        entry_formal: bool,
+    ) -> Option<&SourceValueSumV1> {
+        use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
+        let flow = input.function().expression_source().value_flow()?;
+        if !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
+            return None;
+        }
+        let value = self.0.exact_read_v1(flow, site, binding)?;
+        let origin = flow.origin(value)?;
+        self.0.points.get(&(binding.owner(), value)).or_else(|| {
+            if entry_formal && matches!(origin, SourceValueOriginV1::Entry(original) if *original == binding) {
+                self.0.values.get(&binding)
+            } else {
+                None
+            }
+        }).map(Rc::as_ref)
+    }
+}
+
 fn lend_original_point_sum(
     product: &OriginalFormalSeedProductV1,
     inventory: &BorrowedIncomingInventoryV1,
@@ -584,15 +616,30 @@ fn lend_original_point_sum(
     binding: BindingRefV1,
 ) -> Option<Rc<SourceValueSumV1>> {
     product.corroborate_original_v1(inventory).then_some(())?;
-    let sums = product.source_sums.as_ref()?;
-    let owner = binding.owner();
-    if flow.owner() != owner
-        || !flow.is_complete()
-        || !std::sync::Arc::ptr_eq(flow, sums.flows.get(&owner)?)
-    {
-        return None;
+    product.source_sums.as_ref()?.lend_point_v1(flow, site, binding)
+}
+
+impl OriginalSourceSumsV1 {
+    fn lend_point_v1(
+        &self,
+        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<Rc<SourceValueSumV1>> {
+        let value = self.exact_read_v1(flow, site, binding)?;
+        self.points.get(&(binding.owner(), value)).map(Rc::clone)
     }
-    sums.points
-        .get(&(owner, flow.read(site, binding)?))
-        .map(Rc::clone)
+    fn exact_read_v1(
+        &self,
+        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1> {
+        let owner = binding.owner();
+        if flow.owner() != owner || !flow.is_complete()
+            || !std::sync::Arc::ptr_eq(flow, self.flows.get(&owner)?) {
+            return None;
+        }
+        flow.read(site, binding)
+    }
 }

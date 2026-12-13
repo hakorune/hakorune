@@ -10,6 +10,7 @@ mod graph;
 use graph::{Graph, Node, OriginalSourceSumGraphV1, project_graph_v1, project_field_sums_v1};
 #[path = "ordinary_new_borrowed_formal_source_sum_loans.rs"]
 mod loans;
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use loans::OriginalReceiverSumsV1;
 pub(in crate::mir) use crate::mir::resolved_semantics::source_value_class::{
     SourceValueAlternativeV1, SourceValueClassFactsV1, SourceValueSumV1,
 };
@@ -73,23 +74,34 @@ impl OriginalSourceSumsV1 {
                 || row.source.original_instance_reference_v1().as_ref() != Some(reference) {
                 return Err(freeze("source-sum/caller-owner"));
             }
+            if let Some(loan) = row.source.original_borrowed_call_result_v1() {
+                if let Some(declaration) = loan.declared_read_result_v1() {
+                    if loan.call() != &reference.call_site || loan.key() != &reference.target
+                        || loan.callee_owner() != reference.callee_owner || loan.receiver() != &reference.receiver_site
+                        || !loan.declared_result_matches_v1(facts.borrowed_result_declaration_v1(&reference.target)) {
+                        return Err(freeze("source-sum/caller-owner"));
+                    }
+                    classes.insert(reference.call_site.clone(), (reference.clone(), BTreeSet::from([
+                        SourceValueAlternativeV1::Object(declaration.declared_type().into()),
+                        SourceValueAlternativeV1::Null,
+                    ])));
+                    continue;
+                }
+            }
             if !matches!(facts.get(row.source.target()), Some(Class::Object(_) | Class::NullableObject(_))) { continue; }
-            let roots = if let Some(target) = row.source.instance() {
-                facts.object_call_source_v1(batch, selected, target).map_err(freeze)?;
-                facts.checked_original_source_roots_v1(target.target(), target.callee_owner()).map_err(freeze)?
-            } else {
-                // The pending Stored source already retains its exact owning
-                // result loan. Lending its roots does not select that receiver.
-                let Some(loan) = row.source.original_owning_object_input_v1() else { continue; };
+            let acquired;
+            let roots = if let Some(loan) = row.source.original_owning_object_input_v1() {
                 if loan.call() != &reference.call_site || loan.key() != &reference.target
                     || loan.callee_owner() != reference.callee_owner
                     || loan.receiver() != Some(&reference.receiver_site)
                     || !loan.matches_arguments_v1(&reference.argument_sites) {
                     return Err(freeze("source-sum/caller-owner"));
                 }
-                facts.recheck_owning_object_local_input_roots_v1(loan).map_err(freeze)?;
-                facts.checked_original_source_roots_v1(loan.key(), loan.callee_owner()).map_err(freeze)?
-            };
+                facts.recheck_owning_object_local_input_roots_v1(loan).map_err(freeze)?
+            } else if let Some(target) = row.source.instance() {
+                acquired = facts.object_call_source_v1(batch, selected, target).map_err(freeze)?;
+                acquired.roots()
+            } else { continue; };
             let mut values = BTreeSet::new();
             for root in roots {
                 values.insert(match root.origin() {
@@ -101,15 +113,8 @@ impl OriginalSourceSumsV1 {
             classes.insert(reference.call_site.clone(), (reference.clone(), values));
         }
         let classes: Vec<_> = classes.into_values().collect();
-        if classes.is_empty() { return Ok(()); }
-        if !self.join_instance_result_classes_v1(&classes) { return Err(freeze("source-sum/caller-owner")); }
-        // These immutable original roots remain ground when later scalar
-        // summaries re-solve the same graph; they grant no execution capability.
-        for node in &mut self.graph.nodes {
-            if let Some((_, values)) = classes.iter().find(|(reference, _)| node.instance_result.as_ref() == Some(reference)) {
-                node.atoms.extend(values.iter().cloned());
-                node.unconditional = true;
-            }
+        if !classes.is_empty() && !self.join_instance_result_classes_v1(&classes, true) {
+            return Err(freeze("source-sum/caller-owner"));
         }
         Ok(())
     }
@@ -124,6 +129,7 @@ impl OriginalSourceSumsV1 {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1,
             BTreeSet<SourceValueAlternativeV1>,
         )],
+        original_roots: bool,
     ) -> bool {
         let mut nodes = self.graph.nodes.clone();
         for node in &mut nodes {
@@ -152,6 +158,9 @@ impl OriginalSourceSumsV1 {
             if let Some(original) = self.core_calls.get(site).filter(|original| original.matches(current)) {
                 *current = Rc::clone(original);
             }
+        }
+        if original_roots {
+            self.graph.nodes = nodes;
         }
         self.fields = project_field_sums_v1(&self.graph, &all, Some(&self.fields));
         self.values = formals;

@@ -145,6 +145,17 @@ impl BorrowedIncomingSourceV1 {
             Self::Static(_) => None,
         }
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_borrowed_call_result_v1(&self)
+        -> Option<&super::super::super::result_class_claim::BorrowedCallSourceLoanV1> {
+        self.original_result_requirement_v1()?.borrowed_nullable_call_source()
+    }
+    fn original_result_requirement_v1(&self) -> Option<&LexicalCallSourceResultRequirementV1> {
+        match self {
+            Self::PendingStored(row) | Self::SelectedStored { original: row, .. } => Some(&row.result),
+            Self::Instance(row) => Some(&row.result_requirement),
+            Self::Static(_) => None,
+        }
+    }
     pub(in crate::mir::normal_callable_semantic_package) fn instance(
         &self,
     ) -> Option<&super::super::LexicalInstanceCallSourceTargetV1> {
@@ -463,12 +474,7 @@ impl BorrowedIncomingSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn unit_discard_source_v1(
         &self,
     ) -> Option<&super::super::borrowed_formal_result::original::OriginalReturnSourceLoanV1> {
-        let requirement = match self {
-            Self::Instance(row) | Self::SelectedStored { target: row, .. } => &row.result_requirement,
-            Self::PendingStored(row) => &row.result,
-            Self::Static(_) => return None,
-        };
-        match requirement {
+        match self.original_result_requirement_v1()? {
             LexicalCallSourceResultRequirementV1::UnitDiscardSource(source) => Some(source),
             _ => None,
         }

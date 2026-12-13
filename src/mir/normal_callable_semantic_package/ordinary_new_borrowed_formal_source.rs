@@ -42,7 +42,7 @@ use actual_seed::{
 mod source_seeds;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) use source_seeds::OriginalBorrowedFormalSourceV1;
 pub(super) use source_seeds::{ OriginalIntegerBasisV1, OriginalNewI64InputsLoanV1, OriginalNewSourceLoanV1, OriginalFormalObjectBasisV1};
-pub(super) use source_seeds::OriginalFormalSeedProductV1;
+pub(super) use source_seeds::{OriginalFormalSeedProductV1, OriginalMapGetLoansV1, OriginalReceiverSumsV1};
 pub(in crate::mir::normal_callable_semantic_package) use source_seeds::ClosedOriginalCoreSourceV1;
 #[path = "ordinary_new_borrowed_formal_source_static_cohort.rs"]
 mod static_cohort;
@@ -303,7 +303,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_formal_
     let inventory = prepare_original_incoming_v1(
         None, batch, selected, &BTreeMap::new(), contracts, &calls, &drafts.0, &drafts.1,
         None, &BTreeMap::new(), None, None, instance_constructors,
-        entry_home_loans, local_candidates, callable_result_classes, &drafts.3, &BTreeMap::new(), &[], &[], &[], None,
+        entry_home_loans, local_candidates, callable_result_classes, &drafts.3, &BTreeMap::new(), &[], &[], &[], None, &Default::default(),
     );
     finish_ingress_from_drafts_v1(
         None,

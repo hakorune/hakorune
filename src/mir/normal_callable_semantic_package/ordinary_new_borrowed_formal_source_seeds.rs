@@ -5,6 +5,7 @@ use super::*;
 mod preparation;
 #[path = "ordinary_new_borrowed_formal_source_sum.rs"]
 mod source_sum;
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use source_sum::OriginalReceiverSumsV1;
 pub(super) use preparation::prepare_original_formal_seeds_v1;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) use source_sum::OriginalIntegerBasisV1;
 pub(in crate::mir) use source_sum::{SourceValueSumV1, SourceValueAlternativeV1};
@@ -15,6 +16,12 @@ mod new_seeds;
 mod object_producer;
 
 use std::rc::Rc;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1;
+
+/// Loan issuance belongs to each original Get site across source inventory rebuilds.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
+type OriginalMapGetLoansV1 =
+    std::cell::RefCell<BTreeMap<OwnedExprSiteV1, Result<Option<Rc<StoredMapGetSourceLoanV1>>, String>>>;
 #[path = "ordinary_new_borrowed_formal_source_object.rs"]
 mod source_object;
 pub(in crate::mir::normal_callable_semantic_package) use source_object::OriginalFormalObjectBasisV1;
@@ -83,7 +90,7 @@ impl OriginalBorrowedFormalSourceV1 {
             return Ok(false);
         }
         let Some(sums) = self.seeds.source_sums.as_mut() else { return Ok(false); };
-        if !sums.join_instance_result_classes_v1(classes) { return Ok(false); }
+        if !sums.join_instance_result_classes_v1(classes, false) { return Ok(false); }
         // The same solver may close new Core demands after an instance Return
         // joins. Retain old canonical receipts and issue only the newly closed
         // sites through their original input; no second source census is needed.

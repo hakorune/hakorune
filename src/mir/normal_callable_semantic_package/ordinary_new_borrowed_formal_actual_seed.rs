@@ -24,9 +24,11 @@ pub(super) enum OriginalFormalActualSeedV1 {
     /// This source dependency grants no nonnull, live Home or executable read.
     MapField {
         read: OwnedExprSiteV1,
-        get: Box<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>,
+        get: Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>,
         source: Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::DeclaredFieldValueSourceV1>,
     },
+    /// This original get supplies a possible payload, without a checked read.
+    DirectMapGet(Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>),
     /// Original formal field read. The graph must independently close the
     /// receiver class and the complete field-writer SUM; this grants no read.
     FormalField {
@@ -35,11 +37,12 @@ pub(super) enum OriginalFormalActualSeedV1 {
         class: Box<str>,
         source: Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::DeclaredFieldValueSourceV1>,
     },
-    /// A Text field of the entry receiver or of a locally constructed object. The graph closes it
-    /// through the field's complete all-writer node; the read itself is issued separately.
-    FieldText {
+    /// An original field read uses the complete all-writer node. Its
+    /// declaration constrains nominal values without supplying a writer.
+    FieldRead {
         read: OwnedExprSiteV1,
         source: Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::DeclaredFieldValueSourceV1>,
+        nominal: Option<crate::mir::declared_type_storage::DeclaredObjectFieldTypeV1>,
     },
     ReturnedField(Box<super::super::super::result_class_claim::ReturnedFieldSourceLoanV1>),
     Mixed {
@@ -81,7 +84,7 @@ impl OriginalFormalActualSeedV1 {
     /// Scalar reaching-value analysis must not replace their original proof.
     fn retains_original_binding_anchor_v1(&self) -> bool {
         match self {
-            Self::DeclaredRead(_) | Self::MapField { .. } | Self::FormalField { .. } | Self::FieldText { .. } | Self::ReturnedField(_) | Self::Mixed { .. } | Self::Class(_)
+            Self::DeclaredRead(_) | Self::MapField { .. } | Self::FormalField { .. } | Self::FieldRead { nominal: None, .. } | Self::ReturnedField(_) | Self::Mixed { .. } | Self::Class(_)
                 | Self::Forward { .. } | Self::ProviderStatic(_) => true,
             Self::SourceOnly(source) | Self::SumUnknown(source)
                 | Self::PointValue { legacy: source, .. } => source.retains_original_binding_anchor_v1(),
@@ -127,8 +130,8 @@ impl OriginalFormalActualSeedV1 {
             Self::SumUnknown(legacy) | Self::PointValue { legacy, .. } => {
                 legacy.project_selected_v1(caller, transport_owners)
             }
-            Self::MapField { .. } | Self::FormalField { .. } | Self::FieldText { .. }
-            | Self::Binary { .. }
+            Self::MapField { .. } | Self::DirectMapGet(_) | Self::FormalField { .. }
+            | Self::FieldRead { .. } | Self::Binary { .. }
             | Self::Conflict
             | Self::ProviderStatic(_)
             | Self::Scalar(SourceScalarKind::Bool)
@@ -488,6 +491,8 @@ pub(super) fn classify_original_actual_seed_with_seen_v1(
             Some(&legacy_context),
             inherited,
         );
+        // A typed field read keeps its original anchor in the legacy projection.
+        // The actual SUM comes through the exact point, including aliases and joins.
         if legacy.retains_original_binding_anchor_v1() {
             return legacy;
         }
