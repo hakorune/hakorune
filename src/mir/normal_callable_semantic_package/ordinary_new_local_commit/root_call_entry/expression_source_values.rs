@@ -3,15 +3,22 @@ use super::*;
 use crate::mir::core_method_result_kind::CoreMethodSemanticLawV2 as Law;
 use std::ops::ControlFlow;
 
+fn original_const_at(dst: ValueId, instruction: &MirInstruction) -> Option<&crate::mir::ConstValue> {
+    match instruction {
+        MirInstruction::Const { dst: actual_dst, value } if *actual_dst == dst => Some(value),
+        _ => None,
+    }
+}
+
 pub(in crate::mir) fn original_const_matches_v1(
     literal: &Literal,
     dst: ValueId,
     instruction: &MirInstruction,
 ) -> bool {
-    let MirInstruction::Const { dst: actual_dst, value } = instruction else {
+    let Some(value) = original_const_at(dst, instruction) else {
         return false;
     };
-    *actual_dst == dst && match (literal, value) {
+    match (literal, value) {
         (Literal::Integer(expected), crate::mir::ConstValue::Integer(actual)) => expected == actual,
         (Literal::Bool(expected), crate::mir::ConstValue::Bool(actual)) => expected == actual,
         (Literal::String(expected), crate::mir::ConstValue::String(actual)) => expected.as_ref() == actual.as_str(),
@@ -284,7 +291,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }) {
                     return Err(freeze("expression/reference-source-node"));
                 }
-                self.require_unique(|row| original_const_matches_v1(&Literal::Null, *value, row))?;
+                self.require_unique(|row| original_const_at(*value, row) == Some(&crate::mir::ConstValue::Null))?;
                 continue;
             }
             if let (
