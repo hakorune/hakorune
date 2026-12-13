@@ -574,10 +574,13 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     (Some(state), None) | (None, Some(state)) => state,
                     (Some((a_homes, a_carriers)), Some((b_homes, b_carriers))) => {
                         use crate::mir::resolved_semantics::home_new_prefix::{DynamicBranchInputV1, HomesV1};
+                        let joined = HomesV1::join_branch_v1(
+                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &[], dynamic_joins,
+                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         for branch in dynamic_joins {
-                            for (arm, (homes, carriers)) in [(&a_homes, &a_carriers), (&b_homes, &b_carriers)].into_iter().enumerate() {
-                                if let DynamicBranchInputV1::Acquire { prior, loop_body, .. } = &branch.incoming()[arm].2 {
-                                    if !loop_body || &prior[..] != homes.as_slice() {
+                            for (arm, carriers) in [&a_carriers, &b_carriers].into_iter().enumerate() {
+                                if let DynamicBranchInputV1::Acquire { loop_body, .. } = &branch.incoming()[arm].2 {
+                                    if !loop_body {
                                         return Err(reject("execution-branch-home-join"));
                                     }
                                     returns.push((SourceLoopCarrierPointV2::BranchAcquire {
@@ -586,9 +589,6 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                                 }
                             }
                         }
-                        let joined = HomesV1::join_branch_v1(
-                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &[], dynamic_joins,
-                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         let carriers = merge_text_carrier_branches(input, site, a_carriers, &b_carriers)?;
                         (joined.into_boxed_slice().into_vec(), carriers)
                     }
