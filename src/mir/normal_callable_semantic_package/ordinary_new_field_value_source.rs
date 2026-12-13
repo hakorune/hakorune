@@ -29,6 +29,32 @@ struct BirthStoreSourceRefV1 {
     store_ordinal: usize,
 }
 
+fn birth_store_for_writer<'a>(
+    constructors: &'a VerifiedInstanceConstructorSemanticBatchV1, source: &ConstructorSourceIdV1,
+    class: Option<&str>, write: &ObservedFieldWriteV1, field: CanonicalFieldRefV1,
+) -> Result<Option<(usize, &'a ConstructionStoreV1)>, FieldValueSourceIssueV1> {
+    use FieldValueSourceIssueV1 as Issue;
+    let mut rows = constructors.rows().iter().filter(|row| row.source_id() == source);
+    let row = rows.next().ok_or(Issue::ConstructorIdentity)?;
+    if rows.next().is_some() || row.kind() != ConstructorSourceKindV1::Birth || Some(row.box_name()) != class
+        || write.birth_source() != Some(source) { return Err(Issue::ConstructorIdentity); }
+    let plan = match row.construction_source() {
+        Ok(plan) => plan,
+        Err(crate::mir::normal_callable_semantic_package::ConstructionUnavailableV1::FieldContractUnsupported)
+            if row.object() == field.object() && write.stores_user_construction_v1()
+                && row.initializes_original_field_v1(write.owner(), write.assignment()) => return Ok(None),
+        Err(_) => return Err(Issue::ConstructionUnavailable),
+    };
+    if plan.constructor() != Some(&(source.clone(), write.owner())) || plan.object() != field.object() {
+        return Err(Issue::ConstructorIdentity);
+    }
+    let mut stores = plan.stores().iter().enumerate().filter(|(_, store)| store.assignment() == Some(write.assignment()));
+    let (ordinal, store) = stores.next().ok_or(Issue::StoreIdentity)?;
+    if stores.next().is_some() || store.field() != field || store.receiver_site() != Some(write.receiver_site())
+        || Some(store.receiver_binding()) != write.receiver() { return Err(Issue::StoreIdentity); }
+    Ok(Some((ordinal, store)))
+}
+
 #[derive(Debug)]
 pub(crate) struct DeclaredFieldValueSourceV1 {
     inventory: Rc<OriginalFieldWriterInventoryV1>,
@@ -91,22 +117,9 @@ impl DeclaredFieldValueSourceV1 {
         let Some(reference) = reference else {
             return if write.birth_source().is_none() { Ok(None) } else { Err(Issue::ConstructionUnavailable) };
         };
-        let mut matching = constructors.rows().iter()
-            .filter(|row| row.source_id() == &reference.constructor);
-        let row = matching.next().ok_or(Issue::ConstructorIdentity)?;
-        if matching.next().is_some() || row.kind() != ConstructorSourceKindV1::Birth
-            || Some(row.box_name()) != write.owner_box()
-            || write.birth_source() != Some(row.source_id())
-        { return Err(Issue::ConstructorIdentity); }
-        let plan = row.construction_source().as_ref().map_err(|_| Issue::ConstructionUnavailable)?;
-        if plan.constructor() != Some(&(reference.constructor.clone(), write.owner()))
-            || plan.object() != self.field.object()
-        { return Err(Issue::ConstructorIdentity); }
-        let store = plan.stores().get(reference.store_ordinal).ok_or(Issue::StoreIdentity)?;
-        if store.field() != self.field || store.assignment() != Some(write.assignment())
-            || store.receiver_site() != Some(write.receiver_site())
-            || Some(store.receiver_binding()) != write.receiver()
-        { return Err(Issue::StoreIdentity); }
+        let (ordinal, store) = birth_store_for_writer(constructors, &reference.constructor, write.owner_box(), write, self.field)?
+            .ok_or(Issue::ConstructionUnavailable)?;
+        if ordinal != reference.store_ordinal { return Err(Issue::StoreIdentity); }
         Ok(Some(store))
     }
 }
@@ -347,33 +360,11 @@ fn issue_one(
             || plan.nodes().first().is_none_or(|node| node.site() != write.assignment().value_site())
         { return Err(Issue::OriginalPlan); }
         let reference = if let Some(source) = write.birth_source() {
-            let mut constructors = constructors.rows().iter().filter(|row| row.source_id() == source);
-            let constructor = constructors.next().ok_or(Issue::ConstructorIdentity)?;
-            if constructors.next().is_some() || constructor.kind() != ConstructorSourceKindV1::Birth
-                || constructor.box_name() != class
-            { return Err(Issue::ConstructorIdentity); }
-            let construction = match constructor.construction_source() {
-                Ok(construction) => construction,
-                Err(crate::mir::normal_callable_semantic_package::ConstructionUnavailableV1::FieldContractUnsupported)
-                    if constructor.object() == field.object() && write.stores_user_construction_v1()
-                        && constructor.initializes_original_field_v1(write.owner(), write.assignment()) =>
-                {
-                    source_only_birth = true;
-                    birth_stores.push(None);
-                    continue;
-                }
-                Err(_) => return Err(Issue::ConstructionUnavailable),
+            let Some((ordinal, _)) = birth_store_for_writer(constructors, source, Some(class), write, field)? else {
+                source_only_birth = true;
+                birth_stores.push(None);
+                continue;
             };
-            if construction.constructor() != Some(&(source.clone(), write.owner()))
-                || construction.object() != field.object()
-            { return Err(Issue::ConstructorIdentity); }
-            let mut stores = construction.stores().iter().enumerate()
-                .filter(|(_, store)| store.assignment() == Some(write.assignment()));
-            let (ordinal, store) = stores.next().ok_or(Issue::StoreIdentity)?;
-            if stores.next().is_some() || store.field() != field
-                || store.receiver_site() != Some(write.receiver_site())
-            || Some(store.receiver_binding()) != write.receiver()
-            { return Err(Issue::StoreIdentity); }
             Some(BirthStoreSourceRefV1 { constructor: source.clone(), store_ordinal: ordinal })
         } else { None };
         birth_stores.push(reference);
