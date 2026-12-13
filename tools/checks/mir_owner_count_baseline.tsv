@@ -71,3 +71,8 @@ borrowed_formal_ingress_issue_writers	2
 map_read_fact_writers	1
 retained_local_emission_progress_owners	1
 source_loop_branch_phi_writers	1
+# DL-17b shares static actual, expression leaf and branch snapshot decisions.
+static_actual_policy_owners	1
+original_expression_copy_writers	1
+if_arm_snapshot_reads	3
+loop_carrier_snapshot_scans	1
