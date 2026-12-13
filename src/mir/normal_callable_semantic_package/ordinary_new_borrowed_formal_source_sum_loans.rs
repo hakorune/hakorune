@@ -582,13 +582,13 @@ struct OriginalReceiverSumsV1<'a>(&'a OriginalSourceSumsV1);
 
 impl OriginalReceiverSumsV1<'_> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
-    fn lexical_receiver_class_v1(
+    fn lexical_receiver_sum_v1(
         &self,
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
         binding: BindingRefV1,
         entry_formal: bool,
-    ) -> Option<(Box<str>, bool)> {
+    ) -> Option<&SourceValueSumV1> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
         let flow = input.function().expression_source().value_flow()?;
         if !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
@@ -596,14 +596,13 @@ impl OriginalReceiverSumsV1<'_> {
         }
         let value = self.0.exact_read_v1(flow, site, binding)?;
         let origin = flow.origin(value)?;
-        let source = self.0.points.get(&(binding.owner(), value)).or_else(|| {
+        self.0.points.get(&(binding.owner(), value)).or_else(|| {
             if entry_formal && matches!(origin, SourceValueOriginV1::Entry(original) if *original == binding) {
                 self.0.values.get(&binding)
             } else {
                 None
             }
-        })?;
-        source.nullable_object_class_v1().map(|(class, nullable)| (class.into(), nullable))
+        }).map(Rc::as_ref)
     }
 }
 

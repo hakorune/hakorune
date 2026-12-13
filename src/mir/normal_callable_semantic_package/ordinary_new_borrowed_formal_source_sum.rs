@@ -75,22 +75,19 @@ impl OriginalSourceSumsV1 {
                 return Err(freeze("source-sum/caller-owner"));
             }
             if !matches!(facts.get(row.source.target()), Some(Class::Object(_) | Class::NullableObject(_))) { continue; }
-            let roots = if let Some(target) = row.source.instance() {
-                facts.object_call_source_v1(batch, selected, target).map_err(freeze)?;
-                facts.checked_original_source_roots_v1(target.target(), target.callee_owner()).map_err(freeze)?
-            } else {
-                // The pending Stored source already retains its exact owning
-                // result loan. Lending its roots does not select that receiver.
-                let Some(loan) = row.source.original_owning_object_input_v1() else { continue; };
+            let acquired;
+            let roots = if let Some(loan) = row.source.original_owning_object_input_v1() {
                 if loan.call() != &reference.call_site || loan.key() != &reference.target
                     || loan.callee_owner() != reference.callee_owner
                     || loan.receiver() != Some(&reference.receiver_site)
                     || !loan.matches_arguments_v1(&reference.argument_sites) {
                     return Err(freeze("source-sum/caller-owner"));
                 }
-                facts.recheck_owning_object_local_input_roots_v1(loan).map_err(freeze)?;
-                facts.checked_original_source_roots_v1(loan.key(), loan.callee_owner()).map_err(freeze)?
-            };
+                facts.recheck_owning_object_local_input_roots_v1(loan).map_err(freeze)?
+            } else if let Some(target) = row.source.instance() {
+                acquired = facts.object_call_source_v1(batch, selected, target).map_err(freeze)?;
+                acquired.roots()
+            } else { continue; };
             let mut values = BTreeSet::new();
             for root in roots {
                 values.insert(match root.origin() {

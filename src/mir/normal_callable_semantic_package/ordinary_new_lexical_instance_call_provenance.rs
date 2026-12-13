@@ -432,15 +432,18 @@ pub(super) fn resolve_sum_receiver_v1(
         if input.owner() != need.owner {
             return Ok(None);
         }
-        let Some((class, nullable)) = source.lexical_receiver_class_v1(
+        let Some(sum) = source.lexical_receiver_sum_v1(
             input, &need.receiver_site, need.receiver_binding, formal.is_some(),
         ) else { return Ok(None); };
-        if !provenance.ordinary_box_names.contains(&class) {
-            return Ok(None);
+        let nominal = sum.nullable_object_class_v1();
+        if let Some((class, false)) = nominal {
+            return Ok(Some((class.into(), None)));
         }
-        if !nullable {
-            return Ok(Some((class, None)));
-        }
+        let class = match nominal {
+            Some((class, _)) => Some(class),
+            None if sum.alternatives().iter().eq([&crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1::Null]) => None,
+            None => return Ok(None),
+        };
         if let Some(ordinal) = formal {
             let mut declarations = provenance.parameters.for_batch_slot(need.callee_slot);
             let declared = declarations.next().filter(|row|
@@ -449,17 +452,18 @@ pub(super) fn resolve_sum_receiver_v1(
                 .is_some_and(|parameter| parameter.ordinal == ordinal
                     && parameter.binding == need.receiver_binding
                     && matches!(&parameter.kind, CallableParameterContractKindV1::DeclaredObject(name)
-                        if name == &class));
-            return Ok(declared.then_some((class, None)));
+                        if Some(name.as_ref()) == class));
+            return Ok(class.filter(|_| declared).map(|class| (class.into(), None)));
         }
         let loan = provenance.borrowed_sum_receiver_v1(
-            input, need, &class, batch, selected, omitted_caller, prepared, provisional, map_gets,
+            input, need, class, batch, selected, omitted_caller, prepared, provisional, map_gets,
         )?;
-        Ok::<_, String>(loan.map(|loan| (class, Some(Box::new(loan)))))
+        Ok::<_, String>(loan.map(|(class, loan)| (class, loan.map(Box::new))))
     }).map_err(|_| freeze("lexical-instance-call/batch-loan"))??;
     let Some((class, borrowed_receiver_source)) = proven else {
         return Ok(None);
     };
+    if !provenance.ordinary_box_names.contains(&class) { return Ok(None); }
     let Some((target, target_batch_slot)) =
         unique_instance_target(selected, &class, &need.selector, need.arity)
     else {
@@ -500,14 +504,14 @@ impl LexicalReceiverClassSourceV1<'_> {
         &self,
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         need: &LexicalInstanceCallNeedV1,
-        class: &str,
+        class: Option<&str>,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1,
         omitted_caller: Option<&CanonicalSameModuleCallableKeyV1>,
         prepared: &[Result<Option<super::source::PreparedSourceCallNeedV1>, String>],
         provisional: Option<&super::source::LexicalInstanceCallSourceTargetV1>,
         map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1,
-    ) -> Result<Option<BorrowedReceiverSourceV1>, String> {
+    ) -> Result<Option<(Box<str>, Option<BorrowedReceiverSourceV1>)>, String> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
         let read = match provisional.and_then(|row| row.declared_read_receiver_v1()) {
             Some(read) => Some(read.clone()),
@@ -517,9 +521,9 @@ impl LexicalReceiverClassSourceV1<'_> {
             ).map_err(freeze)?,
         };
         if let Some(read) = read {
-            return Ok((read.declared_type() == class && read.binding() == need.receiver_binding
+            return Ok((Some(read.declared_type()) == class && read.binding() == need.receiver_binding
                 && read.read().site() == &need.receiver_site && read.corroborates_v1(input))
-                .then(|| BorrowedReceiverSourceV1::DeclaredRead(read)));
+                .then(|| (read.declared_type().into(), Some(BorrowedReceiverSourceV1::DeclaredRead(read)))));
         }
         let Some(flow) = input.function().expression_source().value_flow() else { return Ok(None); };
         let Some(SourceValueOriginV1::Expression(site)) = flow.read(&need.receiver_site, need.receiver_binding)
@@ -527,11 +531,13 @@ impl LexicalReceiverClassSourceV1<'_> {
         let Some(original) = input.function().method_call(site) else { return Ok(None); };
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
         if let Some(source) = map_gets.borrow().get(&at).cloned().transpose()?.flatten() {
-            if source.payload_source_v1().payload_class_v1() != class {
+            let payload = source.payload_source_v1().payload_class_v1();
+            if Some(payload) != class {
                 return Ok(None);
             }
+            let class = payload.into();
             return Ok(DirectMapReceiverSourceV1::issue(input, need.receiver_binding, source)
-                .map(BorrowedReceiverSourceV1::DirectMapGet));
+                .map(|source| (class, Some(BorrowedReceiverSourceV1::DirectMapGet(source)))));
         }
         if omitted_caller.is_some() || need.rebound {
             return Ok(None);
@@ -542,14 +548,20 @@ impl LexicalReceiverClassSourceV1<'_> {
                 if reference.call_site != at || !reference.matches_original_call_v1(input, original) {
                     return None;
                 }
+                if let Some(loan) = row.owning_object_input_v1().filter(|loan| loan.nullable()
+                    && loan.destination() == need.receiver_binding && class.is_none_or(|class| loan.class() == class)
+                    && selected.direct_result(loan.key(), batch).is_some_and(|exits| exits.nullable)) {
+                    return Some((loan.class().into(), None));
+                }
+                let class = class?;
                 let loan = row.result_requirement().borrowed_nullable_local_source()?;
                 (loan.destination() == need.receiver_binding
-                    && loan.map_slot_class_for_original_call_v1(&reference) == Some(class)).then_some(loan)
+                    && loan.map_slot_class_for_original_call_v1(&reference) == Some(class)).then(|| (class.into(), Some(BorrowedReceiverSourceV1::OrdinaryCall(loan.clone()))))
             });
         let source = candidates.next();
         if candidates.next().is_some() {
             return Err(freeze("borrowed-formal/duplicate-source-call"));
         }
-        Ok(source.cloned().map(BorrowedReceiverSourceV1::OrdinaryCall))
+        Ok(source)
     }
 }

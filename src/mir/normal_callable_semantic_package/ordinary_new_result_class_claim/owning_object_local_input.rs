@@ -23,6 +23,7 @@ impl PartialEq for OwningObjectLocalInputSourceLoanV1 {
 }
 impl Eq for OwningObjectLocalInputSourceLoanV1 {}
 impl OwningObjectLocalInputSourceLoanV1 {
+    pub(crate) fn class(&self) -> &str { &self.class }
     pub(crate) fn nullable(&self) -> bool { self.nullable }
     pub(crate) fn call(&self) -> &crate::mir::resolved_semantics::OwnedExprSiteV1 { &self.source.call }
     pub(crate) fn key(&self) -> &CanonicalSameModuleCallableKeyV1 { &self.source.key }
@@ -66,9 +67,9 @@ impl OrdinaryNewResultClassClaimsV1 {
             roots: roots.into_iter().map(Rc::clone).collect(),
         }))
     }
-    pub(in crate::mir::normal_callable_semantic_package) fn recheck_owning_object_local_input_roots_v1(
-        &self, loan: &OwningObjectLocalInputSourceLoanV1,
-    ) -> Result<(), &'static str> {
+    pub(in crate::mir::normal_callable_semantic_package) fn recheck_owning_object_local_input_roots_v1<'a>(
+        &self, loan: &'a OwningObjectLocalInputSourceLoanV1,
+    ) -> Result<&'a [Rc<ResultOriginWitnessV1>], &'static str> {
         let expected = if loan.nullable { OrdinaryNewResultClassV1::NullableObject(loan.class.clone()) }
             else { OrdinaryNewResultClassV1::Object(loan.class.clone()) };
         if self.get(&loan.source.key) != Some(&expected) {
@@ -78,7 +79,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         if !super::witness::original_roots_match_v1(&roots, &loan.roots) {
             return Err("nullable-input/original-roots-drift");
         }
-        Ok(())
+        Ok(&loan.roots)
     }
 }
 

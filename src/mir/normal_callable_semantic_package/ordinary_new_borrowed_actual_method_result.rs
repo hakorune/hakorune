@@ -200,34 +200,19 @@ impl<'a> OriginalActualSourceContextV1<'a> {
                 }
             };
         }
-        if let Some(request) = OriginalCoreOperandRequestV1::checked(input, method) {
-            return OriginalMethodResultResolutionV1::ConditionalCore(request);
-        }
-        let Some(inventory) = inventory else {
-            return OriginalMethodResultResolutionV1::Unknown;
-        };
         let call_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-            input.owner(),
-            method.site().clone(),
+            input.owner(), method.site().clone(),
         );
-        let mut rows = inventory
-            .source_rows_v1()
+        let mut rows = inventory.into_iter().flat_map(|inventory| inventory.source_rows_v1())
             .filter(|row| row.call == call_site);
         let Some(row) = rows.next() else {
-            return OriginalMethodResultResolutionV1::Unknown;
+            return OriginalCoreOperandRequestV1::checked(input, method)
+                .map_or(OriginalMethodResultResolutionV1::Unknown, OriginalMethodResultResolutionV1::ConditionalCore);
         };
-        if rows.next().is_some() || row.call.owner() != input.owner() {
-            return OriginalMethodResultResolutionV1::Unknown;
-        }
-        let Some(reference) = row.source.original_instance_reference_v1() else {
-            return OriginalMethodResultResolutionV1::Unknown;
-        };
-        if reference.callee_owner != row.callee
-            || !reference.matches_original_call_v1(input, method)
-        {
-            return OriginalMethodResultResolutionV1::Unknown;
-        }
-        OriginalMethodResultResolutionV1::InstanceResult(reference)
+        let reference = row.source.original_instance_reference_v1().filter(|reference|
+            rows.next().is_none() && reference.callee_owner == row.callee
+                && reference.matches_original_call_v1(input, method));
+        reference.map_or(OriginalMethodResultResolutionV1::Unknown, OriginalMethodResultResolutionV1::InstanceResult)
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked(
         caller: OriginalCallSourceCallerV1<'_>,
