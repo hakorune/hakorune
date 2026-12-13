@@ -519,6 +519,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         owner_loan, selected, batch, parameter_contracts,
                         callable_result_classes: &callable_result_classes,
                         candidates: &candidates,
+                        lexical_source_targets: &lexical_source_targets,
                         receiver_call_observations: &receiver_call_observations,
                         input,
                     };

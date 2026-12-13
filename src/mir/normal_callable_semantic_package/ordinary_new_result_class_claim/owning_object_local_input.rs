@@ -31,8 +31,6 @@ impl OwningObjectLocalInputSourceLoanV1 {
     pub(crate) fn nullable(&self) -> bool { self.nullable }
     pub(crate) fn call(&self) -> &crate::mir::resolved_semantics::OwnedExprSiteV1 { &self.source.call }
     pub(crate) fn key(&self) -> &CanonicalSameModuleCallableKeyV1 { &self.source.key }
-    pub(crate) fn callee_owner(&self) -> crate::mir::resolved_semantics::FunctionOwnerIdV1 { self.source.callee_owner }
-    pub(crate) fn receiver(&self) -> Option<&SourceExprSiteV1> { self.source.receiver.as_ref() }
     pub(crate) fn destination(&self) -> BindingRefV1 { self.destination }
     pub(crate) fn matches_arguments_v1(&self, sites: &[SourceExprSiteV1]) -> bool {
         self.source.actuals.len() == sites.len() && self.source.actuals.iter().zip(sites)
