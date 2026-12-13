@@ -52225,7 +52225,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/compat_mir_emit_box.hako",
-      "sha256": "2e84f27c3ede18be33039f8fe4ee7f73cb56bc20b73650a97e966d2ce48f4aeb",
+      "sha256": "04a2e51fa294ae96f5a358d41aef208de18a967ce2777408d51771d336969f99",
       "groups": [
         "B"
       ],

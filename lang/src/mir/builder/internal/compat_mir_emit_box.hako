@@ -46,12 +46,6 @@ static box CompatMirEmitBox {
     return %{"op"=> "call", "name"=> name, "args"=> arg_ids, "dst"=> dst}
   }
 
-  method _inst_mir_call_method(method, recv_id, arg_ids, dst) {
-    local callee = %{"type"=> "Method", "method"=> method, "receiver"=> recv_id}
-    local payload = %{"callee"=> callee, "args"=> arg_ids, "effects"=> []}
-    return %{"op"=> "mir_call", "dst"=> dst, "mir_call"=> payload}
-  }
-
   method emit_return_int(num) {
     local insts = [
       MirEmitBox.make_const(1, num),
@@ -299,29 +293,6 @@ static box CompatMirEmitBox {
       ])
     ])
     return me._module_with_functions([main, id_func])
-  }
-
-  method emit_registry_only_arraymap(method, arg_values) {
-    local insts = new ArrayBox()
-    insts.push(MirEmitBox.make_const(1, 0))
-    local arg_ids = new ArrayBox()
-    local next_reg = 2
-    if arg_values != null {
-      local i = 0
-      local n = arg_values.length()
-      loop(i < n) {
-        local arg_value = arg_values.get(i)
-        if arg_value != null {
-          insts.push(MirEmitBox.make_const(next_reg, arg_value))
-          arg_ids.push(next_reg)
-          next_reg = next_reg + 1
-        }
-        i = i + 1
-      }
-    }
-    insts.push(me._inst_mir_call_method(method, 1, arg_ids, 4))
-    insts.push(MirEmitBox.make_ret(4))
-    return me._module_with_block(insts)
   }
 
   method emit_array_push_sequence(first_value, second_value) {
