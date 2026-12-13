@@ -278,7 +278,9 @@ impl PreparedBorrowedFormalIngressV1 {
             .points
             .iter()
             .filter_map(|((point_owner, value), sum)| {
-                (*point_owner == owner && sum.tagged_dynamic_only()).then_some(*value)
+                (*point_owner == owner && sum.tagged_dynamic_only()
+                    && sums.carrier_points.contains(&(*point_owner, *value)))
+                    .then_some(*value)
             })
             .collect();
         let signed_i64_formals: BTreeSet<BindingRefV1> = sums

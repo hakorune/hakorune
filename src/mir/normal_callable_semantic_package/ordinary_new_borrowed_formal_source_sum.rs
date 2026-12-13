@@ -53,6 +53,7 @@ pub(super) struct OriginalSourceSumsV1 {
             crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1,
         >,
     >,
+    carrier_points: BTreeSet<(FunctionOwnerIdV1, SourceValueRefV1)>,
     graph: OriginalSourceSumGraphV1,
 }
 impl OriginalSourceSumsV1 {
@@ -349,6 +350,7 @@ pub(super) fn resolve_original_source_sums_v1(
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     initializer_roots: &[OriginalFormalActualSeedV1],
+    receiver_reads: &BTreeSet<(FunctionOwnerIdV1, SourceValueRefV1)>,
     field_roots: &[FieldSourceSeedsV1],
     array_field_roots: &BTreeMap<
         hakorune_mir_defs::CanonicalFieldRefV1,
@@ -484,24 +486,15 @@ pub(super) fn resolve_original_source_sums_v1(
         let union = seeds.iter().map(|seed| graph.seed(seed)).collect();
         graph.nodes[node] = Node { union, invalid: seeds.is_empty(), ..Node::default() };
     }
-    // A Core-method text operand can keep only its formal dependency, whose node
-    // carries no source when the formal itself is unregistered or unfounded.
-    // OR in the SAME completed flow read at that exact argument site.
-    let core_requests = graph.core_requests.clone();
-    for request in &core_requests {
-        let owner = request.method.owner();
-        let Some(flow) = flows.get(&owner).filter(|flow| flow.is_complete()) else { continue };
-        if flow.owner() != owner { continue; }
-        for (ordinal, node) in request.text.iter().enumerate() {
-            let Some(site) = request.text_operand_site(ordinal) else { continue };
-            let Some((binding, value)) = flow.read_at(site) else { continue };
-            if binding.owner() != owner { continue; }
-            let point = graph.point(owner, value);
-            if point != *node && !graph.nodes[*node].union.contains(&point) {
-                graph.nodes[*node].union.push(point);
-            }
-        }
+    graph.link_core_text_points(&flows, 0);
+    let core_requests = graph.core_requests.len();
+    let carrier_points = graph.points.keys().copied().collect();
+    // Selecting a receiver demands its value but gives no permission to
+    // change how the caller's other arguments are stored or forwarded.
+    for &(owner, value) in receiver_reads {
+        graph.point(owner, value);
     }
+    graph.link_core_text_points(&flows, core_requests);
     if let Some(error) = graph.expansion_error.take() {
         return Err(error);
     }
@@ -583,6 +576,7 @@ pub(super) fn resolve_original_source_sums_v1(
         points,
         core_calls,
         values,
+        carrier_points,
         graph: resolved_graph,
     })
 }

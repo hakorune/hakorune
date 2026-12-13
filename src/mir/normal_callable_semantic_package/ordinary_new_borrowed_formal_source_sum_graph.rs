@@ -67,6 +67,31 @@ fn note_invalid(node: usize, why: &str, detail: &dyn std::fmt::Debug) {
 }
 
 impl Graph<'_> {
+    pub(super) fn link_core_text_points(
+        &mut self,
+        flows: &BTreeMap<FunctionOwnerIdV1, std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>>,
+        start: usize,
+    ) {
+        // A Core-method text operand can keep only its formal dependency, whose node
+        // carries no source when the formal itself is unregistered or unfounded.
+        // OR in the SAME completed flow read at that exact argument site.
+        let core_requests = self.core_requests[start..].to_vec();
+        for request in &core_requests {
+            let owner = request.method.owner();
+            let Some(flow) = flows.get(&owner).filter(|flow| flow.is_complete()) else { continue };
+            if flow.owner() != owner { continue; }
+            for (ordinal, node) in request.text.iter().enumerate() {
+                let Some(site) = request.text_operand_site(ordinal) else { continue };
+                let Some((binding, value)) = flow.read_at(site) else { continue };
+                if binding.owner() != owner { continue; }
+                let point = self.point(owner, value);
+                if point != *node && !self.nodes[*node].union.contains(&point) {
+                    self.nodes[*node].union.push(point);
+                }
+            }
+        }
+    }
+
     pub(super) fn point(&mut self, owner: FunctionOwnerIdV1, value: SourceValueRefV1) -> usize {
         if let Some(node) = self.points.get(&(owner, value)) {
             return *node;
