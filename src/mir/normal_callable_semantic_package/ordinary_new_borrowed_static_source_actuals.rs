@@ -50,6 +50,13 @@ pub(super) struct StaticArgumentDecisionV1 {
     pub(super) requires_frame: bool,
     pub(super) takes_home: bool,
     pub(super) projection: StaticArgumentProjectionV1,
+    ordered_argument: LocalCallArgumentV1,
+}
+
+impl StaticArgumentDecisionV1 {
+    pub(super) fn matches_ordered_argument(&self, argument: &LocalCallArgumentV1) -> bool {
+        self.ordered_argument == *argument
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -667,25 +674,13 @@ fn prepare_original_static_source_actuals_v1(
                     if !original.accepts_argument_formal_v1(&formal.kind) {
                         return Err(freeze("borrowed-static/text-formal-domain"));
                     }
-                    if !borrowed_formal {
-                        arguments.push(LocalCallArgumentV1::Expression { ordinal: actual.ordinal, site: actual.site.clone() });
-                        argument_transport.push(Transport::Unproved);
-                        argument_decisions.push(StaticArgumentDecisionV1 {
-                            requires_frame: true,
-                            takes_home,
-                            projection: Projection::PlainExpression,
-                        });
-                        continue;
-                    }
-                    requires_frame = true;
-                    Transport::Unproved
                 } else {
                     let receipt = core_argument_source_v1(prepared, &site, method, &formal.kind)?
                         .ok_or_else(unavailable)?;
                     core_arguments.insert(actual.ordinal, receipt);
-                    requires_frame = true;
-                    Transport::Unproved
                 }
+                requires_frame = true;
+                Transport::Unproved
             }
             _ => return Err(unavailable()),
         };
@@ -761,7 +756,9 @@ fn prepare_original_static_source_actuals_v1(
                 _ => Projection::Frame,
             }
         };
-        argument_decisions.push(StaticArgumentDecisionV1 { requires_frame, takes_home, projection });
+        argument_decisions.push(StaticArgumentDecisionV1 {
+            requires_frame, takes_home, projection, ordered_argument: argument.clone(),
+        });
         arguments.push(argument);
         argument_transport.push(transport);
     }

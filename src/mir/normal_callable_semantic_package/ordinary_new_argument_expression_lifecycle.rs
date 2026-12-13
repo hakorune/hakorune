@@ -420,43 +420,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             (_, Some(_)) => return Err(freeze("borrowed-static/core-source-identity")),
             (_, None) => {}
         }
-        let matches = match (&formal.kind, &candidate.value, argument) {
-            (kind, _, LocalCallArgumentV1::BorrowedActual { ordinal, site })
-                if kind.is_ordinary_borrowed_handle() || kind.is_exact_text_v1() =>
-            {
-                *ordinal == formal.ordinal && site == &candidate.site
-            }
-            (
-                CallableParameterContractKindV1::ExactTrivial(abi),
-                BorrowedCallActualValueV1::Integer(expected),
-                LocalCallArgumentV1::Integer(actual),
-            ) if abi.is_i64() => expected == actual,
-            (
-                CallableParameterContractKindV1::ExactTrivial(abi),
-                BorrowedCallActualValueV1::Scalar(expected, SourceScalarKind::Integer),
-                LocalCallArgumentV1::Scalar(actual),
-            ) if abi.is_i64() => expected == actual && actual.owner() == site.owner(),
-            (
-                CallableParameterContractKindV1::OpaqueHandle,
-                BorrowedCallActualValueV1::Expression,
-                LocalCallArgumentV1::Expression { ordinal, site: original },
-            ) if identity.argument_transport.get(index) == Some(&StaticArgumentTransportV1::Unproved)
-                && *ordinal == formal.ordinal
-                && original == &candidate.site
-                && prepared
-                    .source_value_sum_v1(formal.binding)
-                    .is_some_and(|sum| sum.signed_only()) => true,
-            (
-                CallableParameterContractKindV1::ExactTrivial(abi),
-                BorrowedCallActualValueV1::Expression | BorrowedCallActualValueV1::MethodCall(_),
-                LocalCallArgumentV1::Expression {
-                    ordinal,
-                    site: original,
-                },
-            ) if abi.is_i64() => *ordinal == formal.ordinal && original == &candidate.site,
-            _ => false,
-        };
-        if !matches {
+        if !identity.argument_decisions[index].matches_ordered_argument(argument) {
             return Err(freeze("borrowed-static/source-projection-identity"));
         }
     }
