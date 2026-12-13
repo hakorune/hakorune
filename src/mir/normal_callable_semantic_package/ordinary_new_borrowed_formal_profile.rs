@@ -337,6 +337,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         .collect());
     // The source scan sees exact original Stored dispatch without pretending
     // its receiver is executable. The same inventory is completed below.
+    let map_gets = super::borrowed_formal_source::OriginalMapGetLoansV1::default();
     let build_original_inventory = |needs: &PreparedSourceNeedsV1| {
         let mut lexical_calls: BTreeMap<OwnedExprSiteV1, &super::source::LexicalInstanceCallSourceTargetV1> = BTreeMap::new();
         for need in needs.as_ref().map_err(Clone::clone)? {
@@ -363,7 +364,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             &ordinary_callers, &definitions, Some(static_call_claims), &static_arguments,
             app_main, Some(needs), constructors,
             entry_home_loans, local_candidates, callable_result_classes, &guarded_actuals, array_i64_fields,
-            array_field_write_candidates, array_field_get_candidates, dynamic_source_calls, Some(field_write_claims),
+            array_field_write_candidates, array_field_get_candidates, dynamic_source_calls, Some(field_write_claims), &map_gets,
         )
     };
     // Recheck each provisional pair against the current all-owner New census.

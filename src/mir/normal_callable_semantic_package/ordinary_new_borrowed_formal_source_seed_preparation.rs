@@ -32,6 +32,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     omitted: &BTreeMap<FunctionOwnerIdV1, CanonicalSameModuleCallableKeyV1>,
     fields: Option<&crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::OrdinaryNewFieldWriteClaimsV1>,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    map_gets: &OriginalMapGetLoansV1,
 ) -> Result<OriginalFormalSeedProductV1, String> {
     // Borrow a checked source Array read before selecting Text operand premises.
     // No SUM/Completion lookup, second inventory or target is created here.
@@ -54,13 +55,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::{
             entry_receiver_box_proof, StoredMapGetSourceLoanV1,
         };
-        let fields = fields?;
-        let entry = entry_home_loans.for_batch_slot(slot);
-        let receiver = entry_receiver_box_proof(selected, batch, entry, slot);
+        let Some(fields) = fields else { return Ok(None); };
+        if input.function().method_call(site).is_none() {
+            return Ok(None);
+        }
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
-        StoredMapGetSourceLoanV1::issue_for_site_v1(
-            input, &at, batch, selected, constructors, receiver, entry, results, fields,
-        ).ok().flatten()
+        map_gets.borrow_mut().entry(at.clone()).or_insert_with(|| {
+            let entry = entry_home_loans.for_batch_slot(slot);
+            let receiver = entry_receiver_box_proof(selected, batch, entry, slot);
+            StoredMapGetSourceLoanV1::issue_for_site_v1(
+                input, &at, batch, selected, constructors, receiver, entry, results, fields,
+            ).map(|loan| loan.map(Rc::new))
+        }).clone()
     };
     // A successful field expression on a stored Map payload borrows the
     // existing all-writer node. Receiver null/lifetime checks remain executable.
@@ -148,11 +154,14 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             .filter(|flow| flow.owner() == input.owner() && flow.is_complete())?;
         let value = flow.read(object, binding)?;
         if !matches!(flow.origin(value), Some(Origin::Expression(original)) if original == &initializer) { return None; }
-        let get = map_get(input, slot, &initializer)?;
+        let get = match map_get(input, slot, &initializer) {
+            Ok(loan) => loan?,
+            Err(_) => return Some(OriginalFormalActualSeedV1::Conflict),
+        };
         let payload = get.payload_source_v1();
         let source = fields.value_source(payload.payload_class_v1(), field)?.as_ref().ok()?;
         if !source.same_inventory(fields) || source.field().object() != payload.payload_object_v1() { return None; }
-        Some(OriginalFormalActualSeedV1::MapField { read: OwnedExprSiteV1::new(input.owner(), site.clone()), get: Box::new(get), source: Rc::clone(source) })
+        Some(OriginalFormalActualSeedV1::MapField { read: OwnedExprSiteV1::new(input.owner(), site.clone()), get, source: Rc::clone(source) })
     };
     let mut new_calls = new_seeds::OriginalNewSeedsV1::default();
     for declaration in batch.declarations() {
@@ -617,10 +626,10 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                                 _ => Expansion::Unknown,
                             });
                         }
-                        if let Some(get) = context.declaration_slot().and_then(|slot| map_get(input, slot, site))
-                            .filter(|get| get.result_source_v1().is_none())
-                        {
-                            return Ok(Expansion::Seed(OriginalFormalActualSeedV1::DirectMapGet(Box::new(get))));
+                        if let Some(slot) = context.declaration_slot() {
+                            if let Some(get) = map_get(input, slot, site)? {
+                                return Ok(Expansion::Seed(OriginalFormalActualSeedV1::DirectMapGet(get)));
+                            }
                         }
                         let source_context = OriginalActualSourceContextV1::checked(context, input, batch, selected, contracts,
                             static_claims, app_main, omitted)?.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value)).map(|context| context.for_point_premise());

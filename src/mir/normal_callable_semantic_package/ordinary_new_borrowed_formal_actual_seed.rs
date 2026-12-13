@@ -24,11 +24,11 @@ pub(super) enum OriginalFormalActualSeedV1 {
     /// This source dependency grants no nonnull, live Home or executable read.
     MapField {
         read: OwnedExprSiteV1,
-        get: Box<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>,
+        get: Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>,
         source: Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::DeclaredFieldValueSourceV1>,
     },
     /// This original get supplies a possible payload, without a checked read.
-    DirectMapGet(Box<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>),
+    DirectMapGet(Rc<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1>),
     /// Original formal field read. The graph must independently close the
     /// receiver class and the complete field-writer SUM; this grants no read.
     FormalField {

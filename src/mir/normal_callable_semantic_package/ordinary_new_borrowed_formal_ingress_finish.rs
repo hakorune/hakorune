@@ -29,6 +29,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     array_field_get_candidates: &[super::super::super::array_i64_fields::ArrayFieldGetCandidateV1],
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
     fields: Option<&crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::OrdinaryNewFieldWriteClaimsV1>,
+    map_gets: &OriginalMapGetLoansV1,
 ) -> Result<source_seeds::OriginalBorrowedFormalSourceV1, String> {
     let context = static_claims.map(|claims| StaticIncomingContextV1 {
         claims,
@@ -87,7 +88,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         batch, selected, entry_home_loans, constructors, callable_result_classes,
         local_candidates, contracts, definitions, &inventory, guarded_actuals, static_claims, array_i64_fields,
         array_field_write_candidates, array_field_get_candidates,
-        app_main.map(|main| main.caller_source_ref_v1()), omitted, fields, dynamic_calls,
+        app_main.map(|main| main.caller_source_ref_v1()), omitted, fields, dynamic_calls, map_gets,
     )?;
     Ok(source_seeds::OriginalBorrowedFormalSourceV1 { inventory, seeds, array_sources })
 }
