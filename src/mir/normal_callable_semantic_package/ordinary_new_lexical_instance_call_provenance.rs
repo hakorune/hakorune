@@ -422,7 +422,6 @@ pub(super) fn resolve_sum_receiver_v1(
     provisional: Option<&super::source::LexicalInstanceCallSourceTargetV1>,
 ) -> Result<Option<super::source::LexicalInstanceCallSourceTargetV1>, String> {
     use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
-    use super::source::LexicalInstanceCallSourceTargetV1;
 
     let formal = need.parameter_index;
     if need.rebound && formal.is_some() {
@@ -464,40 +463,46 @@ pub(super) fn resolve_sum_receiver_v1(
         return Ok(None);
     };
     if !provenance.ordinary_box_names.contains(&class) { return Ok(None); }
-    let Some((target, target_batch_slot)) =
-        unique_instance_target(selected, &class, &need.selector, need.arity)
-    else {
-        return Ok(None);
-    };
-    if let Some(loan) = &borrowed_receiver_source {
-        if !provenance.borrowed_receiver_interval_v1(batch, need, target_batch_slot, loan)? {
-            return Ok(None);
-        }
-    }
-    if let Some(row) = provisional.filter(|row| row.target() == &target
-        && row.borrowed_receiver_source == borrowed_receiver_source) {
-        return Ok(Some(row.clone()));
-    }
-    let Some(callee_owner) = batch.declarations()
-        .find(|declaration| declaration.batch_slot() == target_batch_slot)
-        .map(|declaration| declaration.owner()) else {
-            return Ok(None);
-        };
-    Ok(Some(LexicalInstanceCallSourceTargetV1 {
-        call_site: OwnedExprSiteV1::new(need.owner, need.call_site.clone()),
-        receiver_site: need.receiver_site.clone(),
-        receiver: LexicalInstanceCallReceiverV1::Lexical(need.receiver_binding),
-        target,
-        target_batch_slot,
-        callee_owner,
-        argument_sites: need.argument_sites.clone(),
-        owning_object_input: None,
-        borrowed_receiver_source,
-        result_requirement: LexicalCallSourceResultRequirementV1::ExistingBorrowedResult,
-    }))
+    provenance.issue_target_v1(batch, selected, need, &class, borrowed_receiver_source, provisional)
 }
 
 impl LexicalReceiverClassSourceV1<'_> {
+    pub(super) fn issue_target_v1(
+        &self, batch: &VerifiedResolvedCallableSemanticBatchV1,
+        selected: &VerifiedSelectedCallableBatchMapV1, need: &LexicalInstanceCallNeedV1,
+        class: &str, borrowed_receiver_source: Option<Box<BorrowedReceiverSourceV1>>,
+        provisional: Option<&super::source::LexicalInstanceCallSourceTargetV1>,
+    ) -> Result<Option<super::source::LexicalInstanceCallSourceTargetV1>, String> {
+        use super::source::LexicalInstanceCallSourceTargetV1;
+        let Some((target, target_batch_slot)) = unique_instance_target(selected, class, &need.selector, need.arity)
+            else { return Ok(None); };
+        let Some(callee_owner) = batch.declarations().find(|row| row.batch_slot() == target_batch_slot)
+            .map(|row| row.owner()) else { return Ok(None); };
+        if let Some(loan) = &borrowed_receiver_source {
+            if !self.borrowed_receiver_interval_v1(batch, need, target_batch_slot, loan)? {
+                return Ok(None);
+            }
+        }
+        if let Some(row) = provisional.filter(|row| row.target() == &target
+            && row.borrowed_receiver_source == borrowed_receiver_source) {
+            return Ok(Some(row.clone()));
+        }
+        let receiver = if need.self_receiver {
+            LexicalInstanceCallReceiverV1::SelfReceiver(need.receiver_binding)
+        } else {
+            LexicalInstanceCallReceiverV1::Lexical(need.receiver_binding)
+        };
+        Ok(Some(LexicalInstanceCallSourceTargetV1 {
+            call_site: OwnedExprSiteV1::new(need.owner, need.call_site.clone()),
+            receiver_site: need.receiver_site.clone(),
+            receiver, target, target_batch_slot, callee_owner,
+            argument_sites: need.argument_sites.clone(),
+            owning_object_input: None,
+            borrowed_receiver_source,
+            result_requirement: LexicalCallSourceResultRequirementV1::ExistingBorrowedResult,
+        }))
+    }
+
     /// A matching typed acquisition proves how to use the selected receiver.
     /// Its payload is checked against the closed SUM after nominal selection.
     fn borrowed_sum_receiver_v1(

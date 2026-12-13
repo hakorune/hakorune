@@ -113,15 +113,8 @@ impl OriginalSourceSumsV1 {
             classes.insert(reference.call_site.clone(), (reference.clone(), values));
         }
         let classes: Vec<_> = classes.into_values().collect();
-        if classes.is_empty() { return Ok(()); }
-        if !self.join_instance_result_classes_v1(&classes) { return Err(freeze("source-sum/caller-owner")); }
-        // These immutable original roots remain ground when later scalar
-        // summaries re-solve the same graph; they grant no execution capability.
-        for node in &mut self.graph.nodes {
-            if let Some((_, values)) = classes.iter().find(|(reference, _)| node.instance_result.as_ref() == Some(reference)) {
-                node.atoms.extend(values.iter().cloned());
-                node.unconditional = true;
-            }
+        if !classes.is_empty() && !self.join_instance_result_classes_v1(&classes, true) {
+            return Err(freeze("source-sum/caller-owner"));
         }
         Ok(())
     }
@@ -136,6 +129,7 @@ impl OriginalSourceSumsV1 {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1,
             BTreeSet<SourceValueAlternativeV1>,
         )],
+        original_roots: bool,
     ) -> bool {
         let mut nodes = self.graph.nodes.clone();
         for node in &mut nodes {
@@ -164,6 +158,9 @@ impl OriginalSourceSumsV1 {
             if let Some(original) = self.core_calls.get(site).filter(|original| original.matches(current)) {
                 *current = Rc::clone(original);
             }
+        }
+        if original_roots {
+            self.graph.nodes = nodes;
         }
         self.fields = project_field_sums_v1(&self.graph, &all, Some(&self.fields));
         self.values = formals;

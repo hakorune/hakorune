@@ -90,7 +90,7 @@ impl OriginalBorrowedFormalSourceV1 {
             return Ok(false);
         }
         let Some(sums) = self.seeds.source_sums.as_mut() else { return Ok(false); };
-        if !sums.join_instance_result_classes_v1(classes) { return Ok(false); }
+        if !sums.join_instance_result_classes_v1(classes, false) { return Ok(false); }
         // The same solver may close new Core demands after an instance Return
         // joins. Retain old canonical receipts and issue only the newly closed
         // sites through their original input; no second source census is needed.

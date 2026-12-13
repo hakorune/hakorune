@@ -22,9 +22,9 @@ type ReadValueConsultV1<'a> = dyn Fn(
     ResolvedFunctionLoweringInputV1<'_>, &CanonicalSameModuleCallableKeyV1, &SourceExprSiteV1,
 ) -> Option<OriginalFormalActualSeedV1> + 'a;
 
+#[derive(Clone)]
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
-struct OriginalActualSourceContextV1
-<'a> {
+struct OriginalActualSourceContextV1<'a> {
     claims: &'a QualifiedStaticCallClaimIndexV1,
     caller: CanonicalSameModuleCallableKeyV1,
     owner: FunctionOwnerIdV1,
@@ -36,14 +36,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn for_point_premise(
         &self,
     ) -> Self {
-        Self {
-            claims: self.claims,
-            caller: self.caller.clone(),
-            owner: self.owner,
-            point_premise: true,
-            field_array_access: self.field_array_access,
-            read_value: self.read_value,
-        }
+        Self { point_premise: true, ..self.clone() }
     }
     /// Check the SAME original Static incoming and callee before source Return expansion.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn require_static_result_input_v1(
@@ -108,14 +101,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
         Ok(())
     }
     pub(super) fn for_legacy_actual(&self) -> Self {
-        Self {
-            claims: self.claims,
-            caller: self.caller.clone(),
-            owner: self.owner,
-            point_premise: false,
-            field_array_access: self.field_array_access,
-            read_value: self.read_value,
-        }
+        Self { point_premise: false, ..self.clone() }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn with_field_array_accesses_v1(
         mut self, consult: &'a FieldArrayAccessConsultV1<'a>,

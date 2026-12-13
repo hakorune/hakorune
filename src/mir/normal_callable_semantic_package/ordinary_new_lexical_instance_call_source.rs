@@ -731,49 +731,8 @@ pub(super) fn prepare_lexical_source_targets_v1(
                 if need.rebound && (need.self_receiver || need.parameter_index.is_some()) {
                     return Ok(None);
                 }
-                let Some((target, target_batch_slot)) = unique_instance_target(
-                    selected,
-                    class.as_ref(),
-                    need.selector.as_ref(),
-                    need.arity,
-                ) else {
-                    return Ok(None);
-                };
-                let call_site = OwnedExprSiteV1::new(need.owner, need.call_site.clone());
-                let Some(callee_owner) = batch
-                    .declarations()
-                    .find(|declaration| declaration.batch_slot() == target_batch_slot)
-                    .map(|declaration| declaration.owner())
-                else {
-                    return Ok(None);
-                };
-
-                if let Some(loan) = &borrowed_receiver_source {
-                    let interval = source.borrowed_receiver_interval_v1(batch, &need, target_batch_slot, loan)?;
-                    if !interval {
-                        return Ok(None);
-                    }
-                }
-                let receiver = if need.self_receiver {
-                    LexicalInstanceCallReceiverV1::SelfReceiver(need.receiver_binding)
-                } else {
-                    LexicalInstanceCallReceiverV1::Lexical(need.receiver_binding)
-                };
-                Ok(Some(PreparedSourceCallNeedV1::Lexical(
-                    LexicalInstanceCallSourceTargetV1 {
-                        call_site,
-                        receiver_site: need.receiver_site,
-                        receiver,
-                        target,
-                        target_batch_slot,
-                        callee_owner,
-                        argument_sites: need.argument_sites,
-                        owning_object_input: None,
-                        borrowed_receiver_source,
-                        result_requirement:
-                            LexicalCallSourceResultRequirementV1::ExistingBorrowedResult,
-                    },
-                )))
+                source.issue_target_v1(batch, selected, &need, &class, borrowed_receiver_source, None)
+                    .map(|row| row.map(PreparedSourceCallNeedV1::Lexical))
             })()
         })
         .collect())
