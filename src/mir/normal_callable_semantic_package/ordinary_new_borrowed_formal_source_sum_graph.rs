@@ -228,10 +228,16 @@ impl Graph<'_> {
                     }
                 } else { row.invalid = true; }
             }
-            OriginalFormalActualSeedV1::FieldText { source, .. } => {
+            OriginalFormalActualSeedV1::FieldRead { source, nominal, .. } => {
                 match self.fields.get(&source.field()) {
                     Some((original, node)) if Rc::ptr_eq(original, source) => row.union.push(*node),
                     _ => row.invalid = true,
+                }
+                if let Some(declared) = nominal {
+                    row.constraints.push(declared.class_name().into());
+                    if declared.explicitly_nullable() {
+                        row.atoms.insert(Value::Null);
+                    }
                 }
             }
             OriginalFormalActualSeedV1::FormalField { read, formal, class, source } => {
