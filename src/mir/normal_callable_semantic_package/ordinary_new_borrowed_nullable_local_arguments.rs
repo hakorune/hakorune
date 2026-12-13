@@ -51,7 +51,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn arguments_v1(
         .ok_or_else(|| freeze("original-loan-missing"))?;
     if *target != original_target
         || original.callee != target.callee_owner()
-        || !target.matches_call_identity_v1(loan.call_identity_v1())
+        || target.call_identity_v1() != loan.call_identity_v1()
         || loan.local().map(|local| local.destination()) != destination
         || loan.support_root().owner() != site.owner()
         || target.has_object_source_requirement()
@@ -107,7 +107,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn mixed_arguments_v1(
     let original = originals.next().ok_or_else(|| freeze("mixed/original-missing"))?;
     if originals.next().is_some() || original.source.require_instance()? != *target
         || original.callee != target.callee_owner()
-        || !target.matches_call_identity_v1(loan.call_identity_v1())
+        || target.call_identity_v1() != loan.call_identity_v1()
         || loan.destination() != destination || loan.support().owner() != site.owner()
         || target.has_object_source_requirement()
     { return Err(freeze("mixed/source-identity")); }

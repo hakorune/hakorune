@@ -50,7 +50,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
     ("lexical_receiver_class_owners", "original SUM receiver selection and retired provenance decisions"),
     ("receiver_result_acquisition_owners", "original receiver New acquisition for scalar result demand"),
-    ("exact_original_call_identity_owners", "original result source call, key, callee and receiver identity"),
+    ("exact_original_call_identity_owners", "four-coordinate Call identity type and inline key/owner/receiver comparison clusters"),
     ("original_call_sum_projection_owners", "original checked Call result value alternatives for SUM"),
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
     ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
@@ -131,6 +131,58 @@ const PATTERNS: &[(&str, &str)] = &[
         "matches! whole-shape pattern: a slice, 3 nested constructors, or 2+ constrained parts",
     ),
 ];
+
+// Recognize hand-written identity tests on the same two rows within one
+// boolean expression. A key alone, or the target slot or argument checks,
+// remains an independent check.
+fn call_identity_coordinate(expression: &Expr) -> Option<(String, u8)> {
+    let (base, name) = match expression {
+        Expr::Reference(r) => return call_identity_coordinate(&r.expr),
+        Expr::Paren(p) => return call_identity_coordinate(&p.expr),
+        Expr::Call(call) if matches!(&*call.func, Expr::Path(p) if p.path.is_ident("Some")) => {
+            return call_identity_coordinate(call.args.first()?);
+        }
+        Expr::Field(field) => {
+            let syn::Member::Named(name) = &field.member else { return None; };
+            (&field.base, name)
+        }
+        Expr::MethodCall(call) if call.args.is_empty() => {
+            if call.method == "as_ref" {
+                return call_identity_coordinate(&call.receiver);
+            }
+            (&call.receiver, &call.method)
+        }
+        _ => return None,
+    };
+    let coordinate = match name.to_string().as_str() {
+        "target" | "key" => 1,
+        "callee_owner" => 2,
+        "receiver" | "receiver_site" => 4,
+        _ => return None,
+    };
+    Some((base.to_token_stream().to_string(), coordinate))
+}
+
+fn collect_call_identity_comparisons(expression: &Expr, rows: &mut BTreeMap<(String, String), u8>) {
+    match expression {
+        Expr::Paren(p) => collect_call_identity_comparisons(&p.expr, rows),
+        Expr::Binary(b) if matches!(b.op, syn::BinOp::And(_) | syn::BinOp::Or(_)) => {
+            collect_call_identity_comparisons(&b.left, rows);
+            collect_call_identity_comparisons(&b.right, rows);
+        }
+        Expr::Binary(b) if matches!(b.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_)) => {
+            if let (Some((left, l)), Some((right, r))) = (
+                call_identity_coordinate(&b.left), call_identity_coordinate(&b.right),
+            ) {
+                if l == r {
+                    let pair = if left <= right { (left, right) } else { (right, left) };
+                    *rows.entry(pair).or_default() |= l;
+                }
+            }
+        }
+        _ => {}
+    }
+}
 
 fn is_len_call(expression: &Expr) -> bool {
     match expression {
@@ -546,9 +598,6 @@ impl Census<'_> {
             "original_call_sum_alternatives_v1" => {
                 self.hit("original_call_sum_projection_owners", sig.ident.span());
             }
-            "matches_exact_call_identity_v1" => {
-                self.hit("exact_original_call_identity_owners", sig.ident.span());
-            }
             "receiver_acquisition_statement_v1" => {
                 self.hit("receiver_result_acquisition_owners", sig.ident.span());
             }
@@ -727,6 +776,24 @@ impl<'a> Visit<'a> for Census<'_> {
         };
         visit::visit_item_impl(self, item);
         self.impl_type = old;
+    }
+    fn visit_item_type(&mut self, item: &'a syn::ItemType) {
+        if !test_only(&item.attrs) {
+            if let syn::Type::Tuple(tuple) = &*item.ty {
+                let coords = [
+                    quote::quote!(&'a OwnedExprSiteV1),
+                    quote::quote!(&'a CanonicalSameModuleCallableKeyV1),
+                    quote::quote!(FunctionOwnerIdV1),
+                    quote::quote!(Option<&'a SourceExprSiteV1>),
+                ];
+                if tuple.elems.iter().map(|ty| ty.to_token_stream().to_string())
+                    .eq(coords.iter().map(ToString::to_string))
+                {
+                    self.hit("exact_original_call_identity_owners", item.ty.span());
+                }
+            }
+            visit::visit_item_type(self, item);
+        }
     }
     fn visit_item_struct(&mut self, item: &'a syn::ItemStruct) {
         if test_only(&item.attrs) {
@@ -1012,6 +1079,16 @@ impl<'a> Visit<'a> for Census<'_> {
         }
     }
     fn visit_expr_binary(&mut self, item: &'a syn::ExprBinary) {
+        if matches!(item.op, syn::BinOp::And(_) | syn::BinOp::Or(_))
+            && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
+        {
+            let mut rows = BTreeMap::new();
+            collect_call_identity_comparisons(&item.left, &mut rows);
+            collect_call_identity_comparisons(&item.right, &mut rows);
+            if rows.values().any(|bits| *bits == 7) {
+                self.hit("exact_original_call_identity_owners", item.op.span());
+            }
+        }
         if matches!(item.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_))
             && ((is_len_call(&item.left) && positive_int_literal(&item.right))
                 || (is_len_call(&item.right) && positive_int_literal(&item.left)))

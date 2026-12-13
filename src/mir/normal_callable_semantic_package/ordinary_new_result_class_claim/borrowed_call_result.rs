@@ -166,8 +166,7 @@ impl BorrowedCallResultSourceLoanV1 {
 impl BorrowedCallResultSourceLoanV1 {
     fn same_header_v1(&self, other: &Self) -> bool {
         self.declared_result_matches_v1(other.declared_read_result_v1())
-            && self.call == other.call && self.receiver == other.receiver
-            && self.key == other.key && self.callee_owner == other.callee_owner
+            && self.call_identity_v1() == other.call_identity_v1()
     }
     /// Regenerating a Call may allocate a new wrapper, but never a new callee
     /// witness, substitution, source declaration or permission.

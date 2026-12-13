@@ -79,7 +79,7 @@ impl OriginalSourceSumsV1 {
             }
             if let Some(loan) = row.source.original_borrowed_call_result_v1() {
                 if let Some(declaration) = loan.declared_read_result_v1() {
-                    if !reference.matches_call_identity_v1(loan.call_identity_v1())
+                    if reference.call_identity_v1() != loan.call_identity_v1()
                         || !loan.declared_result_matches_v1(facts.borrowed_result_declaration_v1(&reference.target)) {
                         return Err(freeze("source-sum/caller-owner"));
                     }
@@ -92,7 +92,7 @@ impl OriginalSourceSumsV1 {
             if !matches!(facts.get(row.source.target()), Some(Class::Object(_) | Class::NullableObject(_))) { continue; }
             let acquired;
             let roots = if let Some(loan) = row.source.original_owning_object_input_v1() {
-                if !reference.matches_call_identity_v1(loan.call_identity_v1())
+                if reference.call_identity_v1() != loan.call_identity_v1()
                     || !loan.matches_arguments_v1(&reference.argument_sites) {
                     return Err(freeze("source-sum/caller-owner"));
                 }

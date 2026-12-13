@@ -45,8 +45,7 @@ fn attach_owning_object_local_input_v1(
     let loan = facts.owning_object_local_input_source_v1(batch, selected, contracts,
         &reference, destination, app_main.map(|main| main.caller_source_ref_v1()))
         .map_err(freeze)?.ok_or_else(|| freeze("nullable-input/source-missing"))?;
-    if loan.key() != &reference.target || loan.callee_owner() != reference.callee_owner
-        || loan.receiver() != Some(&reference.receiver_site)
+    if loan.call_identity_v1() != reference.call_identity_v1()
         || !loan.matches_arguments_v1(&reference.argument_sites) {
         return Err(freeze("nullable-input/original-target"));
     }
@@ -85,9 +84,9 @@ fn original_mixed_local_loan_v1(
     let loan = facts.mixed_local_call_source_v1(batch, selected, constructors, fields, contracts,
         &reference.call_site, destination, app_main.map(|main| main.caller_source_ref_v1())).map_err(freeze)?
         .ok_or_else(|| freeze("mixed-local/source-missing"))?;
-    if loan.key() != &reference.target || loan.callee_owner() != reference.callee_owner
-        || loan.receiver() != &reference.receiver_site
-    { return Err(freeze("mixed-local/target-identity")); }
+    if loan.call_identity_v1() != reference.call_identity_v1() {
+        return Err(freeze("mixed-local/target-identity"));
+    }
     Ok(Some(loan))
 }
 

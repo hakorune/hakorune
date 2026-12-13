@@ -25,7 +25,7 @@ impl Eq for OwningObjectLocalInputSourceLoanV1 {}
 impl OwningObjectLocalInputSourceLoanV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
     fn call_identity_v1(&self) -> super::super::lexical_instance_call::CallTargetIdentityV1<'_> {
-        (&self.source.call, &self.source.key, self.source.callee_owner, self.source.receiver.as_ref())
+        self.source.call_identity_v1()
     }
     pub(crate) fn class(&self) -> &str { &self.class }
     pub(crate) fn nullable(&self) -> bool { self.nullable }
@@ -39,7 +39,7 @@ impl OwningObjectLocalInputSourceLoanV1 {
             .all(|(a, b)| a.site.owner() == self.call().owner() && a.site.site() == b)
     }
     pub(crate) fn matches_target(&self, target: &LexicalInstanceCallSourceTargetV1) -> bool {
-        target.matches_call_identity_v1(self.call_identity_v1())
+        target.call_identity_v1() == self.call_identity_v1()
             && self.matches_arguments_v1(target.argument_sites())
     }
 }

@@ -67,7 +67,7 @@ pub(super) fn recheck_original_call_loan_v1(
     // Map source loans retain their own checked Me receiver substitution.
     // The older formal lane still requires its exact stored-child receiver.
     if !loan.is_map_slot() && !loan.is_declared_read_v1() && need.stored().is_none() { return Err(freeze("stored-source-missing")); }
-    if !reference.matches_call_identity_v1(loan.call_identity_v1())
+    if reference.call_identity_v1() != loan.call_identity_v1()
         || need.stored().is_some_and(|stored| stored.child_class.as_ref() != reference.target.owner())
         || selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(
             reference.target.clone(),

@@ -80,7 +80,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<VerifiedMixedCallResultV1>, String> {
         let loan = source.mixed_local_source().ok_or_else(|| freeze("source-missing"))?;
         self.callable_result_classes.recheck_mixed_local_roots_v1(loan).map_err(freeze)?;
-        if !source.matches_call_identity_v1(loan.call_identity_v1())
+        if source.call_identity_v1() != loan.call_identity_v1()
         { return Err(freeze("source-identity")); }
         let Some(completion) = self.completion_source_for_owner_v1(source.callee_owner()) else { return Ok(None); };
         let Some(contract) = results.row(source.target_batch_slot()) else { return Ok(None); };

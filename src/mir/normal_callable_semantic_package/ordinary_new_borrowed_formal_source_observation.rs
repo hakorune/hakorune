@@ -19,7 +19,7 @@ impl PreparedBorrowedFormalIngressV1 {
             .ok_or_else(|| freeze("nullable-input/original-source-drift"))?;
         if row.call.owner() != binding.owner()
             || reference.callee_owner != row.callee || reference.call_site != row.call
-            || !reference.matches_call_identity_v1(loan.call_identity_v1())
+            || reference.call_identity_v1() != loan.call_identity_v1()
             || !loan.matches_arguments_v1(&reference.argument_sites) {
             return Err(freeze("nullable-input/original-source-drift"));
         }

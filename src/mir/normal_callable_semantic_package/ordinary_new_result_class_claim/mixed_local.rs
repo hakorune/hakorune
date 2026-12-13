@@ -84,7 +84,7 @@ fn same_nodes(left: &[Rc<ResultOriginWitnessV1>], right: &[Rc<ResultOriginWitnes
 impl MixedLocalCallSourceLoanV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
     fn call_identity_v1(&self) -> super::super::lexical_instance_call::CallTargetIdentityV1<'_> {
-        (&self.source.call, &self.source.key, self.source.callee_owner, Some(self.receiver()))
+        self.source.call_identity_v1()
     }
     pub(crate) fn call(&self) -> &OwnedExprSiteV1 {
         &self.source.call
