@@ -413,7 +413,7 @@ impl LexicalReceiverClassSourceV1<'_> {
 pub(super) fn resolve_sum_receiver_v1(
     need: &LexicalInstanceCallNeedV1,
     source: &super::borrowed_formal_source::OriginalReceiverSumsV1<'_>,
-    map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1,
+    map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1<'_>,
     provenance: &LexicalReceiverClassSourceV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
@@ -516,7 +516,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         omitted_caller: Option<&CanonicalSameModuleCallableKeyV1>,
         prepared: &[Result<Option<super::source::PreparedSourceCallNeedV1>, String>],
         provisional: Option<&super::source::LexicalInstanceCallSourceTargetV1>,
-        map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1,
+        map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1<'_>,
     ) -> Result<Option<(Box<str>, Option<BorrowedReceiverSourceV1>)>, String> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
         let read = match provisional.and_then(|row| row.declared_read_receiver_v1()) {
@@ -534,7 +534,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         let SourceValueOriginV1::Expression(site) = origin else { return Ok(None); };
         let Some(original) = input.function().method_call(site) else { return Ok(None); };
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
-        if let Some(source) = map_gets.borrow().get(&at).cloned().transpose()?.flatten() {
+        if let Some(source) = map_gets.gets.borrow().get(&at).cloned().transpose()?.flatten() {
             let payload = source.payload_source_v1().payload_class_v1();
             if Some(payload) != class {
                 return Ok(None);

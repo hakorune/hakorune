@@ -27,7 +27,7 @@ fn child_relation_real_page_heap_preserves_source_sites_and_witnesses() {
     super::super::with_source_claims_fixture(
         &real_page_heap_source(),
         |batch, selected, constructors, parameters, main, writers| {
-            let (_, _, facts, _) =
+            let (_, _, facts, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -148,7 +148,7 @@ fn child_relation_full_facade_does_not_duplicate_callee_constructions() {
     super::super::with_source_claims_fixture(
         &source,
         |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, facts, _) =
+            let (fields, _, facts, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -292,7 +292,7 @@ fn child_relation_full_facade_does_not_duplicate_callee_constructions() {
                     None,
                 )
                 .unwrap();
-            let (_, _, foreign, _) =
+            let (_, _, foreign, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -349,7 +349,7 @@ fn child_relation_full_facade_does_not_duplicate_callee_constructions() {
     super::super::with_source_claims_fixture(
         &source,
         |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, facts, _) =
+            let (fields, _, facts, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -359,7 +359,7 @@ fn child_relation_full_facade_does_not_duplicate_callee_constructions() {
                     std::rc::Rc::clone(writers), None,
                 )
                 .unwrap();
-            let (_, _, foreign, _) =
+            let (_, _, foreign, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -501,7 +501,7 @@ fn child_relation_foreign_constructor_source_cannot_issue_same_spelling_field() 
     super::super::with_source_claims_fixture(
         source,
         |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, mut scratch, _) =
+            let (fields, _, mut scratch, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -535,7 +535,7 @@ fn child_relation_changed_forward_formal_ordinal_rejects_whole_mixed_candidate()
     super::super::with_source_claims_fixture(
         source,
         |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, mut scratch, _) =
+            let (fields, _, mut scratch, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -692,7 +692,7 @@ fn returned_field_source_closes_original_initializer_dag_and_refuses_incomplete_
             // field relation. Keep exercising that loan with the resolver's
             // exact declared self targets for the same source.
             super::super::with_source_claims_fixture(&text, |batch, selected, constructors, parameters, main, writers| {
-                let (fields, _, facts, _) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
+                let (fields, _, facts, ..) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), None,
                 ).unwrap();
                 let targets = super::super::super::lexical_instance_call::declared_self_targets_for_test_v1(

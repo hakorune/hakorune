@@ -1,6 +1,7 @@
 //! Immutable source derivations shared by the existing result solver.
 //! This graph records source identity; it issues no acquired Home or runtime tag.
 use super::ResultValueOriginV1;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1};
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 use std::rc::Rc;
@@ -431,10 +432,11 @@ pub(super) fn map_stored_result_source_v1(
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     entries: &crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
     fields: &super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+    payloads: &MapFieldPayloadLoansV1<'_>,
 ) -> Option<Rc<MapStoredResultSourceV1>> {
     use crate::mir::resolved_semantics::{BodyExpressionShapeV1 as Shape, ResolvedLexicalRefV1 as Ref,
         BindingKindV1, SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1 as Part};
-    use super::super::container_field_uses::{MapFieldPayloadSourceV1, original_payload_new_v1};
+    use super::super::container_field_uses::original_payload_new_v1;
     let shape = input.body_shape()?;
     let (get_site, _) = row.exits.iter().find(|(_, exit)| matches!(exit,
         super::ResultClassExitDraftV1::ForwardCall(site)
@@ -454,8 +456,7 @@ pub(super) fn map_stored_result_source_v1(
             .then_some((binding, index))
     };
     let (key, ordinal) = symbolic_key(first)?;
-    let payload = Rc::new(MapFieldPayloadSourceV1::issue(
-        batch, selected, constructors, fields, row.key.owner(), name)?);
+    let payload = payloads.lend(fields, row.key.owner(), name)?;
     if payload.source.field() != receiver.field()
         || payload.uses.calls.iter().any(|(_, call)| !matches!((call.selector(), call.arity()),
             ("has", 1) | ("get", 1) | ("set", 2))) { return None; }
@@ -542,10 +543,11 @@ pub(super) fn map_install_sources_v1(
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     entries: &crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
     fields: &super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+    payloads: &MapFieldPayloadLoansV1<'_>,
 ) -> std::collections::BTreeMap<OwnedExprSiteV1, Rc<MapStoredResultSourceV1>> {
     use crate::mir::resolved_semantics::{BodyExpressionShapeV1 as Shape, ResolvedLexicalRefV1 as Ref,
         SourcePathSegmentV1 as Part};
-    use super::super::container_field_uses::{MapFieldPayloadSourceV1, original_payload_new_v1};
+    use super::super::container_field_uses::original_payload_new_v1;
     let mut found = std::collections::BTreeMap::new();
     for declaration in batch.declarations() {
         let slot = declaration.batch_slot();
@@ -578,14 +580,14 @@ pub(super) fn map_install_sources_v1(
                 let Some(construction) = original_payload_new_v1(input, &init) else { continue };
                 let Ok(receiver) = crate::mir::normal_callable_semantic_package::core_method_source::FieldMapReceiverSourceV1::issue(
                     input, key, first, constructors, fields, proof, entry) else { continue };
-                let Some(payload) = MapFieldPayloadSourceV1::issue(batch, selected, constructors, fields, key.owner(), name.as_ref()) else { continue };
+                let Some(payload) = payloads.lend(fields, key.owner(), name.as_ref()) else { continue };
                 if payload.source.field() != receiver.field() || construction.class() != payload.class.as_ref() { continue; }
                 let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
                 let mut returns = std::collections::BTreeMap::new();
                 returns.insert(owned.clone(), MapStoredReturnV1::InstalledLocal {
                     binding: value_binding, construction, set: std::sync::Arc::clone(first), intervening: Box::new([]) });
                 found.insert(owned, Rc::new(MapStoredResultSourceV1 {
-                    receiver: Rc::new(receiver), key: key_binding, ordinal: 0, payload: Rc::new(payload), returns }));
+                    receiver: Rc::new(receiver), key: key_binding, ordinal: 0, payload, returns }));
             }
             // Statement-form delete: the same receiver/payload census, no payload local.
             for (site, call) in input.function().method_calls() {
@@ -600,13 +602,13 @@ pub(super) fn map_install_sources_v1(
                 if !(super::binding_is_unrebound(input.function(), key_binding) && ledger.uncaptured_binding(key_binding)) { continue; }
                 let Ok(receiver) = crate::mir::normal_callable_semantic_package::core_method_source::FieldMapReceiverSourceV1::issue(
                     input, key, first, constructors, fields, proof, entry) else { continue };
-                let Some(payload) = MapFieldPayloadSourceV1::issue(batch, selected, constructors, fields, key.owner(), name.as_ref()) else { continue };
+                let Some(payload) = payloads.lend(fields, key.owner(), name.as_ref()) else { continue };
                 if payload.source.field() != receiver.field() { continue; }
                 let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
                 let mut returns = std::collections::BTreeMap::new();
                 returns.insert(owned.clone(), MapStoredReturnV1::Deleted { call: std::sync::Arc::clone(first) });
                 found.insert(owned, Rc::new(MapStoredResultSourceV1 {
-                    receiver: Rc::new(receiver), key: key_binding, ordinal: 0, payload: Rc::new(payload), returns }));
+                    receiver: Rc::new(receiver), key: key_binding, ordinal: 0, payload, returns }));
             }
         });
     }

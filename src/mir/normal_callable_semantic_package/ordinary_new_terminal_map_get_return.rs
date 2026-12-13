@@ -4,6 +4,7 @@
 //! Physical consumers resolve already-checked operands; no source rewrite,
 //! Recipe key, owning Home or fallback is issued here.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::resolved_semantics::{FunctionOwnerIdV1, SourceNodeSiteV1, SourceStmtSiteV1};
 use crate::mir::ValueId;
 
@@ -77,11 +78,11 @@ impl StoredMapGetSourceLoanV1 {
     pub(crate) fn get(&self) -> &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1> { &self.get }
     pub(crate) fn receiver(&self) -> &super::super::core_method_source::FieldMapReceiverSourceV1 { &self.receiver }
     pub(super) fn lend_from_original_coseal_v1(
-        loans: &super::lexical_instance_call::OriginalMapGetLoansV1,
+        loans: &super::lexical_instance_call::OriginalMapGetLoansV1<'_>,
         site: &OwnedExprSiteV1,
         issue: impl FnOnce() -> Result<Option<Self>, String>,
     ) -> Result<Option<std::rc::Rc<Self>>, String> {
-        loans.borrow_mut().entry(site.clone()).or_insert_with(|| {
+        loans.gets.borrow_mut().entry(site.clone()).or_insert_with(|| {
             issue().map(|loan| loan.map(std::rc::Rc::new))
         }).clone()
     }
@@ -89,7 +90,7 @@ impl StoredMapGetSourceLoanV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn issue_for_site_v1(
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         at: &OwnedExprSiteV1,
-        batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
+        payloads: &MapFieldPayloadLoansV1<'_>,
         selected: &super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
         constructors: &super::super::VerifiedInstanceConstructorSemanticBatchV1,
         receiver: Option<(crate::mir::resolved_semantics::BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -117,9 +118,8 @@ impl StoredMapGetSourceLoanV1 {
                 || !matches!(input.body_shape().and_then(|shape| shape.expression_shape(object)),
                     Some(Shape::Me { receiver: crate::mir::resolved_semantics::BodyMeReceiverV1::Lexical(binding), .. }) if *binding == receiver.0)
                 || key.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod { return Ok(None); }
-            let Some(payload) = super::container_field_uses::MapFieldPayloadSourceV1::issue(
-                batch, selected, constructors, fields, key.owner(), field) else { return Ok(None) };
-            std::rc::Rc::new(payload)
+            let Some(payload) = payloads.lend(fields, key.owner(), field) else { return Ok(None) };
+            payload
         };
         let get = payload.original_get_at_v1(at).ok_or_else(|| fault("source-drift"))?;
         if entry.owner() != input.owner() || !std::sync::Arc::ptr_eq(original, get) { return Err(fault("source-drift")); }

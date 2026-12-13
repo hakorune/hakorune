@@ -2,10 +2,16 @@
 //! class qualification grant no Home, slot lifetime or executable operation.
 use super::*;
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 use crate::mir::resolved_semantics::{BindingKindV1, BindingRefV1, BodyExpressionShapeV1,
     BodyMeReceiverV1, CallableSemanticSourceLedgerView, ResolvedAssignmentTargetV1,
     ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1, VerifiedResolvedBodyShapeInventoryV1};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+use super::field_write_claim::{
+    DeclaredFieldValueSourceV1, OrdinaryNewFieldWriteClaimsV1, OriginalFieldWriterInventoryV1,
+};
 
 /// Per-field census accumulated across the owning Box's selected methods.
 #[derive(Debug, Default)]
@@ -358,6 +364,59 @@ pub(super) fn full_batch_write_fields_v1(
     closed
 }
 
+/// A CoSeal-local memo of the whole-field facts. The bound inputs are
+/// immutable and a field's queried absence is kept in its own entry.
+pub(in crate::mir::normal_callable_semantic_package) struct MapFieldPayloadLoansV1<'a> {
+    batch: &'a VerifiedResolvedCallableSemanticBatchV1,
+    selected: &'a VerifiedSelectedCallableBatchMapV1,
+    constructors: &'a VerifiedInstanceConstructorSemanticBatchV1,
+    writers: Rc<OriginalFieldWriterInventoryV1>,
+    answers: RefCell<
+        BTreeMap<hakorune_mir_defs::CanonicalFieldRefV1, Option<Rc<MapFieldPayloadSourceV1>>>,
+    >,
+}
+
+impl<'a> MapFieldPayloadLoansV1<'a> {
+    pub(in crate::mir::normal_callable_semantic_package) fn new(
+        batch: &'a VerifiedResolvedCallableSemanticBatchV1,
+        selected: &'a VerifiedSelectedCallableBatchMapV1,
+        constructors: &'a VerifiedInstanceConstructorSemanticBatchV1,
+        writers: Rc<OriginalFieldWriterInventoryV1>,
+    ) -> Self {
+        Self {
+            batch,
+            selected,
+            constructors,
+            writers,
+            answers: RefCell::default(),
+        }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn lend(
+        &self,
+        claims: &OrdinaryNewFieldWriteClaimsV1,
+        owner_class: &str,
+        field: &str,
+    ) -> Option<Rc<MapFieldPayloadSourceV1>> {
+        let source = claims.value_source(owner_class, field)?.as_ref().ok()?;
+        if !Rc::ptr_eq(&self.writers, claims.original_inventory_v1())
+            || !source.same_inventory(claims)
+        {
+            return None;
+        }
+        self.answers
+            .borrow_mut()
+            .entry(source.field())
+            .or_insert_with(|| {
+                MapFieldPayloadSourceV1::issue(
+                    self.batch, self.selected, self.constructors, source, owner_class, field,
+                )
+                .map(Rc::new)
+            })
+            .clone()
+    }
+}
+
 /// Normal payload class only. Slot lifetime, nonnull and executable reads
 /// remain with their existing acquisition and field-read owners.
 #[derive(Debug)]
@@ -379,15 +438,13 @@ impl MapFieldPayloadSourceV1 {
             && self.uses.calls.iter().zip(&other.uses.calls).all(|((a, call), (b, original))|
                 a == b && std::sync::Arc::ptr_eq(call, original))
     }
-    pub(super) fn issue(
-        batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
-        selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
-        constructors: &super::VerifiedInstanceConstructorSemanticBatchV1,
-        claims: &super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
+    fn issue(
+        batch: &VerifiedResolvedCallableSemanticBatchV1,
+        selected: &VerifiedSelectedCallableBatchMapV1,
+        constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+        source: &Rc<DeclaredFieldValueSourceV1>,
         owner_class: &str, field: &str,
     ) -> Option<Self> {
-        let source = claims.value_source(owner_class, field)?.as_ref().ok()?;
-        if !source.same_inventory(claims) { return None; }
         source.map_birth_provider_v1(constructors)?;
         let owner = batch.ordinary_box_coverage().row_for(owner_class).ok()??;
         let birth = constructors.birth_row_for(owner).ok()?;

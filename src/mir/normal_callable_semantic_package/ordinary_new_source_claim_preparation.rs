@@ -1,13 +1,14 @@
 //! Sole ordinary-New source claim preparation, before Home-prefix verification.
 //! Selected callables and the original AppMain loan share one result draft/fixpoint.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::BorrowedAppMainSourceLoanV1;
 
-pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn prepare_source_claims(
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
-    selected: &VerifiedSelectedCallableBatchMapV1,
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn prepare_source_claims<'a>(
+    batch: &'a VerifiedResolvedCallableSemanticBatchV1,
+    selected: &'a VerifiedSelectedCallableBatchMapV1,
     app_main: Option<&BorrowedAppMainSourceLoanV1<'_>>,
-    instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
+    instance_constructors: &'a VerifiedInstanceConstructorSemanticBatchV1,
     parameter_contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     field_writers: Rc<field_write_claim::OriginalFieldWriterInventoryV1>,
     entry_home: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
@@ -17,6 +18,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
         field_write_claim::OwnedFieldResidencesV1,
         result_class_claim::OrdinaryNewResultClassClaimsV1,
         BTreeMap<hakorune_mir_defs::CanonicalObjectIdV1, Option<Box<[OwnedFieldChildV1]>>>,
+        MapFieldPayloadLoansV1<'a>,
     ),
     OrdinaryNewCoSealIssueV1,
 > {
@@ -60,6 +62,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
             })
             .map_err(|_| OrdinaryNewCoSealIssueV1::BatchLoan)??;
     }
+    let payloads = MapFieldPayloadLoansV1::new(
+        batch, selected, instance_constructors, Rc::clone(&field_writers),
+    );
     let (field_write_claims, field_residences) =
         field_writers.project_claims(batch.ordinary_box_coverage(), instance_constructors);
     // A provider `new` mints no `local`-bound claim, so its child's
@@ -82,6 +87,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
         parameter_contracts,
         instance_constructors,
         entry_home,
+        &payloads,
     );
     result_class_claim::attach_source_child_relations_v1(
         &mut callable_result_classes,
@@ -99,6 +105,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
         field_residences,
         callable_result_classes,
         owned_field_children,
+        payloads,
     ))
 }
 

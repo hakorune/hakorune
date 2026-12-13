@@ -691,6 +691,10 @@ mod source_brand_tests {
             })
             .unwrap()
             .owner();
+        let payloads = super::super::container_field_uses::MapFieldPayloadLoansV1::new(
+            &package.batch, &package.selected, &package.instance_constructors,
+            std::rc::Rc::clone(package.ordinary_new_claim_ledger.field_write_claims.original_inventory_v1()),
+        );
         for corrupt_target in [false, true] {
             let mut draft = OrdinaryNewResultClassClaimDraftV1::new();
             package
@@ -714,7 +718,7 @@ mod source_brand_tests {
                 &package.selected,
                 None,
                 &package.ordinary_new_claim_ledger.field_write_claims,
-                &package.parameter_contracts, &package.instance_constructors, None,
+                &package.parameter_contracts, &package.instance_constructors, None, &payloads,
             );
             assert!(facts.outcomes(&key).is_none());
             assert!(facts

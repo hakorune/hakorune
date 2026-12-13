@@ -32,7 +32,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     omitted: &BTreeMap<FunctionOwnerIdV1, CanonicalSameModuleCallableKeyV1>,
     fields: Option<&crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::OrdinaryNewFieldWriteClaimsV1>,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
-    map_gets: &OriginalMapGetLoansV1,
+    map_gets: &OriginalMapGetLoansV1<'_>,
 ) -> Result<OriginalFormalSeedProductV1, String> {
     // Borrow a checked source Array read before selecting Text operand premises.
     // No SUM/Completion lookup, second inventory or target is created here.
@@ -64,7 +64,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             let entry = entry_home_loans.for_batch_slot(slot);
             let receiver = entry_receiver_box_proof(selected, batch, entry, slot);
             StoredMapGetSourceLoanV1::issue_for_site_v1(
-                input, &at, batch, selected, constructors, receiver, entry, results, fields,
+                input, &at, &map_gets.payloads, selected, constructors, receiver, entry, results, fields,
             )
         })
     };

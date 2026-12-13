@@ -1,5 +1,6 @@
 //! Corruption checks at the source witness composition boundary.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog as issue;
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1};
 
@@ -104,13 +105,17 @@ fn source_witness_rejects_formal_ordinal_disagreement() {
         panic!("formal draft")
     };
     *ordinal = 9;
+    let payloads = MapFieldPayloadLoansV1::new(
+        &package.batch, &package.selected, &package.instance_constructors,
+        std::rc::Rc::clone(package.ordinary_new_claim_ledger.field_write_claims.original_inventory_v1()),
+    );
     let facts = draft.finish(
         package.batch.ordinary_box_coverage(),
         &package.batch,
         &package.selected,
         None,
         &package.ordinary_new_claim_ledger.field_write_claims,
-        &package.parameter_contracts, &package.instance_constructors, None,
+        &package.parameter_contracts, &package.instance_constructors, None, &payloads,
     );
     assert!(facts.outcomes(&key).is_none());
 }
@@ -121,7 +126,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_result_facts_for_
     source: &str,
 ) -> OrdinaryNewResultClassClaimsV1 {
     with_source_claims_fixture(source, |batch, selected, constructors, parameters, main, writers| {
-        let (_, _, result, _) = super::super::coseal_issue::source_claims::prepare_source_claims(
+        let (_, _, result, ..) = super::super::coseal_issue::source_claims::prepare_source_claims(
             batch,
             selected,
             main,
@@ -251,6 +256,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct SourcePreflightFixtu
     pub entries: &'a crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
     pub fields: &'a super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     pub classes: &'a OrdinaryNewResultClassClaimsV1,
+    pub payloads: &'a MapFieldPayloadLoansV1<'a>,
     pub targets: &'a [Result<Option<super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1>, String>],
     pub ingress: &'a Result<super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1, String>,
 }
@@ -266,7 +272,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fi
         let entries = crate::mir::resolved_semantics::CallableHomeAbiIssuerV1::issue_source_entry_home_catalog_v1(
             batch, &catalog,
         ).unwrap();
-        let (fields, residences, classes, mut children) = source_claims::prepare_source_claims(
+        let (fields, residences, classes, mut children, payloads) = source_claims::prepare_source_claims(
             batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), Some(&entries),
         ).unwrap();
         let mut array_fields = BTreeMap::new();
@@ -282,15 +288,16 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fi
             array_writes.extend(census.write_fields.into_vec());
             array_reads.extend(census.field_reads.into_vec());
         }
+        let map_gets = super::super::lexical_instance_call::OriginalMapGetLoansV1::new(payloads);
         let (_, _, targets, ingress, _, _) = prepare_source_preflight_v1(
             Some(brands), batch, selected, &BTreeMap::new(), constructors, parameters, statics,
             main.map(|main| main.batch_slot()), main, None, &[], &entries, &fields, &classes,
-            &residences, &array_fields, &array_writes, &array_reads, &mut children, &Default::default(),
+            &residences, &array_fields, &array_writes, &array_reads, &mut children, &map_gets,
         ).expect("original source preflight");
         let targets = targets.expect("resolved source targets");
         test(SourcePreflightFixture {
             batch, selected, constructors, parameters, main, entries: &entries,
-            fields: &fields, classes: &classes, targets: &targets, ingress: &ingress,
+            fields: &fields, classes: &classes, payloads: &map_gets.payloads, targets: &targets, ingress: &ingress,
         })
     })
 }
@@ -313,7 +320,7 @@ fn declared_read_result_retains_single_support_across_returns_and_null() {
     ] {
         let source = format!("box Token {{}} box Other {{}} box Door {{ {method} }} static box Main {{ main() {{ return 0 }} }}");
         with_source_claims_fixture(&source, |batch, selected, constructors, parameters, main, writers| {
-            let (_, _, facts, _) = super::super::coseal_issue::source_claims::prepare_source_claims(
+            let (_, _, facts, ..) = super::super::coseal_issue::source_claims::prepare_source_claims(
                 batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), None).unwrap();
             let (key, declaration) = batch.declarations().find_map(|declaration|
                 match selected.key_for_batch_slot(declaration.batch_slot()) {
@@ -366,7 +373,7 @@ fn declared_receiver_result_preserves_original_binding_without_legacy_projection
     ] {
         let source = format!("box Other {{}} box Leaf {{ child: Other birth(child) {{ me.child = child }} {method} }} static box Main {{ main() {{ local other = new Other() local leaf = new Leaf(other) return 0 }} }}");
         with_source_claims_fixture(&source, |batch, selected, constructors, parameters, main, writers| {
-            let (_, _, facts, _) = super::super::coseal_issue::source_claims::prepare_source_claims(
+            let (_, _, facts, ..) = super::super::coseal_issue::source_claims::prepare_source_claims(
                 batch, selected, main, constructors, parameters, std::rc::Rc::clone(writers), None).unwrap();
             let (key, declaration) = batch.declarations().find_map(|declaration| match selected.key_for_batch_slot(declaration.batch_slot()) {
                 Some(SelectedNormalCallableKeyV1::Cataloged(key)) if key.name() == "identity" => Some((key, declaration)), _ => None,

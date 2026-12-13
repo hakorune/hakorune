@@ -1,6 +1,7 @@
 //! Source-only Instance phase is distinct from executable forwarding.
 use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 
 #[test]
 fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
@@ -159,7 +160,7 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
 
 use super::super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1;
 use super::super::super::borrowed_formal_source::{
-    collect_borrowed_source_drafts_v1, finish_ingress_from_drafts_v1, prepare_original_incoming_v1,
+    collect_borrowed_source_drafts_v1, finish_ingress_from_drafts_v1, prepare_original_incoming_v1, OriginalMapGetLoansV1,
 };
 use std::collections::BTreeSet;
 #[test]
@@ -198,7 +199,10 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
             let inventory = prepare_original_incoming_v1(
                 Some(&brands), batch, selected, &BTreeMap::new(), parameters, &calls, &drafts.0, &drafts.1,
                 None, &BTreeMap::new(), main, None, constructors,
-                &entry, &BTreeMap::new(), &classes, &drafts.3, &BTreeMap::new(), &[], &[], &[], None, &Default::default(),
+                &entry, &BTreeMap::new(), &classes, &drafts.3, &BTreeMap::new(), &[], &[], &[], None,
+                &OriginalMapGetLoansV1::new(MapFieldPayloadLoansV1::new(
+                    batch, selected, constructors, Default::default(),
+                )),
             );
             let mut ingress = finish_ingress_from_drafts_v1(
                 Some(&brands),

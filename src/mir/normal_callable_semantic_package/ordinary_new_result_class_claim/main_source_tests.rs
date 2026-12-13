@@ -33,7 +33,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
                                 main.catalog_key().clone()
                             ))
                             .is_none());
-                        let (_, _, facts, _) = prepare_source_claims(
+                        let (_, _, facts, ..) = prepare_source_claims(
                             batch,
                             selected,
                             Some(main),
@@ -123,7 +123,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
                 let entry = entries.for_batch_slot(slot).unwrap();
                 let receiver = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::entry_receiver_box_proof(selected, batch, Some(entry), slot).unwrap();
                 let source = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1::issue_for_site_v1(
-                    input, &at, batch, selected, constructors, Some(receiver), Some(entry), &facts, &fields).unwrap();
+                    input, &at, fixture.payloads, selected, constructors, Some(receiver), Some(entry), &facts, &fields).unwrap();
                 // A same-class replacement invalidates Return borrowing, not
                 // the storage class. Escape/mixed writers/unknown mutations reject both.
                 assert_eq!(source.is_some(), accepted || !between.is_empty());
@@ -175,7 +175,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
     with_source_claims_fixture(json, |batch, selected, constructors, parameters, main, writers| {
         let common = crate::mir::callable_parameter_contract::issue_callable_parameter_contract_v1(batch).unwrap();
         let entries = crate::mir::resolved_semantics::CallableHomeAbiIssuerV1::issue_source_entry_home_catalog_v1(batch, &common).unwrap();
-        let (fields, _, facts, _) = prepare_source_claims(batch, selected, main, constructors, parameters,
+        let (fields, _, facts, ..) = prepare_source_claims(batch, selected, main, constructors, parameters,
             std::rc::Rc::clone(writers), Some(&entries)).unwrap();
         let key = CanonicalSameModuleCallableKeyV1::instance_box_method("JsonStreamAggregator", "statsFor", 1);
         assert!(facts.get(&key).is_none());
@@ -268,7 +268,7 @@ fn main_observer_missing_or_foreign_loan_cannot_issue_root_facts() {
     let text = source("size: i64", "7", false, false);
     with_source_claims_fixture(&text, |batch, selected, constructors, parameters, main, writers| {
         let main = main.unwrap();
-        let (_, _, facts, _) =
+        let (_, _, facts, ..) =
             prepare_source_claims(batch, selected, None, constructors, parameters, std::rc::Rc::clone(writers), None,).unwrap();
         assert!(facts.outcomes(main.catalog_key()).is_none());
         assert!(
@@ -300,7 +300,7 @@ fn main_finish_independently_rejects_missing_foreign_and_drifted_source() {
     let text = source("size", "7", true, false);
     with_source_claims_fixture(&text, |batch, selected, constructors, parameters, main, writers| {
         let main = main.unwrap();
-        let (fields, _, _, _) =
+        let (fields, _, _, _, payloads) =
             prepare_source_claims(batch, selected, Some(main), constructors, parameters, std::rc::Rc::clone(writers), None,).unwrap();
         let draft = || {
             let mut draft = OrdinaryNewResultClassClaimDraftV1::new();
@@ -338,7 +338,7 @@ fn main_finish_independently_rejects_missing_foreign_and_drifted_source() {
                 selected,
                 Some(main),
                 &fields,
-                parameters, constructors, None,
+                parameters, constructors, None, &payloads,
             )
             .outcomes(main.catalog_key())
             .is_some());
@@ -348,7 +348,7 @@ fn main_finish_independently_rejects_missing_foreign_and_drifted_source() {
             selected,
             None,
             &fields,
-            parameters, constructors, None,
+            parameters, constructors, None, &payloads,
         );
         assert!(missing.outcomes(main.catalog_key()).is_none());
         assert!(missing.contains_key(&callee));
@@ -366,7 +366,7 @@ fn main_finish_independently_rejects_missing_foreign_and_drifted_source() {
                 selected,
                 Some(foreign_main),
                 &fields,
-                parameters, constructors, None,
+                parameters, constructors, None, &payloads,
             );
             assert!(foreign.outcomes(main.catalog_key()).is_none());
             assert!(foreign.contains_key(&callee));
@@ -397,7 +397,7 @@ fn main_finish_independently_rejects_missing_foreign_and_drifted_source() {
                     selected,
                     Some(main),
                     &fields,
-                    parameters, constructors, None,
+                    parameters, constructors, None, &payloads,
                 );
                 assert!(facts.outcomes(main.catalog_key()).is_none());
                 assert!(facts.outcomes(&altered_key).is_none());

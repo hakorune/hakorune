@@ -1,6 +1,7 @@
 //! Sole original actual classifier product; projections never revisit source.
 //! Source Integer evidence and selected transport share the same immutable rows.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 #[path = "ordinary_new_borrowed_formal_source_seed_preparation.rs"]
 mod preparation;
 #[path = "ordinary_new_borrowed_formal_source_sum.rs"]
@@ -20,8 +21,17 @@ use super::super::super::StoredMapGetSourceLoanV1;
 
 /// Loan issuance belongs to each original Get site across source inventory rebuilds.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
-type OriginalMapGetLoansV1 =
-    std::cell::RefCell<BTreeMap<OwnedExprSiteV1, Result<Option<Rc<StoredMapGetSourceLoanV1>>, String>>>;
+struct OriginalMapGetLoansV1<'a> {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) gets:
+        std::cell::RefCell<BTreeMap<OwnedExprSiteV1, Result<Option<Rc<StoredMapGetSourceLoanV1>>, String>>>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) payloads: MapFieldPayloadLoansV1<'a>,
+}
+
+impl<'a> OriginalMapGetLoansV1<'a> {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn new(payloads: MapFieldPayloadLoansV1<'a>) -> Self {
+        Self { gets: std::cell::RefCell::default(), payloads }
+    }
+}
 #[path = "ordinary_new_borrowed_formal_source_object.rs"]
 mod source_object;
 pub(in crate::mir::normal_callable_semantic_package) use source_object::OriginalFormalObjectBasisV1;

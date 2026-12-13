@@ -264,11 +264,15 @@ fn parameterless_result_source_requires_original_parameter_census() {
             owner: contract.owner, batch_slot: contract.batch_slot,
             mode: contract.mode, parameters: Box::new([]),
         };
+        let payloads = MapFieldPayloadLoansV1::new(
+            package.batch(), &package.selected, &package.instance_constructors,
+            Rc::clone(package.ordinary_new_claim_ledger.field_write_claims.original_inventory_v1()),
+        );
         let fields = composition::FieldCandidatesV1::prepare(package.batch(), &package.selected,
             &package.ordinary_new_claim_ledger.field_write_claims, &package.instance_constructors,
-            Err(&"test/no-original-source".to_owned()), &BTreeMap::new(), &package.parameter_contracts, &[], &package.ordinary_new_claim_ledger.callable_result_classes);
+            Err(&"test/no-original-source".to_owned()), &BTreeMap::new(), &package.parameter_contracts, &[], &package.ordinary_new_claim_ledger.callable_result_classes, &payloads);
         let result = source_result_pending(package.batch(), &package.selected, &[proposed].into_iter().collect(),
-            &BTreeMap::new(), &[], &package.instance_constructors, &BTreeMap::new(), &fields, None, None, &package.ordinary_new_claim_ledger.field_write_claims, &package.ordinary_new_claim_ledger.callable_result_classes, contract.owner, &[]);
+            &BTreeMap::new(), &[], &package.instance_constructors, &BTreeMap::new(), &fields, None, None, &package.ordinary_new_claim_ledger.field_write_claims, &package.ordinary_new_claim_ledger.callable_result_classes, contract.owner, &[], &payloads);
         if arity == 0 {
             let result = result.unwrap();
             assert_eq!(result.class, BorrowedResultClassV1::Bool);

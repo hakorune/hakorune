@@ -6,6 +6,7 @@ use super::super::borrowed_formal_source::{
 use super::super::borrowed_formal_uses::BorrowedFormalUsesDraftV1;
 use super::super::source::CallTargetReferenceV1;
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_write_claim::{
     DeclaredFieldValueSourceV1, ObjectFieldClassSourceV1, ObjectFieldClassSourcesV1,
     OrdinaryNewFieldWriteClaimsV1,
@@ -172,6 +173,7 @@ impl ResultExpressionSourceV1 {
         selected: &VerifiedSelectedCallableBatchMapV1,
         claims: &OrdinaryNewFieldWriteClaimsV1,
         results: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+        payloads: &MapFieldPayloadLoansV1<'_>,
     ) -> Self {
         // Resolver references take precedence over shape classification. Demand
         // both rows at the SAME object site instead of inventing a Me category.
@@ -201,8 +203,7 @@ impl ResultExpressionSourceV1 {
                                 })
                                 .filter(|basis| basis.binding() == *binding)
                                 .map(LeafV1::Integer);
-                            let map_local = || map_local_source_v1(input, *binding, class, receiver,
-                                batch, selected, constructors, claims);
+                            let map_local = || map_local_source_v1(input, *binding, class, receiver, claims, payloads);
                             // A local's class is its initializer's class: the initializer's own
                             // expression decides, ahead of a source-sum reading of the binding.
                             let local = || {
@@ -212,7 +213,7 @@ impl ResultExpressionSourceV1 {
                                     .flatten()
                                     .map(|initializer| Self::prepare(
                                         input, initializer, class, receiver, fields, objects, original, constructors,
-                                        definitions, contracts, needs, batch, selected, claims, results))
+                                        definitions, contracts, needs, batch, selected, claims, results, payloads))
                                     .filter(|inner| inner.all_leaves_grounded_v1())
                                     .map(|inner| LeafV1::Local(Rc::new(inner)))
                             };
@@ -647,12 +648,9 @@ pub(super) fn field_sources_v1(claims: &OrdinaryNewFieldWriteClaimsV1) -> FieldS
 fn map_local_source_v1(
     input: ResolvedFunctionLoweringInputV1<'_>, binding: BindingRefV1,
     class: &str, receiver: Option<BindingRefV1>,
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
-    selected: &VerifiedSelectedCallableBatchMapV1,
-    constructors: &VerifiedInstanceConstructorSemanticBatchV1,
-    claims: &OrdinaryNewFieldWriteClaimsV1,
+    claims: &OrdinaryNewFieldWriteClaimsV1, payloads: &MapFieldPayloadLoansV1<'_>,
 ) -> Option<LeafV1> {
-    use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::{result_class_claim, container_field_uses::MapFieldPayloadSourceV1};
+    use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim;
     let function = input.function();
     let initializer = result_class_claim::sole_initializer_site(function, binding)?;
     let get = function.method_call_source_v1(&initializer)?;
@@ -660,7 +658,7 @@ fn map_local_source_v1(
         || !input.forest().callable_source_ledger(input.owner()).ok()?.uncaptured_binding(binding) { return None; }
     let BodyExpressionShapeV1::FieldAccess { object, field, .. } = input.body_shape()?.expression_shape(get.receiver_site())? else { return None; };
     if !receiver.is_some_and(|receiver| original::exact_me_receiver_v1(input, object, receiver)) { return None; }
-    let source = MapFieldPayloadSourceV1::issue(batch, selected, constructors, claims, class, field)?;
+    let source = payloads.lend(claims, class, field)?;
     if !source.original_get_v1(get) { return None; }
-    Some(LeafV1::MapLocal { binding, key: (class.into(), field.clone()), source: Rc::new(source) })
+    Some(LeafV1::MapLocal { binding, key: (class.into(), field.clone()), source })
 }

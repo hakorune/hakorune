@@ -118,7 +118,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
     array_i64_fields: &BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
     array_field_write_candidates: &[super::super::array_i64_fields::ArrayFieldWriteCandidateV1],
     array_field_get_candidates: &[super::super::array_i64_fields::ArrayFieldGetCandidateV1],
-    map_gets: &super::OriginalMapGetLoansV1,
+    map_gets: &super::OriginalMapGetLoansV1<'_>,
     probe: &mut impl FnMut(
         crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1<'_>,
         crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
@@ -391,7 +391,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             let pending = prepare_pending_results_v1(
                 batch, selected, contracts, &definitions, needs, constructors,
                 callable_result_classes, array_i64_fields, &inventory, field_write_claims,
-                original_returns.clone(), dynamic_source_calls,
+                original_returns.clone(), dynamic_source_calls, &map_gets.payloads,
             );
             let (Ok(source), Ok(rows)) = (&mut inventory, &*needs) else {
                 return Ok((inventory, pending));

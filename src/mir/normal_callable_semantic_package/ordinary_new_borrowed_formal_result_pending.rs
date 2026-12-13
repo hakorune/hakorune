@@ -5,6 +5,7 @@ use super::super::source::{
     CallTargetReferenceV1, PreparedSourceCallNeedV1, PreparedSourceNeedsV1, StoredReceiverSourceV1,
 };
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
 use crate::mir::resolved_semantics::{
     BindingKindV1, ResolvedAssignmentTargetV1, ResolvedInitializerRelationV1,
@@ -247,6 +248,7 @@ fn source_result_pending(
     callable_result_classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     owner: FunctionOwnerIdV1,
     dynamic_source_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    payloads: &MapFieldPayloadLoansV1<'_>,
 ) -> Result<BorrowedI64ResultSourceV1, String> {
     let contract = contracts.unique_for_owner(owner,
         || freeze("borrowed-result/source-contract-missing"),
@@ -326,7 +328,7 @@ fn source_result_pending(
                 };
                 let receiver = input.function().bindings().find(|(_, row)| row.kind() == BindingKindV1::Receiver).map(|(binding, _)| binding);
                 expressions.push(Rc::new(expression::ResultExpressionSourceV1::prepare(input, plan, key.owner(), receiver,
-                    field_candidates.sources(), field_candidates.object_sources(), original, constructors, drafts, contracts, needs, batch, selected, field_claims, callable_result_classes)));
+                    field_candidates.sources(), field_candidates.object_sources(), original, constructors, drafts, contracts, needs, batch, selected, field_claims, callable_result_classes, payloads)));
                 BorrowedResultClassV1::UnresolvedScalar
             };
             has_construction |= function.expression_source().construction(site).is_some();
@@ -366,6 +368,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     field_claims: &super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     original_returns: original::OriginalReturnsV1,
     dynamic_source_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
+    payloads: &MapFieldPayloadLoansV1<'_>,
 ) -> BorrowedResultCohortV1 {
     let mut results = BorrowedResultCohortV1::from_original_returns_v1(original_returns);
     results.retain_declared_borrowed_results_v1(batch);
@@ -378,7 +381,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         }
     };
     let field_candidates = composition::FieldCandidatesV1::prepare(batch, selected, field_claims, constructors,
-        original.as_ref(), drafts, contracts, needs, callable_result_classes);
+        original.as_ref(), drafts, contracts, needs, callable_result_classes, payloads);
     let loans = class_loans::conditional_class_loans_v1(
         batch,
         selected,
@@ -411,7 +414,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 constructors,
                 proven_fields,
                 &field_candidates, original.as_ref().ok(), request.as_ref(), field_claims, callable_result_classes,
-                *owner, dynamic_source_calls,
+                *owner, dynamic_source_calls, payloads,
             ))
             .and_then(|mut proof| {
                 if let BorrowedResultSourcePhaseV1::Pending { fields, .. } = &mut proof.phase {
