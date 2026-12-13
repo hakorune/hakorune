@@ -32,7 +32,7 @@ pub(super) use composition::grounded_source_results_v1;
 mod scalar_loan;
 pub(in crate::mir::normal_callable_semantic_package) use scalar_loan::{
     issue_source_scalar_result_loan_v1, lend_source_scalar_result_arguments_v1, source_scalar_result_arguments_v1, prepare_required_scalar_source_walk_v1,
-    validate_source_scalar_result_loan_v1, corroborate_source_scalar_result_loan_v1,
+    validate_source_scalar_result_loan_v1, corroborate_source_scalar_result_loan_v1, receiver_acquisition_statement_v1,
 };
 
 pub(crate) use scalar_loan::{BorrowedScalarResultSourceLoanV1, CallableScalarResultSourceLoanV1};

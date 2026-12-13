@@ -150,6 +150,7 @@ pub(super) enum SourceScalarDemandV1 {
 pub(super) fn demand_v1<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
+    receiver_acquisition: Option<&super::super::HomePrefixUnavailableV1>,
     borrowed_arguments: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -160,6 +161,7 @@ pub(super) fn demand_v1<E>(
         BorrowedCallActualRequestV1::SourceResultArguments {
             expression: None,
             checked_local_text_inputs: false,
+            receiver_acquisition,
         },
     )?
     else {
@@ -305,7 +307,7 @@ pub(crate) fn issue_source_scalar_condition_call_v1<E>(
     {
         return Ok(SourceScalarConditionCallV1::Unselected);
     }
-    let (loan, arguments) = match demand_v1(input, site, borrowed_arguments)? {
+    let (loan, arguments) = match demand_v1(input, site, None, borrowed_arguments)? {
         SourceScalarDemandV1::Unselected => return Ok(SourceScalarConditionCallV1::Unselected),
         SourceScalarDemandV1::Refused => return Ok(SourceScalarConditionCallV1::Refused),
         SourceScalarDemandV1::Ready { loan, arguments }
@@ -391,7 +393,7 @@ pub(crate) fn issue_source_scalar_frame_call_v1<E>(
     let Some((statement, _)) = condition_call_source_v1(input, source, site) else {
         return Ok(None);
     };
-    let SourceScalarDemandV1::Ready { loan, arguments } = demand_v1(input, site, actuals)? else {
+    let SourceScalarDemandV1::Ready { loan, arguments } = demand_v1(input, site, None, actuals)? else {
         return Ok(None);
     };
     let field_alias = loan
@@ -440,6 +442,7 @@ pub(crate) fn issue_source_static_scalar_frame_call_v1<E>(
         BorrowedCallActualRequestV1::SourceResultArguments {
             expression: Some(source),
             checked_local_text_inputs: false,
+            receiver_acquisition: None,
         },
     )?
     else {
@@ -560,6 +563,7 @@ pub(crate) fn issue_source_expression_call_v1<E>(
         BorrowedCallActualRequestV1::SourceResultArguments {
             expression: Some(source),
             checked_local_text_inputs: false,
+            receiver_acquisition: None,
         },
     )?
     else {

@@ -296,7 +296,7 @@ fn qualified_scalar_family_keeps_preflight_and_retained_loss_fail_closed() {
         .filter_map(|row| row.source.instance().cloned().map(|target| Ok(Some(target)))).collect());
     let healthy = source_scalar_result_arguments_v1(&prepared, &package.parameter_contracts,
         ledger.borrowed_formal_source.as_ref().unwrap(), &ledger.borrowed_formal_actuals,
-        &ledger.borrowed_i64_results, &original.call, &ledger.callable_result_classes).unwrap().unwrap();
+        &ledger.borrowed_i64_results, &original.call, &ledger.callable_result_classes, None).unwrap().unwrap();
     let crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1::SourceResult { loan: crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1::Scalar(loan), .. } = healthy else {
         panic!("original dependency anchors qualified incoming");
     };
@@ -305,7 +305,7 @@ fn qualified_scalar_family_keeps_preflight_and_retained_loss_fail_closed() {
         if !missing { ledger.borrowed_i64_results.insert(original.callee, Err("original-result-refusal".into())); }
         let initial = source_scalar_result_arguments_v1(&prepared, &package.parameter_contracts,
             ledger.borrowed_formal_source.as_ref().unwrap(), &ledger.borrowed_formal_actuals,
-            &ledger.borrowed_i64_results, &original.call, &ledger.callable_result_classes);
+            &ledger.borrowed_i64_results, &original.call, &ledger.callable_result_classes, None);
         assert!(!matches!(initial, Ok(Some(_))), "no source loan without original result");
         let integer = super::super::super::borrowed_formal_actuals::project_pending_i64_result_arguments_v1(
             ledger.borrowed_formal_source.as_ref().unwrap(), &ledger.borrowed_formal_actuals,
@@ -326,7 +326,7 @@ fn qualified_scalar_family_keeps_preflight_and_retained_loss_fail_closed() {
         }
         assert!(source_scalar_result_arguments_v1(&prepared, &package.parameter_contracts,
             ledger.borrowed_formal_source.as_ref().unwrap(), &ledger.borrowed_formal_actuals,
-            &ledger.borrowed_i64_results, &original.call, &ledger.callable_result_classes).is_err());
+            &ledger.borrowed_i64_results, &original.call, &ledger.callable_result_classes, None).is_err());
         ledger.borrowed_i64_results.get_mut(&original.callee).unwrap().as_mut().unwrap().source_facts = saved;
     }
 }

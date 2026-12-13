@@ -106,6 +106,8 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
             Option<&'a crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         // Diagnostic provenance only. It grants neither a result nor a transport.
         checked_local_text_inputs: bool,
+        /// A failed Home observation to corroborate with the selected Call's receiver.
+        receiver_acquisition: Option<&'a super::HomePrefixUnavailableV1>,
     },
     StaticScalarReturnArguments(
         &'a crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
@@ -178,6 +180,8 @@ pub(crate) enum BorrowedCallArgumentsV1 {
         loan: crate::mir::normal_callable_semantic_package::BorrowedCallSourceLoanV1,
         arguments: Box<[LocalCallArgumentV1]>,
     },
+    /// The selected result cannot be demanded before its original receiver acquisition.
+    SourceResultAcquisitionUnavailable,
     /// SAME sealed result source and original arguments; no execution permission.
     SourceResult {
         loan: super::LocalCallResultSourceV1,

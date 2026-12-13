@@ -49,6 +49,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("returned_field_actual_identity_owners", "fn corroborates_actual_read_v1"),
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
     ("lexical_receiver_class_owners", "original SUM receiver selection and retired provenance decisions"),
+    ("receiver_result_acquisition_owners", "original receiver New acquisition for scalar result demand"),
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
     ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
     ("borrowed_materialization_duplicate_owners", "borrowed Compare, Mul, or literal ValueId registration"),
@@ -540,6 +541,9 @@ impl Census<'_> {
                 self.hit("qualified_carrier_return_owners", sig.ident.span());
             }
             "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
+            "receiver_acquisition_statement_v1" => {
+                self.hit("receiver_result_acquisition_owners", sig.ident.span());
+            }
             "select_original_object_actual_phase_v1" => self.hit("object_actual_phase_owners", sig.ident.span()),
             "project_v1" if self.path.ends_with("ordinary_new_borrowed_formal_source_seeds.rs") => {
                 self.hit("original_formal_source_union_owners", sig.ident.span());

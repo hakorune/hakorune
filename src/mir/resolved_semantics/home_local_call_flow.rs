@@ -504,7 +504,7 @@ fn issue_lexical_i64_call<E>(
         E,
     >,
 ) -> Result<Option<LocalCallObservationV1>, E> {
-    match source_scalar_call::demand_v1(input, site, borrowed_arguments)? {
+    match source_scalar_call::demand_v1(input, site, None, borrowed_arguments)? {
         source_scalar_call::SourceScalarDemandV1::Ready { loan, arguments } => {
             if !matches!(destination, LocalCallDestinationV1::Discard)
                 && loan.kind() != SourceScalarKind::Integer
@@ -588,6 +588,7 @@ fn note_terminal_call(
 pub(super) fn issue_borrowed_i64_terminal_call<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
+    receiver_acquisition: Option<&super::HomePrefixUnavailableV1>,
     prior_homes: &[LiveHomeV1],
     locals: &PrefixLocalFlow<'_>,
     is_selected_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, E>,
@@ -617,7 +618,7 @@ pub(super) fn issue_borrowed_i64_terminal_call<E>(
         return terminal_call_absent(input.owner(), statement, "the return value is not a method call");
     }
     let site = OwnedExprSiteV1::new(input.owner(), value.site().clone());
-    match source_scalar_call::demand_v1(input, &site, borrowed_arguments)? {
+    match source_scalar_call::demand_v1(input, &site, receiver_acquisition, borrowed_arguments)? {
         source_scalar_call::SourceScalarDemandV1::Ready { loan, arguments } => {
             return Ok(Some(super::TerminalI64CallReturnV1::issue_source_scalar(
                 input.owner(),

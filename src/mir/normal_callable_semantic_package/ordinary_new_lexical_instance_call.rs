@@ -300,7 +300,7 @@ pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_actuals
 mod borrowed_formal_result;
 pub(crate) use borrowed_formal_result::ResultPathFieldSourceLoanV1;
 pub(super) use borrowed_formal_result::{
-    prepare_required_scalar_source_walk_v1, source_scalar_result_arguments_v1,
+    prepare_required_scalar_source_walk_v1, source_scalar_result_arguments_v1, receiver_acquisition_statement_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_result::BorrowedResultCohortV1;
 pub(crate) use borrowed_formal_result::{
