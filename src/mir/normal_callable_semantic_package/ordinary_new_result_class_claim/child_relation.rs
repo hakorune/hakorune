@@ -73,7 +73,8 @@ impl SourceConstructionChildRelationV1 {
         self.formal.is_some() && !matches!(self.witnesses.as_ref(), [witness]
             if witness.site() == &self.actual
                 && matches!(witness.origin(), ResultValueOriginV1::Fresh(_))
-                && matches!(witness.step(), ResultWitnessStepV1::LocalConstruction(_)))
+                && matches!(witness.step(), ResultWitnessStepV1::LocalConstruction(source)
+                    if source.read == self.actual))
     }
 
     pub(crate) fn original_field_name_v1(&self) -> Result<&str, &'static str> {
@@ -415,7 +416,8 @@ fn join_outer(
             continue;
         }
         let Some(witnesses) = actual_witnesses(
-            &actual, input, slot, key, facts, batch, selected, fields, parameters,
+            &actual, formal.is_take() && formal.declares_exact_object(),
+            input, slot, key, facts, batch, selected, fields, parameters,
         ) else {
             note_relation_declined(outer, store.field(), 99);
             continue;
@@ -524,7 +526,7 @@ fn dynamic_child_classes_for_outer(
         let actual = OwnedExprSiteV1::new(actual.owner(), actual.site().clone());
         if actual.owner() != input.owner() { continue; }
         let Some(witnesses) = actual_witnesses(
-            &actual, input, slot, key, facts, batch, selected, fields, parameters,
+            &actual, false, input, slot, key, facts, batch, selected, fields, parameters,
         ) else { note_relation_declined(outer, store.field(), 200); continue; };
         let mut children = BTreeSet::new();
         let valid = !witnesses.is_empty() && witnesses.iter().all(|witness| match witness.origin() {
@@ -543,6 +545,7 @@ fn dynamic_child_classes_for_outer(
 
 fn actual_witnesses(
     actual: &OwnedExprSiteV1,
+    owns_child: bool,
     input: ResolvedFunctionLoweringInputV1<'_>,
     slot: u32,
     caller: &CanonicalSameModuleCallableKeyV1,
@@ -564,11 +567,17 @@ fn actual_witnesses(
         })]);
     }
     let shape = input.body_shape()?;
-    let forwarded = if let Some(ResolvedLexicalRefV1::Local(binding)) =
-        function.variable_ref(actual.site())
-    {
+    // For an original take formal, the move's operand gives the child's
+    // source class. The witness still names the whole actual, and the move
+    // must go through the ordinary argument loan.
+    let read = if owns_child {
+        function.expression_source().stored_value_operand(actual.site())
+    } else {
+        actual.site()
+    };
+    let forwarded = if let Some(ResolvedLexicalRefV1::Local(binding)) = function.variable_ref(read) {
         match function.binding(binding)?.kind() {
-            BindingKindV1::Parameter { index } => {
+            BindingKindV1::Parameter { index } if read == actual.site() => {
                 let parameter = parameter_contract(parameters, slot, binding)?;
                 if parameter.ordinal != index || !binding_is_unrebound(function, binding)
                     || !matches!(parameter.kind, crate::mir::callable_parameter_contract::CallableParameterContractKindV1::DeclaredObject(_)) { return None; }
@@ -592,13 +601,15 @@ fn actual_witnesses(
                 );
             }
             BindingKindV1::Local { .. } => {
-                if let Some(source) = super::witness::capture_local_construction_result_v1(input, binding, actual) {
+                let read_site = OwnedExprSiteV1::new(actual.owner(), read.clone());
+                if let Some(source) = super::witness::capture_local_construction_result_v1(input, binding, &read_site) {
                     return Some(vec![Rc::new(ResultOriginWitnessV1 {
                         site: actual.clone(),
                         origin: ResultValueOriginV1::Fresh(source.construction.class().into()),
                         step: ResultWitnessStepV1::LocalConstruction(source),
                     })]);
                 }
+                if read != actual.site() { return None; }
                 let call =
                     OwnedExprSiteV1::new(input.owner(), sole_initializer_site(function, binding)?);
                 let source = facts

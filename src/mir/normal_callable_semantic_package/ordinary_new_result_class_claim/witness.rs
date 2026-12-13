@@ -272,6 +272,7 @@ impl ResultOriginWitnessV1 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct LocalConstructionResultSourceV1 {
     pub(super) binding: BindingRefV1,
+    pub(super) read: OwnedExprSiteV1,
     pub(super) acquisition: OwnedExprSiteV1,
     pub(super) construction: crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1,
 }
@@ -305,7 +306,9 @@ pub(super) fn capture_local_construction_result_v1(
     if !matches!(flow.origin(value), Some(crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Expression(original)) if original == &site) {
         return None;
     }
-    Some(Rc::new(LocalConstructionResultSourceV1 { binding, acquisition, construction }))
+    Some(Rc::new(LocalConstructionResultSourceV1 {
+        binding, read: returned.clone(), acquisition, construction,
+    }))
 }
 
 /// Passive same-field result derivation. This retains original get/has/set and
