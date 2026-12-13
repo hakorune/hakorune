@@ -11,7 +11,7 @@ use crate::mir::builder::{
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 use crate::mir::source_call_target::VerifiedSourceStaticCallTargetCatalogV1;
 
-use super::{VerifiedCallableResultDispositionV1, VerifiedSameModuleCallableResultCatalogV1};
+use super::VerifiedSameModuleCallableResultCatalogV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StaticExactI64RequirementErrorV1 {
@@ -97,21 +97,13 @@ pub(crate) fn project_static_exact_i64_requirement_v1<'result, 'target, 'catalog
     if target.namespace() != SameModuleCallableNamespaceV1::StaticBoxMethod {
         return Err(StaticExactI64RequirementErrorV1::TargetMustBeStatic);
     }
-    let Some(
-        disposition @ (VerifiedCallableResultDispositionV1::ExactI64 {
-            required_i64_arguments,
-        }
-        | VerifiedCallableResultDispositionV1::ExactBool {
-            required_i64_arguments,
-        }
-        // K7: a box handle keeps the i64 requirements of its constructor arguments.
-        | VerifiedCallableResultDispositionV1::ExactNominalBox {
-            required_i64_arguments, ..
-        }),
-    ) = results.disposition(target)
-    else {
-        return Err(StaticExactI64RequirementErrorV1::TargetResultUnavailable);
-    };
+    let disposition = results
+        .disposition(target)
+        .filter(|row| row.admits_static_claim())
+        .ok_or(StaticExactI64RequirementErrorV1::TargetResultUnavailable)?;
+    let required_i64_arguments = disposition
+        .normal_result_i64_requirements_v1()
+        .ok_or(StaticExactI64RequirementErrorV1::TargetResultUnavailable)?;
     let representation = disposition
         .representation()
         .expect("a scalar disposition has a representation");

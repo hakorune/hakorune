@@ -241,7 +241,7 @@ pub(crate) use source::LexicalInstanceCallSourceTargetV1;
 pub(super) use source::{BorrowedReceiverSourceV1, DirectMapReceiverSourceV1};
 pub(super) use source::{
     PreparedLexicalInstanceCallSourceTargetsV1,
-    PreparedSourceCallNeedV1, CallTargetReferenceV1,
+    PreparedSourceCallNeedV1, CallTargetIdentityV1, CallTargetReferenceV1,
 };
 
 #[cfg(test)]
@@ -285,7 +285,7 @@ mod borrowed_formal_source;
 #[cfg(test)]
 pub(super) use borrowed_formal_source::selected_integer_agreement;
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_source::ClosedOriginalCoreSourceV1;
-pub(super) use borrowed_formal_source::OriginalBorrowedFormalSourceV1;
+pub(super) use borrowed_formal_source::{OriginalBorrowedFormalSourceV1, OriginalMapGetLoansV1};
 pub(in crate::mir) use borrowed_formal_source::SourceValueSumV1;
 
 #[path = "ordinary_new_borrowed_formal_actuals.rs"]
@@ -300,7 +300,7 @@ pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_actuals
 mod borrowed_formal_result;
 pub(crate) use borrowed_formal_result::ResultPathFieldSourceLoanV1;
 pub(super) use borrowed_formal_result::{
-    prepare_required_scalar_source_walk_v1, source_scalar_result_arguments_v1,
+    prepare_required_scalar_source_walk_v1, source_scalar_result_arguments_v1, receiver_acquisition_statement_v1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_result::BorrowedResultCohortV1;
 pub(crate) use borrowed_formal_result::{

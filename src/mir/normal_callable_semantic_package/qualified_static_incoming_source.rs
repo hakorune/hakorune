@@ -175,6 +175,9 @@ impl StaticIncomingSourceV1 {
     ) -> &VerifiedCallableResultDispositionV1 {
         self.route.result()
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn returns_only_null_v1(&self) -> bool {
+        self.result_catalog.static_returns_only_null(&self.target)
+    }
     pub(in crate::mir) fn method_source(&self) -> &Arc<VerifiedResolvedMethodCallSourceV1> {
         &self.method_source
     }
@@ -531,8 +534,8 @@ impl QualifiedStaticCallClaimIndexV1 {
                 crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod,
                 source.arguments().len(),
             )
-            || self.result_catalog.static_input_requirements(target).verified().unwrap_or(&[])
-                .iter().any(|ordinal| *ordinal >= target.arity())
+            || self.result_catalog.static_input_requirements(target).verified()
+                .is_some_and(|ordinals| ordinals.iter().any(|ordinal| *ordinal >= target.arity()))
         {
             return Err(reject());
         }

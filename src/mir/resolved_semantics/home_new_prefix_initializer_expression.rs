@@ -132,10 +132,11 @@ pub(super) fn observe<E>(
                 &mut |binding| locals.field_alias_call_path(binding),
                 &mut |site, request| {
                     let request = match request {
-                        BorrowedCallActualRequestV1::SourceResultArguments { expression, .. } =>
+                        BorrowedCallActualRequestV1::SourceResultArguments { expression, receiver_acquisition, .. } =>
                             BorrowedCallActualRequestV1::SourceResultArguments {
                                 expression,
                                 checked_local_text_inputs,
+                                receiver_acquisition,
                             },
                         other => other,
                     };

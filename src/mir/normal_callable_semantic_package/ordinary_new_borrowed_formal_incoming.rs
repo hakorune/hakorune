@@ -201,17 +201,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         else {
             return Err(BorrowedIncomingDraftErrorV1::SourceIdentity);
         };
-        if local_input.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
-                || loan.callee_owner() != contract.owner || loan.receiver() != Some(&target.receiver_site)
+        if local_input.is_some_and(|loan| target.call_identity_v1() != loan.call_identity_v1()
                 || loan.destination().owner() != site.owner() || !loan.matches_arguments_v1(&target.argument_sites))
-            || mixed.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
-                || loan.receiver() != &target.receiver_site || loan.callee_owner() != contract.owner
+            || mixed.is_some_and(|loan| target.call_identity_v1() != loan.call_identity_v1()
                 || loan.destination().owner() != site.owner() || loan.support().owner() != site.owner())
             || nullable.is_some_and(|loan| {
-                loan.call() != site
-                    || loan.key() != &target.target
-                    || loan.receiver() != &target.receiver_site
-                    || loan.callee_owner() != contract.owner
+                target.call_identity_v1() != loan.call_identity_v1()
                     || loan.local().is_some_and(|local| local.destination().owner() != site.owner())
                     || loan.support_root().owner() != site.owner()
             })
@@ -701,24 +696,8 @@ fn corroborate_stored_dispatch_v1(
 ) -> Result<(), BorrowedIncomingDraftErrorV1> {
     use crate::mir::resolved_semantics::{BodyExpressionShapeV1, BodyMeReceiverV1};
     let invalid = || BorrowedIncomingDraftErrorV1::CallIdentity(reference.call_site.clone());
-    if reference.call_site.owner() != input.owner()
-        || call.owner() != input.owner()
-        || reference.call_site.site() != call.site()
-        || reference.receiver_site != *call.receiver_site()
-        || reference.target.namespace()
-            != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
+    if !reference.matches_original_call_v1(input, call)
         || reference.target.owner() != receiver.child_class.as_ref()
-        || reference.target.name() != call.selector()
-        || reference.target.arity() != call.arity()
-        || reference.argument_sites.len() != call.arguments().len()
-        || !call
-            .arguments()
-            .iter()
-            .enumerate()
-            .all(|(ordinal, actual)| {
-                actual.ordinal() as usize == ordinal
-                    && actual.site() == &reference.argument_sites[ordinal]
-            })
         || receiver.parent_binding.owner() != input.owner()
     {
         return Err(invalid());

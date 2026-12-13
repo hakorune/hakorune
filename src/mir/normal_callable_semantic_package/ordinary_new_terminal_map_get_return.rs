@@ -76,6 +76,16 @@ impl StoredMapGetSourceLoanV1 {
     pub(crate) fn result_source_v1(&self) -> Option<&std::rc::Rc<super::MapStoredResultSourceV1>> { self.result.as_ref() }
     pub(crate) fn get(&self) -> &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1> { &self.get }
     pub(crate) fn receiver(&self) -> &super::super::core_method_source::FieldMapReceiverSourceV1 { &self.receiver }
+    pub(super) fn lend_from_original_coseal_v1(
+        loans: &super::lexical_instance_call::OriginalMapGetLoansV1,
+        site: &OwnedExprSiteV1,
+        issue: impl FnOnce() -> Result<Option<Self>, String>,
+    ) -> Result<Option<std::rc::Rc<Self>>, String> {
+        loans.borrow_mut().entry(site.clone()).or_insert_with(|| {
+            issue().map(|loan| loan.map(std::rc::Rc::new))
+        }).clone()
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn issue_for_site_v1(
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         at: &OwnedExprSiteV1,

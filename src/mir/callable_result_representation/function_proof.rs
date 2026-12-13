@@ -201,8 +201,12 @@ pub(super) fn prove_function<'targets, 'catalog>(
             .and_then(|((name, allows_null), exits)| {
                 DeclaredFunctionResultContractV1::match_object_result((name, *allows_null), exits)
             });
+    // A nullable declared result can name a class even when no Normal
+    // exit produces an object. Keep that value fact separate from the type.
     if let Some((class, true)) = published {
-        source_value_class = Some(SourceClass::NullableNominalBox(class.into()));
+        if source_value_class != Some(SourceClass::Null) {
+            source_value_class = Some(SourceClass::NullableNominalBox(class.into()));
+        }
     }
     let outcome = match (outcome, declared, published) {
         (

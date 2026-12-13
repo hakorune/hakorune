@@ -23,21 +23,21 @@ impl PartialEq for OwningObjectLocalInputSourceLoanV1 {
 }
 impl Eq for OwningObjectLocalInputSourceLoanV1 {}
 impl OwningObjectLocalInputSourceLoanV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+    fn call_identity_v1(&self) -> super::super::lexical_instance_call::CallTargetIdentityV1<'_> {
+        self.source.call_identity_v1()
+    }
     pub(crate) fn class(&self) -> &str { &self.class }
     pub(crate) fn nullable(&self) -> bool { self.nullable }
     pub(crate) fn call(&self) -> &crate::mir::resolved_semantics::OwnedExprSiteV1 { &self.source.call }
     pub(crate) fn key(&self) -> &CanonicalSameModuleCallableKeyV1 { &self.source.key }
-    pub(crate) fn callee_owner(&self) -> crate::mir::resolved_semantics::FunctionOwnerIdV1 { self.source.callee_owner }
-    pub(crate) fn receiver(&self) -> Option<&SourceExprSiteV1> { self.source.receiver.as_ref() }
     pub(crate) fn destination(&self) -> BindingRefV1 { self.destination }
     pub(crate) fn matches_arguments_v1(&self, sites: &[SourceExprSiteV1]) -> bool {
         self.source.actuals.len() == sites.len() && self.source.actuals.iter().zip(sites)
             .all(|(a, b)| a.site.owner() == self.call().owner() && a.site.site() == b)
     }
     pub(crate) fn matches_target(&self, target: &LexicalInstanceCallSourceTargetV1) -> bool {
-        self.call() == target.call_site() && self.source.key == *target.target()
-            && self.source.callee_owner == target.callee_owner()
-            && self.source.receiver.as_ref() == Some(target.receiver_site())
+        target.call_identity_v1() == self.call_identity_v1()
             && self.matches_arguments_v1(target.argument_sites())
     }
 }

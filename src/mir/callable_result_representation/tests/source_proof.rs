@@ -193,6 +193,12 @@ fn declared_box_result_must_be_the_box_the_body_returns() {
                 box_name: "Leaf".into(), nullable: true, required_i64_arguments: Box::new([]),
             });
     }
+    let (declarations, results) = seal(source);
+    let (_, _, values, _, _) = results.into_source_rows();
+    assert_eq!(
+        values.get(&key(declarations, "ObjectProofV1", "empty_nullable", 0)),
+        Some(&super::super::CallableSourceValueClassV1::Null),
+    );
     assert!(matches!(disposition(source, "ObjectProofV1", "null_nonnullable", 0), VerifiedCallableResultDispositionV1::Unavailable(_)));
     for method in ["other", "scalar", "wrong_nullable", "scalar_nullable"] {
         assert_eq!(

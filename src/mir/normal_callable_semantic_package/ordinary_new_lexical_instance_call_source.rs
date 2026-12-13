@@ -149,6 +149,11 @@ impl LexicalInstanceCallSourceTargetV1 {
         &self.call_site
     }
 
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+    fn call_identity_v1(&self) -> CallTargetIdentityV1<'_> {
+        (&self.call_site, &self.target, self.callee_owner, Some(&self.receiver_site))
+    }
+
     pub(crate) fn receiver_site(&self) -> &SourceExprSiteV1 {
         &self.receiver_site
     }
@@ -378,7 +383,22 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) argument_sites: Box<[SourceExprSiteV1]>,
 }
 
+/// Coordinates common to original Call result loans. Argument order and loan support
+/// are checked by the consumer against the complete original row.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+type CallTargetIdentityV1<'a> = (
+    &'a OwnedExprSiteV1,
+    &'a CanonicalSameModuleCallableKeyV1,
+    FunctionOwnerIdV1,
+    Option<&'a SourceExprSiteV1>,
+);
+
 impl CallTargetReferenceV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+    fn call_identity_v1(&self) -> CallTargetIdentityV1<'_> {
+        (&self.call_site, &self.target, self.callee_owner, Some(&self.receiver_site))
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn original_parameter_contract_v1<'a>(
         &self,
         contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,

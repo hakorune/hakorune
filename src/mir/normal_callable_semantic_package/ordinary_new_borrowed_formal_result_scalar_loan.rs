@@ -301,6 +301,57 @@ fn selected_source_scalar_target_v1(
     Ok(false)
 }
 
+/// Identify the original receiver acquisition outside the existing Local New admission scope.
+/// An out-of-scope local New schedules its result demand at the original Call;
+/// the caller's observation, not this source relationship, establishes failure.
+pub(in crate::mir::normal_callable_semantic_package) fn receiver_acquisition_statement_v1(
+    batch: &VerifiedResolvedCallableSemanticBatchV1,
+    target: &LexicalInstanceCallSourceTargetV1,
+    classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+) -> Result<Option<crate::mir::resolved_semantics::SourceStmtSiteV1>, String> {
+    // Only declaration owners can supply the claim-local receiver New. The
+    // constructor loan supplies its original me and has no such initializer.
+    let Some(caller) = batch.unique_declaration_for_owner(target.call_site().owner())
+        .map_err(|_| freeze("scalar-loan/original-identity"))? else { return Ok(None); };
+    batch.with_lowering_input(caller.batch_slot(), |input| {
+        let binding = target.receiver_binding().ok()?;
+        let function = input.function();
+        let call = function.method_call(target.call_site().site())?;
+        let reference = super::super::source::CallTargetReferenceV1::from_target(target);
+        if !reference.matches_original_call_v1(input, call)
+            || !target.matches_receiver(input, call)
+            || function.variable_ref(target.receiver_site())
+                != Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding))
+        {
+            return None;
+        }
+        let acquisition = function.local_result_read(target.receiver_site(), binding)?;
+        let initializer = function.expression_source().sole_initializer(binding)?;
+        let SourceBindingSiteV1::Local { statement, .. } = initializer.declaration_site() else {
+            return None;
+        };
+        if initializer.initializer_site() != Some(acquisition) {
+            return None;
+        }
+        let write = crate::mir::resolved_semantics::ResolvedLocalWriteV1 {
+            binding, declaration: initializer.declaration_site(), value: acquisition, replacement: None,
+        };
+        if write.is_direct_root() {
+            return None;
+        }
+        let construction = function.expression_source().construction(acquisition)?;
+        classes.construction_child_relation_loans().any(|relation| {
+            relation.outer().owner() == input.owner()
+                && relation.outer().site() == acquisition
+                && relation.actual().owner() == input.owner()
+                && relation.formal_ordinal().is_some_and(|ordinal|
+                    construction.arguments().get(ordinal as usize) == Some(relation.actual().site()))
+                && relation.requires_argument_loan_v1()
+                && relation.has_moved_local_origin_v1()
+        }).then(|| statement.clone())
+    }).map_err(|_| freeze("scalar-loan/original-identity"))
+}
+
 /// Select the full Home walk from the immutable original scalar cohort.
 /// Each declaration still checks its own walk and refuses the same first error.
 pub(in crate::mir::normal_callable_semantic_package) fn prepare_required_scalar_source_walk_v1<'a>(
@@ -308,6 +359,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_required_scalar_
     results: &'a ResultSources,
     contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     classes: &'a super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+    await_receiver_acquisition: impl Fn(&LexicalInstanceCallSourceTargetV1) -> bool + 'a,
 ) -> impl Fn(FunctionOwnerIdV1) -> Result<bool, (OwnedExprSiteV1, String)> + 'a {
     let validation = ScalarSourceValidationV1::new(source, results);
     let roots = std::cell::OnceCell::new();
@@ -327,7 +379,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_required_scalar_
         let mut pending: Vec<_> = roots.iter().copied().filter(|target| {
             match results.get(&target.callee_owner()) {
                 Some(Ok(proof)) => matches!(proof.class, BorrowedResultClassV1::I64 | BorrowedResultClassV1::Bool | BorrowedResultClassV1::UnresolvedScalar),
-                Some(Err(_)) | None => target.callee_owner() == owner,
+                Some(Err(_)) | None => target.callee_owner() == owner && !await_receiver_acquisition(target),
             }
         }).collect();
         let mut seen = BTreeSet::new();
@@ -357,6 +409,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_scalar_result_arg
     results: &ResultSources,
     site: &OwnedExprSiteV1,
     classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+    acquisition: Option<(
+        &VerifiedResolvedCallableSemanticBatchV1,
+        &crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1,
+    )>,
 ) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1>, String>
 {
     let mut matching = Vec::new();
@@ -395,6 +451,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_scalar_result_arg
     };
     if *prepared != target {
         return Err(freeze("scalar-loan/target-drift"));
+    }
+    use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallArgumentsV1, HomePrefixUnavailableV1};
+    if let Some((batch, HomePrefixUnavailableV1::PrefixNotCovered(failed))) = acquisition {
+        if receiver_acquisition_statement_v1(batch, target, classes)?.as_ref() == Some(failed) {
+            exact_original_target(ingress, target)?;
+            return Ok(Some(BorrowedCallArgumentsV1::SourceResultAcquisitionUnavailable));
+        }
     }
     let loan = issue_source_scalar_result_loan_v1(source, results, target)?;
     let arguments =

@@ -577,7 +577,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                                     Request::SourceResultArguments { .. } =>
                                         super::super::super::lexical_instance_call::source_scalar_result_arguments_v1(
                                             &prepared, &package.parameter_contracts, ingress, &ledger.borrowed_formal_actuals,
-                                            &ledger.borrowed_i64_results, site, &ledger.callable_result_classes),
+                                            &ledger.borrowed_i64_results, site, &ledger.callable_result_classes, None),
                                     Request::ExpressionCoreSource { .. } | Request::DynamicInvocationSource { .. } => Ok(None),
                                     _ => panic!("unexpected request in exact scalar source fixture"),
                                 }

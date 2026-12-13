@@ -82,6 +82,10 @@ fn same_nodes(left: &[Rc<ResultOriginWitnessV1>], right: &[Rc<ResultOriginWitnes
     left.len() == right.len() && left.iter().zip(right).all(|(a, b)| Rc::ptr_eq(a, b))
 }
 impl MixedLocalCallSourceLoanV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+    fn call_identity_v1(&self) -> super::super::lexical_instance_call::CallTargetIdentityV1<'_> {
+        self.source.call_identity_v1()
+    }
     pub(crate) fn call(&self) -> &OwnedExprSiteV1 {
         &self.source.call
     }

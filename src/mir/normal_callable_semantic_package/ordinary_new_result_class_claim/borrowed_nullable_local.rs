@@ -62,10 +62,7 @@ impl BorrowedNullableLocalSourceLoanV1 {
         &self,
         reference: &super::super::lexical_instance_call::CallTargetReferenceV1,
     ) -> Option<&str> {
-        if self.call() != &reference.call_site
-            || self.receiver() != &reference.receiver_site
-            || self.key() != &reference.target
-            || self.callee_owner() != reference.callee_owner
+        if reference.call_identity_v1() != self.call_identity_v1()
         {
             return None;
         }
@@ -199,9 +196,7 @@ impl OrdinaryNewResultClassClaimsV1 {
              app_main)?
             .ok_or("borrowed-nullable/source-missing")?;
         if original.source.declaration != loan.declaration
-            || original.source.receiver.as_ref() != Some(&loan.receiver)
-            || original.source.key != loan.key
-            || original.source.callee_owner != loan.callee_owner
+            || original.source.call_identity_v1() != loan.call_identity_v1()
             || !original.support.same_original_source_v1(&loan.support)
         {
             return Err("borrowed-nullable/source-identity");

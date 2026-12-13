@@ -355,15 +355,17 @@ impl<'a> OriginalActualSourceContextV1<'a> {
             if callrow.is_none() {
                 return proof_declined(method, if inventory.is_some() { "no incoming row and no call-result row" } else { "no inventory and no call-result row" });
             }
-            return callrow.map(|row| OriginalMethodResultProofV1::CallResult(Arc::clone(row)));
         }
         let row = callrow?;
         match row.evidence() {
             CallableResultEvidenceV1::CoreStringMethod { .. } => {
                 Some(OriginalMethodResultProofV1::Core(Arc::clone(row)))
             }
-            CallableResultEvidenceV1::SameModuleStatic { .. } => {
-                Some(OriginalMethodResultProofV1::CallResult(Arc::clone(row)))
+            CallableResultEvidenceV1::SameModuleStatic { source_target, .. } => {
+                Some(OriginalMethodResultProofV1::CallResult {
+                    row: Arc::clone(row),
+                    returns_only_null: self.claims.result_catalog().static_returns_only_null(source_target.target()),
+                })
             }
         }
     }
@@ -570,7 +572,10 @@ impl OriginalCoreOperandRequestV1 {
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
 enum OriginalMethodResultProofV1 {
     Static(Rc<StaticIncomingSourceV1>),
-    CallResult(Arc<OwnedCallableResultCallSiteV1>),
+    CallResult {
+        row: Arc<OwnedCallableResultCallSiteV1>,
+        returns_only_null: bool,
+    },
     Core(Arc<OwnedCallableResultCallSiteV1>),
 }
 impl OriginalMethodResultProofV1 {
@@ -579,26 +584,15 @@ impl OriginalMethodResultProofV1 {
     ) -> Option<VerifiedCallableResultRepresentationV1> {
         match self {
             Self::Static(source) => source.source_result().representation(),
-            Self::CallResult(row) => Some(row.result_representation()),
-            Self::Core(row) => Some(row.result_representation()),
+            Self::CallResult { row, .. } | Self::Core(row) => Some(row.result_representation()),
         }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn callee_i64_ordinals(
         &self,
-    ) -> &[u32] {
+    ) -> Option<&[u32]> {
         match self {
-            Self::Static(source) => source
-                .source_result()
-                .required_i64_arguments()
-                .unwrap_or(&[]),
-            Self::CallResult(row) => match row.evidence() {
-                CallableResultEvidenceV1::SameModuleStatic {
-                    callee_required_i64_arguments,
-                    ..
-                } => callee_required_i64_arguments,
-                CallableResultEvidenceV1::CoreStringMethod { .. } => &[],
-            },
-            Self::Core(_) => &[],
+            Self::Static(source) => source.source_result().normal_result_i64_requirements_v1(),
+            Self::CallResult { row, .. } | Self::Core(row) => row.normal_result_i64_requirements_v1(),
         }
     }
 }
@@ -612,7 +606,7 @@ struct OriginalMethodResultSeedV1
     pub(super) proof: Option<OriginalMethodResultProofV1>,
     pub(super) core_operand_request: Option<OriginalCoreOperandRequestV1>,
     pub(super) instance_result: Option<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1>,
-    pub(super) required_i64: Box<[OriginalFormalActualSeedV1]>,
+    pub(super) required_i64: Option<Box<[OriginalFormalActualSeedV1]>>,
     pub(super) required_text: Box<[OriginalFormalActualSeedV1]>,
     pub(super) receiver_core: Option<(Arc<VerifiedResolvedMethodCallSourceV1>, Box<OriginalFormalActualSeedV1>)>,
     pub(super) field_array_access: Option<Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>>,
@@ -630,6 +624,14 @@ impl OriginalMethodResultSeedV1 {
         &self,
     ) -> &Arc<VerifiedResolvedMethodCallSourceV1> {
         &self.method
+    }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source)
+    fn returns_only_null_v1(&self) -> bool {
+        match &self.proof {
+            Some(OriginalMethodResultProofV1::Static(source)) => source.returns_only_null_v1(),
+            Some(OriginalMethodResultProofV1::CallResult { returns_only_null, .. }) => *returns_only_null,
+            _ => false,
+        }
     }
     /// Original Static edge, independently of legacy result representation.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn static_source_v1(
@@ -656,8 +658,8 @@ impl OriginalMethodResultSeedV1 {
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn required_i64(
         &self,
-    ) -> &[OriginalFormalActualSeedV1] {
-        &self.required_i64
+    ) -> Option<&[OriginalFormalActualSeedV1]> {
+        self.required_i64.as_deref()
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn required_text(
         &self,

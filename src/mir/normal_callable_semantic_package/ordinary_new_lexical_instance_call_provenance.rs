@@ -431,7 +431,7 @@ pub(super) fn resolve_sum_receiver_v1(
         if input.owner() != need.owner {
             return Ok(None);
         }
-        let Some(sum) = source.lexical_receiver_sum_v1(
+        let Some((sum, origin)) = source.lexical_receiver_observation_v1(
             input, &need.receiver_site, need.receiver_binding, formal.is_some(),
         ) else { return Ok(None); };
         let nominal = sum.nullable_object_class_v1();
@@ -455,7 +455,7 @@ pub(super) fn resolve_sum_receiver_v1(
             return Ok(class.filter(|_| declared).map(|class| (class.into(), None)));
         }
         let loan = provenance.borrowed_sum_receiver_v1(
-            input, need, class, batch, selected, omitted_caller, prepared, provisional, map_gets,
+            input, need, origin, class, batch, selected, omitted_caller, prepared, provisional, map_gets,
         )?;
         Ok::<_, String>(loan.map(|(class, loan)| (class, loan.map(Box::new))))
     }).map_err(|_| freeze("lexical-instance-call/batch-loan"))??;
@@ -509,6 +509,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         &self,
         input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
         need: &LexicalInstanceCallNeedV1,
+        origin: &crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1,
         class: Option<&str>,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1,
@@ -530,9 +531,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                 && read.read().site() == &need.receiver_site && read.corroborates_v1(input))
                 .then(|| (read.declared_type().into(), Some(BorrowedReceiverSourceV1::DeclaredRead(read)))));
         }
-        let Some(flow) = input.function().expression_source().value_flow() else { return Ok(None); };
-        let Some(SourceValueOriginV1::Expression(site)) = flow.read(&need.receiver_site, need.receiver_binding)
-            .and_then(|value| flow.origin(value)) else { return Ok(None); };
+        let SourceValueOriginV1::Expression(site) = origin else { return Ok(None); };
         let Some(original) = input.function().method_call(site) else { return Ok(None); };
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
         if let Some(source) = map_gets.borrow().get(&at).cloned().transpose()?.flatten() {

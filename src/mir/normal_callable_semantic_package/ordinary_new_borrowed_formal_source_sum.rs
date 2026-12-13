@@ -53,6 +53,7 @@ pub(super) struct OriginalSourceSumsV1 {
             crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1,
         >,
     >,
+    carrier_points: BTreeSet<(FunctionOwnerIdV1, SourceValueRefV1)>,
     graph: OriginalSourceSumGraphV1,
 }
 impl OriginalSourceSumsV1 {
@@ -64,7 +65,10 @@ impl OriginalSourceSumsV1 {
         selected: &VerifiedSelectedCallableBatchMapV1,
         facts: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassClaimsV1,
     ) -> Result<(), String> {
-        use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::{OrdinaryNewResultClassV1 as Class, ResultValueOriginV1 as Origin};
+        use crate::mir::normal_callable_semantic_package::{
+            callee_result_kind::{nullable_nominal_alternatives_v1, CallResultSumSourceV1},
+            ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassV1 as Class,
+        };
         let mut classes = BTreeMap::new();
         for reference in self.instance_result_references_v1() {
             if classes.contains_key(&reference.call_site) { continue; }
@@ -76,24 +80,19 @@ impl OriginalSourceSumsV1 {
             }
             if let Some(loan) = row.source.original_borrowed_call_result_v1() {
                 if let Some(declaration) = loan.declared_read_result_v1() {
-                    if loan.call() != &reference.call_site || loan.key() != &reference.target
-                        || loan.callee_owner() != reference.callee_owner || loan.receiver() != &reference.receiver_site
+                    if reference.call_identity_v1() != loan.call_identity_v1()
                         || !loan.declared_result_matches_v1(facts.borrowed_result_declaration_v1(&reference.target)) {
                         return Err(freeze("source-sum/caller-owner"));
                     }
-                    classes.insert(reference.call_site.clone(), (reference.clone(), BTreeSet::from([
-                        SourceValueAlternativeV1::Object(declaration.declared_type().into()),
-                        SourceValueAlternativeV1::Null,
-                    ])));
+                    let values = nullable_nominal_alternatives_v1(declaration.declared_type());
+                    classes.insert(reference.call_site.clone(), (reference.clone(), values));
                     continue;
                 }
             }
             if !matches!(facts.get(row.source.target()), Some(Class::Object(_) | Class::NullableObject(_))) { continue; }
             let acquired;
             let roots = if let Some(loan) = row.source.original_owning_object_input_v1() {
-                if loan.call() != &reference.call_site || loan.key() != &reference.target
-                    || loan.callee_owner() != reference.callee_owner
-                    || loan.receiver() != Some(&reference.receiver_site)
+                if reference.call_identity_v1() != loan.call_identity_v1()
                     || !loan.matches_arguments_v1(&reference.argument_sites) {
                     return Err(freeze("source-sum/caller-owner"));
                 }
@@ -102,14 +101,8 @@ impl OriginalSourceSumsV1 {
                 acquired = facts.object_call_source_v1(batch, selected, target).map_err(freeze)?;
                 acquired.roots()
             } else { continue; };
-            let mut values = BTreeSet::new();
-            for root in roots {
-                values.insert(match root.origin() {
-                    Origin::Fresh(name) => SourceValueAlternativeV1::Object(name.clone()),
-                    Origin::Null => SourceValueAlternativeV1::Null,
-                    _ => return Err(freeze("source-sum/caller-owner")),
-                });
-            }
+            let values = CallResultSumSourceV1::OwningReturns(roots).original_call_sum_alternatives_v1()
+                .ok_or_else(|| freeze("source-sum/caller-owner"))?;
             classes.insert(reference.call_site.clone(), (reference.clone(), values));
         }
         let classes: Vec<_> = classes.into_values().collect();
@@ -349,6 +342,7 @@ pub(super) fn resolve_original_source_sums_v1(
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     initializer_roots: &[OriginalFormalActualSeedV1],
+    receiver_reads: &BTreeSet<(FunctionOwnerIdV1, SourceValueRefV1)>,
     field_roots: &[FieldSourceSeedsV1],
     array_field_roots: &BTreeMap<
         hakorune_mir_defs::CanonicalFieldRefV1,
@@ -484,24 +478,15 @@ pub(super) fn resolve_original_source_sums_v1(
         let union = seeds.iter().map(|seed| graph.seed(seed)).collect();
         graph.nodes[node] = Node { union, invalid: seeds.is_empty(), ..Node::default() };
     }
-    // A Core-method text operand can keep only its formal dependency, whose node
-    // carries no source when the formal itself is unregistered or unfounded.
-    // OR in the SAME completed flow read at that exact argument site.
-    let core_requests = graph.core_requests.clone();
-    for request in &core_requests {
-        let owner = request.method.owner();
-        let Some(flow) = flows.get(&owner).filter(|flow| flow.is_complete()) else { continue };
-        if flow.owner() != owner { continue; }
-        for (ordinal, node) in request.text.iter().enumerate() {
-            let Some(site) = request.text_operand_site(ordinal) else { continue };
-            let Some((binding, value)) = flow.read_at(site) else { continue };
-            if binding.owner() != owner { continue; }
-            let point = graph.point(owner, value);
-            if point != *node && !graph.nodes[*node].union.contains(&point) {
-                graph.nodes[*node].union.push(point);
-            }
-        }
+    graph.link_core_text_points(&flows, 0);
+    let core_requests = graph.core_requests.len();
+    let carrier_points = graph.points.keys().copied().collect();
+    // Selecting a receiver demands its value but gives no permission to
+    // change how the caller's other arguments are stored or forwarded.
+    for &(owner, value) in receiver_reads {
+        graph.point(owner, value);
     }
+    graph.link_core_text_points(&flows, core_requests);
     if let Some(error) = graph.expansion_error.take() {
         return Err(error);
     }
@@ -583,6 +568,7 @@ pub(super) fn resolve_original_source_sums_v1(
         points,
         core_calls,
         values,
+        carrier_points,
         graph: resolved_graph,
     })
 }

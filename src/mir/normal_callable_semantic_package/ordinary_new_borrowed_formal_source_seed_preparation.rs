@@ -60,13 +60,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             return Ok(None);
         }
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
-        map_gets.borrow_mut().entry(at.clone()).or_insert_with(|| {
+        StoredMapGetSourceLoanV1::lend_from_original_coseal_v1(map_gets, &at, || {
             let entry = entry_home_loans.for_batch_slot(slot);
             let receiver = entry_receiver_box_proof(selected, batch, entry, slot);
             StoredMapGetSourceLoanV1::issue_for_site_v1(
                 input, &at, batch, selected, constructors, receiver, entry, results, fields,
-            ).map(|loan| loan.map(Rc::new))
-        }).clone()
+            )
+        })
     };
     // A successful field expression on a stored Map payload borrows the
     // existing all-writer node. Receiver null/lifetime checks remain executable.
@@ -325,6 +325,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     // These roots demand original expression analysis only. They contribute no
     // incoming argument, formal value or constraint to the source domain.
     let mut expression_roots = Vec::new();
+    let mut receiver_reads = BTreeSet::new();
     let mut source_flows = BTreeMap::new();
     for declaration in batch.declarations().filter(|row| product.source_owners.contains(&row.owner())
         || selected.key_for_batch_slot(row.batch_slot()).is_some()
@@ -350,9 +351,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                                 continue;
                             }
                             if let Some(value) = flow.read(call.receiver_site(), binding) {
-                                expression_roots.push(OriginalFormalActualSeedV1::PointValue {
-                                    owner: input.owner(), value: Some(value), legacy: Box::new(OriginalFormalActualSeedV1::Other),
-                                });
+                                receiver_reads.insert((input.owner(), value));
                             }
                         }
                     }
@@ -692,6 +691,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         contracts,
         constructors,
         &expression_roots,
+        &receiver_reads,
         &field_roots,
         &array_field_roots,
         source_flows.clone(),

@@ -278,12 +278,12 @@ pub(super) fn borrowed_call_arguments_callback_v1(
     )
     .map_err(|issue| borrowed_formal_ingress_issue(site, issue))?;
     let result_request = match request {
-        BorrowedCallActualRequestV1::SourceResultArguments { expression, checked_local_text_inputs } =>
-            Some((expression, false, checked_local_text_inputs)),
-        BorrowedCallActualRequestV1::StaticScalarReturnArguments(expression) => Some((Some(expression), true, false)),
+        BorrowedCallActualRequestV1::SourceResultArguments { expression, checked_local_text_inputs, receiver_acquisition } =>
+            Some((expression, false, checked_local_text_inputs, receiver_acquisition)),
+        BorrowedCallActualRequestV1::StaticScalarReturnArguments(expression) => Some((Some(expression), true, false, None)),
         _ => None,
     };
-    if let Some((expression, static_return, checked_local_text_inputs)) = result_request {
+    if let Some((expression, static_return, checked_local_text_inputs, receiver_acquisition)) = result_request {
         if let Some(text) =
             super::super::lexical_instance_call::source_ordinary_result_arguments_v1(
                 source, pending, contracts, site, targets, selected, completed, expression, static_return, checked_local_text_inputs,
@@ -297,6 +297,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         }
         return super::super::lexical_instance_call::source_scalar_result_arguments_v1(
             targets, contracts, source, pending, results, site, classes,
+            receiver_acquisition.map(|failure| (batch, failure)),
         )
         .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }

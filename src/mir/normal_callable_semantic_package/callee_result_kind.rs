@@ -14,7 +14,48 @@ use crate::mir::callable_result_representation::{
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
-use std::{cell::{OnceCell, RefCell}, collections::BTreeMap, rc::Rc};
+use crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1;
+use std::{cell::{OnceCell, RefCell}, collections::{BTreeMap, BTreeSet}, rc::Rc};
+
+/// A checked result's value alternatives. The claimant retains its original call,
+/// argument premises, and the Return witnesses that qualify this projection.
+pub(super) enum CallResultSumSourceV1<'a> {
+    Representation {
+        representation: crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1,
+        returns_only_null: bool,
+    },
+    OwningReturns(&'a [Rc<super::ordinary_new_coseal::result_class_claim::ResultOriginWitnessV1>]),
+}
+
+impl CallResultSumSourceV1<'_> {
+    pub(super) fn original_call_sum_alternatives_v1(self) -> Option<BTreeSet<SourceValueAlternativeV1>> {
+        use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Rep;
+        use super::ordinary_new_coseal::result_class_claim::ResultValueOriginV1 as Origin;
+        use SourceValueAlternativeV1 as Value;
+        match self {
+            Self::Representation { representation, returns_only_null } => Some(match representation {
+                Rep::ExactString => BTreeSet::from([Value::Text]),
+                Rep::ExactI64 => BTreeSet::from([Value::SignedI64]),
+                Rep::ExactBool => BTreeSet::from([Value::Bool]),
+                Rep::ExactNominalBox { box_name, nullable: false } =>
+                    BTreeSet::from([Value::Object(box_name.into())]),
+                Rep::ExactNominalBox { nullable: true, .. } if returns_only_null =>
+                    BTreeSet::from([Value::Null]),
+                Rep::ExactNominalBox { box_name, nullable: true } => nullable_nominal_alternatives_v1(&box_name),
+                Rep::OwnedDynamicCarrier | Rep::NullableText => return None,
+            }),
+            Self::OwningReturns(roots) => roots.iter().map(|root| match root.origin() {
+                Origin::Fresh(class) => Some(Value::Object(class.clone())),
+                Origin::Null => Some(Value::Null),
+                _ => None,
+            }).collect(),
+        }
+    }
+}
+
+pub(super) fn nullable_nominal_alternatives_v1(class: &str) -> BTreeSet<SourceValueAlternativeV1> {
+    BTreeSet::from([SourceValueAlternativeV1::Object(class.into()), SourceValueAlternativeV1::Null])
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct ResultSourceEvidenceV1 {
@@ -161,14 +202,15 @@ impl CalleeResultKindCatalogV1 {
     pub(super) fn static_evidence(&self, key: &Key) -> Option<&StaticEvidence> {
         self.static_rows.get(key)
     }
+    pub(super) fn static_returns_only_null(&self, key: &Key) -> bool {
+        self.static_value_classes.get(key)
+            == Some(&crate::mir::callable_result_representation::CallableSourceValueClassV1::Null)
+    }
+
     pub(super) fn static_input_requirements(&self, key: &Key) -> StaticInputRequirementsV1<'_> {
         match self.static_evidence(key) {
-            Some(StaticEvidence::ExactI64 { required_i64_arguments }
-                | StaticEvidence::ExactBool { required_i64_arguments }
-                | StaticEvidence::ExactNominalBox { required_i64_arguments, .. }) =>
-                StaticInputRequirementsV1::Verified(required_i64_arguments),
-            Some(StaticEvidence::ExactString) => StaticInputRequirementsV1::Verified(&[]),
-            Some(StaticEvidence::Unavailable(_) | StaticEvidence::NullableText(_)) => StaticInputRequirementsV1::Unavailable,
+            Some(evidence) => evidence.normal_result_i64_requirements_v1()
+                .map_or(StaticInputRequirementsV1::Unavailable, StaticInputRequirementsV1::Verified),
             None => StaticInputRequirementsV1::NoStaticEvidence,
         }
     }
@@ -194,9 +236,11 @@ impl CalleeResultKindCatalogV1 {
     }
     pub(super) fn claim_row(&self, key: &Key) -> Option<(&[u32], Class)> {
         // Existing claim membership is an independent input/ABI restriction.
-        self.static_evidence(key)?.admits_static_claim().then_some(())?;
-        let requirements = self.static_input_requirements(key).verified()?;
-        Some((requirements, self.legacy_claim_kind(key)?.class))
+        let evidence = self.static_evidence(key)?;
+        if !evidence.admits_static_claim() {
+            return None;
+        }
+        Some((evidence.normal_result_i64_requirements_v1()?, ResultSourceEvidenceV1::from_static(evidence)?.class))
     }
     /// The preflight scalar evidence qualifies the source/input route. The
     /// completed result is the only result transported to the caller.

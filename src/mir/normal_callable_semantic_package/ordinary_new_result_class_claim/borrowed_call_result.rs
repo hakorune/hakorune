@@ -13,6 +13,10 @@ pub(crate) struct BorrowedCallResultSourceLoanV1 {
     pub(super) witnesses: Box<[Rc<ResultOriginWitnessV1>]>,
 }
 impl BorrowedCallResultSourceLoanV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+    fn call_identity_v1(&self) -> crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetIdentityV1<'_> {
+        (&self.call, &self.key, self.callee_owner, Some(&self.receiver))
+    }
     pub(crate) fn access_v1(&self) -> crate::mir::instruction::BorrowedResultAccessV1 {
         use crate::mir::instruction::BorrowedResultAccessV1 as Access;
         if self.declared_borrow.is_some() { Access::ReadOnly } else { Access::LegacyUnqualified }
@@ -162,8 +166,7 @@ impl BorrowedCallResultSourceLoanV1 {
 impl BorrowedCallResultSourceLoanV1 {
     fn same_header_v1(&self, other: &Self) -> bool {
         self.declared_result_matches_v1(other.declared_read_result_v1())
-            && self.call == other.call && self.receiver == other.receiver
-            && self.key == other.key && self.callee_owner == other.callee_owner
+            && self.call_identity_v1() == other.call_identity_v1()
     }
     /// Regenerating a Call may allocate a new wrapper, but never a new callee
     /// witness, substitution, source declaration or permission.

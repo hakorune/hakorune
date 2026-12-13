@@ -22,6 +22,7 @@ fn lexical_claim_local_target(
     selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     candidates: &[OrdinaryNewCandidate],
+    prepared: Option<&PreparedLexicalInstanceCallSourceTargetsV1>,
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
 ) -> Option<(
@@ -35,16 +36,7 @@ fn lexical_claim_local_target(
     if site.owner() != input.owner() {
         return None;
     }
-    let Some((observed_site, call)) = input
-        .function()
-        .method_calls()
-        .find(|(call_site, _)| *call_site == site.site())
-    else {
-        return None;
-    };
-    if observed_site != site.site() {
-        return None;
-    }
+    let call = input.function().method_call(site.site())?;
     let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
         call.receiver()
     else {
@@ -65,6 +57,17 @@ fn lexical_claim_local_target(
     let candidate = claim_rows.next()?;
     if claim_rows.next().is_some() {
         return None;
+    }
+    // A finalized original row supplies the target. Early classification
+    // and sites without that row still use the claim-local receiver proof.
+    if let Some(target) = prepared.and_then(|rows|
+        super::super::lexical_instance_call::original_lexical_target_at_v1(rows, site).ok().flatten())
+    {
+        let reference = super::super::lexical_instance_call::CallTargetReferenceV1::from_target(target);
+        return (reference.matches_original_call_v1(input, call)
+            && target.matches_receiver(input, call)
+            && target.target().owner() == candidate.class.as_ref())
+            .then(|| (target.target().clone(), target.callee_owner(), call.arity()));
     }
     let Some((key, target_batch_slot)) =
         super::super::lexical_instance_call::unique_instance_target(
@@ -146,12 +149,13 @@ pub(super) fn lexical_local_route(
     parameter_contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     callable_result_classes: &super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     candidates: &[OrdinaryNewCandidate],
+    prepared: &PreparedLexicalInstanceCallSourceTargetsV1,
     input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
 ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallRouteV1> {
     use crate::mir::resolved_semantics::home_new_prefix::LocalCallRouteV1;
     let (key, callee_owner, arity) =
-        lexical_claim_local_target(selected, batch, candidates, input, site)?;
+        lexical_claim_local_target(selected, batch, candidates, Some(prepared), input, site)?;
     let catalog = callable_result_classes.result_catalog_v1()?;
     use crate::mir::resolved_semantics::home_new_prefix::{CallLaneV1, LocalCallResultClassV1 as Class};
     let class = match catalog.kind(&key) {
@@ -205,6 +209,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
     array_field_write_candidates: &[array_i64_fields::ArrayFieldWriteCandidateV1],
     array_field_get_candidates: &[array_i64_fields::ArrayFieldGetCandidateV1],
     owned: &mut BTreeMap<hakorune_mir_defs::CanonicalObjectIdV1, Option<Box<[OwnedFieldChildV1]>>>,
+    map_gets: &super::super::lexical_instance_call::OriginalMapGetLoansV1,
 ) -> Result<
     (
         Box<[Box<str>]>,
@@ -258,6 +263,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
             array_i64_fields,
             array_field_write_candidates,
             array_field_get_candidates,
+            map_gets,
             &mut |caller, input, call| {
                 let Some(slot) = caller.declaration_slot() else {
                     return source_claims::stored_constructor_child_source_v1(caller, input, call);

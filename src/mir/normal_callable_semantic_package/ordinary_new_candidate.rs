@@ -236,10 +236,7 @@ pub(super) fn verified_birth_recipe_for_site_v1(
             arity,
         })?
         .clone();
-    row.birth_completion()
-        .filter(|completion| {
-            row.forest().roots() == [completion.owner()] && !completion.returns_value()
-        })
+    row.unit_birth_completion_v1()
         .ok_or_else(|| OrdinaryNewCoSealIssueV1::BirthCompletionNotUnit {
             site: site.clone(),
             class: class.into(),

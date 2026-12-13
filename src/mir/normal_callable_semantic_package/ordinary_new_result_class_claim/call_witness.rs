@@ -1,5 +1,5 @@
 //! Shared source-call identity and witness composition; no Home or pending policy.
-use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::AppMainSourceRefV1;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::{AppMainSourceRefV1, CallTargetIdentityV1};
 use super::{
     parameter_contract, ResultActualSourceV1, ResultExitOriginV1, ResultFormalSubstitutionV1,
     ResultOriginWitnessV1, ResultSupportSubstitutionV1, ResultValueOriginV1, ResultWitnessStepV1,
@@ -78,6 +78,10 @@ impl MapSlotCallSubstitutionV1 {
 }
 
 impl OriginalCallSourceV1 {
+    pub(super) fn call_identity_v1(&self) -> CallTargetIdentityV1<'_> {
+        (&self.call, &self.key, self.callee_owner, self.receiver.as_ref())
+    }
+
     pub(super) fn map_slot_substitution_v1(
         &self, batch: &super::VerifiedResolvedCallableSemanticBatchV1,
         selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,

@@ -113,23 +113,26 @@ impl VerifiedCallableResultDispositionV1 {
     /// R13: the requirement is a scalar proof's, whichever kind the result has.
     pub(crate) fn required_i64_arguments(&self) -> Option<&[u32]> {
         match self {
-            Self::ExactI64 {
-                required_i64_arguments,
-            }
-            | Self::ExactBool {
-                required_i64_arguments,
-            } => Some(required_i64_arguments),
-            Self::ExactString
-            | Self::NullableText(_)
-            | Self::ExactNominalBox { .. }
-            | Self::Unavailable(_) => None,
+            Self::ExactI64 { .. } | Self::ExactBool { .. } => self.normal_result_i64_requirements_v1(),
+            _ => None,
+        }
+    }
+
+    /// Some(empty) certifies no integer premises for this original normal result.
+    pub(crate) fn normal_result_i64_requirements_v1(&self) -> Option<&[u32]> {
+        match self {
+            Self::ExactI64 { required_i64_arguments }
+            | Self::ExactBool { required_i64_arguments }
+            | Self::ExactNominalBox { required_i64_arguments, .. } => Some(required_i64_arguments),
+            Self::ExactString => Some(&[]),
+            Self::NullableText(_) | Self::Unavailable(_) => None,
         }
     }
 
     /// Original static claim admission and its input obligations, independent
     /// of the package catalog's result-kind decision. Text keeps its own ABI.
     pub(crate) fn admits_static_claim(&self) -> bool {
-        self.required_i64_arguments().is_some() || matches!(self, Self::ExactNominalBox { .. })
+        matches!(self, Self::ExactI64 { .. } | Self::ExactBool { .. } | Self::ExactNominalBox { .. })
     }
 
     pub(crate) fn representation(&self) -> Option<VerifiedCallableResultRepresentationV1> {

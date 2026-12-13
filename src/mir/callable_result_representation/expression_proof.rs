@@ -130,10 +130,15 @@ impl I64ExpressionFactV1 {
 
     pub(super) fn merge_paths(left: &Self, right: &Self) -> Self {
         let merged = Self::merge_admission_paths(left.admission_fact(), right.admission_fact());
-        match (left.source_value_class(), right.source_value_class()) {
-            (Some(class), Some(other))
-                if class == other && merged.source_value_class().as_ref() != Some(&class) =>
-            {
+        use super::CallableSourceValueClassV1 as Value;
+        let class = match (left.source_value_class(), right.source_value_class()) {
+            (Some(class), Some(other)) if class == other => Some(class),
+            (Some(class), Some(other)) if matches!(merged, Self::ExactNominalBox(..))
+                && (class == Value::Null || other == Value::Null) => class.join(&other),
+            _ => None,
+        };
+        match class {
+            Some(class) if merged.source_value_class().as_ref() != Some(&class) => {
                 merged.with_source_value_class(class)
             }
             _ => merged,

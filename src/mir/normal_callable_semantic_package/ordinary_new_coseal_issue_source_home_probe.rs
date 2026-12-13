@@ -39,6 +39,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
     receiver_rows: &BTreeMap<OwnedExprSiteV1, super::super::super::ReceiverCallClassObservationV1>,
     field_write_claims: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
+    map_gets: &super::super::super::lexical_instance_call::OriginalMapGetLoansV1,
 ) -> Result<
     BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
     OrdinaryNewCoSealIssueV1,
@@ -46,7 +47,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
 
     let route_sources = super::super::local_route::LocalRouteSourcesV1 {
         owner_loan: None, selected, batch, parameter_contracts, callable_result_classes,
-        candidates, receiver_call_observations: receiver_rows, input,
+        candidates, lexical_source_targets, receiver_call_observations: receiver_rows, input,
     };
     crate::mir::resolved_semantics::home_new_prefix::issue_new_home_prefixes_probing_fields_v1(
         input,
@@ -94,6 +95,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
                 site,
                 actuals,
                 false,
+                map_gets,
             )
         },
         &mut dominated_view_use_consult_v1(

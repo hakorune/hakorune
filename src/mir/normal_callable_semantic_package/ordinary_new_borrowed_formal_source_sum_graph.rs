@@ -67,6 +67,31 @@ fn note_invalid(node: usize, why: &str, detail: &dyn std::fmt::Debug) {
 }
 
 impl Graph<'_> {
+    pub(super) fn link_core_text_points(
+        &mut self,
+        flows: &BTreeMap<FunctionOwnerIdV1, std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>>,
+        start: usize,
+    ) {
+        // A Core-method text operand can keep only its formal dependency, whose node
+        // carries no source when the formal itself is unregistered or unfounded.
+        // OR in the SAME completed flow read at that exact argument site.
+        let core_requests = self.core_requests[start..].to_vec();
+        for request in &core_requests {
+            let owner = request.method.owner();
+            let Some(flow) = flows.get(&owner).filter(|flow| flow.is_complete()) else { continue };
+            if flow.owner() != owner { continue; }
+            for (ordinal, node) in request.text.iter().enumerate() {
+                let Some(site) = request.text_operand_site(ordinal) else { continue };
+                let Some((binding, value)) = flow.read_at(site) else { continue };
+                if binding.owner() != owner { continue; }
+                let point = self.point(owner, value);
+                if point != *node && !self.nodes[*node].union.contains(&point) {
+                    self.nodes[*node].union.push(point);
+                }
+            }
+        }
+    }
+
     pub(super) fn point(&mut self, owner: FunctionOwnerIdV1, value: SourceValueRefV1) -> usize {
         if let Some(node) = self.points.get(&(owner, value)) {
             return *node;
@@ -99,13 +124,35 @@ impl Graph<'_> {
         id
     }
 
+    fn retained_static_source_v1(&mut self, source: &Rc<StaticSource>) -> Option<bool> {
+        let matches = Rc::ptr_eq(self.static_sources.get(source.call_site())?, source);
+        if !matches {
+            self.expansion_error.get_or_insert_with(|| freeze("source-sum/caller-owner"));
+        }
+        Some(matches)
+    }
+
+    fn retain_sealed_static_result(&mut self, source: &Rc<StaticSource>) -> bool {
+        if let Some(matches) = self.retained_static_source_v1(source) {
+            return matches;
+        }
+        match (self.expand_returns)(source, false) {
+            Ok(Some(_)) => {
+                self.static_sources
+                    .insert(source.call_site().clone(), Rc::clone(source));
+                true
+            }
+            Ok(None) => false,
+            Err(error) => {
+                self.expansion_error.get_or_insert(error);
+                false
+            }
+        }
+    }
+
     fn static_return(&mut self, source: &Rc<StaticSource>) -> usize {
         // Validate every participating incoming Rc before sharing its callee node.
-        if let Some(same) = self.static_sources.get(source.call_site()) {
-            if !Rc::ptr_eq(same, source) {
-                self.expansion_error
-                    .get_or_insert_with(|| freeze("source-sum/caller-owner"));
-            }
+        if self.retained_static_source_v1(source).is_some() {
             if let Some(&id) = self.returns.get(&source.callee_owner()) {
                 return id;
             }
@@ -295,28 +342,33 @@ impl Graph<'_> {
                     row.invalid = true;
                 }
                 let normal = source.normal_representation();
-                let original = source.static_source_v1().map(|call| self.static_return(call));
+                let mut original = None;
+                let returns_only_null = source.returns_only_null_v1();
+                if let Some(call) = source.static_source_v1() {
+                    if matches!(normal, Some(Rep::ExactNominalBox { .. })) {
+                        // The disposition already checked the declaration and all Normal
+                        // returns. Keep the original call and require its constructor
+                        // input premises below.
+                        row.invalid |= !self.retain_sealed_static_result(call);
+                    } else {
+                        original = Some(self.static_return(call));
+                    }
+                }
                 // A sealed I64 result already supplies a conditional normal
                 // class. The original actuals still owe its exact I64 premises.
                 if let Some(target) = original.filter(|_| normal != Some(Rep::ExactI64)) {
                     row.union.push(target);
                 } else if let Some(reference) = source.instance_result_v1() {
                     row.instance_result = Some(reference.clone());
+                } else if let Some(representation) = normal {
+                    use crate::mir::normal_callable_semantic_package::callee_result_kind::CallResultSumSourceV1;
+                    if let Some(values) = (CallResultSumSourceV1::Representation { representation, returns_only_null }).original_call_sum_alternatives_v1() {
+                        row.atoms.extend(values);
+                    } else {
+                        row.invalid = true;
+                    }
                 } else {
                     match normal {
-                        Some(Rep::ExactString) => {
-                            row.atoms.insert(Value::Text);
-                        }
-                        Some(Rep::ExactI64) => {
-                            row.atoms.insert(Value::SignedI64);
-                        }
-                        Some(Rep::ExactBool) => {
-                            row.atoms.insert(Value::Bool);
-                        }
-                        Some(Rep::ExactNominalBox { box_name, nullable }) => {
-                            row.atoms.insert(Value::Object(box_name.into()));
-                            if nullable { row.atoms.insert(Value::Null); }
-                        }
                         None if source.core_operand_request().is_some_and(|request|
                             request.manifest().row().op == crate::mir::core_method_op::CoreMethodOp::MapKeys) => {
                             // No primitive class is lent. The exact structural
@@ -339,14 +391,18 @@ impl Graph<'_> {
                                 row.atoms.insert(Value::Other);
                             }
                         }
-                        Some(Rep::OwnedDynamicCarrier | Rep::NullableText) | None => row.invalid = true,
+                        _ => row.invalid = true,
                     }
                 }
-                let i64: Vec<_> = source
-                    .required_i64()
-                    .iter()
-                    .map(|seed| self.seed(seed))
-                    .collect();
+                let i64: Vec<_> = match source.required_i64() {
+                    Some(requirements) => requirements.iter().map(|seed| self.seed(seed)).collect(),
+                    None => {
+                        // An unresolved dependency may still pass through its original
+                        // Return edge, but cannot grant a direct result atom.
+                        row.invalid |= !row.atoms.is_empty();
+                        Vec::new()
+                    }
+                };
                 let text: Vec<_> = source
                     .required_text()
                     .iter()

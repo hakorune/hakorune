@@ -242,6 +242,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
         local_call_flow::issue_borrowed_i64_terminal_call(
             input,
             statement,
+            unavailable.as_ref(),
             homes,
             locals,
             &mut super::local_call_route::lexical_i64_of(&mut *local_call_route),

@@ -17,6 +17,7 @@ pub(super) struct LocalRouteSourcesV1<'a> {
     pub(super) parameter_contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     pub(super) callable_result_classes: &'a super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     pub(super) candidates: &'a [OrdinaryNewCandidate],
+    pub(super) lexical_source_targets: &'a super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1,
     pub(super) receiver_call_observations: &'a BTreeMap<OwnedExprSiteV1, crate::mir::normal_callable_semantic_package::ReceiverCallClassObservationV1>,
     pub(super) input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
 }
@@ -52,6 +53,7 @@ impl LocalRouteSourcesV1<'_> {
                         self.parameter_contracts,
                         self.callable_result_classes,
                         self.candidates,
+                        self.lexical_source_targets,
                         self.input,
                         site,
                     ),

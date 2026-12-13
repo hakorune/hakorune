@@ -69,6 +69,7 @@ pub(super) fn seal_lexical_i64_arguments_at<E>(
                 | BorrowedCallArgumentsV1::HandleSource(_)
                 | BorrowedCallArgumentsV1::SourceObject { .. }
                 | BorrowedCallArgumentsV1::SourceUnitDiscard { .. }
+                | BorrowedCallArgumentsV1::SourceResultAcquisitionUnavailable
                 | BorrowedCallArgumentsV1::SourceResult { .. }
                 | BorrowedCallArgumentsV1::DynamicInvocationSource { .. }
                 | BorrowedCallArgumentsV1::BorrowedNullableLocalSource { .. }
@@ -134,6 +135,7 @@ fn seal_i64_call_arguments<E>(
         | Some(BorrowedCallArgumentsV1::HandleSource(_))
         | Some(BorrowedCallArgumentsV1::SourceObject { .. })
         | Some(BorrowedCallArgumentsV1::SourceUnitDiscard { .. })
+        | Some(BorrowedCallArgumentsV1::SourceResultAcquisitionUnavailable)
         | Some(BorrowedCallArgumentsV1::SourceResult { .. })
         | Some(BorrowedCallArgumentsV1::DynamicInvocationSource { .. })
         | Some(BorrowedCallArgumentsV1::BorrowedNullableLocalSource { .. }
@@ -316,6 +318,7 @@ pub(crate) fn issue_static_scalar_local_call<E>(
             | Some(BorrowedCallArgumentsV1::Scalar(_))
             | Some(BorrowedCallArgumentsV1::HandleSource(_))
             | Some(BorrowedCallArgumentsV1::SourceUnitDiscard { .. })
+            | Some(BorrowedCallArgumentsV1::SourceResultAcquisitionUnavailable)
             | Some(BorrowedCallArgumentsV1::SourceResult { .. })
             | Some(BorrowedCallArgumentsV1::DynamicInvocationSource { .. })
             | Some(BorrowedCallArgumentsV1::SourceObject { .. })
