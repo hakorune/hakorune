@@ -83,7 +83,8 @@ pub(super) fn observe<E>(
             let mut local_text = LocalExpressionTextReadsV1::default();
             local_text.collect(locals, loan.plan(), homes, None);
             if let Some((candidate, _approval)) = qualify_observed_argument_v1(
-                input, statement, call_site, actual, loan, locals, homes, local_calls, &local_text, fields, port,
+                input, statement, call_site, actual, loan, locals, homes, local_calls, &local_text,
+                None, fields, port,
             )? {
                 computed.push((actual.ordinal, candidate));
             }
@@ -123,6 +124,7 @@ pub(super) fn observe<E>(
         }
         let mut local_text = LocalExpressionTextReadsV1::default();
         let mut checked_root = None;
+        let mut root_dynamic = None;
         let read = match &actual.value {
             // A Dynamic invocation retains every operand through its ordered
             // argument-expression source, including literal i64 operands.
@@ -145,9 +147,11 @@ pub(super) fn observe<E>(
                 if !local_text.read(locals, site, homes)
                     && entry_formal_reference(input, locals, site).is_none()
                     && scalar.is_none()
-                    && locals.current_dynamic_argument_read_v1(site, homes).is_none()
                 {
-                    continue;
+                    root_dynamic = locals.current_dynamic_argument_read_v1(site, homes);
+                    if root_dynamic.is_none() {
+                        continue;
+                    }
                 }
                 scalar
             }
@@ -196,7 +200,8 @@ pub(super) fn observe<E>(
         }
         local_text.collect(locals, loan.plan(), homes, checked_root);
         if let Some((candidate, mut installation)) = qualify_observed_argument_v1(
-            input, statement, call_site, actual, loan, locals, homes, local_calls, &local_text, fields, port,
+            input, statement, call_site, actual, loan, locals, homes, local_calls, &local_text,
+            root_dynamic, fields, port,
         )? {
             let frame = candidate
                 .argument_frame()
@@ -245,6 +250,7 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
     homes: &[LiveHomeV1],
     local_calls: &[LocalCallObservationV1],
     local_text: &LocalExpressionTextReadsV1,
+    mut root_dynamic: Option<CheckedExpressionReferenceV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
     port: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -271,7 +277,13 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
             continue;
         }
         if loan.dynamic_operand_contains(node.site()) {
-            match locals.current_dynamic_argument_read_v1(node.site(), homes) {
+            let read = || locals.current_dynamic_argument_read_v1(node.site(), homes);
+            let reference = if node.site() == &actual.site {
+                root_dynamic.take().or_else(read)
+            } else {
+                read()
+            };
+            match reference {
                 Some(CheckedExpressionReferenceV1::LoopDynamic(read)) => {
                     loop_dynamic_reads.push(read);
                     continue;
@@ -340,13 +352,10 @@ fn qualify_observed_argument_v1<'flow, 'source, E>(
                 break;
             };
             reads.push(read);
-        } else if loan.dynamic_operand_contains(node.site())
-            && locals.loop_dynamic_reference_v1(node.site()).is_some()
+        } else if let Some(read) = loan.dynamic_operand_contains(node.site())
+            .then(|| locals.loop_dynamic_reference_v1(node.site()))
+            .flatten()
         {
-            let Some(read) = locals.loop_dynamic_reference_v1(node.site()) else {
-                ready = false;
-                break;
-            };
             loop_dynamic_reads.push(read);
         } else if loan.signed_operand_contains(node.site())
             && locals

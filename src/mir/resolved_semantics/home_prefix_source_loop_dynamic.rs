@@ -185,7 +185,7 @@ impl PrefixLocalFlow<'_> {
         self.loop_dynamic_read_at_v1(site, binding, value, flow)
     }
 
-    fn dynamic_reaching_read_v1(
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn dynamic_reaching_read_v1(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(&Arc<VerifiedSourceValueFlowV1>, BindingRefV1, SourceValueRefV1)> {

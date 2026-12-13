@@ -202,11 +202,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
-            return None;
-        };
-        let flow = self.input.function().expression_source().value_flow()?;
-        let value = flow.read(site, binding)?;
+        let (flow, binding, value) = self.dynamic_reaching_read_v1(site)?;
         self.dynamic_initializer_at_reaching_value_v1(binding, value, flow)
     }
 
