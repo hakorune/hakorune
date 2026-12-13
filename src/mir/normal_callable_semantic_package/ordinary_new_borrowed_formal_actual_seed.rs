@@ -12,7 +12,7 @@ pub(super) use entry::{
 mod method_result;
 pub(super) use method_result::OriginalActualSourceContextV1;
 pub(super) use method_result::OriginalCoreOperandRequestV1;
-use method_result::{OriginalMethodResultResolutionV1, OriginalMethodResultSeedV1};
+use method_result::{OriginalMethodResultProofV1, OriginalMethodResultResolutionV1, OriginalMethodResultSeedV1};
 
 /// Original source classification retains a forward's declaration constraint
 /// without deciding transport membership. The same row can be projected later.
@@ -413,16 +413,12 @@ pub(super) fn classify_original_actual_seed_with_seen_v1(
             )
         };
         let requirements = if let Some(request) = core_operand_request {
-            request.i64_ordinals()
+            Some(request.i64_ordinals())
         } else {
-            proof
-                .as_ref()
-                .map(|proof| proof.callee_i64_ordinals())
-                .unwrap_or(&[])
+            proof.as_ref().and_then(OriginalMethodResultProofV1::callee_i64_ordinals)
         };
-        let required_i64 = requirements
-            .iter()
-            .map(|ordinal| {
+        let required_i64 = requirements.map(|ordinals| {
+            ordinals.iter().map(|ordinal| {
                 match method
                     .arguments()
                     .get(*ordinal as usize)
@@ -431,8 +427,8 @@ pub(super) fn classify_original_actual_seed_with_seen_v1(
                     Some(argument) => classify(argument.site()),
                     None => OriginalFormalActualSeedV1::Conflict,
                 }
-            })
-            .collect();
+            }).collect()
+        });
         let mut required_text = Vec::new();
         if let Some(request) = core_operand_request {
             if request.receiver_is_text() {

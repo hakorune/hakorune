@@ -65,6 +65,18 @@ impl<Target: std::borrow::Borrow<VerifiedSourceStaticCallTargetV1>>
         }
     }
 
+    /// The callee's premises, before substitution into this caller.
+    pub(crate) fn normal_result_i64_requirements_v1(&self) -> Option<&[u32]> {
+        match &self.evidence {
+            CallableResultEvidenceV1::SameModuleStatic {
+                result_representation: VerifiedCallableResultRepresentationV1::NullableText, ..
+            } => None,
+            CallableResultEvidenceV1::SameModuleStatic { callee_required_i64_arguments, .. } =>
+                Some(callee_required_i64_arguments),
+            CallableResultEvidenceV1::CoreStringMethod { .. } => Some(&[]),
+        }
+    }
+
     pub(crate) fn static_target_key(&self) -> Option<&CanonicalSameModuleCallableKeyV1> {
         match &self.evidence {
             CallableResultEvidenceV1::SameModuleStatic { source_target, .. } => {

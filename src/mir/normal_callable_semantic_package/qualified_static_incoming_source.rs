@@ -534,8 +534,8 @@ impl QualifiedStaticCallClaimIndexV1 {
                 crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod,
                 source.arguments().len(),
             )
-            || self.result_catalog.static_input_requirements(target).verified().unwrap_or(&[])
-                .iter().any(|ordinal| *ordinal >= target.arity())
+            || self.result_catalog.static_input_requirements(target).verified()
+                .is_some_and(|ordinals| ordinals.iter().any(|ordinal| *ordinal >= target.arity()))
         {
             return Err(reject());
         }

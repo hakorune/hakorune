@@ -404,11 +404,15 @@ impl Graph<'_> {
                         Some(Rep::OwnedDynamicCarrier | Rep::NullableText) | None => row.invalid = true,
                     }
                 }
-                let i64: Vec<_> = source
-                    .required_i64()
-                    .iter()
-                    .map(|seed| self.seed(seed))
-                    .collect();
+                let i64: Vec<_> = match source.required_i64() {
+                    Some(requirements) => requirements.iter().map(|seed| self.seed(seed)).collect(),
+                    None => {
+                        // An unresolved dependency may still pass through its original
+                        // Return edge, but cannot grant a direct result atom.
+                        row.invalid |= !row.atoms.is_empty();
+                        Vec::new()
+                    }
+                };
                 let text: Vec<_> = source
                     .required_text()
                     .iter()

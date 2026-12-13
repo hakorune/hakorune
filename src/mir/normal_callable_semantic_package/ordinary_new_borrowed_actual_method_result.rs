@@ -585,22 +585,10 @@ impl OriginalMethodResultProofV1 {
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn callee_i64_ordinals(
         &self,
-    ) -> &[u32] {
+    ) -> Option<&[u32]> {
         match self {
-            Self::Static(source) => match source.source_result() {
-                crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactNominalBox {
-                    required_i64_arguments, ..
-                } => required_i64_arguments,
-                result => result.required_i64_arguments().unwrap_or(&[]),
-            },
-            Self::CallResult(row) => match row.evidence() {
-                CallableResultEvidenceV1::SameModuleStatic {
-                    callee_required_i64_arguments,
-                    ..
-                } => callee_required_i64_arguments,
-                CallableResultEvidenceV1::CoreStringMethod { .. } => &[],
-            },
-            Self::Core(_) => &[],
+            Self::Static(source) => source.source_result().normal_result_i64_requirements_v1(),
+            Self::CallResult(row) | Self::Core(row) => row.normal_result_i64_requirements_v1(),
         }
     }
 }
@@ -614,7 +602,7 @@ struct OriginalMethodResultSeedV1
     pub(super) proof: Option<OriginalMethodResultProofV1>,
     pub(super) core_operand_request: Option<OriginalCoreOperandRequestV1>,
     pub(super) instance_result: Option<crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::CallTargetReferenceV1>,
-    pub(super) required_i64: Box<[OriginalFormalActualSeedV1]>,
+    pub(super) required_i64: Option<Box<[OriginalFormalActualSeedV1]>>,
     pub(super) required_text: Box<[OriginalFormalActualSeedV1]>,
     pub(super) receiver_core: Option<(Arc<VerifiedResolvedMethodCallSourceV1>, Box<OriginalFormalActualSeedV1>)>,
     pub(super) field_array_access: Option<Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>>,
@@ -658,8 +646,8 @@ impl OriginalMethodResultSeedV1 {
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn required_i64(
         &self,
-    ) -> &[OriginalFormalActualSeedV1] {
-        &self.required_i64
+    ) -> Option<&[OriginalFormalActualSeedV1]> {
+        self.required_i64.as_deref()
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn required_text(
         &self,

@@ -168,12 +168,8 @@ impl CalleeResultKindCatalogV1 {
 
     pub(super) fn static_input_requirements(&self, key: &Key) -> StaticInputRequirementsV1<'_> {
         match self.static_evidence(key) {
-            Some(StaticEvidence::ExactI64 { required_i64_arguments }
-                | StaticEvidence::ExactBool { required_i64_arguments }
-                | StaticEvidence::ExactNominalBox { required_i64_arguments, .. }) =>
-                StaticInputRequirementsV1::Verified(required_i64_arguments),
-            Some(StaticEvidence::ExactString) => StaticInputRequirementsV1::Verified(&[]),
-            Some(StaticEvidence::Unavailable(_) | StaticEvidence::NullableText(_)) => StaticInputRequirementsV1::Unavailable,
+            Some(evidence) => evidence.normal_result_i64_requirements_v1()
+                .map_or(StaticInputRequirementsV1::Unavailable, StaticInputRequirementsV1::Verified),
             None => StaticInputRequirementsV1::NoStaticEvidence,
         }
     }
@@ -199,9 +195,11 @@ impl CalleeResultKindCatalogV1 {
     }
     pub(super) fn claim_row(&self, key: &Key) -> Option<(&[u32], Class)> {
         // Existing claim membership is an independent input/ABI restriction.
-        self.static_evidence(key)?.admits_static_claim().then_some(())?;
-        let requirements = self.static_input_requirements(key).verified()?;
-        Some((requirements, self.legacy_claim_kind(key)?.class))
+        let evidence = self.static_evidence(key)?;
+        if !evidence.admits_static_claim() {
+            return None;
+        }
+        Some((evidence.normal_result_i64_requirements_v1()?, ResultSourceEvidenceV1::from_static(evidence)?.class))
     }
     /// The preflight scalar evidence qualifies the source/input route. The
     /// completed result is the only result transported to the caller.
