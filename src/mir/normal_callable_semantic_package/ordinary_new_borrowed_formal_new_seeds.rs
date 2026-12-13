@@ -29,6 +29,7 @@ enum OriginalNewBirthV1 {
         source: ConstructorSourceIdV1,
         owner: FunctionOwnerIdV1,
         formals: Box<[BindingRefV1]>,
+        unit_completion: bool,
     },
     NoBirth,
     OutsideOrdinary,
@@ -72,6 +73,7 @@ impl OriginalNewCallSeedsV1 {
             source,
             owner,
             formals,
+            ..
         } = &self.birth
         else {
             return false;
@@ -122,12 +124,13 @@ impl OriginalNewSeedsV1 {
         }
         (!sites.is_empty()).then_some(sites)
     }
-    /// Nominal source identity only; construction execution remains separate.
+    /// Class of a successful original construction; Home and execution are separate.
     pub(super) fn nominal_class_at_v1(&self, site: &OwnedExprSiteV1) -> Option<&str> {
         let mut rows = self.rows.iter().filter(|row| &row.site == site);
         let row = rows.next()?;
         if rows.next().is_some() || row.original.site() != site.site()
-            || !matches!(row.birth, OriginalNewBirthV1::Birth { .. } | OriginalNewBirthV1::NoBirth)
+            || !matches!(row.birth,
+                OriginalNewBirthV1::Birth { unit_completion: true, .. } | OriginalNewBirthV1::NoBirth)
         { return None; }
         Some(row.original.class())
     }
@@ -240,6 +243,7 @@ impl OriginalNewSeedsV1 {
                                     OriginalNewBirthV1::Birth {
                                         source: row.source_id().clone(),
                                         owner: *owner,
+                                        unit_completion: row.unit_birth_completion_v1().is_some(),
                                         formals: formals
                                             .iter()
                                             .map(|formal| formal.binding())

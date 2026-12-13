@@ -443,6 +443,12 @@ impl InstanceConstructorSourceDataV1 {
         self.birth_completion.as_ref()
     }
 
+    pub(super) fn unit_birth_completion_v1(&self) -> Option<&VerifiedFunctionCompletionV1> {
+        self.birth_completion().filter(|completion| {
+            self.forest().roots() == [completion.owner()] && !completion.returns_value()
+        })
+    }
+
     /// Source initialization before every normal Birth exit, independent of
     /// whether any store in this constructor can be lowered.
     pub(super) fn initializes_original_field_v1(
@@ -455,8 +461,8 @@ impl InstanceConstructorSourceDataV1 {
         let Some(index) = direct_root_position(assignment.statement_site().node()) else {
             return false;
         };
-        let Some(completion) = self.birth_completion() else { return false; };
-        completion.owner() == owner && !completion.returns_value()
+        let Some(completion) = self.unit_birth_completion_v1() else { return false; };
+        completion.owner() == owner
             && assignment.form() == ResolvedAssignmentFormV1::Plain
             && self.body_shape().is_some_and(|shape| shape.owner() == owner
                 && shape.assignment_sources().iter().filter(|row| *row == assignment).count() == 1)

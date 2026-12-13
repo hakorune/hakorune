@@ -64,6 +64,7 @@ impl OriginalNewSeedsV1 {
                 source,
                 owner,
                 formals,
+                ..
             } = &row.birth
             else {
                 return None;
