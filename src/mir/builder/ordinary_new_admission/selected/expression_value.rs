@@ -128,6 +128,19 @@ pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut Ca
             ))
 }
 
+pub(in crate::mir::builder) fn emit_original_scalar_copy_v1(
+    builder: &mut MirBuilder,
+    block: BasicBlockId,
+    dst: ValueId,
+    src: ValueId,
+    ty: MirType,
+) -> Result<Binding, String> {
+    let instruction = MirInstruction::Copy { dst, src };
+    builder.emit_instruction(instruction.clone())?;
+    builder.function_state.type_ctx.value_types.insert(dst, ty);
+    Ok((block, instruction))
+}
+
 fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>, inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
@@ -297,13 +310,11 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             };
             let original = value.value().ok_or_else(|| freeze("expression/copy-contract"))?;
             let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
-            let instruction = MirInstruction::Copy { dst: copied, src: original };
-            builder.emit_instruction(instruction.clone())?;
-            builder.function_state.type_ctx.value_types.insert(copied, match kind {
+            let ty = match kind {
                 crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer => MirType::Integer,
                 crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Bool => MirType::Bool,
-            });
-            bindings.push((block, instruction));
+            };
+            bindings.push(emit_original_scalar_copy_v1(builder, block, copied, original, ty)?);
             values[index] = Some(result);
             continue;
         }
@@ -421,11 +432,11 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                             let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
                             let core = &frame.cores()[&index];
                             let operation = crate::mir::instruction::ArrayReadOperationV1::Count;
-                            let site_id = if let Some(holder) = core.local_array_v1() {
+                            let read = if let Some(holder) = core.local_array_v1() {
                                 if ledger.live_named_array_holder_value_v1(holder)? != receiver {
                                     return Err(freeze("expression-core/source-identity"));
                                 }
-                                builder.emit_array_count_v1(receiver, dst)?
+                                builder.emit_recorded_array_count_v1(block, receiver, dst)?
                             } else {
                                 let recipe = ledger.field_array_read_recipe_v1(owner, &site)?
                                     .ok_or_else(|| freeze("expression-core/source-identity"))?;
@@ -435,9 +446,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                                 }
                                 let site_id = builder.emit_checked_field_array_read_v1(&recipe, receiver, operation, dst)?;
                                 state.record_field_array_read_v1(recipe, site_id, receiver, operation, dst)?;
-                                site_id
+                                (block, MirInstruction::ArrayRead { site_id, dst: Some(dst), receiver, operation })
                             };
-                            bindings.push((block, MirInstruction::ArrayRead { site_id, dst: Some(dst), receiver, operation }));
+                            bindings.push(read);
                             dst
                         } else { invoke::emit_frame_free_text_read_v1(builder, &read, &mut bindings)? };
                         values[index] = Some(read.evaluated_result_v1(dst));

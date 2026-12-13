@@ -1,7 +1,7 @@
 //! Bind the SAME source-scoped recursive descent to whole-condition evidence.
 use super::*;
 use crate::mir::builder::ordinary_new_admission::selected::{
-    bool_condition as physical, terminal_call,
+    bool_condition as physical, emit_original_scalar_copy_v1, terminal_call,
 };
 use crate::mir::normal_callable_semantic_package::{
     BoolConditionNodeProjectionV1, BoolConditionValueProofV1 as Proof,
@@ -357,13 +357,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 let value = builder.next_value_id();
                 let block = builder.function_state.current_block
                     .ok_or("[freeze:contract][bool-condition/no-block]")?;
-                let site_id = builder.emit_array_count_v1(array, value)?;
-                let read = (block, crate::mir::MirInstruction::ArrayRead {
-                    site_id,
-                    dst: Some(value),
-                    receiver: array,
-                    operation: crate::mir::instruction::ArrayReadOperationV1::Count,
-                });
+                let read = builder.emit_recorded_array_count_v1(block, array, value)?;
                 (value, Proof::LocalArrayCount { receiver, read })
             }
             Node::MethodCall
@@ -499,19 +493,10 @@ impl RawInvocationChildPortV1<'_, '_> {
                 })?;
                 let expected = emission.borrow().value_at(source.nodes()[copy.0].site())?;
                 let value = builder.next_value_id();
-                let append = (
-                    physical::cursor(builder)?.block,
-                    crate::mir::MirInstruction::Copy {
-                        dst: value,
-                        src: original,
-                    },
-                );
-                builder.emit_instruction(append.1.clone())?;
-                builder
-                    .function_state
-                    .type_ctx
-                    .value_types
-                    .insert(value, crate::mir::MirType::Bool);
+                let block = physical::cursor(builder)?.block;
+                let append = emit_original_scalar_copy_v1(
+                    builder, block, value, original, crate::mir::MirType::Bool,
+                )?;
                 let function = builder
                     .function_state
                     .current_function

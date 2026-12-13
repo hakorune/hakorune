@@ -209,6 +209,21 @@ impl MirBuilder {
         Ok(site)
     }
 
+    pub(in crate::mir::builder) fn emit_recorded_array_count_v1(
+        &mut self,
+        block: crate::mir::BasicBlockId,
+        receiver: ValueId,
+        dst: ValueId,
+    ) -> Result<(crate::mir::BasicBlockId, MirInstruction), String> {
+        let site_id = self.emit_array_count_v1(receiver, dst)?;
+        Ok((block, MirInstruction::ArrayRead {
+            site_id,
+            dst: Some(dst),
+            receiver,
+            operation: crate::mir::instruction::ArrayReadOperationV1::Count,
+        }))
+    }
+
     /// Count, then End, one acquired Text-key snapshot; the Integer result is the only survivor.
     pub(in crate::mir::builder) fn emit_checked_keys_count_v1(&mut self, keys: ValueId) -> Result<ValueId, String> {
         let dst = self.next_value_id();

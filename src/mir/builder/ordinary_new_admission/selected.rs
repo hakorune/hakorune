@@ -20,6 +20,7 @@ pub(in crate::mir::builder) mod root_graph;
 pub(in crate::mir::builder) mod bool_condition;
 #[path = "selected/expression_value.rs"]
 mod expression_value;
+pub(in crate::mir::builder) use expression_value::emit_original_scalar_copy_v1;
 pub(in crate::mir::builder) use expression_value::{
     emit_dynamic_acquisition_v1, emit_scalar_operation_to_landing_v1, emit_scalar_operation_with_pending_v1,
 };

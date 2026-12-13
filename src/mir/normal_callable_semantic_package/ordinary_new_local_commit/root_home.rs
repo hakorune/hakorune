@@ -532,19 +532,35 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(observation.end_operation_v1().into())
     }
 
+    fn insert_lexical_text_ends_v1<'a, Older>(
+        &self,
+        unwind: &mut Vec<HomeCleanupActionV1>,
+        ends: impl Iterator<Item = (&'a crate::mir::resolved_semantics::home_new_prefix::BranchTextEndV1, Older)>,
+    ) -> Result<(), String>
+    where
+        Older: Iterator<Item = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1>,
+    {
+        let mut insertions = Vec::new();
+        for (end, older) in ends {
+            let at = self.text_end_insertion_v1(unwind, older, "root-exit-origin-order")?;
+            insertions.push((at, self.lexical_text_end_operation_v1(end)?));
+        }
+        // Insert oldest first so entries at one boundary run youngest first.
+        for (at, operation) in insertions {
+            unwind.insert(at, operation);
+        }
+        Ok(())
+    }
+
     pub(in crate::mir) fn branch_acquisition_unwind_v1(
         &self,
         prior: &crate::mir::resolved_semantics::home_new_prefix::HomesV1,
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let mut unwind = self.prior_home_unwind_for(prior)?;
-        let mut insertions = Vec::new();
-        for end in prior.text_ends_v1() {
-            let at = self.text_end_insertion_v1(&unwind, end.older.iter().cloned(), "root-exit-origin-order")?;
-            insertions.push((at, self.lexical_text_end_operation_v1(&end)?));
-        }
-        for (at, operation) in insertions {
-            unwind.insert(at, operation);
-        }
+        let ends = prior.text_ends_v1();
+        self.insert_lexical_text_ends_v1(
+            &mut unwind, ends.iter().map(|end| (end, end.older.iter().cloned())),
+        )?;
         Ok(unwind)
     }
 
@@ -559,17 +575,10 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(|completion| completion.cleanup().root_flow()) else {
             return Ok(());
         };
-        let mut insertions = Vec::new();
-        for end in flow.branch_text_ends_at_v1(site) {
-            let older = current.iter().filter(|home| end.older.contains(home)).cloned();
-            let at = self.text_end_insertion_v1(unwind, older, "root-exit-origin-order")?;
-            insertions.push((at, self.lexical_text_end_operation_v1(end)?));
-        }
-        // Insert oldest first so entries at one boundary run youngest first.
-        for (at, operation) in insertions {
-            unwind.insert(at, operation);
-        }
-        Ok(())
+        let ends = flow.branch_text_ends_at_v1(site).iter().map(|end| {
+            (end, current.iter().filter(|home| end.older.contains(home)).cloned())
+        });
+        self.insert_lexical_text_ends_v1(unwind, ends)
     }
 
     /// The recorded prefix identifies the loop boundary, while only the

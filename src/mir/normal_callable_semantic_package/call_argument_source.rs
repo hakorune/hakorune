@@ -522,7 +522,10 @@ fn source_take_homes_with_source_v1(
         if identity.source.call_site() != site {
             return Err(freeze("borrowed-actual/source-identity"));
         }
-        Some((identity.source.parameters(), identity.candidates.as_ref()))
+        if identity.argument_decisions.len() != identity.candidates.len() {
+            return Err(freeze("borrowed-actual/source-identity"));
+        }
+        Some((identity.source.parameters(), identity.candidates.as_ref(), Some(identity.argument_decisions.as_ref())))
     } else {
         let instance = match &rows.phase {
             BorrowedCallActualEvidencePhaseV1::SourceInstance(identity)
@@ -560,19 +563,23 @@ fn source_take_homes_with_source_v1(
                     return Err(freeze("borrowed-actual/source-identity"));
                 }
             }
-            Some((contract.parameters.as_ref(), actuals))
+            Some((contract.parameters.as_ref(), actuals, None))
         } else {
             None
         }
     };
     let mut homes = Vec::new();
     let mut fresh = Vec::new();
-    if let Some((parameters, actuals)) = passive {
+    if let Some((parameters, actuals, static_decisions)) = passive {
         if parameters.len() != actuals.len() {
             return Err(freeze("borrowed-actual/arity"));
         }
-        for (formal, candidate) in parameters.iter().zip(actuals) {
-            if formal.demand != crate::mir::resolved_semantics::HomeDemandV1::Home {
+        for (index, (formal, candidate)) in parameters.iter().zip(actuals).enumerate() {
+            let takes_home = static_decisions.map_or_else(
+                || formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Home,
+                |decisions| decisions[index].takes_home,
+            );
+            if !takes_home {
                 continue;
             }
             if let BorrowedCallActualValueV1::FreshConstruction(construction) = &candidate.value {

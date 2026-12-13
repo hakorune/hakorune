@@ -11,6 +11,10 @@ use syn::{Attribute, Expr, Meta, Token};
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
+    ("static_actual_policy_owners", "static argument preparation and downstream source-policy copies"),
+    ("original_expression_copy_writers", "condition and ordinary expression scalar Copy append sites"),
+    ("if_arm_snapshot_reads", "original If binding snapshot queries"),
+    ("loop_carrier_snapshot_scans", "exact current Loop carrier snapshot reader scans"),
     ("owned_array_append_writers", "OwnedArrayInvokeOperation::Append expression constructors"),
     ("counted_map_install_writers", "MapInvokeOperation::InstallCounted expression constructors"),
     ("map_read_fact_writers", "source MapReadFactV1 constructors"),
@@ -565,6 +569,19 @@ impl Census<'_> {
         }
         if let Some(body) = body {
             let text = body.to_token_stream().to_string();
+            let static_actual_author = match name.as_str() {
+                "prepare_original_static_source_actuals_v1" => true,
+                "validate_static_source_actuals_v1" => text.contains("let matches = match"),
+                "validate_qualified_argument_sources_v1" => text.contains("finite_integer"),
+                "checked_static_expression_actuals_v1" => text.contains("original_tagged_forward_source_v1"),
+                "source_take_homes_with_source_v1" => {
+                    text.contains("identity . candidates") && !text.contains("argument_decisions")
+                }
+                _ => false,
+            };
+            if static_actual_author {
+                self.hit("static_actual_policy_owners", sig.ident.span());
+            }
             let canonical_index =
                 self.path.ends_with("value_origin.rs") && name == "indexed_value_definitions";
             if !canonical_index
@@ -719,6 +736,13 @@ impl<'a> Visit<'a> for Census<'_> {
         } else {
             symbol.ident.to_string()
         };
+        if symbol.ident == "Copy"
+            && item.path.segments.iter().rev().nth(1).is_some_and(|owner| owner.ident == "MirInstruction")
+            && (self.path.ends_with("selected/expression_value.rs")
+                || self.path.ends_with("raw_invocation_source_transport/bool_condition.rs"))
+        {
+            self.hit("original_expression_copy_writers", symbol.ident.span());
+        }
         if self.expand(&name).contains("MapReadFactV1") {
             self.hit("map_read_fact_writers", symbol.ident.span());
         }
@@ -849,6 +873,16 @@ impl<'a> Visit<'a> for Census<'_> {
             return;
         }
         let method = item.method.to_string();
+        if method == "observe_snapshot_binding_v1" && self.path.ends_with("if_observation.rs") {
+            self.hit("if_arm_snapshot_reads", item.method.span());
+        }
+        if method == "filter" && self.path.ends_with("source_loop_execution.rs")
+            && matches!(item.receiver.as_ref(), Expr::MethodCall(iter)
+                if iter.method == "iter" && matches!(iter.receiver.as_ref(), Expr::Field(field)
+                    if matches!(&field.member, syn::Member::Named(member) if member == "returns")))
+        {
+            self.hit("loop_carrier_snapshot_scans", item.method.span());
+        }
         if self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package") {
             if method == "contains_key" {
                 if let Expr::Field(field) = item.receiver.as_ref() {

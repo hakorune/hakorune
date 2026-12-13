@@ -3,6 +3,38 @@ use super::*;
 use crate::mir::core_method_result_kind::CoreMethodSemanticLawV2 as Law;
 use std::ops::ControlFlow;
 
+fn original_const_at(dst: ValueId, instruction: &MirInstruction) -> Option<&crate::mir::ConstValue> {
+    match instruction {
+        MirInstruction::Const { dst: actual_dst, value } if *actual_dst == dst => Some(value),
+        _ => None,
+    }
+}
+
+pub(in crate::mir) fn original_const_matches_v1(
+    literal: &Literal,
+    dst: ValueId,
+    instruction: &MirInstruction,
+) -> bool {
+    let Some(value) = original_const_at(dst, instruction) else {
+        return false;
+    };
+    match (literal, value) {
+        (Literal::Integer(expected), crate::mir::ConstValue::Integer(actual)) => expected == actual,
+        (Literal::Bool(expected), crate::mir::ConstValue::Bool(actual)) => expected == actual,
+        (Literal::String(expected), crate::mir::ConstValue::String(actual)) => expected.as_ref() == actual.as_str(),
+        (Literal::Null, crate::mir::ConstValue::Null) => true,
+        _ => false,
+    }
+}
+
+pub(in crate::mir) fn original_scalar_copy_matches_v1(
+    instruction: &MirInstruction,
+    result: Option<ValueId>,
+    input: Option<ValueId>,
+) -> bool {
+    matches!(instruction, MirInstruction::Copy { dst, src } if Some(*dst) == result && Some(*src) == input)
+}
+
 impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     pub(in crate::mir) fn validate_source(
         &self,
@@ -221,7 +253,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 ) {
                     return Err(freeze("expression/copy-contract"));
                 }
-                self.require_unique(|row| matches!(row, MirInstruction::Copy { dst, src } if Some(*dst) == value.as_ref().and_then(|value| value.value()) && Some(*src) == input.value()))?;
+                self.require_unique(|row| original_scalar_copy_matches_v1(
+                    row, value.as_ref().and_then(|value| value.value()), input.value(),
+                ))?;
                 continue;
             }
             if let Some(tail) = source.transparent_tail_node_v1(index) {
@@ -257,16 +291,15 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }) {
                     return Err(freeze("expression/reference-source-node"));
                 }
-                self.require_unique(|row| matches!(row,MirInstruction::Const {dst,value:crate::mir::ConstValue::Null} if dst==value))?;
+                self.require_unique(|row| original_const_at(*value, row) == Some(&crate::mir::ConstValue::Null))?;
                 continue;
             }
             if let (
-                Node::Literal(Literal::Bool(expected)),
+                Node::Literal(literal @ Literal::Bool(_)),
                 Some(EvaluatedExpressionValueV1::Bool(dst)),
             ) = (node.source(), value)
             {
-                self.require_unique(|row| matches!(row, MirInstruction::Const { dst: actual, value: crate::mir::ConstValue::Bool(value) }
-                    if actual == dst && value == expected))?;
+                self.require_unique(|row| original_const_matches_v1(literal, *dst, row))?;
                 continue;
             }
             if let (Node::Binary(_), Some(EvaluatedExpressionValueV1::Bool(result))) =
@@ -346,15 +379,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
             let value = value.map(|value| value.as_operand()).transpose()?;
             match (node.source(), value) {
-                (Node::Literal(Literal::String(text)), Some(Operand::TextOperand(value)))
+                (Node::Literal(literal @ Literal::String(_)), Some(Operand::TextOperand(value)))
                     if index == 0 && source.root().initializer().is_some() =>
                 {
-                    self.require_unique(|row| {
-                        let MirInstruction::Const { dst, value: crate::mir::ConstValue::String(actual) } = row else {
-                            return false;
-                        };
-                        dst == value && actual == text.as_ref()
-                    })?;
+                    self.require_unique(|row| original_const_matches_v1(literal, *value, row))?;
                 }
                 (Node::Literal(Literal::String(text)), Some(Operand::StaticText { utf8 }))
                     if utf8.as_str() == text.as_ref() => {}
@@ -382,9 +410,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         return Err(freeze("expression/reference-source-value"));
                     }
                 }
-                (Node::Literal(Literal::Integer(expected)), Some(Operand::NormalInteger(dst))) => {
-                    self.require_unique(|row| matches!(row, MirInstruction::Const { dst: actual, value: crate::mir::ConstValue::Integer(value) }
-                        if actual == dst && value == expected))?;
+                (Node::Literal(literal @ Literal::Integer(_)), Some(Operand::NormalInteger(dst))) => {
+                    self.require_unique(|row| original_const_matches_v1(literal, *dst, row))?;
                 }
                 (Node::MethodCall, Some(value)) if self.frame.cores().contains_key(&index) => {
                     let core = &self.frame.cores()[&index];

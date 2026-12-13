@@ -38,8 +38,36 @@ pub(super) struct StaticSourceActualIdentityV1 {
     pub(super) source: Rc<StaticIncomingSourceV1>,
     pub(super) candidates: Box<[BorrowedCallActualCandidateV1]>,
     pub(super) argument_transport: Box<[StaticArgumentTransportV1]>,
+    pub(super) argument_decisions: Box<[StaticArgumentDecisionV1]>,
     pub(super) argument_sources: BTreeMap<u32, ArgumentExpressionV1>,
     pub(super) core_arguments: BTreeMap<u32, Rc<crate::mir::normal_callable_semantic_package::core_method_source::OrdinaryCoreSourceCallV1>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct StaticArgumentDecisionV1 {
+    // A finite scalar can need a source frame for qualification and still
+    // travel as a direct value on the call's executable argument edge.
+    pub(super) requires_frame: bool,
+    pub(super) takes_home: bool,
+    pub(super) projection: StaticArgumentProjectionV1,
+    ordered_argument: LocalCallArgumentV1,
+}
+
+impl StaticArgumentDecisionV1 {
+    pub(super) fn matches_ordered_argument(&self, argument: &LocalCallArgumentV1) -> bool {
+        self.ordered_argument == *argument
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum StaticArgumentProjectionV1 {
+    Plain,
+    PlainExpression,
+    Value(BorrowedFormalActualSourceV1),
+    Home,
+    FreshTakenHome,
+    RetainedForward,
+    Frame,
 }
 
 impl PartialEq for StaticSourceActualIdentityV1 {
@@ -52,6 +80,7 @@ impl StaticSourceActualIdentityV1 {
         Rc::ptr_eq(&self.source, &other.source)
             && self.candidates == other.candidates
             && self.argument_transport == other.argument_transport
+            && self.argument_decisions == other.argument_decisions
             && self.argument_sources.len() == other.argument_sources.len()
             && self.argument_sources.iter().all(|(ordinal, plan)| {
                 other
@@ -481,6 +510,8 @@ fn prepare_original_static_source_actuals_v1(
     let mut arguments = Vec::with_capacity(actuals.len());
     let mut argument_transport = Vec::with_capacity(actuals.len());
     let mut core_arguments = BTreeMap::new();
+    let mut argument_decisions = Vec::with_capacity(actuals.len());
+    use StaticArgumentProjectionV1 as Projection;
     for (index, (formal, actual)) in contract.parameters.iter().zip(actuals).enumerate() {
         if actual.ordinal != formal.ordinal || source.argument_sites().get(index) != Some(&actual.site) {
             return Err(reject());
@@ -521,6 +552,21 @@ fn prepare_original_static_source_actuals_v1(
         {
             return Err(freeze("borrowed-static/text-formal-domain"));
         }
+        let forwarded = super::static_selected_actual::original_tagged_forward_source_v1(
+            prepared, source, actual,
+        );
+        let retained_forward = prepared.static_arguments.contains_key(&(call.clone(), actual.ordinal));
+        let takes_home = formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Home;
+        let borrowed_formal = formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1();
+        let finite_integer = matches!(actual.value,
+            BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer))
+            && formal.kind == CallableParameterContractKindV1::OpaqueHandle
+            && prepared.source_value_sum_v1(formal.binding).is_some_and(|sum| sum.signed_only());
+        let mut requires_frame = forwarded.is_none() && (finite_integer
+            || matches!(actual.value,
+                BorrowedCallActualValueV1::Expression | BorrowedCallActualValueV1::String(_)
+                | BorrowedCallActualValueV1::Binding(_) | BorrowedCallActualValueV1::BorrowedCarrier(_))
+            || matches!(actual.value, BorrowedCallActualValueV1::SelfRooted { .. }) && !retained_forward);
         let transport = match &actual.value {
             BorrowedCallActualValueV1::String(_)
             | BorrowedCallActualValueV1::SelfRooted { .. }
@@ -538,8 +584,7 @@ fn prepare_original_static_source_actuals_v1(
                     && acquisition.owner() == call.owner()
                     && match moved {
                         Some(moved) => {
-                            formal.demand == crate::mir::resolved_semantics::HomeDemandV1::Home
-                                && moved.site() == &actual.site
+                            takes_home && moved.site() == &actual.site
                                 && moved.is_move()
                         }
                         None => {
@@ -595,11 +640,8 @@ fn prepare_original_static_source_actuals_v1(
                 )
             }
             BorrowedCallActualValueV1::SelfRooted { binding, root } => {
-                let forward_fact = prepared.static_arguments.contains_key(&(call.clone(), actual.ordinal));
-                let tagged_input = super::static_selected_actual::original_tagged_forward_source_v1(
-                    prepared, source, actual,
-                ).is_some();
-                let transport = if forward_fact {
+                let tagged_input = forwarded.is_some();
+                let transport = if retained_forward {
                     Transport::project_original_v1(
                         prepared, &Source::Forwarded { binding: *binding, formal: *root },
                     )
@@ -632,17 +674,12 @@ fn prepare_original_static_source_actuals_v1(
                     if !original.accepts_argument_formal_v1(&formal.kind) {
                         return Err(freeze("borrowed-static/text-formal-domain"));
                     }
-                    if matches!(&formal.kind, CallableParameterContractKindV1::ExactTrivial(abi) if abi.is_i64()) {
-                        arguments.push(LocalCallArgumentV1::Expression { ordinal: actual.ordinal, site: actual.site.clone() });
-                    } else {
-                        arguments.push(LocalCallArgumentV1::BorrowedActual { ordinal: actual.ordinal, site: actual.site.clone() });
-                    }
-                    argument_transport.push(Transport::Unproved);
-                    continue;
+                } else {
+                    let receipt = core_argument_source_v1(prepared, &site, method, &formal.kind)?
+                        .ok_or_else(unavailable)?;
+                    core_arguments.insert(actual.ordinal, receipt);
                 }
-                let receipt = core_argument_source_v1(prepared, &site, method, &formal.kind)?
-                    .ok_or_else(unavailable)?;
-                core_arguments.insert(actual.ordinal, receipt);
+                requires_frame = true;
                 Transport::Unproved
             }
             _ => return Err(unavailable()),
@@ -696,6 +733,32 @@ fn prepare_original_static_source_actuals_v1(
             }
             _ => return Err(freeze("borrowed-static/input-contract-unsupported")),
         };
+        let projection = if !borrowed_formal {
+            match argument {
+                LocalCallArgumentV1::Expression { .. } => Projection::PlainExpression,
+                _ => Projection::Plain,
+            }
+        } else if let Some(value) = forwarded {
+            Projection::Value(value)
+        } else {
+            match &actual.value {
+                BorrowedCallActualValueV1::FreshConstruction(_) => Projection::FreshTakenHome,
+                BorrowedCallActualValueV1::Home { .. } => Projection::Home,
+                BorrowedCallActualValueV1::Integer(value) => Projection::Value(Source::Integer(*value)),
+                BorrowedCallActualValueV1::Bool(value) => Projection::Value(Source::Bool(*value)),
+                BorrowedCallActualValueV1::Null => Projection::Value(Source::Null),
+                BorrowedCallActualValueV1::Scalar(binding, kind) => Projection::Value(Source::Scalar {
+                    binding: *binding,
+                    kind: *kind,
+                }),
+                BorrowedCallActualValueV1::SelfRooted { .. }
+                    if !formal.kind.is_exact_text_v1() && retained_forward => Projection::RetainedForward,
+                _ => Projection::Frame,
+            }
+        };
+        argument_decisions.push(StaticArgumentDecisionV1 {
+            requires_frame, takes_home, projection, ordered_argument: argument.clone(),
+        });
         arguments.push(argument);
         argument_transport.push(transport);
     }
@@ -708,6 +771,7 @@ fn prepare_original_static_source_actuals_v1(
             source: Rc::clone(source),
             candidates: actuals.to_vec().into_boxed_slice(),
             argument_transport: argument_transport.into_boxed_slice(),
+            argument_decisions: argument_decisions.into_boxed_slice(),
             core_arguments,
             argument_sources: BTreeMap::new(),
         }),
