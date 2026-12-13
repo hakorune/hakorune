@@ -726,44 +726,48 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
 }
 
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
+    fn carrier_producers_v2(
+        &self,
+        matches: impl Fn(&SourceLoopCarrierPointV2) -> bool,
+        missing: &'static str,
+        duplicate: &'static str,
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
+        let mut rows = self.returns.iter().filter(|(point, _)| matches(point));
+        let (_, carriers) = rows.next().ok_or_else(|| reject(missing))?;
+        if rows.next().is_some() { return Err(reject(duplicate)); }
+        Ok(carriers.iter().map(|state| (state.basis.binding(), state.producer.clone())).collect())
+    }
+
     /// Carriers and their producers at this exact in-loop `return`.
     pub(crate) fn return_carriers_v2(
         &self, returned: &Rc<crate::mir::resolved_semantics::home_new_prefix::SourceLoopReturnV1>,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        let mut rows = self.returns.iter().filter(|(point, _)| matches!(point, SourceLoopCarrierPointV2::Return(row) if Rc::ptr_eq(row, returned)));
-        let (_, carriers) = rows.next().ok_or_else(|| reject("execution-return-carriers-missing"))?;
-        if rows.next().is_some() { return Err(reject("execution-return-carriers-duplicate")); }
-        Ok(carriers.iter().map(|state|
-            (state.basis.binding(), state.producer.clone())
-        ).collect())
+        self.carrier_producers_v2(
+            |point| matches!(point, SourceLoopCarrierPointV2::Return(row) if Rc::ptr_eq(row, returned)),
+            "execution-return-carriers-missing", "execution-return-carriers-duplicate",
+        )
     }
+
     /// Carriers and their producers when this Call's Fault can occur.
     pub(crate) fn call_carriers_v2(
         &self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        let mut rows = self.returns.iter().filter(|(point, _)| matches!(point, SourceLoopCarrierPointV2::Call(row) if row == site));
-        let (_, carriers) = rows.next().ok_or_else(|| reject("execution-call-carriers-missing"))?;
-        if rows.next().is_some() { return Err(reject("execution-call-carriers-duplicate")); }
-        Ok(carriers.iter().map(|state|
-            (state.basis.binding(), state.producer.clone())
-        ).collect())
+        self.carrier_producers_v2(
+            |point| matches!(point, SourceLoopCarrierPointV2::Call(row) if row == site),
+            "execution-call-carriers-missing", "execution-call-carriers-duplicate",
+        )
     }
+
     pub(crate) fn branch_acquisition_fault_producers_v2(
         &self,
         branch: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
         arm: usize,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        let mut rows = self.returns.iter().filter(|(point, _)| {
-            let SourceLoopCarrierPointV2::BranchAcquire { branch: original, arm: side } = point else {
-                return false;
-            };
-            *side == arm && Rc::ptr_eq(branch, original)
-        });
-        let (_, carriers) = rows.next().ok_or_else(|| reject("execution-branch-home-join"))?;
-        if rows.next().is_some() {
-            return Err(reject("execution-branch-home-join"));
-        }
-        Ok(carriers.iter().map(|state| (state.basis.binding(), state.producer.clone())).collect())
+        self.carrier_producers_v2(
+            |point| matches!(point, SourceLoopCarrierPointV2::BranchAcquire { branch: original, arm: side }
+                if *side == arm && Rc::ptr_eq(branch, original)),
+            "execution-branch-home-join", "execution-branch-home-join",
+        )
     }
 
     pub(crate) fn expression_carrier_fault_producers_v2(&self, source: &Rc<Source>)
