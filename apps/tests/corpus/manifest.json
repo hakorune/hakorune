@@ -16065,7 +16065,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 4,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/corpus/bx2-audit/in2/b2.hako",
@@ -16074,7 +16078,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "program_stdout": "4"
+      }
     },
     {
       "path": "apps/tests/corpus/bx2-audit/in2/b3.hako",
@@ -16083,7 +16091,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 5,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/corpus/bx2-audit/in2/b4.hako",
@@ -16092,7 +16104,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/corpus/bx2-audit/in2/b5.hako",
@@ -16101,7 +16117,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 4,
+        "program_stdout": ""
+      }
     },
     {
       "path": "apps/tests/corpus/bx2-audit/in2/b6.hako",
