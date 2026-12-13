@@ -77,6 +77,13 @@ impl SourceConstructionChildRelationV1 {
                     if source.read == self.actual))
     }
 
+    pub(in crate::mir::normal_callable_semantic_package) fn has_moved_local_origin_v1(&self) -> bool {
+        self.witnesses.iter().any(|witness| {
+            matches!(witness.step(), ResultWitnessStepV1::LocalConstruction(source)
+                if source.read != self.actual)
+        })
+    }
+
     pub(crate) fn original_field_name_v1(&self) -> Result<&str, &'static str> {
         Ok(self.store_source.as_ref().map_err(|issue| *issue)?
             .as_ref().ok_or("returned-field/store-source-missing")?.write().field())
@@ -88,6 +95,12 @@ impl SourceConstructionChildRelationV1 {
     ) -> Result<&super::super::field_write_claim::OriginalFieldWriteSourceLoanV1, &'static str> {
         if self.unqualified_dynamic {
             return Err("returned-field/store-source-unqualified");
+        }
+        // This preflight projection has no Normal acquisition or argument
+        // loan. The moved read stays in the source cohort for identity and
+        // the later exact argument join.
+        if self.has_moved_local_origin_v1() {
+            return Err("returned-field/store-source-incomplete");
         }
         let source = self.store_source.as_ref().map_err(|issue| *issue)?
             .as_ref().ok_or("returned-field/store-source-missing")?;
