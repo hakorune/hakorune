@@ -203,6 +203,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
         batch,
         parameter_contracts,
     )?;
+    let requires_scalar_source = super::lexical_instance_call::prepare_required_scalar_source_walk_v1(
+        &borrowed_formal_source, &borrowed_i64_results, parameter_contracts, &callable_result_classes,
+    );
     for declaration in walk_triggers::text_completion_order_v1(
         &borrowed_formal_source,
         &borrowed_i64_results,
@@ -424,9 +427,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                 )?);
                 requests.require(ScanRequestV1::StoredTerminal, lexical::has_stored_terminal_v1(&lexical_source_targets, &borrowed_i64_results, input)?);
                 requests.require(ScanRequestV1::FieldScalarWrite, source_claims::requires_field_scalar_walk_v1(&field_write_claims, owner)?);
-                requests.require(ScanRequestV1::RequiredScalarSource, super::lexical_instance_call::required_scalar_source_walk_v1(
-                    &borrowed_formal_source, &borrowed_i64_results, parameter_contracts, owner, &callable_result_classes,
-                ).map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(issue.0, issue.1))?);
+                requests.require(ScanRequestV1::RequiredScalarSource, requires_scalar_source(owner).map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(issue.0, issue.1))?);
                 requests.require(ScanRequestV1::StaticSourceLocal, walk_triggers::has_static_source_local_v1(input, &static_source_sites) || has_current_owner_i64_source);
                 // Print expressions need the same original Home scan even
                 // without constructions, borrowed calls or owned temporaries.
@@ -670,6 +671,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
             &mut owned_field_children,
         )?;
     }
+    drop(requires_scalar_source);
     super::field_array_read_source::retain_argument_reads(
         batch,
         selected,
