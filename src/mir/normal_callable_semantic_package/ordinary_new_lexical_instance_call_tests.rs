@@ -340,6 +340,7 @@ static box Main {
 }
 "#,
         Some("TreeNode"),
+        false,
     );
 }
 
@@ -396,6 +397,7 @@ static box Main {
 }
 "#,
         None,
+        false,
     );
 }
 
@@ -444,6 +446,7 @@ static box Main {
 }
 "#,
         None,
+        false,
     );
 }
 
@@ -491,11 +494,16 @@ static box Main {
 }
 "#,
         None,
+        true,
     );
 }
 
 
-fn assert_call_result_receiver(source: &str, expected_class: Option<&str>) {
+fn assert_call_result_receiver(
+    source: &str,
+    expected_class: Option<&str>,
+    expects_writer_loan: bool,
+) {
     with_source_preflight_fixture(source, |fixture| {
         let maker = CanonicalSameModuleCallableKeyV1::instance_box_method("TreeMaker", "make", 1);
         let result_class = expected_class.map(|class| OrdinaryNewResultClassV1::Object(class.into()));
@@ -505,20 +513,53 @@ fn assert_call_result_receiver(source: &str, expected_class: Option<&str>) {
             CanonicalSameModuleCallableKeyV1::instance_box_method("Driver", "go", 1),
         );
         let slot = fixture.selected.batch_slot(&driver).expect("original Driver.go method");
-        let site = fixture.batch.with_lowering_input(slot, |input| {
-            let (site, _) = input.function().method_calls()
-                .find(|(_, call)| call.selector() == "check")
-                .expect("original node.check call");
-            OwnedExprSiteV1::new(input.owner(), site.clone())
-        }).expect("borrow original Driver.go method");
+        for (selector, expected) in [
+            ("make", Some(maker)),
+            ("check", expected_class.map(|class|
+                CanonicalSameModuleCallableKeyV1::instance_box_method(class, "check", 0))),
+        ] {
+            let site = fixture.batch.with_lowering_input(slot, |input| {
+                let (site, _) = input.function().method_calls()
+                    .find(|(_, call)| call.selector() == selector)
+                    .expect("original receiver call");
+                OwnedExprSiteV1::new(input.owner(), site.clone())
+            }).expect("borrow original Driver.go method");
+            let mut rows = fixture.targets.iter()
+                .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
+                .filter(|row| row.call_site() == &site);
+            assert_eq!(rows.next().map(|row| row.target()), expected.as_ref(), "{selector}");
+            assert!(rows.next().is_none(), "only one source target may own the site");
+        }
 
-        let mut rows = fixture.targets
-                        .iter()
-            .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
-            .filter(|row| row.call_site() == &site);
-        let expected = expected_class.map(|class|
-            CanonicalSameModuleCallableKeyV1::instance_box_method(class, "check", 0));
-        assert_eq!(rows.next().map(|row| row.target()), expected.as_ref());
-        assert!(rows.next().is_none(), "only one source target may own the site");
+        if expects_writer_loan {
+            let ingress = fixture.ingress.as_ref().expect("original borrowed ingress");
+            let field = fixture.fields.value_source("Driver", "maker")
+                .expect("original maker writer").as_ref().expect("closed writer inventory");
+            assert!(field.has_source_only_birth_v1());
+            let field_sum = ingress.source_field_value_sum_v1(fixture.fields, field)
+                .expect("original writer SUM");
+            assert_eq!(field_sum.object_class_v1(), Some("TreeMaker"));
+
+            let run = SelectedNormalCallableKeyV1::Cataloged(
+                CanonicalSameModuleCallableKeyV1::instance_box_method("Driver", "run", 0),
+            );
+            let run_slot = fixture.selected.batch_slot(&run).expect("original Driver.run method");
+            let (call, actual, binding) = fixture.batch.with_lowering_input(run_slot, |input| {
+                let (site, call) = input.function().method_calls()
+                    .find(|(_, call)| call.selector() == "go").expect("original me.go call");
+                let actual = call.arguments()[0].site();
+                let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) =
+                    input.function().variable_ref(actual) else { panic!("original local actual") };
+                (OwnedExprSiteV1::new(input.owner(), site.clone()), actual.clone(), binding)
+            }).expect("borrow original Driver.run method");
+            let formal = fixture.parameters.for_batch_slot(slot).next()
+                .expect("Driver.go parameter contract").parameters[0].binding;
+            let actual_sum = ingress.source_actual_value_sum_v1(&call, 0, &actual, Some(binding))
+                .expect("original local actual loan");
+            let formal_sum = ingress.source_value_sum_v1(formal).expect("Driver.go formal SUM");
+            assert_eq!(actual_sum.alternatives(), field_sum.alternatives());
+            assert_eq!(actual_sum.alternatives(), formal_sum.alternatives());
+            assert!(ingress.source_actual_value_sum_v1(&call, 0, &actual, Some(formal)).is_none());
+        }
     });
 }

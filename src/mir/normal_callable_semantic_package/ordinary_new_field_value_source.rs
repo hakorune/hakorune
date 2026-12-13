@@ -38,6 +38,7 @@ pub(crate) struct DeclaredFieldValueSourceV1 {
     writers: Box<[usize]>,
     birth_stores: Box<[Option<BirthStoreSourceRefV1>]>,
     qualified_writers: BTreeSet<usize>,
+    source_only_birth: bool,
 }
 impl DeclaredFieldValueSourceV1 {
     pub(crate) fn field(&self) -> CanonicalFieldRefV1 { self.field }
@@ -48,6 +49,8 @@ impl DeclaredFieldValueSourceV1 {
     pub(crate) fn same_inventory(&self, claims: &OrdinaryNewFieldWriteClaimsV1) -> bool {
         Rc::ptr_eq(&self.inventory, &claims.writers)
     }
+
+    pub(crate) fn has_source_only_birth_v1(&self) -> bool { self.source_only_birth }
 
     pub(crate) fn needs_formal_target(&self, ordinal: usize) -> bool {
         self.writers.get(ordinal).is_some_and(|index| self.qualified_writers.contains(index))
@@ -86,7 +89,7 @@ impl DeclaredFieldValueSourceV1 {
         let write = &self.inventory.writes[index];
         let reference = self.birth_stores.get(writer_ordinal).ok_or(Issue::StoreIdentity)?;
         let Some(reference) = reference else {
-            return if write.birth_source().is_none() { Ok(None) } else { Err(Issue::ConstructorIdentity) };
+            return if write.birth_source().is_none() { Ok(None) } else { Err(Issue::ConstructionUnavailable) };
         };
         let mut matching = constructors.rows().iter()
             .filter(|row| row.source_id() == &reference.constructor);
@@ -330,6 +333,7 @@ fn issue_one(
         &OwnedExprSiteV1::new(first.owner(), first.assignment().target_site().clone()), name,
     ).map_err(|_| Issue::Declaration)?.ok_or(Issue::Declaration)?;
     let mut birth_stores = Vec::new();
+    let mut source_only_birth = false;
     for index in &writers {
         let write = &inventory.writes[*index];
         let attributed = match qualified.get(index) {
@@ -348,7 +352,18 @@ fn issue_one(
             if constructors.next().is_some() || constructor.kind() != ConstructorSourceKindV1::Birth
                 || constructor.box_name() != class
             { return Err(Issue::ConstructorIdentity); }
-            let construction = constructor.construction_source().as_ref().map_err(|_| Issue::ConstructionUnavailable)?;
+            let construction = match constructor.construction_source() {
+                Ok(construction) => construction,
+                Err(crate::mir::normal_callable_semantic_package::ConstructionUnavailableV1::FieldContractUnsupported)
+                    if constructor.object() == field.object() && write.stores_user_construction_v1()
+                        && constructor.initializes_original_field_v1(write.owner(), write.assignment()) =>
+                {
+                    source_only_birth = true;
+                    birth_stores.push(None);
+                    continue;
+                }
+                Err(_) => return Err(Issue::ConstructionUnavailable),
+            };
             if construction.constructor() != Some(&(source.clone(), write.owner()))
                 || construction.object() != field.object()
             { return Err(Issue::ConstructorIdentity); }
@@ -368,7 +383,18 @@ fn issue_one(
     for constructor in constructors.rows().iter()
         .filter(|row| row.box_name() == class && row.kind() == ConstructorSourceKindV1::Birth)
     {
-        let plan = constructor.construction_source().as_ref().map_err(|_| Issue::ConstructionUnavailable)?;
+        let Ok(plan) = constructor.construction_source() else {
+            // For an unsupported Birth plan the closed census must still
+            // contain precisely its original initializing assignment.
+            if writers.iter().filter(|index| {
+                let write = &inventory.writes[**index];
+                write.birth_source() == Some(constructor.source_id())
+            }).count() != 1 { return Err(Issue::ConstructionUnavailable); }
+            continue;
+        };
+        if source_only_birth && !plan.stores().iter().any(|store| store.field() == field) {
+            return Err(Issue::MissingWriter);
+        }
         for store in plan.stores().iter().filter(|store| store.field() == field) {
             if writers.iter().filter(|index| {
                 let write = &inventory.writes[**index];
@@ -384,6 +410,7 @@ fn issue_one(
         declared_type_reference,
         writers: writers.into_boxed_slice(), birth_stores: birth_stores.into_boxed_slice(),
         qualified_writers: qualified.keys().copied().collect(),
+        source_only_birth,
     })
 }
 

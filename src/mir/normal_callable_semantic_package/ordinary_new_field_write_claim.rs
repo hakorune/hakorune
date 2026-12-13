@@ -432,6 +432,10 @@ impl ObservedFieldWriteV1 {
     pub(crate) fn in_birth(&self) -> bool {
         self.birth_source.is_some()
     }
+    fn stores_user_construction_v1(&self) -> bool {
+        matches!(&self.object_store, ObservedFieldStoreV1::Construction(class)
+            if !hakorune_runtime::box_trait::is_builtin_box(class))
+    }
     pub(crate) fn birth_source(&self) -> Option<&ConstructorSourceIdV1> {
         self.birth_source.as_ref()
     }

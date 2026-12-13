@@ -437,8 +437,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     // source graph. Missing/unsupported writers veto the field, never vanish.
     let mut field_roots = Vec::<source_sum::FieldSourceSeedsV1>::new();
     if let Some(fields) = fields {
-        for (_, _, source) in fields.value_sources() {
+        for (class, _, source) in fields.value_sources() {
             let Ok(source) = source else { continue; };
+            if source.has_source_only_birth_v1() && !product.new_calls.field_bases_available(class) { continue; }
             if !source.same_inventory(fields) { return Err(freeze("source-sum/caller-owner")); }
             let mut seeds = Vec::new();
             for write in source.writers() {

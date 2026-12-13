@@ -252,6 +252,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct SourcePreflightFixtu
     pub fields: &'a super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     pub classes: &'a OrdinaryNewResultClassClaimsV1,
     pub targets: &'a [Result<Option<super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1>, String>],
+    pub ingress: &'a Result<super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1, String>,
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fixture<R>(
@@ -281,7 +282,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fi
             array_writes.extend(census.write_fields.into_vec());
             array_reads.extend(census.field_reads.into_vec());
         }
-        let (_, _, targets, _, _, _) = prepare_source_preflight_v1(
+        let (_, _, targets, ingress, _, _) = prepare_source_preflight_v1(
             Some(brands), batch, selected, &BTreeMap::new(), constructors, parameters, statics,
             main.map(|main| main.batch_slot()), main, None, &[], &entries, &fields, &classes,
             &residences, &array_fields, &array_writes, &array_reads, &mut children,
@@ -289,7 +290,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fi
         let targets = targets.expect("resolved source targets");
         test(SourcePreflightFixture {
             batch, selected, constructors, parameters, main, entries: &entries,
-            fields: &fields, classes: &classes, targets: &targets,
+            fields: &fields, classes: &classes, targets: &targets, ingress: &ingress,
         })
     })
 }

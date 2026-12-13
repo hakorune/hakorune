@@ -128,7 +128,12 @@ impl<'a> OriginalActualSourceContextV1<'a> {
         &self, input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1,
     ) -> Option<OriginalFormalActualSeedV1> {
         if input.owner() != self.owner { return None; }
-        (self.read_value?)(input, &self.caller, site)
+        let seed = (self.read_value?)(input, &self.caller, site)?;
+        // Keep the actual's reaching point so SUM and the borrower share
+        // the same original read proof, including when traversing a local.
+        if !self.point_premise && matches!(&seed, OriginalFormalActualSeedV1::FieldRead { source, .. }
+            if source.has_source_only_birth_v1()) { return None; }
+        Some(seed)
     }
     pub(super) fn is_point_premise(&self) -> bool {
         self.point_premise

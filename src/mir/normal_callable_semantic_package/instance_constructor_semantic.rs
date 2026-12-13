@@ -443,6 +443,24 @@ impl InstanceConstructorSourceDataV1 {
         self.birth_completion.as_ref()
     }
 
+    /// Source initialization before every normal Birth exit, independent of
+    /// whether any store in this constructor can be lowered.
+    pub(super) fn initializes_original_field_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        assignment: &crate::mir::resolved_semantics::ResolvedAssignmentSourceV1,
+    ) -> bool {
+        use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, SourcePathSegmentV1 as Part};
+        let [Part::Body(index)] = assignment.statement_site().node().segments() else { return false; };
+        let Some(completion) = self.birth_completion() else { return false; };
+        completion.owner() == owner && !completion.returns_value()
+            && assignment.form() == ResolvedAssignmentFormV1::Plain
+            && self.body_shape().is_some_and(|shape| shape.owner() == owner
+                && shape.assignment_sources().iter().filter(|row| *row == assignment).count() == 1)
+            && completion.explicit_sites().iter().all(|site|
+                matches!(site.node().segments().first(), Some(Part::Body(exit)) if exit > index))
+    }
+
     pub(crate) const fn birth_effect(&self) -> Option<DeclaredInstanceCallSemanticEffectV1> {
         self.birth_effect
     }
