@@ -1,7 +1,7 @@
 //! If observations share the existing condition, branch and merge writers.
 use super::*;
 use crate::mir::builder::if_form::{IfConditionMaterializationV1, IfFormPhysicalObserverV1};
-use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
+use crate::mir::normal_callable_semantic_package::{BranchDynamicAcquisitionV1, OrdinaryNewClaimLedgerV1};
 use crate::mir::resolved_semantics::{FunctionOwnerIdV1, OwnedExprSiteV1, SourceExprSiteV1,
     SourceNodeSiteV1, SourcePathV1, SourcePathSegmentV1};
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
@@ -69,6 +69,7 @@ struct IfStateObserverV1 {
     scope_ending_names: Vec<String>,
     text_sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>>,
     dynamic_joins: Vec<DynamicBranchJoinV1>,
+    loop_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     read_sources: Vec<ReadBranchSourceV1>,
     pending: Option<Rc<IfConditionMaterializationV1>>,
     branch: Option<(BasicBlockId, MirInstruction)>,
@@ -79,8 +80,53 @@ struct IfStateObserverV1 {
 struct DynamicBranchJoinV1 {
     source: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
     flags: [Option<crate::mir::builder::emission::constant::CompletedConstV1>; 2],
+    acquisitions: [Option<BranchDynamicAcquisitionV1>; 2],
     prepared_phi: Option<(ValueId, [BasicBlockId; 2])>,
 }
+impl IfStateObserverV1 {
+    fn acquire_dynamic_arm(&mut self, builder: &mut MirBuilder, index: usize) -> Result<(), String> {
+        use crate::mir::builder::ordinary_new_admission::selected::{
+            emit_dynamic_acquisition_v1, fault_frame_binding, FaultCleanupPlanV1,
+        };
+        use crate::mir::instruction::DynamicMaterializationOperandV1;
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
+        let mut earlier = Vec::new();
+        for join in &mut self.dynamic_joins {
+            let DynamicBranchInputV1::Acquire { value, .. } = &join.source.incoming()[index].2 else {
+                continue;
+            };
+            let binding = join.source.binding();
+            let name = &self.slots.iter().find(|(slot, _)| *slot == binding)
+                .ok_or("Dynamic If source slot missing")?.1;
+            let claims = self.claims.as_ref().ok_or("Dynamic If source claims missing")?;
+            let mut state = self.state.borrow_mut();
+            let input = state.observe_binding_value_v2(binding).map_err(|issue| issue.to_string())?;
+            let original = input.loan_local_initializer_v1(binding)?.0;
+            let operand = DynamicMaterializationOperandV1::for_constant(original, value)
+                .ok_or("Dynamic If materialization operand missing")?;
+            let loop_reads = self.loop_product.as_ref().map(|product| {
+                let producers = product.branch_acquisition_fault_producers_v2(&join.source, index)?;
+                state.observe_loop_carrier_reads_v2(producers).map(|reads| (Rc::clone(product), reads))
+            }).transpose()?;
+            let function = builder.function_state.current_function.as_ref().ok_or("Dynamic If function missing")?;
+            let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
+            let pending = FaultCleanupPlanV1::unwind(claims.branch_acquisition_pending(
+                &join.source, index, &earlier, loop_reads.as_ref(), context, function, None,
+            )?);
+            let frame = state.borrow_fault_frame(builder)?;
+            let mut bindings = vec![fault_frame_binding(builder, &state, frame)?];
+            let (value, pair) = emit_dynamic_acquisition_v1(builder, operand, frame, &pending, &mut bindings)?;
+            state.project_if_normal_value_v1(binding, input.binding_value().1, value)?;
+            builder.function_state.variable_ctx.variable_map.insert(name.clone(), value);
+            join.acquisitions[index] = Some(BranchDynamicAcquisitionV1 {
+                input, pair, bindings, earlier: earlier.clone(), loop_reads,
+            });
+            earlier.push(value);
+        }
+        Ok(())
+    }
+}
+
 impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
         &self.slots
@@ -114,8 +160,9 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             if let (Some(claims), Some(sites)) = (&self.claims, &self.scope_ends) {
                 super::transport_port::emit_lexical_cleanup_v1(builder, claims, &self.state, &sites[index])?;
             }
+            self.acquire_dynamic_arm(builder, index)?;
             for join in &mut self.dynamic_joins {
-                let owns = join.source.incoming()[index].2.owned.is_some();
+                let owns = join.source.incoming()[index].2.owns();
                 join.flags[index] = Some(crate::mir::builder::emission::constant::emit_bool_recorded(builder, owns)?);
             }
         }
@@ -135,7 +182,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             let original = state.observe_snapshot_binding_v1(
                 self.baseline.as_ref().ok_or("If source value baseline missing")?, binding,
             ).map_err(|error| error.to_string())?.binding_value().1;
-            state.project_if_normal_integer_v1(binding, original, compared.extracted)?;
+            state.project_if_normal_value_v1(binding, original, compared.extracted)?;
             builder.function_state.variable_ctx.variable_map.insert(name.clone(), compared.extracted);
         }
         self.arms[index] = Some(self.state.borrow_mut().take_source_values());
@@ -232,7 +279,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             observed_reads.push(point);
         }
         let mut observed_dynamic = Vec::new();
-        for join in &self.dynamic_joins {
+        for join in &mut self.dynamic_joins {
             let binding = join.source.binding();
             let claims = self.claims.as_ref().ok_or("Dynamic If source claims missing")?;
             let (flag, predecessors) = join.prepared_phi.ok_or("Dynamic If ownership Phi missing")?;
@@ -254,6 +301,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
                 Rc::clone(&join.source), Rc::clone(self.pending.as_ref().ok_or("Dynamic If condition missing")?),
                 self.branch.clone().ok_or("Dynamic If branch missing")?, predecessors, inputs,
                 relation, ownership, [then_flag.original().clone(), else_flag.original().clone()],
+                std::mem::take(&mut join.acquisitions),
                 crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function,
             )?;
             claims.record_branch_dynamic_phi_v1(&observation)?;
@@ -271,7 +319,10 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     }
 }
 impl RawInvocationChildPortV1<'_, '_> {
-    pub(super) fn if_state_observer_v1(&self, builder: &MirBuilder) -> Result<Option<Box<dyn IfFormPhysicalObserverV1>>, String> {
+    pub(in crate::mir::builder) fn if_state_observer_v1(
+        &self, builder: &MirBuilder,
+        loop_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    ) -> Result<Option<Box<dyn IfFormPhysicalObserverV1>>, String> {
         let Some(state) = self.source_ledger.callable() else { return Ok(None) };
         let mut slots = state.borrow().source_if_value_slots_v1(&builder.function_state.variable_ctx.variable_map)?;
         let mut sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>> = Vec::new();
@@ -288,7 +339,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 if !text_sources.iter().any(|old| old.as_ref() == source.as_ref()) { text_sources.push(source); }
             }
             dynamic_joins.extend(claims.branch_dynamic_sources_v1(owner, &site).into_iter().map(|source|
-                DynamicBranchJoinV1 { source, flags: [None, None], prepared_phi: None }));
+                DynamicBranchJoinV1 { source, flags: [None, None], acquisitions: [None, None], prepared_phi: None }));
         }
         let mut read_sources = Vec::new();
         if let (Some(input), Some(claims), Some(node)) = (self.source_input, &self.ordinary_new_claim_ledger, self.current_source_site_v1()) {
@@ -328,7 +379,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             scope_ending_names.push(slots.remove(index).1);
         }
         Ok(Some(Box::new(IfStateObserverV1 {
-            state: Rc::clone(state), slots, sources, text_sources, dynamic_joins, read_sources, scope_ends,
+            state: Rc::clone(state), slots, sources, text_sources, dynamic_joins, loop_product, read_sources, scope_ends,
             scope_ending, scope_ending_names,
             claims: self.ordinary_new_claim_ledger.clone(), pending: None, branch: None, baseline: None, arms: [None, None] })))
     }

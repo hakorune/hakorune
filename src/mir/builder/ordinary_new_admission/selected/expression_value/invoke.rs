@@ -202,6 +202,20 @@ pub(in crate::mir::builder) fn emit_scalar_operation_with_pending_v1(
     )
 }
 
+pub(in crate::mir::builder) fn emit_dynamic_acquisition_v1(
+    builder: &mut MirBuilder,
+    operand: crate::mir::instruction::DynamicMaterializationOperandV1,
+    frame: ValueId,
+    pending: &FaultCleanupPlanV1,
+    bindings: &mut Vec<Binding>,
+) -> Result<(ValueId, [Binding; 2]), String> {
+    let (value, _, pair) = emit_scalar_operation_with_pending_v1(
+        builder, &mut RawRootGraphWriterV1,
+        InvokeOperation::DynamicMaterializeBorrowed { operand }, frame, pending, bindings,
+    )?;
+    Ok((value, pair))
+}
+
 /// The purpose lends its already checked Fault continuation. This sole writer
 /// never replaces constructor field discharge with an expression ReturnFault.
 pub(in crate::mir::builder) fn emit_scalar_operation_to_landing_v1(

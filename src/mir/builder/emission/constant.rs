@@ -99,12 +99,16 @@ pub fn emit_float(b: &mut MirBuilder, val: f64) -> Result<ValueId, String> {
 
 #[inline]
 pub fn emit_string<S: Into<String>>(b: &mut MirBuilder, s: S) -> Result<ValueId, String> {
-    let s = s.into();
-    let dst = emit_exact_const(b, ConstValue::String(s.clone()))?;
-    // 137x-H1: string constants are value-world text. Runtime method dispatch may
-    // still route through StringBox, but const emission must not create object origin.
-    b.function_state.type_ctx.string_literals.insert(dst, s);
-    Ok(dst)
+    emit_string_recorded(b, s.into()).map(|completed| completed.value())
+}
+
+pub(in crate::mir) fn emit_string_recorded(
+    builder: &mut MirBuilder, text: String,
+) -> Result<CompletedConstV1, String> {
+    let completed = emit_exact_const_at_recorded(builder, None, ConstValue::String(text.clone()))?;
+    // The constant remains value-world Text even when method dispatch uses StringBox.
+    builder.function_state.type_ctx.string_literals.insert(completed.value(), text);
+    Ok(completed)
 }
 
 /// Observe the same canonical Null append; source permission remains with the port.

@@ -66,18 +66,59 @@ impl SourceLoopDynamicProducerV1 {
 
 pub(crate) type BranchNormalDynamicSourceV1 = super::text_branch::BranchNormalSourceV1<DynamicBranchInputV1>;
 
-/// The predecessor's carrier and the exact responsibility it contributes.
-#[derive(Debug, Clone)]
-pub(crate) struct DynamicBranchInputV1 {
-    pub(crate) producer: SourceLoopDynamicProducerV1,
-    pub(crate) owned: Option<LiveHomeV1>,
-    pub(crate) support: Option<BindingRefV1>,
+impl BranchNormalDynamicSourceV1 {
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn acquires_initializer_v1(&self, original: &SourceExprSiteV1) -> bool {
+        self.incoming().iter().any(|(_, _, input)| {
+            matches!(input, DynamicBranchInputV1::Acquire { definition, .. } if definition == original)
+        })
+    }
 }
+
+/// One original input and the responsibility that it contributes on Normal.
+#[derive(Debug, Clone)]
+pub(crate) enum DynamicBranchInputV1 {
+    Borrowed {
+        producer: SourceLoopDynamicProducerV1,
+        support: BindingRefV1,
+    },
+    Transfer {
+        producer: SourceLoopDynamicProducerV1,
+        home: LiveHomeV1,
+    },
+    Acquire {
+        definition: SourceExprSiteV1,
+        value: crate::mir::ConstValue,
+        prior: HomesV1,
+        loop_body: bool,
+    },
+}
+
+impl DynamicBranchInputV1 {
+    pub(crate) fn carrier(&self) -> Option<&SourceLoopDynamicProducerV1> {
+        match self {
+            Self::Borrowed { producer, .. } | Self::Transfer { producer, .. } => Some(producer),
+            Self::Acquire { .. } => None,
+        }
+    }
+
+    pub(crate) fn owns(&self) -> bool {
+        !matches!(self, Self::Borrowed { .. })
+    }
+}
+
 impl BranchNormalDynamicSourceV1 {
     pub(crate) fn corroborates_original(&self) -> bool {
         self.original_edges_match()
             && self.incoming().iter().all(|(_, value, input)| {
-                input.producer.matches_value_v1(&self.flow, self.binding, *value)
+                match input {
+                    DynamicBranchInputV1::Borrowed { producer, .. }
+                    | DynamicBranchInputV1::Transfer { producer, .. } =>
+                        producer.matches_value_v1(&self.flow, self.binding, *value),
+                    DynamicBranchInputV1::Acquire { definition, prior, .. } =>
+                        matches!(self.flow.origin(*value), Some(SourceValueOriginV1::Expression(site))
+                            if site == definition)
+                        && !prior.iter().any(|home| home.binding() == self.binding),
+                }
             })
     }
 }
@@ -240,32 +281,55 @@ impl PrefixLocalFlow<'_> {
         otherwise: &Self,
         binding: BindingRefV1,
         site: &SourceStmtSiteV1,
+        homes: [&HomesV1; 2],
     ) -> Option<Rc<BranchNormalDynamicSourceV1>> {
+        use DynamicBranchInputV1 as Input;
         let owner = self.input.owner();
         if otherwise.input.owner() != owner || self.source_loop_header_basis_v1(binding).is_some() {
             return None;
         }
-        let flow = self.input.function().expression_source().value_flow()?;
-        let arm = |locals: &Self, value| {
-            let (_, producer) = locals.dynamic_producer_for_value_v1(binding, value, flow)?;
-            let (owned, support) = match &producer {
-                SourceLoopDynamicProducerV1::Initializer(frame) => {
-                    let support = frame.dynamic_home_binding_v1()?;
-                    if support == binding { return None; }
-                    (None, Some(support))
+        let function = self.input.function();
+        let flow = function.expression_source().value_flow()?;
+        let arm = |locals: &Self, prior: &HomesV1, value| {
+            if let Some((_, producer)) = locals.dynamic_producer_for_value_v1(binding, value, flow) {
+                match &producer {
+                    SourceLoopDynamicProducerV1::Initializer(frame) => {
+                        let support = frame.dynamic_home_binding_v1()?;
+                        if support != binding {
+                            return Some(Input::Borrowed { producer, support });
+                        }
+                    }
+                    SourceLoopDynamicProducerV1::BindingRebind(frame)
+                        if frame.is_lexical_dynamic_rebind_v1() && frame.retains_dynamic_root_v2() =>
+                    {
+                        let home = LiveHomeV1::DynamicRebind(Rc::clone(frame));
+                        return Some(Input::Transfer { producer, home });
+                    }
+                    _ => {}
                 }
-                SourceLoopDynamicProducerV1::BindingRebind(frame)
-                    if frame.is_lexical_dynamic_rebind_v1() && frame.retains_dynamic_root_v2() =>
-                {
-                    (Some(LiveHomeV1::DynamicRebind(Rc::clone(frame))), None)
-                }
-                _ => return None,
+            }
+            if !locals.scalar_can_rebind_dynamic_v1(binding)
+                || prior.iter().any(|home| home.binding() == binding)
+            {
+                return None;
+            }
+            let initializer = function.expression_source().sole_initializer(binding)?;
+            let definition = initializer.initializer_site()?;
+            let SourceValueOriginV1::Expression(original) = flow.origin(value)? else {
+                return None;
             };
-            Some(DynamicBranchInputV1 { producer, owned, support })
+            if definition != original {
+                return None;
+            }
+            let value = function.expression_source().literal(definition)?.home_neutral_constant()?;
+            Some(Input::Acquire {
+                definition: definition.clone(), value, prior: prior.clone(),
+                loop_body: locals.in_source_loop_v1(),
+            })
         };
         let source = BranchNormalDynamicSourceV1::prepare_normal(flow, owner, binding, site,
-            |value| arm(self, value), |value| arm(otherwise, value)).ok()?;
-        (source.incoming().iter().any(|(_, _, arm)| arm.owned.is_some())
+            |value| arm(self, homes[0], value), |value| arm(otherwise, homes[1], value)).ok()?;
+        (source.incoming().iter().any(|(_, _, arm)| matches!(arm, Input::Transfer { .. }))
             && source.corroborates_original()).then_some(source)
     }
 

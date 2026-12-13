@@ -332,6 +332,16 @@ and no checked site may equal the required unsigned `process_result_site`.
 Ordinary Call does not acquire a synthetic checked site. Empty layouts still
 come from the existing canonical definitions and selected storage profile.
 
+Checked Dynamic acquisition accepts
+`{"kind":"dynamic_materialize_borrowed","scalar":{"kind":"static_text","value":V},"site":S}`
+when the original `const_string` for `V` reaches the Invoke. The compiler
+checks the original SSA definition and the backend checks the available
+literal again. The existing borrowed Text descriptor and tag 4 are valid
+for the duration of the call. Normal returns one owned carrier containing
+a copy of the string, including empty strings. If acquisition faults, its
+Normal result and End obligation are absent. The existing scalar inputs
+`i64`, `bool`, and `null` retain their encoding.
+
 Compare transport is `{"op":"compare","dst":D,"lhs":L,"rhs":R,
 "predicate":P}` with exactly those keys and existing u32 SSA references.
 MIR Eq/Ne/Lt/Le/Gt/Ge map to `eq/ne/slt/sle/sgt/sge`; operands must both have

@@ -339,8 +339,8 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(carrier, state)) return 0;
       normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
-      if (!lv4_is(fn->function, "role", "ordinary_dynamic_carrier") || faulted || state[bi]) return 0;
-      if (!lv4_materialization_operand(fn, op)) return 0;
+      if (birth || faulted || state[bi]) return 0;
+      if (!lv4_materialization_operand(fn, op, !fi || ordinary)) return 0;
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_borrowed_integer")) {
       if (birth || faulted || state[bi] || !lv4_original_borrowed_formal(fn, lv4_u(op, "tagged"))) return 0;

@@ -515,6 +515,16 @@ impl CallableSemanticLoweringState {
         })
     }
 
+    /// Borrow the binding slots in the source producer order.
+    pub(in crate::mir::builder) fn observe_loop_carrier_reads_v2(
+        &self,
+        producers: Vec<(BindingRefV1, crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
+    ) -> Result<Vec<BindingValueObservationV2>, String> {
+        producers.into_iter().map(|(binding, _)| {
+            self.observe_binding_value_v2(binding).map_err(|error| error.to_string())
+        }).collect()
+    }
+
     /// Borrow one existing arm snapshot without fabricating a source read.
     pub(in crate::mir::builder) fn observe_snapshot_binding_v1(
         &self,

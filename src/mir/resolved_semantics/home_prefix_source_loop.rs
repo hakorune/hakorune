@@ -19,7 +19,7 @@ pub(crate) use control::{
 pub(crate) use ports::{SourceLoopPortKindV1, SourceLoopScanSummaryV1};
 #[path = "home_prefix_source_loop_dynamic.rs"]
 mod dynamic;
-pub(crate) use dynamic::{BranchNormalDynamicSourceV1, LoopDynamicReadV1, SourceLoopDynamicProducerV1};
+pub(crate) use dynamic::{BranchNormalDynamicSourceV1, DynamicBranchInputV1, LoopDynamicReadV1, SourceLoopDynamicProducerV1};
 #[path = "home_prefix_source_loop_after.rs"]
 mod after;
 

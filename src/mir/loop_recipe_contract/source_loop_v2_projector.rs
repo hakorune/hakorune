@@ -1,5 +1,6 @@
 //! Sole source Loop projection into logical recipe keys and scheduled frames.
 use super::*;
+use super::super::source_loop_schedule::SourceLoopDynamicBranchPhiV2;
 
 pub(super) struct Projector<'a> {
     pub(super) source: &'a Summary,
@@ -170,8 +171,8 @@ impl Projector<'_> {
                         if !join.corroborates_original() || role != Role::IterationLocal {
                             return Err(reject("dynamic-branch-obligation"));
                         }
-                        return self.schedule.dynamic_joins_v2().find(|row| Rc::ptr_eq(&row.source, join))
-                            .map(|row| row.result).ok_or_else(|| reject("local-result-unavailable"));
+                        return self.schedule.dynamic_joins_v2().find(|row| Rc::ptr_eq(&row.phi.source, join))
+                            .map(|row| row.phi.result).ok_or_else(|| reject("local-result-unavailable"));
                     }
                 }
                 None
@@ -272,13 +273,7 @@ impl Projector<'_> {
             if frame.transfers_node(node) { continue; }
             if frame.node_is_identity(node) { return Err(reject("identity-node")); }
             let original = source.nodes().get(node).ok_or_else(|| reject("evaluation-node"))?;
-            // A Text-only element proof changes the plan class of an Array dynamic get, but the
-            // loop value stays the owned Dynamic carrier; a Text add reads it as its right operand.
-            let value_class = if frame.cores().get(&node).is_some_and(|core| core.is_array_dynamic_get_v1() && core.proves_text_result_v1()) {
-                LoopValueClassV2::Dynamic
-            } else {
-                class(frame.class(node))?
-            };
+            let value_class = evaluation_class(frame, node)?;
             let by_site = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| -> Result<LoopValueKeyV1, String> {
                 source.nodes().iter().position(|row| row.site() == site).and_then(|node| values.get(&node).copied())
                     .ok_or_else(|| reject("original-child-order"))
@@ -287,6 +282,21 @@ impl Projector<'_> {
                 Node::Reference(_) => self.reference(block, source, frame.references().get(&node).ok_or_else(|| reject("reference-proof"))?, value_class)?,
                 Node::Literal(Literal::Integer(value)) if value_class == LoopValueClassV2::I64 => {
                     let result = self.value(value_class); self.operation(block, source, LoopOperationV2::ConstI64 { result, value: *value }); result
+                }
+                Node::Literal(Literal::Bool(value)) => {
+                    use super::super::bool_region::{LoopBoolNodeV1, LoopBoolRegionV1};
+                    let result = self.value(LoopValueClassV2::Bool);
+                    self.operation(block, source, LoopOperationV2::BoolExpression {
+                        inputs: Vec::new(),
+                        region: LoopBoolRegionV1 { nodes: vec![LoopBoolNodeV1::Bool { value: *value }], root: 0 },
+                        result,
+                    });
+                    result
+                }
+                Node::Literal(Literal::Null) => {
+                    let result = self.value(LoopValueClassV2::Dynamic);
+                    self.operation(block, source, LoopOperationV2::ConstNull { result });
+                    result
                 }
                 Node::Literal(Literal::String(value)) if value_class == LoopValueClassV2::Text => {
                     let result = self.value(value_class); self.operation(block, source, LoopOperationV2::ConstText { result, value: value.to_string() }); result
@@ -586,19 +596,45 @@ impl Projector<'_> {
                         ));
                     }
                     let mut projected_dynamic = Vec::new();
+                    let mut else_block = else_block;
                     for source in dynamic_joins {
-                        let (yes, no) = source.normal_producers();
+                        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1 as Input;
                         if !source.corroborates_original() || source.site() != site {
                             return Err(reject("dynamic-branch-obligation"));
                         }
-                        let then_value = dynamic_branch_value_v1(&yes.producer, &self.values)
-                            .ok_or_else(|| reject("local-result-unavailable"))?;
-                        let else_value = dynamic_branch_value_v1(&no.producer, &self.values)
-                            .ok_or_else(|| reject("local-result-unavailable"))?;
-                        projected_dynamic.push(self.project_branch_phi(
-                            block, item, LoopValueClassV2::Dynamic, (then_value, else_value), Rc::clone(source), None,
-                        ));
+                        let mut inputs = Vec::with_capacity(2);
+                        let mut acquisitions = [None, None];
+                        for (arm, (_, _, incoming)) in source.incoming().iter().enumerate() {
+                            let value = if let Input::Acquire { definition, .. } = incoming {
+                                let original = branch_acquisition_input_v1(
+                                    definition, source.binding().owner(), self.source, &self.recipe, &self.values,
+                                ).ok_or_else(|| reject("local-result-unavailable"))?;
+                                let acquire_block = if arm == 0 {
+                                    then_block
+                                } else {
+                                    *else_block.get_or_insert_with(|| self.block())
+                                };
+                                let result = self.value(LoopValueClassV2::Dynamic);
+                                let acquire = self.item(acquire_block, LoopRecipeItemV2::Operation {
+                                    operation: LoopOperationV2::CallSlot {
+                                        receiver: None, args: vec![original], result: Some(result),
+                                    },
+                                });
+                                acquisitions[arm] = Some((acquire, result));
+                                result
+                            } else {
+                                incoming.carrier().and_then(|producer| dynamic_branch_value_v1(producer, &self.values))
+                                    .ok_or_else(|| reject("local-result-unavailable"))?
+                            };
+                            inputs.push(value);
+                        }
+                        let phi = self.project_branch_phi(
+                            block, item, LoopValueClassV2::Dynamic, (inputs[0], inputs[1]), Rc::clone(source), None,
+                        );
+                        projected_dynamic.push(SourceLoopDynamicBranchPhiV2 { phi, acquisitions });
                     }
+                    let LoopRecipeItemV2::If { else_block: slot, .. } = &mut self.recipe.items[item.raw() as usize].item else { unreachable!() };
+                    *slot = else_block;
                     self.schedule.step(block, SourceLoopScheduledStepV2::If { item, site: site.clone(), bundle: *bundle,
                         condition: condition_frame, then_block, else_block, joins, text_joins, dynamic_joins: projected_dynamic });
                 }

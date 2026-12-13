@@ -7,6 +7,52 @@
 #if defined(HAKO_TEST_OWNED_CALL_RESULT) || defined(HAKO_TEST_SCRIPT_ARGUMENTS) || defined(HAKO_TEST_BORROWED_TEXT) || defined(HAKO_TEST_DIRECT_OBJECT)
 #include <assert.h>
 #endif
+#ifdef HAKO_TEST_STATIC_TEXT_ACQUIRE
+#include <assert.h>
+static unsigned materializations, dynamic_ends, injected;
+static int fail_text_allocation;
+static int64_t acquired[2];
+
+static void static_text_counts(void) {
+  printf("STATIC_TEXT %u %u %u\n", materializations, dynamic_ends, injected);
+}
+void* __real_malloc(size_t);
+void* __wrap_malloc(size_t size) {
+  if (fail_text_allocation) {
+    fail_text_allocation = 0;
+    ++injected;
+    return NULL;
+  }
+  return __real_malloc(size);
+}
+uint32_t real_materialize(void*, uint64_t, uint32_t, int64_t, int64_t*)
+    __asm__("__real_nyash.dynamic.checked_materialize_borrowed_v1");
+uint32_t wrap_materialize(void*, uint64_t, uint32_t, int64_t, int64_t*)
+    __asm__("__wrap_nyash.dynamic.checked_materialize_borrowed_v1");
+uint32_t wrap_materialize(void* frame, uint64_t site, uint32_t kind, int64_t payload, int64_t* out) {
+  unsigned index = materializations++;
+  assert(index < 2);
+  if (!index) atexit(static_text_counts);
+  assert(kind == (index ? NYRT_DYNAMIC_TAG_TEXT_V1 : NYRT_DYNAMIC_TAG_I64_V1));
+  *out = INT64_MIN;
+  fail_text_allocation = index && getenv("V4_STATIC_TEXT_OOM");
+  uint32_t status = real_materialize(frame, site, kind, payload, out);
+  if (index && getenv("V4_STATIC_TEXT_OOM")) {
+    assert(status == NYRT_FAULT_FAULT_V1 && injected == 1 && *out == INT64_MIN);
+  } else {
+    assert(status == NYRT_FAULT_NORMAL_V1 && *out != INT64_MIN);
+    acquired[index] = *out;
+  }
+  return status;
+}
+uint32_t real_dynamic_end(void*, uint64_t, int64_t) __asm__("__real_nyash.dynamic.checked_end_v1");
+uint32_t wrap_dynamic_end(void*, uint64_t, int64_t) __asm__("__wrap_nyash.dynamic.checked_end_v1");
+uint32_t wrap_dynamic_end(void* frame, uint64_t site, int64_t token) {
+  int last = (injected ? 0 : 1) - (int)dynamic_ends++;
+  assert(last >= 0 && token == acquired[last]);
+  return real_dynamic_end(frame, site, token);
+}
+#endif
 #ifdef HAKO_TEST_OWNED_CALL_RESULT
 static unsigned new_attempts, acquired, freed;
 static int64_t handles[256], types[256];

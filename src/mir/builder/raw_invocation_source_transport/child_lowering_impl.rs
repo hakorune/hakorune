@@ -75,7 +75,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
 
     fn prepare_if_state_observer_v1(&mut self, builder: &MirBuilder)
         -> Result<Option<Box<dyn super::super::if_form::IfFormPhysicalObserverV1>>, String> {
-        self.if_state_observer_v1(builder)
+        self.if_state_observer_v1(builder, None)
     }
 
     fn prepare_checked_bool_condition_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>>, String> {

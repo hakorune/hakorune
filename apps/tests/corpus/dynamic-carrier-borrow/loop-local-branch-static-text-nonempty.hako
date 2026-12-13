@@ -1,0 +1,30 @@
+static box Main {
+  scan(src, replace: i64): i64 {
+    local i = 0
+    local sum = 0
+    loop(i < 1) {
+      local rest = src.substring(0, 3)
+      local target = "fallback"
+      if replace > 0 {
+        target = rest.substring(0, 2)
+      }
+      local rendered = "" + target
+      local size = rendered.length()
+      sum = sum + size
+      i = i + 1
+    }
+    return sum
+  }
+
+  retain_untyped_input() {
+    return me.scan(false, 0)
+  }
+
+  main() {
+    local n0 = me.scan("abc", 0)
+    local n1 = me.scan("abc", 1)
+    print(n0)
+    print(n1)
+    return 0
+  }
+}

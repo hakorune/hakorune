@@ -17,7 +17,7 @@ pub(crate) enum BindingRebindDestinationV1 {
     DeclaredRead(super::super::BorrowedResultReadV1),
     Integer,
     Bool,
-    DynamicLocal { support: BindingRefV1 },
+    DynamicLocal { support: Option<BindingRefV1> },
     DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
     TextStatic(SourceExprSiteV1),
     TextRetiresScope {
@@ -102,7 +102,8 @@ impl CheckedBindingRebindFrameV1 {
 pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     prepared: super::leaves::PreparedExpressionCallsV1,
-    destination: BindingRebindDestinationV1,
+    mut destination: BindingRebindDestinationV1,
+    scalar_can_rebind_dynamic: bool,
     static_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::StaticTextReadV1>,
     residence_reference: &mut impl FnMut(
         &SourceExprSiteV1,
@@ -209,8 +210,9 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             return Ok(None)
         }
         BindingRebindDestinationV1::DynamicLocal { support }
-            if support == target || support.owner() != source.owner()
-                || !prior_homes.contains(&LiveHomeV1::Stable(*support))
+            if support.is_some_and(|support| support == *target
+                || support.owner() != source.owner()
+                || !prior_homes.contains(&LiveHomeV1::Stable(support)))
                 || prior_homes.iter().any(|home| home.binding() == *target) =>
         {
             return Ok(None)
@@ -273,6 +275,13 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
+    if scalar_can_rebind_dynamic && evaluation.root_class() == Leaf::Value(Class::Dynamic)
+        && evaluation.owned_result_nodes().contains(&0)
+        && matches!(destination, BindingRebindDestinationV1::Integer
+            | BindingRebindDestinationV1::Bool | BindingRebindDestinationV1::TextStatic(_))
+    {
+        destination = BindingRebindDestinationV1::DynamicLocal { support: None };
+    }
     let class = match destination {
         BindingRebindDestinationV1::DeclaredRead(_) => Class::BoxReference,
         BindingRebindDestinationV1::Integer => Class::I64,
@@ -500,6 +509,7 @@ mod tests {
                 let mut installation = None;
                 let mut batches = 0;
                 let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1::<()>(input, prepared, BindingRebindDestinationV1::Integer,
+                    locals.scalar_can_rebind_dynamic_v1(initializer.binding()),
                     &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None,
                     &mut |site| locals.current_scalar_read_v1(site, &[]),
                     &mut |_| None, &mut |plan| {
@@ -600,6 +610,7 @@ mod tests {
                 input,
                 prepared,
                 BindingRebindDestinationV1::Integer,
+                locals.scalar_can_rebind_dynamic_v1(initializers[0].binding()),
                 &mut |_| None,
                 &mut |_| None,
                 &mut |_| None,

@@ -29,6 +29,16 @@ fn check_operand(function: &FunctionVerificationGeometry<'_>, operand: Operand, 
         Operand::Tagged(_) => return true, // The borrowed-use verifier owns this loan.
         Operand::I64(_) => MirType::Integer,
         Operand::Bool(_) => MirType::Bool,
+        Operand::StaticText(value) => {
+            return function.definition_count(value) == 1
+                && function.definition(value).is_some_and(|(_, _, definition)| {
+                    if let MirInstruction::Const { value: ConstValue::String(_), .. } = definition {
+                        true
+                    } else {
+                        false
+                    }
+                });
+        }
         Operand::Null(value) => {
             return function.definition_count(value) == 1
                 && super::null_compare::direct_null(function, value);

@@ -235,7 +235,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                     HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
                 });
             } else {
-                locals.record_source_loop_expression_v1(statement.site());
+                locals.record_source_loop_expression_v1(statement.site(), None);
             }
             continue;
         }
@@ -284,7 +284,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 walk.scalar_field,
                 &mut walk.borrowed_actuals,
             )? {
-                locals.record_source_loop_expression_v1(statement.site());
+                locals.record_source_loop_expression_v1(statement.site(), None);
                 continue;
             }
             if unavailable.is_none()
@@ -347,7 +347,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                     walk.scalar_field,
                     &mut walk.borrowed_actuals,
                 )? {
-                    locals.record_source_loop_expression_v1(statement.site());
+                    locals.record_source_loop_expression_v1(statement.site(), None);
                     continue;
                 }
             }
@@ -503,6 +503,7 @@ pub(super) fn scan_statement_flow<'a, E>(
             )?;
             continue;
         };
+        let initializer_homes = locals.in_source_loop_v1().then(|| homes.clone());
         super::local_statement::observe(
             walk,
             &statement,
@@ -524,7 +525,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals.note_source_loop_availability_v1(false);
             }
         } else {
-            locals.record_source_loop_expression_v1(statement.site());
+            locals.record_source_loop_expression_v1(statement.site(), initializer_homes);
         }
     }
     locals.end_source_loop_body_v1(body, false);

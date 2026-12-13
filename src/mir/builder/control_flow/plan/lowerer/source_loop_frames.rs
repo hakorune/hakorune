@@ -339,7 +339,7 @@ pub(super) fn prepare_if_observer(
     input(port, product)?;
     let frame = product.schedule().frames().get(condition).ok_or_else(|| freeze("frame-index"))?;
     let source = context(port, frame.prefix().statement().node())?;
-    port.with_prepared_child_source_v1(source, |port| port.prepare_if_state_observer_v1(builder))
+    port.with_prepared_child_source_v1(source, |port| port.if_state_observer_v1(builder, Some(Rc::clone(product))))
 }
 
 /// Lower a child source Loop through the SAME raw Loop entry as any other

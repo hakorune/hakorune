@@ -156,6 +156,7 @@ pub(super) fn validate_owned_v2(
         for point in &fork.dynamic_joins {
             claim(point.relation().identity_phi_binding_v1()?, false)?;
             for binding in point.ownership_bindings_v1()? { claim(binding, false)?; }
+            for binding in point.acquisition_bindings(true) { claim(binding, false)?; }
         }
         for row in fork.normal_jumps() {
             claim(&row, false)?;

@@ -222,9 +222,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
         let Some(carriers) = product.dynamic_expression_carrier_fault_producers_v2(frame.source())? else {
             return Ok(None);
         };
-        carriers.iter().map(|(binding, _)| state.observe_binding_value_v2(*binding)
-            .map_err(|error| error.to_string()))
-            .collect::<Result<Vec<_>, String>>().map(Some)
+        state.observe_loop_carrier_reads_v2(carriers).map(Some)
     }).transpose()?.flatten();
     let unwind = source_loop.zip(carrier_reads.as_deref()).map(|(product, reads)| {
         let function = builder.function_state.current_function.as_ref()

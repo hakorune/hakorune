@@ -351,6 +351,13 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             EvaluatedExpressionValueV1::Bool(self.value())
         } else if self.frame().is_i64() {
             Operand::NormalInteger(self.value()).into()
+        } else if let Some(literal) = self.frame().plain_literal_v1() {
+            use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+            match literal {
+                Literal::String(_) => Operand::TextOperand(self.value()).into(),
+                Literal::Null => EvaluatedExpressionValueV1::Null(self.value()),
+                _ => return Err(freeze("initializer-expression/source-or-result")),
+            }
         } else if self.has_dynamic_carrier() {
             Operand::DynamicCarrier(self.value()).into()
         } else if self.has_dynamic_alias() {
@@ -430,6 +437,13 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             return Err(freeze(
                 "initializer-expression/dynamic-carrier-local-handoff",
             ));
+        }
+        if self.frame().reuses_null_literal_v1()
+            && (self.value() != self.contract.local
+                || self.contract.copy.is_some()
+                || self.contract.install.is_some())
+        {
+            return Err(freeze("initializer-expression/local-copy-receipt"));
         }
         if (self.frame().is_i64() || self.frame().is_bool())
             && self.contract.copy.as_ref().is_none_or(|(_, row)| {

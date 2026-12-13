@@ -29,7 +29,7 @@ pub(super) fn materialize_pair_matches(
 #[path = "expression_reference_read.rs"]
 mod reference_read;
 pub(in crate::mir) use reference_read::{
-    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     ExpressionReferenceReadV1, ReferenceProducerV1, ScalarBindingReadProofV1,
 };
 #[path = "expression_terminal_paths.rs"]

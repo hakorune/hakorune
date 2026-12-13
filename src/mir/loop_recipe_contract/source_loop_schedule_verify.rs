@@ -39,7 +39,7 @@ impl SourceLoopScheduleDraftV2 {
             }
         });
         if dynamic.len() != self.dynamic_joins_v2().count() || dynamic.iter().any(|source|
-            self.dynamic_joins_v2().filter(|join| Rc::ptr_eq(&join.source, source)).count() != 1) {
+            self.dynamic_joins_v2().filter(|join| Rc::ptr_eq(&join.phi.source, source)).count() != 1) {
             return Err(reject("schedule-operation-source"));
         }
         if source.source.owner() != input.owner() || self.frames.len() != execution.len()
@@ -53,7 +53,7 @@ impl SourceLoopScheduleDraftV2 {
                 + self.joins_v2().filter(|join| join.write_item.is_some()).count()
                 + self.text_joins_v2().count()
                 + self.text_joins_v2().filter(|join| join.write_item.is_some()).count()
-                + self.dynamic_joins_v2().count()
+                + self.dynamic_joins_v2().map(|entry| 1 + entry.acquisitions.iter().flatten().count()).sum::<usize>()
                 + self.blocks.values().flatten().map(|step| match step {
                     SourceLoopScheduledStepV2::ChildLoop { inputs, outputs, .. } =>
                         inputs.iter().filter(|row| row.1.is_some()).count()

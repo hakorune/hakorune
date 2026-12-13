@@ -125,6 +125,19 @@ pub(crate) enum ResolvedLiteralSourceV1 {
     Void,
 }
 
+impl ResolvedLiteralSourceV1 {
+    pub(super) fn home_neutral_constant(&self) -> Option<crate::mir::ConstValue> {
+        use crate::mir::ConstValue;
+        Some(match self {
+            Self::Integer(value) => ConstValue::Integer(*value),
+            Self::String(value) => ConstValue::String(value.to_string()),
+            Self::Bool(value) => ConstValue::Bool(*value),
+            Self::Null => ConstValue::Null,
+            _ => return None,
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ResolvedBinaryExpressionSourceV1 {
     site: SourceExprSiteV1,

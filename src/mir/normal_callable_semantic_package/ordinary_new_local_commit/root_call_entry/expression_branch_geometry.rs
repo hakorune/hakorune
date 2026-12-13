@@ -23,21 +23,11 @@ impl BranchPhiPhysicalV1 {
         let relation = &self.relation;
         let values = self.inputs.each_ref().map(|input| input.binding_value().1);
         let map_block = |block| finished_or_original_block_v1(finishing, block);
-        let actual = |row: &Binding| -> Result<Option<Binding>, String> {
-            match finishing {
-                Some(projection) if row.1.dst_value().is_some() => {
-                    projection.relation_binding(function, row)
-                }
-                Some(projection) => projection.captured_effect_binding(function, row).map(Some),
-                None => {
-                    if function.blocks.get(&row.0).is_none_or(|body| {
-                        body.all_instructions().filter(|old| **old == row.1).count() != 1
-                    }) {
-                        return Err(freeze("expression/reference-dependency-missing"));
-                    }
-                    Ok(Some(row.clone()))
-                }
-            }
+        let actual = |row: &Binding| {
+            projected_branch_binding_v1(function, finishing, row,
+                "expression/reference-dependency-missing",
+                || function.blocks.get(&row.0).is_some_and(|body|
+                    body.all_instructions().filter(|old| **old == row.1).count() == 1))
         };
         relation.require_completed_v1()?;
         for relation in [relation, pending.relation()] {
@@ -112,6 +102,21 @@ impl BranchPhiPhysicalV1 {
     }
 }
 
+pub(super) fn projected_branch_binding_v1(
+    geometry: &FunctionVerificationGeometry<'_>,
+    finishing: Option<&Finished>,
+    row: &Binding,
+    reason: &str,
+    verify_original: impl FnOnce() -> bool,
+) -> Result<Option<Binding>, String> {
+    match finishing {
+        Some(projection) if row.1.dst_value().is_some() =>
+            projection.relation_binding_with_geometry(geometry, row),
+        Some(projection) => projection.captured_effect_binding(geometry, row).map(Some),
+        None => verify_original().then(|| Some(row.clone())).ok_or_else(|| freeze(reason)),
+    }
+}
+
 pub(super) fn finished_or_original_block_v1(finishing: Option<&Finished>, block: BasicBlockId) -> BasicBlockId {
     finishing.and_then(|projection| projection.destination(block)).unwrap_or(block)
 }
@@ -136,4 +141,94 @@ fn branch_reaches_v1(
         }
     }
     false
+}
+
+impl BranchDynamicAcquisitionV1 {
+    pub(super) fn validate(
+        &self,
+        source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+        incoming: (crate::mir::resolved_semantics::BindingRefV1, ValueId),
+        arm_entry: BasicBlockId,
+        predecessor: BasicBlockId,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&Finished>,
+        geometry: &FunctionVerificationGeometry<'_>,
+        project: &impl Fn(&Binding) -> Result<Option<Binding>, String>,
+    ) -> Result<(), String> {
+        use crate::mir::instruction::{DynamicMaterializationOperandV1, InvokeOperation};
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
+        let refuse = || freeze("source-loop/dynamic-branch-correlation");
+        let DynamicBranchInputV1::Acquire { value, .. } = &source.incoming()[arm].2 else {
+            return Err(refuse());
+        };
+        if self.input.binding_value().0 != incoming.0 {
+            return Err(refuse());
+        }
+        let original = self.input.loan_local_initializer_v1(incoming.0)?.0;
+        let Some((original_block, _, MirInstruction::Const { value: actual, .. })) = geometry.definition(original) else {
+            return Err(refuse());
+        };
+        if actual != value || geometry.definition_count(original) != 1 {
+            return Err(refuse());
+        }
+        let (call_block, instruction) = project(&self.pair[0])?.ok_or_else(refuse)?;
+        let MirInstruction::Invoke {
+            operation: InvokeOperation::DynamicMaterializeBorrowed { operand },
+            fault_frame, normal_landing, fault_landing,
+        } = instruction else {
+            return Err(refuse());
+        };
+        let (result_block, result) = project(&self.pair[1])?.ok_or_else(refuse)?;
+        if DynamicMaterializationOperandV1::for_constant(original, value) != Some(operand)
+            || result != (MirInstruction::InvokeNormalResult { invoke_block: call_block, dst: incoming.1 })
+            || result_block != normal_landing || normal_landing == fault_landing
+            || geometry.actual_predecessors().get(&normal_landing).map(Vec::as_slice) != Some(&[call_block])
+            || !geometry.dominators().dominates(original_block, call_block)
+            || !geometry.dominators().dominates(arm_entry, call_block)
+            || !geometry.dominators().dominates(normal_landing, predecessor)
+        {
+            return Err(refuse());
+        }
+        let pending = context.ledger().branch_acquisition_pending(
+            source, arm, &self.earlier, self.loop_reads.as_ref(), context, function, finishing,
+        )?;
+        let arrays = context.ledger().planned_text_array_releases(incoming.0.owner());
+        super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
+            function, fault_landing, &pending, Some(fault_frame), &arrays,
+        )?;
+        Ok(())
+    }
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn branch_acquisition_pending(
+        &self,
+        source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+        arm: usize,
+        earlier: &[ValueId],
+        loop_reads: Option<&BranchLoopReadV1>,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&Finished>,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
+        let refuse = || freeze("source-loop/dynamic-branch-correlation");
+        let Some((_, _, DynamicBranchInputV1::Acquire { prior, loop_body, .. })) = source.incoming().get(arm) else {
+            return Err(refuse());
+        };
+        if *loop_body != loop_reads.is_some() {
+            return Err(refuse());
+        }
+        let mut unwind = self.branch_acquisition_unwind_v1(prior)?;
+        if let Some((product, reads)) = loop_reads {
+            unwind = self.project_loop_carrier_unwind_v2(
+                prior, product, product.branch_acquisition_fault_producers_v2(source, arm)?,
+                reads, unwind, context, function, finishing,
+            )?;
+        }
+        unwind.splice(0..0, earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)));
+        Ok(unwind)
+    }
 }

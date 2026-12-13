@@ -174,20 +174,17 @@ static int lv4_nonnull_object_formal(hako_lv4_function_index* fn,
 
 /* The null sentinel's other admitted lanes: the function carries at
    least one `borrowed_null_compare` row, or a call edge whose borrowed
-   actual spells tag 0 — the arg's own `value` field still names the
-   exact const_null producer at the flow arm below. Like the other const
-   lanes this is a function-scope admission — dead const projections
-   stay admitted and the compare/arg arms pin their exact siblings. */
-static int lv4_null_lane_present(hako_lv4_function_index* fn) {
-  yyjson_val* blocks = hako_physical_blocks(fn->function);
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
-    yyjson_val* op;
-    for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
-      yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");
-      if (lv4_is(ins, "op", "borrowed_null_compare")) return 1;
-    }
-    op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
+   actual spells tag 0. These function-scope lanes preserve dead const
+   projections. A materialization names its own exact const_null operand. */
+static int lv4_null_lane_present(hako_lv4_function_index* fn, uint32_t value) {
+  for (size_t i = 0; i < fn->value_count; i++)
+    if (lv4_is(fn->values[i].instruction, "op", "borrowed_null_compare")) return 1;
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
+    yyjson_val* scalar = yyjson_obj_get(op, "scalar");
+    if (lv4_is(op, "kind", "dynamic_materialize_borrowed") &&
+        hako_physical_materialization_scalar_tag(scalar) == NYRT_DYNAMIC_TAG_NULL_V1 &&
+        lv4_u(scalar, "value") == value) return 1;
     if (lv4_is(op, "kind", "counted_box_retain") &&
         yyjson_is_true(yyjson_obj_get(op, "nullable"))) return 1;
     if (op && lv4_is(op, "kind", "array_owned_append") &&
@@ -262,9 +259,12 @@ static int lv4_string_invoke_operands_live(hako_lv4_function_index* fn,
   return 1;
 }
 
-/* Admission checks the indexed producer independently of the schema. */
-static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* op) {
+/* Admission checks the function role and indexed producer independently of the schema. */
+static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* op,
+    int allows_local_scalar) {
   yyjson_val* scalar = yyjson_obj_get(op, "scalar");
+  if (!(allows_local_scalar && scalar) &&
+      !lv4_is(fn->function, "role", "ordinary_dynamic_carrier")) return 0;
   if (!scalar) {
     yyjson_val* origin = lv4_borrowed_formal_parameter(fn,
         lv4_index_value(fn, lv4_u(op, "tagged")));
@@ -275,7 +275,9 @@ static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* 
   return value && ((tag == NYRT_DYNAMIC_TAG_I64_V1 && value->kind == LV4_I64) ||
       (tag == NYRT_DYNAMIC_TAG_BOOL_V1 && value->kind == LV4_BOOL) ||
       (tag == NYRT_DYNAMIC_TAG_NULL_V1 && value->kind == LV4_HANDLE &&
-       lv4_is(value->instruction, "op", "const_null")));
+       lv4_is(value->instruction, "op", "const_null")) ||
+      (tag == NYRT_DYNAMIC_TAG_TEXT_V1 && value->kind == LV4_TEXT &&
+       lv4_is(value->instruction, "op", "const_string")));
 }
 
 static int lv4_dynamic_invoke_operands_live(const hako_lv4_input* in,

@@ -257,7 +257,12 @@ impl PrefixLocalFlow<'_> {
             {
                 let support = frame.dynamic_home_binding_v1()?;
                 (support != binding && homes.contains(&LiveHomeV1::Stable(support)))
-                    .then_some(BindingRebindDestinationV1::DynamicLocal { support })
+                    .then_some(BindingRebindDestinationV1::DynamicLocal { support: Some(support) })
+            }
+            StoredLocal::Null if self.scalar_can_rebind_dynamic_v1(binding)
+                && !homes.iter().any(|home| home.binding() == binding) =>
+            {
+                Some(BindingRebindDestinationV1::DynamicLocal { support: None })
             }
             StoredLocal::Trivial(Some(SourceScalarKind::Bool))
                 if !homes.iter().any(|home| home.binding() == binding) =>
@@ -284,6 +289,16 @@ impl PrefixLocalFlow<'_> {
             _ => None,
         }
     }
+    /// Untyped lexical slots can replace a Home-neutral value with a fresh
+    /// Dynamic result. Existing logical Loop ports retain their class.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn scalar_can_rebind_dynamic_v1(
+        &self, binding: BindingRefV1,
+    ) -> bool {
+        self.source_loop_header_basis_v1(binding).is_none()
+            && self.input.function().expression_source().sole_initializer(binding)
+                .is_some_and(|row| row.declared_type_name().is_none())
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn install_text_rebind(
         &mut self,
         frame: Rc<CheckedBindingRebindFrameV1>,

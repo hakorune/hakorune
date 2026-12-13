@@ -371,7 +371,7 @@ impl PendingEvaluatedInitializerV1 {
             return Err(freeze("initializer-expression/placement-value"));
         }
         Ok(
-            if self.frame.is_text_residence() || self.frame.owns_dynamic_result_v1() {
+            if self.frame.reuses_initializer_v1() {
                 crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::ReuseInitializer
             } else {
                 crate::mir::builder::stmts::variable_stmt::LocalValuePlacement::Copy
@@ -426,7 +426,7 @@ pub(in crate::mir::builder) fn emit(
     if !frame.is_i64()
         && !frame.is_bool()
         && !frame.is_text_residence()
-        && !frame.is_dynamic_value()
+        && !frame.is_dynamic_value() && frame.plain_literal_v1().is_none()
     {
         return Err(freeze("text-initializer/execution-pending"));
     }
@@ -444,16 +444,8 @@ pub(in crate::mir::builder) fn emit(
     ledger.validate_initializer_expression_source_v1(&frame)?;
     let loop_residency = source_loop
         .map(|product| {
-            let reads = product
-                .expression_carrier_fault_producers_v2(frame.source())?
-                .iter()
-                .map(|(binding, _)| {
-                    state
-                        .observe_binding_value_v2(*binding)
-                        .map_err(|error| error.to_string())
-                })
-                .collect::<Result<Vec<_>, String>>()?;
-            Ok::<_, String>((product, reads))
+            let producers = product.expression_carrier_fault_producers_v2(frame.source())?;
+            state.observe_loop_carrier_reads_v2(producers).map(|reads| (product, reads))
         })
         .transpose()?;
     let unwind = loop_residency
@@ -502,6 +494,8 @@ pub(in crate::mir::builder) fn emit(
             &mut expression,
             None,
         )?
+    } else if frame.plain_literal_v1().is_some() {
+        expression_value::finish_value_continuation_v1(builder, &mut expression.body)?
     } else {
         expression_value::finish_scalar_continuation(builder, &mut expression)?
     };

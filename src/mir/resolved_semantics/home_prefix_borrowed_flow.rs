@@ -139,8 +139,9 @@ impl PrefixLocalFlow<'_> {
 impl PrefixLocalFlow<'_> {
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn join_branch_at(
-        &mut self, other: &Self, site: Option<&SourceStmtSiteV1>,
+        &mut self, other: &Self, context: Option<(&SourceStmtSiteV1, [&HomesV1; 2])>,
     ) -> bool {
+        let site = context.map(|(site, _)| site);
         if !source_loop::same_context(&self.source_loop, &other.source_loop) {
             return false;
         }
@@ -151,7 +152,7 @@ impl PrefixLocalFlow<'_> {
                         self.store(*binding, StoredLocal::BorrowedNullable(merged));
                         continue;
                     }
-                    if let Some(source) = site.and_then(|site| self.branch_dynamic_join_v1(other, *binding, site)) {
+                    if let Some(source) = context.and_then(|(site, homes)| self.branch_dynamic_join_v1(other, *binding, site, homes)) {
                         self.store(*binding, StoredLocal::LexicalDynamic(
                             source_loop::SourceLoopDynamicProducerV1::BranchNormal(source),
                         ));

@@ -3,6 +3,7 @@ static int hako_physical_materialization_scalar_tag(yyjson_val* scalar) {
   if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "null")) return NYRT_DYNAMIC_TAG_NULL_V1;
   if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "i64")) return NYRT_DYNAMIC_TAG_I64_V1;
   if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "bool")) return NYRT_DYNAMIC_TAG_BOOL_V1;
+  if (hako_physical_string(yyjson_obj_get(scalar, "kind"), "static_text")) return NYRT_DYNAMIC_TAG_TEXT_V1;
   return -1;
 }
 

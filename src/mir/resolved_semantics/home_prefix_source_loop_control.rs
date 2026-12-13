@@ -23,6 +23,7 @@ struct BodyDraft {
 enum Action {
     Return(Rc<SourceLoopReturnV1>),
     Expression(HomeExpressionPlanV1),
+    PendingLocal(HomesV1),
     ArrayAppend(NamedArrayHomeObservationV1),
     MapStore(MapLocalStoreV1),
     Call(super::super::super::LocalCallObservationV1),
@@ -300,6 +301,7 @@ impl SourceLoopControlDraftV1 {
                 Action::Expression(frame) => {
                     CheckedSourceLoopStatementV1::Expression { site, frame }
                 }
+                Action::PendingLocal(_) => return Err("source expression has no checked execution root"),
                 Action::ArrayAppend(observation) => {
                     CheckedSourceLoopStatementV1::ArrayAppend { site, observation }
                 }
@@ -570,6 +572,7 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_source_loop_expression_v1(
         &self,
         site: &SourceStmtSiteV1,
+        initializer_homes: Option<HomesV1>,
     ) {
         let Some(context) = &self.source_loop else {
             return;
@@ -583,10 +586,12 @@ impl PrefixLocalFlow<'_> {
                     || plan.print_frame().is_some())
         });
         let Some(frame) = matching.next() else {
-            context
-                .control
-                .borrow_mut()
-                .fail("source expression has no checked execution root");
+            let mut draft = context.control.borrow_mut();
+            if let Some(homes) = initializer_homes {
+                draft.action(site, Action::PendingLocal(homes));
+            } else {
+                draft.fail("source expression has no checked execution root");
+            }
             return;
         };
         if matching.next().is_some() {
@@ -636,6 +641,29 @@ impl PrefixLocalFlow<'_> {
         if frames.next().is_some() {
             draft.fail("source control If duplicate condition");
             return;
+        }
+        for proof in &dynamic_joins {
+            let Some(initializer) = self.input.function().expression_source().sole_initializer(proof.binding()) else {
+                continue;
+            };
+            let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. } = initializer.declaration_site() else {
+                continue;
+            };
+            let Some(Action::PendingLocal(homes)) = draft.actions.get(statement) else {
+                continue;
+            };
+            let Some(plan) = super::super::super::expression_plan::qualify_branch_literal_initializer_v1(
+                self.input, initializer, proof, homes,
+            ) else {
+                continue;
+            };
+            let mut installation = self.expression_installation();
+            if !installation.approve(&plan) {
+                draft.fail("duplicate source expression execution root");
+                return;
+            }
+            installation.commit();
+            draft.actions.insert(statement.clone(), Action::Expression(plan));
         }
         draft.action(
             site,

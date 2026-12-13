@@ -77,6 +77,26 @@ impl CheckedInitializerExpressionFrameV1 {
             })
             .collect()
     }
+    pub(crate) fn plain_literal_v1(&self) -> Option<&super::super::ResolvedLiteralSourceV1> {
+        if self.owns_root() {
+            return None;
+        }
+        let ExpressionNodeSourceV1::Literal(literal) = self.source().nodes().first()?.source() else {
+            return None;
+        };
+        Some(literal)
+    }
+    pub(crate) fn reuses_initializer_v1(&self) -> bool {
+        self.is_text_residence()
+            || self.owns_dynamic_result_v1()
+            || self.reuses_null_literal_v1()
+    }
+
+    pub(crate) fn reuses_null_literal_v1(&self) -> bool {
+        self.source().root().initializer()
+            .is_some_and(|initializer| initializer.declared_type_name().is_none())
+            && matches!(self.plain_literal_v1(), Some(super::super::ResolvedLiteralSourceV1::Null))
+    }
     pub(crate) fn is_i64(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::I64)
     }
@@ -315,6 +335,39 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
         return Ok(None);
     };
     Ok(ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)?.ok())
+}
+
+/// A previously unqualified Loop Local can gain an execution frame only
+/// when the source join acquires its exact reaching initializer.
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_branch_literal_initializer_v1(
+    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+    proof: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1,
+    homes: &[LiveHomeV1],
+) -> Option<HomeExpressionPlanV1> {
+    let definition = initializer.initializer_site()?;
+    if proof.binding() != initializer.binding() || !proof.acquires_initializer_v1(definition) {
+        return None;
+    }
+    let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
+    let source = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
+        &ledger, input.body_shape(), initializer,
+    ).ok()?;
+    if !source.admits_prior_homes_v1(homes) {
+        return None;
+    }
+    let prepared = super::leaves::prepare_expression_calls_v1::<std::convert::Infallible>(
+        &source, super::leaves::ExpressionLeafProfileV1::LocalInitializer,
+        &BTreeMap::new(), homes, &mut |_| Ok(None),
+    ).ok()??;
+    let (evaluation, fields, _) = super::qualification::qualify_expression_evaluation_v1::<std::convert::Infallible>(
+        prepared, Vec::new(), &mut |_| None, &mut |_| None, &mut |_| None,
+        &mut |_| None, &mut |_| None,
+    ).ok()?.ok()?;
+    if !fields.is_empty() {
+        return None;
+    }
+    initializer_plan_v1(evaluation, None)
 }
 
 fn initializer_plan_v1(

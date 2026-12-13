@@ -15,18 +15,42 @@ pub enum DynamicMaterializationOperandV1 {
     I64(ValueId),
     Bool(ValueId),
     Null(ValueId),
+    StaticText(ValueId),
 }
 
 impl DynamicMaterializationOperandV1 {
+    pub(crate) fn for_constant(value: ValueId, constant: &crate::mir::ConstValue) -> Option<Self> {
+        use crate::mir::ConstValue;
+        Some(match constant {
+            ConstValue::Integer(_) => Self::I64(value),
+            ConstValue::Bool(_) => Self::Bool(value),
+            ConstValue::Null => Self::Null(value),
+            ConstValue::String(_) => Self::StaticText(value),
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn scalar_wire_kind(&self) -> Option<&'static str> {
+        match self {
+            Self::Tagged(_) => None,
+            Self::I64(_) => Some("i64"),
+            Self::Bool(_) => Some("bool"),
+            Self::Null(_) => Some("null"),
+            Self::StaticText(_) => Some("static_text"),
+        }
+    }
+
     pub(crate) fn value(&self) -> ValueId {
         match self {
-            Self::Tagged(value) | Self::I64(value) | Self::Bool(value) | Self::Null(value) => *value,
+            Self::Tagged(value) | Self::I64(value) | Self::Bool(value) | Self::Null(value)
+            | Self::StaticText(value) => *value,
         }
     }
 
     pub(super) fn rewrite_value(&mut self, rewrite: impl FnOnce(&mut ValueId)) {
         match self {
-            Self::Tagged(value) | Self::I64(value) | Self::Bool(value) | Self::Null(value) => rewrite(value),
+            Self::Tagged(value) | Self::I64(value) | Self::Bool(value) | Self::Null(value)
+            | Self::StaticText(value) => rewrite(value),
         }
     }
 }

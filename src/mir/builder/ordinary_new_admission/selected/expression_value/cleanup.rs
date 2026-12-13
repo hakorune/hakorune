@@ -327,13 +327,9 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_car
         return Err(freeze("expression/return-carrier-origin"));
     }
     let pending = FaultCleanupPlanV1::pending(&expression.body.temporaries, &expression.body.homes)?;
-    let (value, _, pair) = emit_scalar_operation_with_pending_v1(
-        builder,
-        &mut RawRootGraphWriterV1,
-        InvokeOperation::DynamicMaterializeBorrowed { operand },
-        expression.body.required_fault_frame_v1()?,
-        &pending,
-        &mut expression.body.bindings,
+    let (value, pair) = super::emit_dynamic_acquisition_v1(
+        builder, operand, expression.body.required_fault_frame_v1()?,
+        &pending, &mut expression.body.bindings,
     )?;
     expression.body.temporaries.push((0, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
     expression.purpose_acquisition = Some(pair);

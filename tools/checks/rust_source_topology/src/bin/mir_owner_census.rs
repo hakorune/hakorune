@@ -34,6 +34,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("source_loop_original_call_lookups", "original Call ledger lookups in the source Loop verifier"),
     ("builder_loop_point_phi_lookups", "primary and ownership Phi identity lookups in Builder materialization"),
     ("ordinary_branch_carrier_join_owners", "Resolve normal-edge lookup for borrowed and owned carriers"),
+    ("dynamic_materialize_borrowed_writers", "DynamicMaterializeBorrowed expression constructors in Builder"),
     ("loop_value_join_owners", "Resolve source-flow join and the retired Recipe closure issuer"),
     ("branch_binding_join_entries", "Builder entry points that merge branch-local definitions"),
     ("function_binding_ssa_constructors", "BindingSsaBuilderV1 construction sites in production"),
@@ -735,6 +736,12 @@ impl<'a> Visit<'a> for Census<'_> {
                 owner.ident.to_string()
             };
             let owners = self.expand(&parent);
+            if symbol.ident == "DynamicMaterializeBorrowed"
+                && owners.contains("InvokeOperation")
+                && self.path.components().any(|part| part.as_os_str() == "builder")
+            {
+                self.hit("dynamic_materialize_borrowed_writers", symbol.ident.span());
+            }
             if symbol.ident == "BranchPhi"
                 && owners.contains("LoopOperationV2")
                 && self.path.ends_with("source_loop_v2_projector.rs")

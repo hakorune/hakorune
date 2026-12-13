@@ -166,7 +166,7 @@ impl From<InvokeOperation> for HomeCleanupActionV1 {
 }
 
 impl HomeCleanupActionV1 {
-    fn dynamic_end(carrier: ValueId, owned: Option<ValueId>) -> Self {
+    pub(in crate::mir) fn dynamic_end(carrier: ValueId, owned: Option<ValueId>) -> Self {
         let operation = InvokeOperation::DynamicCarrierEnd { carrier };
         match owned {
             Some(condition) => Self::GuardedInvoke { condition, operation },
@@ -532,6 +532,22 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(observation.end_operation_v1().into())
     }
 
+    pub(in crate::mir) fn branch_acquisition_unwind_v1(
+        &self,
+        prior: &crate::mir::resolved_semantics::home_new_prefix::HomesV1,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+        let mut unwind = self.prior_home_unwind_for(prior)?;
+        let mut insertions = Vec::new();
+        for end in prior.text_ends_v1() {
+            let at = self.text_end_insertion_v1(&unwind, end.older.iter().cloned(), "root-exit-origin-order")?;
+            insertions.push((at, self.lexical_text_end_operation_v1(&end)?));
+        }
+        for (at, operation) in insertions {
+            unwind.insert(at, operation);
+        }
+        Ok(unwind)
+    }
+
     fn with_lexical_text_ends_at_state_v1(
         &self,
         owner: FunctionOwnerIdV1,
@@ -770,7 +786,7 @@ pub(crate) use call_entry::{
 };
 pub(in crate::mir) use call_entry::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };
