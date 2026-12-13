@@ -241,7 +241,7 @@ pub(crate) use source::LexicalInstanceCallSourceTargetV1;
 pub(super) use source::{BorrowedReceiverSourceV1, DirectMapReceiverSourceV1};
 pub(super) use source::{
     PreparedLexicalInstanceCallSourceTargetsV1,
-    PreparedSourceCallNeedV1, CallTargetReferenceV1,
+    PreparedSourceCallNeedV1, CallTargetIdentityV1, CallTargetReferenceV1,
 };
 
 #[cfg(test)]

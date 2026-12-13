@@ -117,8 +117,7 @@ impl PreparedBorrowedFormalIngressV1 {
             return Err(freeze("mixed-input/original-target"));
         }
         let Some(loan) = retained.mixed_local_source() else { return Ok(None); };
-        if loan.call() != target.call_site() || loan.key() != target.target()
-            || loan.callee_owner() != original.callee || loan.receiver() != target.receiver_site()
+        if !target.matches_call_identity_v1(loan.call_identity_v1())
             || loan.destination().owner() != loan.call().owner()
             || loan.support().owner() != loan.call().owner()
             || loan.callee_ordinal() as usize >= target.argument_sites().len()

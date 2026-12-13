@@ -17,10 +17,9 @@ impl PreparedBorrowedFormalIngressV1 {
         }
         let reference = row.source.original_instance_reference_v1()
             .ok_or_else(|| freeze("nullable-input/original-source-drift"))?;
-        if loan.call() != &row.call || loan.call().owner() != binding.owner()
-            || loan.key() != &reference.target || loan.callee_owner() != row.callee
+        if row.call.owner() != binding.owner()
             || reference.callee_owner != row.callee || reference.call_site != row.call
-            || loan.receiver() != Some(&reference.receiver_site)
+            || !reference.matches_call_identity_v1(loan.call_identity_v1())
             || !loan.matches_arguments_v1(&reference.argument_sites) {
             return Err(freeze("nullable-input/original-source-drift"));
         }

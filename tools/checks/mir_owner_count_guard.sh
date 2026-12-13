@@ -130,6 +130,7 @@ approved.setdefault("map_read_chain_walkers", 4)
 approved.setdefault("lexical_receiver_class_owners", 4)
 # DL-17e-b shares the original receiver acquisition between result queries.
 approved.setdefault("receiver_result_acquisition_owners", 1)
+approved.setdefault("exact_original_call_identity_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

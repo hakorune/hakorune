@@ -201,17 +201,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         else {
             return Err(BorrowedIncomingDraftErrorV1::SourceIdentity);
         };
-        if local_input.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
-                || loan.callee_owner() != contract.owner || loan.receiver() != Some(&target.receiver_site)
+        if local_input.is_some_and(|loan| !target.matches_call_identity_v1(loan.call_identity_v1())
                 || loan.destination().owner() != site.owner() || !loan.matches_arguments_v1(&target.argument_sites))
-            || mixed.is_some_and(|loan| loan.call() != site || loan.key() != &target.target
-                || loan.receiver() != &target.receiver_site || loan.callee_owner() != contract.owner
+            || mixed.is_some_and(|loan| !target.matches_call_identity_v1(loan.call_identity_v1())
                 || loan.destination().owner() != site.owner() || loan.support().owner() != site.owner())
             || nullable.is_some_and(|loan| {
-                loan.call() != site
-                    || loan.key() != &target.target
-                    || loan.receiver() != &target.receiver_site
-                    || loan.callee_owner() != contract.owner
+                !target.matches_call_identity_v1(loan.call_identity_v1())
                     || loan.local().is_some_and(|local| local.destination().owner() != site.owner())
                     || loan.support_root().owner() != site.owner()
             })
