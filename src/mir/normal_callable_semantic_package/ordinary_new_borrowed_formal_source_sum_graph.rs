@@ -219,6 +219,10 @@ impl Graph<'_> {
             OriginalFormalActualSeedV1::Class(name) => {
                 row.atoms.insert(Value::Object(name.clone()));
             }
+            OriginalFormalActualSeedV1::DirectMapGet(get) => {
+                row.atoms.insert(Value::Object(get.payload_source_v1().payload_class_v1().into()));
+                row.atoms.insert(Value::Null);
+            }
             OriginalFormalActualSeedV1::MapField { get, source, .. } => {
                 // Keep the same canonical source, never a field-name class guess.
                 if source.field().object() == get.payload_source_v1().payload_object_v1() {

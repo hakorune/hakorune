@@ -49,6 +49,19 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_array_read_source::capture_exact_read(
             input, caller, method.site(), selected, batch, constructors, fields)
     };
+    let map_get = |input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+                   slot: u32, site: &SourceExprSiteV1| {
+        use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::{
+            entry_receiver_box_proof, StoredMapGetSourceLoanV1,
+        };
+        let fields = fields?;
+        let entry = entry_home_loans.for_batch_slot(slot);
+        let receiver = entry_receiver_box_proof(selected, batch, entry, slot);
+        let at = OwnedExprSiteV1::new(input.owner(), site.clone());
+        StoredMapGetSourceLoanV1::issue_for_site_v1(
+            input, &at, batch, selected, constructors, receiver, entry, results, fields,
+        ).ok().flatten()
+    };
     // A successful field expression on a stored Map payload borrows the
     // existing all-writer node. Receiver null/lifetime checks remain executable.
     let read_value = |input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
@@ -132,11 +145,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             .filter(|flow| flow.owner() == input.owner() && flow.is_complete())?;
         let value = flow.read(object, binding)?;
         if !matches!(flow.origin(value), Some(Origin::Expression(original)) if original == &initializer) { return None; }
-        let receiver = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::entry_receiver_box_proof(
-            selected, batch, entry_home_loans.for_batch_slot(slot), slot);
-        let get = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::StoredMapGetSourceLoanV1::issue_for_site_v1(
-            input, &OwnedExprSiteV1::new(input.owner(), initializer), batch, selected, constructors,
-            receiver, entry_home_loans.for_batch_slot(slot), results, fields).ok()??;
+        let get = map_get(input, slot, &initializer)?;
         let payload = get.payload_source_v1();
         let source = fields.value_source(payload.payload_class_v1(), field)?.as_ref().ok()?;
         if !source.same_inventory(fields) || source.field().object() != payload.payload_object_v1() { return None; }
@@ -590,6 +599,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                                     Expansion::Seed(OriginalFormalActualSeedV1::Class(class.into())),
                                 _ => Expansion::Unknown,
                             });
+                        }
+                        if let Some(get) = context.declaration_slot().and_then(|slot| map_get(input, slot, site))
+                            .filter(|get| get.result_source_v1().is_none())
+                        {
+                            return Ok(Expansion::Seed(OriginalFormalActualSeedV1::DirectMapGet(Box::new(get))));
                         }
                         let source_context = OriginalActualSourceContextV1::checked(context, input, batch, selected, contracts,
                             static_claims, app_main, omitted)?.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value)).map(|context| context.for_point_premise());
