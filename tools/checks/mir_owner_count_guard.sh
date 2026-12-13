@@ -126,6 +126,8 @@ approved.setdefault("if_arm_snapshot_reads", 9)
 approved.setdefault("loop_carrier_snapshot_scans", 3)
 # DL-17c interprets four Map read contracts in one source walker.
 approved.setdefault("map_read_chain_walkers", 4)
+# DL-17d-g replaces the four receiver provenance decisions with the SUM.
+approved.setdefault("lexical_receiver_class_owners", 4)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():

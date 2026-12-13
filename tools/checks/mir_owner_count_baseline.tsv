@@ -78,3 +78,5 @@ if_arm_snapshot_reads	3
 loop_carrier_snapshot_scans	1
 # DL-17c shares the source Map read walker.
 map_read_chain_walkers	1
+# DL-17d-g: normal lexical receiver class selection reads the original SUM.
+lexical_receiver_class_owners	1

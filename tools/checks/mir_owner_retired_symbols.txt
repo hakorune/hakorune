@@ -75,3 +75,6 @@ NYASH_JSON_SCHEMA_V1
 issue_array_length_chain
 issue_blocks_kind_chain
 issue_blocks_length_chain
+# DL-17d-g: broad parameter scan and separate MapSlot receiver class.
+prove_parameter_class
+borrowed_map_local_receiver_source_v1
