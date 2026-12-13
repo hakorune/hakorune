@@ -161,6 +161,11 @@ impl CalleeResultKindCatalogV1 {
     pub(super) fn static_evidence(&self, key: &Key) -> Option<&StaticEvidence> {
         self.static_rows.get(key)
     }
+    pub(super) fn static_returns_only_null(&self, key: &Key) -> bool {
+        self.static_value_classes.get(key)
+            == Some(&crate::mir::callable_result_representation::CallableSourceValueClassV1::Null)
+    }
+
     pub(super) fn static_input_requirements(&self, key: &Key) -> StaticInputRequirementsV1<'_> {
         match self.static_evidence(key) {
             Some(StaticEvidence::ExactI64 { required_i64_arguments }

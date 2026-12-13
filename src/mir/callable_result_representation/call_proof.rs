@@ -140,6 +140,12 @@ impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
                     )),
                 },
                 VerifiedCallableResultDispositionV1::ExactNominalBox { box_name, nullable, required_i64_arguments } => {
+                    use super::CallableSourceValueClassV1 as Value;
+                    let value = match self.source_value_classes.get(target) {
+                        Some(Value::Null) if *nullable => Value::Null,
+                        _ if *nullable => Value::NullableNominalBox(box_name.clone()),
+                        _ => Value::NominalBox(box_name.clone()),
+                    };
                     match substitute_required_arguments(required_i64_arguments, arguments) {
                         I64ExpressionFactV1::Exact(requirements) => CallProofOutcomeV1 {
                             row: Some(VerifiedCallableResultCallSiteV1::same_module_static(
@@ -151,10 +157,12 @@ impl<'target, 'catalog, 'rows> CallProofContextV1<'target, 'catalog, 'rows> {
                                 required_i64_arguments.clone(),
                                 requirements.iter().copied().collect::<Vec<_>>().into_boxed_slice(),
                             )),
-                            fact: { let fact = I64ExpressionFactV1::ExactNominalBox(box_name.clone(), requirements);
-                                if *nullable { fact.with_source_value_class(super::CallableSourceValueClassV1::NullableNominalBox(box_name.clone())) } else { fact } },
+                            fact: {
+                                let fact = I64ExpressionFactV1::ExactNominalBox(box_name.clone(), requirements);
+                                if *nullable { fact.with_source_value_class(value) } else { fact }
+                            },
                         },
-                        fact => CallProofOutcomeV1 { fact: fact.with_source_value_class(if *nullable { super::CallableSourceValueClassV1::NullableNominalBox(box_name.clone()) } else { super::CallableSourceValueClassV1::NominalBox(box_name.clone()) }), row: None },
+                        fact => CallProofOutcomeV1 { fact: fact.with_source_value_class(value), row: None },
                     }
                 }
                 VerifiedCallableResultDispositionV1::Unavailable(reason) => {
