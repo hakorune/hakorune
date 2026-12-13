@@ -363,17 +363,16 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         return Ok(None);
     };
     let mut initial = Vec::new();
-    if let Some(frame) = core.borrowed_carrier_v1() {
-        let proof = CheckedExpressionReferenceV1::DynamicInvocationResult(Rc::clone(frame));
-        if !proof.matches_node(&source, 0)
+    if let Some(read) = core.borrowed_carrier_v1() {
+        if !read.is_static_argument_local_carrier_v1()
+            || !read.matches_node(&source, 0)
             || prepared.transfers_node_v1(0)
-            || !frame.dynamic_home_binding_v1().is_some_and(|owner|
-                prior_homes.contains(&LiveHomeV1::Stable(owner)))
+            || !read.has_live_dynamic_carrier_v2(prior_homes)
             || !seed_nodes.insert(0)
         {
             return Ok(None);
         }
-        initial.push((0, proof));
+        initial.push((0, read.clone()));
     }
     for (node, frame) in local_dynamic_reads {
         // The selected call owns transferred receiver and argument reads.
@@ -585,9 +584,8 @@ fn static_argument_transport_v1(
             if source.requires_computed_carrier_v1()
                 || source.borrowed_carrier_v1().is_some_and(|original| {
                     evaluation.dynamic_local_carrier_read_v1(0)
-                        && matches!(evaluation.references().get(&0),
-                            Some(CheckedExpressionReferenceV1::DynamicInvocationResult(frame))
-                                if Rc::ptr_eq(frame, original))
+                        && evaluation.references().get(&0)
+                            .is_some_and(|read| read.same_local_carrier_v1(original))
                 }) =>
         {
             Some(Transport::Carrier)

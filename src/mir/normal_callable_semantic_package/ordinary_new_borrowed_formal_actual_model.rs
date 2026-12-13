@@ -756,7 +756,7 @@ pub(super) fn validate_computed_actual_source_v1(
                 let loan = frame.source_loan();
                 let same = match original {
                     BorrowedCarrierOriginV1::Local(expected) => loan.borrowed_carrier_v1()
-                        .is_some_and(|actual| Rc::ptr_eq(expected, actual)),
+                        .is_some_and(|actual| actual.same_local_carrier_v1(expected)),
                     BorrowedCarrierOriginV1::ComputedRoot(expected) => Rc::ptr_eq(expected, frame),
                 };
                 if !same || !frame.is_borrowed_carrier_v1() {

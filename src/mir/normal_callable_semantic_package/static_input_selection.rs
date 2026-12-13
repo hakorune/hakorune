@@ -172,7 +172,14 @@ impl OrdinaryNewClaimLedgerV1 {
                         candidate.value,
                         BorrowedCallActualValueV1::Integer(_) | BorrowedCallActualValueV1::Null
                             | BorrowedCallActualValueV1::Bool(_) | BorrowedCallActualValueV1::Scalar(_, _)
-                    ))
+                    )) || matches!(
+                        identity.argument_sources.get(&formal.ordinal),
+                        Some(super::ArgumentExpressionV1::Qualified(frame))
+                            if frame.static_transport_v1()
+                                == Some(crate::mir::resolved_semantics::home_new_prefix::CheckedStaticArgumentTransportV1::Text)
+                                && frame.matches_argument_site_v1(
+                                    &row.call, formal.ordinal, &original.argument_sites()[index])
+                    )
                 })
             });
         complete && has_carrier
@@ -261,11 +268,7 @@ impl OrdinaryNewClaimLedgerV1 {
         contract: &OwnedCallableParameterContractDeclarationV1,
     ) -> Option<Box<[super::super::borrowed_formal_entry::BorrowedFormalDomainV1]>> {
         if self.uses_tagged_static_inputs_v1(source, contract) {
-            return Some(contract.parameters.iter()
-                .filter(|formal| self.has_checked_carrier_integer_entry_v1(source, formal.binding))
-                .map(|formal| super::super::borrowed_formal_entry::BorrowedFormalDomainV1::from_checked_carrier_entry_v1(
-                    formal.ordinal, formal.binding,
-                )).collect());
+            return Some(self.tagged_static_input_domains_v1(source, contract));
         }
         contract
             .parameters
@@ -287,6 +290,45 @@ impl OrdinaryNewClaimLedgerV1 {
             })
             .collect::<Option<Vec<_>>>()
             .map(Vec::into_boxed_slice)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn tagged_static_input_domains_v1(
+        &self,
+        source: &PreparedBorrowedFormalIngressV1,
+        contract: &OwnedCallableParameterContractDeclarationV1,
+    ) -> Box<[super::super::borrowed_formal_entry::BorrowedFormalDomainV1]> {
+        use super::super::{borrowed_formal_entry::BorrowedFormalDomainV1 as Domain,
+            borrowed_formal_uses::BorrowedIncomingSourceV1};
+
+        if !self.uses_carrier_static_inputs_v1(source, contract.owner) {
+            return Box::default();
+        }
+        contract.parameters.iter().filter_map(|formal| {
+            if source.requires_carrier_integer_check_v1(formal.binding) {
+                return Some(Domain::from_checked_carrier_entry_v1(formal.ordinal, formal.binding));
+            }
+            // A mixed tagged entry may retain an existing all-caller Text domain
+            // for this ordinal. An opaque carrier on any caller keeps it open.
+            let sum = source.lend_source_value_sum_v1(formal.binding).filter(|sum| sum.text_only())?;
+            let text = source.source_incoming.entry_rows_v1()
+                .filter(|row| row.callee == contract.owner)
+                .all(|row| {
+                    let BorrowedIncomingSourceV1::Static(original) = &row.source else {
+                        return false;
+                    };
+                    self.borrowed_formal_actuals.get(&row.call)
+                        .and_then(|snapshot| snapshot.as_ref().ok())
+                        .and_then(PreparedBorrowedCallActualsV1::source_static_snapshot_v1)
+                        .is_some_and(|snapshot| match &snapshot.phase {
+                            BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) =>
+                                Rc::ptr_eq(original, &identity.source)
+                                    && identity.argument_transport.get(formal.ordinal as usize)
+                                        .is_some_and(|transport| *transport != StaticArgumentTransportV1::BorrowedCarrier),
+                            _ => false,
+                        })
+                });
+            text.then(|| Domain::from_source_v1(formal.ordinal, formal.binding, sum))
+        }).collect()
     }
 
     /// A final entry borrows completed domains; passive staging has none. Any

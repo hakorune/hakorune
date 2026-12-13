@@ -1,0 +1,36 @@
+static box Sink {
+  matches(t, index: i64, pattern) {
+    local text = "" + t
+    local suffix = "" + pattern
+    print(text)
+    print(suffix)
+    return 1
+  }
+}
+static box Main {
+  scan(src, replace: i64, check: i64): i64 {
+    local rest = src.substring(0, 3)
+    local target = rest
+    if replace > 0 {
+      target = rest.substring(1, 3)
+    }
+    if check > 0 && Sink.matches(target, 0, "bc") == 1 {
+      return 1
+    }
+    return 0
+  }
+
+  retain_untyped_input() {
+    return me.scan(false, 0, 0)
+  }
+
+  main() {
+    local original = me.scan("abc", 0, 1)
+    local assigned = me.scan("abc", 1, 1)
+    local skipped = me.scan("abc", 1, 0)
+    print(original)
+    print(assigned)
+    print(skipped)
+    return 0
+  }
+}

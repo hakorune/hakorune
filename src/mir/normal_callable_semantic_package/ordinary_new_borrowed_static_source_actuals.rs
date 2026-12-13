@@ -406,10 +406,10 @@ pub(super) fn selects_static_expression_source_v1(
         prepared.has_signed_static_expression_input_v1(source.callee_owner()));
     let declared_text_input = original.is_some_and(|source|
         source.parameters().iter().any(|formal| formal.kind.is_exact_text_v1()));
-    let computed_carrier = actuals.iter().any(|actual| matches!(actual.value,
-        BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(_))));
+    let carrier_source = actuals.iter().any(|actual|
+        matches!(actual.value, BorrowedCallActualValueV1::BorrowedCarrier(_)));
     Ok(original.is_some()
-        && (computed_carrier || core_source || source_expression || sibling_source || ordinary_input_source
+        && (carrier_source || core_source || source_expression || sibling_source || ordinary_input_source
             || tagged_forward || signed_expression_cohort || declared_text_input))
 }
 
@@ -615,8 +615,8 @@ fn prepare_original_static_source_actuals_v1(
             BorrowedCallActualValueV1::String(_) if formal.kind.is_ordinary_borrowed_handle() => {
                 Transport::Unproved
             }
-            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame))
-                if frame.binding().owner() == call.owner()
+            BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(read))
+                if read.binding().owner() == call.owner()
                     && (formal.kind == CallableParameterContractKindV1::OpaqueHandle
                         || formal.kind.is_exact_text_v1()) =>
             {

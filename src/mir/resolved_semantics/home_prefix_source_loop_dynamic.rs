@@ -141,6 +141,14 @@ impl PartialEq for LoopDynamicReadV1 {
 }
 impl Eq for LoopDynamicReadV1 {}
 impl LoopDynamicReadV1 {
+    pub(crate) fn same_lexical_read_v1(&self, other: &Self) -> bool {
+        self == other && match (&self.producer, &other.producer) {
+            (SourceLoopDynamicProducerV1::BranchNormal(expected),
+             SourceLoopDynamicProducerV1::BranchNormal(actual)) => Rc::ptr_eq(expected, actual),
+            _ => false,
+        }
+    }
+
     pub(crate) fn binding(&self) -> BindingRefV1 { self.binding }
     pub(crate) fn read(&self) -> &SourceExprSiteV1 { &self.read }
     pub(crate) fn value(&self) -> SourceValueRefV1 { self.value }
@@ -185,7 +193,7 @@ impl PrefixLocalFlow<'_> {
         self.loop_dynamic_read_at_v1(site, binding, value, flow)
     }
 
-    fn dynamic_reaching_read_v1(
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn dynamic_reaching_read_v1(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(&Arc<VerifiedSourceValueFlowV1>, BindingRefV1, SourceValueRefV1)> {

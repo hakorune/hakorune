@@ -206,10 +206,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     actuals.push((&call.call, row.opaque_actuals.as_ref()));
                 }
                 let domains = if *tagged {
-                    structure.formals.iter()
-                        .filter(|(_, formal)| self.has_checked_carrier_integer_entry_v1(structure.source, *formal))
-                        .map(|(ordinal, formal)| BorrowedFormalDomainV1::from_checked_carrier_entry_v1(*ordinal, *formal))
-                        .collect()
+                    self.tagged_static_input_domains_v1(structure.source, contract)
                 } else {
                     structure.formals.iter().map(|(ordinal, binding)| {
                         let domain = domains.get(binding).ok_or_else(|| freeze("borrowed-entry/domain-formal"))?;

@@ -91,6 +91,7 @@ approved.setdefault("static_argument_transport_owners", 2)
 approved.setdefault("conditional_argument_preparation_owners", 1)
 # ST-4 reads the original Dynamic argument through the common reaching-value owner.
 approved.setdefault("dynamic_argument_read_owners", 1)
+approved.setdefault("dynamic_local_reaching_read_owners", 2)
 # ST-5 shares one source lifecycle issuer for carrier replacements.
 approved.setdefault("loop_carrier_transition_owners", 1)
 # ST-9 keeps checked Entry ownership on the existing source Header basis.

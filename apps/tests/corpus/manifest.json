@@ -52225,7 +52225,7 @@
     },
     {
       "path": "lang/src/mir/builder/internal/compat_mir_emit_box.hako",
-      "sha256": "2e84f27c3ede18be33039f8fe4ee7f73cb56bc20b73650a97e966d2ce48f4aeb",
+      "sha256": "04a2e51fa294ae96f5a358d41aef208de18a967ce2777408d51771d336969f99",
       "groups": [
         "B"
       ],
@@ -55035,6 +55035,32 @@
       "expected": {
         "exit": 0,
         "stdout": "3\n2\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-static-argument-short-circuit.hako",
+      "sha256": "0ad1a732bcefc3caccbead183f295bb449af1aa21290813cddeddbc097477121",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "abc\nbc\nbc\nbc\n1\n1\n0\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-static-argument-later-fault.hako",
+      "sha256": "04f9d2203d1bcc152e87346eaf41ec90c606797effc0b7fd3174dcbfb9789a8b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
       }
     },
     {

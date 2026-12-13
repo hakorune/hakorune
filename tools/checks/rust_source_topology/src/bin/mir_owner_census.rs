@@ -34,6 +34,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("loop_carrier_transition_owners", "SourceLoopCarrierTransitionV2 construction in production"),
     ("loop_entry_carrier_basis_owners", "LoopHeaderValueBasisV1 construction and Entry ownership"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
+    ("dynamic_local_reaching_read_owners", "original lexical reaching-value lookup shared by Dynamic argument and initializer loans"),
     ("source_binary_rhs_domain_owners", "source binary normal-result RHS domain decisions"),
     ("qualified_carrier_return_owners", "original completed carrier return qualification"),
     ("source_loop_original_call_lookups", "original Call ledger lookups in the source Loop verifier"),
@@ -1034,6 +1035,13 @@ impl<'a> Visit<'a> for Census<'_> {
             return;
         }
         let method = item.method.to_string();
+        if method == "read"
+            && (self.path.ends_with("home_prefix_source_loop_dynamic.rs")
+                || self.path.ends_with("home_prefix_borrowed_nullable.rs"))
+            && matches!(item.receiver.as_ref(), Expr::Path(receiver) if receiver.path.is_ident("flow"))
+        {
+            self.hit("dynamic_local_reaching_read_owners", item.method.span());
+        }
         if method == "observe_snapshot_binding_v1" && self.path.ends_with("if_observation.rs") {
             self.hit("if_arm_snapshot_reads", item.method.span());
         }

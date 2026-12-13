@@ -7,7 +7,7 @@ use crate::mir::resolved_semantics::BindingKindV1;
 /// Source of a carrier lent for the duration of the enclosing call.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum BorrowedCarrierOriginV1 {
-    Local(std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>),
+    Local(std::rc::Rc<super::super::CheckedExpressionReferenceV1>),
     ComputedRoot(std::rc::Rc<super::super::CheckedArgumentExpressionFrameV1>),
 }
 
@@ -219,10 +219,11 @@ fn observe_one_borrowed_call_actuals(
                                     _ if matches!(call.receiver(),
                                         super::super::ResolvedMethodCallReceiverSourceV1::QualifiedUnbound
                                         | super::super::ResolvedMethodCallReceiverSourceV1::CurrentOwner) => {
-                                        locals.dynamic_invocation_result_reference_v1(read_site)
+                                        locals.current_dynamic_argument_read_v1(read_site, prior_homes)
+                                            .filter(super::super::CheckedExpressionReferenceV1::is_static_argument_local_carrier_v1)
                                             .map_or(BorrowedCallActualValueV1::Binding(binding),
-                                                |frame| BorrowedCallActualValueV1::BorrowedCarrier(
-                                                    BorrowedCarrierOriginV1::Local(frame)))
+                                                |read| BorrowedCallActualValueV1::BorrowedCarrier(
+                                                    BorrowedCarrierOriginV1::Local(std::rc::Rc::new(read))))
                                     }
                                     _ => BorrowedCallActualValueV1::Binding(binding),
                                 },
