@@ -105,15 +105,13 @@ impl IfStateObserverV1 {
             let operand = DynamicMaterializationOperandV1::for_constant(original, value)
                 .ok_or("Dynamic If materialization operand missing")?;
             let loop_reads = self.loop_product.as_ref().map(|product| {
-                let reads = product.branch_acquisition_fault_producers_v2(&join.source, index)?
-                    .into_iter().map(|(binding, _)| {
-                        state.observe_binding_value_v2(binding).map_err(|issue| issue.to_string())
-                    }).collect::<Result<Vec<_>, String>>()?;
-                Ok::<_, String>((Rc::clone(product), reads))
+                let producers = product.branch_acquisition_fault_producers_v2(&join.source, index)?;
+                state.observe_loop_carrier_reads_v2(producers).map(|reads| (Rc::clone(product), reads))
             }).transpose()?;
             let function = builder.function_state.current_function.as_ref().ok_or("Dynamic If function missing")?;
-            let pending = FaultCleanupPlanV1::unwind(claims.prepare_branch_acquisition_pending(
-                &join.source, index, &earlier, loop_reads.as_ref(), function,
+            let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
+            let pending = FaultCleanupPlanV1::unwind(claims.branch_acquisition_pending(
+                &join.source, index, &earlier, loop_reads.as_ref(), context, function, None,
             )?);
             let frame = state.borrow_fault_frame(builder)?;
             let mut bindings = vec![fault_frame_binding(builder, &state, frame)?];

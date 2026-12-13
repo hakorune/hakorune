@@ -142,10 +142,10 @@ impl ScheduleCheck<'_, '_> {
                 }
                 continue;
             };
-            let Input::Acquire { definition, value, .. } = input else {
+            let Input::Acquire { definition, .. } = input else {
                 return Err(reason());
             };
-            let original = branch_acquisition_input_v1(definition, source.binding().owner(), value, self.recipe, self.values)
+            let original = branch_acquisition_input_v1(definition, source.binding().owner(), self.source, self.recipe, self.values)
                 .ok_or_else(reason)?;
             if !alive || !available.contains(&original)
                 || block.items.get(*position) != Some(&item)

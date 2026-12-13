@@ -444,16 +444,8 @@ pub(in crate::mir::builder) fn emit(
     ledger.validate_initializer_expression_source_v1(&frame)?;
     let loop_residency = source_loop
         .map(|product| {
-            let reads = product
-                .expression_carrier_fault_producers_v2(frame.source())?
-                .iter()
-                .map(|(binding, _)| {
-                    state
-                        .observe_binding_value_v2(*binding)
-                        .map_err(|error| error.to_string())
-                })
-                .collect::<Result<Vec<_>, String>>()?;
-            Ok::<_, String>((product, reads))
+            let producers = product.expression_carrier_fault_producers_v2(frame.source())?;
+            state.observe_loop_carrier_reads_v2(producers).map(|reads| (product, reads))
         })
         .transpose()?;
     let unwind = loop_residency

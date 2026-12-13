@@ -330,25 +330,20 @@ pub(super) fn dynamic_branch_value_v1(
 pub(super) fn branch_acquisition_input_v1(
     definition: &crate::mir::resolved_semantics::SourceExprSiteV1,
     owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    literal: &crate::mir::ConstValue,
+    source: &Summary,
     recipe: &LoopRecipeV2,
     values: &[SourceLoopValueV2],
 ) -> Option<LoopValueKeyV1> {
-    use crate::mir::ConstValue;
-    let expected = match literal {
-        ConstValue::String(_) => LoopValueClassV2::Text,
-        ConstValue::Integer(_) => LoopValueClassV2::I64,
-        ConstValue::Bool(_) => LoopValueClassV2::Bool,
-        ConstValue::Null => LoopValueClassV2::Dynamic,
-        _ => return None,
-    };
     let mut originals = values.iter().filter(|row| {
-        row.source.owner() == owner
-            && row.source.nodes().get(row.node).is_some_and(|node| node.site() == definition)
+        row.node == 0 && row.source.owner() == owner
+            && row.source.root().initializer().and_then(|init| init.initializer_site()) == Some(definition)
     });
-    let value = originals.next()?.value;
-    (originals.next().is_none() && recipe.values.get(value.raw() as usize)?.class == expected)
-        .then_some(value)
+    let original = originals.next()?;
+    let frame = source.body_expressions.iter().filter_map(|plan| plan.evaluation())
+        .find(|frame| Rc::ptr_eq(frame.source(), &original.source))?;
+    let expected = evaluation_class(frame, original.node).ok()?;
+    (originals.next().is_none() && recipe.values.get(original.value.raw() as usize)?.class == expected)
+        .then_some(original.value)
 }
 
 pub(super) fn producer_value_v2(producer: &Producer, source: &Summary, recipe: &LoopRecipeV2,
@@ -518,8 +513,17 @@ impl std::fmt::Debug for VerifiedSourceLoopRecipeProductV2 {
     }
 }
 pub(super) fn reject(reason: &str) -> String { format!("[freeze:contract][source-loop/v2/{reason}]") }
-fn class(leaf: Option<Leaf>) -> Result<LoopValueClassV2, String> {
-    match leaf {
+fn evaluation_class(frame: &Evaluation, node: usize) -> Result<LoopValueClassV2, String> {
+    // A proven Text Array get still uses its Dynamic carrier. A Null literal
+    // uses the same logical lane, without acquiring a carrier.
+    let original = frame.source().nodes().get(node).ok_or_else(|| reject("evaluation-node"))?;
+    if frame.cores().get(&node).is_some_and(|core|
+        core.is_array_dynamic_get_v1() && core.proves_text_result_v1())
+        || matches!(original.source(), Node::Literal(Literal::Null))
+    {
+        return Ok(LoopValueClassV2::Dynamic);
+    }
+    match frame.class(node) {
         Some(Leaf::Value(Value::I64)) => Ok(LoopValueClassV2::I64),
         Some(Leaf::Value(Value::Dynamic)) => Ok(LoopValueClassV2::Dynamic),
         Some(Leaf::Value(Value::Bool)) => Ok(LoopValueClassV2::Bool),

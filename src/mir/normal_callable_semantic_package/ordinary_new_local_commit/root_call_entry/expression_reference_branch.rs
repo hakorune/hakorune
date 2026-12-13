@@ -447,19 +447,14 @@ impl BranchDynamicPhiObservationV1 {
         context.ledger().with_physical_geometry_v1(function, finishing, context.is_finalized(), |geometry, _| {
             self.physical.validate(geometry, finishing, reason)?;
             self.ownership.require_completed_v1()?;
-            let project = |row: &Binding| -> Result<Option<Binding>, String> {
-                if let Some(projection) = finishing {
+            let project = |row: &Binding| {
+                geometry::projected_branch_binding_v1(geometry, finishing, row, reason, || {
                     if row.1.dst_value().is_some() {
-                        return projection.relation_binding(geometry, row);
+                        geometry.matches_exact_definition(row.0, &row.1, true)
+                    } else {
+                        geometry.blocks.get(&row.0).and_then(|block| block.terminator.as_ref()) == Some(&row.1)
                     }
-                    return projection.captured_effect_binding(geometry, row).map(Some);
-                }
-                let exact = if row.1.dst_value().is_some() {
-                    geometry.matches_exact_definition(row.0, &row.1, true)
-                } else {
-                    geometry.blocks.get(&row.0).and_then(|block| block.terminator.as_ref()) == Some(&row.1)
-                };
-                exact.then(|| Some(row.clone())).ok_or_else(|| freeze(reason))
+                })
             };
             self.ownership.verify_projected_with_geometry(geometry, &mut |row| project(row))?;
             let carrier = project(self.physical.relation.identity_phi_binding_v1()?)?

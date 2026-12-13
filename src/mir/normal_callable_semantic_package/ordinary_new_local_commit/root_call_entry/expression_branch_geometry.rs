@@ -23,21 +23,11 @@ impl BranchPhiPhysicalV1 {
         let relation = &self.relation;
         let values = self.inputs.each_ref().map(|input| input.binding_value().1);
         let map_block = |block| finished_or_original_block_v1(finishing, block);
-        let actual = |row: &Binding| -> Result<Option<Binding>, String> {
-            match finishing {
-                Some(projection) if row.1.dst_value().is_some() => {
-                    projection.relation_binding(function, row)
-                }
-                Some(projection) => projection.captured_effect_binding(function, row).map(Some),
-                None => {
-                    if function.blocks.get(&row.0).is_none_or(|body| {
-                        body.all_instructions().filter(|old| **old == row.1).count() != 1
-                    }) {
-                        return Err(freeze("expression/reference-dependency-missing"));
-                    }
-                    Ok(Some(row.clone()))
-                }
-            }
+        let actual = |row: &Binding| {
+            projected_branch_binding_v1(function, finishing, row,
+                "expression/reference-dependency-missing",
+                || function.blocks.get(&row.0).is_some_and(|body|
+                    body.all_instructions().filter(|old| **old == row.1).count() == 1))
         };
         relation.require_completed_v1()?;
         for relation in [relation, pending.relation()] {
@@ -109,6 +99,21 @@ impl BranchPhiPhysicalV1 {
             return Err(freeze(kind_refusal));
         }
         Ok(())
+    }
+}
+
+pub(super) fn projected_branch_binding_v1(
+    geometry: &FunctionVerificationGeometry<'_>,
+    finishing: Option<&Finished>,
+    row: &Binding,
+    reason: &str,
+    verify_original: impl FnOnce() -> bool,
+) -> Result<Option<Binding>, String> {
+    match finishing {
+        Some(projection) if row.1.dst_value().is_some() =>
+            projection.relation_binding_with_geometry(geometry, row),
+        Some(projection) => projection.captured_effect_binding(geometry, row).map(Some),
+        None => verify_original().then(|| Some(row.clone())).ok_or_else(|| freeze(reason)),
     }
 }
 
@@ -198,19 +203,7 @@ impl BranchDynamicAcquisitionV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn prepare_branch_acquisition_pending(
-        &self,
-        source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
-        arm: usize,
-        earlier: &[ValueId],
-        loop_reads: Option<&BranchLoopReadV1>,
-        function: &MirFunction,
-    ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        self.branch_acquisition_pending(source, arm, earlier, loop_reads,
-            CallValidationContextV1::Lowering(self), function, None)
-    }
-
-    fn branch_acquisition_pending(
+    pub(in crate::mir) fn branch_acquisition_pending(
         &self,
         source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
         arm: usize,
