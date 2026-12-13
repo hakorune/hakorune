@@ -84,7 +84,7 @@ impl OriginalFormalActualSeedV1 {
     /// Scalar reaching-value analysis must not replace their original proof.
     fn retains_original_binding_anchor_v1(&self) -> bool {
         match self {
-            Self::DeclaredRead(_) | Self::MapField { .. } | Self::FormalField { .. } | Self::FieldRead { .. } | Self::ReturnedField(_) | Self::Mixed { .. } | Self::Class(_)
+            Self::DeclaredRead(_) | Self::MapField { .. } | Self::FormalField { .. } | Self::FieldRead { nominal: None, .. } | Self::ReturnedField(_) | Self::Mixed { .. } | Self::Class(_)
                 | Self::Forward { .. } | Self::ProviderStatic(_) => true,
             Self::SourceOnly(source) | Self::SumUnknown(source)
                 | Self::PointValue { legacy: source, .. } => source.retains_original_binding_anchor_v1(),
@@ -491,6 +491,8 @@ pub(super) fn classify_original_actual_seed_with_seen_v1(
             Some(&legacy_context),
             inherited,
         );
+        // A typed field read keeps its original anchor in the legacy projection.
+        // The actual SUM comes through the exact point, including aliases and joins.
         if legacy.retains_original_binding_anchor_v1() {
             return legacy;
         }

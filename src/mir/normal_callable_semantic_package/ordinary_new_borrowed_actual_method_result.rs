@@ -123,7 +123,8 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn with_read_values_v1(
         mut self, consult: &'a ReadValueConsultV1<'a>,
     ) -> Self { self.read_value = Some(consult); self }
-    pub(super) fn read_value_seed_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source)
+    fn read_value_seed_v1(
         &self, input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1,
     ) -> Option<OriginalFormalActualSeedV1> {
         if input.owner() != self.owner { return None; }
