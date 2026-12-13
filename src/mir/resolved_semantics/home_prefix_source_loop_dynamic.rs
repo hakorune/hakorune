@@ -141,6 +141,14 @@ impl PartialEq for LoopDynamicReadV1 {
 }
 impl Eq for LoopDynamicReadV1 {}
 impl LoopDynamicReadV1 {
+    pub(crate) fn same_lexical_read_v1(&self, other: &Self) -> bool {
+        self == other && match (&self.producer, &other.producer) {
+            (SourceLoopDynamicProducerV1::BranchNormal(expected),
+             SourceLoopDynamicProducerV1::BranchNormal(actual)) => Rc::ptr_eq(expected, actual),
+            _ => false,
+        }
+    }
+
     pub(crate) fn binding(&self) -> BindingRefV1 { self.binding }
     pub(crate) fn read(&self) -> &SourceExprSiteV1 { &self.read }
     pub(crate) fn value(&self) -> SourceValueRefV1 { self.value }

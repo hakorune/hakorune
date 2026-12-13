@@ -687,6 +687,15 @@ impl EmittedBoolConditionProjectionV1 {
                     fault_landing,
                     ..
                 } if operations.contains(&id) => pending.extend([*normal_landing, *fault_landing]),
+                // The ordered source cleanup check already proved this guard, the
+                // actual End operand, and where both outcomes rejoin.
+                MirInstruction::Branch {
+                    then_bb,
+                    else_bb,
+                    then_edge_args: None,
+                    else_edge_args: None,
+                    ..
+                } if operations.contains(&id) => pending.extend([*then_bb, *else_bb]),
                 MirInstruction::ReturnFault {
                     fault_frame: actual,
                 } if actual == fault_frame => {}

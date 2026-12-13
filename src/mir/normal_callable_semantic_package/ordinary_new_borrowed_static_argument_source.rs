@@ -4,7 +4,7 @@ use super::super::call_result_source::{
     OrdinaryArgumentCallSourceV1, ordinary_argument_call_source_v1, original_argument_call_source_v1,
 };
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
-use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarReadV1;
+use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionReferenceV1, CurrentScalarReadV1};
 use crate::mir::resolved_value_profile::expression_plan::{
     call_argument_expression_source_plan_v1, ExpressionPlanRootV1, ExpressionSourcePlanV1,
 };
@@ -39,7 +39,7 @@ enum ArgumentExpressionResultV1 {
     Text,
     TextDestination,
     OriginalKind,
-    LocalCarrier(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>),
+    LocalCarrier(Rc<CheckedExpressionReferenceV1>),
     ComputedCarrier(Option<std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>>),
 }
 
@@ -61,7 +61,7 @@ fn static_argument_loan_result_v1(
             return Err(freeze("borrowed-static/carrier-source-identity"));
         };
         return Ok(match origin {
-            BorrowedCarrierOriginV1::Local(frame) => ArgumentExpressionResultV1::LocalCarrier(Rc::clone(frame)),
+            BorrowedCarrierOriginV1::Local(read) => ArgumentExpressionResultV1::LocalCarrier(Rc::clone(read)),
             BorrowedCarrierOriginV1::ComputedRoot(frame) => frame.source_loan().result.clone(),
         });
     }
@@ -105,9 +105,9 @@ impl ArgumentExpressionSourceLoanV1 {
     }
     pub(crate) fn borrowed_carrier_v1(
         &self,
-    ) -> Option<&Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>> {
+    ) -> Option<&CheckedExpressionReferenceV1> {
         match &self.result {
-            ArgumentExpressionResultV1::LocalCarrier(frame) => Some(frame),
+            ArgumentExpressionResultV1::LocalCarrier(read) => Some(read),
             _ => None,
         }
     }

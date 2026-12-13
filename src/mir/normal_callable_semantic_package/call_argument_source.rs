@@ -142,9 +142,9 @@ pub(super) fn bind_original_argument_plans_v1(
                 Some(BorrowedCallActualValueV1::Binding(original)),
             ) => binding == original,
             (
-                BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)),
+                BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(read)),
                 Some(BorrowedCallActualValueV1::Binding(original)),
-            ) => frame.binding() == *original,
+            ) => read.binding() == *original,
             (
                 BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame)),
                 Some(original),
@@ -232,6 +232,11 @@ pub(super) fn validate_original_argument_plans_v1(
             return Err(reject());
         }
         outer = Some(call);
+        if let BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(read)) = &candidate.value {
+            if !read.matches_node(plan, 0) {
+                return Err(reject());
+            }
+        }
         if let ArgumentExpressionV1::Qualified(frame) = plan {
             if !Rc::ptr_eq(frame.source(), frame.source_loan().plan())
                 || !frame.evaluation().reference_coverage_is_exact()

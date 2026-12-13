@@ -380,8 +380,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             (BorrowedCallActualValueV1::Binding(_), _) => {
                 return Err(freeze("borrowed-static/argument-source-identity"))
             }
-            (BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(frame)), Node::Reference(Ref::Local(binding)))
-                if frame.binding() == *binding && identity.argument_transport.get(index)
+            (BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::Local(read)), Node::Reference(Ref::Local(binding)))
+                if read.binding() == *binding && read.matches_node(plan, 0)
+                    && identity.argument_transport.get(index)
                     == Some(&StaticArgumentTransportV1::BorrowedCarrier) => {}
             (BorrowedCallActualValueV1::BorrowedCarrier(BorrowedCarrierOriginV1::ComputedRoot(frame)), _)
                 if Rc::ptr_eq(frame.source(), plan) && frame.matches_argument_site_v1(site, candidate.ordinal, &candidate.site)

@@ -35,6 +35,25 @@ impl CheckedExpressionReferenceV1 {
             _ => false,
         }
     }
+    pub(crate) fn is_static_argument_local_carrier_v1(&self) -> bool {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        match self {
+            Self::DynamicInvocationResult(_) => true,
+            Self::LoopDynamic(read) => matches!(read.producer(), Producer::BranchNormal(_)),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn same_local_carrier_v1(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::DynamicInvocationResult(expected), Self::DynamicInvocationResult(actual)) =>
+                Rc::ptr_eq(expected, actual),
+            (Self::LoopDynamic(expected), Self::LoopDynamic(actual)) =>
+                expected.same_lexical_read_v1(actual),
+            _ => false,
+        }
+    }
+
     pub(crate) fn has_live_dynamic_carrier_v2(&self, homes: &[LiveHomeV1]) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
         let support = match self {
