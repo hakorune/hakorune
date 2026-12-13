@@ -45,6 +45,8 @@ mod call_arguments;
 #[path = "ordinary_new_coseal_issue_lexical.rs"]
 mod lexical;
 use lexical::borrowed_call_arguments_callback_v1;
+#[cfg(test)]
+pub(super) use lexical::prepare_source_preflight_v1;
 #[path = "ordinary_new_coseal_issue_local_route.rs"]
 mod local_route;
 // The borrowed-formal object view resolves received-nullable classes with

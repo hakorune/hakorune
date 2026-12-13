@@ -9,7 +9,9 @@ use std::rc::Rc;
 
 use super::coseal_issue::{source_claims, test_support::local_construction_classes};
 use super::lexical_instance_call::{prepare_lexical_source_targets_v1, PreparedSourceCallNeedV1};
-use super::result_class_claim::{with_source_claims_fixture, OrdinaryNewResultClassV1};
+use super::result_class_claim::{
+    with_source_claims_fixture, with_source_preflight_fixture, OrdinaryNewResultClassV1,
+};
 use crate::mir::builder::{CanonicalSameModuleCallableKeyV1, SelectedNormalCallableKeyV1};
 use crate::mir::resolved_semantics::{BindingKindV1, OwnedExprSiteV1};
 
@@ -544,90 +546,28 @@ static box Main {
 
 
 fn assert_call_result_receiver(source: &str, expected_class: Option<&str>) {
-    with_source_claims_fixture(
-        source,
-        |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, classes, _) = source_claims::prepare_source_claims(
-                batch,
-                selected,
-                main,
-                constructors,
-                parameters,
-                Rc::clone(writers),
-                None,
-            )
-            .expect("prepare result-class claims");
-            let maker =
-                CanonicalSameModuleCallableKeyV1::instance_box_method("TreeMaker", "make", 1);
-            assert_eq!(
-                classes.get(&maker),
-                expected_class
-                    .map(|class| OrdinaryNewResultClassV1::Object(class.into()))
-                    .as_ref(),
-            );
+    with_source_preflight_fixture(source, |fixture| {
+        let maker = CanonicalSameModuleCallableKeyV1::instance_box_method("TreeMaker", "make", 1);
+        let result_class = expected_class.map(|class| OrdinaryNewResultClassV1::Object(class.into()));
+        assert_eq!(fixture.classes.get(&maker), result_class.as_ref());
 
-            let names: Vec<Box<str>> = batch
-                .ordinary_box_coverage()
-                .rows()
-                .iter()
-                .map(|row| row.name().into())
-                .collect();
-            let needs = prepare_lexical_source_targets_v1(
-                batch,
-                selected,
-                &[],
-                &BTreeMap::new(),
-                &names,
-                &fields,
-                &classes,
-                parameters,
-                main.map(|main| main.caller_source_ref_v1()),
-                &BTreeMap::new(),
-                &mut |_, _, _| Ok(None),
-                None,
-                None,
-                None,
-            )
-            .expect("prepare call-result receiver targets");
-            let driver = SelectedNormalCallableKeyV1::Cataloged(
-                CanonicalSameModuleCallableKeyV1::instance_box_method("Driver", "go", 1),
-            );
-            let slot = selected
-                .batch_slot(&driver)
-                .expect("original Driver.go method");
-            let site = batch
-                .with_lowering_input(slot, |input| {
-                    let (site, _) = input
-                        .function()
-                        .method_calls()
-                        .find(|(_, call)| call.selector() == "check")
-                        .expect("original node.check call");
-                    OwnedExprSiteV1::new(input.owner(), site.clone())
-                })
-                .expect("borrow original Driver.go method");
-            let mut rows =
-                needs
-                    .iter()
-                    .filter_map(|need| match need.as_ref().expect("source need") {
-                        Some(PreparedSourceCallNeedV1::Lexical(row))
-                            if row.call_site() == &site =>
-                        {
-                            Some(row)
-                        }
-                        _ => None,
-                    });
-            assert_eq!(
-                rows.next().map(|row| row.target().clone()),
-                expected_class.map(
-                    |class| CanonicalSameModuleCallableKeyV1::instance_box_method(
-                        class, "check", 0
-                    )
-                ),
-            );
-            assert!(
-                rows.next().is_none(),
-                "only one source target may own the site"
-            );
-        },
-    );
+        let driver = SelectedNormalCallableKeyV1::Cataloged(
+            CanonicalSameModuleCallableKeyV1::instance_box_method("Driver", "go", 1),
+        );
+        let slot = fixture.selected.batch_slot(&driver).expect("original Driver.go method");
+        let site = fixture.batch.with_lowering_input(slot, |input| {
+            let (site, _) = input.function().method_calls()
+                .find(|(_, call)| call.selector() == "check")
+                .expect("original node.check call");
+            OwnedExprSiteV1::new(input.owner(), site.clone())
+        }).expect("borrow original Driver.go method");
+
+        let mut rows = fixture.targets.iter()
+            .filter_map(|row| row.as_ref().expect("resolved source target").as_ref())
+            .filter(|row| row.call_site() == &site);
+        let expected = expected_class.map(|class|
+            CanonicalSameModuleCallableKeyV1::instance_box_method(class, "check", 0));
+        assert_eq!(rows.next().map(|row| row.target()), expected.as_ref());
+        assert!(rows.next().is_none(), "only one source target may own the site");
+    });
 }

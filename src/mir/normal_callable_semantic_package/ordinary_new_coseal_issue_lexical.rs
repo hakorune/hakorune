@@ -182,7 +182,7 @@ pub(in crate::mir::normal_callable_semantic_package) use nullable_received_class
 mod borrowed_callback_tests;
 
 /// Preserve the existing source preflight order and retained per-slot errors.
-pub(super) fn prepare_source_preflight_v1(
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn prepare_source_preflight_v1(
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
