@@ -33,9 +33,8 @@ impl OrdinaryNewClaimLedgerV1 {
         for row in source.source_incoming.exact_rows().filter(|row| row.callee == owner) {
             let Some(target) = row.source.instance() else { continue; };
             let Some(loan) = target.borrowed_nullable_call_source() else { continue; };
-            if loan.callee_owner() != owner || target.callee_owner() != owner
-                || loan.call() != &row.call || target.call_site() != &row.call
-                || loan.key() != target.target()
+            if target.callee_owner() != owner || target.call_site() != &row.call
+                || loan.call_identity_v1() != target.call_identity_v1()
             { return Err(freeze("borrowed-result-entry/demand-identity")); }
             let roots = self.callable_result_classes
                 .checked_original_source_roots_v1(target.target(), owner)
