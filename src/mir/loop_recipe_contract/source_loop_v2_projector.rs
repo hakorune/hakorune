@@ -20,6 +20,10 @@ impl Projector<'_> {
         self.recipe.items.push(LoopRecipeItemRowV2 { key, item });
         self.recipe.blocks[block.raw() as usize].items.push(key); key
     }
+    fn projected_branch_header_binding(&self, binding: BindingRefV1) -> Option<LoopBindingKeyV1> {
+        self.source.headers.get(&binding)?;
+        self.bindings.get(&binding).copied()
+    }
     fn project_branch_phi<Source>(
         &mut self,
         block: LoopBlockKeyV1,
@@ -565,9 +569,7 @@ impl Projector<'_> {
                             return Err(reject("local-result-class"));
                         }
                         // BranchNormal is qualified only by the original integer scalar walk.
-                        let binding = self.source.headers.contains_key(&source.binding())
-                            .then(|| self.bindings.get(&source.binding()).copied())
-                            .flatten();
+                        let binding = self.projected_branch_header_binding(source.binding());
                         joins.push(self.project_branch_phi(
                             block, item, LoopValueClassV2::I64, (then_value, else_value), source, binding,
                         ));
@@ -588,9 +590,7 @@ impl Projector<'_> {
                                 .is_none_or(|value| value.class != LoopValueClassV2::Text)) {
                             return Err(reject("text-branch-value-class"));
                         }
-                        let binding = self.source.headers.contains_key(&source.binding())
-                            .then(|| self.bindings.get(&source.binding()).copied())
-                            .flatten();
+                        let binding = self.projected_branch_header_binding(source.binding());
                         text_joins.push(self.project_branch_phi(
                             block, item, LoopValueClassV2::Text, (then_value, else_value), source, binding,
                         ));
