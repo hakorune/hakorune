@@ -254,6 +254,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DL-17c | clean-6 の ③ Map の読みの鎖と ② lexical receiver | ③ 済(`fbaff14b3a`、統合 `cb6ae69813`): 4 経路を `MapHomeFlow` の 1 walker と規則表に(4→1)、14 入力で事実・発行・導入の差 0、567 本で止まる差 0、本体 −191。② は寄せる前に止めた: SUM だけで決めると `json-stream-aggregator` が成功 → 拒否。旧い決め方は名前ではなく MapSlot の借用証拠で正しい(混入 6 probe は全て名前付き拒否)。旧いだけ 6 本(全て EXE)・SUM だけ 35 本(EXE 0)・宛先違い 0。SUM に MapSlot の Return 証拠を渡す接続が足りない |
 | DL-17d | clean-6 の ② lexical receiver の class を SUM で決める(Astra の案 D、ユーザー承認) | 済(`4ef70c022e`、統合 `9bb864d486`): 元の値を作った側が証拠を 1 回出し(MapSlot Return・field の全 writer・直接 get・Birth の代入・null を含む結果・宣言された結果)、SUM が確定。受け手 class の持ち主 4→1、広い selector/arity 走査を退役。479×4 段で宛先違い 0、新規確定 18,032 段行、区分 C 5 本。受けた未解決化は Normal 辺の届かない read 2 と未初期化の field 1。Stage1 0.84 倍。本体 +259(証拠 +317、切替えと整理 −58)、test +23 |
 | DL-17e | DL-17d の後退の直しと証拠の正規化(close-35、Astra の案 D、残る増分はユーザーが例外で承認) | 済(`18a8ade1ae`、統合 `f657fe029b`): close-35 の 33 入力(成功→拒否 9 を含む)を戻した。「結果を今要求できるか」を元の取得の判定 1 つにし、一律の条件を消した。元 Call の照合 12→1(借用 4 点の型 1)、受け手の read 2→1、Call 結果→SUM の変換 1、完了順 2→1、Map Get の発行は CoSeal ごとに 1。全 Null の static の到達を {Null} に精密化。毎回全コーパスで未承認差 0、Stage1 1.00 倍。本体 +327、test +12(DL-17d と合わせ +586 は「SUM で受け手を決める」機能の例外) |
+| DL-17f | DL-17e で残った既存の重複の整理(付録 2026-12-14) | 済(`b96ca777ab`、統合 `3fff1e9e5f`): object 結果の資格の site・key 照合を `object_return_loan.rs` の 1 か所へ(手書きの同時照合 16→4、残りは別種の独立検査)。nullable の 2 か所は元 Call の 4 点を借りる。Map payload の調査は CoSeal ごとに 1 回(観測で 2→1・17→1)。呼ぶ側の拒否名・位置は不変、全コーパス差 0。本体 +93(Map の寿命の引き回し)、test +67。資格は receiver を持たないので 4 点の型へ移さない |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -409,7 +410,6 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| DL-17f | DL-17e で残った既存の重複(付録 2026-12-14) | object 結果の資格の照合(Call site と key の手書き比較)7 か所を 1 規則に。完了時の照合 `ordinary_new_lexical_borrowed_result.rs:62` が元 Call の照合を読めるか調べる。Map payload の同じ writer からの再発行を測ってから共有。独立の検査・借用区間・引数順は残す。毎回全コーパス |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
 | W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
 | W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
