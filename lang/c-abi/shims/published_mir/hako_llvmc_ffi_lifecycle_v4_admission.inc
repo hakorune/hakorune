@@ -177,17 +177,11 @@ static int lv4_nonnull_object_formal(hako_lv4_function_index* fn,
    actual spells tag 0. These function-scope lanes preserve dead const
    projections. A materialization names its own exact const_null operand. */
 static int lv4_null_lane_present(hako_lv4_function_index* fn, uint32_t value) {
-  yyjson_val* blocks = hako_physical_blocks(fn->function);
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
-    yyjson_val* op;
-    yyjson_val* scalar;
-    for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
-      yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");
-      if (lv4_is(ins, "op", "borrowed_null_compare")) return 1;
-    }
-    op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
-    scalar = yyjson_obj_get(op, "scalar");
+  for (size_t i = 0; i < fn->value_count; i++)
+    if (lv4_is(fn->values[i].instruction, "op", "borrowed_null_compare")) return 1;
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
+    yyjson_val* scalar = yyjson_obj_get(op, "scalar");
     if (lv4_is(op, "kind", "dynamic_materialize_borrowed") &&
         hako_physical_materialization_scalar_tag(scalar) == NYRT_DYNAMIC_TAG_NULL_V1 &&
         lv4_u(scalar, "value") == value) return 1;
