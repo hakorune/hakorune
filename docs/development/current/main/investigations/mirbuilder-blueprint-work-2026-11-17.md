@@ -415,6 +415,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | # | やる事 | 状態 |
 |---|---|---|
 | AB-1〜5 | 配列の境界(Astra 2026-12-14): Array を counted Box の種類にして、局所の共有代入 → 返す → 貸して書く → `:626` の B Text → 実物の helper の連鎖と 4 入口、の順に 1 回ずつ EXE で確かめる | ユーザーの承認待ち(公開の変更 A〜F) |
+| ST-16〜20 | 本線 `using_collector_box.hako:62–129`(Astra 2026-12-14、公開名なし): `:68` 引数の中の一時値の Normal 順と Fault 残り → `:64–69` 合流した carrier の別名 → `:62/:98` 分岐の両腕で逆の取得順(1 つの Bool Φ で腕ごとの順を選ぶ、正本は Resolve `HomesV1`)→ 同じ規則を loop と `out` で → `:81–89` `idx >= 0` の検査済み I64 を `idx+1` に。最後に `Body(6)` → `:129` を再観測 | ST-16 実行中 |
+| ST-21 | Dynamic `String.lastIndexOf/1`(必要になった時だけ): Dynamic の String provider に探索を 1 組足し、今の exit 70 の実行が変わる | ユーザーの承認が要る |
 | ST-13 | 壁 C(本線にもある `clean_env_value(env.get(...))`): 解決済みの EnvGet の結果を元 site から引数へ貸す。`Unknown` の救済はしない。本線の先頭に出た時に繰り上げ | 後 |
 | CLI-1 | `.hako` の CLI の欠損 env: `stage1_cli_env.hako:134` などの clean の先頭で null を空にする(`"" + null` の TypeError は言語の決まりのまま) | 後(独立) |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
