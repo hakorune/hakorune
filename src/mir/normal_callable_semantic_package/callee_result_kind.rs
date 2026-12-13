@@ -14,7 +14,49 @@ use crate::mir::callable_result_representation::{
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
-use std::{cell::{OnceCell, RefCell}, collections::BTreeMap, rc::Rc};
+use crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1;
+use std::{cell::{OnceCell, RefCell}, collections::{BTreeMap, BTreeSet}, rc::Rc};
+
+/// A checked result's value alternatives. The claimant retains its original call,
+/// argument premises, and the Return witnesses that qualify this projection.
+pub(super) enum CallResultSumSourceV1<'a> {
+    Representation {
+        representation: crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1,
+        returns_only_null: bool,
+    },
+    NullableNominal(&'a str),
+    OwningReturns(&'a [Rc<super::ordinary_new_coseal::result_class_claim::ResultOriginWitnessV1>]),
+    OriginalValue(SourceValueAlternativeV1),
+}
+
+impl CallResultSumSourceV1<'_> {
+    pub(super) fn original_call_sum_alternatives_v1(self) -> Option<BTreeSet<SourceValueAlternativeV1>> {
+        use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Rep;
+        use super::ordinary_new_coseal::result_class_claim::ResultValueOriginV1 as Origin;
+        use SourceValueAlternativeV1 as Value;
+        match self {
+            Self::Representation { representation, returns_only_null } => Some(match representation {
+                Rep::ExactString => BTreeSet::from([Value::Text]),
+                Rep::ExactI64 => BTreeSet::from([Value::SignedI64]),
+                Rep::ExactBool => BTreeSet::from([Value::Bool]),
+                Rep::ExactNominalBox { box_name, nullable: false } =>
+                    BTreeSet::from([Value::Object(box_name.into())]),
+                Rep::ExactNominalBox { nullable: true, .. } if returns_only_null =>
+                    BTreeSet::from([Value::Null]),
+                Rep::ExactNominalBox { box_name, nullable: true } =>
+                    return CallResultSumSourceV1::NullableNominal(&box_name).original_call_sum_alternatives_v1(),
+                Rep::OwnedDynamicCarrier | Rep::NullableText => return None,
+            }),
+            Self::NullableNominal(class) => Some(BTreeSet::from([Value::Object(class.into()), Value::Null])),
+            Self::OwningReturns(roots) => roots.iter().map(|root| match root.origin() {
+                Origin::Fresh(class) => Some(Value::Object(class.clone())),
+                Origin::Null => Some(Value::Null),
+                _ => None,
+            }).collect(),
+            Self::OriginalValue(value) => Some(BTreeSet::from([value])),
+        }
+    }
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct ResultSourceEvidenceV1 {

@@ -65,7 +65,9 @@ impl OriginalSourceSumsV1 {
         selected: &VerifiedSelectedCallableBatchMapV1,
         facts: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassClaimsV1,
     ) -> Result<(), String> {
-        use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::{OrdinaryNewResultClassV1 as Class, ResultValueOriginV1 as Origin};
+        use crate::mir::normal_callable_semantic_package::{
+            callee_result_kind::CallResultSumSourceV1, ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassV1 as Class,
+        };
         let mut classes = BTreeMap::new();
         for reference in self.instance_result_references_v1() {
             if classes.contains_key(&reference.call_site) { continue; }
@@ -81,10 +83,9 @@ impl OriginalSourceSumsV1 {
                         || !loan.declared_result_matches_v1(facts.borrowed_result_declaration_v1(&reference.target)) {
                         return Err(freeze("source-sum/caller-owner"));
                     }
-                    classes.insert(reference.call_site.clone(), (reference.clone(), BTreeSet::from([
-                        SourceValueAlternativeV1::Object(declaration.declared_type().into()),
-                        SourceValueAlternativeV1::Null,
-                    ])));
+                    let values = CallResultSumSourceV1::NullableNominal(declaration.declared_type())
+                        .original_call_sum_alternatives_v1().ok_or_else(|| freeze("source-sum/caller-owner"))?;
+                    classes.insert(reference.call_site.clone(), (reference.clone(), values));
                     continue;
                 }
             }
@@ -100,14 +101,8 @@ impl OriginalSourceSumsV1 {
                 acquired = facts.object_call_source_v1(batch, selected, target).map_err(freeze)?;
                 acquired.roots()
             } else { continue; };
-            let mut values = BTreeSet::new();
-            for root in roots {
-                values.insert(match root.origin() {
-                    Origin::Fresh(name) => SourceValueAlternativeV1::Object(name.clone()),
-                    Origin::Null => SourceValueAlternativeV1::Null,
-                    _ => return Err(freeze("source-sum/caller-owner")),
-                });
-            }
+            let values = CallResultSumSourceV1::OwningReturns(roots).original_call_sum_alternatives_v1()
+                .ok_or_else(|| freeze("source-sum/caller-owner"))?;
             classes.insert(reference.call_site.clone(), (reference.clone(), values));
         }
         let classes: Vec<_> = classes.into_values().collect();

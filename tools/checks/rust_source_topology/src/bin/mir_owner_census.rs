@@ -51,6 +51,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("lexical_receiver_class_owners", "original SUM receiver selection and retired provenance decisions"),
     ("receiver_result_acquisition_owners", "original receiver New acquisition for scalar result demand"),
     ("exact_original_call_identity_owners", "original result source call, key, callee and receiver identity"),
+    ("original_call_sum_projection_owners", "original checked Call result value alternatives for SUM"),
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
     ("original_argument_source_selectors", "Instance/Object original argument reconstruction selectors"),
     ("borrowed_materialization_duplicate_owners", "borrowed Compare, Mul, or literal ValueId registration"),
@@ -542,6 +543,9 @@ impl Census<'_> {
                 self.hit("qualified_carrier_return_owners", sig.ident.span());
             }
             "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),
+            "original_call_sum_alternatives_v1" => {
+                self.hit("original_call_sum_projection_owners", sig.ident.span());
+            }
             "matches_exact_call_identity_v1" => {
                 self.hit("exact_original_call_identity_owners", sig.ident.span());
             }

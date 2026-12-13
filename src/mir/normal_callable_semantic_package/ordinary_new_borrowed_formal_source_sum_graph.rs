@@ -124,14 +124,17 @@ impl Graph<'_> {
         id
     }
 
+    fn retained_static_source_v1(&mut self, source: &Rc<StaticSource>) -> Option<bool> {
+        let matches = Rc::ptr_eq(self.static_sources.get(source.call_site())?, source);
+        if !matches {
+            self.expansion_error.get_or_insert_with(|| freeze("source-sum/caller-owner"));
+        }
+        Some(matches)
+    }
+
     fn retain_sealed_static_result(&mut self, source: &Rc<StaticSource>) -> bool {
-        if let Some(original) = self.static_sources.get(source.call_site()) {
-            if Rc::ptr_eq(original, source) {
-                return true;
-            }
-            self.expansion_error
-                .get_or_insert_with(|| freeze("source-sum/caller-owner"));
-            return false;
+        if let Some(matches) = self.retained_static_source_v1(source) {
+            return matches;
         }
         match (self.expand_returns)(source, false) {
             Ok(Some(_)) => {
@@ -149,11 +152,7 @@ impl Graph<'_> {
 
     fn static_return(&mut self, source: &Rc<StaticSource>) -> usize {
         // Validate every participating incoming Rc before sharing its callee node.
-        if let Some(same) = self.static_sources.get(source.call_site()) {
-            if !Rc::ptr_eq(same, source) {
-                self.expansion_error
-                    .get_or_insert_with(|| freeze("source-sum/caller-owner"));
-            }
+        if self.retained_static_source_v1(source).is_some() {
             if let Some(&id) = self.returns.get(&source.callee_owner()) {
                 return id;
             }
@@ -362,23 +361,15 @@ impl Graph<'_> {
                     row.union.push(target);
                 } else if let Some(reference) = source.instance_result_v1() {
                     row.instance_result = Some(reference.clone());
+                } else if let Some(representation) = normal {
+                    use crate::mir::normal_callable_semantic_package::callee_result_kind::CallResultSumSourceV1;
+                    if let Some(values) = (CallResultSumSourceV1::Representation { representation, returns_only_null }).original_call_sum_alternatives_v1() {
+                        row.atoms.extend(values);
+                    } else {
+                        row.invalid = true;
+                    }
                 } else {
                     match normal {
-                        Some(Rep::ExactString) => {
-                            row.atoms.insert(Value::Text);
-                        }
-                        Some(Rep::ExactI64) => {
-                            row.atoms.insert(Value::SignedI64);
-                        }
-                        Some(Rep::ExactBool) => {
-                            row.atoms.insert(Value::Bool);
-                        }
-                        Some(Rep::ExactNominalBox { box_name, nullable }) => {
-                            if !nullable || !returns_only_null {
-                                row.atoms.insert(Value::Object(box_name.into()));
-                            }
-                            if nullable { row.atoms.insert(Value::Null); }
-                        }
                         None if source.core_operand_request().is_some_and(|request|
                             request.manifest().row().op == crate::mir::core_method_op::CoreMethodOp::MapKeys) => {
                             // No primitive class is lent. The exact structural
@@ -401,7 +392,7 @@ impl Graph<'_> {
                                 row.atoms.insert(Value::Other);
                             }
                         }
-                        Some(Rep::OwnedDynamicCarrier | Rep::NullableText) | None => row.invalid = true,
+                        _ => row.invalid = true,
                     }
                 }
                 let i64: Vec<_> = match source.required_i64() {

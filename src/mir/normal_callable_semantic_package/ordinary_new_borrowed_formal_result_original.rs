@@ -443,7 +443,7 @@ impl BorrowedResultCohortV1 {
         CallTargetReferenceV1,
         BTreeSet<SourceValueAlternativeV1>,
     )> {
-        use SourceValueAlternativeV1 as Value;
+        use crate::mir::normal_callable_semantic_package::callee_result_kind::CallResultSumSourceV1;
         // Default-off: why a Call need stays without a result class.
         let unclassified = |reference: &CallTargetReferenceV1, why: &str| {
             if crate::config::env::builder_debug_enabled() {
@@ -469,18 +469,17 @@ impl BorrowedResultCohortV1 {
                 {
                     // MapSlot yields a nominal class with possible Null. This
                     // carries no receiver liveness or entry permission.
-                    let values = BTreeSet::from([Value::Object(class.into()), Value::Null]);
+                    let values = CallResultSumSourceV1::NullableNominal(class).original_call_sum_alternatives_v1()?;
                     return Some((reference, values));
                 }
                 if crate::config::env::builder_debug_enabled() {
                     eprintln!("[result-class] need call={:?} callee={:?}", reference.call_site, reference.callee_owner);
                 }
-                if let Some(original) = self.original_return_source_v1(&reference.callee_owner).ok().flatten() {
-                    if original.matches(&reference)
-                        && source.is_some_and(|source| original.is_original_text_return_v1(source))
-                    {
-                        return Some((reference, BTreeSet::from([SourceValueAlternativeV1::Text])));
-                    }
+                let retained = self.original_return_source_v1(&reference.callee_owner).ok().flatten();
+                if retained.is_some_and(|original| original.matches(&reference)
+                    && source.is_some_and(|source| original.is_original_text_return_v1(source)))
+                {
+                    return Some((reference, CallResultSumSourceV1::OriginalValue(SourceValueAlternativeV1::Text).original_call_sum_alternatives_v1()?));
                 }
                 // Result classes belong to the original Return cohort, including
                 // strict input and stored-receiver calls. This source projection
@@ -488,7 +487,7 @@ impl BorrowedResultCohortV1 {
                 let original = match need.result_requirement() {
                     LexicalCallSourceResultRequirementV1::ScalarReturnSource(original) => original,
                     LexicalCallSourceResultRequirementV1::ExistingBorrowedResult =>
-                        match self.original_return_source_v1(&reference.callee_owner).ok().flatten() {
+                        match retained {
                             Some(original) => original,
                             None => {
                                 unclassified(&reference, "no original return source for the callee");
@@ -504,7 +503,7 @@ impl BorrowedResultCohortV1 {
                 if class.is_none() {
                     unclassified(&reference, "return source has no single value class");
                 }
-                class.map(|class| (reference, BTreeSet::from([class])))
+                Some((reference, CallResultSumSourceV1::OriginalValue(class?).original_call_sum_alternatives_v1()?))
             })
             .collect()
     }
