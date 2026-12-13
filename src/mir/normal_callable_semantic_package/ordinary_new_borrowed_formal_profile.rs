@@ -378,11 +378,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         app_main.map(|main| main.caller_source_ref_v1()),
     );
     let resolve = |need: &LexicalInstanceCallNeedV1, source: &super::borrowed_formal_source::OriginalReceiverSumsV1<'_>,
-        rows: &[Result<Option<PreparedSourceCallNeedV1>, String>], index: usize| {
-        let current = match &rows[index] {
-            Ok(Some(PreparedSourceCallNeedV1::Lexical(target))) => Some(target),
-            _ => None,
-        };
+        rows: &[Result<Option<PreparedSourceCallNeedV1>, String>], current: Option<&LexicalInstanceCallSourceTargetV1>| {
         super::provenance::resolve_sum_receiver_v1(
             need, source, &map_gets, &receiver_provenance, batch, selected,
             omitted_static_callers.get(&need.owner), rows, current,
@@ -405,11 +401,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             if let Some(sums) = add_edges.then(|| source.receiver_sums_v1()).flatten() {
                 for (index, need) in &candidates {
                     if need.self_receiver || rows[*index].is_err() { continue; }
-                    let Some(target) = resolve(need, &sums, rows, *index)? else { continue; };
                     let current = match &rows[*index] {
                         Ok(Some(PreparedSourceCallNeedV1::Lexical(current))) => Some(current),
                         _ => None,
                     };
+                    let Some(target) = resolve(need, &sums, rows, current)? else { continue; };
                     if current == Some(&target) { continue; }
                     let mut candidate = PreparedSourceCallNeedV1::Lexical(target);
                     qualify(&mut candidate)?;
@@ -445,15 +441,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         let sums = inventory.as_ref().ok().and_then(|source| source.receiver_sums_v1());
         let mut rejected = Vec::new();
         for (index, need) in &candidates {
-            if need.self_receiver || !matches!(rows[*index], Ok(Some(_))) {
-                continue;
-            }
+            let Ok(Some(PreparedSourceCallNeedV1::Lexical(current))) = &rows[*index] else { continue; };
+            if need.self_receiver { continue; }
             let target = match &sums {
-                Some(source) => resolve(need, source, rows, *index)?,
+                Some(source) => resolve(need, source, rows, Some(current))?,
                 None => None,
             };
-            if !matches!((&rows[*index], target),
-                (Ok(Some(PreparedSourceCallNeedV1::Lexical(current))), Some(target)) if current == &target) {
+            if target.as_ref() != Some(current) {
                 rejected.push((*index, need));
             }
         }

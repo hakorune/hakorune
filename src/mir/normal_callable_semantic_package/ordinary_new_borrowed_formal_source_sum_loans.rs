@@ -594,16 +594,12 @@ impl OriginalReceiverSumsV1<'_> {
     ) -> Option<(Box<str>, bool)> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
         let flow = input.function().expression_source().value_flow()?;
-        let owner = binding.owner();
-        if flow.owner() != owner || !flow.is_complete()
-            || !std::sync::Arc::ptr_eq(flow, self.0.flows.get(&owner)?)
-            || !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding)
-        {
+        if !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
             return None;
         }
-        let value = flow.read(site, binding)?;
+        let value = self.0.exact_read_v1(flow, site, binding)?;
         let origin = flow.origin(value)?;
-        let source = self.0.points.get(&(owner, value)).or_else(|| {
+        let source = self.0.points.get(&(binding.owner(), value)).or_else(|| {
             if entry_formal && matches!(origin, SourceValueOriginV1::Entry(original) if *original == binding) {
                 self.0.values.get(&binding)
             } else {
@@ -625,14 +621,22 @@ fn lend_original_point_sum(
 ) -> Option<Rc<SourceValueSumV1>> {
     product.corroborate_original_v1(inventory).then_some(())?;
     let sums = product.source_sums.as_ref()?;
-    let owner = binding.owner();
-    if flow.owner() != owner
-        || !flow.is_complete()
-        || !std::sync::Arc::ptr_eq(flow, sums.flows.get(&owner)?)
-    {
-        return None;
+    let value = sums.exact_read_v1(flow, site, binding)?;
+    sums.points.get(&(binding.owner(), value)).map(Rc::clone)
+}
+
+impl OriginalSourceSumsV1 {
+    fn exact_read_v1(
+        &self,
+        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
+        site: &SourceExprSiteV1,
+        binding: BindingRefV1,
+    ) -> Option<crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1> {
+        let owner = binding.owner();
+        if flow.owner() != owner || !flow.is_complete()
+            || !std::sync::Arc::ptr_eq(flow, self.flows.get(&owner)?) {
+            return None;
+        }
+        flow.read(site, binding)
     }
-    sums.points
-        .get(&(owner, flow.read(site, binding)?))
-        .map(Rc::clone)
 }

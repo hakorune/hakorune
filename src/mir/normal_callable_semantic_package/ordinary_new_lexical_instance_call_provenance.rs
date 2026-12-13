@@ -509,15 +509,14 @@ impl LexicalReceiverClassSourceV1<'_> {
         map_gets: &super::borrowed_formal_source::OriginalMapGetLoansV1,
     ) -> Result<Option<BorrowedReceiverSourceV1>, String> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
-        if let Some(read) = provisional.and_then(|row| row.declared_read_receiver_v1()) {
-            return Ok((read.declared_type() == class && read.binding() == need.receiver_binding
-                && read.read().site() == &need.receiver_site && read.corroborates_v1(input))
-                .then(|| BorrowedReceiverSourceV1::DeclaredRead(read.clone())));
-        }
-        if let Some(read) = self.callable_result_classes.declared_read_source_at_v1(
-            batch, selected, self.field_write_claims, self.parameters, input,
-            &need.receiver_site, self.app_main, omitted_caller,
-        ).map_err(freeze)? {
+        let read = match provisional.and_then(|row| row.declared_read_receiver_v1()) {
+            Some(read) => Some(read.clone()),
+            None => self.callable_result_classes.declared_read_source_at_v1(
+                batch, selected, self.field_write_claims, self.parameters, input,
+                &need.receiver_site, self.app_main, omitted_caller,
+            ).map_err(freeze)?,
+        };
+        if let Some(read) = read {
             return Ok((read.declared_type() == class && read.binding() == need.receiver_binding
                 && read.read().site() == &need.receiver_site && read.corroborates_v1(input))
                 .then(|| BorrowedReceiverSourceV1::DeclaredRead(read)));
