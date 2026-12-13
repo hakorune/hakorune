@@ -347,11 +347,10 @@ rg -q 'untyped_loop_comparison_with_two_carriers_requires_checked_source_route' 
 rg -q 'untyped_loop_comparison_with_body_call_requires_checked_source_route' "$LOOP_SCOPE_TESTS"
 # MIRBUILDER-GATE1-PARAM-RECEIVER-CALL-SOURCE-S0: the ordinary_new co-seal
 # cohort issues InstanceMethod lexical dispositions — claim-local receivers
-# from their sole new initializer, parameter receivers only when every
-# caller edge matching the callee selector+arity proves one agreed
-# ordinary-new claim class (universal proof; ambiguous/rebound/call-result
-# evidence vetoes and stays unarmed). Variable receivers consult the
-# lexical map only; `me`/`this` keep the strict declared-instance locator.
+# and parameter receivers use the converged SUM at the original read.
+# Parameter receivers require complete original incoming edges; unresolved
+# callers veto selection. Variable receivers consult the lexical map;
+# `me`/`this` keep the strict declared-instance locator.
 rg -q 'fn prepare_lexical_source_targets_v1' "$LEXICAL_INSTANCE_SOURCE_SRC"
 rg -q 'prepare_local_candidates_by_slot_v1' "$COSEAL_ISSUE_SOURCE"
 rg -q 'lexical_source_targets' "$COSEAL_ISSUE"
@@ -374,9 +373,8 @@ rg -q 'fn allowed_target_placements' "$CONTRACT_ISSUER"
 # class only when every package write to that field name is an
 # attributed `me.` write storing `new` of one agreed ordinary box —
 # non-`new` values, multi-class writers, unattributed receivers, and a
-# missing body-shape inventory all veto. The shared `initializer_class`
-# transports the claim into both parameter edges and claim-local
-# receivers.
+# missing body-shape inventory all veto. Original field evidence is
+# available to the SUM for both parameter edges and claim-local reads.
 FIELD_WRITE_CLAIM_SRC="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_field_write_claim.rs"
 rg -q 'struct OrdinaryNewFieldWriteClaimDraftV1' "$FIELD_WRITE_CLAIM_SRC"
 rg -q 'unattributed_fields' "$FIELD_WRITE_CLAIM_SRC"

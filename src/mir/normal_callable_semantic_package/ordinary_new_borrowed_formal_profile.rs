@@ -150,7 +150,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         contracts, app_main.map(|main| main.caller_source_ref_v1()),
         omitted_static_callers,
         probe,
-        Some(constructors), Some(entry_home_loans), Some(&mut candidates),
+        Some(constructors), &mut candidates,
     );
     let dynamic_provider_owners = super::borrowed_formal_source::dynamic_provider_owners_v1(
         selected, contracts, dynamic_source_calls,

@@ -44,44 +44,18 @@ impl<'a> LexicalReceiverClassSourceV1<'a> {
 }
 
 impl LexicalReceiverClassSourceV1<'_> {
-    /// Prove one callee `Parameter{index}` receiver's class from caller
-    /// edges. The callee must be the only selected declaration carrying its
-    /// name+arity, otherwise candidate edges cannot be attributed. Every
-    /// lexical/current-owner call site spelled with that selector+arity then
-    /// contributes its argument binding's sole-initializer claim class; the
-    /// parameter is proven only when every observed claim class collapses to
-    /// exactly one. Edges whose argument is rebound, lacks a sole
-    /// initializer, or is not a claim-proven local read carry no evidence —
-    /// they neither prove nor veto the parameter.
-    pub(super) fn prove_parameter_class(
-        &self,
-        batch: &VerifiedResolvedCallableSemanticBatchV1,
-        selected: &VerifiedSelectedCallableBatchMapV1,
-        need: &LexicalInstanceCallNeedV1,
-        index: u32,
-    ) -> Result<Option<Box<str>>, String> {
-        self.parameter_class(batch, selected, need.callee_slot, index, 0)
-    }
-
-    /// The `prove_parameter_class` join keyed on the containing function's
-    /// batch slot instead of a call-site need, so initializer-call receiver
-    /// bindings can reuse the same caller-edge proof.
-    fn parameter_class(
+    /// A declared take can seed the original candidate before incoming closes.
+    /// The complete incoming SUM still decides ordinary parameter receivers.
+    pub(super) fn taken_parameter_class(
         &self,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1,
         callee_slot: u32,
         index: u32,
-        depth: u32,
     ) -> Result<Option<Box<str>>, String> {
-        let Some(callee_key) = selected.keys().find_map(|selected_key| {
-            let SelectedNormalCallableKeyV1::Cataloged(key) = selected_key else {
-                return None;
-            };
-            (selected.batch_slot(selected_key) == Some(callee_slot)).then(|| key.clone())
-        }) else {
+        if !matches!(selected.key_for_batch_slot(callee_slot), Some(SelectedNormalCallableKeyV1::Cataloged(_))) {
             return Ok(None);
-        };
+        }
         // A take declaration supplies nominal class, not entry or ownership
         // permission. The original full incoming cohort still closes later.
         let mut contracts = self.parameters.for_batch_slot(callee_slot);
@@ -107,120 +81,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                 return Ok(None);
             }
         }
-        let callee_declarations = selected
-            .keys()
-            .filter(|selected_key| {
-                let SelectedNormalCallableKeyV1::Cataloged(key) = selected_key else {
-                    return false;
-                };
-                key.name() == callee_key.name() && key.arity() == callee_key.arity()
-            })
-            .count();
-        if callee_declarations != 1 {
-            return Ok(None);
-        }
-        // Universal quantification: every package call site spelled with the
-        // callee's selector+arity is a potential edge into it. Arming the
-        // parameter receiver requires every such edge to pass an argument
-        // that is a sole-initializer, never-rebound, claim-proven local read
-        // of one ordinary box — and all observed classes must collapse to a
-        // single name. Any edge we cannot prove vetoes the parameter; a
-        // vetoed or unproven parameter simply stays unarmed.
-        let mut classes = std::collections::BTreeSet::<Box<str>>::new();
-        let mut visit_edge = |slot, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>| -> Result<bool, String> {
-            let owner = input.owner();
-            for (_site, call) in input.function().method_calls() {
-                if call.selector() != callee_key.name()
-                    || call.arity() != callee_key.arity()
-                {
-                    continue;
-                }
-                let Some(class) = ({
-                    if !matches!(
-                        call.receiver(),
-                        ResolvedMethodCallReceiverSourceV1::Lexical(
-                            ResolvedLexicalRefV1::Local(_)
-                        ) | ResolvedMethodCallReceiverSourceV1::CurrentOwner
-                    ) {
-                        None
-                    } else {
-                        let Some(argument) = call
-                            .arguments()
-                            .iter()
-                            .find(|argument| argument.ordinal() == index)
-                        else {
-                            return Ok(false);
-                        };
-                        let Some(ResolvedLexicalRefV1::Local(argument_binding)) =
-                            input.function().variable_ref(argument.site())
-                        else {
-                            return Ok(false);
-                        };
-                        if argument_binding.owner() != owner
-                            || input.function().assignment_targets().any(|(_, target)| {
-                                matches!(
-                                    target,
-                                    ResolvedAssignmentTargetV1::BindingRebind(rebound)
-                                        if *rebound == argument_binding
-                                )
-                            })
-                        {
-                            return Ok(false);
-                        }
-                        let mut initializers =
-                            input.function().expression_source().initializers().filter(
-                                |initializer| initializer.binding() == argument_binding,
-                            );
-                        let Some(initializer) = initializers.next() else {
-                            return Ok(false);
-                        };
-                        if initializers.next().is_some() {
-                            return Ok(false);
-                        }
-                        let Some(initializer_site) = initializer.initializer_site() else {
-                            return Ok(false);
-                        };
-                        self.initializer_class(
-                            batch,
-                            selected,
-                            slot,
-                            owner,
-                            input,
-                            initializer_site,
-                            depth + 1,
-                        )?
-                    }
-                }) else {
-                    return Ok(false);
-                };
-                let class: Box<str> = class;
-                if !self
-                    .ordinary_box_names
-                    .iter()
-                    .any(|name| name.as_ref() == class.as_ref())
-                {
-                    return Ok(false);
-                }
-                classes.insert(class);
-            }
-            Ok(true)
-        };
-        let veto = batch.try_for_each_lowering_input(|slot, input| {
-            use std::ops::ControlFlow;
-            match visit_edge(slot, input) {
-                Ok(true) => ControlFlow::Continue(()),
-                Ok(false) => ControlFlow::Break(Ok(())),
-                Err(error) => ControlFlow::Break(Err(error)),
-            }
-        }).map_err(|_| freeze("lexical-instance-call/batch-loan"))?;
-        if let std::ops::ControlFlow::Break(result) = veto {
-            result?;
-            return Ok(None);
-        }
-        match classes.len() {
-            1 => Ok(classes.into_iter().next()),
-            _ => Ok(None),
-        }
+        Ok(None)
     }
 
     /// Structural source precondition only. Numeric writer closure and every
@@ -353,18 +214,8 @@ impl LexicalReceiverClassSourceV1<'_> {
                             .and_then(|origin| self.new_classes.get(&OwnedExprSiteV1::new(need.owner, origin.clone())));
                         return Ok(acquired.map(|class| (class.clone(), None)));
                     }
-                    let mut initializers = input
-                        .function()
-                        .expression_source()
-                        .initializers()
-                        .filter(|initializer| initializer.binding() == need.receiver_binding);
-                    let Some(initializer) = initializers.next() else {
-                        return Ok(None);
-                    };
-                    if initializers.next().is_some() {
-                        return Ok(None);
-                    }
-                    let Some(initializer_site) = initializer.initializer_site() else {
+                    let Some(initializer_site) = input.function().expression_source().sole_initializer(need.receiver_binding)
+                        .and_then(|initializer| initializer.initializer_site()) else {
                         return Ok(None);
                     };
                     let class = self.initializer_class(
@@ -505,8 +356,8 @@ impl LexicalReceiverClassSourceV1<'_> {
     }
 
     /// Class provenance for one lexical binding inside the containing
-    /// function: a parameter proven by the universal caller-edge join,
-    /// or a local proven by its sole initializer. Rebound bindings and
+    /// function: a declared take seed or a local's sole initializer.
+    /// The final receiver uses the original incoming SUM. Rebound bindings and
     /// non-lexical kinds prove nothing.
     fn binding_class(
         &self,
@@ -519,12 +370,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         depth: u32,
     ) -> Result<Option<Box<str>>, String> {
         if binding.owner() != owner
-            || input.function().assignment_targets().any(|(_, target)| {
-                matches!(
-                    target,
-                    ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding
-                )
-            })
+            || !super::super::result_class_claim::binding_is_unrebound(input.function(), binding)
         {
             return Ok(None);
         }
@@ -533,21 +379,11 @@ impl LexicalReceiverClassSourceV1<'_> {
         };
         match record.kind() {
             BindingKindV1::Parameter { index } => {
-                self.parameter_class(batch, selected, batch_slot, index, depth + 1)
+                self.taken_parameter_class(batch, selected, batch_slot, index)
             }
             BindingKindV1::Local { .. } => {
-                let mut initializers = input
-                    .function()
-                    .expression_source()
-                    .initializers()
-                    .filter(|initializer| initializer.binding() == binding);
-                let Some(initializer) = initializers.next() else {
-                    return Ok(None);
-                };
-                if initializers.next().is_some() {
-                    return Ok(None);
-                }
-                let Some(initializer_site) = initializer.initializer_site() else {
+                let Some(initializer_site) = input.function().expression_source().sole_initializer(binding)
+                    .and_then(|initializer| initializer.initializer_site()) else {
                     return Ok(None);
                 };
                 let Some(class) = self.initializer_class(

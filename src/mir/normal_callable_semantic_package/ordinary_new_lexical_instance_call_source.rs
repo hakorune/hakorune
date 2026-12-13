@@ -500,7 +500,7 @@ pub(super) fn checked_i64_dynamic_destination_v1(
         }).count() == 1
 }
 
-pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_targets_v1(
+pub(super) fn prepare_lexical_source_targets_v1(
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
@@ -517,8 +517,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
         &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> Result<Option<StoredReceiverSourceV1>, String>,
     constructors: Option<&crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1>,
-    _entries: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
-    mut candidates: Option<&mut Vec<(usize, LexicalInstanceCallNeedV1)>>,
+    candidates: &mut Vec<(usize, LexicalInstanceCallNeedV1)>,
 ) -> PreparedSourceNeedsV1 {
     let source = provenance::LexicalReceiverClassSourceV1::prepared(
         new_classes,
@@ -689,9 +688,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 }
                 SourceReceiverNeedV1::Lexical(need) => need,
             };
-            if let Some(candidates) = &mut candidates {
-                candidates.push((index, need.clone()));
-            }
+            candidates.push((index, need.clone()));
             (|| -> Result<Option<PreparedSourceCallNeedV1>, String> {
                 let mut borrowed_receiver_source = None;
                 let class = if need.self_receiver {
@@ -710,7 +707,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_lexical_source_t
                 } else {
                     match need.parameter_index {
                         Some(index) => {
-                            match source.prove_parameter_class(batch, selected, &need, index)? {
+                            match source.taken_parameter_class(batch, selected, need.callee_slot, index)? {
                                 Some(class) => class,
                                 None => return Ok(None),
                             }
