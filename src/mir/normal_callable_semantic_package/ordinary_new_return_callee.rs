@@ -33,16 +33,9 @@ impl OrdinaryNewClaimLedgerV1 {
         loan: Option<&ObjectReturnCallQualificationV1>,
     ) -> Result<Option<CalleeExits>, String> {
         if let Some(loan) = loan {
-            if loan.key() != target.target()
-                || loan.call() != target.call_site()
-                || self
-                    .callable_result_classes
-                    .object_return_qualification(loan.value())
-                    .as_ref()
-                    != Some(loan)
-                || !target
-                    .object_return_sources()
-                    .is_some_and(|rows| rows.contains(loan))
+            if !self
+                .callable_result_classes
+                .matches_object_return_target_v1(loan, target)
             {
                 return Err(freeze("callee-call-qualification"));
             }

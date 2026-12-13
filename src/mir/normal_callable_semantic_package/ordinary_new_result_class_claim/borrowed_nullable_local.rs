@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn nullable_local_lender_uses_callee_roots_without_caller_return_outcome() {
         with_source_claims_fixture(SOURCE, |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, facts, _) =
+            let (fields, _, facts, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,
@@ -401,7 +401,7 @@ mod tests {
                         batch, selected, &fields, parameters, &loan,
                      None)
                     .unwrap();
-                let (_, _, foreign, _) =
+                let (_, _, foreign, ..) =
                     super::super::super::coseal_issue::source_claims::prepare_source_claims(
                         batch,
                         selected,
@@ -455,7 +455,7 @@ mod tests {
     fn declared_read_local_retains_original_new_without_formal_or_home() {
         let source = "box Token {} box Door { identity(p: Token): Token from p { return p } probe() { local p = new Token() local same = me.identity(p) return 0 } } static box Main { main() { return 0 } }";
         with_source_claims_fixture(source, |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, facts, _) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
+            let (fields, _, facts, ..) = super::super::super::coseal_issue::source_claims::prepare_source_claims(
                 batch, selected, main, constructors, parameters, Rc::clone(writers), None).unwrap();
             let key = CanonicalSameModuleCallableKeyV1::instance_box_method("Door", "probe", 0);
             let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(key)).unwrap();
@@ -491,7 +491,7 @@ mod tests {
     #[test]
     fn nullable_local_lender_refuses_alias_rebind_and_keeps_fresh_result_separate() {
         with_source_claims_fixture(SOURCE, |batch, selected, constructors, parameters, main, writers| {
-            let (fields, _, facts, _) =
+            let (fields, _, facts, ..) =
                 super::super::super::coseal_issue::source_claims::prepare_source_claims(
                     batch,
                     selected,

@@ -124,7 +124,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     // Owned field children per canonical object: `Some` means every
     // residence-capable declared field has a sealed birth-side residence,
     // `None` means the disposition needs children the package never proved.
-    let (field_write_claims, field_residences, callable_result_classes, mut owned_field_children) =
+    let (field_write_claims, field_residences, callable_result_classes, mut owned_field_children, payloads) =
         source_claims::prepare_source_claims(
             batch,
             selected,
@@ -165,7 +165,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
         array_field_write_candidates.extend(census.write_fields.into_vec());
         array_field_get_candidates.extend(census.field_reads.into_vec());
     }
-    let map_gets = super::lexical_instance_call::OriginalMapGetLoansV1::default();
+    let map_gets = super::lexical_instance_call::OriginalMapGetLoansV1::new(payloads);
     let (
         names,
         mut local_candidates,

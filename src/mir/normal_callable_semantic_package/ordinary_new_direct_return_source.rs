@@ -138,8 +138,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         };
         let arguments = proof.acquisition().arguments();
-        if target.call_site() != loan.call()
-            || target.target() != loan.key()
+        if !loan.matches_call_v1(target.call_site(), target.target())
             || !target
                 .object_return_sources()
                 .is_some_and(|rows| rows.contains(loan))

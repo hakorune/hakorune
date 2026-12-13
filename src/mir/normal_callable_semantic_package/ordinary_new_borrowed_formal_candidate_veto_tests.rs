@@ -1,6 +1,7 @@
 //! A source candidate must retain scanner vetoes beside otherwise good input.
 use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_fixture;
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 
 #[test]
@@ -55,11 +56,14 @@ fn candidate_integer_agreement_refuses_good_row_plus_unresolved_caller_veto() {
     assert!(inventory.collect_vetoes_v1(true).contains(&contract.owner));
     let empty_loans =
         crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1::issue(Box::new([]));
+    let map_gets = source_seeds::OriginalMapGetLoansV1::new(MapFieldPayloadLoansV1::new(
+        package.batch(), &package.selected, &package.instance_constructors, Default::default(),
+    ));
     let original_seeds = source_seeds::prepare_original_formal_seeds_v1(
         package.batch(), &package.selected, &empty_loans, &package.instance_constructors,
         &package.ordinary_new_claim_ledger.callable_result_classes, &BTreeMap::new(),
         &package.parameter_contracts, &definitions, &inventory, &BTreeMap::new(), None,
-        &BTreeMap::new(), &[], &[], None, &BTreeMap::new(), None, &[], &Default::default(),
+        &BTreeMap::new(), &[], &[], None, &BTreeMap::new(), None, &[], &map_gets,
     ).unwrap();
     let (objects, integers, _) = original_seeds.selected_views_v1(
         &BTreeMap::new(), package.batch(), &package.instance_constructors,

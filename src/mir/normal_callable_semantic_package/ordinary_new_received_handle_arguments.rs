@@ -44,9 +44,8 @@ pub(super) fn received_handle_arguments_v1(
     let first = &loans[0];
     if destination.owner() != site.owner()
         || loans.iter().any(|loan| {
-            loan.call() != site
+            !loan.matches_call_v1(site, first.key())
                 || loan.value().owner() != site.owner()
-                || loan.key() != first.key()
                 || loan.class() != first.class()
                 || !matches!(loan.class(), OrdinaryNewResultClassV1::Object(_))
         })

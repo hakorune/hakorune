@@ -60,8 +60,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let arguments = self.checked_completed_original_instance_target_arguments_v1(source, selected, catalog, signatures)?
             .ok_or_else(|| freeze("borrowed-nullable-call/input-incomplete"))?;
         if incoming.callee != source.callee_owner()
-            || incoming.source.require_instance()? != source || loan.call() != source.call_site()
-            || loan.key() != source.target() || loan.callee_owner() != source.callee_owner()
+            || incoming.source.require_instance()? != source
+            || loan.call_identity_v1() != source.call_identity_v1()
             || support.formal_ordinal().is_some_and(|ordinal| ordinal >= source.target().arity())
             || observed.borrowed_nullable_call() != Some(loan) || observed.arguments() != arguments
             || match loan.local() {

@@ -1,5 +1,6 @@
 //! Single composition fold over source exits; never a Home issuer.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 use super::product::SourceResultRowV1;
 use super::{
     OrdinaryNewResultClassClaimsV1, OrdinaryNewResultClassV1, PendingExitV1, PendingResultExitV1,
@@ -230,6 +231,7 @@ impl OrdinaryNewResultClassClaimDraftV1 {
         parameter_contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
         entry_home: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1>,
+        payloads: &MapFieldPayloadLoansV1<'_>,
     ) -> OrdinaryNewResultClassClaimsV1 {
         use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
         let mut pending: BTreeMap<
@@ -258,7 +260,7 @@ impl OrdinaryNewResultClassClaimDraftV1 {
                     return None;
                 };
                 let stored = entry_home.and_then(|entries| witness::map_stored_result_source_v1(
-                    input, &row, batch, selected, constructors, entries, field_write_claims));
+                    input, &row, batch, selected, constructors, entries, field_write_claims, payloads));
                 row.exits
                     .iter()
                     .map(|(site, exit)| {
@@ -398,7 +400,7 @@ impl OrdinaryNewResultClassClaimDraftV1 {
             }
         }
         if let Some(entries) = entry_home {
-            claims.set_map_installs(witness::map_install_sources_v1(batch, selected, constructors, entries, field_write_claims));
+            claims.set_map_installs(witness::map_install_sources_v1(batch, selected, constructors, entries, field_write_claims, payloads));
         }
         claims
     }

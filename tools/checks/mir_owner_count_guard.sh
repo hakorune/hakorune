@@ -131,6 +131,8 @@ approved.setdefault("lexical_receiver_class_owners", 4)
 # DL-17e-b shares the original receiver acquisition between result queries.
 approved.setdefault("receiver_result_acquisition_owners", 1)
 approved.setdefault("exact_original_call_identity_owners", 1)
+# Keep the source qualification and the independent witness comparisons.
+approved.setdefault("original_object_return_call_site_key_checks", 4)
 approved.setdefault("original_call_sum_projection_owners", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')

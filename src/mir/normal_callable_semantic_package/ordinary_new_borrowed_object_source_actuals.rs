@@ -1,6 +1,7 @@
 //! Original Instance source arguments remain on the existing pending actual row.
 //! No source phase owns opaque proofs or grants entry/ABI/Normal permission.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ObjectReturnCallQualificationV1;
 
 pub(super) use super::argument_source::ObjectActualHomeSourceV1;
 
@@ -121,10 +122,7 @@ pub(super) fn prepare_object_source_actuals_v1(
     };
     let qualifications = target.object_return_sources();
     if qualifications.is_some_and(|rows| {
-        rows.is_empty()
-            || rows
-                .iter()
-                .any(|loan| loan.call() != call || loan.key() != target.target())
+        !ObjectReturnCallQualificationV1::matches_call_sources_v1(rows, call, target.target())
     }) {
         return Err(freeze("borrowed-object/source-actual-identity"));
     }

@@ -652,7 +652,7 @@ fn nullable_child_guard_never_infers_cross_field_correlation() {
             static box Main {{ main() {{ return 0 }} }}");
         super::super::super::result_class_claim::with_source_claims_fixture(
             &text, |batch, selected, constructors, parameters, main, writers| {
-                let (_, _, facts, _) = super::prepare_source_claims(batch, selected, main,
+                let (_, _, facts, ..) = super::prepare_source_claims(batch, selected, main,
                     constructors, parameters, std::rc::Rc::clone(writers), None).unwrap();
                 let relations: Vec<_> = facts.construction_child_relations()
                     .filter(|relation| relation.is_unqualified_dynamic_v1()).collect();
@@ -675,7 +675,7 @@ fn nullable_child_guard_never_infers_cross_field_correlation() {
     ] {
         super::super::super::result_class_claim::with_source_claims_fixture(
             &text, |batch, selected, constructors, parameters, main, writers| {
-                let (_, _, facts, _) = super::prepare_source_claims(batch, selected, main,
+                let (_, _, facts, ..) = super::prepare_source_claims(batch, selected, main,
                     constructors, parameters, std::rc::Rc::clone(writers), None).unwrap();
                 let site = facts.construction_child_relations().next().unwrap().outer().clone();
                 let candidate = super::field_source::declared_stored_child_field_v1(
@@ -698,7 +698,7 @@ fn nullable_child_guard_never_infers_cross_field_correlation() {
     ] {
         super::super::super::result_class_claim::with_source_claims_fixture(
             &text, |batch, selected, constructors, parameters, main, writers| {
-                let (_, _, facts, _) = super::prepare_source_claims(batch, selected, main,
+                let (_, _, facts, ..) = super::prepare_source_claims(batch, selected, main,
                     constructors, parameters, std::rc::Rc::clone(writers), None).unwrap();
                 let site = facts.construction_child_relations().next().unwrap().outer().clone();
                 let pair = super::field_source::declared_stored_child_field_v1(

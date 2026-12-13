@@ -1,5 +1,6 @@
 //! Source field-writer candidates; fixed-point closure stays with composition.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::container_field_uses::MapFieldPayloadLoansV1;
 
 impl FieldCandidatesV1 {
     pub(in super::super) fn prepare(
@@ -12,6 +13,7 @@ impl FieldCandidatesV1 {
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         needs: &[Result<Option<super::super::super::source::PreparedSourceCallNeedV1>, String>],
         results: &super::super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+        payloads: &MapFieldPayloadLoansV1<'_>,
     ) -> Rc<Self> {
         let new_source = original
             .map_err(Clone::clone)
@@ -99,7 +101,7 @@ impl FieldCandidatesV1 {
                         definitions,
                         contracts,
                         needs,
-                        batch, selected, claims, results,
+                        batch, selected, claims, results, payloads,
                     ))
                 };
                 let prepared = if let Some(birth) = write.birth_source() {

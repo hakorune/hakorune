@@ -83,4 +83,5 @@ lexical_receiver_class_owners	1
 # DL-17e-b uses one original receiver acquisition check for scalar result demand.
 receiver_result_acquisition_owners	1
 exact_original_call_identity_owners	1
+original_object_return_call_site_key_checks	4
 original_call_sum_projection_owners	1

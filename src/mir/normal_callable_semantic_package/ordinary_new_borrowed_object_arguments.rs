@@ -14,12 +14,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_object_a
     loan: &ObjectReturnCallQualificationV1,
     ledger: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<ObjectCallSourceSupportV1, String> {
-    if loan.call() != target.call_site()
-        || loan.key() != target.target()
+    if !loan.matches_call_v1(target.call_site(), target.target())
         || target.argument_sites().len() != loan.key().arity() as usize
         || target
             .object_return_sources()
-            .is_some_and(|required| !required.iter().any(|original| original == loan))
+            .is_some_and(|required| !required.contains(loan))
         || loan.witnesses().is_empty()
         || loan.witnesses().iter().any(|witness| {
             !matches!(witness.step(),
