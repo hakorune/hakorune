@@ -38,8 +38,10 @@ pub(super) fn observe<E>(
     {
         return declined(statement.site(), 3);
     }
-    let literal = input.function().expression_source().literal(site);
-    if !locals.in_source_loop_v1() && matches!(literal, Some(ResolvedLiteralSourceV1::String(_))) {
+    if matches!(
+        input.function().expression_source().literal(site),
+        Some(ResolvedLiteralSourceV1::String(_))
+    ) {
         locals.install_static_text(initializer.binding(), site.clone());
         return Ok(true);
     }
@@ -82,8 +84,8 @@ pub(super) fn observe<E>(
     let root_compare = source.nodes()[0].binary().is_some_and(|binary| crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()).is_some());
     // Every Local of a selected source Loop body needs its complete
     // evaluation frame, including a scalar literal or a plain read.
-    let loop_scalar_requested = locals.in_source_loop_v1() && (root_reference
-        || literal.and_then(ResolvedLiteralSourceV1::home_neutral_constant).is_some());
+    let loop_scalar_requested = locals.in_source_loop_v1() && (root_reference || matches!(source.nodes()[0].source(),
+        ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::Bool(_))));
     if !copy_requested && !arithmetic_requested
         && !loop_scalar_requested
         && !root_add
@@ -294,12 +296,6 @@ pub(super) fn observe<E>(
         locals.install_dynamic_invocation_result(frame.binding(), std::rc::Rc::clone(&frame));
     } else if frame.is_text_residence() {
         locals.acquire_text_initializer(homes, frame);
-    } else if let Some(literal) = frame.plain_literal_v1() {
-        match literal {
-            ResolvedLiteralSourceV1::String(_) => locals.install_static_text(frame.binding(), site.clone()),
-            ResolvedLiteralSourceV1::Null => locals.install_observed(frame.binding(), OrdinaryObservation::Null),
-            _ => return declined(statement.site(), 9),
-        }
     } else {
         return declined(statement.site(), 9);
     }

@@ -565,7 +565,7 @@ pub(super) fn observe_if_statement<'a, E>(
     let dynamic_joins = join_locals.lexical_dynamic_joins_v1(statement.site());
     locals.record_source_loop_if_v1(
         statement.site(), *bundle, then_control_body, else_control_body,
-        then_path.terminated, else_path.terminated, both_paths_available, dynamic_joins,
+        then_path.terminated, else_path.terminated, both_paths_available && branch_issue.is_none(), dynamic_joins,
     );
     *locals = join_locals;
     homes.commit(join_homes);

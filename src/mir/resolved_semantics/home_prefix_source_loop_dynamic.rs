@@ -66,6 +66,14 @@ impl SourceLoopDynamicProducerV1 {
 
 pub(crate) type BranchNormalDynamicSourceV1 = super::text_branch::BranchNormalSourceV1<DynamicBranchInputV1>;
 
+impl BranchNormalDynamicSourceV1 {
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn acquires_initializer_v1(&self, original: &SourceExprSiteV1) -> bool {
+        self.incoming().iter().any(|(_, _, input)| {
+            matches!(input, DynamicBranchInputV1::Acquire { definition, .. } if definition == original)
+        })
+    }
+}
+
 /// One original input and the responsibility that it contributes on Normal.
 #[derive(Debug, Clone)]
 pub(crate) enum DynamicBranchInputV1 {

@@ -81,7 +81,10 @@ impl CheckedInitializerExpressionFrameV1 {
         if self.owns_root() {
             return None;
         }
-        plain_literal(self.source())
+        let ExpressionNodeSourceV1::Literal(literal) = self.source().nodes().first()?.source() else {
+            return None;
+        };
+        Some(literal)
     }
     pub(crate) fn reuses_initializer_v1(&self) -> bool {
         self.is_text_residence()
@@ -155,15 +158,6 @@ impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn owns_root(&self) -> bool {
         self.evaluation.owned_result_nodes().contains(&0) || self.checks_text_destination_v1()
     }
-}
-
-fn plain_literal(
-    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
-) -> Option<&super::super::ResolvedLiteralSourceV1> {
-    // The prepared expression plan gives a literal root no child expressions.
-    let node = source.nodes().first()?;
-    let ExpressionNodeSourceV1::Literal(literal) = node.source() else { return None; };
-    literal.home_neutral_constant().map(|_| literal)
 }
 
 pub(in crate::mir::resolved_semantics) fn declares_text_v1(
@@ -313,9 +307,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
         core.scalar_read_result_class_v1() == Some(Class::Bool));
     let bool_root = bool_comparison
         || (classes[0] == Leaf::Value(Class::Bool) && (copy_root || bool_read));
-    let neutral_loop_literal = loop_scalar_frame && plain_literal(&source).is_some();
     if evaluation.transfers_node(0)
-        || (!neutral_loop_literal && !matches!(classes[0], Leaf::Value(Class::String | Class::I64))
+        || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root
             && !dynamic_alias_root
             && !(declares_text_v1(initializer) && evaluation.has_checked_text_operand_v1())
@@ -335,14 +328,46 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     }
     // Destination owns the installed Text root; child acquisitions stay in
     // the common ordered evaluation regardless of the destination's class.
-    if classes[0] == Leaf::Value(Class::String) && !neutral_loop_literal
-        && !evaluation.owned_result_nodes().contains(&0) {
+    if classes[0] == Leaf::Value(Class::String) && !evaluation.owned_result_nodes().contains(&0) {
         return Ok(None);
     }
     let Some(candidate) = initializer_plan_v1(evaluation, signed_root_sum) else {
         return Ok(None);
     };
     Ok(ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)?.ok())
+}
+
+/// A previously unqualified Loop Local can gain an execution frame only
+/// when the source join acquires its exact reaching initializer.
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_branch_literal_initializer_v1(
+    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+    proof: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1,
+    homes: &[LiveHomeV1],
+) -> Option<HomeExpressionPlanV1> {
+    let definition = initializer.initializer_site()?;
+    if proof.binding() != initializer.binding() || !proof.acquires_initializer_v1(definition) {
+        return None;
+    }
+    let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
+    let source = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
+        &ledger, input.body_shape(), initializer,
+    ).ok()?;
+    if !source.admits_prior_homes_v1(homes) {
+        return None;
+    }
+    let prepared = super::leaves::prepare_expression_calls_v1::<std::convert::Infallible>(
+        &source, super::leaves::ExpressionLeafProfileV1::LocalInitializer,
+        &BTreeMap::new(), homes, &mut |_| Ok(None),
+    ).ok()??;
+    let (evaluation, fields, _) = super::qualification::qualify_expression_evaluation_v1::<std::convert::Infallible>(
+        prepared, Vec::new(), &mut |_| None, &mut |_| None, &mut |_| None,
+        &mut |_| None, &mut |_| None,
+    ).ok()?.ok()?;
+    if !fields.is_empty() {
+        return None;
+    }
+    initializer_plan_v1(evaluation, None)
 }
 
 fn initializer_plan_v1(
