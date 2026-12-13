@@ -125,8 +125,7 @@ impl OrdinaryNewResultClassClaimsV1 {
                 return Err("callee-witness-role");
             };
             if caller.site() != loan.value()
-                || site != loan.call()
-                || key != loan.key()
+                || !loan.matches_call_v1(site, key)
                 || substitution.is_some()
                 || !Rc::ptr_eq(child, callee)
                 || caller.origin() != callee.origin()

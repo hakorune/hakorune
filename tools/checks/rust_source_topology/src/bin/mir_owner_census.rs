@@ -50,6 +50,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("object_actual_phase_owners", "fn select_original_object_actual_phase_v1"),
     ("lexical_receiver_class_owners", "original SUM receiver selection and retired provenance decisions"),
     ("receiver_result_acquisition_owners", "original receiver New acquisition for scalar result demand"),
+    ("original_object_return_call_site_key_checks", "paired call-site and key equality checks on the same original loan, including independent witness checks"),
     ("exact_original_call_identity_owners", "four-coordinate Call identity type and inline key/owner/receiver comparison clusters"),
     ("original_call_sum_projection_owners", "original checked Call result value alternatives for SUM"),
     ("original_formal_source_union_owners", "original formal source projection or SUM resolver"),
@@ -179,6 +180,53 @@ fn collect_call_identity_comparisons(expression: &Expr, rows: &mut BTreeMap<(Str
                     *rows.entry(pair).or_default() |= l;
                 }
             }
+        }
+        _ => {}
+    }
+}
+
+// A loan's original call site and callable key may be matched against bare
+// bindings or a target's projections. Each pair belongs to its smallest
+// boolean subtree, independent of local names, comparison order and polarity.
+fn collect_call_site_key_operand(expression: &Expr, rows: &mut BTreeMap<String, [usize; 2]>) {
+    let (receiver, member) = match expression {
+        Expr::Reference(reference) => return collect_call_site_key_operand(&reference.expr, rows),
+        Expr::Paren(paren) => return collect_call_site_key_operand(&paren.expr, rows),
+        Expr::Tuple(tuple) => {
+            for element in &tuple.elems {
+                collect_call_site_key_operand(element, rows);
+            }
+            return;
+        }
+        Expr::MethodCall(call) if call.args.is_empty() => (&call.receiver, &call.method),
+        Expr::Field(field) => {
+            let syn::Member::Named(member) = &field.member else { return };
+            (&field.base, member)
+        }
+        _ => return,
+    };
+    let coordinate = match member.to_string().as_str() {
+        "call" => 0,
+        "key" => 1,
+        _ => return,
+    };
+    let mut receiver = receiver.as_ref();
+    while let Expr::Paren(paren) = receiver {
+        receiver = &paren.expr;
+    }
+    rows.entry(receiver.to_token_stream().to_string()).or_default()[coordinate] += 1;
+}
+
+fn collect_call_site_key_checks(expression: &Expr, rows: &mut BTreeMap<String, [usize; 2]>) {
+    match expression {
+        Expr::Paren(paren) => collect_call_site_key_checks(&paren.expr, rows),
+        Expr::Binary(binary) if matches!(binary.op, syn::BinOp::And(_) | syn::BinOp::Or(_)) => {
+            collect_call_site_key_checks(&binary.left, rows);
+            collect_call_site_key_checks(&binary.right, rows);
+        }
+        Expr::Binary(binary) if matches!(binary.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_)) => {
+            collect_call_site_key_operand(&binary.left, rows);
+            collect_call_site_key_operand(&binary.right, rows);
         }
         _ => {}
     }
@@ -1082,11 +1130,37 @@ impl<'a> Visit<'a> for Census<'_> {
         if matches!(item.op, syn::BinOp::And(_) | syn::BinOp::Or(_))
             && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
         {
+            let mut left = BTreeMap::new();
+            let mut right = BTreeMap::new();
+            collect_call_site_key_checks(&item.left, &mut left);
+            collect_call_site_key_checks(&item.right, &mut right);
+            for (receiver, [left_sites, left_keys]) in left {
+                let Some([right_sites, right_keys]) = right.get(&receiver).copied() else {
+                    continue;
+                };
+                let paired = (left_sites + right_sites).min(left_keys + right_keys);
+                let already_paired = left_sites.min(left_keys) + right_sites.min(right_keys);
+                for _ in already_paired..paired {
+                    self.hit("original_object_return_call_site_key_checks", item.op.span());
+                }
+            }
             let mut rows = BTreeMap::new();
             collect_call_identity_comparisons(&item.left, &mut rows);
             collect_call_identity_comparisons(&item.right, &mut rows);
             if rows.values().any(|bits| *bits == 7) {
                 self.hit("exact_original_call_identity_owners", item.op.span());
+            }
+        }
+        if matches!(item.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_))
+            && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
+        {
+            let mut rows = BTreeMap::new();
+            collect_call_site_key_operand(&item.left, &mut rows);
+            collect_call_site_key_operand(&item.right, &mut rows);
+            for [sites, keys] in rows.into_values() {
+                for _ in 0..sites.min(keys) {
+                    self.hit("original_object_return_call_site_key_checks", item.op.span());
+                }
             }
         }
         if matches!(item.op, syn::BinOp::Eq(_) | syn::BinOp::Ne(_))
