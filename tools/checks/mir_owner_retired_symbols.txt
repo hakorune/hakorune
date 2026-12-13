@@ -71,3 +71,7 @@ emit_legacy_call
 is_unified_call_enabled
 NYASH_MIR_UNIFIED_CALL
 NYASH_JSON_SCHEMA_V1
+# DL-17c: key-specific source traversal functions.
+issue_array_length_chain
+issue_blocks_kind_chain
+issue_blocks_length_chain
