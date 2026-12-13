@@ -256,6 +256,8 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DL-17e | DL-17d の後退の直しと証拠の正規化(close-35、Astra の案 D、残る増分はユーザーが例外で承認) | 済(`18a8ade1ae`、統合 `f657fe029b`): close-35 の 33 入力(成功→拒否 9 を含む)を戻した。「結果を今要求できるか」を元の取得の判定 1 つにし、一律の条件を消した。元 Call の照合 12→1(借用 4 点の型 1)、受け手の read 2→1、Call 結果→SUM の変換 1、完了順 2→1、Map Get の発行は CoSeal ごとに 1。全 Null の static の到達を {Null} に精密化。毎回全コーパスで未承認差 0、Stage1 1.00 倍。本体 +327、test +12(DL-17d と合わせ +586 は「SUM で受け手を決める」機能の例外) |
 | DL-17f | DL-17e で残った既存の重複の整理(付録 2026-12-14) | 済(`b96ca777ab`、統合 `3fff1e9e5f`): object 結果の資格の site・key 照合を `object_return_loan.rs` の 1 か所へ(手書きの同時照合 16→4、残りは別種の独立検査)。nullable の 2 か所は元 Call の 4 点を借りる。Map payload の調査は CoSeal ごとに 1 回(観測で 2→1・17→1)。呼ぶ側の拒否名・位置は不変、全コーパス差 0。本体 +93(Map の寿命の引き回し)、test +67。資格は receiver を持たないので 4 点の型へ移さない |
 | ST-11 | Stage1 の壁 A(`using_collector_box.hako:51`): 合流後の局所を static の実引数に貸す(Astra 2026-12-14 §2) | 済(`050a449c53`、統合 `25ef928728`): 零使用の `emit_registry_only_arraymap` を退役(dump の壁が B Map → B Text)。局所の到達値の読みを 2→1、Resolve の読取位置・束縛・到達値・支えを既存の static 引数計画へ。元の種類のまま貸し、`:50` から Text は決めない。短絡と後続 Fault の EXE 2 本。全コーパスの差は後の壁への移動だけ。本線の EXE 側の壁は `:51` → `:54` の Binary(W-4b)。本体 +99 |
+| ST-12 | 壁 B Text(`func_scanner.hako:626`)の受理 | 止めた(公開 ABI が要る): 普通の ArrayBox を関数の外へ渡す表し方が無い。Astra 2026-12-14 の答え: 12/10 の counted Box に Array を足し、返す・貸して書く・代入で共有を 1 つの参照で通す(公開の変更 A〜F、ユーザーの承認待ち)。code の変更 0 |
+| ST-14 | Stage1 `using_collector_box.hako:54–55` の `repeated-walk-drift` | 済(`f3bf24653a`、統合 `78b5466c14`): 短絡の条件と呼び出しの一覧で同じ実引数を 2 回準備していたのを 1 本に(2→1)。`>=` の型の表を既存の checked 比較の契約へ(2→1)。既存の `dynamic_carrier_sub_i64` で公開名 0。縮約 2 本は直接 EXE と再リンクで一致。全コーパスは後の壁への移動だけ、既知の赤 1 本が成功(台帳 55→54)。本線の EXE 側の壁は `:129` の `skip_ws(line, 0)`。本体 +55 |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -411,7 +413,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | # | やる事 | 状態 |
 |---|---|---|
-| ST-12 | 壁 B Text(`func_scanner.hako:626`): 配列を返す Call の全 Return の要素を既存 SUM で求め、利用側の条件だけを検査(範囲・holder の代入は別に確かめる) | ST-11 の後 |
+| AB-1〜5 | 配列の境界(Astra 2026-12-14): Array を counted Box の種類にして、局所の共有代入 → 返す → 貸して書く → `:626` の B Text → 実物の helper の連鎖と 4 入口、の順に 1 回ずつ EXE で確かめる | ユーザーの承認待ち(公開の変更 A〜F) |
 | ST-13 | 壁 C(本線にもある `clean_env_value(env.get(...))`): 解決済みの EnvGet の結果を元 site から引数へ貸す。`Unknown` の救済はしない。本線の先頭に出た時に繰り上げ | 後 |
 | CLI-1 | `.hako` の CLI の欠損 env: `stage1_cli_env.hako:134` などの clean の先頭で null を空にする(`"" + null` の TypeError は言語の決まりのまま) | 後(独立) |
 | PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
