@@ -30,14 +30,14 @@ fn stored_child_receiver_corroboration_rejects_identity_drift() {
         assert_eq!(callable.kind(), crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer);
         assert!(prepare_required_scalar_source_walk_v1(
             ledger.borrowed_formal_source.as_ref().unwrap(), &ledger.borrowed_i64_results,
-            &package.parameter_contracts, &ledger.callable_result_classes,
+            &package.parameter_contracts, &ledger.callable_result_classes, |_| true,
         )(selected_owner).unwrap());
         let original_result = ledger.borrowed_i64_results.remove(&selected_owner).unwrap();
         ledger.callable_scalar_result_source_v1(selected_owner)
             .expect_err("removing the original result must prevent a scalar loan");
         prepare_required_scalar_source_walk_v1(
             ledger.borrowed_formal_source.as_ref().unwrap(), &ledger.borrowed_i64_results,
-            &package.parameter_contracts, &ledger.callable_result_classes,
+            &package.parameter_contracts, &ledger.callable_result_classes, |_| true,
         )(selected_owner)
             .expect_err("removing the original result must prevent source closure");
         ledger.borrowed_i64_results.insert(selected_owner, original_result);

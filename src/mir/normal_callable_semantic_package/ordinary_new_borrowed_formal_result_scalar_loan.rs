@@ -308,6 +308,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_required_scalar_
     results: &'a ResultSources,
     contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     classes: &'a super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
+    has_source_acquisition: impl Fn(&LexicalInstanceCallSourceTargetV1) -> bool + 'a,
 ) -> impl Fn(FunctionOwnerIdV1) -> Result<bool, (OwnedExprSiteV1, String)> + 'a {
     let validation = ScalarSourceValidationV1::new(source, results);
     let roots = std::cell::OnceCell::new();
@@ -327,7 +328,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_required_scalar_
         let mut pending: Vec<_> = roots.iter().copied().filter(|target| {
             match results.get(&target.callee_owner()) {
                 Some(Ok(proof)) => matches!(proof.class, BorrowedResultClassV1::I64 | BorrowedResultClassV1::Bool | BorrowedResultClassV1::UnresolvedScalar),
-                Some(Err(_)) | None => target.callee_owner() == owner,
+                Some(Err(_)) | None => target.callee_owner() == owner && has_source_acquisition(target),
             }
         }).collect();
         let mut seen = BTreeSet::new();

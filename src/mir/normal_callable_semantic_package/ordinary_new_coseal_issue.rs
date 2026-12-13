@@ -205,6 +205,28 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     )?;
     let requires_scalar_source = super::lexical_instance_call::prepare_required_scalar_source_walk_v1(
         &borrowed_formal_source, &borrowed_i64_results, parameter_contracts, &callable_result_classes,
+        |target| {
+            let Ok(binding) = target.receiver_binding() else { return true };
+            if target.is_self_receiver() { return true; }
+            super::super::original_call_source::with_original_source_input_v1(
+                batch, instance_constructors, target.call_site().owner(), |_, input| {
+                    use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
+                    let Some(flow) = input.function().expression_source().value_flow()
+                        .filter(|flow| flow.is_complete()) else { return true };
+                    let Some(SourceValueOriginV1::Expression(initializer)) =
+                        flow.read(target.receiver_site(), binding).and_then(|value| flow.origin(value))
+                    else { return true };
+                    // This exact reaching New is pending the producer's
+                    // Normal acquisition. Its class still selects the target.
+                    input.local_new_target(initializer).is_some()
+                        || !callable_result_classes.construction_child_relation_loans().any(|relation| {
+                            relation.outer().owner() == input.owner()
+                                && relation.outer().site() == initializer
+                                && relation.has_moved_local_origin_v1()
+                        })
+                },
+            ).unwrap_or(true)
+        },
     );
     for declaration in walk_triggers::text_completion_order_v1(
         &borrowed_formal_source,
