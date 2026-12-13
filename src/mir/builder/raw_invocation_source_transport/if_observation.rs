@@ -227,10 +227,15 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         };
         let function = builder.function_state.current_function.as_ref();
         let index = &mut builder.function_state.local_ssa_correspondence;
-        let mut require_phi = |function: &MirFunction, value, missing: &str| {
-            let relation = index.loan(function, value, value).ok_or_else(|| missing.to_owned())?;
+        let mut observe_phi = |binding, kind: &str| {
+            let inputs = observe_arms(binding)?;
+            let value = *source_values.get(&binding).ok_or_else(|| format!("If {kind} merged value missing"))?;
+            let function = function.ok_or_else(|| format!("If {kind} function missing"))?;
+            let relation = index.loan(function, value, value).ok_or_else(|| format!("If {kind} Phi relation missing"))?;
             index.require_member(&relation)?;
-            Ok::<_, String>(relation)
+            let pending = self.pending.clone().ok_or_else(|| format!("If {kind} condition missing"))?;
+            let branch = self.branch.clone().ok_or_else(|| format!("If {kind} branch missing"))?;
+            Ok::<_, String>((inputs, relation, pending, branch, function))
         };
         let mut observed = Vec::new();
         for source in &self.sources {
@@ -238,13 +243,9 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
                 return Err("If scalar source has no original value slot".into());
             }
             let claims = self.claims.as_ref().ok_or("If scalar source claims missing")?;
-            let inputs = observe_arms(source.binding())?;
-            let value = *source_values.get(&source.binding()).ok_or("If scalar merged value missing")?;
-            let function = function.ok_or("If scalar function missing")?;
-            let relation = require_phi(function, value, "If scalar Phi relation missing")?;
+            let (inputs, relation, pending, branch, function) = observe_phi(source.binding(), "scalar")?;
             observed.push(crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::prepare_branch_scalar_phi_v1(
-                Rc::clone(source), Rc::clone(self.pending.as_ref().ok_or("If scalar condition missing")?),
-                self.branch.clone().ok_or("If scalar branch missing")?, exits, inputs, relation,
+                Rc::clone(source), pending, branch, exits, inputs, relation,
                 crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function)?);
         }
         let mut observed_text = Vec::new();
@@ -254,13 +255,9 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             }
             let claims = self.claims.as_ref().ok_or("If text source claims missing")?;
             claims.require_branch_text_source_v1(source)?;
-            let inputs = observe_arms(source.binding())?;
-            let value = *source_values.get(&source.binding()).ok_or("If text merged value missing")?;
-            let function = function.ok_or("If text function missing")?;
-            let relation = require_phi(function, value, "If text Phi relation missing")?;
+            let (inputs, relation, pending, branch, function) = observe_phi(source.binding(), "text")?;
             let observation = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::prepare_branch_text_phi_v1(
-                Rc::clone(source), Rc::clone(self.pending.as_ref().ok_or("If text condition missing")?),
-                self.branch.clone().ok_or("If text branch missing")?, exits, inputs, relation,
+                Rc::clone(source), pending, branch, exits, inputs, relation,
                 crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function)?;
             claims.record_lexical_text_phi_v1(&observation)?;
             observed_text.push(observation);
@@ -268,12 +265,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         let mut observed_reads = Vec::new();
         for source in &self.read_sources {
             let claims = self.claims.as_ref().ok_or("If readonly source claims missing")?;
-            let inputs = observe_arms(source.binding())?;
-            let value = *source_values.get(&source.binding()).ok_or("If readonly merged value missing")?;
-            let function = function.ok_or("If readonly function missing")?;
-            let relation = require_phi(function, value, "If readonly Phi relation missing")?;
-            let pending = Rc::clone(self.pending.as_ref().ok_or("If readonly condition missing")?);
-            let branch = self.branch.clone().ok_or("If readonly branch missing")?;
+            let (inputs, relation, pending, branch, function) = observe_phi(source.binding(), "readonly")?;
             let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
             let point = match source {
                 ReadBranchSourceV1::Single(source, loan) => crate::mir::normal_callable_semantic_package::BranchReadPhiObservationV1::prepare_v1(
