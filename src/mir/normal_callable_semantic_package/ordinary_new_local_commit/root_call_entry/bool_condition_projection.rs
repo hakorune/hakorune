@@ -86,6 +86,28 @@ pub(in crate::mir) struct BoolConditionNodeProjectionV1 {
     pub(in crate::mir) value: ValueId,
     pub(in crate::mir) proof: BoolConditionValueProofV1,
 }
+impl BoolConditionNodeProjectionV1 {
+    /// Keep producer evidence on the read while leaving the Phi with its writer.
+    pub(in crate::mir) fn without_borrowed_reference_phis_v2(
+        nodes: &[Self],
+        bindings: Vec<Binding>,
+    ) -> Result<Vec<Binding>, String> {
+        let mut reads = Vec::new();
+        for node in nodes {
+            match &node.proof {
+                BoolConditionValueProofV1::OriginalReference(read) => reads.push(read),
+                BoolConditionValueProofV1::ScalarInvocation { input_reads, .. } => {
+                    reads.extend(input_reads.values());
+                }
+                _ => {}
+            }
+        }
+        super::expression_projection::ExpressionReferenceReadV1::without_borrowed_phis_v2(
+            bindings,
+            reads.into_iter(),
+        )
+    }
+}
 /// Physical correspondence has one source purpose. The Loop arm retains only
 /// immutable source identity, so scoped children cannot cycle to their parent.
 #[derive(Debug)]

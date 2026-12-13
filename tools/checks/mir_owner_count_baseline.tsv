@@ -86,3 +86,5 @@ receiver_result_acquisition_owners	1
 exact_original_call_identity_owners	1
 original_object_return_call_site_key_checks	4
 original_call_sum_projection_owners	1
+# ST-15 shares the condition producer census for borrowed Phis.
+condition_borrowed_phi_classifiers	1
