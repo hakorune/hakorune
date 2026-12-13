@@ -343,14 +343,13 @@ impl Graph<'_> {
                 }
                 let normal = source.normal_representation();
                 let mut original = None;
-                let mut returns_only_null = false;
+                let returns_only_null = source.returns_only_null_v1();
                 if let Some(call) = source.static_source_v1() {
                     if matches!(normal, Some(Rep::ExactNominalBox { .. })) {
                         // The disposition already checked the declaration and all Normal
                         // returns. Keep the original call and require its constructor
                         // input premises below.
                         row.invalid |= !self.retain_sealed_static_result(call);
-                        returns_only_null = call.returns_only_null_v1();
                     } else {
                         original = Some(self.static_return(call));
                     }
