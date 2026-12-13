@@ -117,11 +117,15 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             .or_else(|| entry.map(|(_, row)| row.name())) {
             let source = fields.value_source(class, field)?.as_ref().ok()?;
             if !source.same_inventory(fields) { return None; }
-            let nominal = if super::super::super::super::TextFieldValueSourceV1::declaration_admits_v1(source.declared_type_name()) {
+            let declared = source.declared_type_name();
+            let nominal = if super::super::super::super::TextFieldValueSourceV1::declaration_admits_v1(declared) {
                 None
             } else {
-                let ty = crate::mir::declared_type_storage::declared_object_field_type_v1(source.declared_type_name()?)?;
+                let ty = crate::mir::declared_type_storage::declared_object_field_type_v1(declared?)?;
                 batch.ordinary_box_coverage().row_for(ty.class_name()).ok()??;
+                Some(ty)
+            };
+            if nominal.is_some() || declared.is_none() {
                 let flow = input.function().expression_source().value_flow()
                     .filter(|flow| flow.owner() == input.owner() && flow.is_complete())?;
                 let origin = flow.origin(flow.read(object, binding)?)?;
@@ -132,8 +136,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     _ => return None,
                 };
                 if source.field().object() != owner { return None; }
-                Some(ty)
-            };
+            }
             return Some(OriginalFormalActualSeedV1::FieldRead {
                 read: OwnedExprSiteV1::new(input.owner(), site.clone()),
                 source: Rc::clone(source),
@@ -320,6 +323,20 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     static_claims, app_main, omitted)?.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value)).map(|context| context.for_point_premise()) else { return Ok(()) };
                 if let Some(flow) = input.function().expression_source().value_flow() {
                     source_flows.insert(input.owner(), std::sync::Arc::clone(flow));
+                    if flow.is_complete() {
+                        use crate::mir::resolved_semantics::{ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1};
+                        for (_, call) in input.function().method_calls() {
+                            let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) = call.receiver() else { continue; };
+                            if !super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
+                                continue;
+                            }
+                            if let Some(value) = flow.read(call.receiver_site(), binding) {
+                                expression_roots.push(OriginalFormalActualSeedV1::PointValue {
+                                    owner: input.owner(), value: Some(value), legacy: Box::new(OriginalFormalActualSeedV1::Other),
+                                });
+                            }
+                        }
+                    }
                 }
                 let local_candidates = context.declaration_slot().and_then(|slot| candidates.get(&slot))
                     .and_then(|rows| rows.as_ref().ok()).map(Vec::as_slice).unwrap_or(&[]);
@@ -427,14 +444,14 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             || shape.assignment_sources().iter().filter(|row| *row == assignment).count() != 1 {
                             return Ok(OriginalFormalActualSeedV1::Conflict);
                         }
-                        if let Some(declared) = source.declared_type_name()
-                            .and_then(crate::mir::declared_type_storage::declared_object_field_type_v1)
-                        {
+                        let declared = source.declared_type_name();
+                        let nominal = declared.and_then(crate::mir::declared_type_storage::declared_object_field_type_v1);
+                        if declared.is_none() || nominal.is_some() {
                             let site = assignment.value_site();
                             if let Some(construction) = input.function().expression_source().construction(site) {
                                 let acquisition = OwnedExprSiteV1::new(input.owner(), site.clone());
-                                let class = declared.class_name();
-                                return Ok(if construction.class() == class
+                                let class = construction.class();
+                                return Ok(if nominal.as_ref().is_none_or(|ty| ty.class_name() == class)
                                     && product.new_calls.nominal_class_at_v1(&acquisition) == Some(class)
                                 {
                                     OriginalFormalActualSeedV1::Class(class.into())
