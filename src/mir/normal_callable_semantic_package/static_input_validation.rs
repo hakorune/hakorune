@@ -373,16 +373,14 @@ impl OrdinaryNewClaimLedgerV1 {
             if !Rc::ptr_eq(&identity.source, original) {
                 continue;
             }
-            let mut forwarded = identity.candidates.iter().filter_map(|candidate| {
-                let BorrowedFormalActualSourceV1::Forwarded { binding, .. } =
-                    super::static_selected_actual::original_tagged_forward_source_v1(
-                        source, original, candidate,
-                    )?
-                else {
-                    return None;
-                };
-                Some((candidate, binding))
-            }).peekable();
+            use super::static_source::StaticArgumentProjectionV1 as Projection;
+            let mut forwarded = identity.candidates.iter().zip(&identity.argument_decisions)
+                .filter_map(|(candidate, decision)| match &decision.projection {
+                    Projection::Value(BorrowedFormalActualSourceV1::Forwarded { binding, .. }) => {
+                        Some((candidate, *binding))
+                    }
+                    _ => None,
+                }).peekable();
             if forwarded.peek().is_none() {
                 continue;
             }
@@ -460,22 +458,21 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(vec![actual]);
         }
         let mut actuals = Vec::new();
-        for (formal, candidate) in original.parameters().iter().zip(identity.candidates.iter()) {
-            if !formal.kind.is_ordinary_borrowed_handle() && !formal.kind.is_exact_text_v1() {
-                if matches!(
-                    snapshot.ordered_arguments.get(formal.ordinal as usize),
-                    Some(LocalCallArgumentV1::Expression { .. })
-                ) {
+        use super::static_source::StaticArgumentProjectionV1 as Projection;
+        for ((formal, candidate), decision) in original.parameters().iter().zip(&identity.candidates)
+            .zip(&identity.argument_decisions)
+        {
+            let actual_source = match &decision.projection {
+                Projection::Plain => continue,
+                Projection::PlainExpression => {
                     self.argument_expression_frame_v1(&call.call, formal.ordinal, &candidate.site)?;
+                    continue;
                 }
-                continue;
-            }
-            let forwarded = super::static_selected_actual::original_tagged_forward_source_v1(
-                source, original, candidate,
-            );
-            let actual_source = match (&candidate.value, forwarded) {
-                (_, Some(source)) => source,
-                (BorrowedCallActualValueV1::FreshConstruction(construction), None) => {
+                Projection::Value(value) => value.clone(),
+                Projection::FreshTakenHome => {
+                    let BorrowedCallActualValueV1::FreshConstruction(construction) = &candidate.value else {
+                        return Err(freeze("static-input/original-actuals"));
+                    };
                     let acquisition =
                         OwnedExprSiteV1::new(call.call.owner(), candidate.site.clone());
                     let accepted = self.with_result_new_source_v1(&acquisition, |new| {
@@ -497,29 +494,12 @@ impl OrdinaryNewClaimLedgerV1 {
                         class: construction.class().into(),
                     }
                 }
-                (BorrowedCallActualValueV1::Home { .. }, None) => {
+                Projection::Home => {
                     object_source::ObjectActualHomeSourceV1::Ledger(self)
                         .prepare_home_actual_v1(&call.call, formal, candidate)?
                         .ok_or_else(|| freeze("static-input/argument-frame-missing"))?
                 }
-                (BorrowedCallActualValueV1::Integer(value), None) => {
-                    BorrowedFormalActualSourceV1::Integer(*value)
-                }
-                (BorrowedCallActualValueV1::Bool(value), None) => {
-                    BorrowedFormalActualSourceV1::Bool(*value)
-                }
-                (BorrowedCallActualValueV1::Null, None) => BorrowedFormalActualSourceV1::Null,
-                (BorrowedCallActualValueV1::Scalar(binding, kind), None) => {
-                    BorrowedFormalActualSourceV1::Scalar {
-                        binding: *binding,
-                        kind: *kind,
-                    }
-                }
-                (BorrowedCallActualValueV1::SelfRooted { .. }, None)
-                    if !formal.kind.is_exact_text_v1() && source
-                        .static_arguments
-                        .contains_key(&(call.call.clone(), formal.ordinal)) =>
-                {
+                Projection::RetainedForward => {
                     super::static_selected_actual::original_static_forwarded_source_actual_v1(
                         source,
                         snapshot,
@@ -528,7 +508,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     )?
                     .source
                 }
-                _ => {
+                Projection::Frame => {
                     let Some(super::ArgumentExpressionV1::Qualified(frame)) =
                         identity.argument_sources.get(&formal.ordinal)
                     else {

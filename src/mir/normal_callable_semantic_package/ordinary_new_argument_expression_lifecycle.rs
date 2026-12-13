@@ -324,6 +324,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         || rows.ordered_arguments.len() != identity.source.argument_sites().len()
         || identity.candidates.len() != rows.ordered_arguments.len()
         || identity.argument_transport.len() != rows.ordered_arguments.len()
+        || identity.argument_decisions.len() != rows.ordered_arguments.len()
         || !rows.opaque_actuals.is_empty()
     {
         return Err(freeze("borrowed-static/source-projection-identity"));
@@ -482,53 +483,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     site: &OwnedExprSiteV1,
     identity: &StaticSourceActualIdentityV1,
 ) -> Result<(), String> {
-    for actual in &identity.candidates {
-        if super::super::static_selected_actual::original_tagged_forward_source_v1(
-            prepared, &identity.source, actual,
-        ).is_some() {
-            // The original argument plan was already checked. The borrowed
-            // packet will read and pin its reaching value, not re-evaluate it
-            // as an independently qualified scalar expression.
-            continue;
-        }
-        let core = identity.core_arguments.contains_key(&actual.ordinal);
-        let ordinary_call = match &actual.value {
-            BorrowedCallActualValueV1::MethodCall(method) => ordinary_argument_call_source_v1(
-                prepared,
-                &OwnedExprSiteV1::new(site.owner(), actual.site.clone()),
-                method,
-            )?
-            .is_some(),
-            _ => false,
-        };
-        let finite_integer = matches!(
-            actual.value,
-            BorrowedCallActualValueV1::Scalar(_, SourceScalarKind::Integer)
-        ) && identity
-            .source
-            .parameters()
-            .get(actual.ordinal as usize)
-            .is_some_and(|formal| {
-                matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                    && prepared
-                        .source_value_sum_v1(formal.binding)
-                        .is_some_and(|sum| sum.signed_only())
-            });
-        let expression = core
-            || ordinary_call
-            || finite_integer
-            || matches!(
-                actual.value,
-                BorrowedCallActualValueV1::Expression
-                    | BorrowedCallActualValueV1::String(_)
-                    | BorrowedCallActualValueV1::Binding(_)
-                    | BorrowedCallActualValueV1::BorrowedCarrier(_)
-            )
-            || matches!(actual.value, BorrowedCallActualValueV1::SelfRooted { .. })
-                && !prepared
-                    .static_arguments
-                    .contains_key(&(site.clone(), actual.ordinal));
-        if !expression {
+    for (actual, decision) in identity.candidates.iter().zip(&identity.argument_decisions) {
+        if !decision.requires_frame {
             continue;
         }
         let slot = identity
@@ -540,7 +496,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 eprintln!("[static-argument] site={site:?} ordinal={} target={:?} actual={:?} pending={slot:?}",
                     actual.ordinal, identity.source.target(), actual.value);
             }
-            return Err(freeze(if core {
+            return Err(freeze(if identity.core_arguments.contains_key(&actual.ordinal) {
                 "borrowed-static/core-expression-execution-pending"
             } else {
                 "borrowed-static/text-expression-execution-pending"
