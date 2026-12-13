@@ -207,12 +207,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     )?;
     let requires_scalar_source = super::lexical_instance_call::prepare_required_scalar_source_walk_v1(
         &borrowed_formal_source, &borrowed_i64_results, parameter_contracts, &callable_result_classes,
-        |target| super::super::original_call_source::with_original_source_input_v1(
-            batch, instance_constructors, target.call_site().owner(), |_, input|
-                super::lexical_instance_call::receiver_acquisition_statement_v1(
-                    input, target, &callable_result_classes,
-                ).is_some(),
-        ).unwrap_or(false),
+        // Wait only for an observed original acquisition site. An unavailable
+        // lookup does not prove that Home attempted the acquisition.
+        |target| super::lexical_instance_call::receiver_acquisition_statement_v1(
+            batch, target, &callable_result_classes,
+        ).is_ok_and(|statement| statement.is_some()),
     );
     for declaration in walk_triggers::text_completion_order_v1(
         &borrowed_formal_source,
