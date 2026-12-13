@@ -587,10 +587,12 @@ impl OriginalMethodResultProofV1 {
         &self,
     ) -> &[u32] {
         match self {
-            Self::Static(source) => source
-                .source_result()
-                .required_i64_arguments()
-                .unwrap_or(&[]),
+            Self::Static(source) => match source.source_result() {
+                crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactNominalBox {
+                    required_i64_arguments, ..
+                } => required_i64_arguments,
+                result => result.required_i64_arguments().unwrap_or(&[]),
+            },
             Self::CallResult(row) => match row.evidence() {
                 CallableResultEvidenceV1::SameModuleStatic {
                     callee_required_i64_arguments,

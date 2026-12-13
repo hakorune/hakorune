@@ -99,6 +99,29 @@ impl Graph<'_> {
         id
     }
 
+    fn retain_sealed_static_result(&mut self, source: &Rc<StaticSource>) -> bool {
+        if let Some(original) = self.static_sources.get(source.call_site()) {
+            if Rc::ptr_eq(original, source) {
+                return true;
+            }
+            self.expansion_error
+                .get_or_insert_with(|| freeze("source-sum/caller-owner"));
+            return false;
+        }
+        match (self.expand_returns)(source, false) {
+            Ok(Some(_)) => {
+                self.static_sources
+                    .insert(source.call_site().clone(), Rc::clone(source));
+                true
+            }
+            Ok(None) => false,
+            Err(error) => {
+                self.expansion_error.get_or_insert(error);
+                false
+            }
+        }
+    }
+
     fn static_return(&mut self, source: &Rc<StaticSource>) -> usize {
         // Validate every participating incoming Rc before sharing its callee node.
         if let Some(same) = self.static_sources.get(source.call_site()) {
@@ -295,7 +318,17 @@ impl Graph<'_> {
                     row.invalid = true;
                 }
                 let normal = source.normal_representation();
-                let original = source.static_source_v1().map(|call| self.static_return(call));
+                let mut original = None;
+                if let Some(call) = source.static_source_v1() {
+                    if matches!(normal, Some(Rep::ExactNominalBox { .. })) {
+                        // The disposition already checked the declaration and all Normal
+                        // returns. Keep the original call and require its constructor
+                        // input premises below.
+                        row.invalid |= !self.retain_sealed_static_result(call);
+                    } else {
+                        original = Some(self.static_return(call));
+                    }
+                }
                 // A sealed I64 result already supplies a conditional normal
                 // class. The original actuals still owe its exact I64 premises.
                 if let Some(target) = original.filter(|_| normal != Some(Rep::ExactI64)) {
