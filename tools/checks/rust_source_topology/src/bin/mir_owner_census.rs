@@ -31,6 +31,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("expression_dynamic_argument_loan_issuers", "Dynamic invocation loan constructors in the ordinary argument owner"),
     ("static_argument_transport_owners", "static argument Forwarded transport projections"),
     ("conditional_argument_preparation_owners", "shared condition sites preparing original call actuals"),
+    ("condition_borrowed_phi_classifiers", "exact borrowed Phi classification for checked conditions"),
     ("loop_carrier_transition_owners", "SourceLoopCarrierTransitionV2 construction in production"),
     ("loop_entry_carrier_basis_owners", "LoopHeaderValueBasisV1 construction and Entry ownership"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
@@ -987,6 +988,12 @@ impl<'a> Visit<'a> for Census<'_> {
                     && self.path.components().any(|part| part.as_os_str() == "normal_callable_semantic_package")
                 {
                     self.mark_map_read_function();
+                }
+                if callee.ident == "without_borrowed_phis_v2"
+                    && self.path.file_stem().and_then(|name| name.to_str())
+                        .is_some_and(|name| name.starts_with("bool_condition"))
+                {
+                    self.hit("condition_borrowed_phi_classifiers", callee.ident.span());
                 }
                 if callee.ident == "reconstruct_original_argument_protocol_with_sources_v1" {
                     self.hit("original_argument_source_selectors", callee.ident.span());
