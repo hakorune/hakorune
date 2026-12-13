@@ -54,6 +54,29 @@ impl BorrowedNullableLocalSourceLoanV1 {
     pub(crate) fn destination(&self) -> BindingRefV1 {
         self.destination
     }
+
+    /// Lend the nominal payload of this checked producer Call. The MapSlot
+    /// loan still owns the key substitution and all Return witnesses.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal)
+    fn map_slot_class_for_original_call_v1(
+        &self,
+        reference: &super::super::lexical_instance_call::CallTargetReferenceV1,
+    ) -> Option<&str> {
+        if self.call() != &reference.call_site
+            || self.receiver() != &reference.receiver_site
+            || self.key() != &reference.target
+            || self.callee_owner() != reference.callee_owner
+        {
+            return None;
+        }
+        let (ordinal, key, _) = self.map_key_actual_v1()?;
+        if key.owner() != reference.call_site.owner()
+            || reference.argument_sites.get(ordinal as usize) != Some(key.site())
+        {
+            return None;
+        }
+        self.map_payload_v1().map(|(class, _)| class)
+    }
 }
 
 

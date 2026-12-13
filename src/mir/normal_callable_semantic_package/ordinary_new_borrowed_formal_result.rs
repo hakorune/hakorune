@@ -733,6 +733,7 @@ pub(super) fn instance_result_classes_v1(
     super::source::CallTargetReferenceV1,
     BTreeSet<super::borrowed_formal_source::SourceValueAlternativeV1>,
 )> {
+    use super::borrowed_formal_source::SourceValueAlternativeV1 as Value;
     // Default-off: why a Call need stays without a result class.
     let unclassified = |reference: &super::source::CallTargetReferenceV1, why: &str| {
         if crate::config::env::builder_debug_enabled() {
@@ -753,6 +754,14 @@ pub(super) fn instance_result_classes_v1(
                 }
             };
             let reference = need.reference();
+            if let Some(class) = need.result_requirement().borrowed_nullable_local_source()
+                .and_then(|loan| loan.map_slot_class_for_original_call_v1(&reference))
+            {
+                // MapSlot yields a nominal class with possible Null. This
+                // carries no receiver liveness or entry permission.
+                let values = BTreeSet::from([Value::Object(class.into()), Value::Null]);
+                return Some((reference, values));
+            }
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[result-class] need call={:?} callee={:?}", reference.call_site, reference.callee_owner);
             }
