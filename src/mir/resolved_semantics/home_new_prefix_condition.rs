@@ -484,7 +484,7 @@ pub(super) fn observe_loop<E>(
         let root = condition.root().expression_site();
         if let Some(root) = root {
             super::branch::stage_subtree_call_actuals(
-                input, root.node(), locals, true, homes, actuals,
+                input, root.node(), locals, true, homes, |_| true, actuals,
             )?;
         }
     }

@@ -55064,6 +55064,32 @@
       }
     },
     {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-static-sub-short-circuit.hako",
+      "sha256": "33861449abfb73ac29639e8e13ffc0b1a0466596ac1d09927f1b291048412bdb",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": ".hako\n.hako\n5\nx.hako\n.hako\n5\nx.hako\n.hako\n6\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-static-sub-later-fault.hako",
+      "sha256": "51d5d5032ccbfaac4a055c5a6c26ede742018e017a54cc44e9a86d207385e089",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-static-text-empty.hako",
       "sha256": "f5fd07432dcfc946bb7401ec7b0e3bce91fc3c9e54fccd32ddcede0d08ddabbb",
       "groups": [

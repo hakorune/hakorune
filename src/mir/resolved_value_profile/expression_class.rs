@@ -97,9 +97,32 @@ pub(crate) fn binary_expression_class_v1(
                 || (lhs == Class::String && rhs == Class::String)
                 || (lhs == Class::Dynamic && rhs == Class::String)
                 || (lhs == Class::String && rhs == Class::Dynamic) => Ok(Class::Bool),
-        Op::Less if lhs == Class::Dynamic && rhs == Class::I64 => Ok(Class::Bool),
-        Op::Greater if lhs == Class::Dynamic && rhs == Class::I64 => Ok(Class::Bool),
-        Op::Less if lhs == Class::I64 && rhs == Class::Dynamic => Ok(Class::Bool),
+        // Keep mixed ordering aligned with the existing checked contract.
+        // Classifying the result does not grant the operand loan.
+        Op::Less | Op::Greater | Op::LessEqual | Op::GreaterEqual
+            if matches!(
+                (lhs, rhs),
+                (Class::Dynamic, Class::I64) | (Class::I64, Class::Dynamic)
+            ) =>
+        {
+            use crate::mir::dynamic_operator_contract::{
+                issue_dynamic_operator_execution_envelope_v1, DynamicOperatorDomainV1,
+                DynamicOperatorValueClassV1 as Operand,
+            };
+
+            let family = comparison_operator_family_v1(operator)
+                .expect("ordering has an operator family");
+            let (left, right) = if lhs == Class::Dynamic {
+                (Operand::Dynamic, Operand::I64)
+            } else {
+                (Operand::I64, Operand::Dynamic)
+            };
+            issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
+                family, left, right,
+            ))
+                .map(|_| Class::Bool)
+                .map_err(|_| ExpressionClassIssueV1::Unproven)
+        }
         Op::And | Op::Or if lhs == Class::Bool && rhs == Class::Bool => Ok(Class::Bool),
         _ => Err(ExpressionClassIssueV1::Unproven),
     }

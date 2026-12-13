@@ -57,9 +57,8 @@ fn walk_branch<'a, E>(
 /// real call edges that incoming coverage can name, and a named edge
 /// without staged actuals freezes `selected-incoming-unobserved`.
 /// This records source facts only: no claims, terminal relations or
-/// Home joins. `prefix_known` must be the caller's pre-statement value —
-/// the same basis the condition-subtree staging used — so a repeated
-/// stage of the same site stays identical instead of drifting.
+/// Home joins. Use the caller's pre-statement flow, before any condition
+/// or branch can change the evaluation basis.
 /// Covered `If`s must not call this for their interiors: the branch
 /// walk already stages those sites with real flow state, and a
 /// divergent re-staging freezes `repeated-walk-drift`.
@@ -80,19 +79,21 @@ pub(super) fn stage_unobserved_statement_actuals<E>(
         locals,
         prefix_known,
         homes,
+        |_| true,
         borrowed_actuals,
     )
 }
 
-/// Stage every outermost call under a source site prefix — a call
+/// Stage outermost calls under a source site prefix — a call
 /// nested inside another call's argument subtree rides the enclosing
-/// observation; identical re-staging is a no-op.
+/// observation. The caller selects which lexical edges still need observation.
 pub(super) fn stage_subtree_call_actuals<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::SourceNodeSiteV1,
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
     homes: &[LiveHomeV1],
+    needs_observation: impl Fn(&OwnedExprSiteV1) -> bool,
     borrowed_actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -118,6 +119,9 @@ pub(super) fn stage_subtree_call_actuals<E>(
             prefix_known,
             homes,
         ) {
+            if !needs_observation(&call_site) {
+                continue;
+            }
             borrowed_actuals(
                 &call_site,
                 BorrowedCallActualRequestV1::Observe(
@@ -166,27 +170,8 @@ pub(super) fn observe_if_statement<'a, E>(
     unavailable: &mut Option<HomePrefixUnavailableV1>,
 ) -> Result<bool, E> {
     let input = walk.input;
-    // The pre-`If` path basis: every staging this statement performs —
-    // condition calls now, uncovered interiors on the early returns —
-    // shares it, so a repeated stage of the same site stays identical.
     let prefix_known = unavailable.is_none();
-    // A call inside the condition subtree is a real call edge even when
-    // the `If` itself stays uncovered — incoming coverage can still name
-    // it, so its borrowed actuals stage from the sealed call inventory
-    // here. Statement `call_root` observation never visits this
-    // position, and the gates below decide walk admission, not whether
-    // the call exists.
     let condition = input.source().child_expr_from_stmt(statement, ExprChildRoleV1::IfCondition);
-    if let Ok(condition) = &condition {
-        stage_subtree_call_actuals(
-            input,
-            condition.site().node(),
-            locals,
-            prefix_known,
-            homes,
-            &mut walk.borrowed_actuals,
-        )?;
-    }
     let bundle = match input.function().if_region_bundle(statement.site()) {
         Ok(bundle) => bundle,
         Err(_) => {
@@ -194,7 +179,7 @@ pub(super) fn observe_if_statement<'a, E>(
             // keep the named unavailability rather than inferring one,
             // and still stage the interior call edges.
             return refuse_if_with_staged_calls(
-                walk, statement, locals, prefix_known, homes, unavailable, line!(),
+                walk, statement, locals, prefix_known, homes, None, unavailable, line!(),
             );
         }
     };
@@ -215,6 +200,12 @@ pub(super) fn observe_if_statement<'a, E>(
         || else_body.is_ok() != else_expected
         || bundle.else_pair().is_some() != else_expected
     {
+        if let Ok(condition) = &condition {
+            stage_subtree_call_actuals(
+                input, condition.site().node(), locals, prefix_known, homes, |_| true,
+                &mut walk.borrowed_actuals,
+            )?;
+        }
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return if_refused(statement.site(), line!());
     }
@@ -222,51 +213,54 @@ pub(super) fn observe_if_statement<'a, E>(
         // The per-path Home state this admission cannot carry stays out,
         // but the interior call edges are still real — stage them.
         return refuse_if_with_staged_calls(
-            walk, statement, locals, prefix_known, homes, unavailable, line!(),
+            walk, statement, locals, prefix_known, homes, None, unavailable, line!(),
         );
     }
     let Ok(condition) = condition else {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return if_refused(statement.site(), line!());
     };
-    // Conditions own their whole control expression, but calls nested below
-    // that expression still qualify their original argument frames at this
-    // same Prefix point. Stage only when the source plan has unconditional
-    // child reach; short-circuit subtrees retain their separate reach owner.
-    let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
-        input, statement.site(),
-    ).ok();
-    if let Some(source) = &source {
-        let _ = local_call_flow::stage_expression_actuals_v1(
-            input,
-            &statement,
-            source,
-            locals,
-            prefix_known,
-            homes,
-            walk.local_calls,
-            path_calls,
-            walk.scalar_field,
-            &mut walk.borrowed_actuals,
-        )?;
-    }
-    let whole_condition = super::condition::observe(
-        input,
-        source,
-        locals,
-        homes,
-        prefix_known,
-        walk.local_calls,
-        path_calls,
-        walk.scalar_field,
-        &mut walk.borrowed_actuals,
+    let condition_site = condition.site().node();
+    // Let the checked condition prepare actuals at their evaluation points.
+    // This set belongs to this walk; it only limits the later lexical census.
+    let mut observed = BTreeSet::new();
+    let whole_condition = {
+        let mut actuals = |site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>| {
+            if matches!(
+                request,
+                BorrowedCallActualRequestV1::Observe(..)
+                    | BorrowedCallActualRequestV1::ObserveQualifiedArguments(..)
+            ) {
+                observed.insert(site.clone());
+            }
+            (walk.borrowed_actuals)(site, request)
+        };
+        let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
+            input, statement.site(),
+        ).ok();
+        if let Some(source) = &source {
+            let _ = local_call_flow::stage_expression_actuals_v1(
+                input, statement, source, locals, prefix_known, homes,
+                walk.local_calls, path_calls, walk.scalar_field, &mut actuals,
+            )?;
+        }
+        super::condition::observe(
+            input, source, locals, homes, prefix_known,
+            walk.local_calls, path_calls, walk.scalar_field, &mut actuals,
+        )?
+    };
+    // An unselected edge still counts towards incoming coverage. An edge
+    // observed by the condition retains its original preparation outcome.
+    stage_subtree_call_actuals(
+        input, condition_site, locals, prefix_known, homes,
+        |site| !observed.contains(site), &mut walk.borrowed_actuals,
     )?;
     if matches!(
         whole_condition,
         super::condition::ConditionInstallationV1::Refused
     ) {
         return refuse_if_with_staged_calls(
-            walk, statement, locals, prefix_known, homes, unavailable, line!(),
+            walk, statement, locals, prefix_known, homes, Some(condition_site), unavailable, line!(),
         );
     }
     if let super::condition::ConditionInstallationV1::Installed(frame) = &whole_condition {
@@ -300,7 +294,7 @@ pub(super) fn observe_if_statement<'a, E>(
             }
             local_call_flow::SourceScalarConditionCallV1::Refused => {
                 return refuse_if_with_staged_calls(
-                    walk, statement, locals, prefix_known, homes, unavailable, line!(),
+                    walk, statement, locals, prefix_known, homes, Some(condition_site), unavailable, line!(),
                 );
             }
             local_call_flow::SourceScalarConditionCallV1::Unselected => false,
@@ -343,7 +337,7 @@ pub(super) fn observe_if_statement<'a, E>(
             walk.local_calls.extend(calls);
         } else {
             return refuse_if_with_staged_calls(
-                walk, statement, locals, prefix_known, homes, unavailable, line!(),
+                walk, statement, locals, prefix_known, homes, Some(condition_site), unavailable, line!(),
             );
         }
     }
@@ -583,14 +577,19 @@ fn refuse_if_with_staged_calls<'a, E>(
     locals: &mut PrefixLocalFlow<'a>,
     prefix_known: bool,
     homes: &HomesV1,
+    covered_condition: Option<&crate::mir::resolved_semantics::SourceNodeSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
     line: u32,
 ) -> Result<bool, E> {
     unavailable.get_or_insert_with(|| {
         HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
     });
-    stage_unobserved_statement_actuals(
-        walk.input, statement, locals, prefix_known, homes, &mut walk.borrowed_actuals,
+    stage_subtree_call_actuals(
+        walk.input, statement.site().node(), locals, prefix_known, homes,
+        |site| covered_condition.is_none_or(|condition| {
+            !site.site().node().segments().starts_with(condition.segments())
+        }),
+        &mut walk.borrowed_actuals,
     )?;
     if_refused(statement.site(), line)
 }
