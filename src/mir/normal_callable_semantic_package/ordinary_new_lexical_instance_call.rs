@@ -285,7 +285,7 @@ mod borrowed_formal_source;
 #[cfg(test)]
 pub(super) use borrowed_formal_source::selected_integer_agreement;
 pub(in crate::mir::normal_callable_semantic_package) use borrowed_formal_source::ClosedOriginalCoreSourceV1;
-pub(super) use borrowed_formal_source::OriginalBorrowedFormalSourceV1;
+pub(super) use borrowed_formal_source::{OriginalBorrowedFormalSourceV1, OriginalMapGetLoansV1};
 pub(in crate::mir) use borrowed_formal_source::SourceValueSumV1;
 
 #[path = "ordinary_new_borrowed_formal_actuals.rs"]

@@ -39,6 +39,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
     receiver_rows: &BTreeMap<OwnedExprSiteV1, super::super::super::ReceiverCallClassObservationV1>,
     field_write_claims: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
+    map_gets: &super::super::super::lexical_instance_call::OriginalMapGetLoansV1,
 ) -> Result<
     BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
     OrdinaryNewCoSealIssueV1,
@@ -94,6 +95,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
                 site,
                 actuals,
                 false,
+                map_gets,
             )
         },
         &mut dominated_view_use_consult_v1(

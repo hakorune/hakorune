@@ -60,13 +60,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             return Ok(None);
         }
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
-        map_gets.borrow_mut().entry(at.clone()).or_insert_with(|| {
+        StoredMapGetSourceLoanV1::lend_from_original_coseal_v1(map_gets, &at, || {
             let entry = entry_home_loans.for_batch_slot(slot);
             let receiver = entry_receiver_box_proof(selected, batch, entry, slot);
             StoredMapGetSourceLoanV1::issue_for_site_v1(
                 input, &at, batch, selected, constructors, receiver, entry, results, fields,
-            ).map(|loan| loan.map(Rc::new))
-        }).clone()
+            )
+        })
     };
     // A successful field expression on a stored Map payload borrows the
     // existing all-writer node. Receiver null/lifetime checks remain executable.

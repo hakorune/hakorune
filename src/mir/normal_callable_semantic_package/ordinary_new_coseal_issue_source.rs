@@ -516,12 +516,17 @@ pub(super) fn source_call_arguments_v1(
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
     site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>,
     allow_text_copy: bool,
+    map_gets: &super::super::lexical_instance_call::OriginalMapGetLoansV1,
 ) -> Result<Option<BorrowedCallArgumentsV1>, OrdinaryNewCoSealIssueV1> {
     let dynamic_calls = named_array_result_sources.dynamic;
     if matches!(request, BorrowedCallActualRequestV1::StoredMapGetSource) {
-        return super::super::StoredMapGetSourceLoanV1::issue_for_site_v1(
-            input, site, batch, selected, constructors, receiver, entry, classes, fields,
-        ).map(|loan| loan.map(BorrowedCallArgumentsV1::StoredMapGetSource))
+        // The probe, SUM and Home walk borrow the same immutable CoSeal inputs.
+        use super::super::StoredMapGetSourceLoanV1;
+        return StoredMapGetSourceLoanV1::lend_from_original_coseal_v1(map_gets, site, ||
+            StoredMapGetSourceLoanV1::issue_for_site_v1(
+                input, site, batch, selected, constructors, receiver, entry, classes, fields,
+            )
+        ).map(|loan| loan.as_deref().cloned().map(BorrowedCallArgumentsV1::StoredMapGetSource))
             .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
     }
     if let BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {

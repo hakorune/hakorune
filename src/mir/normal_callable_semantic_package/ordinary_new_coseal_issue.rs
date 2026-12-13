@@ -165,6 +165,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
         array_field_write_candidates.extend(census.write_fields.into_vec());
         array_field_get_candidates.extend(census.field_reads.into_vec());
     }
+    let map_gets = super::lexical_instance_call::OriginalMapGetLoansV1::default();
     let (
         names,
         mut local_candidates,
@@ -192,6 +193,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
         &array_field_write_candidates,
         &array_field_get_candidates,
         &mut owned_field_children,
+        &map_gets,
     )?;
     if let Ok(source) = &mut borrowed_formal_source {
         source.select_static_input_sources_v1();
@@ -393,7 +395,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         batch_slot, selected, batch, parameter_contracts,
                         &callable_result_classes, &candidates, &result_resolutions, instance_constructors,
                         receiver_proof, &array_i64_field_sets,
-                        &borrowed_formal_source, &static_source_sites, &lexical_source_targets, &borrowed_i64_results, &mut local_static_call, &receiver_call_observations, &field_write_claims, completed,
+                        &borrowed_formal_source, &static_source_sites, &lexical_source_targets, &borrowed_i64_results, &mut local_static_call, &receiver_call_observations, &field_write_claims, completed, &map_gets,
                     )
                 };
                 let readiness = if seed_eligible && !new_sites.is_empty() {
@@ -563,7 +565,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 &callable_result_classes, &field_write_claims, &lexical_source_targets, named_array_result_sources, source_core_calls,
                                 parameter_contracts, &candidates, &borrowed_formal_source, &static_source_sites,
                                 &mut borrowed_formal_actuals, &borrowed_i64_results, &receiver_call_observations,
-                                &seeds, site, actuals, app_main.is_some(),
+                                &seeds, site, actuals, app_main.is_some(), &map_gets,
                             )
                         }, &mut source_claims::dominated_view_use_consult_v1(
                             &borrowed_formal_source, input, &borrowed_i64_results, &array_i64_field_sets,

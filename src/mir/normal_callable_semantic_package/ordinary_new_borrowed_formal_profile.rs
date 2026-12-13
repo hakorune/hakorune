@@ -119,6 +119,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
     array_i64_fields: &BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
     array_field_write_candidates: &[super::super::array_i64_fields::ArrayFieldWriteCandidateV1],
     array_field_get_candidates: &[super::super::array_i64_fields::ArrayFieldGetCandidateV1],
+    map_gets: &super::OriginalMapGetLoansV1,
     probe: &mut impl FnMut(
         crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1<'_>,
         crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
@@ -343,7 +344,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         .collect());
     // The source scan sees exact original Stored dispatch without pretending
     // its receiver is executable. The same inventory is completed below.
-    let map_gets = super::borrowed_formal_source::OriginalMapGetLoansV1::default();
     let build_original_inventory = |needs: &PreparedSourceNeedsV1| {
         let mut lexical_calls: BTreeMap<OwnedExprSiteV1, &super::source::LexicalInstanceCallSourceTargetV1> = BTreeMap::new();
         for need in needs.as_ref().map_err(Clone::clone)? {
@@ -370,7 +370,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
             &ordinary_callers, &definitions, Some(static_call_claims), &static_arguments,
             app_main, Some(needs), constructors,
             entry_home_loans, local_candidates, callable_result_classes, &guarded_actuals, array_i64_fields,
-            array_field_write_candidates, array_field_get_candidates, dynamic_source_calls, Some(field_write_claims), &map_gets,
+            array_field_write_candidates, array_field_get_candidates, dynamic_source_calls, Some(field_write_claims), map_gets,
         )
     };
     let receiver_provenance = super::provenance::LexicalReceiverClassSourceV1::prepared(
@@ -380,7 +380,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
     let resolve = |need: &LexicalInstanceCallNeedV1, source: &super::borrowed_formal_source::OriginalReceiverSumsV1<'_>,
         rows: &[Result<Option<PreparedSourceCallNeedV1>, String>], current: Option<&LexicalInstanceCallSourceTargetV1>| {
         super::provenance::resolve_sum_receiver_v1(
-            need, source, &map_gets, &receiver_provenance, batch, selected,
+            need, source, map_gets, &receiver_provenance, batch, selected,
             omitted_static_callers.get(&need.owner), rows, current,
         ).map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(
             OwnedExprSiteV1::new(need.owner, need.call_site.clone()), issue))

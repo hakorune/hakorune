@@ -285,7 +285,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn with_source_preflight_fi
         let (_, _, targets, ingress, _, _) = prepare_source_preflight_v1(
             Some(brands), batch, selected, &BTreeMap::new(), constructors, parameters, statics,
             main.map(|main| main.batch_slot()), main, None, &[], &entries, &fields, &classes,
-            &residences, &array_fields, &array_writes, &array_reads, &mut children,
+            &residences, &array_fields, &array_writes, &array_reads, &mut children, &Default::default(),
         ).expect("original source preflight");
         let targets = targets.expect("resolved source targets");
         test(SourcePreflightFixture {

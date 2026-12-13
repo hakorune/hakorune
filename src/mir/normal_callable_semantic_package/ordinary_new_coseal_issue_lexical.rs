@@ -205,6 +205,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
     array_field_write_candidates: &[array_i64_fields::ArrayFieldWriteCandidateV1],
     array_field_get_candidates: &[array_i64_fields::ArrayFieldGetCandidateV1],
     owned: &mut BTreeMap<hakorune_mir_defs::CanonicalObjectIdV1, Option<Box<[OwnedFieldChildV1]>>>,
+    map_gets: &super::super::lexical_instance_call::OriginalMapGetLoansV1,
 ) -> Result<
     (
         Box<[Box<str>]>,
@@ -258,6 +259,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
             array_i64_fields,
             array_field_write_candidates,
             array_field_get_candidates,
+            map_gets,
             &mut |caller, input, call| {
                 let Some(slot) = caller.declaration_slot() else {
                     return source_claims::stored_constructor_child_source_v1(caller, input, call);
