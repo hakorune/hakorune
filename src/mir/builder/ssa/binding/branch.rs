@@ -2,12 +2,12 @@
 
 use super::FunctionSsaKeyV1;
 use crate::mir::builder::MirBuilder;
-use crate::mir::function::cfg::{compute_def_blocks, compute_dominators};
+use crate::mir::function::cfg::compute_def_blocks;
 use crate::mir::resolved_semantics::BindingRefV1;
 use crate::mir::builder::LocalSsaPhysicalRelationV1;
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::{BasicBlockId, MirInstruction, ValueId};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 pub(in crate::mir::builder) struct BranchBindingV1 {
@@ -123,8 +123,6 @@ impl MirBuilder {
             .as_mut()
             .ok_or("branch binding function missing")?;
         function.update_cfg();
-        let defs = compute_def_blocks(function);
-        let dominance = compute_dominators(function);
         let predecessors = arms
             .iter()
             .filter_map(|(edge, _)| *edge)
@@ -132,8 +130,11 @@ impl MirBuilder {
         if predecessors.is_empty() {
             return Ok(BranchBindingProjectionV1::default());
         }
+        let geometry = FunctionVerificationGeometry::new(function);
+        let definition_block = branch_definition_block_lookup(&geometry);
+        let dominance = geometry.dominators();
         let reusable =
-            reusable_join_values(function, Some(block), &predecessors, &defs, &dominance, Some(branch));
+            reusable_join_values(&geometry, block, &predecessors, &definition_block, Some(branch));
         let names: BTreeSet<_> = arms
             .iter()
             .flat_map(|(_, map)| map.keys())
@@ -154,8 +155,8 @@ impl MirBuilder {
                         .into_iter()
                         .flatten()
                         .find(|candidate| {
-                            defs.get(candidate)
-                                .is_some_and(|definition| dominance.dominates(*definition, *pred))
+                            definition_block(*candidate)
+                                .is_some_and(|definition| dominance.dominates(definition, *pred))
                         })
                 else {
                     break;
@@ -192,6 +193,7 @@ impl MirBuilder {
         if rows.is_empty() {
             return Ok(BranchBindingProjectionV1::default());
         }
+        drop(definition_block);
         let control = Rc::clone(&self.function_state.canonical_control);
         let (values, mut emitted) = control
             .borrow_mut()
@@ -233,21 +235,33 @@ impl MirBuilder {
     }
 }
 
+/// The builder's lookup only sees span-covered body instructions. Preserve
+/// that view if a shorter span vector leaves rows for the verifier to reject.
+fn branch_definition_block_lookup<'a>(
+    geometry: &'a FunctionVerificationGeometry<'_>,
+) -> impl Fn(ValueId) -> Option<BasicBlockId> + 'a {
+    let span_limited = geometry
+        .blocks
+        .values()
+        .any(|body| body.instruction_spans.len() < body.instructions.len());
+    let span_limited_defs = span_limited.then(|| compute_def_blocks(geometry));
+    move |value| match &span_limited_defs {
+        Some(defs) => defs.get(&value).copied(),
+        None => geometry.definition_block(value),
+    }
+}
+
 /// Entry parameters or dominating values may cross a complete join without a new Phi.
 /// This is physical correspondence only; it issues no type or source authority.
 fn reusable_join_values(
-    function: &crate::mir::MirFunction,
-    merge: Option<BasicBlockId>,
+    geometry: &FunctionVerificationGeometry<'_>,
+    merge: BasicBlockId,
     exits: &[BasicBlockId],
-    defs: &HashMap<ValueId, BasicBlockId>,
-    dominance: &crate::mir::function::cfg::DominatorTree,
+    definition_block: &impl Fn(ValueId) -> Option<BasicBlockId>,
     building_branch: Option<BasicBlockId>,
 ) -> BTreeSet<ValueId> {
-    let Some(merge) = merge else {
-        return BTreeSet::new();
-    };
     let expected: BTreeSet<_> = exits.iter().copied().collect();
-    let actual: Vec<_> = function
+    let actual: Vec<_> = geometry
         .blocks
         .iter()
         .flat_map(|(pred, body)| {
@@ -263,17 +277,7 @@ fn reusable_join_values(
     {
         return BTreeSet::new();
     }
-    let mut counts: HashMap<ValueId, usize> = HashMap::new();
-    for param in &function.params {
-        *counts.entry(*param).or_default() += 1;
-    }
-    for body in function.blocks.values() {
-        for row in body.all_instructions() {
-            if let Some(dst) = row.dst_value() {
-                *counts.entry(dst).or_default() += 1;
-            }
-        }
-    }
+    let dominance = geometry.dominators();
     // A unique parameter is available on every execution of this function,
     // including a nested If whose enclosing entry edge is still being built.
     let reachable =
@@ -283,40 +287,40 @@ fn reusable_join_values(
     // to establish availability in that case. The final recheck has no fallback.
     let deferred_entry = if !reachable {
         building_branch.filter(|branch| {
-            if !matches!(function.get_block(*branch).and_then(|body| body.terminator.as_ref()),
+            if !matches!(geometry.get_block(*branch).and_then(|body| body.terminator.as_ref()),
                 Some(MirInstruction::Branch { .. }))
             {
                 return false;
             }
-            let local = super::mir_adapter::reachable_from(function, *branch);
+            let local = super::mir_adapter::reachable_from(geometry, *branch);
             local.contains(&merge) && expected.iter().all(|pred| local.contains(pred))
-        }).and_then(|_| function.get_block(function.entry_block))
+        }).and_then(|_| geometry.get_block(geometry.entry_block))
+            .map(|entry| entry.instructions.len())
     } else {
         None
     };
-    let entry_definitions: BTreeSet<_> = deferred_entry.into_iter()
-        .flat_map(|entry| &entry.instructions)
-        .filter_map(|row| {
-            if matches!(row,
-                MirInstruction::Phi { .. } | MirInstruction::InvokeNormalResult { .. }
-                | MirInstruction::CheckedCallOutNormalResult { .. } | MirInstruction::Catch { .. })
-            {
-                return None;
+    geometry
+        .definitions()
+        .keys()
+        .copied()
+        .filter(|&value| {
+            let Some(block) = definition_block(value) else {
+                return false;
+            };
+            if geometry.ambiguous(value) || block == merge {
+                return false;
             }
-            let value = row.dst_value()?;
-            (!row.used_values().contains(&value)).then_some(value)
-        })
-        .collect();
-    defs.iter()
-        .filter_map(|(value, block)| {
-            (counts.get(value) == Some(&1)
-                && *block != merge
-                && (function.params.contains(value)
-                    || entry_definitions.contains(value)
-                    || (reachable
-                        && dominance.is_reachable(*block)
-                        && dominance.dominates(*block, merge))))
-            .then_some(*value)
+            geometry.params.contains(&value)
+                || (reachable && dominance.is_reachable(block) && dominance.dominates(block, merge))
+                || deferred_entry.is_some_and(|len| {
+                    geometry.definition(value).is_some_and(|(entry, index, row)| {
+                        entry == geometry.entry_block && index < len
+                            && !matches!(row,
+                                MirInstruction::Phi { .. } | MirInstruction::InvokeNormalResult { .. }
+                                | MirInstruction::CheckedCallOutNormalResult { .. } | MirInstruction::Catch { .. })
+                            && !row.used_values().contains(&value)
+                    })
+                })
         })
         .collect()
 }
@@ -324,18 +328,11 @@ fn reusable_join_values(
 /// Recheck the same physical eligibility used by the sole merge writer.
 /// Source joins still need their original incoming/branch observations.
 pub(in crate::mir) fn reusable_branch_value_v1(
-    function: &crate::mir::MirFunction,
+    geometry: &FunctionVerificationGeometry<'_>,
     merge: BasicBlockId,
     exits: &[BasicBlockId],
     value: ValueId,
 ) -> bool {
-    reusable_join_values(
-        function,
-        Some(merge),
-        exits,
-        &crate::mir::function::cfg::compute_def_blocks(function),
-        &crate::mir::function::cfg::compute_dominators(function),
-        None,
-    )
-    .contains(&value)
+    let definition_block = branch_definition_block_lookup(geometry);
+    reusable_join_values(geometry, merge, exits, &definition_block, None).contains(&value)
 }
