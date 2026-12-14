@@ -378,7 +378,7 @@ pub(super) fn check_module_with_source(
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, None, None, true)
+    check_function_inner(function, None, None, true, false)
 }
 
 /// Module verification already performs the same String lifetime check with
@@ -387,8 +387,9 @@ pub(super) fn check_function_structure_in_module(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
     root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    prove_counted: bool,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, Some(module), root, false)
+    check_function_inner(function, Some(module), root, false, prove_counted)
 }
 
 fn check_function_inner(
@@ -396,6 +397,7 @@ fn check_function_inner(
     module: Option<&crate::mir::MirModule>,
     root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     check_string: bool,
+    prove_counted: bool,
 ) -> Result<(), Vec<VerificationError>> {
     let has_control = function.blocks.values().any(|block| {
         block.all_instructions().any(|inst| {
@@ -623,7 +625,7 @@ fn check_function_inner(
     if let Err((block, reason)) = plugin::check(function, projections) {
         errors.push(error(block, reason));
     }
-    if let Err(reason) = owned_array::check_with_source(function, module.zip(root)) {
+    if let Err(reason) = owned_array::check_with_source(function, module.zip(root), prove_counted) {
         errors.push(error(function.entry_block, reason));
     }
     if let Err(reason) = map::check(function, module) {

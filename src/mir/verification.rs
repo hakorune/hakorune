@@ -169,6 +169,8 @@ impl MirVerifier {
                     module,
                     &geometries[&(function as *const MirFunction)],
                     root,
+                    // Sealed publication proves its counted functions itself.
+                    !matches!(edge_policy, invoke::CatalogedCallEdgePolicyV1::Sealed),
                 )
             );
         }
