@@ -151,6 +151,18 @@ impl LocalProvenanceV1 {
         root: BindingRefV1,
         result: ValueId,
     ) -> Result<(ValueId, &[(BasicBlockId, MirInstruction)]), String> {
+        self.loan_initializer_with_transport_v1(root, result)
+            .map(|(value, dependencies, _)| (value, dependencies))
+    }
+
+    fn loan_initializer_with_transport_v1(
+        &self,
+        root: BindingRefV1,
+        result: ValueId,
+    ) -> Result<
+        (ValueId, &[(BasicBlockId, MirInstruction)], Option<BTreeMap<ValueId, ValueId>>),
+        String,
+    > {
         let initializer = self.local_initializer.as_ref()
             .ok_or_else(|| "[freeze:contract][local-read/initializer-missing]".to_owned())?;
         // Direct writers keep their exact local Copy/Write proof. When the
@@ -158,11 +170,11 @@ impl LocalProvenanceV1 {
         // before lending the same initializer.
         let direct = initializer.loan(root, result);
         if direct.is_ok() || self.copies.iter().all(|(_, row)| !matches!(row, MirInstruction::Phi { .. })) {
-            return direct;
+            return direct.map(|(value, dependencies)| (value, dependencies, None));
         }
-        let (original, _) = self.transport_v1(result)?;
+        let (original, aliases) = self.transport_v1(result)?;
         let (value, _) = initializer.loan(root, original)?;
-        Ok((value, &self.copies))
+        Ok((value, &self.copies, Some(aliases)))
     }
     /// Lend the original root value only through the same complete copy proof.
     pub(in crate::mir) fn loan_root_initializer_v1(
@@ -183,40 +195,32 @@ impl LocalProvenanceV1 {
         result: ValueId,
         expected_source_value: Option<ValueId>,
     ) -> Result<ValueId, String> {
-        let (initializer, _) = self.loan_initializer_v1(local_binding, result)?;
-        let (_, aliases) = self.transport_v1(result)?;
-        let original = |value| aliases.get(&value).copied().unwrap_or(value);
+        let (initializer, _, transported) =
+            self.loan_initializer_with_transport_v1(local_binding, result)?;
+        let aliases = match transported {
+            Some(aliases) => aliases,
+            None => self.transport_v1(result)?.1,
+        };
         let Some(source_value) = expected_source_value else {
             return Ok(initializer);
         };
-        let mut current = self.root_value;
-        let mut source_position = (current == source_value).then_some(0usize);
-        let mut initializer_position = (current == original(initializer)).then_some(0usize);
-        for (index, (_, row)) in self.copies.iter().enumerate() {
-            if matches!(row, MirInstruction::Phi { .. }) {
-                continue;
-            }
-            let (src, dst) = local_initializer_operands(row)
-                .ok_or("[freeze:contract][local-read/forwarded-initializer-instruction]")?;
-            if original(src) != current {
-                return Err("[freeze:contract][local-read/forwarded-initializer-chain]".into());
-            }
-            current = dst;
-            let position = index + 1;
-            if current == source_value && source_position.is_none() {
-                source_position = Some(position);
-            }
-            if current == original(initializer) && initializer_position.is_none() {
-                initializer_position = Some(position);
+        let initializer = aliases.get(&initializer).copied().unwrap_or(initializer);
+        // Transport has checked the same Copy/Write chain. A later Phi
+        // cannot change a checked source: its destination must be unseen.
+        let values = std::iter::once(self.root_value).chain(self.copies.iter().filter_map(
+            |(_, row)| local_initializer_operands(row).map(|(_, destination)| destination),
+        ));
+        let mut source_seen = false;
+        for value in values {
+            source_seen |= value == source_value;
+            if value == initializer {
+                if source_seen {
+                    return Ok(source_value);
+                }
+                break;
             }
         }
-        if source_position
-            .zip(initializer_position)
-            .is_none_or(|(source, target)| source > target)
-        {
-            return Err("[freeze:contract][local-read/forwarded-initializer-source]".into());
-        }
-        Ok(source_value)
+        Err("[freeze:contract][local-read/forwarded-initializer-source]".into())
     }
     pub(in crate::mir::builder::normal_callable_semantic_lowering_state) fn with_local_initializer_v1(
         mut self,
