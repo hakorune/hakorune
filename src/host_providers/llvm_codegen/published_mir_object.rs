@@ -153,8 +153,8 @@ fn prepare_published_view_program<'module, 'session>(
         // still use the finalized physical ABI input and its source checks;
         // a source counted Array always keeps its source publication check.
         if view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1) {
-            if let Some(root) = crate::mir::portable_string::root(view.module())
-                .filter(|root| !crate::mir::portable_string::uses_extended_text(root)
+            if let Some(root) = crate::mir::public_seed_profile::root(view.module())
+                .filter(|root| !crate::mir::public_seed_profile::uses_extended_text(root)
                     && !crate::mir::ownership_ssa::contains_counted_box_v1(root))
             {
                 if !view

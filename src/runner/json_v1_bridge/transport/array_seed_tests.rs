@@ -186,7 +186,7 @@ fn local_array_seed_refuses_other_targets_shares_end_steps_and_types() {
 
 #[test]
 fn local_array_writer_drops_the_matching_internal_row_and_restores_it() {
-    let projected = crate::mir::portable_string::projected_array_type();
+    let projected = crate::mir::public_seed_profile::projected_array_type();
     let document = parse_wire_json(&emit(&with_internal_array_type(projected.clone())).unwrap()).unwrap();
     assert!(document["functions"][0]["metadata"]["value_types"].get("2").is_none());
     let root = decode_string_seed(&document).unwrap();

@@ -1,7 +1,7 @@
 //! Checked operation transport inside the sole lifecycle JSON owner.
 use super::*;
 use crate::mir::instruction::counted_wire::{
-    encode_container_new, encode_counted_box, encode_end, encode_ownership_target,
+    encode_array_new, encode_counted_box, encode_end, encode_map_new, encode_slot_row,
 };
 
 pub(super) fn encode_text_comparison_v1(op: crate::mir::CompareOp) -> Result<&'static str, String> {
@@ -58,12 +58,11 @@ pub(super) fn encode_invoke(
                 Op::Get { .. } => "array_owned_get",
                 Op::End { .. } => "array_owned_end",
             };
-            let mut encoded = json!({"kind":kind, "array":value(&operation.array()),
-                "nullable":descriptor.nullable()});
             if descriptor.target() == crate::mir::instruction::CountedBoxTargetV1::Array {
                 return Err(fault("owned-array-candidate-descriptor-drift"));
             }
-            encode_ownership_target(&mut encoded, descriptor.target());
+            let mut encoded = encode_slot_row(kind, "array", value(&operation.array()),
+                descriptor.nullable(), descriptor.target());
             match operation {
                 Op::Append { candidate, .. } => { encoded["value"] = value(candidate).into(); }
                 Op::Get { index, .. } => { encoded["index"] = value(index).into(); }
@@ -93,7 +92,7 @@ pub(super) fn encode_invoke(
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),
                     "base":value(base)}),
                 Op::EndIfOwned { value:v } => json!({"kind":"string_end_if_owned", "value":value(v)}),
-                _ => crate::mir::portable_string::encode_string_invoke(operation)
+                _ => crate::mir::public_seed_profile::encode_string_invoke(operation)
                     .ok_or_else(|| fault("unsupported-instruction"))?,
             };
             with_site(encoded, required_site(diagnostic_site, abi_input.is_some())?)?
@@ -146,7 +145,7 @@ pub(super) fn encode_invoke(
                 NYRT_MAP_COUNTED_INSTALL_OPERATION_V1, NYRT_MAP_COUNTED_READ_OPERATION_V1,
             };
             let encoded = match operation {
-                Map::New { placement } => encode_container_new("map_new", *placement),
+                Map::New { placement } => encode_map_new(*placement),
                 Map::FieldKeys { field, base } => json!({"kind":"map_field_keys",
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),
                     "base":value(base)}),
@@ -239,7 +238,7 @@ pub(super) fn encode_invoke(
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
         InvokeOperation::IntrinsicArrayNew { placement } => with_site(
-            encode_container_new("array_new", *placement),
+            encode_array_new(*placement),
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
         InvokeOperation::ArrayStateContractClaim { contract_id, array } => {

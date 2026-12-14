@@ -3,6 +3,14 @@ use crate::mir::{BasicBlock, BasicBlockId, MirInstruction, ValueId};
 use std::collections::BTreeMap;
 
 impl MirFunction {
+    /// No parameter values or declared parameters, and an i64 result: the
+    /// signature both the public seed profile and a closed root require.
+    pub(crate) fn has_nullary_i64_signature(&self) -> bool {
+        self.params.is_empty()
+            && self.signature.params.is_empty()
+            && self.signature.return_type == crate::mir::MirType::Integer
+    }
+
     /// Create a new MIR function
     pub fn new(signature: FunctionSignature, entry_block: BasicBlockId) -> Self {
         let mut blocks = BTreeMap::new();

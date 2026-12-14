@@ -35,53 +35,20 @@ pub(super) fn emit(
         return Err("[freeze:contract][mir-json/invoke-requires-canonical-transport]".into());
     }
     Ok(match inst {
-        MirInstruction::Invoke {
-            operation:
-                InvokeOperation::Call {
-                    call,
-                    result: InvokeCallResultKind::I64,
-                },
-            fault_frame,
-            normal_landing,
-            fault_landing,
-        } => {
-            if call.dst.is_some() {
-                return Err("[freeze:contract][mir-json/invoke-embedded-result]".into());
-            }
-            json!({"op":"invoke", "operation":{"kind":"call","result":"i64","call":call_payload(call)?},
-                "fault_frame":fault_frame.as_u32(), "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
-        }
-        MirInstruction::Invoke {
-            operation: InvokeOperation::PluginInvoke(call),
-            fault_frame,
-            normal_landing,
-            fault_landing,
-        } => {
-            let operation = plugin_declarations
-                .ok_or("[freeze:contract][mir-json/invoke-operation-outside-profile]")?
-                .operation(call)?;
-            json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
-                "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
-        }
-        MirInstruction::Invoke {
-            operation: InvokeOperation::String(operation),
-            fault_frame,
-            normal_landing,
-            fault_landing,
-        } => {
-            let operation = crate::mir::portable_string::encode_string_invoke(operation)
-                .ok_or("[freeze:contract][mir-json/invoke-operation-outside-profile]")?;
-            json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
-                "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
-        }
-        MirInstruction::Invoke {
-            operation: operation @ (InvokeOperation::IntrinsicArrayNew { .. } | InvokeOperation::CountedBox(_)),
-            fault_frame,
-            normal_landing,
-            fault_landing,
-        } => {
-            let operation = crate::mir::portable_string::encode_array_invoke(operation)
-                .ok_or("[freeze:contract][mir-json/invoke-operation-outside-profile]")?;
+        MirInstruction::Invoke { operation, fault_frame, normal_landing, fault_landing } => {
+            let outside = "[freeze:contract][mir-json/invoke-operation-outside-profile]";
+            let operation = match operation {
+                InvokeOperation::Call { call, result: InvokeCallResultKind::I64 } => {
+                    if call.dst.is_some() {
+                        return Err("[freeze:contract][mir-json/invoke-embedded-result]".into());
+                    }
+                    json!({"kind":"call","result":"i64","call":call_payload(call)?})
+                }
+                InvokeOperation::PluginInvoke(call) => plugin_declarations.ok_or(outside)?.operation(call)?,
+                InvokeOperation::String(operation) =>
+                    crate::mir::public_seed_profile::encode_string_invoke(operation).ok_or(outside)?,
+                operation => crate::mir::public_seed_profile::encode_array_invoke(operation).ok_or(outside)?,
+            };
             json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
                 "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
         }
@@ -100,6 +67,6 @@ pub(super) fn string_seed_read(row: &MirInstruction) -> Option<Value> {
     Some(match row {
         I::StringResidenceInstall { value, replaces: None, returning: false } =>
             json!({"op":"string_residence_install", "value":value.as_u32()}),
-        _ => return crate::mir::portable_string::encode_string_read(row),
+        _ => return crate::mir::public_seed_profile::encode_string_read(row),
     })
 }

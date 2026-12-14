@@ -331,10 +331,10 @@ impl<'module> PublishedMirBackendView<'module> {
         Ok(program)
     }
 
-    /// The strict final Verify, applied to this exact module and handoff,
-    /// proves every counted function and names its defects. Publication only
-    /// checks that each proved function is published under the owner it was
-    /// proved with; it walks no Home again.
+    /// The strict final Verify of this exact module and handoff proves every
+    /// counted function and names its defects; publication reads it once.
+    /// It only checks that each proved function is published under the owner
+    /// it was proved with, and walks no Home again.
     fn verify_counted_publication(
         &self,
         program: &PublishedLifecyclePhysicalProgramV1<'_>,
@@ -348,8 +348,12 @@ impl<'module> PublishedMirBackendView<'module> {
         }
         let handoff = program.handoff();
         let source = handoff.root_source().ok_or_else(|| fault("counted-source-missing"))?;
-        crate::mir::MirVerifier::new_strict().verify_module_with_finalized_root(module, Some(handoff))
-            .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
+        // A view built by artifact selection already holds this proof for this
+        // module and handoff; a direct entry asks the same Verify of its input.
+        if !self.final_verified_under(handoff) {
+            crate::mir::MirVerifier::new_strict().verify_module_with_finalized_root(module, Some(handoff))
+                .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
+        }
         for function in functions {
             let physical = program.functions().iter().find(|row| std::ptr::eq(row.function(), function))
                 .ok_or_else(|| fault("counted-function-unpublished"))?;

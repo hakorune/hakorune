@@ -1,4 +1,6 @@
-use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
+use crate::mir::ValueId;
+#[cfg(test)]
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -16,6 +18,8 @@ pub(crate) enum FunctionResultOwnershipV1 {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum OwnershipFunctionOwnerV1 {
+    /// The pre-source witness contract, kept only for its tests.
+    #[cfg(test)]
     Legacy(u64),
     Source(crate::mir::resolved_semantics::FunctionOwnerIdV1),
     /// A source-free root proven closed by `verify_closed_array_homes`.
@@ -148,6 +152,7 @@ impl OwnershipFunctionAbiV1 {
     }
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum OwnershipDispositionV1 {
     Destroy {
@@ -163,6 +168,7 @@ pub(crate) enum OwnershipDispositionV1 {
     },
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum OwnershipOperationKindV1 {
     CopyOwned { dst: ValueId, src: ValueId },
@@ -170,6 +176,7 @@ pub(crate) enum OwnershipOperationKindV1 {
     Shared { operation: crate::mir::instruction::SharedInvokeOperation, normal: BasicBlockId, fault: BasicBlockId },
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OwnershipOperationV1 {
     block: BasicBlockId,
@@ -177,6 +184,7 @@ pub(crate) struct OwnershipOperationV1 {
     kind: OwnershipOperationKindV1,
 }
 
+#[cfg(test)]
 impl OwnershipOperationV1 {
     #[cfg(test)]
     pub(crate) const fn block(&self) -> BasicBlockId {
@@ -194,6 +202,7 @@ impl OwnershipOperationV1 {
     }
 }
 
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct VerifiedOwnershipSsaV1 {
     abi: OwnershipFunctionAbiV1,
@@ -203,6 +212,7 @@ pub(crate) struct VerifiedOwnershipSsaV1 {
     pub(super) array_edges: super::verify::VerifiedArrayEdges,
 }
 
+#[cfg(test)]
 impl VerifiedOwnershipSsaV1 {
     pub(super) fn new(
         abi: OwnershipFunctionAbiV1,
@@ -240,6 +250,7 @@ impl VerifiedOwnershipSsaV1 {
     }
 }
 
+#[cfg(test)]
 pub(super) fn collect_ownership_operations(function: &MirFunction) -> Box<[OwnershipOperationV1]> {
     let mut operations = Vec::new();
     for (block_id, block) in &function.blocks {

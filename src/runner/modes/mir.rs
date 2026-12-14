@@ -231,13 +231,7 @@ impl NyashRunner {
             println!("🔍 Verifying MIR...");
             match &compile_result.verification_result {
                 Ok(()) => println!("✅ MIR verification passed!"),
-                Err(errors) => {
-                    eprintln!("❌ MIR verification failed:");
-                    for error in errors {
-                        eprintln!("  • {}", error);
-                    }
-                    process::exit(1);
-                }
+                Err(errors) => exit_verification_failed(errors),
             }
         }
 
@@ -255,11 +249,7 @@ impl NyashRunner {
             // Without --verify the dump still never presents a failed final
             // verification as a success.
             if let (false, Err(errors)) = (groups.debug.verify_mir, &compile_result.verification_result) {
-                eprintln!("❌ MIR verification failed:");
-                for error in errors {
-                    eprintln!("  • {}", error);
-                }
-                process::exit(1);
+                exit_verification_failed(errors);
             }
         }
 
@@ -390,4 +380,13 @@ impl NyashRunner {
         println!("MIR JSON written: {}", out.display());
         process::exit(0);
     }
+}
+
+/// The one way a failed final verification ends a MIR-mode run.
+fn exit_verification_failed(errors: &[crate::mir::VerificationError]) -> ! {
+    eprintln!("❌ MIR verification failed:");
+    for error in errors {
+        eprintln!("  • {}", error);
+    }
+    process::exit(1);
 }

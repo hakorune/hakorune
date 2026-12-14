@@ -156,10 +156,10 @@ pub(crate) fn issue_portable_string_input(
     use super::physical_program::{
         issue_function_with_module, PublishedLifecyclePhysicalFunctionRoleV1,
     };
-    if !crate::mir::portable_string::supports(root) {
+    if !crate::mir::public_seed_profile::supports(root) {
         return Err(fault("portable-string-profile"));
     }
-    crate::mir::portable_string::verify_scalar_operands(root)?;
+    crate::mir::public_seed_profile::verify_scalar_operands(root)?;
     let physical = issue_function_with_module(
         None,
         root,
@@ -390,7 +390,7 @@ fn encode_instruction(
     call_context: Option<CallContext<'_>>,
     plugin_declarations: &mut PluginWireDeclarations,
 ) -> Result<Value, String> {
-    if let Some(row) = crate::mir::portable_string::encode_string_read(instruction) {
+    if let Some(row) = crate::mir::public_seed_profile::encode_string_read(instruction) {
         return Ok(row);
     }
     Ok(match instruction {
@@ -574,7 +574,7 @@ fn encode_instruction(
             if let Some(input) = abi_input {
                 call_transport::corroborate_function(caller, caller_function_index, input)?;
             } else if replaces.is_some() || *returning
-                || !crate::mir::portable_string::supports(caller.function()) {
+                || !crate::mir::public_seed_profile::supports(caller.function()) {
                 return Err(fault("string-residence-input-missing"));
             }
             let mut event = json!({ "op": "string_residence_install", "value": value(installed) });

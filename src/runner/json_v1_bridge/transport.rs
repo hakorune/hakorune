@@ -283,22 +283,24 @@ fn validate_function(
             .value_types
             .insert(ValueId::new(id), ty);
     }
-    correspondence::validate(value, &function, definitions, strings)?;
-    // The producer projection, not the table, gives an Array result its type.
-    for array in crate::mir::portable_string::projected_array_results(&function) {
-        function.metadata.value_types.insert(array, crate::mir::portable_string::projected_array_type());
+    // An Array result's kind is its producer's Normal projection. The table
+    // never restates it (a fake `i64`, `handle` or `unknown` row is refused);
+    // the projection, not the table, restores its internal type.
+    if !crate::mir::public_seed_profile::ProjectedResultsV1::of(&function).restore(&mut function) {
+        return Err(error("projected-result-type"));
     }
+    correspondence::validate(value, &function, definitions, strings)?;
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
     if strings {
-        if !crate::mir::portable_string::supports(&function)
+        if !crate::mir::public_seed_profile::supports(&function)
             || !contract["declared_params"]
                 .as_array()
                 .is_some_and(Vec::is_empty)
         {
             return Err(error("string-program-profile"));
         }
-        crate::mir::portable_string::verify_scalar_operands(&function)?;
+        crate::mir::public_seed_profile::verify_scalar_operands(&function)?;
     }
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)

@@ -33,9 +33,7 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
     } else {
         Profile::Text { extended: uses_extended_text(function) }
     };
-    function.params.is_empty()
-        && function.signature.params.is_empty()
-        && function.signature.return_type == MirType::Integer
+    function.has_nullary_i64_signature()
         && function.metadata.declared_param_decls.is_empty()
         && function.metadata.declared_return_type_name.is_none()
         && function
@@ -77,15 +75,49 @@ fn creates_counted_array(function: &MirFunction) -> bool {
 /// Results whose kind the producer's Normal projection fixes: the value of a
 /// direct counted Array New, defined in its own Normal landing. Their
 /// `value_types` row is redundant; the public table never carries it.
-pub(crate) fn projected_array_results(function: &MirFunction) -> std::collections::BTreeSet<ValueId> {
-    function.blocks.iter().flat_map(|(landing, block)| block.all_instructions().filter_map(move |row| {
-        let (invoke, result) = row.invoke_normal_projection()?;
-        matches!(function.get_block(invoke)?.terminator.as_ref()?,
-            MirInstruction::Invoke { operation, normal_landing, .. }
-                if normal_landing == landing
-                    && operation.normal_result_kind() == Some(InvokeNormalResultKind::Array))
-        .then_some(result)
-    })).collect()
+/// The one reader of that rule: the writer hides the rows, the scalar check
+/// and the reader compare or restore the internal type from it.
+pub(crate) struct ProjectedResultsV1(std::collections::BTreeSet<ValueId>);
+
+impl ProjectedResultsV1 {
+    pub(crate) fn of(function: &MirFunction) -> Self {
+        Self(function.blocks.iter().flat_map(|(landing, block)| block.all_instructions().filter_map(move |row| {
+            let (invoke, result) = row.invoke_normal_projection()?;
+            matches!(function.get_block(invoke)?.terminator.as_ref()?,
+                MirInstruction::Invoke { operation, normal_landing, .. }
+                    if normal_landing == landing
+                        && operation.normal_result_kind() == Some(InvokeNormalResultKind::Array))
+            .then_some(result)
+        })).collect())
+    }
+
+    /// The rows the public table never carries.
+    pub(crate) fn hidden(&self) -> impl Iterator<Item = ValueId> + '_ {
+        self.0.iter().copied()
+    }
+
+    pub(crate) fn contains(&self, value: ValueId) -> bool {
+        self.0.contains(&value)
+    }
+
+    /// An internal row, when present, is exactly the projection's type.
+    pub(crate) fn internal_rows_match(&self, function: &MirFunction) -> bool {
+        self.0.iter().all(|value| {
+            function.metadata.value_types.get(value).is_none_or(|ty| *ty == projected_array_type())
+        })
+    }
+
+    /// A public document never restates these rows; the projection restores
+    /// them. `false` when the document restated one.
+    pub(crate) fn restore(&self, function: &mut MirFunction) -> bool {
+        if self.0.iter().any(|value| function.metadata.value_types.contains_key(value)) {
+            return false;
+        }
+        for value in &self.0 {
+            function.metadata.value_types.insert(*value, projected_array_type());
+        }
+        true
+    }
 }
 
 /// The internal type the Array projection stands for. Writer and reader
@@ -96,9 +128,9 @@ pub(crate) fn projected_array_type() -> MirType {
 
 /// Public spelling of the admitted Array allocation and share release.
 pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Value> {
-    use super::instruction::counted_wire::{encode_container_new, encode_counted_box};
+    use super::instruction::counted_wire::{encode_array_new, encode_counted_box};
     Some(match op {
-        InvokeOperation::IntrinsicArrayNew { placement } => encode_container_new("array_new", *placement),
+        InvokeOperation::IntrinsicArrayNew { placement } => encode_array_new(*placement),
         InvokeOperation::CountedBox(counted) => encode_counted_box(counted),
         _ => return None,
     })
@@ -204,14 +236,12 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
     // row must be exactly the projection's type, and a missing row is fixed
     // by the projection. Integer, Bool or Unknown here would otherwise be
     // dropped by the writer and restored by the reader unnoticed.
-    let arrays = projected_array_results(function);
-    if arrays.iter().any(|value| {
-        function.metadata.value_types.get(value).is_some_and(|ty| *ty != projected_array_type())
-    }) {
+    let arrays = ProjectedResultsV1::of(function);
+    if !arrays.internal_rows_match(function) {
         return Err("[freeze:contract][json-v1/canonical-transport/projected-result-type]".into());
     }
     for (value, ty) in &function.metadata.value_types {
-        if arrays.contains(value) {
+        if arrays.contains(*value) {
             continue;
         }
         let MirType::Box(name) = ty else { continue };

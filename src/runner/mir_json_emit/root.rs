@@ -48,8 +48,9 @@ fn build_root_contents(
     module: &crate::mir::MirModule,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
 ) -> Result<serde_json::Value, String> {
-    let canonical_transport = super::canonical_transport::selected(module);
-    let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
+    let transport = super::canonical_transport::select(module);
+    let canonical_transport = transport != super::canonical_transport::TransportV1::Generic;
+    let string_seed = transport == super::canonical_transport::TransportV1::Seed;
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut export_functions = Vec::new();
@@ -123,7 +124,7 @@ fn build_root_contents(
                 // producer projection already fixes. The MIR keeps them.
                 let table = metadata_json["value_types"].as_object_mut()
                     .ok_or("[freeze:contract][mir-json/canonical-transport/value-types]")?;
-                for value in crate::mir::portable_string::projected_array_results(f) {
+                for value in crate::mir::public_seed_profile::ProjectedResultsV1::of(f).hidden() {
                     table.remove(&value.as_u32().to_string());
                 }
             }

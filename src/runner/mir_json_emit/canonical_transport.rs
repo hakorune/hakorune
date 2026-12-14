@@ -4,8 +4,27 @@ use crate::mir::{MirFunction, MirInstruction, MirModule, MirType};
 use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1};
 use serde_json::{json, Value};
 
-pub(super) fn selected(module: &MirModule) -> bool {
-    crate::mir::portable_string::root(module).is_some() || module.functions.values().any(|function| {
+/// How a module is written, chosen once: the executable seed (its one
+/// portable root), the canonical fallible document, or the generic document.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum TransportV1 {
+    Generic,
+    Canonical,
+    Seed,
+}
+
+pub(super) fn select(module: &MirModule) -> TransportV1 {
+    if crate::mir::public_seed_profile::root(module).is_some() {
+        TransportV1::Seed
+    } else if invokes(module) {
+        TransportV1::Canonical
+    } else {
+        TransportV1::Generic
+    }
+}
+
+fn invokes(module: &MirModule) -> bool {
+    module.functions.values().any(|function| {
         function.blocks.values().any(|block| {
             block
                 .instructions
@@ -41,7 +60,7 @@ pub(super) fn module(module: &MirModule, strings: bool) -> Value {
 
 pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(), String> {
     if strings {
-        return crate::mir::portable_string::verify_scalar_operands(function);
+        return crate::mir::public_seed_profile::verify_scalar_operands(function);
     }
     // Generic MIR JSON has a narrow call transport. Reject lifecycle invoke
     // operations at that boundary before unrelated physical cleanup/type

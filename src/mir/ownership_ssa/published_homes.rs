@@ -140,10 +140,7 @@ pub(super) fn verify_homes(
     let counted_slots: BTreeSet<_> = super::verify::counted::counted_operations(function)
         .map(crate::mir::instruction::CountedBoxInvokeOperation::value)
         .collect();
-    let strict = !counted_slots.is_empty() || function.blocks.values().any(|block| matches!(
-        &block.terminator, Some(MirInstruction::Invoke { operation, .. })
-            if operation.counted_container_new_target().is_some()
-    ));
+    let strict = super::contains_counted_box_v1(function);
     let outside = |verdict| {
         if strict {
             Err(Error::UnsupportedManagedInstruction { block: function.entry_block })

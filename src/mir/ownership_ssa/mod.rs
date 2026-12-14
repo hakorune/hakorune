@@ -15,9 +15,10 @@ pub(crate) use error::OwnershipSsaErrorV1;
 #[cfg(test)]
 pub(crate) use model::OwnershipOperationKindV1;
 pub(crate) use model::{
-    FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1,
-    OwnershipFunctionOwnerV1, VerifiedOwnershipSsaV1,
+    FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
 };
+#[cfg(test)]
+pub(crate) use model::VerifiedOwnershipSsaV1;
 pub(crate) use published_homes::verify_published_object_homes_v1;
 #[cfg(test)]
 pub(crate) use published_homes::PublishedHomeVerdictV1;
@@ -36,12 +37,21 @@ pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {
         ))
 }
 
+/// The full witness of one walk. Production reads only the walk's success
+/// and edges; the dispositions, operations and ABI copy are for tests.
 #[cfg(test)]
 pub(crate) fn verify_ownership_ssa_v1(
     function: &MirFunction,
     abi: &OwnershipFunctionAbiV1,
 ) -> Result<VerifiedOwnershipSsaV1, OwnershipSsaErrorV1> {
-    verify::verify(function, abi, None)
+    let walked = verify::verify(function, abi, None)?;
+    Ok(VerifiedOwnershipSsaV1::new(
+        abi.clone(),
+        walked.kinds.clone(),
+        verify::collect_dispositions(function, &walked.kinds),
+        model::collect_ownership_operations(function),
+        walked.array_edges,
+    ))
 }
 
 /// Public module definitions enable a checked local child view. Production

@@ -98,7 +98,7 @@ placement_effect	pub	none
 plugin_source_calls	private	none
 policies	pub	none
 # PM-1 (7bb455e555): share checked String transport within the crate.
-portable_string	pub(crate)	none
+public_seed_profile	pub(crate)	none
 printer	pub	none
 printer_helpers	private	none
 query	pub	none
