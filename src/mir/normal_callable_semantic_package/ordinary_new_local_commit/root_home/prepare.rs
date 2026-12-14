@@ -42,30 +42,6 @@ fn root_home_not_selected(owner: FunctionOwnerIdV1, why: &str) -> Result<RootHom
     Ok(RootHomePreparationV1::NotSelected)
 }
 
-/// An exit whose End order cannot be completed owes nothing only when none
-/// of its Homes was acquired. An acquired Home would be dropped by an
-/// ordinary return, so the exit stops with its own site and the Homes that
-/// cannot End instead of folding into "no obligation".
-fn unavailable_exit(
-    rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
-    owner: FunctionOwnerIdV1,
-    exit: &SourceStmtSiteV1,
-    homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-) -> Result<RootHomePreparationV1, String> {
-    let unavailable = homes
-        .iter()
-        .filter(|home| super::installed_source_home(rows, home).is_ok_and(|row| !row.end_available()))
-        .map(|home| home.binding())
-        .collect::<Vec<_>>();
-    if unavailable.len() == homes.len() {
-        return Ok(RootHomePreparationV1::Unavailable);
-    }
-    Err(format!(
-        "{}: owner={owner:?} exit={exit:?} unavailable={unavailable:?}",
-        freeze("root-home-end-unavailable")
-    ))
-}
-
 impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn preview_root_home_exit_v1(
         &self,
@@ -104,12 +80,12 @@ impl OrdinaryNewClaimLedgerV1 {
             row.homes(),
         )?
         else {
-            return unavailable_exit(&rows, owner, &exit, row.fault_homes());
+            return Ok(RootHomePreparationV1::Unavailable);
         };
         let direct = self.verified_direct_object_return_source_v1(owner, &exit)?;
         if let Some(view) = &direct {
             let Some(source) = view.cleanup_source() else {
-                return unavailable_exit(&rows, owner, &exit, row.fault_homes());
+                return Ok(RootHomePreparationV1::Unavailable);
             };
             order.retain_direct_source(source)?;
         } else if let Some(source) = self.verified_terminal_call_source_v1(owner, &exit)? {
