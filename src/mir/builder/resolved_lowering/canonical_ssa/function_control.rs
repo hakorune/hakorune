@@ -129,10 +129,12 @@ impl FunctionControlV1 {
         let function = builder.function_state.current_function.as_ref().ok_or_else(inactive)?;
         let witness = self.cfg.predecessor_witnesses(function).map_err(|error| error.to_string())?
             .into_iter().find(|witness| witness.block() == block).ok_or_else(inactive)?;
-        let mut observed: Vec<_> = rows[0].incoming.iter().map(|(pred, _)| *pred).collect();
-        observed.sort_unstable();
-        if observed != witness.predecessors() {
-            return Err("[freeze:contract][canonical-control/branch-predecessor-witness]".into());
+        for row in rows {
+            let mut observed: Vec<_> = row.incoming.iter().map(|(pred, _)| *pred).collect();
+            observed.sort_unstable();
+            if observed != witness.predecessors() {
+                return Err("[freeze:contract][canonical-control/branch-predecessor-witness]".into());
+            }
         }
         let (bindings, transaction) = self.ssa_parts();
         let mut ir = MirBindingSsaAdapterV1::new_with_deferred_reachable(builder, transaction, branch);
