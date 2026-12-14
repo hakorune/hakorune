@@ -32,18 +32,6 @@ static int lv4_indexed_map_readable(hako_lv4_function_index* fn, uint32_t id,
 
 #include "hako_llvmc_ffi_lifecycle_v4_indexed_birth_fields.inc"
 
-/* Wrapper arguments and Map keys snapshots are ordinary Array handles.
- * Neither producer yields an indexed object, Map or owned-object descriptor. */
-static hako_lv4_value* lv4_array_result_root(hako_lv4_function_index* fn, uint32_t id,
-    const char* producer_kind) {
-  hako_lv4_value* root = lv4_value_alias_root(fn, lv4_index_value(fn, id));
-  if (!root || root->kind != LV4_HANDLE || root->origin < 0 ||
-      !lv4_is(root->instruction, "op", "invoke_normal_result")) return NULL;
-  hako_lv4_block* origin = lv4_index_block(fn, lv4_u(root->instruction, "invoke_block"));
-  return origin && lv4_is(yyjson_obj_get(lv4_term(origin->block), "operation"),
-      "kind", producer_kind) ? root : NULL;
-}
-
 #include "hako_llvmc_ffi_lifecycle_v4_borrowed_result_anchor.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_field_dependency_liveness.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_mixed_result_flow.inc"

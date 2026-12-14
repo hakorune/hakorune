@@ -42,6 +42,18 @@ static int lv4_field_array_readable(const hako_lv4_input* in,
       lv4_field_borrow_suffix(fn, use, born, base, object, field);
 }
 
+/* Wrapper arguments and Map keys snapshots are ordinary Array handles.
+ * Neither producer yields an indexed object, Map or owned-object descriptor. */
+static hako_lv4_value* lv4_array_result_root(hako_lv4_function_index* fn, uint32_t id,
+    const char* producer_kind) {
+  hako_lv4_value* root = lv4_value_alias_root(fn, lv4_index_value(fn, id));
+  if (!root || root->kind != LV4_HANDLE || root->origin < 0 ||
+      !lv4_is(root->instruction, "op", "invoke_normal_result")) return NULL;
+  hako_lv4_block* origin = lv4_index_block(fn, lv4_u(root->instruction, "invoke_block"));
+  return origin && lv4_is(yyjson_obj_get(lv4_term(origin->block), "operation"),
+      "kind", producer_kind) ? root : NULL;
+}
+
 /* A checked append establishes the physical plain-array profile at the
  * exact allocation Life. A Dynamic element does not imply Text-only End. */
 static int lv4_local_value_array_origin(hako_lv4_function_index* fn, ptrdiff_t origin,

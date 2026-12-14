@@ -1,5 +1,8 @@
 //! Checked operation transport inside the sole lifecycle JSON owner.
 use super::*;
+use crate::mir::instruction::counted_wire::{
+    encode_container_new, encode_counted_box, encode_end, encode_ownership_target,
+};
 
 pub(super) fn encode_text_comparison_v1(op: crate::mir::CompareOp) -> Result<&'static str, String> {
     Ok(match op {
@@ -44,20 +47,7 @@ pub(super) fn encode_invoke(
             with_site(json!({"kind":kind, "value":value(operand), "object_id":descriptor.payload.declaration_index(), "profile":"thread_local_v1", "abi":1, "end":steps}), required_site(diagnostic_site, true)?)?
         }
         InvokeOperation::CountedBox(operation) => {
-            use crate::mir::instruction::CountedBoxInvokeOperation as Op;
-            let mut wire = json!({
-                "kind": match operation {
-                    Op::Retain { .. } => "counted_box_retain",
-                    Op::Release { .. } => "counted_box_release",
-                },
-                "value": operation.value().0,
-                "nullable": operation.nullable(),
-            });
-            encode_ownership_target(&mut wire, operation.target());
-            if let Op::Release { end, .. } = operation {
-                wire["end"] = json!(encode_end(end));
-            }
-            with_site(wire, required_site(diagnostic_site, true)?)?
+            with_site(encode_counted_box(operation), required_site(diagnostic_site, true)?)?
         }
         InvokeOperation::OwnedArray(operation) => {
             use crate::mir::instruction::OwnedArrayInvokeOperation as Op;
@@ -496,39 +486,4 @@ fn with_site(mut operation: Value, site: Option<u64>) -> Result<Value, String> {
 /// Shared descriptor spelling; only the Call/source owners issue an operand.
 pub(super) fn encode_string_operand_v1(operand: &crate::mir::instruction::StringInvokeOperand) -> Value {
     json!(operand)
-}
-
-/// One wire owner for complete End plans, shared by all typed operations.
-fn encode_end(end: &[crate::mir::instruction::ObjectEndStepV1]) -> Vec<Value> {
-    use crate::mir::instruction::{FieldResidenceEndModeV1 as Mode, ObjectEndStepV1 as Step};
-    end.iter().map(|step| match step {
-        Step::FieldResidence { mode, field } => json!({
-            "kind": match mode { Mode::ArrayResidence => "array_field", Mode::DynamicResidence => "dynamic_field" },
-            "field_ordinal": field.declaration_ordinal(),
-        }),
-        Step::ObjectField { field, child } => json!({
-            "kind":"object_field", "field_ordinal":field.declaration_ordinal(),
-            "child_object_id":child.declaration_index(),
-        }),
-        Step::ReleaseOuter => json!({"kind":"release_outer"}),
-    }).collect()
-}
-
-fn encode_container_new(kind: &str, placement: crate::mir::instruction::MapPlacementV1) -> serde_json::Value {
-    match placement {
-        crate::mir::instruction::MapPlacementV1::Local => json!({"kind": kind}),
-        crate::mir::instruction::MapPlacementV1::DirectCounted =>
-            json!({"kind": kind, "placement": "direct_counted"}),
-    }
-}
-
-fn encode_ownership_target(wire: &mut serde_json::Value, target: crate::mir::instruction::CountedBoxTargetV1) {
-    use crate::mir::instruction::CountedBoxTargetV1;
-    match target {
-        CountedBoxTargetV1::Object(object) => {
-            wire["object_id"] = json!(object.declaration_index());
-        }
-        CountedBoxTargetV1::Map => wire["builtin_target"] = json!("map"),
-        CountedBoxTargetV1::Array => wire["builtin_target"] = json!("array"),
-    }
 }
