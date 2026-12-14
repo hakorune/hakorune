@@ -146,7 +146,16 @@ pub(super) fn validate_owned_v2(
             false,
         )?;
     }
+    let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
     for fork in &graph.forks {
+        for phi in &fork.binding_joins {
+            let original = phi.original()?;
+            if Some(original.0) != fork.join {
+                return Err(freeze("source-loop/binding-join-geometry"));
+            }
+            phi.verify(&geometry, original)?;
+            claim(original, false)?;
+        }
         for point in &fork.joins {
             claim(point.relation().identity_phi_binding_v1()?, false)?;
         }
@@ -200,6 +209,9 @@ impl SourceLoopPhysicalProofV2 {
         &self,
     ) -> Result<Vec<Binding>, String> {
         let mut output = Vec::new();
+        for phi in self.graph.forks.iter().flat_map(|fork| &fork.binding_joins) {
+            output.push(phi.original()?.clone());
+        }
         for returned in &self.graph.returns {
             if let Some(read) = &returned.read {
                 output.extend(read.dependencies()?);
@@ -336,6 +348,16 @@ impl SourceLoopPhysicalProofV2 {
             }
         }
         crate::mir::builder::capture_exact_loop_phis_v2(function, &phi_rows)?;
+        let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
+        for phi in self.graph.forks.iter().flat_map(|fork| &fork.binding_joins) {
+            let original = phi.original()?;
+            let mapped = match finishing {
+                Some(projection) => projection.relation_binding_with_geometry(&geometry, original)?
+                    .ok_or_else(|| freeze("source-loop/phi-removed"))?,
+                None => original.clone(),
+            };
+            phi.verify(&geometry, &mapped)?;
+        }
         for returned in &self.graph.returns {
             let returned_value_matches = match (&returned.source.read, &returned.read) {
                 (Some(source_read), Some(read)) => {

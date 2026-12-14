@@ -113,7 +113,8 @@ where
     let left_input = port.short_circuit_left_input(input)?;
     let lhs = drive_legacy_expression_v1(builder, port, left_input)?;
 
-    let completed = build_logical_shortcircuit_after_lhs_recorded_v1(builder, operator, lhs, |builder| {
+    let source = port.prepare_short_circuit_slots_v1(builder)?;
+    let completed = build_logical_shortcircuit_after_lhs_recorded_v1(builder, operator, lhs, source, |builder| {
         let right_input = port.short_circuit_right_input(input)?;
         drive_legacy_expression_v1(builder, port, right_input)
     })?;

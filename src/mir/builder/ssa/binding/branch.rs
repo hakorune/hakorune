@@ -4,7 +4,9 @@ use super::FunctionSsaKeyV1;
 use crate::mir::builder::MirBuilder;
 use crate::mir::function::cfg::{compute_def_blocks, compute_dominators};
 use crate::mir::resolved_semantics::BindingRefV1;
-use crate::mir::{BasicBlockId, ValueId};
+use crate::mir::builder::LocalSsaPhysicalRelationV1;
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::{BasicBlockId, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
@@ -19,6 +21,72 @@ pub(in crate::mir::builder) struct BranchBindingV1 {
 pub(in crate::mir::builder) struct BranchBindingProjectionV1 {
     pub names: BTreeMap<String, ValueId>,
     pub source_values: BTreeMap<BindingRefV1, ValueId>,
+    pub emitted_phis: Vec<BranchBindingPhiV1>,
+}
+
+/// The inputs given to SSA and the exact Phi issued by this branch read.
+#[derive(Debug, Clone)]
+pub(in crate::mir) struct BranchBindingPhiV1 {
+    binding: Option<BindingRefV1>,
+    relation: Rc<LocalSsaPhysicalRelationV1>,
+    incoming: Vec<(BasicBlockId, ValueId)>,
+}
+
+impl BranchBindingPhiV1 {
+    pub(in crate::mir::builder) fn source_binding(&self) -> Option<BindingRefV1> {
+        self.binding
+    }
+
+    pub(in crate::mir::builder) fn input_value(&self, predecessor: BasicBlockId) -> Option<ValueId> {
+        self.incoming.iter().find_map(|(at, value)| (*at == predecessor).then_some(*value))
+    }
+
+    pub(in crate::mir) fn original(&self) -> Result<&(BasicBlockId, MirInstruction), String> {
+        self.relation.identity_phi_binding_v1()
+    }
+
+    pub(in crate::mir) fn verify(
+        &self,
+        geometry: &FunctionVerificationGeometry<'_>,
+        row: &(BasicBlockId, MirInstruction),
+    ) -> Result<(), String> {
+        let invalid = || "[freeze:contract][source-loop/binding-join-geometry]".to_owned();
+        self.relation.require_completed_v1()?;
+        let original = self.original()?;
+        let value = self.relation.values().0;
+        let MirInstruction::Phi { dst, inputs, .. } = &row.1 else { return Err(invalid()); };
+        let mut actual = inputs.clone();
+        actual.sort_unstable();
+        let mut expected = self.incoming.clone();
+        expected.sort_unstable();
+        let mut predecessors = geometry.actual_predecessors().get(&row.0).cloned().unwrap_or_default();
+        predecessors.sort_unstable();
+        if self.incoming.is_empty() || *dst != value || original.0 != row.0 || actual != expected
+            || !expected.iter().map(|(pred, _)| *pred).eq(predecessors.iter().copied())
+            || expected.windows(2).any(|pair| pair[0].0 == pair[1].0)
+            || geometry.instruction_definition_count(value) != 1
+            || geometry.ambiguous(value)
+            || geometry.definition(value).is_none_or(|(block, _, instruction)| (block, instruction) != (row.0, &row.1))
+        {
+            return Err(invalid());
+        }
+        for (pred, input) in &expected {
+            if geometry.as_function().get_block(*pred).is_none_or(|block|
+                block.out_edges().iter().filter(|edge| edge.target == row.0).count() != 1)
+                || geometry.ambiguous(*input)
+            {
+                return Err(invalid());
+            }
+            let dominators = geometry.dominators();
+            if !geometry.params.contains(input) && dominators.is_reachable(*pred)
+                && geometry.definition(*input).is_none_or(|(block, _, _)|
+                    !dominators.dominates(block, *pred))
+            {
+                return Err(invalid());
+            }
+        }
+        Ok(())
+    }
 }
 
 impl MirBuilder {
@@ -125,10 +193,11 @@ impl MirBuilder {
             return Ok(BranchBindingProjectionV1::default());
         }
         let control = Rc::clone(&self.function_state.canonical_control);
-        let values = control
+        let (values, mut emitted) = control
             .borrow_mut()
             .read_branch_bindings(self, block, branch, &rows)?;
         let mut projection = BranchBindingProjectionV1::default();
+        let mut phi_rows = Vec::new();
         for ((row, value), name) in rows.into_iter().zip(values).zip(selected) {
             if row.reusable.is_none() && row.incoming.len() > 1 {
                 self.propagate_record_local_value_from_phi(&row.incoming, value);
@@ -136,7 +205,29 @@ impl MirBuilder {
             if let FunctionSsaKeyV1::Source(binding) = row.key {
                 projection.source_values.insert(binding, value);
             }
+            if emitted.remove(&value) {
+                phi_rows.push((value, row));
+            }
             projection.names.insert(name, value);
+        }
+        if !emitted.is_empty() {
+            return Err("branch binding Phi has no originating row".into());
+        }
+        let function = self.function_state.current_function.as_ref()
+            .ok_or("branch binding function missing")?;
+        let geometry = FunctionVerificationGeometry::new(function);
+        for (value, row) in phi_rows {
+            let relation = self.function_state.local_ssa_correspondence
+                .loan_with_geometry(&geometry, value, value)
+                .ok_or("branch binding Phi definition missing")?;
+            self.function_state.local_ssa_correspondence.require_member(&relation)?;
+            let binding = match row.key {
+                FunctionSsaKeyV1::Source(binding) => Some(binding),
+                _ => None,
+            };
+            let phi = BranchBindingPhiV1 { binding, relation, incoming: row.incoming };
+            phi.verify(&geometry, phi.original()?)?;
+            projection.emitted_phis.push(phi);
         }
         Ok(projection)
     }

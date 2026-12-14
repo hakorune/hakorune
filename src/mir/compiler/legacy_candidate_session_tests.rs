@@ -372,7 +372,7 @@ fn cataloged_static_nested_loops_keep_separate_bool_branches() {
 
 #[test]
 fn rejected_loop_body_rolls_back_emitted_phis_and_reuses_compiler() {
-    const REJECTED: &str = include_str!("../../../apps/tests/phase29bq_generic_loop_v1_general_if_min.hako");
+    const REJECTED: &str = include_str!("../../../apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako");
     const VALID: &str = include_str!("../../../apps/loop-basics/main.hako");
     let mut compiler = MirCompiler::with_options(false);
     let original = compile_loop_source(&mut compiler, VALID, "loop-before.hako").unwrap();
@@ -392,7 +392,7 @@ fn rejected_loop_body_rolls_back_emitted_phis_and_reuses_compiler() {
     let error = compile_loop_source(
         &mut compiler,
         REJECTED,
-        "apps/tests/phase29bq_generic_loop_v1_general_if_min.hako",
+        "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako",
     )
     .expect_err("the corpus input must be rejected");
     assert_eq!(live(&compiler), before);
@@ -409,7 +409,7 @@ fn rejected_loop_body_rolls_back_emitted_phis_and_reuses_compiler() {
         .unwrap_or_else(|| panic!("expected the emitted PHI transaction to abort: {error}"));
     assert!(pending > 0, "no provisional PHIs were emitted: {error}");
     assert!(error.contains("cleanup_failure_count=0"), "{error}");
-    assert!(error.contains("[freeze:contract][local-read/loop-point-missing]"), "{error}");
+    assert!(error.contains("[freeze:contract][ordinary-new/local-commit/expression/scalar-binding-observation]"), "{error}");
 }
 
 #[test]

@@ -93,6 +93,10 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
 
     /// Observe the sole short-circuit writer after conditional RHS descent.
     /// Unarmed compatibility ports issue no source correspondence.
+    fn prepare_short_circuit_slots_v1(
+        &self, _builder: &MirBuilder,
+    ) -> Result<Option<super::ops::ShortCircuitSourceSlotsV1>, String> { Ok(None) }
+
     fn complete_short_circuit_expression_v1(
         &mut self, _completed: &super::ops::CompletedLogicalShortCircuitV1,
     ) -> Result<(), String> { Ok(()) }

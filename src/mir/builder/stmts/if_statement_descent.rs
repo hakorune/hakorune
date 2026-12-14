@@ -144,10 +144,17 @@ where
 pub(in crate::mir::builder) struct IfObserversV1<'a> {
     pub(in crate::mir::builder) state: Option<Box<dyn crate::mir::builder::if_form::IfFormPhysicalObserverV1>>,
     pub(in crate::mir::builder) condition: Option<&'a mut dyn crate::mir::builder::if_form::IfFormPhysicalObserverV1>,
+    pub(in crate::mir::builder) binding_joins: Option<&'a mut Vec<crate::mir::builder::BranchBindingPhiV1>>,
 }
 impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_> {
     fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
         self.state.as_deref().map_or(&[], |state| state.source_slots_v1())
+    }
+    fn prepare_source_slots(&mut self, builder: &mut MirBuilder) -> Result<(), String> {
+        if let Some(state) = self.state.as_mut() {
+            state.prepare_source_slots(builder)?;
+        }
+        Ok(())
     }
     fn scope_ending_names_v1(&self) -> &[String] {
         self.state.as_deref().map_or(&[], |state| state.scope_ending_names_v1())
@@ -183,9 +190,12 @@ impl crate::mir::builder::if_form::IfFormPhysicalObserverV1 for IfObserversV1<'_
     }
     fn completed_merge(&mut self, builder: &mut MirBuilder,
         exits: [Option<crate::mir::BasicBlockId>; 2],
-        source_values: &std::collections::BTreeMap<crate::mir::resolved_semantics::BindingRefV1, ValueId>,
+        joined: &crate::mir::builder::ssa::binding::branch::BranchBindingProjectionV1,
     ) -> Result<(), String> {
-        if let Some(state) = self.state.as_mut() { state.completed_merge(builder, exits, source_values)?; }
+        if let Some(state) = self.state.as_mut() { state.completed_merge(builder, exits, joined)?; }
+        if let Some(joins) = self.binding_joins.as_mut() {
+            joins.extend(joined.emitted_phis.iter().cloned());
+        }
         Ok(())
     }
     fn prepare_merge(&mut self, builder: &mut MirBuilder, exits: [Option<crate::mir::BasicBlockId>; 2]) -> Result<(), String> {
@@ -229,6 +239,7 @@ where
     let mut else_demanded = false;
 
     let mut observers = IfObserversV1 {
+        binding_joins: None,
         state: port.prepare_if_state_observer_v1(builder)?,
         condition: match write_guard.as_mut() {
             Some(observer) => Some(observer.as_mut()),

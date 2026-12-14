@@ -67,6 +67,7 @@ struct IfStateObserverV1 {
     scope_ends: Option<[SourceNodeSiteV1; 2]>,
     scope_ending: Vec<crate::mir::resolved_semantics::BindingRefV1>,
     scope_ending_names: Vec<String>,
+    visibility: Option<Vec<(crate::mir::resolved_semantics::BindingRefV1, String)>>,
     text_sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>>,
     dynamic_joins: Vec<DynamicBranchJoinV1>,
     loop_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
@@ -130,6 +131,31 @@ impl IfStateObserverV1 {
 impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     fn source_slots_v1(&self) -> &[(crate::mir::resolved_semantics::BindingRefV1, String)] {
         &self.slots
+    }
+    fn prepare_source_slots(&mut self, builder: &mut MirBuilder) -> Result<(), String> {
+        let state = self.state.borrow();
+        let physical = &builder.function_state.variable_ctx.variable_map;
+        self.slots = state.visible_branch_slots_v1(physical, self.visibility.as_deref())?;
+        self.scope_ending_names.clear();
+        for binding in &self.scope_ending {
+            let index = self.slots.iter().position(|(slot, _)| slot == binding)
+                .ok_or("If ending source has no original value slot")?;
+            self.scope_ending_names.push(self.slots.remove(index).1);
+        }
+        self.read_sources.retain(|source| match source {
+            ReadBranchSourceV1::Single(_, _) => self.slots.iter().any(|(slot, _)| *slot == source.binding()),
+            ReadBranchSourceV1::Flow(_) => true,
+        });
+        for binding in self.sources.iter().map(|source| source.binding())
+            .chain(self.text_sources.iter().map(|source| source.binding()))
+            .chain(self.dynamic_joins.iter().map(|join| join.source.binding()))
+            .chain(self.read_sources.iter().map(ReadBranchSourceV1::binding))
+        {
+            if !self.slots.iter().any(|(slot, _)| *slot == binding) {
+                return Err("If source has no visible value slot".into());
+            }
+        }
+        Ok(())
     }
     fn scope_ending_names_v1(&self) -> &[String] {
         &self.scope_ending_names
@@ -212,8 +238,9 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         &mut self,
         builder: &mut MirBuilder,
         exits: [Option<BasicBlockId>; 2],
-        source_values: &std::collections::BTreeMap<crate::mir::resolved_semantics::BindingRefV1, ValueId>,
+        joined: &crate::mir::builder::ssa::binding::branch::BranchBindingProjectionV1,
     ) -> Result<(), String> {
+        let source_values = &joined.source_values;
         let baseline = self.baseline.take().ok_or("If source value baseline missing")?;
         let [then_values, else_values] = &mut self.arms;
         let arms = [then_values.take().ok_or("If Then source values missing")?,
@@ -303,8 +330,8 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             observed_dynamic.push(observation);
         }
         let mut state = self.state.borrow_mut();
-        state.restore_if_normal_values_v1(baseline, arms,
-            exits.map(|exit| exit.is_some()), &self.slots, source_values)?;
+        state.restore_branch_normal_values_v1(baseline, arms,
+            exits, &self.slots, joined)?;
         for point in observed { state.attach_branch_scalar_phi_v1(point)?; }
         state.end_if_scope_bindings_v1(&self.scope_ending);
         for point in observed_text { state.attach_branch_text_phi_v1(point)?; }
@@ -314,12 +341,31 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     }
 }
 impl RawInvocationChildPortV1<'_, '_> {
+    pub(super) fn lexical_branch_declarations_v1(
+        &self,
+    ) -> Result<Option<Vec<(crate::mir::resolved_semantics::BindingRefV1, String)>>, String> {
+        self.source_input.zip(self.current_source_site_v1()).map(|(input, node)| {
+            let function = input.function();
+            let mut scope = function.exact_scope_containing(&node);
+            let mut bindings = Vec::new();
+            while let Some(id) = scope {
+                let record = function.scope(id).ok_or("If lexical scope missing")?;
+                for &binding in record.declarations().iter().rev() {
+                    let original = function.binding(binding).ok_or("If source declaration missing")?;
+                    bindings.push((binding, original.diagnostic_name().to_owned()));
+                }
+                scope = record.parent();
+            }
+            Ok::<_, String>(bindings)
+        }).transpose()
+    }
+
     pub(in crate::mir::builder) fn if_state_observer_v1(
-        &self, builder: &MirBuilder,
+        &self, _builder: &MirBuilder,
         loop_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     ) -> Result<Option<Box<dyn IfFormPhysicalObserverV1>>, String> {
         let Some(state) = self.source_ledger.callable() else { return Ok(None) };
-        let mut slots = state.borrow().source_if_value_slots_v1(&builder.function_state.variable_ctx.variable_map)?;
+        let visibility = self.lexical_branch_declarations_v1()?;
         let mut sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>> = Vec::new();
         let mut text_sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> = Vec::new();
         let mut dynamic_joins = Vec::new();
@@ -339,7 +385,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         let mut read_sources = Vec::new();
         if let (Some(input), Some(claims), Some(node)) = (self.source_input, &self.ordinary_new_claim_ledger, self.current_source_site_v1()) {
             let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
-            for (binding, _) in &slots {
+            for (binding, _) in visibility.iter().flatten() {
                 let Some(source) = crate::mir::resolved_semantics::home_new_prefix::BranchCallResultSourceV1::issue_v1(input, &statement, *binding) else { continue; };
                 let Some(original) = claims.borrowed_nullable_call_source_v1(source.producer()) else { continue; };
                 let Some(loan) = original.borrowed_nullable().filter(|loan| loan.is_declared_read_v1()) else { continue; };
@@ -367,15 +413,9 @@ impl RawInvocationChildPortV1<'_, '_> {
             }
             _ => (None, Vec::new()),
         };
-        let mut scope_ending_names = Vec::with_capacity(scope_ending.len());
-        for binding in &scope_ending {
-            let (index, _) = slots.iter().enumerate().find(|(_, (slot, _))| slot == binding)
-                .ok_or("If text source has no original value slot")?;
-            scope_ending_names.push(slots.remove(index).1);
-        }
         Ok(Some(Box::new(IfStateObserverV1 {
-            state: Rc::clone(state), slots, sources, text_sources, dynamic_joins, loop_product, read_sources, scope_ends,
-            scope_ending, scope_ending_names,
+            state: Rc::clone(state), slots: Vec::new(), sources, text_sources, dynamic_joins, loop_product, read_sources, scope_ends,
+            scope_ending, scope_ending_names: Vec::new(), visibility,
             claims: self.ordinary_new_claim_ledger.clone(), pending: None, branch: None, baseline: None, arms: [None, None] })))
     }
 }

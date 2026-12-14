@@ -124,6 +124,7 @@ pub(super) mod comparison;
 pub(in crate::mir) use crate::mir::function::integer_comparison_record::CompletedOrdinaryComparisonV1;
 pub(super) mod converters;
 pub(super) mod logical_shortcircuit;
+pub(in crate::mir::builder) use logical_shortcircuit::ShortCircuitSourceSlotsV1;
 pub(in crate::mir) use logical_shortcircuit::CompletedLogicalShortCircuitV1;
 mod short_circuit_expression_descent;
 pub(in crate::mir::builder) use short_circuit_expression_descent::{

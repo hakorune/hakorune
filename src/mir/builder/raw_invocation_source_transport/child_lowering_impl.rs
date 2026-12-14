@@ -110,6 +110,17 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         self.observe_bool_binary_v1(completed)?;
         self.observe_field_write_binary_v1(completed)
     }
+    fn prepare_short_circuit_slots_v1(
+        &self, builder: &MirBuilder,
+    ) -> Result<Option<super::super::ops::ShortCircuitSourceSlotsV1>, String> {
+        let Some(state) = self.source_ledger.callable() else { return Ok(None); };
+        let visibility = self.lexical_branch_declarations_v1()?;
+        let slots = state.borrow().visible_branch_slots_v1(
+            &builder.function_state.variable_ctx.variable_map, visibility.as_deref(),
+        )?;
+        Ok(Some(super::super::ops::ShortCircuitSourceSlotsV1 { state: std::rc::Rc::clone(state), slots }))
+    }
+
     fn complete_short_circuit_expression_v1(&mut self, completed: &super::super::ops::CompletedLogicalShortCircuitV1) -> Result<(), String> {
         self.observe_bool_logical_v1(completed)
     }

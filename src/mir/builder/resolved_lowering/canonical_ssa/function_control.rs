@@ -125,7 +125,7 @@ impl FunctionControlV1 {
         block: BasicBlockId,
         branch: BasicBlockId,
         rows: &[crate::mir::builder::ssa::binding::branch::BranchBindingV1],
-    ) -> Result<Vec<ValueId>, String> {
+    ) -> Result<(Vec<ValueId>, std::collections::BTreeSet<ValueId>), String> {
         let function = builder.function_state.current_function.as_ref().ok_or_else(inactive)?;
         let witness = self.cfg.predecessor_witnesses(function).map_err(|error| error.to_string())?
             .into_iter().find(|witness| witness.block() == block).ok_or_else(inactive)?;
@@ -149,10 +149,16 @@ impl FunctionControlV1 {
                 }
             }
             bindings.seal(&mut ir, block, &witness)?;
+            // Seal also finishes previously requested Phis, such as a
+            // Dynamic carrier's ownership flag. This projection owns only
+            // the new definitions issued by the following binding reads.
+            ir.take_completed_phis();
             rows.iter().map(|row| bindings.read(&mut ir, row.key, block))
                 .collect::<Result<Vec<_>, _>>()
         })();
-        result.map_err(|error| self.abort(builder, error.to_string()))
+        let completed = ir.take_completed_phis();
+        result.map(|values| (values, completed))
+            .map_err(|error| self.abort(builder, error.to_string()))
     }
 
     pub(in crate::mir::builder) fn complete_blocks(
