@@ -3988,6 +3988,8 @@ mir::verification::invoke::map_tests::text_install_consumes_the_key_and_carries_
 mir::verification::invoke::map_view_tests::array_index_map_then_text_is_a_non_escaping_borrowed_view_chain
 mir::verification::invoke::map_view_tests::borrowed_map_view_rejects_nested_index_and_escape
 mir::verification::invoke::map_view_tests::map_get_text_requires_a_map_view_operand
+mir::verification::invoke::owned_array::source::tests::final_verify_without_root_passes_a_module_with_no_counted_function
+mir::verification::invoke::owned_array::source::tests::final_verify_without_root_refuses_a_counted_function_but_the_report_does_not
 mir::verification::invoke::owned_array::tests::owned_array_borrow_permission_does_not_allow_use_after_later_fault
 mir::verification::invoke::owned_array::tests::owned_array_borrows_cannot_be_ended_escaped_or_used_after_holder_end
 mir::verification::invoke::owned_array::tests::owned_array_cataloged_call_shape_cannot_issue_original_borrow_permission
