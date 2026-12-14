@@ -485,7 +485,11 @@ pub(super) fn verify_phi_predecessors(
     Ok(())
 }
 
-pub(super) fn collect_dispositions(
+#[cfg(test)]
+use super::super::model::OwnershipDispositionV1;
+
+#[cfg(test)]
+pub(in crate::mir::ownership_ssa) fn collect_dispositions(
     function: &MirFunction,
     kinds: &BTreeMap<ValueId, MirOwnershipKindV1>,
 ) -> BTreeMap<ValueId, Box<[OwnershipDispositionV1]>> {

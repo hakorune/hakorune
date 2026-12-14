@@ -5,17 +5,25 @@ pub(super) mod counted;
 use super::classify::classify;
 use super::error::OwnershipSsaErrorV1;
 use super::model::{
-    collect_ownership_operations, FunctionResultOwnershipV1, MirOwnershipKindV1,
-    OwnershipDispositionV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
-    VerifiedOwnershipSsaV1,
+    FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
 };
 use crate::mir::instruction::CountedBoxTargetV1;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use transfers::*;
+#[cfg(test)]
+pub(super) use transfers::collect_dispositions;
 
 type LiveSet = BTreeSet<ValueId>;
 pub(in crate::mir) type VerifiedArrayEdges = BTreeSet<(BasicBlockId, BasicBlockId, ValueId)>;
+
+/// What a successful walk lends: the exact Array shares kept on each verified
+/// back edge, and the ownership classes a test witness is built from.
+pub(super) struct VerifiedWalkV1 {
+    #[cfg(test)]
+    pub(super) kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
+    pub(super) array_edges: VerifiedArrayEdges,
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ObjectStage {
     Unpublished,
@@ -34,7 +42,7 @@ pub(super) fn verify(
     function: &MirFunction,
     abi: &OwnershipFunctionAbiV1,
     module: Option<&crate::mir::MirModule>,
-) -> Result<VerifiedOwnershipSsaV1, OwnershipSsaErrorV1> {
+) -> Result<VerifiedWalkV1, OwnershipSsaErrorV1> {
     let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
     let counted_slots = counted::slots(function, &geometry, abi, module)?;
     let shared_blocks: Vec<_> = function
@@ -635,13 +643,9 @@ pub(super) fn verify(
         }
     }
 
-    let dispositions = collect_dispositions(function, &kinds);
-    let operations = collect_ownership_operations(function);
-    Ok(VerifiedOwnershipSsaV1::new(
-        abi.clone(),
+    Ok(VerifiedWalkV1 {
+        #[cfg(test)]
         kinds,
-        dispositions,
-        operations,
         array_edges,
-    ))
+    })
 }
