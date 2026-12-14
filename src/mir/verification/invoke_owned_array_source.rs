@@ -14,15 +14,17 @@ use crate::mir::verification_types::VerificationError;
 pub(in crate::mir::verification) fn check_counted_function(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-    source_bound: bool,
+    lane: crate::mir::verification::ModuleVerifyLaneV1<'_>,
 ) -> Result<(), Vec<VerificationError>> {
     use crate::mir::ownership_ssa::{verify_array_edges, verify_counted_function_edges};
+    use crate::mir::verification::ModuleVerifyLaneV1;
     let entry = function.entry_block;
-    let proof = match source_bound
-        .then(|| verify_counted_function_edges(function.as_function(), module, root))
-        .flatten()
-    {
+    let root = lane.root();
+    let proved = match lane {
+        ModuleVerifyLaneV1::Final(root) => verify_counted_function_edges(function.as_function(), module, root),
+        ModuleVerifyLaneV1::Report => None,
+    };
+    let proof = match proved {
         Some(Ok(proof)) => Some(proof),
         Some(Err(issue)) => {
             return Err(vec![VerificationError::ControlFlowError {

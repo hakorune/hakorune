@@ -52,6 +52,24 @@ pub struct MirVerifier {
     strict_policy: bool,
 }
 
+/// Which verify a module gets: the pre-transform report, which has no source,
+/// or a source-bound final verify, which may or may not hold a retained root.
+/// Only the final one proves counted functions.
+#[derive(Clone, Copy)]
+pub(in crate::mir::verification) enum ModuleVerifyLaneV1<'a> {
+    Report,
+    Final(Option<&'a crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>),
+}
+
+impl<'a> ModuleVerifyLaneV1<'a> {
+    pub(in crate::mir::verification) fn root(self) -> Option<&'a crate::mir::finalized_root_handoff::FinalizedRootHandoffV1> {
+        match self {
+            Self::Report => None,
+            Self::Final(root) => root,
+        }
+    }
+}
+
 impl MirVerifier {
     /// Create a new MIR verifier
     pub fn new() -> Self {
@@ -76,8 +94,7 @@ impl MirVerifier {
         self.verify_module_with_call_edge_policy(
             module,
             invoke::CatalogedCallEdgePolicyV1::Sealed,
-            None,
-            false,
+            ModuleVerifyLaneV1::Report,
         )
     }
 
@@ -91,8 +108,7 @@ impl MirVerifier {
         self.verify_module_with_call_edge_policy(
             module,
             invoke::CatalogedCallEdgePolicyV1::Document,
-            root,
-            true,
+            ModuleVerifyLaneV1::Final(root),
         )
     }
 
@@ -105,8 +121,7 @@ impl MirVerifier {
         self.verify_module_with_call_edge_policy(
             module,
             invoke::CatalogedCallEdgePolicyV1::Sealed,
-            root,
-            true,
+            ModuleVerifyLaneV1::Final(root),
         )
     }
 
@@ -118,8 +133,7 @@ impl MirVerifier {
         self.verify_module_with_call_edge_policy(
             module,
             invoke::CatalogedCallEdgePolicyV1::Diagnostic,
-            Some(root),
-            true,
+            ModuleVerifyLaneV1::Final(Some(root)),
         )
     }
 
@@ -132,7 +146,7 @@ impl MirVerifier {
         let mut errors = Vec::new();
         for function in module.functions.values() {
             let geometry = geometry::FunctionVerificationGeometry::new(function);
-            collect_errors!(errors, invoke::check_counted_function(module, &geometry, None, true));
+            collect_errors!(errors, invoke::check_counted_function(module, &geometry, ModuleVerifyLaneV1::Final(None)));
         }
         if errors.is_empty() { Ok(()) } else { Err(errors) }
     }
@@ -143,9 +157,9 @@ impl MirVerifier {
         &mut self,
         module: &MirModule,
         edge_policy: invoke::CatalogedCallEdgePolicyV1,
-        root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-        source_bound: bool,
+        lane: ModuleVerifyLaneV1<'_>,
     ) -> Result<(), Vec<VerificationError>> {
+        let root = lane.root();
         self.errors.clear();
         let geometries: geometry::ModuleGeometry<'_> = module
             .functions
@@ -185,8 +199,7 @@ impl MirVerifier {
                 invoke::check_counted_function(
                     module,
                     &geometries[&(function as *const MirFunction)],
-                    root,
-                    source_bound,
+                    lane,
                 )
             );
         }
