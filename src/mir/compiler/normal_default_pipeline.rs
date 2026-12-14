@@ -86,6 +86,43 @@ pub struct NormalCompileRequestV1 {
     compile_target_capability:
         Option<super::target_capability::PinnedTextCompileTargetCapabilityV1>,
     physical_selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1,
+    /// The runtime typed object store this compile was asked for. Resolve
+    /// reads its direct placement selectors; the artifact lane later places
+    /// only what Resolve already selected.
+    object_storage: Option<RuntimeObjectStorageV1>,
+}
+
+/// The typed object store named by the runtime, captured once per compile
+/// request. An unusable profile is kept as its error until a consumer needs it.
+#[derive(Debug, Clone)]
+pub(crate) struct RuntimeObjectStorageV1 {
+    profile: Result<published_backend_view::PublishedObjectStorageProfileV1, String>,
+    direct_requested: bool,
+}
+
+impl RuntimeObjectStorageV1 {
+    fn from_environment() -> Self {
+        use published_backend_view::PublishedObjectStorageProfileV1;
+        use hakorune_runtime::config::storage_modes::{typed_object_store_env, TypedObjectStore};
+        let profile_name = typed_object_store_env();
+        let raw_name = profile_name.as_deref().ok();
+        let direct_requested = TypedObjectStore::requests_direct_placement(raw_name);
+        let profile = match profile_name {
+            Err(std::env::VarError::NotUnicode(_)) => Err(
+                "[freeze:contract][published-lifecycle/storage-profile] unsupported profile: <non-UTF-8>"
+                    .into(),
+            ),
+            _ => PublishedObjectStorageProfileV1::from_runtime_name(raw_name),
+        };
+        Self { profile, direct_requested }
+    }
+
+    fn direct_object_selectors(&self) -> &[Box<str>] {
+        match &self.profile {
+            Ok(published_backend_view::PublishedObjectStorageProfileV1::DirectV0(names)) => names.as_ref(),
+            _ => &[],
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -201,6 +238,7 @@ impl NormalCompileRequestV1 {
             compile_target_capability: None,
             physical_selection:
                 crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
+            object_storage: None,
         }
     }
 
@@ -221,6 +259,7 @@ impl NormalCompileRequestV1 {
                 result_contract,
                 compile_target_capability: None,
                 physical_selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
+                object_storage: None,
             }),
             Err(ast) => Err(RejectedNormalProgramCompileRequestV1 {
                 _ast: ast,
@@ -241,9 +280,18 @@ impl NormalCompileRequestV1 {
         self
     }
 
+    /// Compile only what a closed application executes: unreachable static
+    /// callables leave the catalog. A compile condition, not an output.
     pub(crate) fn for_closed_app_executable(mut self) -> Self {
         self.physical_selection =
             crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable;
+        self
+    }
+
+    /// Compile under the runtime's typed object store (its direct placement
+    /// selectors reach Resolve). A compile condition, not an output.
+    pub(crate) fn with_runtime_object_storage(mut self) -> Self {
+        self.object_storage = Some(RuntimeObjectStorageV1::from_environment());
         self
     }
 
@@ -406,7 +454,6 @@ impl NormalDefaultPublishedPipelineV1 {
     fn compile<R, S, V: FnOnce(&MirModule) -> Result<S, String>>(
         compiler: &mut MirCompiler,
         request: NormalCompileRequestV1,
-        direct_object_selectors: &[Box<str>],
         select_validation: impl FnOnce(
             crate::mir::builder::CompletedNormalDefaultRootCatalogLifecycleV1,
         ) -> Result<(ModuleBuilderInvocationSessionV1, MirModule, V), String>,
@@ -420,6 +467,9 @@ impl NormalDefaultPublishedPipelineV1 {
         >,
     ) -> Result<R, String> {
         let physical_selection = request.physical_selection;
+        let storage = request.object_storage.clone();
+        let direct_object_selectors =
+            storage.as_ref().map_or(&[][..], RuntimeObjectStorageV1::direct_object_selectors);
         let (program, source, imports, _admission, result_contract, target_capability) =
             request.into_parts();
         let runtime_inputs = NormalRuntimeInputSnapshotV1::capture_from_normal_ingress()
@@ -508,7 +558,6 @@ impl MirCompiler {
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
-            &[],
             |completed| {
                 completed.require_bare_call_argument_sources_v1()?;
                 Ok(completed.into_parts())
@@ -540,26 +589,17 @@ impl MirCompiler {
         super::validate_builder_operator_call_ingress_once_v1()
             .map_err(|error| error.to_string())?;
         let selected_normal_admission = request.uses_selected_published_admission();
-        use published_backend_view::PublishedObjectStorageProfileV1;
-        use hakorune_runtime::config::storage_modes::{typed_object_store_env, TypedObjectStore};
-        let profile_name = typed_object_store_env();
-        let raw_name = profile_name.as_deref().ok();
-        let direct_requested = TypedObjectStore::requests_direct_placement(raw_name);
-        let profile = match profile_name {
-            Err(std::env::VarError::NotUnicode(_)) => Err(
-                "[freeze:contract][published-lifecycle/storage-profile] unsupported profile: <non-UTF-8>"
-                    .into(),
-            ),
-            _ => PublishedObjectStorageProfileV1::from_runtime_name(raw_name),
+        // A caller that chose no storage condition gets the runtime's, as
+        // this lane always read it.
+        let request = match request.object_storage {
+            Some(_) => request,
+            None => request.with_runtime_object_storage(),
         };
-        let selectors = match &profile {
-            Ok(PublishedObjectStorageProfileV1::DirectV0(names)) => names.as_ref(),
-            _ => &[],
-        };
+        let RuntimeObjectStorageV1 { profile, direct_requested } =
+            request.object_storage.clone().expect("artifact lane storage condition");
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
-            selectors,
             |completed| Ok(completed.into_artifact_parts()),
             |mut result, session, retained_root| {
                 let view = if selected_normal_admission {
@@ -666,7 +706,6 @@ impl MirCompiler {
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
-            &[],
             |completed| Ok(completed.into_document_parts()),
             |result, session, retained_root| {
                 let view = if selected_normal_admission {
