@@ -53,6 +53,14 @@ pub(super) fn validate(
         })
         .collect::<std::collections::BTreeMap<_, _>>();
     let metadata = &value["metadata"];
+    // An Array result's kind is its producer's Normal projection. The table
+    // never restates it, so a fake `i64`, `handle` or `unknown` row is refused.
+    if crate::mir::portable_string::projected_array_results(function)
+        .iter()
+        .any(|dst| function.metadata.value_types.contains_key(dst))
+    {
+        return Err(error("projected-result-type"));
+    }
     let contract = &metadata["canonical_transport_v1"];
     if contract["declared_params"] != metadata["declared_param_decls"] {
         return Err(error("declared-parameter-drift"));

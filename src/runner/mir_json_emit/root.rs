@@ -118,6 +118,15 @@ fn build_root_contents(
                 metadata_json["value_types"][id.as_u32().to_string()] =
                     super::canonical_transport::ty(ty, string_seed)?;
             }
+            if string_seed {
+                // The table built above holds every row; drop the ones the
+                // producer projection already fixes. The MIR keeps them.
+                let table = metadata_json["value_types"].as_object_mut()
+                    .ok_or("[freeze:contract][mir-json/canonical-transport/value-types]")?;
+                for value in crate::mir::portable_string::projected_array_results(f) {
+                    table.remove(&value.as_u32().to_string());
+                }
+            }
         }
         if !canonical_transport {
             if let Ok(control_edge_args) = control_edge_args {

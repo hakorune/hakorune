@@ -98,7 +98,7 @@ fn compile_portable_string_object(
 }
 
 pub(crate) fn emit_portable_string_exe(
-    verified_root: &crate::mir::MirFunction,
+    verified_root: &crate::runner::VerifiedSeedRootV1,
     exe_out: &str,
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
@@ -107,7 +107,7 @@ pub(crate) fn emit_portable_string_exe(
     let result = (|| {
         let physical_start = Instant::now();
         let session = required_lifecycle_session(nyrt_dir)?;
-        compile_portable_string_object(verified_root, Path::new(&object_path), &session)?;
+        compile_portable_string_object(verified_root.function(), Path::new(&object_path), &session)?;
         let physical_time = physical_start.elapsed();
         let link_start = Instant::now();
         super::link_object_capi_v2(
@@ -150,10 +150,12 @@ fn prepare_published_view_program<'module, 'session>(
         let session = lifecycle_session
             .ok_or("published lifecycle object ingress requires an explicit runtime session")?;
         // The portable root has no layout obligations. Other source cohorts
-        // still use the finalized physical ABI input and its source checks.
+        // still use the finalized physical ABI input and its source checks;
+        // a source counted Array always keeps its source publication check.
         if view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1) {
             if let Some(root) = crate::mir::portable_string::root(view.module())
-                .filter(|root| !crate::mir::portable_string::uses_extended_text(root))
+                .filter(|root| !crate::mir::portable_string::uses_extended_text(root)
+                    && !crate::mir::ownership_ssa::contains_counted_box_v1(root))
             {
                 if !view
                     .retained_root()
