@@ -198,6 +198,35 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    /// The exit ownership rows of the finished root and children, by their
+    /// finished symbol. An owner whose exits were never validated after
+    /// finishing stays unconfirmed.
+    pub(crate) fn finished_exit_ownership_rows_v1(
+        &self,
+    ) -> crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1 {
+        use crate::mir::verification::ownership_coverage::UnconfirmedOwnershipV1;
+        let rows = self.exit_ownership_rows.borrow();
+        let row = |owner: FunctionOwnerIdV1, symbol: &String| {
+            rows.get(&owner).cloned().unwrap_or(Err((None, "exit-validation-not-run"))).map_err(|(exit, reason)| {
+                UnconfirmedOwnershipV1 { function: symbol.clone(), exit: exit.map(|site| format!("{:?}", site.node().segments())), reason }
+            })
+        };
+        let mut finished = crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1::new();
+        match &*self.root_validation.borrow() {
+            RootNewValidation::FinishingChecked { owner, symbol, .. }
+            | RootNewValidation::ArtifactFinalized { owner, symbol, .. } => {
+                finished.insert(symbol.clone(), row(*owner, symbol));
+            }
+            _ => {}
+        }
+        for (owner, state) in self.child_physical_validation.borrow().iter() {
+            if let ChildPhysicalValidation::FinishingChecked { symbol, .. } = state {
+                finished.insert(symbol.clone(), row(*owner, symbol));
+            }
+        }
+        finished
+    }
+
     /// Recheck the same retained source obligations after compiler finishing.
     /// The early observation cannot authorize a modified function. No source
     /// products are reconstructed from the final CFG or its metadata.

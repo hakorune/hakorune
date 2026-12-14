@@ -28,14 +28,14 @@ fn script_source_survives_scope_and_reaches_both_finishing_consumers() {
             RootValidation::Script { .. }
         ));
         let (_, module, validate) = diagnostic.into_parts();
-        validate(&module).expect("diagnostic source retention");
+        validate(&module).map(|(handoff, _)| handoff).expect("diagnostic source retention");
         let artifact = completed(&source);
         assert!(matches!(
             &artifact.root_validation,
             RootValidation::Script { .. }
         ));
         let (_, module, validate) = artifact.into_artifact_parts();
-        let handoff = validate(&module)
+        let handoff = validate(&module).map(|(handoff, _)| handoff)
             .expect("artifact source retention")
             .expect("selected Array has a final handoff");
         let array = handoff.script_array().expect("Script variant");
@@ -75,11 +75,11 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             let error = if artifact {
                 let (_, mut module, validate) = completed.into_artifact_parts();
                 mutate(&mut module);
-                validate(&module).unwrap_err()
+                validate(&module).map(|(handoff, _)| handoff).unwrap_err()
             } else {
                 let (_, mut module, validate) = completed.into_parts();
                 mutate(&mut module);
-                validate(&module).unwrap_err()
+                validate(&module).map(|(handoff, _)| handoff).unwrap_err()
             };
             assert!(
                 error.contains(match mutation {
@@ -334,11 +334,11 @@ fn array_emission_mutations_reject_in_both_finishing_consumers() {
             let error = if artifact {
                 let (_, mut module, validate) = completed.into_artifact_parts();
                 mutate(&mut module);
-                validate(&module).unwrap_err()
+                validate(&module).map(|(handoff, _)| handoff).unwrap_err()
             } else {
                 let (_, mut module, validate) = completed.into_parts();
                 mutate(&mut module);
-                validate(&module).unwrap_err()
+                validate(&module).map(|(handoff, _)| handoff).unwrap_err()
             };
             assert!(
                 error.contains("[script-array/emission/"),
@@ -438,7 +438,7 @@ fn script_array_artifact_requires_finishing_and_preserves_unissued_distinction()
     let error = source.into_array_artifact(entry).unwrap_err();
     assert!(error.contains("artifact-before-finishing"), "{error}");
     let (_, module, validate) = completed("local scalar = 1\nreturn 30").into_artifact_parts();
-    let handoff = validate(&module).unwrap();
+    let handoff = validate(&module).map(|(handoff, _)| handoff).unwrap();
     if let Some(handoff) = handoff {
         assert!(
             handoff.callables().is_some(),
@@ -472,7 +472,7 @@ fn source_array_control_has_exact_fault_sets_and_reverse_terminal_homes() {
             let completed = completed(&source);
             let key = completed.root_validation.key().unwrap().to_owned();
             let (_, module, validate) = completed.into_artifact_parts();
-            validate(&module).unwrap().unwrap();
+            validate(&module).map(|(handoff, _)| handoff).unwrap().unwrap();
             let root = &module.functions[&key];
             let mut allocations = root
                 .blocks
@@ -582,7 +582,7 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
         let completed = completed(&source);
         assert!(completed.callables.is_some());
         let (_, module, validate) = completed.into_artifact_parts();
-        let handoff = validate(&module)
+        let handoff = validate(&module).map(|(handoff, _)| handoff)
             .unwrap()
             .expect("module contract must survive");
         assert!(handoff.callables().is_some());

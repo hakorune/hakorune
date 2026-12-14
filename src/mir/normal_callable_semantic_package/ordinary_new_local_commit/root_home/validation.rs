@@ -2,25 +2,40 @@
 use super::*;
 
 impl OrdinaryNewClaimLedgerV1 {
+    /// Validate the emitted root Home exits and record, for the owner,
+    /// whether every explicit exit was matched. An exit or a whole owner the
+    /// validation could not reach stays unconfirmed with its reason.
     pub(in super::super) fn validate_root_home_exit(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
         projection: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<(), String> {
+        let row = self.validate_root_home_exit_rows(owner, function, projection)?;
+        self.exit_ownership_rows.borrow_mut().insert(owner, row);
+        Ok(())
+    }
+
+    fn validate_root_home_exit_rows(
+        &self,
+        owner: FunctionOwnerIdV1,
+        function: &MirFunction,
+        projection: Option<&super::super::physical_boundary::FinishedBindings>,
+    ) -> Result<Result<(), (Option<SourceStmtSiteV1>, &'static str)>, String> {
         self.validate_implicit_root_progress_v1(owner, function, projection)?;
         if !self.object_return_construction_ready_v1(owner)? {
-            return Ok(());
+            return Ok(Err((None, "object-return-construction-unready")));
         }
         let Some(completion) = self.completion_for_owner(owner) else {
-            return Ok(());
+            return Ok(Err((None, "root-completion-missing")));
         };
         let Some(flow) = completion.cleanup().root_flow() else {
-            return Ok(());
+            return Ok(Err((None, "root-home-flow-missing")));
         };
         if !self.root_home_flow_ready_v1(completion)? {
-            return Ok(());
+            return Ok(Err((None, "root-home-flow-unready")));
         }
+        let mut unconfirmed = None;
         let exits = self.root_exits.borrow();
         for expected_exit in completion.explicit_sites() {
             let Some(exit_row) = self.normal_exit_projection_v1(owner, expected_exit)? else {
@@ -31,7 +46,10 @@ impl OrdinaryNewClaimLedgerV1 {
             let expected_homes = exit_row.homes();
             let progress = exits.get(&(owner, expected_exit.clone().into()));
             let (order, origins, bindings, entry) = match progress {
-                Some(RootHomeExitProgress::Unavailable) => continue,
+                Some(RootHomeExitProgress::Unavailable) => {
+                    unconfirmed.get_or_insert((Some(expected_exit.clone()), "root-exit-unavailable"));
+                    continue;
+                }
                 Some(RootHomeExitProgress::Emitted { order, origins, bindings, entry }) =>
                     (order, origins.as_slice(), bindings.as_slice(), entry),
                 _ => return Err(freeze("root-exit-unconsumed")),
@@ -238,7 +256,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 let _ = mapped;
             }
         }
-        Ok(())
+        Ok(unconfirmed.map_or(Ok(()), Err))
     }
 }
 

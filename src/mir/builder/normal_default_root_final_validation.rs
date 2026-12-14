@@ -20,6 +20,15 @@ pub(in crate::mir::builder) enum RootValidation {
 }
 
 impl RootValidation {
+    /// The finished exit ownership rows the validation recorded. Script and
+    /// absent roots record none; their functions are judged by the module.
+    fn exit_ownership_rows(&self) -> crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1 {
+        match self {
+            Self::OrdinaryNew { ledger, .. } => ledger.finished_exit_ownership_rows_v1(),
+            Self::Absent | Self::Script { .. } => Default::default(),
+        }
+    }
+
     fn key(&self) -> Option<&str> {
         match self {
             Self::Absent => None,
@@ -99,7 +108,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
-        impl FnOnce(&MirModule) -> Result<Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>, String>,
+        impl FnOnce(&MirModule) -> Result<(Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>, crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1), String>,
     ) {
         let validate = move |module: &MirModule| {
             crate::mir::named_array_obligation::reject_unretained_module(module)?;
@@ -122,10 +131,13 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     || module.functions.values().any(crate::mir::ownership_ssa::contains_counted_box_v1))
             {
                 let keys = finish_document_inputs(&mut root_validation, module, &self.construction)?;
-                return seal_root_handoff(root_validation, module, &keys, self.callables, self.construction);
+                let rows = root_validation.exit_ownership_rows();
+                return seal_root_handoff(root_validation, module, &keys, self.callables, self.construction)
+                    .map(|handoff| (handoff, rows));
             }
             let _callables = self.callables;
             let _ = root_validation.validate(module, false)?;
+            let rows = root_validation.exit_ownership_rows();
             // Bare MIR drops the finalized call loans. Check their retained
             // source products, rather than the opcodes that also occur in Loops.
             if matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
@@ -146,7 +158,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     })?;
                 validation.validate_after_compiler_finishing(definition)?;
             }
-            Ok(None)
+            Ok((None, rows))
         };
         (self.session, self.module, validate)
     }
@@ -161,7 +173,10 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         impl FnOnce(
             &MirModule,
         ) -> Result<
-            Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+            (
+                Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+                crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+            ),
             String,
         >,
     ) {
@@ -174,6 +189,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                 RootValidation::Script { .. } | RootValidation::Absent => None,
             };
             let child_symbols = root_validation.validate(module, true)?;
+            let rows = root_validation.exit_ownership_rows();
             // Finishing-checked children carry ledger-owned exact field
             // reads (`validate_field_reads` ran for each of them inside
             // `validate`), so they own `ObjectFieldGet` the same way the
@@ -239,6 +255,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                 }
             }
             seal_root_handoff(root_validation, module, &birth_keys, callables, self.construction)
+                .map(|handoff| (handoff, rows))
         };
         (self.session, self.module, validate)
     }
@@ -258,7 +275,10 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         impl FnOnce(
             &MirModule,
         ) -> Result<
-            Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+            (
+                Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+                crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+            ),
             String,
         >,
     ) {
@@ -267,7 +287,9 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             let mut root_validation = self.root_validation;
             let birth_keys =
                 finish_document_inputs(&mut root_validation, module, &self.construction)?;
+            let rows = root_validation.exit_ownership_rows();
             seal_root_handoff(root_validation, module, &birth_keys, callables, self.construction)
+                .map(|handoff| (handoff, rows))
         };
         (self.session, self.module, validate)
     }

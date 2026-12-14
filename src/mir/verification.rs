@@ -25,6 +25,7 @@ mod cfg;
 pub(in crate::mir) use cfg::check_complete_control_flow;
 mod contract_carriers;
 pub(crate) mod local_slot_writes;
+pub(crate) mod ownership_coverage;
 mod fastmem;
 pub(crate) mod geometry;
 mod hako_alloc_page_lifecycle;

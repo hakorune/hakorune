@@ -361,7 +361,7 @@ fn artifact_fixture_checked(
     if simplify {
         crate::mir::passes::simplify_cfg::simplify(&mut module);
     }
-    let handoff = validate(&module).unwrap().unwrap();
+    let handoff = validate(&module).map(|(handoff, _)| handoff).unwrap().unwrap();
     drop(ledger);
     assert!(original.upgrade().is_some(), "original ledger retained");
     let ledger = original.upgrade().unwrap();
