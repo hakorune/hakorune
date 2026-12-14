@@ -57,10 +57,9 @@ pub(super) fn closed_groups(
             continue;
         }
         let origins = ledger.lexical_read_origins_v1(site, binding);
-        let exact = match origins.as_deref() {
-            Some([SourceValueOriginV1::Expression(origin)]) => allocations.get(origin),
-            _ => None,
-        };
+        let exact = origins.as_deref()
+            .and_then(SourceValueOriginV1::single_expression_v1)
+            .and_then(|origin| allocations.get(origin));
         let uses = bindings.entry(binding).or_default();
         uses.incomplete |= exact.is_none();
         if let Some(construction) = exact {

@@ -106,7 +106,7 @@ impl NamedArrayConstructionSourceV1 {
         let Some(origins) = ledger.lexical_read_origins_v1(read, binding) else {
             return false;
         };
-        let [SourceValueOriginV1::Expression(origin)] = origins.as_slice() else {
+        let Some(origin) = SourceValueOriginV1::single_expression_v1(&origins) else {
             return false;
         };
         ledger.initializer_relations()
