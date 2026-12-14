@@ -345,6 +345,10 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     main_arguments: RefCell<Option<Rc<crate::mir::builder::MainArgumentsEmissionV1>>>,
     child_physical_validation:
         RefCell<BTreeMap<FunctionOwnerIdV1, local_commit::ChildPhysicalValidation>>,
+    /// The last root Home exit validation of each owner: every explicit exit
+    /// matched, or the first exit (or the whole owner) it could not reach.
+    exit_ownership_rows:
+        RefCell<BTreeMap<FunctionOwnerIdV1, Result<(), (Option<SourceStmtSiteV1>, &'static str)>>>,
     // One exit progress row per (owner, source exit statement site): a
     // function with several `return` statements carries independent evidence
     // and one exit's row can never satisfy another.

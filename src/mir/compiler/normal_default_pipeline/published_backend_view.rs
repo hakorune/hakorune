@@ -156,6 +156,8 @@ pub(crate) struct PublishedMirBackendView<'module> {
     /// The handoff under which the strict final Verify of this exact module
     /// already succeeded; counted publication reads that proof.
     final_verified_handoff: Option<&'module crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    /// Whether the ownership checks reached every exit of this module.
+    ownership_coverage: Option<crate::mir::verification::ownership_coverage::OwnershipCoverageV1>,
     route: PublishedStaticMethodRouteV1,
     static_method_calls: Vec<PublishedStaticMethodCallRef<'module>>,
     free_function_calls: Vec<PublishedFreeFunctionCallRef<'module>>,
@@ -366,6 +368,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 retained_root: None,
                 retained_handoff: None,
                 final_verified_handoff: None,
+            ownership_coverage: None,
                 local_slot_writes: None,
                 route: PublishedStaticMethodRouteV1::UnsupportedBeforeObject,
                 static_method_calls,
@@ -393,6 +396,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 retained_root: None,
                 retained_handoff: None,
                 final_verified_handoff: None,
+            ownership_coverage: None,
                 local_slot_writes: None,
                 route: PublishedStaticMethodRouteV1::ExplicitCompatibility,
                 static_method_calls,
@@ -412,6 +416,7 @@ impl<'module> PublishedMirBackendView<'module> {
             retained_root: None,
             retained_handoff: None,
             final_verified_handoff: None,
+            ownership_coverage: None,
             local_slot_writes: None,
             route: PublishedStaticMethodRouteV1::CanonicalTyped,
             static_method_calls,
@@ -459,6 +464,21 @@ impl<'module> PublishedMirBackendView<'module> {
             self.final_verified_handoff = self.retained_handoff;
         }
         self
+    }
+
+    pub(super) fn bind_ownership_coverage(
+        mut self,
+        coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1,
+    ) -> Self {
+        self.ownership_coverage = Some(coverage);
+        self
+    }
+
+    /// `None` when no finishing examined this view's module.
+    pub(crate) fn ownership_coverage(
+        &self,
+    ) -> Option<&crate::mir::verification::ownership_coverage::OwnershipCoverageV1> {
+        self.ownership_coverage.as_ref()
     }
 
     pub(crate) fn final_verified_under(

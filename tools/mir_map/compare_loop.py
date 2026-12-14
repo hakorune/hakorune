@@ -55,7 +55,7 @@ def compare(before, after, before_root=None, after_root=None):
     details = dict(before_kinds=a, after_kinds=b)
     lrun, rrun = runtime_observation(before), runtime_observation(after)
     if any(before[phase].get(field) != after[phase].get(field)
-           for phase in phases for field in ("exit", "timeout", "verified", "emitted")):
+           for phase in phases for field in ("exit", "timeout", "verified", "ownership", "emitted")):
         return details | {"category": "different", "reason": "exit, timeout or emitted artifact"}
     if a != b or any(kind in {"timeout", "internal-verification-error", "environment-error"}
                      for kind in [*a.values(), *b.values()]):

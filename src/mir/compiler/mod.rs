@@ -89,6 +89,9 @@ fn validate_builder_operator_call_ingress_once_v1(
 pub struct MirCompileResult {
     pub module: MirModule,
     pub verification_result: Result<(), Vec<VerificationError>>,
+    /// Whether the ownership checks reached every exit; a successful
+    /// verification alone does not say so.
+    pub ownership_coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1,
 }
 
 impl MirCompileResult {
@@ -187,6 +190,7 @@ impl MirCompiler {
             return Ok(MirCompileResult {
                 module,
                 verification_result,
+                ownership_coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1::unexamined(),
             });
         }
 
@@ -245,6 +249,7 @@ impl MirCompiler {
         Ok(MirCompileResult {
             module,
             verification_result,
+            ownership_coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1::unexamined(),
         })
     }
 

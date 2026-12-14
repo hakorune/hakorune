@@ -25,7 +25,7 @@ fn final_handoff_retains_exact_source_for_alias_and_multiple_homes() {
             )
             .expect("selected Pair source must lower");
         let (_, module, validate) = completed.into_artifact_parts();
-        let handoff = validate(&module)
+        let handoff = validate(&module).map(|(handoff, _)| handoff)
             .expect("final artifact validation")
             .expect("selected Pair root handoff");
         let source = handoff.root_source().expect("retained source relation");
@@ -91,7 +91,7 @@ fn artifact_validation_retains_issued_root_birth_handoff() {
     assert_eq!([adds[0].1, adds[0].2], [fields[0], fields[1]]);
     assert!(root.blocks.values().flat_map(|block| block.all_instructions()).any(|instruction|
         matches!(instruction, crate::mir::MirInstruction::Return { value: Some(value) } if *value == adds[0].0)));
-    let handoff = validate(&module)
+    let handoff = validate(&module).map(|(handoff, _)| handoff)
         .expect("artifact handoff must validate")
         .expect("Pair root has a handoff");
     assert_eq!(handoff.root_key(), Some("main"));
@@ -147,7 +147,7 @@ fn selected_bare_return_emits_value_free_root_terminator() {
             instruction,
             crate::mir::MirInstruction::Return { value: Some(_) }
         )));
-    let handoff = validate(&module)
+    let handoff = validate(&module).map(|(handoff, _)| handoff)
         .expect("artifact validation")
         .expect("Pair handoff");
     let source = handoff.root_source().expect("Unit source relation");
@@ -186,7 +186,7 @@ fn selected_bare_return_rejects_value_bearing_terminal_drift() {
     *terminator = Some(crate::mir::MirInstruction::Return {
         value: Some(crate::mir::ValueId::new(0)),
     });
-    let error = validate(&module).expect_err("value-bearing drift must reject");
+    let error = validate(&module).map(|(handoff, _)| handoff).expect_err("value-bearing drift must reject");
     assert!(error.contains("[ordinary-new/local-commit/physical-boundary/finished-sequence]"), "{error}");
 }
 
@@ -217,7 +217,7 @@ fn ordinary_result_survives_real_lowering_and_artifact_handoff() {
         .unwrap()
         .completion() as *const _ as usize;
     let (_, module, validate) = completed.into_artifact_parts();
-    let handoff = validate(&module)
+    let handoff = validate(&module).map(|(handoff, _)| handoff)
         .expect("artifact validation")
         .expect("root handoff");
     let result = handoff.callables().unwrap().completed_result(&key).unwrap();
@@ -266,7 +266,7 @@ fn scalar_app_main_keeps_its_source_integer_result_through_artifact_handoff() {
             )),
         "the physical return value must match the source integer literal"
     );
-    let handoff = validate(&module)
+    let handoff = validate(&module).map(|(handoff, _)| handoff)
         .expect("artifact validation")
         .expect("scalar AppMain source handoff");
     let root_source = handoff.root_source().expect("exact root terminal source");
@@ -328,6 +328,6 @@ fn scalar_app_main_artifact_rejects_physical_literal_drift() {
         changed,
         "source result is backed by its exact integer constant"
     );
-    let error = validate(&module).expect_err("physical result drift must reject");
+    let error = validate(&module).map(|(handoff, _)| handoff).expect_err("physical result drift must reject");
     assert!(error.contains("[ordinary-new/local-commit/physical-boundary/finished-sequence]"), "{error}");
 }

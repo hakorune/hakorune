@@ -145,7 +145,7 @@ impl NyashRunner {
                         "mir", "emit-mir-json/direct-verify", &details,
                     ).join("\n"));
                 }
-                present_mir(&groups, filename, view.module(), verification);
+                present_mir(&groups, filename, view.module(), verification, view.ownership_coverage());
                 crate::runner::mir_json_emit::emit_mir_json_for_published_view(
                     view,
                     std::path::Path::new(json_out),
@@ -171,7 +171,7 @@ impl NyashRunner {
                             "mir", "emit-exe/direct-verify", &details,
                         ).join("\n"));
                     }
-                    present_mir(&groups, filename, view.module(), verification);
+                    present_mir(&groups, filename, view.module(), verification, view.ownership_coverage());
                     let nyrt = groups.emit.emit_exe_nyrt.as_deref();
                     match artifact {
                         ClosedArtifact::Exe(out) => {
@@ -214,7 +214,8 @@ impl NyashRunner {
             }
         };
 
-        present_mir(&groups, filename, &compile_result.module, &compile_result.verification_result);
+        present_mir(&groups, filename, &compile_result.module, &compile_result.verification_result,
+            Some(&compile_result.ownership_coverage));
 
         crate::runner::modes::common_util::emit_direct::maybe_emit_mir_json_and_exit(
             groups.emit.emit_mir_json.as_deref(),
@@ -353,12 +354,26 @@ fn present_mir(
     filename: &str,
     module: &crate::mir::MirModule,
     verification: &Result<(), Vec<crate::mir::VerificationError>>,
+    coverage: Option<&crate::mir::verification::ownership_coverage::OwnershipCoverageV1>,
 ) {
     if groups.debug.verify_mir {
         println!("🔍 Verifying MIR...");
-        match verification {
-            Ok(()) => println!("✅ MIR verification passed!"),
-            Err(errors) => exit_verification_failed(errors),
+        match (verification, coverage) {
+            (Err(errors), _) => exit_verification_failed(errors),
+            (Ok(()), Some(coverage)) if coverage.is_complete() => println!("✅ MIR verification passed!"),
+            // The checks that ran found no error, but they did not reach the
+            // ownership of every exit: this is not presented as a pass.
+            (Ok(()), coverage) => {
+                println!("⚠️ MIR verification: no errors in the checks that ran; ownership of every exit is unconfirmed");
+                for row in coverage.map_or(&[][..], |coverage| coverage.unconfirmed()) {
+                    println!(
+                        "  • unconfirmed: function={} exit={} reason={}",
+                        if row.function.is_empty() { "-" } else { &row.function },
+                        row.exit.as_deref().unwrap_or("-"),
+                        row.reason
+                    );
+                }
+            }
         }
     }
     if groups.debug.dump_mir {

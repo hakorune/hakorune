@@ -548,6 +548,8 @@ fn bind_final_diagnostic_verification(
     }
 }
 
+use crate::mir::verification::ownership_coverage::OwnershipCoverageV1;
+
 impl MirCompiler {
     pub fn compile_normal(
         &mut self,
@@ -562,8 +564,9 @@ impl MirCompiler {
                 completed.require_bare_call_argument_sources_v1()?;
                 Ok(completed.into_parts())
             },
-            |mut result, session, retained_root| {
+            |mut result, session, (retained_root, exit_rows)| {
                 bind_final_diagnostic_verification(&mut result, retained_root.as_ref());
+                result.ownership_coverage = OwnershipCoverageV1::for_module(&result.module, &exit_rows);
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
@@ -601,7 +604,7 @@ impl MirCompiler {
             self,
             request,
             |completed| Ok(completed.into_artifact_parts()),
-            |mut result, session, retained_root| {
+            |mut result, session, (retained_root, exit_rows)| {
                 let view = if selected_normal_admission {
                     published_backend_view::PublishedMirBackendView::try_new_selected_normal(
                         &result.module,
@@ -636,7 +639,7 @@ impl MirCompiler {
                             let prepared = session
                                 .prepare_external_commit()
                                 .map_err(|error| error.to_string())?;
-                            return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(result)));
+                            return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), ..result })));
                         }
                     }
                 }
@@ -670,10 +673,11 @@ impl MirCompiler {
                     .map_err(|error| error.to_string())?
                     .bind_finalized_root_handoff(retained_root.as_ref())?
                     .bind_strict_final_verification(&artifact_verification)
-                    .bind_verified_local_slot_writes();
+                    .bind_verified_local_slot_writes()
+                    .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
                 if view.route() == PublishedStaticMethodRouteV1::ExplicitCompatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
-                    return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(result)));
+                    return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), ..result })));
                 }
                 let view = match selected_profile.as_ref() {
                     Some(profile) => lifecycle_admission::admit_lifecycle(view, profile)?,
@@ -707,7 +711,7 @@ impl MirCompiler {
             self,
             request,
             |completed| Ok(completed.into_document_parts()),
-            |result, session, retained_root| {
+            |mut result, session, (retained_root, exit_rows)| {
                 let view = if selected_normal_admission {
                     published_backend_view::PublishedMirBackendView::try_new_selected_normal(
                         &result.module,
@@ -725,7 +729,7 @@ impl MirCompiler {
                         .map_err(|error| error.to_string())?;
                     return Ok((
                         prepared,
-                        NormalPublishedCompileOutcome::ExplicitCompatibility(result),
+                        NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), ..result }),
                     ));
                 }
                 // The document lane reports its own verification: the
@@ -747,7 +751,8 @@ impl MirCompiler {
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
-                let view = view.bind_finalized_root_handoff(retained_root.as_ref())?;
+                let view = view.bind_finalized_root_handoff(retained_root.as_ref())?
+                    .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
                 let output = consume(&view, &document_verification)?;
                 Ok((prepared, NormalPublishedCompileOutcome::Consumed(output)))
             },

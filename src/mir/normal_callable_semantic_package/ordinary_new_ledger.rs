@@ -352,6 +352,7 @@ impl OrdinaryNewClaimLedgerV1 {
             root_validation: RefCell::new(local_commit::RootNewValidation::Unregistered),
             main_arguments: RefCell::new(None),
             child_physical_validation: RefCell::new(BTreeMap::new()),
+            exit_ownership_rows: RefCell::new(BTreeMap::new()),
             root_exits: RefCell::new(BTreeMap::new()),
             branch_text_phis: RefCell::new(BTreeMap::new()),
             branch_dynamic_phis: RefCell::new(BTreeMap::new()),
