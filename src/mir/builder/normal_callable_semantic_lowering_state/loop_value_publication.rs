@@ -188,21 +188,20 @@ impl CallableSemanticLoweringState {
         }
     }
 
-    /// Restore the source slot projection at the same physical If merge.
-    /// A physical join does not itself grant scalar/source provenance.
+    /// Restore the source slot projection at the same physical If merge, on
+    /// the Normal exits and slots the join receipt joined. A physical join
+    /// does not itself grant scalar/source provenance.
     pub(in crate::mir::builder) fn restore_branch_normal_values_v1<const ARMS: usize>(
-        &mut self, baseline: MaterializedValuesV1,
-        arms: [MaterializedValuesV1; ARMS], exits: [Option<BasicBlockId>; ARMS],
-        slots: &[(BindingRefV1, String)],
+        &mut self, baseline: MaterializedValuesV1, arms: [MaterializedValuesV1; ARMS],
         joined: &crate::mir::builder::ssa::binding::branch::BranchBindingProjectionV1,
     ) -> Result<(), String> {
-        let normal = exits.iter().zip(arms.iter()).filter_map(|(exit, arm)| exit.map(|block| (block, arm)));
+        let normal = joined.exits.iter().zip(arms.iter()).filter_map(|(exit, arm)| exit.map(|block| (block, arm)));
         let mut survivors = normal.clone();
         let Some((_, first)) = survivors.next() else {
             self.values = baseline;
             return Ok(());
         };
-        for (binding, _) in slots {
+        for (binding, _) in &joined.slots {
             if !joined.source_values.contains_key(binding) {
                 return Err("If merged physical slot missing".into());
             }

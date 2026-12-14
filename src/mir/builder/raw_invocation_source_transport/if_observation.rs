@@ -337,8 +337,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             observed_dynamic.push(observation);
         }
         let mut state = self.state.borrow_mut();
-        state.restore_branch_normal_values_v1(baseline, arms,
-            exits, &self.slots, joined)?;
+        state.restore_branch_normal_values_v1(baseline, arms, joined)?;
         for point in observed { state.attach_branch_scalar_phi_v1(point)?; }
         state.end_if_scope_bindings_v1(&self.scope_ending);
         for point in observed_text { state.attach_branch_text_phi_v1(point)?; }

@@ -71,8 +71,7 @@ static int lv4_native_flow(yyjson_val* fn, size_t bi, const hako_lv4_state* inco
       if (result_kind == LV4_I64 || result_kind == LV4_BOOL) state[origin] = 0;
     } else if (hako_physical_text_read_arity(ins)) {
       /* Both operands borrow at this row; no state or ownership transfer. */
-      if (faulted || lv4_string_pending(state, count) ||
-          lv4_string_held(state, count) || lv4_string_call_pending(state, count)) return 0;
+      if (faulted || lv4_string_busy(state, count)) return 0;
       if (hako_physical_text_read_has_from(ins) &&
           lv4_type(fn, lv4_u(ins, "from"), budget) != LV4_I64) return 0;
       for (size_t i = 0; i < hako_physical_text_read_arity(ins); i++)
