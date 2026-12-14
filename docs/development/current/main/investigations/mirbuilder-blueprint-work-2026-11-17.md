@@ -182,6 +182,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | DEP-1 | dependabot の更新 12 本を取り込み、Rust を固定(束 13 の 5 回目) | 済(`72b846c9eb`・`70c809fbbc`、統合 `d331000af6`): wasmtime 36.0.19・PyO3 0.29 ほか。`parking_lot` 0.13 のため Rust 1.100.1 を `rust-toolchain.toml` と CI に固定(ユーザーの OK)。束 13 の全件: 成功 → 拒否 0、全件 743 秒 |
 | ON-1 | 物の End の子の選び方を 1 か所に(束 14 の 1 回目) | 済(`0b04986a74`、統合 `6e4c02a72a`): 差 0、持ち主 2 → 1、本体 −2 |
 | PX-1 | plugin の型付きの宣言を `BoxCallableRegistry` に載せる(段 1) | 済(`06703ac2ca`、統合 `6e4c02a72a`): 同じ loadset の type ID の重複を読み込みで拒否 |
+| PX-2 | V4 が Fault の枠の無い root を受ける(ユーザー決定 2026-12-15、Astra `rn-3b` §2) | 済(`4f221c61c6`): 枠を名指す行も Fault の site も無い root だけを受け、プロセスの入口で枠を 1 回初期化する。重複・欠落・未定義は従来の名前で拒否。保存した枠の無い種 45/45 が基準と一致、終了値 0・255・−1・256 も枠ありと同じ。main と同じ入力は差 0。C +17、Rust 0 |
 | ON-2 | field の Array Push の Fault 出口を v2 から読む | 済(`6e8171b535`、統合 `6e4c02a72a`): v1 の外からの直呼び 1 → 0、差 0、本体 −12 |
 | PM-1 | 公開 MIR に文字列の Add・Print・End(種の正本の最初の組) | 済(`6dca3333a8`、統合 `6e4c02a72a`): transport の版 2、`string_add`・`string_print`・`string_end`。新しい公開 JSON 16 本は保存した JSON だけから EXE、ソース版と一致(C)。既存 413 本はバイト一致 |
 | ON-2b | `prior_home_unwind`・`emission_prepare` を v2 から読む | 済(`e961476d11`、統合 `6e4c02a72a`): 差 0、本体 −52。End を v2 なしで決める所 約 19 → 約 17 |
@@ -422,7 +423,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | # | やる事 | 状態 |
 |---|---|---|
 | AB-1〜5 | 配列の境界(Astra 2026-12-14、A〜F はユーザー承認済み 2026-12-14、G・H は本物の Dynamic Add が出た時だけ): Array を counted Box の種類にして、局所の共有代入 → 返す → 貸して書く → `:626` の B Text → 実物の helper の連鎖と 4 入口、の順に 1 回ずつ EXE で確かめる | AB-1 済、AB-2/3 は RN-1 で結果と引数の権限を絞った後 |
-| PR-1 | 出力の選び方がコンパイルを変えないようにする(Astra 2026-12-14 `writer-transcribes`): 1a 単独の dump も完成 MIR の証明を表示まで借りる(EXE と一緒なら通るのに単独では落ちる 168 件)。1b `HAKO_STAGE1_MODE=emit-mir` を `simplify_cfg/flow.rs:19,324`・`concat_corridor_collect.rs:4,148` から外す。1c `AllSource`/`ClosedAppExecutable` を出力の選択から分けて、コンパイルの条件にする | 1c 済。VR-1 済。RN-3a は止めた。RN-3b は止めた(`55e9dd575a` 保留: 枠が消えると EXE の道が変わり 51 件、再試行の削除で 9 件失う)。PX-1 済。次は PX-2(V4 に枠の無い root、ユーザー決定 12-15) → RN-3b を載せ直す → VR-2 → 1b |
+| PR-1 | 出力の選び方がコンパイルを変えないようにする(Astra 2026-12-14 `writer-transcribes`): 1a 単独の dump も完成 MIR の証明を表示まで借りる(EXE と一緒なら通るのに単独では落ちる 168 件)。1b `HAKO_STAGE1_MODE=emit-mir` を `simplify_cfg/flow.rs:19,324`・`concat_corridor_collect.rs:4,148` から外す。1c `AllSource`/`ClosedAppExecutable` を出力の選択から分けて、コンパイルの条件にする | 1c 済。VR-1 済。RN-3a は止めた。RN-3b は止めた(`55e9dd575a` 保留: 枠が消えると EXE の道が変わり 51 件、再試行の削除で 9 件失う)。PX-1・PX-2 済。次は RN-3b を載せ直す → VR-2 → 1b |
 | VR-2 | 確かめた所有違反を、共通の最終 Verify の失敗にする(メンテナ 2026-12-15 A: `--verify` は非ゼロ、調査用の本文は失敗と明示して表示を残す。未確認は今の表示のまま) | 作り方を Astra に相談中。RN-3a の後、PR-1b の前の見込み |
 | PR-2 | 最後の意味のある変換の後の不変の MIR と証明を、全部の出力で共有する(`compiler/mod.rs:224–244`)。公開できるかの判定は、文書を作る直前の 1 か所(`portable_string::supports`・`validate_source`・各 emitter に散った判定を寄せる)。writer は、受け取った物を全部書く。種への昇格は、保存したバイトを reader が独立に検証できた時だけ | PR-1 の後。RN-1 と同時期 |
 | PR-3 | EXE は「完成 MIR → 物理化」の 1 本。公開 JSON の範囲を EXE の上限にしない。`process_result_projection` の選択と局所書込みの Copy 化を物理化の側へ移す。compat-process(127 件)→ static-v2(24 件)の順に lifecycle-v4 へ移し、旧い consumer・専用 writer の入口・専用の変換と試験を一緒に消す。公開フラグの削除・改名はユーザー判断 | PR-2 の後 |
