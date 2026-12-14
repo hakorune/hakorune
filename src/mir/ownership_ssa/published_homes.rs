@@ -40,6 +40,16 @@ pub(crate) fn verify_published_object_homes_v1(
         .map(|(verdict, _)| verdict)
 }
 
+/// The source-bound final verify walks every counted function now, with or
+/// without a Release; `None` means the function holds no counted Box.
+pub(in crate::mir) fn verify_counted_function_edges(
+    function: &MirFunction,
+    module: &crate::mir::MirModule,
+    root: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
+) -> Option<Result<super::verify::VerifiedArrayEdges, Error>> {
+    super::contains_counted_box_v1(function).then(|| verify_array_edges(function, module, root))
+}
+
 /// Use the same immutable published function and counted verifier as the
 /// backend. An unsupported or incomplete walk never lends edge evidence.
 pub(in crate::mir) fn verify_array_edges(

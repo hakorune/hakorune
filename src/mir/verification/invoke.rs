@@ -622,11 +622,7 @@ fn check_function_inner(
     if let Err((block, reason)) = plugin::check(function, projections) {
         errors.push(error(block, reason));
     }
-    if let Err(reason) = owned_array::check(function, || match module.zip(root) {
-        Some((module, root)) => crate::mir::ownership_ssa::verify_array_edges(function.as_function(), module, root)
-            .map_err(|_| "owned-array-counted-edge-unverified"),
-        None => Ok(Default::default()),
-    }) {
+    if let Err(reason) = owned_array::check_with_source(function, module.zip(root)) {
         errors.push(error(function.entry_block, reason));
     }
     if let Err(reason) = map::check(function, module) {

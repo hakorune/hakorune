@@ -442,7 +442,11 @@ pub(super) fn check_source_uses(
     Ok(())
 }
 
-pub(super) fn check(
+#[path = "invoke_owned_array_source.rs"]
+mod source;
+pub(super) use source::check_with_source;
+
+fn check(
     function: &FunctionVerificationGeometry<'_>,
     counted_array_edges: impl FnOnce() -> Result<crate::mir::ownership_ssa::VerifiedArrayEdges, &'static str>,
 ) -> Result<(), &'static str> {

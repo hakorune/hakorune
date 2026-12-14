@@ -20,7 +20,7 @@ pub(crate) use model::{
 };
 pub(crate) use published_homes::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
 
-pub(in crate::mir) use published_homes::verify_array_edges;
+pub(in crate::mir) use published_homes::{verify_array_edges, verify_counted_function_edges};
 pub(in crate::mir) use verify::VerifiedArrayEdges;
 
 use crate::mir::MirFunction;
