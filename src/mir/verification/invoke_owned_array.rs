@@ -31,6 +31,7 @@ struct Inventory<'f, 'g> {
     candidate_objects: BTreeMap<ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     carrier_arrays: BTreeSet<ValueId>,
     plain_arrays: BTreeSet<ValueId>,
+    counted_appends: BTreeMap<BasicBlockId, ValueId>,
     append_borrows: BTreeSet<ValueId>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
     retained_map_shares: BTreeSet<ValueId>,
@@ -127,6 +128,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             candidate_objects: BTreeMap::new(),
             carrier_arrays: BTreeSet::new(),
             plain_arrays: BTreeSet::new(),
+            counted_appends: BTreeMap::new(),
             append_borrows: BTreeSet::new(),
             borrows: BTreeMap::new(),
             retained_map_shares: BTreeSet::new(),
@@ -145,7 +147,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             let MirInstruction::Invoke { operation, .. } = block.terminator.as_ref()? else { return None; };
             Some((block.id, operation))
         });
-        for (_, operation) in invocations.clone() {
+        for (block, operation) in invocations.clone() {
             let InvokeOperation::ArrayElementWrite { receiver, value, .. } = operation else {
                 continue;
             };
@@ -156,7 +158,8 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 continue;
             }
             let raw = if direct {
-                // The counted ownership walk checks the receiver's exact share.
+                // The counted walk checks this exact receive slot and its edges.
+                row.counted_appends.insert(block, *receiver);
                 None
             } else {
                 let array = row.intrinsic_array_source(
@@ -439,7 +442,10 @@ pub(super) fn check_source_uses(
     Ok(())
 }
 
-pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &'static str> {
+pub(super) fn check(
+    function: &FunctionVerificationGeometry<'_>,
+    counted_array_edges: impl FnOnce() -> Result<crate::mir::ownership_ssa::VerifiedArrayEdges, &'static str>,
+) -> Result<(), &'static str> {
     let Some(row) = Inventory::issue(function)? else {
         return Ok(());
     };
@@ -677,6 +683,8 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
     });
     let predecessors = function.actual_predecessors();
     let mut backedges = BTreeSet::new();
+    let mut counted_array_edges = Some(counted_array_edges);
+    let mut verified_counted_edges = None;
     for (tail, block) in &function.blocks {
         if !consistent_cfg || !dominators.is_reachable(*tail) {
             continue;
@@ -692,8 +700,8 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                 .outer
                 .iter()
                 .any(|array| row.plain_arrays.contains(array));
-            if state.holders.is_empty() && state.carrier_holders.is_empty() && !has_plain_holder
-                || state
+            let raw_holder = !state.holders.is_empty() || !state.carrier_holders.is_empty() || has_plain_holder;
+            if state
                     .outer
                     .iter()
                     .any(|array| !row.plain_arrays.contains(array))
@@ -719,9 +727,24 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                 Some(MirInstruction::Branch { then_bb, else_bb, .. })
                     if members.contains(then_bb) != members.contains(else_bb))
             });
-            if normal_exit {
-                backedges.insert((*tail, header));
+            if !normal_exit {
+                continue;
             }
+            if !raw_holder {
+                let receivers = || members.iter().filter_map(|id| row.counted_appends.get(id));
+                if !state.carriers.is_empty() || receivers().next().is_none() {
+                    continue;
+                }
+                if let Some(verify) = counted_array_edges.take() {
+                    verified_counted_edges = Some(verify()?);
+                }
+                if !receivers().any(|value| verified_counted_edges.as_ref()
+                    .is_some_and(|edges| edges.contains(&(*tail, header, *value))))
+                {
+                    continue;
+                }
+            }
+            backedges.insert((*tail, header));
         }
     }
     // Unknown, faulted, irreducible and post-End cycles keep the existing

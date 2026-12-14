@@ -150,7 +150,8 @@ impl MirVerifier {
                 self.errors,
                 invoke::check_function_structure_in_module(
                     module,
-                    &geometries[&(function as *const MirFunction)]
+                    &geometries[&(function as *const MirFunction)],
+                    root,
                 )
             );
         }
