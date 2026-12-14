@@ -2,6 +2,10 @@
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
+
+fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &'static str> {
+    super::check(function, || Ok(Default::default()))
+}
 use crate::mir::instruction::FaultFrameMode;
 use crate::mir::{BasicBlock, EffectMask, MirFunction, MirType};
 
