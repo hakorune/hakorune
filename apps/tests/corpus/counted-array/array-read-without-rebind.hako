@@ -1,0 +1,9 @@
+static box Main {
+  caller(n: i64): i64 {
+    local args = new ArrayBox()
+
+    return args.length()
+  }
+
+  main() { return Main.caller(1) }
+}

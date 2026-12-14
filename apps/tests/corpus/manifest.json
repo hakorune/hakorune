@@ -58823,6 +58823,64 @@
         "exit": 15,
         "stdout": "Result: 15\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-rebind-call-read.hako",
+      "sha256": "150ed75efe2bfb0eed924c616d46ec724bf2c216dda04d8aedd23ad6eda5bcd2",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-return/normal-projection-exit"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-rebind-one-arm-map.hako",
+      "sha256": "3291e48d47e3bfe8a521a3ba7f6aaa673ca90accd1d0f70d4ca31977c816c53b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/install"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-rebind-two-arms-map.hako",
+      "sha256": "cfaad06a2446e183f4aca09aec8f97eaefe2faaedb9afd6d8e0703228c9aa053",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/install"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-read-without-rebind.hako",
+      "sha256": "798307d2589f1a29b686b319d5e9312b2091abd57ce35d2411c7b7b4f6c6f772",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
     }
   ]
 }
