@@ -565,6 +565,7 @@ use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
                 )),
                 completion: ArgumentCompletionV1::ScalarCompleted,
                 purpose_acquisition: None,
+                normal_end_bindings: Vec::new(),
             },
         ));
         assert!(
