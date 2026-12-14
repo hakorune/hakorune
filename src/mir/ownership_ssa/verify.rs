@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use transfers::*;
 
 type LiveSet = BTreeSet<ValueId>;
+pub(in crate::mir) type VerifiedArrayEdges = BTreeSet<(BasicBlockId, BasicBlockId, ValueId)>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ObjectStage {
     Unpublished,
@@ -137,6 +138,7 @@ pub(super) fn verify(
         (initial, entry_objects, SharedState::default()),
     )]);
     let mut queue = VecDeque::from([function.entry_block]);
+    let mut array_edges = VerifiedArrayEdges::new();
 
     while let Some(block_id) = queue.pop_front() {
         let (mut live, mut objects, mut shared) = entries[&block_id].clone();
@@ -619,7 +621,11 @@ pub(super) fn verify(
                 Some(existing) if existing != &edge_state => {
                     return Err(OwnershipSsaErrorV1::LiveSetMismatch { block: successor });
                 }
-                Some(_) => {}
+                Some(_) => {
+                    if geometry.dominators().dominates(successor, block_id) {
+                        counted::record_array_edge(block_id, successor, &objects, &edge_state.1, &mut array_edges);
+                    }
+                }
                 None => {
                     entries.insert(successor, edge_state);
                     queue.push_back(successor);
@@ -635,5 +641,6 @@ pub(super) fn verify(
         kinds,
         dispositions,
         operations,
+        array_edges,
     ))
 }

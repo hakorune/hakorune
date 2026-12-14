@@ -18,6 +18,9 @@ pub(crate) use model::{
 };
 pub(crate) use published_homes::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
 
+pub(in crate::mir) use published_homes::verify_array_edges;
+pub(in crate::mir) use verify::VerifiedArrayEdges;
+
 use crate::mir::MirFunction;
 
 pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {

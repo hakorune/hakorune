@@ -21,6 +21,21 @@ pub(in crate::mir::ownership_ssa) fn counted_operations(
         })
 }
 
+/// The exact share survives this edge and the edge's PHI transfer. The caller
+/// records it only after the destination's full ownership state has matched.
+pub(super) fn record_array_edge(
+    tail: BasicBlockId,
+    head: BasicBlockId,
+    before_phi: &ObjectStates,
+    after_phi: &ObjectStates,
+    edges: &mut VerifiedArrayEdges,
+) {
+    let array = (CountedBoxTargetV1::Array, ObjectStage::Published);
+    edges.extend(before_phi.iter().filter_map(|(&value, &state)| {
+        (state == array && after_phi.get(&value) == Some(&array)).then_some((tail, head, value))
+    }));
+}
+
 pub(super) fn array_access_receiver(instruction: &MirInstruction) -> Option<ValueId> {
     match instruction {
         MirInstruction::ArrayRead { receiver, operation: ArrayReadOperationV1::Count, .. } =>
