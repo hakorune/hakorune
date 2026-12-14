@@ -117,7 +117,9 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     || ledger.requires_lexical_text_handoff_v1()
                     || crate::mir::verification::requires_borrowed_call_argument_source_uses(module)
                     || tagged_comparison
-                    || crate::mir::verification::requires_dynamic_field_source_uses(module))
+                    || crate::mir::verification::requires_dynamic_field_source_uses(module)
+                    // A counted function is proved only with its real owner.
+                    || module.functions.values().any(crate::mir::ownership_ssa::contains_counted_box_v1))
             {
                 let keys = finish_document_inputs(&mut root_validation, module, &self.construction)?;
                 return seal_root_handoff(root_validation, module, &keys, self.callables, self.construction);
