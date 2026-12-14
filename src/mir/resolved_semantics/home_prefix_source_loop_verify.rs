@@ -467,7 +467,7 @@ impl ports::SourceLoopScanSummaryV1 {
                                     observation.result(),
                                     crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::I64
                                         | crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Bool
-                                )
+                                ) && observation.dynamic_invocation_result_lifecycle_v1().is_none()
                                 || original.owner() != input.owner()
                                 || original.arguments().len() != observation.arguments().len()
                                 || ledger

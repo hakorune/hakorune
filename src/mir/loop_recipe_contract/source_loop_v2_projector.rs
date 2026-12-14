@@ -175,8 +175,8 @@ impl Projector<'_> {
                         if !join.corroborates_original() || role != Role::IterationLocal {
                             return Err(reject("dynamic-branch-obligation"));
                         }
-                        return self.schedule.dynamic_joins_v2().find(|row| Rc::ptr_eq(&row.phi.source, join))
-                            .map(|row| row.phi.result).ok_or_else(|| reject("local-result-unavailable"));
+                        return dynamic_branch_value_v1(read.producer(), &self.values, self.schedule.dynamic_joins_v2())
+                            .ok_or_else(|| reject("local-result-unavailable"));
                     }
                 }
                 None
@@ -623,7 +623,8 @@ impl Projector<'_> {
                                 acquisitions[arm] = Some((acquire, result));
                                 result
                             } else {
-                                incoming.carrier().and_then(|producer| dynamic_branch_value_v1(producer, &self.values))
+                                incoming.carrier().and_then(|producer|
+                                    dynamic_branch_value_v1(producer, &self.values, self.schedule.dynamic_joins_v2()))
                                     .ok_or_else(|| reject("local-result-unavailable"))?
                             };
                             inputs.push(value);

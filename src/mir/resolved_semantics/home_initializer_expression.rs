@@ -52,14 +52,20 @@ impl TextResidenceReadV1 {
         &self.acquisition
     }
 }
-pub(crate) type CheckedInitializerExpressionFrameV1 = CheckedBindingWriteV1<
-    Option<Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>>,
->;
+type SignedRootSum = Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InitializerDestinationV1 {
+    signed_root_sum: Option<SignedRootSum>,
+    dynamic_alias: Option<LiveHomeV1>,
+}
+
+pub(crate) type CheckedInitializerExpressionFrameV1 = CheckedBindingWriteV1<InitializerDestinationV1>;
 impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn signed_root_sum(
         &self,
     ) -> Option<&Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>> {
-        self.destination.as_ref()
+        self.destination.signed_root_sum.as_ref()
     }
     pub(crate) fn text_acquisition_v1(self: &Rc<Self>) -> TextResidenceAcquisitionV1 {
         TextResidenceAcquisitionV1::from_initializer(Rc::clone(self))
@@ -121,43 +127,56 @@ impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn owns_dynamic_result_v1(&self) -> bool {
         self.evaluation.owns_dynamic_root_v1() && !self.checks_text_destination_v1()
     }
-    /// A local alias borrows the original carrier. Its initializer frame keeps
-    /// the reaching definition, while the original Stable Home owns cleanup.
+    /// An alias borrows the original carrier without acquiring a Home.
     pub(crate) fn is_dynamic_alias(&self) -> bool {
-        self.evaluation.root_class() == Leaf::Value(Class::Dynamic)
-            && self.source().nodes().len() == 1
-            && !self.owns_root()
-            && matches!(self.evaluation.references().get(&0),
-                Some(CheckedExpressionReferenceV1::DynamicInvocationResult(source))
-                if source.dynamic_home_binding_v1().is_some_and(|owner|
-                    self.prior_homes().contains(&LiveHomeV1::Stable(owner))))
+        self.destination.dynamic_alias.is_some()
     }
     pub(crate) fn is_dynamic_value(&self) -> bool {
         self.owns_dynamic_result_v1() || self.is_dynamic_alias()
     }
-    pub(crate) fn dynamic_home_binding_v1(&self) -> Option<BindingRefV1> {
+    pub(crate) fn dynamic_support_v1(&self) -> Option<LiveHomeV1> {
         if self.owns_dynamic_result_v1() {
-            return Some(self.binding());
+            return Some(LiveHomeV1::Stable(self.binding()));
         }
-        if self.evaluation.root_class() != Leaf::Value(Class::Dynamic)
-            || self.source().nodes().len() != 1
-            || self.owns_root()
-        {
-            return None;
+        self.destination.dynamic_alias.clone()
+    }
+    pub(crate) fn live_dynamic_support_v1(&self, homes: &[LiveHomeV1]) -> Option<LiveHomeV1> {
+        let support = self.dynamic_support_v1()?;
+        if support.supports_dynamic_read_v1(homes) {
+            return Some(support);
         }
-        let CheckedExpressionReferenceV1::DynamicInvocationResult(source) =
-            self.evaluation.references().get(&0)?
-        else {
-            return None;
-        };
-        let owner = source.dynamic_home_binding_v1()?;
-        self.prior_homes()
-            .contains(&LiveHomeV1::Stable(owner))
-            .then_some(owner)
+        if !self.owns_dynamic_result_v1() {
+            return self.evaluation.references().get(&0)?.live_lexical_dynamic_support_v1(homes);
+        }
+        let mut matching = homes.iter().filter(|home| matches!(home,
+            LiveHomeV1::DynamicRebind(frame) if frame.moved_dynamic_initializer_v2()
+                .is_some_and(|original| std::ptr::eq(original.as_ref(), self))));
+        let support = matching.next()?;
+        matching.next().is_none().then(|| support.clone())
+    }
+    pub(crate) fn dynamic_home_binding_v1(&self) -> Option<BindingRefV1> {
+        match self.dynamic_support_v1()? {
+            LiveHomeV1::Stable(binding) => Some(binding),
+            _ => None,
+        }
     }
     pub(crate) fn owns_root(&self) -> bool {
         self.evaluation.owned_result_nodes().contains(&0) || self.checks_text_destination_v1()
     }
+}
+
+fn dynamic_alias_support_v1(evaluation: &CheckedExpressionEvaluationV1) -> Option<LiveHomeV1> {
+    if evaluation.root_class() != Leaf::Value(Class::Dynamic)
+        || evaluation.source().nodes().len() != 1
+        || evaluation.owned_result_nodes().contains(&0)
+    {
+        return None;
+    }
+    let original = evaluation.references().get(&0)?;
+    if !original.is_lexical_dynamic_carrier_v1() {
+        return None;
+    }
+    original.live_lexical_dynamic_support_v1(evaluation.prior_homes())
 }
 
 pub(in crate::mir::resolved_semantics) fn declares_text_v1(
@@ -289,10 +308,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
         return Ok(None);
     }
     let dynamic_owned_root = evaluation.owns_dynamic_root_v1();
-    let dynamic_alias_root = classes[0] == Leaf::Value(Class::Dynamic)
-        && source.nodes().len() == 1
-        && matches!(reference_proofs.get(&0), Some(CheckedExpressionReferenceV1::DynamicInvocationResult(frame))
-            if frame.dynamic_home_binding_v1().is_some_and(|owner| prior_homes.contains(&LiveHomeV1::Stable(owner))));
+    let dynamic_alias = (!declares_text_v1(initializer))
+        .then(|| dynamic_alias_support_v1(&evaluation)).flatten();
     // R16: a root comparison over exact operands is a Bool Local. The comparison table names
     // the family; the shared qualifier admits the operand classes.
     let bool_comparison = classes[0] == Leaf::Value(Class::Bool)
@@ -310,7 +327,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     if evaluation.transfers_node(0)
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root
-            && !dynamic_alias_root
+            && dynamic_alias.is_none()
             && !(declares_text_v1(initializer) && evaluation.has_checked_text_operand_v1())
             && !bool_root)
         || (classes[0] == Leaf::Value(Class::I64)
@@ -331,7 +348,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     if classes[0] == Leaf::Value(Class::String) && !evaluation.owned_result_nodes().contains(&0) {
         return Ok(None);
     }
-    let Some(candidate) = initializer_plan_v1(evaluation, signed_root_sum) else {
+    let Some(candidate) = initializer_plan_v1(evaluation, InitializerDestinationV1 {
+        signed_root_sum,
+        dynamic_alias,
+    }) else {
         return Ok(None);
     };
     Ok(ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)?.ok())
@@ -367,16 +387,19 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_branch_litera
     if !fields.is_empty() {
         return None;
     }
-    initializer_plan_v1(evaluation, None)
+    initializer_plan_v1(evaluation, InitializerDestinationV1 {
+        signed_root_sum: None,
+        dynamic_alias: None,
+    })
 }
 
 fn initializer_plan_v1(
     evaluation: CheckedExpressionEvaluationV1,
-    signed_root_sum: Option<Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>>,
+    destination: InitializerDestinationV1,
 ) -> Option<HomeExpressionPlanV1> {
     let source = Rc::clone(evaluation.source());
     let binding = source.root().initializer()?.binding();
-    let frame = Rc::new(CheckedBindingWriteV1::new(evaluation, binding, signed_root_sum)?);
+    let frame = Rc::new(CheckedBindingWriteV1::new(evaluation, binding, destination)?);
     let candidate = HomeExpressionPlanV1 {
         initializer_frame: Some(super::InitializerFrameV1::Evaluation(frame)),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
@@ -444,5 +467,8 @@ pub(crate) fn qualify_alias_null_initializer_v1(
         owned_results: Box::new([]),
         transferred_inputs: Default::default(),
     };
-    initializer_plan_v1(evaluation, None)
+    initializer_plan_v1(evaluation, InitializerDestinationV1 {
+        signed_root_sum: None,
+        dynamic_alias: None,
+    })
 }

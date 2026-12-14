@@ -47,7 +47,7 @@ pub(in crate::mir::builder) fn emit(
                 ledger.prepare_loop_carrier_rebind_unwind_v2(&frame, product, read, function)?;
             (Some(old), Some(unwind))
         }
-        None => (ledger.text_rebind_displaced_end_v1(&frame)?.map(Into::into), None),
+        None => (ledger.lexical_rebind_displaced_end_v2(&frame)?, None),
     };
     use expression_value::TextMaterialization;
     let materialization = if frame.materializes_root() {
@@ -85,10 +85,10 @@ pub(in crate::mir::builder) fn emit(
         .value_for_exact_binding(frame.source().owner(), frame.target())
         .map_err(|error| error.to_string())?
         != previous
-        || builder.function_state.variable_ctx.variable_map.get(&name) != Some(&previous)
     {
         return Err(freeze("rebind-expression/destination-drift"));
     }
+    destination.validate(builder, &name)?;
     let block = builder
         .function_state
         .current_block

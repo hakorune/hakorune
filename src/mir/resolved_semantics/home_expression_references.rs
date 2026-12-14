@@ -54,35 +54,36 @@ impl CheckedExpressionReferenceV1 {
         }
     }
 
-    pub(crate) fn has_live_dynamic_carrier_v2(&self, homes: &[LiveHomeV1]) -> bool {
+    pub(crate) fn live_lexical_dynamic_support_v1(&self, homes: &[LiveHomeV1]) -> Option<LiveHomeV1> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
-        let support = match self {
-            Self::DynamicInvocationResult(frame) => frame.dynamic_home_binding_v1(),
+        let home = match self {
+            Self::DynamicInvocationResult(frame) => return frame.live_dynamic_support_v1(homes),
             Self::LoopDynamic(read) => match read.producer() {
                 Producer::BindingRebind(frame) if frame.is_lexical_dynamic_rebind_v1() =>
-                    return homes.contains(&LiveHomeV1::DynamicRebind(Rc::clone(frame))),
-                Producer::BindingRebind(frame) => return frame.retains_dynamic_root_v2(),
-                Producer::BranchNormal(source) =>
-                    return homes.contains(&LiveHomeV1::DynamicBranch(Rc::clone(source)))
-                        && source.incoming().iter().all(|(_, _, input)| {
-                            use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1 as Input;
-                            match input {
-                                Input::Borrowed { support, .. } => homes.contains(&LiveHomeV1::Stable(*support)),
-                                _ => true,
-                            }
-                        }),
-                Producer::After { product, binding }
-                    if product.has_owned_dynamic_carrier_v2(*binding) =>
-                {
-                    return homes.contains(&LiveHomeV1::DynamicLoopAfter {
-                        product: Rc::clone(product), binding: *binding,
-                    });
-                }
-                producer => producer.invocation_home_v1(),
+                    LiveHomeV1::DynamicRebind(Rc::clone(frame)),
+                Producer::BranchNormal(source) => LiveHomeV1::DynamicBranch(Rc::clone(source)),
+                _ => return None,
             },
-            _ => None,
+            _ => return None,
         };
-        support.is_some_and(|owner| homes.contains(&LiveHomeV1::Stable(owner)))
+        home.supports_dynamic_read_v1(homes).then_some(home)
+    }
+
+    pub(crate) fn has_live_dynamic_carrier_v2(&self, homes: &[LiveHomeV1]) -> bool {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        if self.is_lexical_dynamic_carrier_v1() {
+            return self.live_lexical_dynamic_support_v1(homes).is_some();
+        }
+        let Self::LoopDynamic(read) = self else { return false; };
+        match read.producer() {
+            Producer::BindingRebind(frame) => frame.retains_dynamic_root_v2(),
+            Producer::After { product, binding } if product.has_owned_dynamic_carrier_v2(*binding) =>
+                homes.contains(&LiveHomeV1::DynamicLoopAfter {
+                    product: Rc::clone(product), binding: *binding,
+                }),
+            producer => producer.invocation_home_v1()
+                .is_some_and(|owner| homes.contains(&LiveHomeV1::Stable(owner))),
+        }
     }
 
     pub(crate) fn source_entry_requirement_v1(
@@ -270,12 +271,8 @@ fn seed_reference_v1(
                 },
             )
         }
-        CheckedExpressionReferenceV1::DynamicInvocationResult(frame) => {
-            if !frame.is_dynamic_value()
-                || frame.dynamic_home_binding_v1().is_none_or(|owner| {
-                    !prepared.prior_homes().contains(&LiveHomeV1::Stable(owner))
-                })
-            {
+        CheckedExpressionReferenceV1::DynamicInvocationResult(_) => {
+            if !proof.has_live_dynamic_carrier_v2(prepared.prior_homes()) {
                 return None;
             }
             Leaf::Value(Class::Dynamic)

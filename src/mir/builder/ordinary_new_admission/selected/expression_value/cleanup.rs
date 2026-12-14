@@ -390,7 +390,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
             expression,
             None,
             None,
-            frame.is_dynamic_loop_carrier_v1(),
+            frame.is_dynamic_rebind_v1(),
         );
     }
     let Operand::OwnedString(root) = expression.value.as_operand()?.clone() else {

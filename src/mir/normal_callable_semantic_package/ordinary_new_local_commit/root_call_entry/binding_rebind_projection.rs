@@ -263,7 +263,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
             None => (
                 context
                     .ledger()
-                    .text_rebind_displaced_end_v1(&self.contract.frame)?.map(Into::into),
+                    .lexical_rebind_displaced_end_v2(&self.contract.frame)?,
                 None,
             ),
         };

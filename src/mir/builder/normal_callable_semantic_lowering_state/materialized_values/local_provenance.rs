@@ -52,6 +52,12 @@ impl LocalProvenanceV1 {
         Ok((current, aliases))
     }
 
+    pub(in crate::mir::builder::normal_callable_semantic_lowering_state) fn before_branch_transport_v1(
+        &self, value: ValueId,
+    ) -> Result<ValueId, String> {
+        self.transport_v1(value).map(|(original, _)| original)
+    }
+
     /// Original source locator only; equality to the use is owed by completed MIR.
     pub(in crate::mir) fn recorded_root_value_v1(
         &self,

@@ -525,7 +525,12 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     if rebind.is_text_residence() && lifecycle.carrier_transition.is_none() {
                         homes.push(LiveHomeV1::Text(rebind.text_acquisition_v1()));
                     } else if rebind.is_lexical_dynamic_rebind_v1() {
-                        homes.push(LiveHomeV1::DynamicRebind(Rc::clone(rebind)));
+                        use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
+                        let mut reaching = HomesV1::entry(std::mem::take(&mut homes));
+                        if !reaching.commit_dynamic_rebind_v1(rebind) {
+                            return Err(reject("execution-dynamic-rebind-homes"));
+                        }
+                        homes = reaching.into_boxed_slice().into_vec();
                     }
                     output.push(lifecycle);
                 } else { return Err(reject("execution-root-purpose")); }

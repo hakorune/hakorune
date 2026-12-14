@@ -16,7 +16,10 @@ pub(super) use crate::mir::resolved_value_profile::{expression_plan::{Expression
     expression_projection::ExpressionLeafClassV1 as Leaf, expression_class::ExpressionValueClassV1 as Value};
 use super::{ids::*, schema_v2::*, typed_schema_v2::{LoopRecipeVerifierV2, VerifiedLoopRecipeV2}};
 
-use super::source_loop_schedule::{SourceLoopScheduleDraftV2, VerifiedSourceLoopScheduleV2, SourceLoopScheduledStepV2};
+use super::source_loop_schedule::{
+    SourceLoopDynamicBranchPhiV2, SourceLoopScheduleDraftV2,
+    SourceLoopScheduledStepV2, VerifiedSourceLoopScheduleV2,
+};
 use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1 as Prefix;
 
 pub(super) fn bool_projection<'a>(
@@ -314,12 +317,19 @@ pub(super) fn integer_operation_v2(frame: &Evaluation, node: usize) -> Option<Lo
 
 /// Resolve only an original immutable producer already present in this product.
 /// Shared by projection and independent source/schedule checking.
-pub(super) fn dynamic_branch_value_v1(
-    producer: &DynamicProducer, values: &[SourceLoopValueV2],
+pub(super) fn dynamic_branch_value_v1<'a>(
+    producer: &DynamicProducer,
+    values: &[SourceLoopValueV2],
+    joins: impl Iterator<Item = &'a SourceLoopDynamicBranchPhiV2>,
 ) -> Option<LoopValueKeyV1> {
     let source = match producer {
         DynamicProducer::Initializer(frame) => frame.source(),
         DynamicProducer::BindingRebind(frame) => frame.source(),
+        DynamicProducer::BranchNormal(source) => {
+            let mut rows = joins.filter(|row| Rc::ptr_eq(&row.phi.source, source));
+            let value = rows.next()?.phi.result;
+            return rows.next().is_none().then_some(value);
+        }
         _ => return None,
     };
     let mut values = values.iter().filter(|row| row.node == 0 && Rc::ptr_eq(&row.source, source));

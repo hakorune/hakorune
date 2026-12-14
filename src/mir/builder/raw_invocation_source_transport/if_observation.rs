@@ -80,7 +80,7 @@ struct IfStateObserverV1 {
 }
 struct DynamicBranchJoinV1 {
     source: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
-    flags: [Option<crate::mir::builder::emission::constant::CompletedConstV1>; 2],
+    flags: [Option<(BasicBlockId, MirInstruction)>; 2],
     acquisitions: [Option<BranchDynamicAcquisitionV1>; 2],
     prepared_phi: Option<(ValueId, [BasicBlockId; 2])>,
 }
@@ -188,8 +188,14 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             }
             self.acquire_dynamic_arm(builder, index)?;
             for join in &mut self.dynamic_joins {
-                let owns = join.source.incoming()[index].2.owns();
-                join.flags[index] = Some(crate::mir::builder::emission::constant::emit_bool_recorded(builder, owns)?);
+                let input = &join.source.incoming()[index].2;
+                let flag = match input.transferred_branch_v2() {
+                    Some(branch) => self.claims.as_ref().ok_or("Dynamic If source claims missing")?
+                        .branch_dynamic_observation_v1(branch)?.ownership_binding_v2()?.clone(),
+                    None => crate::mir::builder::emission::constant::emit_bool_recorded(builder, input.owns())?
+                        .original().clone(),
+                };
+                join.flags[index] = Some(flag);
             }
         }
         if self.arms[index].is_some() { return Err("If source value arm observed twice".into()); }
@@ -228,7 +234,8 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             control.reserve_planned_phi(builder, merge, value)?;
             for (input, predecessor) in join.flags.iter().zip(predecessors) {
                 let input = input.as_ref().ok_or("Dynamic If ownership input missing")?;
-                control.define_planned_phi_edge(merge, value, predecessor, input.value())?;
+                let flag = input.1.dst_value().ok_or("Dynamic If ownership input missing")?;
+                control.define_planned_phi_edge(merge, value, predecessor, flag)?;
             }
             join.prepared_phi = Some((value, predecessors));
         }
@@ -322,7 +329,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
             let observation = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::prepare_branch_dynamic_phi_v1(
                 Rc::clone(&join.source), Rc::clone(self.pending.as_ref().ok_or("Dynamic If condition missing")?),
                 self.branch.clone().ok_or("Dynamic If branch missing")?, predecessors, inputs,
-                relation, ownership, [then_flag.original().clone(), else_flag.original().clone()],
+                relation, ownership, [then_flag.clone(), else_flag.clone()],
                 std::mem::take(&mut join.acquisitions),
                 crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims), function,
             )?;

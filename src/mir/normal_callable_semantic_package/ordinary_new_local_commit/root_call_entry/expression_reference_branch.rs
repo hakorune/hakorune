@@ -421,8 +421,18 @@ impl BranchDynamicPhiObservationV1 {
     pub(in crate::mir) fn pending(&self) -> &std::rc::Rc<crate::mir::builder::IfConditionMaterializationV1> {
         &self.physical.pending
     }
-    pub(in crate::mir) fn ownership_bindings_v1(&self) -> Result<[&Binding; 3], String> {
-        Ok([self.ownership.identity_phi_binding_v1()?, &self.flags[0], &self.flags[1]])
+    pub(in crate::mir) fn ownership_binding_v2(&self) -> Result<&Binding, String> {
+        self.ownership.identity_phi_binding_v1()
+    }
+
+    pub(in crate::mir) fn ownership_bindings_v1(&self) -> Result<Vec<&Binding>, String> {
+        let mut owned = vec![self.ownership_binding_v2()?];
+        for (flag, (_, _, input)) in self.flags.iter().zip(self.source.incoming()) {
+            if input.transferred_branch_v2().is_none() {
+                owned.push(flag);
+            }
+        }
+        Ok(owned)
     }
 
     pub(in crate::mir) fn acquisition_bindings(&self, in_loop: bool) -> impl Iterator<Item = &Binding> {
@@ -471,13 +481,25 @@ impl BranchDynamicPhiObservationV1 {
                 let predecessor = geometry::finished_or_original_block_v1(
                     finishing, self.physical.exits[index],
                 );
-                let MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(owned) } = proof.1 else {
-                    return Err(freeze(reason));
+                let flag_value = if let Some(source) = input.transferred_branch_v2() {
+                    let original = context.ledger().branch_dynamic_observation_v1(source)?;
+                    if original.ownership_binding_v2()? != &self.flags[index]
+                        || proof.1.dst_value() != Some(original.ownership())
+                        || self.physical.inputs[index].binding_value().1 != original.relation().values().0
+                    {
+                        return Err(freeze(reason));
+                    }
+                    original.ownership()
+                } else {
+                    let MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(owned) } = proof.1 else {
+                        return Err(freeze(reason));
+                    };
+                    if proof.0 != predecessor || owned != input.owns() {
+                        return Err(freeze(reason));
+                    }
+                    dst
                 };
-                if proof.0 != predecessor || owned != input.owns() {
-                    return Err(freeze(reason));
-                }
-                expected.push((predecessor, dst));
+                expected.push((predecessor, flag_value));
                 let edge = &self.physical.inputs[index];
                 if let Some(acquisition) = &self.acquisitions[index] {
                     acquisition.validate(&self.source, index, edge.binding_value(), entries[index], predecessor,
@@ -485,7 +507,7 @@ impl BranchDynamicPhiObservationV1 {
                 } else {
                     ExpressionReferenceReadV1::validate_dynamic_binding_v2(
                         self.source.binding(), input.carrier().ok_or_else(|| freeze(reason))?,
-                        edge, context, function,
+                        edge, context, function, finishing,
                     )?;
                 }
             }

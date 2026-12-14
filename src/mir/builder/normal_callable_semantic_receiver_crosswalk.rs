@@ -76,6 +76,11 @@ impl BindingValueObservationV2 {
     pub(in crate::mir) fn binding_value(&self) -> (BindingRefV1, ValueId) {
         (self.binding, self.value)
     }
+    pub(in crate::mir) fn before_branch_transport_v1(&self) -> Result<ValueId, String> {
+        self.provenance.as_ref().map_or(Ok(self.value), |source|
+            source.before_branch_transport_v1(self.value))
+    }
+
     pub(in crate::mir) fn loan_scalar_join_v1(
         &self,
         source: &crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1,

@@ -150,7 +150,9 @@ pub(super) fn observe<E>(
     } else if frame.is_text_residence() {
         locals.rebind_text(homes, *target, frame);
     } else if frame.is_lexical_dynamic_rebind_v1() {
-        locals.rebind_dynamic_v1(homes, frame);
+        if !locals.rebind_dynamic_v1(homes, frame) {
+            unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+        }
     } else if !frame.is_dynamic_loop_carrier_v1() {
         let kind = if frame.evaluation().root_class() == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) {

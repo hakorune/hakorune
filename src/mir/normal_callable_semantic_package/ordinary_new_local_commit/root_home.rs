@@ -134,22 +134,47 @@ pub(crate) enum HomeCleanupActionV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(crate) fn lexical_rebind_displaced_end_v2(
+        &self,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
+    ) -> Result<Option<HomeCleanupActionV1>, String> {
+        match frame.previous_dynamic_home_v2() {
+            Some(previous) => self.lexical_dynamic_home_end_v1(&previous),
+            None => Ok(self.text_rebind_displaced_end_v1(frame)?.map(Into::into)),
+        }
+    }
+
     fn lexical_dynamic_home_end_v1(&self, home: &LiveHomeV1) -> Result<Option<HomeCleanupActionV1>, String> {
         match home {
             LiveHomeV1::DynamicRebind(frame) => {
+                if let Some(initializer) = frame.moved_dynamic_initializer_v2() {
+                    // The move changes who owes the End. Its acquisition is
+                    // still the original published initializer after sealing.
+                    let site = OwnedExprSiteV1::new(
+                        initializer.source().owner(), initializer.source().nodes()[0].site().clone(),
+                    );
+                    let homes = self.local_commits.borrow();
+                    let home = homes.get(&site).filter(|home|
+                        matches!(home, LocalCommitV1::DynamicCarrierResidence(_)))
+                        .ok_or_else(|| freeze("rebind-expression/moved-acquisition-missing"))?;
+                    if home.binding() != Some(initializer.binding()) || home.declaration() != initializer.source()
+                        .root().initializer().map(|row| row.declaration_site())
+                    {
+                        return Err(freeze("rebind-expression/moved-acquisition-identity"));
+                    }
+                    let token = home.local().ok_or_else(|| freeze("rebind-expression/moved-acquisition-missing"))?;
+                    return Ok(Some(HomeCleanupActionV1::dynamic_end(token, None)));
+                }
                 CallValidationContextV1::Lowering(self)
                     .with_original_rebind_v1(frame, |packet| {
-                        if !frame.is_lexical_dynamic_rebind_v1() || !frame.retains_dynamic_root_v2() {
+                        if !frame.owns_lexical_dynamic_v2() {
                             return Err(freeze("rebind-expression/dynamic-carrier-source"));
                         }
                         Ok(Some(HomeCleanupActionV1::dynamic_end(packet.value(), None)))
                     })
             }
             LiveHomeV1::DynamicBranch(source) => {
-                let points = self.branch_dynamic_phis.borrow();
-                let point = points.get(&(source.site().clone(), source.binding()))
-                    .filter(|point| std::rc::Rc::ptr_eq(point.source(), source))
-                    .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))?;
+                let point = self.branch_dynamic_observation_v1(source)?;
                 Ok(Some(HomeCleanupActionV1::dynamic_end(
                     point.relation().values().0, Some(point.ownership()),
                 )))
@@ -507,6 +532,17 @@ impl OrdinaryNewClaimLedgerV1 {
         } else {
             Err(freeze("source-loop/dynamic-branch-source"))
         }
+    }
+
+    pub(in crate::mir) fn branch_dynamic_observation_v1(
+        &self,
+        source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+    ) -> Result<Rc<BranchDynamicPhiObservationV1>, String> {
+        self.branch_dynamic_phis.borrow()
+            .get(&(source.site().clone(), source.binding()))
+            .filter(|point| Rc::ptr_eq(point.source(), source))
+            .cloned()
+            .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))
     }
 
     pub(in crate::mir) fn record_branch_dynamic_phi_v1(
