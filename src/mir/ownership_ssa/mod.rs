@@ -1,6 +1,7 @@
 //! Function-owned, path-sensitive Ownership SSA verification.
 
 mod classify;
+mod closed_root;
 mod error;
 mod model;
 mod published_homes;
@@ -9,6 +10,7 @@ mod verify;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use closed_root::verify_closed_array_homes;
 pub(crate) use error::OwnershipSsaErrorV1;
 #[cfg(test)]
 pub(crate) use model::OwnershipOperationKindV1;

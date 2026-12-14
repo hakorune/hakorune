@@ -160,7 +160,7 @@ pub(super) fn classify(
                 }
                 _ => {
                     if let Some(dst) = instruction.dst_value() {
-                        if abi.owner().is_source()
+                        if abi.owner().accounts_all_homes()
                             && !matches!(
                                 instruction,
                                 MirInstruction::Const {

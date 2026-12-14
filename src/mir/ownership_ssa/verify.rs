@@ -6,7 +6,8 @@ use super::classify::classify;
 use super::error::OwnershipSsaErrorV1;
 use super::model::{
     collect_ownership_operations, FunctionResultOwnershipV1, MirOwnershipKindV1,
-    OwnershipDispositionV1, OwnershipFunctionAbiV1, VerifiedOwnershipSsaV1,
+    OwnershipDispositionV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
+    VerifiedOwnershipSsaV1,
 };
 use crate::mir::instruction::CountedBoxTargetV1;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
@@ -150,7 +151,7 @@ pub(super) fn verify(
                     continue;
                 }
             }
-            if abi.owner().is_source()
+            if abi.owner().accounts_all_homes()
                 && matches!(
                     instruction,
                     MirInstruction::CopyOwned { .. } | MirInstruction::DestroyOwned { .. }
@@ -206,7 +207,7 @@ pub(super) fn verify(
                     });
                 }
             }
-            if abi.owner().is_source() {
+            if abi.owner().accounts_all_homes() {
                 if let MirInstruction::InvokeNormalResult { invoke_block, dst } = instruction {
                     let origin = function.blocks.get(invoke_block)
                         .and_then(|block| block.terminator.as_ref());
@@ -246,7 +247,7 @@ pub(super) fn verify(
                     });
                 }
             }
-            if abi.owner().is_source() {
+            if abi.owner().accounts_all_homes() {
                 if let MirInstruction::Invoke {
                     operation,
                     normal_landing,

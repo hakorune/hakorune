@@ -116,16 +116,23 @@ pub(super) fn slots(
     }
     let entry = function.entry_block;
     let unsupported = || OwnershipSsaErrorV1::UnsupportedManagedInstruction { block: entry };
-    let module = module
-        .filter(|module| {
+    // A source function is checked in its exact module. A closed root was
+    // proven to name local Arrays only, so it has no placement to resolve.
+    let module = match abi.owner() {
+        OwnershipFunctionOwnerV1::Source(_) => Some(
             module
-                .functions
-                .get(&function.signature.name)
-                .is_some_and(|actual| std::ptr::eq(function, actual))
-        })
-        .ok_or_else(unsupported)?;
-    if !abi.owner().is_source()
-        || abi
+                .filter(|module| {
+                    module
+                        .functions
+                        .get(&function.signature.name)
+                        .is_some_and(|actual| std::ptr::eq(function, actual))
+                })
+                .ok_or_else(unsupported)?,
+        ),
+        OwnershipFunctionOwnerV1::ClosedArrayRoot(_) => None,
+        OwnershipFunctionOwnerV1::Legacy(_) => return Err(unsupported()),
+    };
+    if abi
             .parameter_kinds()
             .iter()
             .any(|kind| *kind != MirOwnershipKindV1::None)
@@ -134,17 +141,19 @@ pub(super) fn slots(
     {
         return Err(unsupported());
     }
-    module
-        .validate_direct_object_placements()
-        .map_err(|_| unsupported())?;
+    if let Some(module) = module {
+        module
+            .validate_direct_object_placements()
+            .map_err(|_| unsupported())?;
+    }
     if operations.iter().any(|operation| operation.target().object().is_some())
-        && module
+        && module.is_none_or(|module| module
         .canonical_object_definitions()
         .into_iter()
         .flatten()
         .filter(|definition| definition.direct_placement().is_some())
         .count()
-        != 1
+        != 1)
     {
         return Err(unsupported());
     }
@@ -171,15 +180,15 @@ pub(super) fn slots(
             value,
         };
         let target_valid = match operation.target() {
-            CountedBoxTargetV1::Object(object) => module.canonical_object_definition(object)
+            CountedBoxTargetV1::Object(object) => module.and_then(|module| module.canonical_object_definition(object))
                 .is_some_and(|definition| definition.direct_placement().is_some()
                     && definition.destruction_disposition()
                         == crate::mir::function::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK
                     && matches!(function.metadata.value_types.get(&value),
                         Some(MirType::Box(name)) if name == definition.diagnostic_name())
                     && match operation {
-                        Counted::Release { end, .. } =>
-                            crate::mir::verification::check_object_end(module, object, end),
+                        Counted::Release { end, .. } => module.is_some_and(|module|
+                            crate::mir::verification::check_object_end(module, object, end)),
                         Counted::Retain { .. } => true,
                     }),
             target @ (CountedBoxTargetV1::Map | CountedBoxTargetV1::Array) => {

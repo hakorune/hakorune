@@ -11,6 +11,8 @@ pub(crate) enum OwnershipSsaErrorV1 {
     InvalidObjectLifecycle { block: BasicBlockId, value: ValueId },
     InvalidSharedLifecycle { block: BasicBlockId, value: ValueId },
     InvalidSharedCfg { block: BasicBlockId },
+    /// A failed path acquires, returns normally, or a healthy path faults out.
+    InvalidFaultPath { block: BasicBlockId },
     ParameterArity {
         expected: usize,
         actual: usize,

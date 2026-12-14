@@ -36,7 +36,8 @@ pub(crate) fn verify_published_object_homes_v1(
     call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
     module: Option<&crate::mir::MirModule>,
 ) -> Result<PublishedHomeVerdictV1, Error> {
-    verify_homes(function, owner, birth_takes, call_takes, module).map(|(verdict, _)| verdict)
+    verify_homes(function, OwnershipFunctionOwnerV1::source(owner), birth_takes, call_takes, module)
+        .map(|(verdict, _)| verdict)
 }
 
 /// Use the same immutable published function and counted verifier as the
@@ -56,14 +57,16 @@ pub(in crate::mir) fn verify_array_edges(
             _ => None,
         }
     }.ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })?;
-    verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), Some(module))?
+    verify_homes(function, OwnershipFunctionOwnerV1::source(owner), &BTreeMap::new(), &BTreeMap::new(), Some(module))?
         .1
         .ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })
 }
 
-fn verify_homes(
+/// The one Home walk of both entries. The source entry supplies its owner
+/// and exact module; the closed entry supplies its issued proof and no module.
+pub(super) fn verify_homes(
     function: &MirFunction,
-    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    owner: OwnershipFunctionOwnerV1,
     birth_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeSet<u32>>,
     call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
     module: Option<&crate::mir::MirModule>,
@@ -155,7 +158,7 @@ fn verify_homes(
         }
     }
     let initially_published = homes.iter().copied().filter(|home| !strict && !birth_receivers.contains(home)).collect();
-    let abi = OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), parameters, FunctionResultOwnershipV1::None)
+    let abi = OwnershipFunctionAbiV1::new(owner, parameters, FunctionResultOwnershipV1::None)
         .with_source_aliases(aliases)
         .with_initially_published(initially_published)
         .with_source_birth_takes(birth_takes.clone())
