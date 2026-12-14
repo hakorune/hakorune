@@ -150,17 +150,24 @@ impl EmittedArgumentExpressionProjectionV1 {
         self.expression().validate_source(context)?;
         Ok(value)
     }
-    pub(super) fn scope_bindings_in_context_v1(
+    pub(super) fn ordered_body_bindings_in_context_v1(
         &self,
         context: CallValidationContextV1<'_>,
-    ) -> Result<(Vec<Binding>, Vec<Binding>), String> {
-        self.validate_source(context)?;
+    ) -> Result<Vec<Binding>, String> {
         let mut ordered = self.expression().ordered_bindings_in_context(context)?;
         if let Some(pair) = &self.purpose_acquisition {
             ordered.extend(pair.iter().cloned());
         }
         ordered.extend(self.terminal.iter().cloned());
+        Ok(ordered)
+    }
 
+    pub(super) fn scope_bindings_in_context_v1(
+        &self,
+        context: CallValidationContextV1<'_>,
+    ) -> Result<(Vec<Binding>, Vec<Binding>), String> {
+        self.validate_source(context)?;
+        let ordered = self.ordered_body_bindings_in_context_v1(context)?;
         let mut copies = self.copy_dependencies_in_context_v1(context)?;
         for call in &self.body.calls {
             copies.extend(
