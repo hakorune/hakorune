@@ -96,9 +96,9 @@ pub(crate) fn projected_array_type() -> MirType {
 
 /// Public spelling of the admitted Array allocation and share release.
 pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Value> {
-    use super::instruction::counted_wire::{encode_container_new, encode_counted_box};
+    use super::instruction::counted_wire::{encode_array_new, encode_counted_box};
     Some(match op {
-        InvokeOperation::IntrinsicArrayNew { placement } => encode_container_new("array_new", *placement),
+        InvokeOperation::IntrinsicArrayNew { placement } => encode_array_new(*placement),
         InvokeOperation::CountedBox(counted) => encode_counted_box(counted),
         _ => return None,
     })

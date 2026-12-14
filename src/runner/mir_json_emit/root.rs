@@ -48,8 +48,9 @@ fn build_root_contents(
     module: &crate::mir::MirModule,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
 ) -> Result<serde_json::Value, String> {
-    let canonical_transport = super::canonical_transport::selected(module);
-    let string_seed = canonical_transport && crate::mir::portable_string::root(module).is_some();
+    let transport = super::canonical_transport::select(module);
+    let canonical_transport = transport != super::canonical_transport::TransportV1::Generic;
+    let string_seed = transport == super::canonical_transport::TransportV1::Seed;
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut export_functions = Vec::new();
