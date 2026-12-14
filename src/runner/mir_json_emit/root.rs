@@ -124,7 +124,7 @@ fn build_root_contents(
                 // producer projection already fixes. The MIR keeps them.
                 let table = metadata_json["value_types"].as_object_mut()
                     .ok_or("[freeze:contract][mir-json/canonical-transport/value-types]")?;
-                for value in crate::mir::portable_string::ProjectedResultsV1::of(f).hidden() {
+                for value in crate::mir::public_seed_profile::ProjectedResultsV1::of(f).hidden() {
                     table.remove(&value.as_u32().to_string());
                 }
             }

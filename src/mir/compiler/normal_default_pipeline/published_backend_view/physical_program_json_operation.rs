@@ -92,7 +92,7 @@ pub(super) fn encode_invoke(
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),
                     "base":value(base)}),
                 Op::EndIfOwned { value:v } => json!({"kind":"string_end_if_owned", "value":value(v)}),
-                _ => crate::mir::portable_string::encode_string_invoke(operation)
+                _ => crate::mir::public_seed_profile::encode_string_invoke(operation)
                     .ok_or_else(|| fault("unsupported-instruction"))?,
             };
             with_site(encoded, required_site(diagnostic_site, abi_input.is_some())?)?

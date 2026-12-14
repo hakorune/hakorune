@@ -14,7 +14,7 @@ pub(super) enum TransportV1 {
 }
 
 pub(super) fn select(module: &MirModule) -> TransportV1 {
-    if crate::mir::portable_string::root(module).is_some() {
+    if crate::mir::public_seed_profile::root(module).is_some() {
         TransportV1::Seed
     } else if invokes(module) {
         TransportV1::Canonical
@@ -60,7 +60,7 @@ pub(super) fn module(module: &MirModule, strings: bool) -> Value {
 
 pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(), String> {
     if strings {
-        return crate::mir::portable_string::verify_scalar_operands(function);
+        return crate::mir::public_seed_profile::verify_scalar_operands(function);
     }
     // Generic MIR JSON has a narrow call transport. Reject lifecycle invoke
     // operations at that boundary before unrelated physical cleanup/type

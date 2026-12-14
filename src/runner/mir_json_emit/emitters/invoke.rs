@@ -46,8 +46,8 @@ pub(super) fn emit(
                 }
                 InvokeOperation::PluginInvoke(call) => plugin_declarations.ok_or(outside)?.operation(call)?,
                 InvokeOperation::String(operation) =>
-                    crate::mir::portable_string::encode_string_invoke(operation).ok_or(outside)?,
-                operation => crate::mir::portable_string::encode_array_invoke(operation).ok_or(outside)?,
+                    crate::mir::public_seed_profile::encode_string_invoke(operation).ok_or(outside)?,
+                operation => crate::mir::public_seed_profile::encode_array_invoke(operation).ok_or(outside)?,
             };
             json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
                 "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
@@ -67,6 +67,6 @@ pub(super) fn string_seed_read(row: &MirInstruction) -> Option<Value> {
     Some(match row {
         I::StringResidenceInstall { value, replaces: None, returning: false } =>
             json!({"op":"string_residence_install", "value":value.as_u32()}),
-        _ => return crate::mir::portable_string::encode_string_read(row),
+        _ => return crate::mir::public_seed_profile::encode_string_read(row),
     })
 }

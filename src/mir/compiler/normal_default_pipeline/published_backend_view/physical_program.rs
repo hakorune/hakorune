@@ -390,7 +390,7 @@ pub(super) fn issue_function_with_module<'module>(
 ) -> Result<PublishedLifecyclePhysicalFunctionV1<'module>, String> {
     crate::mir::verification::reject_canonical_legacy_null_comparisons(function).map_err(fault)?;
     validate_object_return_census(function, &role)?;
-    let portable_root = module.is_none() && crate::mir::portable_string::supports(function);
+    let portable_root = module.is_none() && crate::mir::public_seed_profile::supports(function);
     let source_field_reads = field_ref::source_array_reads(module, function, selected_view, &role)?;
     let received_field_reads = field_ref::source_received_reads(module, function, selected_view, &role)?;
     let received_field_binding = |block: BasicBlockId, instruction: &MirInstruction|
