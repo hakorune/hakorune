@@ -201,6 +201,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
                 )));
             }
             Ok(_) => {}
+            Err(crate::mir::resolved_semantics::NamedArrayAppendOnlySourceIssueV1::Construction(
+                NamedArrayRequirementIssueV1::ReassignedReceiver,
+            )) => return Ok(None),
             Err(_) if counted_only => return Ok(None),
             Err(issue) => return Err(refuse(format!(
                 "[freeze:contract][array-holder/append-source]: {issue:?}"

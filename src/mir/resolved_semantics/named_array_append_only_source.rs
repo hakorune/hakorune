@@ -251,15 +251,23 @@ impl NamedArrayAppendOnlySourceV1 {
         result_sources: super::CallableValueResultSourcesV1<'_, '_>,
     ) -> Result<Self, NamedArrayAppendOnlySourceIssueV1> {
         use NamedArrayAppendOnlySourceIssueV1 as E;
+        let foreign = || E::Construction(NamedArrayRequirementIssueV1::ForeignCall);
+        if construction.owner() != ledger.owner() {
+            return Err(foreign());
+        }
         let local_uses = body_shape.filter(|_| allow_counted)
-            .and_then(|shape| local_allocation_uses(ledger, shape, &construction));
-        let identity = if local_uses.is_some() {
-            NamedArrayConstructionSourceV1::issue_allocation_v1(ledger, construction.binding(), ordinary, brands)
+            .and_then(|shape| local_allocation_uses(ledger, shape, &construction, ordinary, brands));
+        let validate = if local_uses.is_some() {
+            NamedArrayConstructionSourceV1::issue_allocation_v1
         } else {
-            NamedArrayConstructionSourceV1::issue_for_binding(ledger, construction.binding(), ordinary, brands)
+            NamedArrayConstructionSourceV1::issue_for_binding
         };
-        if construction.owner() != ledger.owner() || identity.as_ref() != Ok(&construction) {
-            return Err(E::Construction(NamedArrayRequirementIssueV1::ForeignCall));
+        match validate(ledger, construction.binding(), ordinary, brands) {
+            Ok(identity) if identity == construction => {}
+            Err(issue @ NamedArrayRequirementIssueV1::ReassignedReceiver) => {
+                return Err(E::Construction(issue));
+            }
+            _ => return Err(foreign()),
         }
         let binding = construction.binding();
         let initializer = ledger
@@ -542,6 +550,8 @@ fn local_allocation_uses(
     ledger: &CallableSemanticSourceLedgerView<'_>,
     shape: &super::VerifiedResolvedBodyShapeInventoryV1,
     construction: &NamedArrayConstructionSourceV1,
+    ordinary: &ParserOrdinaryBoxSourceCoverageV1,
+    brands: &VerifiedBrandProgramDeclarationCatalogV1,
 ) -> Option<(BTreeSet<SourceExprSiteV1>, BTreeSet<SourceExprSiteV1>)> {
     use super::source_value_flow::SourceValueOriginV1;
     use super::ResolvedAssignmentTargetV1;
@@ -566,6 +576,11 @@ fn local_allocation_uses(
             uses.insert(site.clone());
         }
     }
+    // This route only owns local shares. Preserve the legacy analysis for
+    // callable results until there is a verified counted result contract.
+    if shape.return_value_sites().any(|site| uses.contains(site)) {
+        return None;
+    }
     let mut shares = BTreeSet::new();
     let mut bindings = BTreeSet::from([construction.binding()]);
     for relation in ledger.initializer_relations() {
@@ -574,17 +589,52 @@ fn local_allocation_uses(
             bindings.insert(relation.binding());
         }
     }
+    let mut writes = std::collections::BTreeMap::new();
     for assignment in shape.assignment_sources() {
+        let Some(ResolvedAssignmentTargetV1::BindingRebind(binding)) =
+            ledger.assignment_target(assignment.target_site()) else { continue; };
+        writes.insert(assignment.target_site(), assignment);
         if uses.contains(assignment.value_site()) {
-            if let Some(ResolvedAssignmentTargetV1::BindingRebind(binding)) =
-                ledger.assignment_target(assignment.target_site()) {
-                shares.insert(assignment.value_site().clone());
-                bindings.insert(*binding);
-            }
+            shares.insert(assignment.value_site().clone());
+            bindings.insert(*binding);
         }
     }
     if bindings.iter().any(|binding| unknown.contains(binding) || !ledger.uncaptured_binding(*binding)) {
         return None;
+    }
+
+    // A use reaching the original allocation is insufficient when another
+    // write can give that same destination a value outside the local Array lane.
+    let allocations = std::cell::OnceCell::new();
+    for (target, write) in ledger.assignment_targets() {
+        let ResolvedAssignmentTargetV1::BindingRebind(binding) = write else { continue; };
+        if !bindings.contains(binding) {
+            continue;
+        }
+        let assignment = writes.get(target)?;
+        if assignment.form() != super::ResolvedAssignmentFormV1::Plain {
+            return None;
+        }
+        let value = assignment.value_site();
+        if uses.contains(value) {
+            continue;
+        }
+        let Some(ResolvedLexicalRefV1::Local(source)) = ledger.variable_ref(value) else {
+            return None;
+        };
+        let origins = ledger.lexical_read_origins_v1(value, source)?;
+        let [SourceValueOriginV1::Expression(origin)] = origins.as_slice() else {
+            return None;
+        };
+        let allocations = allocations.get_or_init(|| {
+            ledger.initializer_relations().filter_map(|row| {
+                NamedArrayConstructionSourceV1::issue_allocation_v1(ledger, row.binding(), ordinary, brands)
+                    .ok().map(|source| source.construction().clone())
+            }).collect::<BTreeSet<_>>()
+        });
+        if !allocations.contains(origin) {
+            return None;
+        }
     }
     Some((uses, shares))
 }
