@@ -14,6 +14,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
     explicit_sites: &[SourceStmtSiteV1],
     pending_actuals: &mut super::super::super::lexical_instance_call::PendingBorrowedFormalActualsV1,
     named_array_result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
+    counted_array_sources: &[crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1],
     batch_slot: u32,
     selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -83,6 +84,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
                 field_write_claims,
                 lexical_source_targets,
                 named_array_result_sources,
+                counted_array_sources,
                 source_core_calls,
                 parameter_contracts,
                 candidates,
@@ -95,6 +97,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pro
                 site,
                 actuals,
                 false,
+                true,
                 map_gets,
             )
         },

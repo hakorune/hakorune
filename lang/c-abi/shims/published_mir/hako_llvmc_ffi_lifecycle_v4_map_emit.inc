@@ -30,7 +30,7 @@ static void lv4_map_emit_view(FILE* f, const hako_lv4_input* in,
     const hako_llvmc_lifecycle_target_session_v2* session,
     size_t fi, uint32_t id, const char* name, char operand[64]) {
   const hako_lv4_value* value = in->native ? NULL : lv4_index_value(&in->index[fi], id);
-  if (value && value->counted_map && (value->kind == LV4_COUNTED ||
+  if (value && value->counted_target == HAKO_COUNTED_MAP && (value->kind == LV4_COUNTED ||
       (value->kind == LV4_SLOT_BORROW && !value->counted_nullable))) {
     fprintf(f,
         "  %%%s_header = inttoptr i64 %%v%u to ptr\n"

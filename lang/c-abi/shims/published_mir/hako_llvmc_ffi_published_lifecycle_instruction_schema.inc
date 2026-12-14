@@ -7,8 +7,21 @@ static int hako_physical_materialization_scalar_tag(yyjson_val* scalar) {
   return -1;
 }
 
+typedef enum {
+  HAKO_COUNTED_OBJECT,
+  HAKO_COUNTED_MAP,
+  HAKO_COUNTED_ARRAY,
+} hako_counted_target;
+
+static hako_counted_target hako_physical_counted_target(yyjson_val* op) {
+  yyjson_val* builtin = yyjson_obj_get(op, "builtin_target");
+  if (hako_physical_string(builtin, "map")) return HAKO_COUNTED_MAP;
+  if (hako_physical_string(builtin, "array")) return HAKO_COUNTED_ARRAY;
+  return HAKO_COUNTED_OBJECT;
+}
+
 static int hako_physical_counted_map_target(yyjson_val* op) {
-  return hako_physical_string(yyjson_obj_get(op, "builtin_target"), "map");
+  return hako_physical_counted_target(op) == HAKO_COUNTED_MAP;
 }
 static int hako_physical_counted_kind(const char* kind) {
   return kind && (!strcmp(kind, "counted_box_retain") || !strcmp(kind, "counted_box_release"));
@@ -459,7 +472,9 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     /* A provider `new ArrayBox()` inside a birth unit rides the same
        checked allocation op; the produced lease is consumed by the
        following field store or released by a residence step. */
-    return hako_physical_exact_keys(operation, array_new_keys, 2) &&
+    int direct = hako_physical_counted_array_new(operation);
+    return (direct ? !native && hako_physical_exact_keys_with(operation, array_new_keys, 2, "placement")
+                   : hako_physical_exact_keys(operation, array_new_keys, 2)) &&
         hako_physical_u64(yyjson_obj_get(operation, "site"), NULL);
   }
   if (strcmp(kind, "birth_call") == 0)
@@ -593,11 +608,13 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         hako_physical_layout_has_object(layouts, child_id);
   }
   if (hako_physical_counted_kind(kind)) {
-    int map = hako_physical_counted_map_target(operation);
-    const char* const keys[] = {"kind", map ? "builtin_target" : "object_id", "value", "nullable", "site", "end"};
+    hako_counted_target target = hako_physical_counted_target(operation);
+    int builtin = target != HAKO_COUNTED_OBJECT;
+    const char* const keys[] = {"kind", builtin ? "builtin_target" : "object_id", "value", "nullable", "site", "end"};
     int release = !strcmp(kind, "counted_box_release");
     return !native && hako_physical_exact_keys(operation, keys, release ? 6 : 5) &&
-        (map ? (!release || yyjson_arr_size(yyjson_obj_get(operation, "end")) == 0)
+        (target != HAKO_COUNTED_ARRAY || yyjson_is_false(yyjson_obj_get(operation, "nullable"))) &&
+        (builtin ? (!release || yyjson_arr_size(yyjson_obj_get(operation, "end")) == 0)
           : hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) &&
             hako_physical_layout_has_object(layouts, object_id)) &&
         hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&

@@ -197,7 +197,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             }
         }
     }
-    let root_call_class = if previous_scalar_candidate {
+    let aggregate = locals.local_aggregate_read_source_v1(&source, &purpose, homes)
+        .and_then(|core| core.scalar_read_result_class_v1().map(|class| (core, class)));
+    let root_call_class = if previous_scalar_candidate || aggregate.is_some() {
         None
     } else {
         match actuals(
@@ -218,8 +220,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             _ => None,
         }
     };
-    let root_core = if materializes_dynamic || checked_i64 || previous_scalar_candidate || root_call_class.is_some() {
-        None
+    let root_core = if aggregate.is_some() || materializes_dynamic || checked_i64
+        || previous_scalar_candidate || root_call_class.is_some() {
+        aggregate
     } else {
         use crate::mir::resolved_semantics::home_new_prefix::{
             BorrowedCallActualRequestV1, BorrowedCallArgumentsV1,

@@ -183,7 +183,7 @@ pub(crate) fn validate_array_allocation(
                             if *dst == *allocation =>
                         {
                             if !matches!(function.blocks.get(invoke_block).and_then(|origin| origin.terminator.as_ref()),
-                                Some(MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew, normal_landing, .. })
+                                Some(MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew { .. }, normal_landing, .. })
                                     if normal_landing == block)
                             {
                                 return Err(fault("allocation-drift"));
@@ -254,7 +254,7 @@ pub(crate) fn validate_array_allocation(
                                 origin,
                                 Some(MirInstruction::Invoke {
                                     operation:
-                                        crate::mir::instruction::InvokeOperation::IntrinsicArrayNew,
+                                        crate::mir::instruction::InvokeOperation::IntrinsicArrayNew { .. },
                                     ..
                                 })
                             ) || invoke_block == block_id

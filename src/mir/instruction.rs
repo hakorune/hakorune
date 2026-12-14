@@ -15,6 +15,7 @@ mod construction_target;
 pub use construction_target::ConstructionTarget;
 
 mod invoke;
+pub(crate) mod counted_wire;
 pub(crate) mod plugin_wire;
 pub(crate) use invoke::DynamicCallOperandV1;
 pub use invoke::{

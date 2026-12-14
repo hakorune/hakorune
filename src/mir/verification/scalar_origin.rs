@@ -96,7 +96,8 @@ impl<'geometry, 'module> FinishedI64OriginsV1<'geometry, 'module> {
         }
         cfg::check_phi_predecessors_with(function, geometry.predecessors(), geometry.reachable())?;
         if let Some(module) = self.module {
-            invoke::check_function_structure_in_module(module, geometry)?;
+            invoke::check_function_structure_in_module(module, geometry, None)?;
+            invoke::check_counted_function(module, geometry, None, false)?;
         } else {
             invoke::check_function_with_geometry(geometry)?;
         }

@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    local params = new ArrayBox()
+    local merged = new ArrayBox()
+    merged.push("me")
+    params = merged
+    return params.length()
+  }
+}

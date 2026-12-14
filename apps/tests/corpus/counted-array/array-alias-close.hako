@@ -1,0 +1,15 @@
+static box Main {
+  main() {
+    local a = new ArrayBox()
+    a.push("first")
+    if a.length() > 0 {
+      local b = a
+      b.push("second")
+    }
+    a.push("third")
+    if a.get(1) == "second" {
+      if a.get(2) == "third" { return 15 }
+    }
+    return 16
+  }
+}

@@ -65,6 +65,20 @@ pub(crate) enum SourceValueOriginV1<B = BindingRefV1, V = SourceValueRefV1> {
     Unknown,
 }
 
+impl SourceValueOriginV1 {
+    /// The single expression defining this read across all reaching edges.
+    pub(super) fn single_expression_v1<'a>(origins: &[&'a Self]) -> Option<&'a SourceExprSiteV1> {
+        let (origin, remaining) = origins.split_first()?;
+        if !remaining.is_empty() {
+            return None;
+        }
+        match *origin {
+            Self::Expression(site) => Some(site),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 struct SourceValueReadV1<B, V> {
     binding: B,

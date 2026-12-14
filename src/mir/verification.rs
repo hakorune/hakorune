@@ -77,6 +77,7 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Sealed,
             None,
+            false,
         )
     }
 
@@ -91,6 +92,7 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Document,
             root,
+            true,
         )
     }
 
@@ -104,6 +106,7 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Sealed,
             root,
+            true,
         )
     }
 
@@ -116,7 +119,22 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Diagnostic,
             Some(root),
+            true,
         )
+    }
+
+    /// The dump's final source-bound gate when no root was retained: the same
+    /// counted pass, which refuses a counted function without its real owner.
+    pub(in crate::mir) fn verify_unrooted_counted_functions(
+        &mut self,
+        module: &MirModule,
+    ) -> Result<(), Vec<VerificationError>> {
+        let mut errors = Vec::new();
+        for function in module.functions.values() {
+            let geometry = geometry::FunctionVerificationGeometry::new(function);
+            collect_errors!(errors, invoke::check_counted_function(module, &geometry, None, true));
+        }
+        if errors.is_empty() { Ok(()) } else { Err(errors) }
     }
 
     /// Verify an entire MIR module under an explicit cataloged
@@ -126,6 +144,7 @@ impl MirVerifier {
         module: &MirModule,
         edge_policy: invoke::CatalogedCallEdgePolicyV1,
         root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+        source_bound: bool,
     ) -> Result<(), Vec<VerificationError>> {
         self.errors.clear();
         let geometries: geometry::ModuleGeometry<'_> = module
@@ -150,7 +169,24 @@ impl MirVerifier {
                 self.errors,
                 invoke::check_function_structure_in_module(
                     module,
-                    &geometries[&(function as *const MirFunction)]
+                    &geometries[&(function as *const MirFunction)],
+                    root,
+                )
+            );
+        }
+        if !self.errors.is_empty() {
+            return Err(self.errors.clone());
+        }
+        // Ownership after structure. A source-bound final verify, in every
+        // lane, proves each counted function once; the rest keep their walk.
+        for function in module.functions.values() {
+            collect_errors!(
+                self.errors,
+                invoke::check_counted_function(
+                    module,
+                    &geometries[&(function as *const MirFunction)],
+                    root,
+                    source_bound,
                 )
             );
         }

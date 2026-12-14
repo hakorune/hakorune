@@ -1,6 +1,7 @@
 //! Function-owned, path-sensitive Ownership SSA verification.
 
 mod classify;
+mod closed_root;
 mod error;
 mod model;
 mod published_homes;
@@ -9,6 +10,7 @@ mod verify;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use closed_root::verify_closed_array_homes;
 pub(crate) use error::OwnershipSsaErrorV1;
 #[cfg(test)]
 pub(crate) use model::OwnershipOperationKindV1;
@@ -16,7 +18,13 @@ pub(crate) use model::{
     FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1,
     OwnershipFunctionOwnerV1, VerifiedOwnershipSsaV1,
 };
-pub(crate) use published_homes::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
+pub(crate) use published_homes::verify_published_object_homes_v1;
+#[cfg(test)]
+pub(crate) use published_homes::PublishedHomeVerdictV1;
+
+pub(in crate::mir) use published_homes::verify_array_edges;
+pub(crate) use published_homes::{counted_function_owner, verify_counted_function_edges};
+pub(in crate::mir) use verify::VerifiedArrayEdges;
 
 use crate::mir::MirFunction;
 
@@ -24,7 +32,7 @@ pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {
     verify::counted::counted_operations(function).next().is_some()
         || function.blocks.values().any(|block| matches!(
             &block.terminator, Some(crate::mir::MirInstruction::Invoke { operation, .. })
-                if verify::counted::is_counted_map_new(operation)
+                if operation.counted_container_new_target().is_some()
         ))
 }
 

@@ -3,6 +3,8 @@ use crate::mir::{BasicBlock, BasicBlockId, EffectMask, FunctionSignature, MirFun
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(test)]
+mod array_seed_tests;
 mod correspondence;
 mod instruction;
 mod plugin;
@@ -29,15 +31,26 @@ pub(crate) fn validate_canonical_document_from_source(
     decode_canonical_document(document, source, |_| {})
 }
 
+/// The root of a seed that passed every reader check, including its closed
+/// ownership walk. Only `decode_string_seed` makes one, and the physical
+/// issue reads it unchanged; no other function can be substituted.
+pub(crate) struct VerifiedSeedRootV1(MirFunction);
+
+impl VerifiedSeedRootV1 {
+    pub(crate) fn function(&self) -> &MirFunction {
+        &self.0
+    }
+}
+
 /// Independently validated executable transport. Legacy canonical
 /// documents still have their existing inspection-only contract.
-pub(crate) fn decode_string_seed(document: &Value) -> Result<MirFunction, String> {
+pub(crate) fn decode_string_seed(document: &Value) -> Result<VerifiedSeedRootV1, String> {
     if document["canonical_transport_v1"]["version"] != 2 {
         return Err(error("seed-version"));
     }
     let mut root = None;
     decode_canonical_document(document, None, |function| root = Some(function))?;
-    root.ok_or_else(|| error("seed-root"))
+    root.map(VerifiedSeedRootV1).ok_or_else(|| error("seed-root"))
 }
 
 pub(crate) fn parse_wire_json(json: &str) -> Result<Value, String> {
@@ -271,6 +284,10 @@ fn validate_function(
             .insert(ValueId::new(id), ty);
     }
     correspondence::validate(value, &function, definitions, strings)?;
+    // The producer projection, not the table, gives an Array result its type.
+    for array in crate::mir::portable_string::projected_array_results(&function) {
+        function.metadata.value_types.insert(array, crate::mir::portable_string::projected_array_type());
+    }
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
     if strings {
@@ -286,6 +303,8 @@ fn validate_function(
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
+    crate::mir::ownership_ssa::verify_closed_array_homes(&function)
+        .map_err(|issue| format!("{}: {issue:?}", error("closed-ownership")))?;
     Ok(function)
 }
 

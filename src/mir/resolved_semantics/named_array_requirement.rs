@@ -84,6 +84,42 @@ impl NamedArrayConstructionSourceV1 {
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<Self, NamedArrayRequirementIssueV1> {
+        let source = Self::issue_allocation_v1(ledger, binding, ordinary, brands)?;
+        if ledger.assignment_targets().any(|(_, target)| matches!(target,
+            ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding)) {
+            return Err(NamedArrayRequirementIssueV1::ReassignedReceiver);
+        }
+        Ok(source)
+    }
+
+    /// Does this exact borrowed actual reach an original lexical Array allocation?
+    pub(crate) fn reaches_allocation_v1(
+        ledger: &CallableSemanticSourceLedgerView<'_>,
+        read: &SourceExprSiteV1,
+        ordinary: &ParserOrdinaryBoxSourceCoverageV1,
+        brands: &VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> bool {
+        use super::source_value_flow::SourceValueOriginV1;
+        let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(read) else {
+            return false;
+        };
+        let Some(origins) = ledger.lexical_read_origins_v1(read, binding) else {
+            return false;
+        };
+        let Some(origin) = SourceValueOriginV1::single_expression_v1(&origins) else {
+            return false;
+        };
+        ledger.initializer_relations()
+            .filter(|local| local.initializer_site() == Some(origin))
+            .any(|local| Self::issue_allocation_v1(ledger, local.binding(), ordinary, brands).is_ok())
+    }
+
+    pub(crate) fn issue_allocation_v1(
+        ledger: &CallableSemanticSourceLedgerView<'_>,
+        binding: BindingRefV1,
+        ordinary: &ParserOrdinaryBoxSourceCoverageV1,
+        brands: &VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> Result<Self, NamedArrayRequirementIssueV1> {
         use NamedArrayRequirementIssueV1 as E;
         if binding.owner() != ledger.owner() { return Err(E::UnsupportedReceiver); }
         let mut initializers = ledger
@@ -114,9 +150,6 @@ impl NamedArrayConstructionSourceV1 {
         }
         if !construction.arguments().is_empty() || !construction.field_initializers().is_empty() {
             return Err(E::ConstructorShape);
-        }
-        if ledger.assignment_targets().any(|(_, target)| matches!(target, ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding)) {
-            return Err(E::ReassignedReceiver);
         }
         Ok(Self {
             owner: ledger.owner(),
@@ -197,6 +230,7 @@ impl NamedArrayConstructionRequirementV1 {
 #[derive(Debug, Clone)]
 pub(crate) struct NamedArrayHolderSourceLoanV1 {
     construction: NamedArrayConstructionSourceV1,
+    share: Option<(BindingRefV1, OwnedExprSiteV1)>,
     element_contract: Option<Rc<NamedArrayAppendOnlySourceV1>>,
     append_only: Option<Rc<NamedArrayAppendOnlySourceV1>>,
     empty_transfer: Option<NamedArrayEmptyTransferSourceV1>,
@@ -204,6 +238,7 @@ pub(crate) struct NamedArrayHolderSourceLoanV1 {
 impl PartialEq for NamedArrayHolderSourceLoanV1 {
     fn eq(&self, other: &Self) -> bool {
         self.construction == other.construction
+            && self.share == other.share
             && self.empty_transfer == other.empty_transfer
             && match (&self.element_contract, &other.element_contract) {
                 (Some(a), Some(b)) => Rc::ptr_eq(a, b),
@@ -222,6 +257,7 @@ impl NamedArrayHolderSourceLoanV1 {
     pub(in crate::mir) fn from_element_contract(holder: Rc<NamedArrayAppendOnlySourceV1>) -> Self {
         Self {
             construction: holder.construction().clone(),
+            share: None,
             element_contract: Some(holder),
             append_only: None,
             empty_transfer: None,
@@ -231,13 +267,13 @@ impl NamedArrayHolderSourceLoanV1 {
         construction: NamedArrayConstructionSourceV1,
         empty_transfer: Option<NamedArrayEmptyTransferSourceV1>,
     ) -> Self {
-        Self { construction, element_contract: None, append_only: None, empty_transfer }
+        Self { construction, share: None, element_contract: None, append_only: None, empty_transfer }
     }
     pub(in crate::mir) fn from_append_only(
         construction: NamedArrayConstructionSourceV1,
         append_only: Rc<NamedArrayAppendOnlySourceV1>,
     ) -> Self {
-        Self { construction, element_contract: None, append_only: Some(append_only), empty_transfer: None }
+        Self { construction, share: None, element_contract: None, append_only: Some(append_only), empty_transfer: None }
     }
     pub(crate) fn proves_empty_transfer(
         &self, assignment: &ResolvedAssignmentSourceV1,
@@ -249,8 +285,20 @@ impl NamedArrayHolderSourceLoanV1 {
     pub(crate) fn has_element_contract(&self) -> bool { self.element_contract.is_some() }
     pub(crate) fn owns_plain_values_v1(&self) -> bool {
         self.element_contract.is_none()
-            && self.append_only.as_ref().is_some_and(|source| source.is_value_append())
+            && self.append_only.as_ref().is_some_and(|source| source.is_value_append() || source.is_counted_local_v1())
     }
+
+    pub(crate) fn is_counted_local_v1(&self) -> bool {
+        self.append_only.as_ref().is_some_and(|source| source.is_counted_local_v1())
+    }
+
+    pub(super) fn with_share_v1(&self, binding: BindingRefV1, site: OwnedExprSiteV1) -> Option<Self> {
+        self.is_counted_local_v1().then(|| Self { share: Some((binding, site)), ..self.clone() })
+    }
+
+    pub(crate) fn share_v1(&self) -> Option<&(BindingRefV1, OwnedExprSiteV1)> { self.share.as_ref() }
+
+    pub(crate) fn original_allocation_v1(&self) -> Self { Self { share: None, ..self.clone() } }
 
     pub(crate) fn owns_counted_maps_v1(&self) -> bool {
         self.append_only.as_ref().is_some_and(|source| source.is_counted_map_append_v1())
@@ -318,7 +366,7 @@ impl NamedArrayHolderSourceLoanV1 {
             .or_else(|| self.append_only.as_ref()?.append_candidate_is_null_v1(call.site()))
     }
     pub(crate) fn binding(&self) -> BindingRefV1 {
-        self.construction.binding()
+        self.share.as_ref().map_or(self.construction.binding(), |(binding, _)| *binding)
     }
     pub(in crate::mir) fn construction_site(&self) -> &SourceExprSiteV1 {
         self.construction.construction()

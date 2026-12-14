@@ -18,6 +18,8 @@ pub(crate) enum FunctionResultOwnershipV1 {
 pub(crate) enum OwnershipFunctionOwnerV1 {
     Legacy(u64),
     Source(crate::mir::resolved_semantics::FunctionOwnerIdV1),
+    /// A source-free root proven closed by `verify_closed_array_homes`.
+    ClosedArrayRoot(super::closed_root::ClosedArrayRootV1),
 }
 
 impl OwnershipFunctionOwnerV1 {
@@ -27,9 +29,15 @@ impl OwnershipFunctionOwnerV1 {
 
     pub(super) const fn is_source(self) -> bool { matches!(self, Self::Source(_)) }
 
+    /// Every managed value of the function is accounted for: certified by the
+    /// source handoff, or proven closed with local counted Arrays only.
+    pub(super) const fn accounts_all_homes(self) -> bool {
+        matches!(self, Self::Source(_) | Self::ClosedArrayRoot(_))
+    }
+
     #[cfg(test)]
     pub(crate) const fn legacy_id(self) -> Option<u64> {
-        match self { Self::Legacy(value) => Some(value), Self::Source(_) => None }
+        match self { Self::Legacy(value) => Some(value), Self::Source(_) | Self::ClosedArrayRoot(_) => None }
     }
 }
 
@@ -192,6 +200,7 @@ pub(crate) struct VerifiedOwnershipSsaV1 {
     kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
     pub(super) dispositions: BTreeMap<ValueId, Box<[OwnershipDispositionV1]>>,
     operations: Box<[OwnershipOperationV1]>,
+    pub(super) array_edges: super::verify::VerifiedArrayEdges,
 }
 
 impl VerifiedOwnershipSsaV1 {
@@ -200,12 +209,14 @@ impl VerifiedOwnershipSsaV1 {
         kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
         dispositions: BTreeMap<ValueId, Box<[OwnershipDispositionV1]>>,
         operations: Box<[OwnershipOperationV1]>,
+        array_edges: super::verify::VerifiedArrayEdges,
     ) -> Self {
         Self {
             abi,
             kinds,
             dispositions,
             operations,
+            array_edges,
         }
     }
 

@@ -73,10 +73,12 @@ impl OwnedArrayLocalProgress {
     pub(super) fn initializer(&self) -> Option<ValueId> {
         self.progress.initializer()
     }
-    pub(super) fn text_copy_local(&self) -> Option<ValueId> {
+    pub(super) fn raw_text_copy_local(&self) -> Option<ValueId> {
         self.source.plain_value_source_v1()?;
+        if self.is_counted_local_v1() { return None; }
         self.local()
     }
+    pub(super) fn is_counted_local_v1(&self) -> bool { self.source.is_counted_local_v1() }
     pub(super) fn local(&self) -> Option<ValueId> {
         self.progress.local()
     }
@@ -97,7 +99,12 @@ impl OwnedArrayLocalProgress {
     }
     pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let array = self.local().expect("installed owned Array");
-        let operation = if self.source.plain_value_source_v1().is_some() {
+        let operation = if self.is_counted_local_v1() {
+            use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
+            InvokeOperation::CountedBox(CountedBoxInvokeOperation::release_share(
+                CountedBoxTargetV1::Array, array, false,
+            )).into()
+        } else if self.source.plain_value_source_v1().is_some() {
             HomeCleanupActionV1::ArrayRelease(array)
         } else if self.source.uses_dynamic_carrier_array_abi() {
             InvokeOperation::DynamicCarrierArray(CarrierArray::End { array }).into()
@@ -116,7 +123,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// the particular Normal/Fault suffix being verified.
     pub(super) fn planned_text_array_releases(&self, owner: FunctionOwnerIdV1) -> std::collections::BTreeSet<ValueId> {
         self.local_commits.borrow().values().filter_map(|commit| match commit {
-            LocalCommitV1::OwnedArray(array) if array.owner() == owner => array.text_copy_local(),
+            LocalCommitV1::OwnedArray(array) if array.owner() == owner => array.raw_text_copy_local(),
             _ => None,
         }).collect()
     }
@@ -302,11 +309,11 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             match instruction {
                 MirInstruction::Invoke {
-                    operation: InvokeOperation::IntrinsicArrayNew,
+                    operation,
                     fault_frame,
                     normal_landing,
                     fault_landing,
-                } => {
+                } if *operation == row.source.allocation_operation_v1() => {
                     if allocation
                         .replace((*block, *fault_frame, *normal_landing, *fault_landing))
                         .is_some()
@@ -511,9 +518,19 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(&construction) else {
             return Err(freeze("owned-array-holder-not-claimed"));
         };
-        if row.source.named_holder_source() != Some(holder)
-        {
+        if row.source.named_holder_source() != Some(&holder.original_allocation_v1()) {
             return Err(freeze("owned-array-holder-drift"));
+        }
+        if let Some((binding, site)) = holder.share_v1() {
+            let home = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired {
+                binding: *binding, site: site.clone(),
+            };
+            let share = super::installed_source_home(&rows, &home)
+                .map_err(|_| freeze("owned-array-holder-not-installed"))?;
+            if share.counted_target() != Some(crate::mir::instruction::CountedBoxTargetV1::Array) {
+                return Err(freeze("owned-array-holder-drift"));
+            }
+            return share.local().ok_or_else(|| freeze("owned-array-holder-not-installed"));
         }
         row.local()
             .ok_or_else(|| freeze("owned-array-holder-not-installed"))

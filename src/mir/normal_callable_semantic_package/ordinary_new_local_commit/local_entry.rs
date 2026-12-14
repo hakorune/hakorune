@@ -381,6 +381,7 @@ impl LocalCommitV1 {
         match self {
             Self::Counted(row) => Some(row.effect.object),
             Self::Map(row) if row.placement == MapPlacementV1::DirectCounted => Some(CountedBoxTargetV1::Map),
+            Self::OwnedArray(row) if row.is_counted_local_v1() => Some(CountedBoxTargetV1::Array),
             _ => self.ordinary_object().map(CountedBoxTargetV1::Object),
         }
     }

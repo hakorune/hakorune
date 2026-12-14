@@ -11,6 +11,8 @@ pub(crate) enum OwnershipSsaErrorV1 {
     InvalidObjectLifecycle { block: BasicBlockId, value: ValueId },
     InvalidSharedLifecycle { block: BasicBlockId, value: ValueId },
     InvalidSharedCfg { block: BasicBlockId },
+    /// A failed path acquires, returns normally, or a healthy path faults out.
+    InvalidFaultPath { block: BasicBlockId },
     ParameterArity {
         expected: usize,
         actual: usize,
@@ -89,4 +91,28 @@ pub(crate) enum OwnershipSsaErrorV1 {
         first: MirOwnershipKindV1,
         second: MirOwnershipKindV1,
     },
+}
+
+impl OwnershipSsaErrorV1 {
+    /// The block a diagnostic points at; the source block of an edge.
+    pub(crate) fn block(&self) -> Option<BasicBlockId> {
+        use OwnershipSsaErrorV1 as E;
+        match self {
+            E::InvalidCountedCfg { block } | E::InvalidCountedSlot { block, .. }
+            | E::InvalidAcquisition { block } | E::UnsupportedManagedInstruction { block }
+            | E::InvalidObjectLifecycle { block, .. } | E::InvalidSharedLifecycle { block, .. }
+            | E::InvalidSharedCfg { block } | E::InvalidFaultPath { block }
+            | E::UnreachableBlock { block } | E::PhiKindMismatch { block, .. }
+            | E::BorrowedPhiForbidden { block, .. } | E::BorrowedReturnForbidden { block, .. }
+            | E::ResultOwnershipMismatch { block } | E::CopyOwnedSourceNotStrong { block, .. }
+            | E::DestroyRequiresOwned { block, .. } | E::CopyOnOwned { block, .. }
+            | E::OwnedUseAfterConsume { block, .. } | E::PhiPredecessorMismatch { block, .. }
+            | E::ManagedCallOwnershipUnsupported { block } | E::LiveSetMismatch { block }
+            | E::MissingDispositionAtExit { block, .. } | E::OwnedDestinationAlreadyLive { block, .. } => Some(*block),
+            E::EdgeArgumentsForbidden { source, .. } | E::DuplicateConsumeOnEdge { source, .. }
+            | E::PhiInputMissing { source, .. } => Some(*source),
+            E::InvalidSourceAlias { .. } | E::ParameterArity { .. } | E::UnknownValueKind { .. }
+            | E::KindConflict { .. } => None,
+        }
+    }
 }

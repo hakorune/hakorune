@@ -91,6 +91,19 @@ impl PreparedOwnedArrayConstructionV1 {
         self.named_holder_source().filter(|source| source.owns_plain_values_v1())
     }
 
+    pub(crate) fn allocation_operation_v1(&self) -> crate::mir::instruction::InvokeOperation {
+        use crate::mir::instruction::{InvokeOperation, MapPlacementV1};
+        if self.is_counted_local_v1() {
+            InvokeOperation::IntrinsicArrayNew { placement: MapPlacementV1::DirectCounted }
+        } else {
+            InvokeOperation::RAW_ARRAY_NEW
+        }
+    }
+
+    pub(crate) fn is_counted_local_v1(&self) -> bool {
+        self.named_holder_source().is_some_and(|holder| holder.is_counted_local_v1())
+    }
+
     pub(crate) fn for_holder_v1(
         source: super::super::NamedArrayHolderSourceLoanV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,

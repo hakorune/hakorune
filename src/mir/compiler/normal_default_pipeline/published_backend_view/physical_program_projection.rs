@@ -331,13 +331,16 @@ impl<'module> PublishedMirBackendView<'module> {
         Ok(program)
     }
 
+    /// The strict final Verify, applied to this exact module and handoff,
+    /// proves every counted function and names its defects. Publication only
+    /// checks that each proved function is published under the owner it was
+    /// proved with; it walks no Home again.
     fn verify_counted_publication(
         &self,
         program: &PublishedLifecyclePhysicalProgramV1<'_>,
     ) -> Result<(), String> {
         use super::PublishedLifecyclePhysicalFunctionRoleV1 as Role;
-        use std::collections::BTreeMap;
-        use crate::mir::ownership_ssa::{contains_counted_box_v1, verify_published_object_homes_v1};
+        use crate::mir::ownership_ssa::{contains_counted_box_v1, counted_function_owner};
         let module = self.module();
         let mut functions = module.functions.values().filter(|function| contains_counted_box_v1(function)).peekable();
         if functions.peek().is_none() {
@@ -346,7 +349,7 @@ impl<'module> PublishedMirBackendView<'module> {
         let handoff = program.handoff();
         let source = handoff.root_source().ok_or_else(|| fault("counted-source-missing"))?;
         crate::mir::MirVerifier::new_strict().verify_module_with_finalized_root(module, Some(handoff))
-            .map_err(|errors| format!("[ownership/counted-structure] {errors:?}"))?;
+            .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
         for function in functions {
             let physical = program.functions().iter().find(|row| std::ptr::eq(row.function(), function))
                 .ok_or_else(|| fault("counted-function-unpublished"))?;
@@ -356,12 +359,8 @@ impl<'module> PublishedMirBackendView<'module> {
                     role.ordinary_target().and_then(|key| handoff.callables()?.owner_for_canonical_key(key)),
                 _ => None,
             }.ok_or_else(|| fault("counted-owner-unavailable"))?;
-            let expected = crate::mir::ownership_ssa::PublishedHomeVerdictV1::Verified;
-            let verified = verify_published_object_homes_v1(
-                function, owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
-            ).map_err(|error| format!("[ownership/counted-box] {error:?}"))?;
-            if verified != expected {
-                return Err(fault("counted-function-unverified"));
+            if counted_function_owner(function, module, handoff).ok() != Some(owner) {
+                return Err(fault("counted-owner-unavailable"));
             }
         }
         Ok(())

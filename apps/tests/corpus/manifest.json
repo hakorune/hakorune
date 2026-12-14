@@ -58836,6 +58836,161 @@
         "exit": 70,
         "stdout": "Result: 70\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-assignment.hako",
+      "sha256": "6111739285e9874b3ddb8f952393d93a02c98146e2570d8bb20c83f6957a97fc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "stdout": "Result: 1\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-empty-side.hako",
+      "sha256": "f12b4df9bf275c681fd87336835e561d665d0a1a8fea7f9a3a8aad139dd5f17d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 15,
+        "stdout": "Result: 15\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-alias-close.hako",
+      "sha256": "fec7781fc2e765a2996b319c7bf2a1d4c6f9945e4725eaf1ff42c60264cb386b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 15,
+        "stdout": "Result: 15\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-self-assignment.hako",
+      "sha256": "0468dfdb5ea0d81bbaeea5013ed3cb1f68677c5c0ae61ea997045bec43e9636a",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 15,
+        "stdout": "Result: 15\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-rebind-call-read.hako",
+      "sha256": "150ed75efe2bfb0eed924c616d46ec724bf2c216dda04d8aedd23ad6eda5bcd2",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-return/normal-projection-exit"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-rebind-one-arm-map.hako",
+      "sha256": "3291e48d47e3bfe8a521a3ba7f6aaa673ca90accd1d0f70d4ca31977c816c53b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/install"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-rebind-two-arms-map.hako",
+      "sha256": "cfaad06a2446e183f4aca09aec8f97eaefe2faaedb9afd6d8e0703228c9aa053",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "mir/callable-semantic-package/install"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-read-without-rebind.hako",
+      "sha256": "798307d2589f1a29b686b319d5e9312b2091abd57ce35d2411c7b7b4f6c6f772",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-independent-unknown-push.hako",
+      "sha256": "21de3b95c76c8c90755fee3c1b3a3061474a649d5cfe7345cb3932d1af2fa4f7",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-return/normal-projection-exit"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-mixed-unknown-push.hako",
+      "sha256": "8210f3e3d4fd11b18495176ee767c78dd42356f050e744fbacaddd81e6f1ec2a",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "published-lifecycle-program/instruction-unsupported"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-unproved-alias-write.hako",
+      "sha256": "86c14c49dec69c6fe577c73ab3fe3339aa411b6ce6bf13d71a9cd7d4877cef62",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "published-lifecycle-program/instruction-unsupported"
+        }
+      }
     }
   ]
 }

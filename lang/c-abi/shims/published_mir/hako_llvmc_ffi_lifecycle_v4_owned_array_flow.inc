@@ -130,7 +130,7 @@ static int lv4_slot_borrow_readable(const hako_lv4_input* in,
     yyjson_val* rows = yyjson_obj_get(landing, "instructions");
     yyjson_val* next = yyjson_obj_get(lv4_term(landing), "operation");
     if (use != lv4_u(landing, "id") || lv4_u(term, "fault") == use ||
-        !value->counted_map || value->counted_nullable ||
+        value->counted_target != HAKO_COUNTED_MAP || value->counted_nullable ||
         !lv4_indexed_map_readable(fn, lv4_u(op, "map"), state) ||
         yyjson_obj_get(yyjson_arr_get(rows, 0), "instruction") != value->instruction) return 0;
     size_t count = yyjson_arr_size(rows);
@@ -182,7 +182,7 @@ static int lv4_owned_array_step(const hako_lv4_input* in,
   if (lv4_is(op, "kind", "array_owned_append")) {
     hako_lv4_value* candidate = lv4_index_value(fn, lv4_u(op, "value"));
     if (map) {
-      if (!candidate || candidate->kind != LV4_COUNTED || !candidate->counted_map ||
+      if (!candidate || candidate->kind != LV4_COUNTED || !candidate->counted_target == HAKO_COUNTED_MAP ||
           (candidate->counted_nullable && !yyjson_is_true(yyjson_obj_get(op, "nullable"))) ||
           !lv4_is(candidate->instruction, "op", "copy") || candidate->origin < 0 ||
           state[candidate->origin] != LV4_LIVE) return 0;

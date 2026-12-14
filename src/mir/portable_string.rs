@@ -1,7 +1,7 @@
 //! Logical, source-free entry contract for the executable public transport.
 use super::instruction::{
-    FaultFrameMode, InvokeNormalResultKind, InvokeOperation, StringInvokeOperand,
-    StringInvokeOperation,
+    CountedBoxInvokeOperation, CountedBoxTargetV1, FaultFrameMode, InvokeNormalResultKind,
+    InvokeOperation, StringInvokeOperand, StringInvokeOperation,
 };
 use super::value_origin::{indexed_value_definitions, ValueOriginQueryContext};
 use super::{ConstValue, MirFunction, MirInstruction, MirType, ValueId};
@@ -25,8 +25,14 @@ pub(crate) fn uses_extended_text(function: &MirFunction) -> bool {
     ))
 }
 
+/// The one judgement of which finished rows the executable public transport
+/// carries. The writer selects with it and the reader re-checks with it.
 pub(crate) fn supports(function: &MirFunction) -> bool {
-    let extended = uses_extended_text(function);
+    let profile = if creates_counted_array(function) {
+        Profile::LocalArrays
+    } else {
+        Profile::Text { extended: uses_extended_text(function) }
+    };
     function.params.is_empty()
         && function.signature.params.is_empty()
         && function.signature.return_type == MirType::Integer
@@ -36,7 +42,7 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
             .metadata
             .exact_numeric_runtime_check_contracts
             .is_empty()
-        && (extended || function.blocks.values().any(|block| {
+        && (profile != (Profile::Text { extended: false }) || function.blocks.values().any(|block| {
             matches!(
                 block.terminator,
                 Some(MirInstruction::Invoke {
@@ -49,7 +55,53 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
             .blocks
             .values()
             .flat_map(|block| block.all_instructions())
-            .all(|row| supported_row(row, extended))
+            .all(|row| supported_row(row, profile))
+}
+
+/// Text and plugin rows, or local direct counted Arrays; never both in one
+/// root, so each profile keeps its own independent ownership verifier.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Profile {
+    Text { extended: bool },
+    LocalArrays,
+}
+
+fn creates_counted_array(function: &MirFunction) -> bool {
+    function.blocks.values().any(|block| matches!(
+        &block.terminator,
+        Some(MirInstruction::Invoke { operation, .. })
+            if operation.counted_container_new_target() == Some(CountedBoxTargetV1::Array)
+    ))
+}
+
+/// Results whose kind the producer's Normal projection fixes: the value of a
+/// direct counted Array New, defined in its own Normal landing. Their
+/// `value_types` row is redundant; the public table never carries it.
+pub(crate) fn projected_array_results(function: &MirFunction) -> std::collections::BTreeSet<ValueId> {
+    function.blocks.iter().flat_map(|(landing, block)| block.all_instructions().filter_map(move |row| {
+        let (invoke, result) = row.invoke_normal_projection()?;
+        matches!(function.get_block(invoke)?.terminator.as_ref()?,
+            MirInstruction::Invoke { operation, normal_landing, .. }
+                if normal_landing == landing
+                    && operation.normal_result_kind() == Some(InvokeNormalResultKind::Array))
+        .then_some(result)
+    })).collect()
+}
+
+/// The internal type the Array projection stands for. Writer and reader
+/// agree on it without the public table naming it.
+pub(crate) fn projected_array_type() -> MirType {
+    MirType::Box(hakorune_runtime::runtime::CoreBoxId::Array.name().into())
+}
+
+/// Public spelling of the admitted Array allocation and share release.
+pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Value> {
+    use super::instruction::counted_wire::{encode_container_new, encode_counted_box};
+    Some(match op {
+        InvokeOperation::IntrinsicArrayNew { placement } => encode_container_new("array_new", *placement),
+        InvokeOperation::CountedBox(counted) => encode_counted_box(counted),
+        _ => return None,
+    })
 }
 
 pub(crate) fn encode_string_read(row: &MirInstruction) -> Option<serde_json::Value> {
@@ -81,10 +133,31 @@ pub(crate) fn encode_string_invoke(op: &StringInvokeOperation) -> Option<serde_j
     })
 }
 
-fn supported_row(row: &MirInstruction, extended: bool) -> bool {
+fn supported_row(row: &MirInstruction, profile: Profile) -> bool {
     use MirInstruction as I;
     use StringInvokeOperand as Value;
     use StringInvokeOperation as Op;
+    if matches!(
+        row,
+        I::Const { value: ConstValue::Integer(_) | ConstValue::Bool(_), .. }
+            | I::Copy { .. }
+            | I::FaultFrameEnter { mode: FaultFrameMode::RootOwned, .. }
+            | I::InvokeNormalResult { .. }
+            | I::Jump { edge_args: None, .. }
+            | I::Return { value: Some(_) }
+            | I::ReturnFault { .. }
+    ) {
+        return true;
+    }
+    let Profile::Text { extended } = profile else {
+        // Only the approved allocation (A) and share release (B). Retain,
+        // append, and Array arguments or results stay outside the transport.
+        return matches!(row, I::Invoke { operation, .. }
+            if operation.counted_container_new_target() == Some(CountedBoxTargetV1::Array)
+                || matches!(operation, InvokeOperation::CountedBox(counted)
+                    if counted.target() == CountedBoxTargetV1::Array && !counted.nullable()
+                        && matches!(counted, CountedBoxInvokeOperation::Release { end, .. } if end.is_empty())));
+    };
     let supported_operand = |value: &Value| {
         matches!(
             value,
@@ -116,21 +189,6 @@ fn supported_row(row: &MirInstruction, extended: bool) -> bool {
         I::Branch { then_edge_args, else_edge_args, .. } => extended
             && crate::mir::EdgeArgs::absent_or_empty_carriers(then_edge_args)
             && crate::mir::EdgeArgs::absent_or_empty_carriers(else_edge_args),
-        I::Const {
-            value: ConstValue::Integer(_) | ConstValue::Bool(_),
-            ..
-        }
-        | I::Copy { .. }
-        | I::FaultFrameEnter {
-            mode: FaultFrameMode::RootOwned,
-            ..
-        }
-        | I::InvokeNormalResult { .. }
-        | I::Jump {
-            edge_args: None, ..
-        }
-        | I::Return { value: Some(_) }
-        | I::ReturnFault { .. } => true,
         _ => false,
     }
 }
@@ -142,7 +200,20 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
     if !conflicts.is_empty() {
         return Err("[freeze:contract][public-string/duplicate-definition]".into());
     }
+    // A projected Array result is checked before any other row: an internal
+    // row must be exactly the projection's type, and a missing row is fixed
+    // by the projection. Integer, Bool or Unknown here would otherwise be
+    // dropped by the writer and restored by the reader unnoticed.
+    let arrays = projected_array_results(function);
+    if arrays.iter().any(|value| {
+        function.metadata.value_types.get(value).is_some_and(|ty| *ty != projected_array_type())
+    }) {
+        return Err("[freeze:contract][json-v1/canonical-transport/projected-result-type]".into());
+    }
     for (value, ty) in &function.metadata.value_types {
+        if arrays.contains(value) {
+            continue;
+        }
         let MirType::Box(name) = ty else { continue };
         let projection = definitions
             .get(value)

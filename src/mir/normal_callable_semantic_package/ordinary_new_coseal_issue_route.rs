@@ -77,6 +77,7 @@ pub(super) struct RouteFactsV1 {
     pub(super) has_result_sites: bool,
     /// The prefix probe found every selected `new` covered (S3b-R5).
     pub(super) readiness: bool,
+    pub(super) has_counted_arrays: bool,
 }
 
 /// What is issued without a walk. The two are independent.
@@ -100,6 +101,7 @@ pub(super) enum ScanRouteV1 {
 pub(super) struct OwnershipRouteV1 {
     pub(super) plain: PlainIssuanceV1,
     pub(super) scan: ScanRouteV1,
+    pub(super) required_walk: bool,
 }
 
 impl OwnershipRouteV1 {
@@ -116,6 +118,7 @@ impl OwnershipRouteV1 {
         let child_result_ready = facts.seed_eligible && facts.has_result_sites;
         let map_literal = requests.has(R::MapLiteral);
         let seed = facts.seed_eligible
+            && !facts.has_counted_arrays
             && !requests.0.iter().any(|request| !matches!(request, ScanRequestV1::DirectCallOwnerLoan) || !facts.is_app_main)
             && !child_new_ready
             && !child_result_ready;
@@ -129,12 +132,17 @@ impl OwnershipRouteV1 {
                 && !requests.has(R::TypedStaticCall),
             !map_literal && !requests.has(R::DirectCallOwnerLoan),
         );
-        let walk = requests.0.iter().any(|request| !matches!(request, ScanRequestV1::MapLiteral))
+        let required_walk = requests.0.iter().any(|request| !matches!(request, ScanRequestV1::MapLiteral))
             || (facts.is_app_main && (facts.has_new_sites || map_literal || facts.has_result_sites))
             || (facts.seed_eligible && (map_literal || child_new_ready || child_result_ready));
         Self {
             plain: PlainIssuanceV1 { seed, app_main_integer },
-            scan: if walk { ScanRouteV1::VerifiedWalk } else { ScanRouteV1::PrefixOnly },
+            scan: if required_walk || facts.has_counted_arrays {
+                ScanRouteV1::VerifiedWalk
+            } else {
+                ScanRouteV1::PrefixOnly
+            },
+            required_walk,
         }
     }
     pub(super) fn walks(&self) -> bool {

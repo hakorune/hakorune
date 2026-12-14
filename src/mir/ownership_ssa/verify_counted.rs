@@ -1,7 +1,7 @@
 //! Direct Box ownership slots derived from the ordinary Invoke and CFG rows.
 use super::*;
-use crate::mir::instruction::{CountedBoxInvokeOperation as Counted, CountedBoxTargetV1, InvokeOperation, MapInvokeOperation, MapPlacementV1,
-    OwnedArrayInvokeOperation};
+use crate::mir::instruction::{ArrayElementWriteValueV1, ArrayReadOperationV1, CountedBoxInvokeOperation as Counted,
+    CountedBoxTargetV1, InvokeOperation, MapInvokeOperation, OwnedArrayInvokeOperation};
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::{MirModule, MirType};
 
@@ -21,10 +21,43 @@ pub(in crate::mir::ownership_ssa) fn counted_operations(
         })
 }
 
-pub(in crate::mir::ownership_ssa) fn is_counted_map_new(operation: &InvokeOperation) -> bool {
-    matches!(operation, InvokeOperation::Map(MapInvokeOperation::New {
-        placement: MapPlacementV1::DirectCounted,
-    }))
+/// The exact share survives this edge and the edge's PHI transfer. The caller
+/// records it only after the destination's full ownership state has matched.
+pub(super) fn record_array_edge(
+    tail: BasicBlockId,
+    head: BasicBlockId,
+    before_phi: &ObjectStates,
+    after_phi: &ObjectStates,
+    edges: &mut VerifiedArrayEdges,
+) {
+    let array = (CountedBoxTargetV1::Array, ObjectStage::Published);
+    edges.extend(before_phi.iter().filter_map(|(&value, &state)| {
+        (state == array && after_phi.get(&value) == Some(&array)).then_some((tail, head, value))
+    }));
+}
+
+pub(super) fn array_access_receiver(instruction: &MirInstruction) -> Option<ValueId> {
+    match instruction {
+        MirInstruction::ArrayRead { receiver, operation: ArrayReadOperationV1::Count, .. } =>
+            Some(*receiver),
+        MirInstruction::Invoke {
+            operation: InvokeOperation::DynamicArrayGet { array, .. }
+                | InvokeOperation::ArrayElementWrite { receiver: array,
+                    value: ArrayElementWriteValueV1::Text(_) | ArrayElementWriteValueV1::DynamicCarrier(_), .. },
+            ..
+        } => Some(*array),
+        _ => None,
+    }
+}
+
+pub(super) fn check_array_access(
+    block: BasicBlockId, array: ValueId, live: &LiveSet, objects: &ObjectStates,
+) -> Result<(), OwnershipSsaErrorV1> {
+    if live.contains(&array) && objects.get(&array) == Some(&(CountedBoxTargetV1::Array, ObjectStage::Published)) {
+        Ok(())
+    } else {
+        Err(OwnershipSsaErrorV1::InvalidCountedSlot { block, value: array })
+    }
 }
 
 pub(in crate::mir::ownership_ssa) fn counted_array_get(operation: &InvokeOperation) -> bool {
@@ -71,27 +104,35 @@ pub(super) fn slots(
     module: Option<&MirModule>,
 ) -> Result<Option<LiveSet>, OwnershipSsaErrorV1> {
     let operations = counted_operations(function).collect::<Vec<_>>();
-    let map_new = function.blocks.values().any(|block| matches!(
-        &block.terminator, Some(MirInstruction::Invoke { operation, .. }) if is_counted_map_new(operation)
-    ));
+    let created_targets = function.blocks.values().filter_map(|block| {
+        let MirInstruction::Invoke { operation, .. } = block.terminator.as_ref()? else { return None; };
+        operation.counted_container_new_target()
+    }).collect::<Vec<_>>();
     let map_get = function.blocks.values().any(|block| matches!(
         &block.terminator, Some(MirInstruction::Invoke { operation, .. }) if borrowed_counted_map(operation).is_some()
     ));
-    if operations.is_empty() && !map_new && !map_get {
+    if operations.is_empty() && created_targets.is_empty() && !map_get {
         return Ok(None);
     }
     let entry = function.entry_block;
     let unsupported = || OwnershipSsaErrorV1::UnsupportedManagedInstruction { block: entry };
-    let module = module
-        .filter(|module| {
+    // A source function is checked in its exact module. A closed root was
+    // proven to name local Arrays only, so it has no placement to resolve.
+    let module = match abi.owner() {
+        OwnershipFunctionOwnerV1::Source(_) => Some(
             module
-                .functions
-                .get(&function.signature.name)
-                .is_some_and(|actual| std::ptr::eq(function, actual))
-        })
-        .ok_or_else(unsupported)?;
-    if !abi.owner().is_source()
-        || abi
+                .filter(|module| {
+                    module
+                        .functions
+                        .get(&function.signature.name)
+                        .is_some_and(|actual| std::ptr::eq(function, actual))
+                })
+                .ok_or_else(unsupported)?,
+        ),
+        OwnershipFunctionOwnerV1::ClosedArrayRoot(_) => None,
+        OwnershipFunctionOwnerV1::Legacy(_) => return Err(unsupported()),
+    };
+    if abi
             .parameter_kinds()
             .iter()
             .any(|kind| *kind != MirOwnershipKindV1::None)
@@ -100,17 +141,19 @@ pub(super) fn slots(
     {
         return Err(unsupported());
     }
-    module
-        .validate_direct_object_placements()
-        .map_err(|_| unsupported())?;
+    if let Some(module) = module {
+        module
+            .validate_direct_object_placements()
+            .map_err(|_| unsupported())?;
+    }
     if operations.iter().any(|operation| operation.target().object().is_some())
-        && module
+        && module.is_none_or(|module| module
         .canonical_object_definitions()
         .into_iter()
         .flatten()
         .filter(|definition| definition.direct_placement().is_some())
         .count()
-        != 1
+        != 1)
     {
         return Err(unsupported());
     }
@@ -137,21 +180,25 @@ pub(super) fn slots(
             value,
         };
         let target_valid = match operation.target() {
-            CountedBoxTargetV1::Object(object) => module.canonical_object_definition(object)
+            CountedBoxTargetV1::Object(object) => module.and_then(|module| module.canonical_object_definition(object))
                 .is_some_and(|definition| definition.direct_placement().is_some()
                     && definition.destruction_disposition()
                         == crate::mir::function::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK
                     && matches!(function.metadata.value_types.get(&value),
                         Some(MirType::Box(name)) if name == definition.diagnostic_name())
                     && match operation {
-                        Counted::Release { end, .. } =>
-                            crate::mir::verification::check_object_end(module, object, end),
+                        Counted::Release { end, .. } => module.is_some_and(|module|
+                            crate::mir::verification::check_object_end(module, object, end)),
                         Counted::Retain { .. } => true,
                     }),
-            CountedBoxTargetV1::Map => (map_new || map_get) && match operation {
-                Counted::Release { end, .. } => end.is_empty(),
-                Counted::Retain { .. } => true,
-            },
+            target @ (CountedBoxTargetV1::Map | CountedBoxTargetV1::Array) => {
+                (created_targets.contains(&target) || (target == CountedBoxTargetV1::Map && map_get))
+                    && (target != CountedBoxTargetV1::Array || !operation.nullable())
+                    && match operation {
+                        Counted::Release { end, .. } => end.is_empty(),
+                        Counted::Retain { .. } => true,
+                    }
+            }
         };
         if (operation.nullable() && operation.target().object().is_some()) || !target_valid {
             return Err(invalid());
@@ -232,8 +279,8 @@ pub(super) fn invoke(
             let acquired = matches!(objects.get(&value),
                 Some((target, ObjectStage::Retained { nullable: actual })) if target == object && actual == nullable)
                 || matches!(objects.get(&value),
-                    Some((CountedBoxTargetV1::Map, ObjectStage::Published))
-                        if *object == CountedBoxTargetV1::Map);
+                    Some((target @ (CountedBoxTargetV1::Map | CountedBoxTargetV1::Array), ObjectStage::Published))
+                        if target == object);
             if !acquired || !live.remove(&value)
             {
                 return Err(invalid());

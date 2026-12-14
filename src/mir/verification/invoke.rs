@@ -29,6 +29,7 @@ mod object_end;
 pub(in crate::mir) use object_end::check as check_object_end;
 #[path = "invoke_owned_array.rs"]
 mod owned_array;
+pub(super) use owned_array::check_counted_function;
 #[path = "invoke_string.rs"]
 mod string;
 pub(in crate::mir) use string::check_source_uses as check_string_call_source_uses;
@@ -377,7 +378,7 @@ pub(super) fn check_module_with_source(
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, None, true)
+    check_function_inner(function, None, None, true)
 }
 
 /// Module verification already performs the same String lifetime check with
@@ -385,13 +386,15 @@ pub(super) fn check_function_with_geometry(
 pub(super) fn check_function_structure_in_module(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, Some(module), false)
+    check_function_inner(function, Some(module), root, false)
 }
 
 fn check_function_inner(
     function: &FunctionVerificationGeometry<'_>,
     module: Option<&crate::mir::MirModule>,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     check_string: bool,
 ) -> Result<(), Vec<VerificationError>> {
     let has_control = function.blocks.values().any(|block| {
@@ -620,8 +623,11 @@ fn check_function_inner(
     if let Err((block, reason)) = plugin::check(function, projections) {
         errors.push(error(block, reason));
     }
-    if let Err(reason) = owned_array::check(function) {
-        errors.push(error(function.entry_block, reason));
+    // A module verify walks owned Arrays in its counted pass, after structure.
+    if module.is_none() {
+        if let Err(reason) = owned_array::check_without_source(function) {
+            errors.push(error(function.entry_block, reason));
+        }
     }
     if let Err(reason) = map::check(function, module) {
         errors.push(error(function.entry_block, reason));

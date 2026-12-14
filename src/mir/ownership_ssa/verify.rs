@@ -6,7 +6,8 @@ use super::classify::classify;
 use super::error::OwnershipSsaErrorV1;
 use super::model::{
     collect_ownership_operations, FunctionResultOwnershipV1, MirOwnershipKindV1,
-    OwnershipDispositionV1, OwnershipFunctionAbiV1, VerifiedOwnershipSsaV1,
+    OwnershipDispositionV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
+    VerifiedOwnershipSsaV1,
 };
 use crate::mir::instruction::CountedBoxTargetV1;
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
@@ -14,6 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use transfers::*;
 
 type LiveSet = BTreeSet<ValueId>;
+pub(in crate::mir) type VerifiedArrayEdges = BTreeSet<(BasicBlockId, BasicBlockId, ValueId)>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ObjectStage {
     Unpublished,
@@ -137,6 +139,7 @@ pub(super) fn verify(
         (initial, entry_objects, SharedState::default()),
     )]);
     let mut queue = VecDeque::from([function.entry_block]);
+    let mut array_edges = VerifiedArrayEdges::new();
 
     while let Some(block_id) = queue.pop_front() {
         let (mut live, mut objects, mut shared) = entries[&block_id].clone();
@@ -148,13 +151,19 @@ pub(super) fn verify(
                     continue;
                 }
             }
-            if abi.owner().is_source()
+            if abi.owner().accounts_all_homes()
                 && matches!(
                     instruction,
                     MirInstruction::CopyOwned { .. } | MirInstruction::DestroyOwned { .. }
                 )
             {
                 return Err(OwnershipSsaErrorV1::UnsupportedManagedInstruction { block: block.id });
+            }
+            if let Some(array) = counted::array_access_receiver(instruction) {
+                if kinds.get(&array) == Some(&MirOwnershipKindV1::Owned) {
+                    counted::check_array_access(block_id, array, &live, &objects)?;
+                    continue;
+                }
             }
             process_instruction(block_id, instruction, &kinds, abi, &mut live)?;
             if let (true, MirInstruction::ObjectFieldGet { base, field, .. }) =
@@ -198,7 +207,7 @@ pub(super) fn verify(
                     });
                 }
             }
-            if abi.owner().is_source() {
+            if abi.owner().accounts_all_homes() {
                 if let MirInstruction::InvokeNormalResult { invoke_block, dst } = instruction {
                     let origin = function.blocks.get(invoke_block)
                         .and_then(|block| block.terminator.as_ref());
@@ -212,10 +221,8 @@ pub(super) fn verify(
                                 };
                                 Some(((*object).into(), stage))
                             }
-                            operation if counted::is_counted_map_new(operation) => {
-                                Some((CountedBoxTargetV1::Map, ObjectStage::Published))
-                            }
-                            _ => None,
+                            operation => operation.counted_container_new_target()
+                                .map(|target| (target, ObjectStage::Published)),
                         };
                         if let Some(state) = initialized {
                             if objects.insert(*dst, state).is_some() {
@@ -240,7 +247,7 @@ pub(super) fn verify(
                     });
                 }
             }
-            if abi.owner().is_source() {
+            if abi.owner().accounts_all_homes() {
                 if let MirInstruction::Invoke {
                     operation,
                     normal_landing,
@@ -250,6 +257,11 @@ pub(super) fn verify(
                 {
                     use crate::mir::instruction::InvokeOperation;
                     let token = |value: &ValueId| *abi.aliases().get(value).unwrap_or(value);
+                    if let Some(array) = counted::array_access_receiver(terminator) {
+                        if kinds.get(&array) == Some(&MirOwnershipKindV1::Owned) {
+                            counted::check_array_access(block_id, array, &live, &objects)?;
+                        }
+                    }
                     match operation {
                         InvokeOperation::CountedBox(operation) => {
                             retained = counted::invoke(block_id, operation, &geometry, abi,
@@ -593,7 +605,10 @@ pub(super) fn verify(
             }
             if let Some((value, object, nullable, normal)) = retained.filter(|(_, _, _, normal)| *normal == successor) {
                 if !before_phi.insert(value)
-                    || edge_objects.insert(value, (object, ObjectStage::Retained { nullable })).is_some()
+                    || edge_objects.insert(value, (object, match object {
+                        CountedBoxTargetV1::Array => ObjectStage::Published,
+                        _ => ObjectStage::Retained { nullable },
+                    })).is_some()
                 {
                     return Err(OwnershipSsaErrorV1::InvalidCountedSlot { block: normal, value });
                 }
@@ -607,7 +622,11 @@ pub(super) fn verify(
                 Some(existing) if existing != &edge_state => {
                     return Err(OwnershipSsaErrorV1::LiveSetMismatch { block: successor });
                 }
-                Some(_) => {}
+                Some(_) => {
+                    if geometry.dominators().dominates(successor, block_id) {
+                        counted::record_array_edge(block_id, successor, &objects, &edge_state.1, &mut array_edges);
+                    }
+                }
                 None => {
                     entries.insert(successor, edge_state);
                     queue.push_back(successor);
@@ -623,5 +642,6 @@ pub(super) fn verify(
         kinds,
         dispositions,
         operations,
+        array_edges,
     ))
 }

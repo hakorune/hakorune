@@ -49,7 +49,7 @@ pub(super) fn classify(
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
                         }
                         Some(MirInstruction::Invoke { operation, normal_landing, .. })
-                            if super::verify::counted::is_counted_map_new(operation) =>
+                            if operation.counted_container_new_target().is_some() =>
                         {
                             if *normal_landing != block.id {
                                 return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
@@ -58,7 +58,7 @@ pub(super) fn classify(
                         }
                         Some(MirInstruction::Invoke { operation, normal_landing, .. })
                             if counted_slots.is_some() && abi.owner().is_source()
-                            && (matches!(operation, crate::mir::instruction::InvokeOperation::IntrinsicArrayNew)
+                            && (*operation == crate::mir::instruction::InvokeOperation::RAW_ARRAY_NEW
                                 || super::verify::counted::borrowed_counted_map(operation).is_some()) =>
                         {
                             if *normal_landing != block.id {
@@ -125,6 +125,13 @@ pub(super) fn classify(
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
                         }
                         Some(MirInstruction::Invoke { operation, .. })
+                            if managed_string_checked_in_module && abi.owner().is_source()
+                                && matches!(operation, crate::mir::instruction::InvokeOperation::DynamicArrayGet { .. }
+                                    | crate::mir::instruction::InvokeOperation::DynamicMaterializeBorrowed { .. }) =>
+                        {
+                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
+                        }
+                        Some(MirInstruction::Invoke { operation, .. })
                             if matches!(
                                 operation.normal_result_kind(),
                                 Some(
@@ -153,7 +160,7 @@ pub(super) fn classify(
                 }
                 _ => {
                     if let Some(dst) = instruction.dst_value() {
-                        if abi.owner().is_source()
+                        if abi.owner().accounts_all_homes()
                             && !matches!(
                                 instruction,
                                 MirInstruction::Const {
@@ -162,7 +169,8 @@ pub(super) fn classify(
                                         | crate::mir::ConstValue::Void
                                         | crate::mir::ConstValue::Null,
                                     ..
-                                } | MirInstruction::BinOp { .. }
+                                } | MirInstruction::ArrayRead { operation: crate::mir::instruction::ArrayReadOperationV1::Count, .. }
+                                    | MirInstruction::BinOp { .. }
                                     | MirInstruction::UnaryOp { .. }
                                     | MirInstruction::Compare { .. }
                                     | MirInstruction::NullCompare { .. }

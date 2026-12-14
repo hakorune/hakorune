@@ -17,7 +17,7 @@ impl std::fmt::Debug for OwnedArraySlotDescriptorV1 {
         let mut fields = formatter.debug_struct("OwnedArraySlotDescriptorV1");
         match self.target {
             CountedBoxTargetV1::Object(object) => fields.field("object", &object),
-            CountedBoxTargetV1::Map => fields.field("target", &self.target),
+            CountedBoxTargetV1::Map | CountedBoxTargetV1::Array => fields.field("target", &self.target),
         };
         fields.field("nullable", &self.nullable).finish()
     }

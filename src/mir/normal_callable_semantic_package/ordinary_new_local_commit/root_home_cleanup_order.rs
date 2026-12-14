@@ -67,16 +67,25 @@ type HomeEndPlan = Vec<(
     HomeCleanupActionV1,
 )>;
 
+/// An End expansion that could not be completed, kept before it is dropped:
+/// every Home that cannot End and the plans of all the others, in caller
+/// order. An explicit root exit reads it to name what a return would lose.
+pub(in crate::mir::normal_callable_semantic_package) struct IncompleteHomeEndsV1 {
+    pub(in crate::mir::normal_callable_semantic_package) unavailable: Vec<LiveHomeV1>,
+    pub(in crate::mir::normal_callable_semantic_package) planned: HomeEndPlan,
+}
+
 /// Expand complete installed End plans in the original caller-supplied order.
-/// No exit identity is invented for a Call Fault; unavailable never becomes empty.
+/// No exit identity is invented for a Call Fault; unavailable never becomes
+/// empty. The whole list is expanded, so the answer does not depend on order.
 fn source_home_end_plans_v1(
     ledger: &super::OrdinaryNewClaimLedgerV1,
     rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
     homes: &[LiveHomeV1],
     lookup_reason: fn(HomeLookupError) -> &'static str,
-) -> Result<Option<HomeEndPlan>, String> {
+) -> Result<Result<HomeEndPlan, IncompleteHomeEndsV1>, String> {
     let mut result = Vec::new();
-    let mut available = true;
+    let mut unavailable = Vec::new();
     for binding in homes {
         let plans = if let Some(plan) = ledger.lexical_dynamic_home_end_v1(binding)? {
             vec![(super::RootHomeReleaseSubjectV1::Binding(binding.binding()), plan)]
@@ -114,7 +123,7 @@ fn source_home_end_plans_v1(
                 }
             }
             if !home.end_available() {
-                available = false;
+                unavailable.push(binding.clone());
                 continue;
             }
             home.end_plan().into_vec()
@@ -143,7 +152,11 @@ fn source_home_end_plans_v1(
             result.push((binding.clone(), subject, operation));
         }
     }
-    Ok(available.then_some(result))
+    Ok(if unavailable.is_empty() {
+        Ok(result)
+    } else {
+        Err(IncompleteHomeEndsV1 { unavailable, planned: result })
+    })
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn splice_cleanup_indices_v2(
@@ -166,6 +179,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_home_end_selectio
     full_homes: &[LiveHomeV1],
     normal_homes: &[LiveHomeV1],
 ) -> Result<Option<(HomeEndPlan, Vec<usize>)>, String> {
+    root_home_end_selection_v2(ledger, rows, full_homes, normal_homes).map(Result::ok)
+}
+
+fn root_home_end_selection_v2(
+    ledger: &super::OrdinaryNewClaimLedgerV1,
+    rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
+    full_homes: &[LiveHomeV1],
+    normal_homes: &[LiveHomeV1],
+) -> Result<Result<(HomeEndPlan, Vec<usize>), IncompleteHomeEndsV1>, String> {
     select_source_home_ends_v2(ledger, rows, full_homes, normal_homes, |error| match error {
         HomeLookupError::Missing => "root-home-not-installed",
         HomeLookupError::Duplicate => "duplicate-root-home",
@@ -183,7 +205,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         HomeLookupError::Missing => "prior-home-not-installed",
         HomeLookupError::Duplicate => "duplicate-prior-home",
     })?;
-    Ok(selected.map(|(full, _)| full.into_iter().map(|(_, _, operation)| operation).collect()))
+    Ok(selected.ok().map(|(full, _)| full.into_iter().map(|(_, _, operation)| operation).collect()))
 }
 
 /// The displaced object's full End group is attempted on Normal. The
@@ -211,7 +233,7 @@ fn select_source_home_ends_v2(
     full_homes: &[LiveHomeV1],
     normal_homes: &[LiveHomeV1],
     lookup_reason: fn(HomeLookupError) -> &'static str,
-) -> Result<Option<(HomeEndPlan, Vec<usize>)>, String> {
+) -> Result<Result<(HomeEndPlan, Vec<usize>), IncompleteHomeEndsV1>, String> {
     for (index, binding) in full_homes.iter().enumerate() {
         if full_homes[..index]
             .iter()
@@ -247,8 +269,9 @@ fn select_source_home_ends_v2(
             }
         }
     }
-    let Some(full) = source_home_end_plans_v1(ledger, rows, full_homes, lookup_reason)? else {
-        return Ok(None);
+    let full = match source_home_end_plans_v1(ledger, rows, full_homes, lookup_reason)? {
+        Ok(full) => full,
+        Err(incomplete) => return Ok(Err(incomplete)),
     };
     for (index, (_, subject, _)) in full.iter().enumerate() {
         if full[..index].iter().any(|(_, prior, _)| prior == subject) {
@@ -260,7 +283,7 @@ fn select_source_home_ends_v2(
         .enumerate()
         .filter_map(|(index, (binding, _, _))| normal_homes.contains(binding).then_some(index))
         .collect();
-    Ok(Some((full, normal)))
+    Ok(Ok((full, normal)))
 }
 
 /// Fault keeps every obligation except Normal operations already attempted.
@@ -312,12 +335,35 @@ impl RootHomeCleanupOrderV1 {
         full_homes: &[LiveHomeV1],
         normal_homes: &[LiveHomeV1],
     ) -> Result<Option<Self>, String> {
+        Self::from_home_end_plans_or_incomplete(ledger, rows, exit, full_homes, normal_homes)
+            .map(Result::ok)
+    }
+
+    /// The same expansion for an explicit root exit, which keeps what could
+    /// not End so its refusal can name the Homes and the shares it would drop.
+    pub(super) fn from_explicit_exit_plans(
+        ledger: &super::OrdinaryNewClaimLedgerV1,
+        rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
+        exit: &super::SourceStmtSiteV1,
+        full_homes: &[LiveHomeV1],
+        normal_homes: &[LiveHomeV1],
+    ) -> Result<Result<Self, IncompleteHomeEndsV1>, String> {
+        let exit = RootHomeExitKeyV1::Explicit(exit.clone());
+        Self::from_home_end_plans_or_incomplete(ledger, rows, &exit, full_homes, normal_homes)
+    }
+
+    fn from_home_end_plans_or_incomplete(
+        ledger: &super::OrdinaryNewClaimLedgerV1,
+        rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
+        exit: &RootHomeExitKeyV1,
+        full_homes: &[LiveHomeV1],
+        normal_homes: &[LiveHomeV1],
+    ) -> Result<Result<Self, IncompleteHomeEndsV1>, String> {
         let mut full = Vec::new();
         let mut normal = Vec::new();
-        let Some((plans, selected)) =
-            source_home_end_selection_v2(ledger, rows, full_homes, normal_homes)?
-        else {
-            return Ok(None);
+        let (plans, selected) = match root_home_end_selection_v2(ledger, rows, full_homes, normal_homes)? {
+            Ok(selection) => selection,
+            Err(incomplete) => return Ok(Err(incomplete)),
         };
         if crate::config::env::builder_debug_enabled() {
             eprintln!(
@@ -339,7 +385,7 @@ impl RootHomeCleanupOrderV1 {
             }
             full.push(origin);
         }
-        Self::from_sequences(full.clone(), &normal, &full).map(Some)
+        Self::from_sequences(full.clone(), &normal, &full).map(Ok)
     }
 
     fn from_sequences(

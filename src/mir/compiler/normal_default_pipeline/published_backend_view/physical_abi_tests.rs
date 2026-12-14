@@ -256,7 +256,7 @@ fn unreachable_function_contracts_are_inert_but_reachable_ones_still_fault() {
                         for instruction in block.instructions.iter_mut().chain(block.terminator.iter_mut()) {
                             if let crate::mir::MirInstruction::Invoke { operation, .. } = instruction {
                                 if matches!(operation, crate::mir::instruction::InvokeOperation::Birth(_)) {
-                                    *operation = crate::mir::instruction::InvokeOperation::IntrinsicArrayNew;
+                                    *operation = crate::mir::instruction::InvokeOperation::RAW_ARRAY_NEW;
                                 }
                             }
                         }

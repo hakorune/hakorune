@@ -23,6 +23,9 @@ impl fmt::Display for MirInstruction {
                     InvokeOperation::Map(MapInvokeOperation::New { placement: MapPlacementV1::Local }) => {
                         write!(f, "invoke Map(New)")?;
                     }
+                    InvokeOperation::IntrinsicArrayNew { placement: MapPlacementV1::Local } => {
+                        write!(f, "invoke IntrinsicArrayNew")?;
+                    }
                     _ => write!(f, "invoke {operation:?}")?,
                 }
                 write!(f, " frame={fault_frame} normal={normal_landing:?} fault={fault_landing:?}")

@@ -494,9 +494,16 @@ impl MirCompiler {
                 Ok(completed.into_parts())
             },
             |mut result, session, retained_root| {
-                if let Some(root) = retained_root.as_ref() {
-                    result.verification_result = super::MirVerifier::new_strict()
-                        .verify_diagnostic_module_with_finalized_root(&result.module, root);
+                match retained_root.as_ref() {
+                    Some(root) => {
+                        result.verification_result = super::MirVerifier::new_strict()
+                            .verify_diagnostic_module_with_finalized_root(&result.module, root);
+                    }
+                    None if result.verification_result.is_ok() => {
+                        result.verification_result = super::MirVerifier::new_strict()
+                            .verify_unrooted_counted_functions(&result.module);
+                    }
+                    None => {}
                 }
                 let prepared = session
                     .prepare_external_commit()

@@ -129,22 +129,30 @@ static void lv4_carrier_array_emit_call(FILE* f, yyjson_val* op, unsigned long l
 }
 
 /* The instruction schema already fixes numeric vs Text operands. */
-static void lv4_array_primitive_emit_call(FILE* f, yyjson_val* op, uint32_t b, unsigned long long site) {
-  if (lv4_is(op, "kind", "array_new")) {
+static void lv4_array_primitive_emit_call(FILE* f, yyjson_val* op, uint32_t b,
+    unsigned long long site, const char* array, lv4_array_end end) {
+  if (hako_physical_counted_array_new(op)) {
+    static const char* const end_symbols[] = {
+      [LV4_ARRAY_END_EMPTY] = "@\"nyash.array.checked_empty_end_v1\"",
+      [LV4_ARRAY_END_TEXT] = "@\"nyash.array.checked_text_end_v1\"",
+      [LV4_ARRAY_END_MIXED] = "@hako_array_end_mixed",
+    };
+    fprintf(f, "@hako_direct_new_array(ptr %%frame, i64 %llu, ptr %%new%u, ptr %s)\n", site, b, end_symbols[end]);
+  } else if (lv4_is(op, "kind", "array_new")) {
     fprintf(f, "@\"nyash.array.checked_new_v1\"(ptr %%frame, i64 %llu, ptr %%new%u)\n", site, b);
   } else if (lv4_is(op, "kind", "array_claim")) {
     fprintf(f, "@\"nyash.array.checked_claim_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i32 %u)\n",
         site, lv4_u(op, "array"), lv4_u(op, "element_tag"));
   } else if (hako_physical_array_text_append(op)) {
-    fprintf(f, "@\"nyash.array.checked_append_text_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, ptr %%strarg%u_0)\n",
-        site, lv4_u(op, "array"), b);
+    fprintf(f, "@\"nyash.array.checked_append_text_v1\"(ptr %%frame, i64 %llu, i64 %s, ptr %%strarg%u_0)\n",
+        site, array, b);
   } else {
     const char* repr = yyjson_get_str(yyjson_obj_get(op, "representation"));
     const char* lane = lv4_is(op, "representation", "f64") ? "double" :
         lv4_is(op, "representation", "bool") ? "i32" : "i64";
     int boolean = lv4_is(op, "representation", "bool");
-    fprintf(f, "@\"nyash.array.checked_append_%s_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, %s %%%s%u)\n",
-        repr, site, lv4_u(op, "array"), lane, boolean ? "bool" : "v",
+    fprintf(f, "@\"nyash.array.checked_append_%s_v1\"(ptr %%frame, i64 %llu, i64 %s, %s %%%s%u)\n",
+        repr, site, array, lane, boolean ? "bool" : "v",
         boolean ? b : lv4_u(op, "value"));
   }
 }

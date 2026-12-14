@@ -74,6 +74,17 @@ pub(super) fn emit(
             json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
                 "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
         }
+        MirInstruction::Invoke {
+            operation: operation @ (InvokeOperation::IntrinsicArrayNew { .. } | InvokeOperation::CountedBox(_)),
+            fault_frame,
+            normal_landing,
+            fault_landing,
+        } => {
+            let operation = crate::mir::portable_string::encode_array_invoke(operation)
+                .ok_or("[freeze:contract][mir-json/invoke-operation-outside-profile]")?;
+            json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
+                "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})
+        }
         MirInstruction::InvokeNormalResult { invoke_block, dst } => {
             json!({"op": "invoke_normal_result", "invoke_block": invoke_block.as_u32(), "dst": dst.as_u32()})
         }

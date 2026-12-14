@@ -149,6 +149,8 @@ pub(super) fn parse(
             let operation = if strings && value["kind"] == "plugin_invoke" {
                 let table = plugin_table.ok_or_else(|| error("plugin-declaration-table"))?;
                 InvokeOperation::PluginInvoke(table.operation(value)?)
+            } else if strings && matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release")) {
+                parse_array_operation(value)?
             } else if strings {
                 InvokeOperation::String(parse_string_operation(value)?)
             } else {
@@ -277,6 +279,32 @@ fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> 
         }
         _ => return Err(error("invoke-outside-profile")),
     })
+}
+
+/// Exactly the approved local Array allocation and share release. Retain,
+/// other targets, nullable shares and End steps are outside this transport.
+fn parse_array_operation(row: &Value) -> Result<InvokeOperation, String> {
+    use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, MapPlacementV1};
+    if row["kind"] == "array_new" {
+        fields(row, &["kind", "placement"], &[])?;
+        if row["placement"] != "direct_counted" {
+            return Err(error("array-placement"));
+        }
+        return Ok(InvokeOperation::IntrinsicArrayNew { placement: MapPlacementV1::DirectCounted });
+    }
+    fields(row, &["kind", "value", "nullable", "builtin_target", "end"], &[])?;
+    if row["builtin_target"] != "array" {
+        return Err(error("counted-target"));
+    }
+    if !array(row, "end")?.is_empty() {
+        return Err(error("counted-end"));
+    }
+    Ok(InvokeOperation::CountedBox(CountedBoxInvokeOperation::Release {
+        object: CountedBoxTargetV1::Array,
+        value: ValueId::new(id(row, "value")?),
+        nullable: boolean(row, "nullable")?,
+        end: Box::new([]),
+    }))
 }
 
 fn parse_call(

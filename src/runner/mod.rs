@@ -20,6 +20,7 @@ mod dispatch;
 mod dump;
 mod emit;
 mod json_v1_bridge;
+pub(crate) use json_v1_bridge::VerifiedSeedRootV1;
 mod lint_fields_top;
 pub mod mir_json {
     pub mod common;

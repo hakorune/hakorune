@@ -1,0 +1,127 @@
+{
+  "fault_abi_version": 1,
+  "layouts": [],
+  "process_result_site": 9,
+  "schema": "hako.published-lifecycle-physical-program.v2",
+  "storage_profile": 1,
+  "functions": [
+    {
+      "entry": 0,
+      "name": "main",
+      "params": [],
+      "receiver": null,
+      "receiver_object": null,
+      "role": "root_i64",
+      "blocks": [
+        {
+          "id": 0,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "fault_frame_enter", "mode": "root_owned", "dst": 1}}
+          ],
+          "terminator": {"index": 1, "instruction": {"op": "invoke", "operation": {"kind": "array_new", "placement": "direct_counted", "site": 0}, "normal": 1, "fault": 11, "fault_frame": 1}},
+          "edges": [{"target": 1, "args": null}, {"target": 11, "args": null}]
+        },
+        {
+          "id": 1,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "invoke_normal_result", "dst": 2, "invoke_block": 0}},
+            {"index": 1, "instruction": {"op": "const_i64", "dst": 6, "value": 0}},
+            {"index": 2, "instruction": {"op": "const_i64", "dst": 7, "value": 1}},
+            {"index": 3, "instruction": {"op": "const_i64", "dst": 8, "value": 2}}
+          ],
+          "terminator": {"index": 4, "instruction": {"op": "jump", "target": 13, "args": null}},
+          "edges": [{"target": 13, "args": null}]
+        },
+        {
+          "id": 2,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "const_i64", "dst": 3, "value": 7}}
+          ],
+          "terminator": {"index": 1, "instruction": {"op": "invoke", "operation": {"kind": "dynamic_materialize_borrowed", "scalar": {"kind": "i64", "value": 3}, "site": 2}, "normal": 3, "fault": 9, "fault_frame": 1}},
+          "edges": [{"target": 3, "args": null}, {"target": 9, "args": null}]
+        },
+        {
+          "id": 3,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "invoke_normal_result", "dst": 4, "invoke_block": 2}}
+          ],
+          "terminator": {"index": 1, "instruction": {"op": "invoke", "operation": {"kind": "array_append", "representation": "dynamic", "array": 2, "value": 4, "site": 3}, "normal": 4, "fault": 8, "fault_frame": 1}},
+          "edges": [{"target": 4, "args": null}, {"target": 8, "args": null}]
+        },
+        {
+          "id": 4,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "invoke", "operation": {"kind": "dynamic_carrier_end", "carrier": 4, "site": 4}, "normal": 15, "fault": 9, "fault_frame": 1}},
+          "edges": [{"target": 15, "args": null}, {"target": 9, "args": null}]
+        },
+        {
+          "id": 5,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "array_length", "array": 2, "dst": 5}}
+          ],
+          "terminator": {"index": 1, "instruction": {"op": "invoke", "operation": {"kind": "counted_box_release", "builtin_target": "array", "nullable": false, "end": [], "site": 5, "value": 2}, "normal": 6, "fault": 12, "fault_frame": 1}},
+          "edges": [{"target": 6, "args": null}, {"target": 12, "args": null}]
+        },
+        {
+          "id": 6,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "return", "value": 5}},
+          "edges": []
+        },
+        {
+          "id": 8,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "invoke", "operation": {"kind": "dynamic_carrier_end", "carrier": 4, "site": 6}, "normal": 9, "fault": 10, "fault_frame": 1}},
+          "edges": [{"target": 9, "args": null}, {"target": 10, "args": null}]
+        },
+        {
+          "id": 9,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "invoke", "operation": {"kind": "counted_box_release", "builtin_target": "array", "nullable": false, "end": [], "site": 7, "value": 2}, "normal": 11, "fault": 12, "fault_frame": 1}},
+          "edges": [{"target": 11, "args": null}, {"target": 12, "args": null}]
+        },
+        {
+          "id": 10,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "invoke", "operation": {"kind": "counted_box_release", "builtin_target": "array", "nullable": false, "end": [], "site": 8, "value": 2}, "normal": 11, "fault": 12, "fault_frame": 1}},
+          "edges": [{"target": 11, "args": null}, {"target": 12, "args": null}]
+        },
+        {
+          "id": 11,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "return_fault", "fault_frame": 1}},
+          "edges": []
+        },
+        {
+          "id": 12,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "return_fault", "fault_frame": 1}},
+          "edges": []
+        },
+        {
+          "id": 13,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "phi", "dst": 9, "inputs": [{"block": 1, "value": 6}, {"block": 15, "value": 11}]}},
+            {"index": 1, "instruction": {"op": "compare", "dst": 10, "lhs": 9, "rhs": 8, "predicate": "slt"}}
+          ],
+          "terminator": {"index": 2, "instruction": {"op": "branch", "condition": 10, "then": 14, "then_args": null, "else": 5, "else_args": null}},
+          "edges": [{"target": 14, "args": null}, {"target": 5, "args": null}]
+        },
+        {
+          "id": 14,
+          "instructions": [],
+          "terminator": {"index": 0, "instruction": {"op": "invoke", "operation": {"kind": "array_append", "representation": "text", "array": 2, "value": {"kind": "static_text", "utf8": "x"}, "site": 1}, "normal": 2, "fault": 9, "fault_frame": 1}},
+          "edges": [{"target": 2, "args": null}, {"target": 9, "args": null}]
+        },
+        {
+          "id": 15,
+          "instructions": [
+            {"index": 0, "instruction": {"op": "add", "dst": 11, "lhs": 9, "rhs": 7}}
+          ],
+          "terminator": {"index": 1, "instruction": {"op": "jump", "target": 13, "args": null}},
+          "edges": [{"target": 13, "args": null}]
+        }
+      ]
+    }
+  ]
+}

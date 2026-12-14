@@ -9,6 +9,7 @@ use hakorune_mir_defs::CanonicalObjectIdV1;
 pub enum CountedBoxTargetV1 {
     Object(CanonicalObjectIdV1),
     Map,
+    Array,
 }
 
 impl std::fmt::Debug for CountedBoxTargetV1 {
@@ -16,6 +17,7 @@ impl std::fmt::Debug for CountedBoxTargetV1 {
         match self {
             Self::Object(object) => std::fmt::Debug::fmt(object, formatter),
             Self::Map => formatter.write_str("Map"),
+            Self::Array => formatter.write_str("Array"),
         }
     }
 }
@@ -24,7 +26,7 @@ impl CountedBoxTargetV1 {
     pub fn object(self) -> Option<CanonicalObjectIdV1> {
         match self {
             Self::Object(object) => Some(object),
-            Self::Map => None,
+            Self::Map | Self::Array => None,
         }
     }
 }
@@ -58,7 +60,7 @@ impl CountedBoxInvokeOperation {
     pub(crate) fn release_share(object: CountedBoxTargetV1, value: ValueId, nullable: bool) -> Self {
         let end = match object {
             CountedBoxTargetV1::Object(_) => Box::new([ObjectEndStepV1::ReleaseOuter]) as Box<[_]>,
-            CountedBoxTargetV1::Map => Box::new([]),
+            CountedBoxTargetV1::Map | CountedBoxTargetV1::Array => Box::new([]),
         };
         Self::Release { object, value, nullable, end }
     }
