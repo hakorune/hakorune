@@ -7,10 +7,12 @@ use crate::mir::resolved_semantics::{
 };
 use std::collections::BTreeMap;
 
+/// Reads are kept per reaching construction from the start, so a closed
+/// group hands each root exactly its own reads without a second pass.
 #[derive(Default)]
 struct LocalUses {
     neighbours: BTreeSet<BindingRefV1>,
-    reads: BTreeSet<SourceExprSiteV1>,
+    reads: BTreeMap<SourceExprSiteV1, BTreeSet<SourceExprSiteV1>>,
     shares: BTreeSet<SourceExprSiteV1>,
     incomplete: bool,
 }
@@ -46,7 +48,7 @@ pub(super) fn closed_groups(
     }
 
     let mut bindings = BTreeMap::<BindingRefV1, LocalUses>::new();
-    let mut read_roots = BTreeMap::new();
+    let mut read_roots = BTreeSet::new();
     for (site, reference) in ledger.variable_refs() {
         let ResolvedLexicalRefV1::Local(binding) = *reference else {
             continue;
@@ -63,8 +65,8 @@ pub(super) fn closed_groups(
         let uses = bindings.entry(binding).or_default();
         uses.incomplete |= exact.is_none();
         if let Some(construction) = exact {
-            uses.reads.insert(site.clone());
-            read_roots.insert(site, construction.construction().clone());
+            uses.reads.entry(construction.construction().clone()).or_default().insert(site.clone());
+            read_roots.insert(site);
         }
         for origin in origins.iter().flatten() {
             if let SourceValueOriginV1::Expression(origin) = origin {
@@ -89,7 +91,7 @@ pub(super) fn closed_groups(
                 if let Some(source) = allocations.get(site) {
                     source.binding() == binding
                 } else {
-                    read_roots.contains_key(site)
+                    read_roots.contains(site)
                 }
             });
         uses.incomplete |= !proved;
@@ -137,7 +139,7 @@ pub(super) fn closed_groups(
         let mut queue = vec![construction.binding()];
         let mut members = BTreeSet::new();
         let mut incomplete = false;
-        let mut reads = BTreeSet::new();
+        let mut reads = BTreeMap::<_, BTreeSet<_>>::new();
         let mut shares = BTreeSet::new();
         while let Some(binding) = queue.pop() {
             if !members.insert(binding) {
@@ -146,7 +148,9 @@ pub(super) fn closed_groups(
             let uses = bindings.remove(&binding).unwrap_or_default();
             incomplete |= uses.incomplete || !ledger.uncaptured_binding(binding);
             queue.extend(uses.neighbours);
-            reads.extend(uses.reads);
+            for (construction, sites) in uses.reads {
+                reads.entry(construction).or_default().extend(sites);
+            }
             shares.extend(uses.shares);
         }
         let mut roots = vec![construction];
@@ -167,11 +171,7 @@ pub(super) fn closed_groups(
             roots
                 .into_iter()
                 .map(|root| {
-                    let uses = reads
-                        .iter()
-                        .filter(|site| read_roots.get(*site) == Some(root.construction()))
-                        .cloned()
-                        .collect();
+                    let uses = reads.remove(root.construction()).unwrap_or_default();
                     (root, uses, shares.clone())
                 })
                 .collect(),
