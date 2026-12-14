@@ -58,22 +58,27 @@ static hako_lv4_state lv4_string_static_position(hako_lv4_state state) {
   hako_lv4_state offset = (state & LV4_STRING_STATIC_POSITION_MASK) >> LV4_STRING_STATIC_POSITION_SHIFT;
   return offset ? LV4_STRING_HOME_BASE + offset : lv4_string_rank(state);
 }
-static int lv4_string_pending(const hako_lv4_state* state, size_t count) {
-  for (size_t i = 0; i < count; i++) if (state[i] & LV4_STRING_REPLACEMENT) return 1;
+static int lv4_state_any(const hako_lv4_state* state, size_t count, hako_lv4_state mask) {
+  for (size_t i = 0; i < count; i++) if (state[i] & mask) return 1;
   return 0;
+}
+static int lv4_string_pending(const hako_lv4_state* state, size_t count) {
+  return lv4_state_any(state, count, LV4_STRING_REPLACEMENT);
 }
 static int lv4_string_call_pending(const hako_lv4_state* state, size_t count) {
-  for (size_t i = 0; i < count; i++) if (state[i] & LV4_STRING_CALL_HELD) return 1;
-  return 0;
+  return lv4_state_any(state, count, LV4_STRING_CALL_HELD);
 }
 static int lv4_string_held(const hako_lv4_state* state, size_t count) {
-  for (size_t i = 0; i < count; i++) if (state[i] & LV4_STRING_RETURN) return 1;
-  return 0;
+  return lv4_state_any(state, count, LV4_STRING_RETURN);
+}
+/* A replacement, a call-held or a returned residence blocks every new Text
+ * acquisition, hold and plain operation until it is resolved. */
+static int lv4_string_busy(const hako_lv4_state* state, size_t count) {
+  return lv4_state_any(state, count, LV4_STRING_REPLACEMENT | LV4_STRING_CALL_HELD | LV4_STRING_RETURN);
 }
 /* Holding an existing residence never changes its acquisition rank. */
 static int lv4_string_hold(hako_lv4_state* state, size_t count, int origin) {
-  if (origin < 0 || (size_t)origin >= count || lv4_string_pending(state, count) || lv4_string_call_pending(state, count) ||
-      lv4_string_held(state, count)) return 0;
+  if (origin < 0 || (size_t)origin >= count || lv4_string_busy(state, count)) return 0;
   hako_lv4_state rank = lv4_string_rank(state[origin]);
   if (rank <= LV4_STRING_HOME_BASE || rank >= LV4_STRING_LIMIT) return 0;
   for (size_t i = 0; i < count; i++) {
@@ -111,7 +116,7 @@ static int lv4_string_push(const hako_lv4_state* state, size_t count,
   return 1;
 }
 static int lv4_string_install(hako_lv4_state* state, size_t count, int origin, int replaces) {
-  if (lv4_string_pending(state, count) || lv4_string_call_pending(state, count) || lv4_string_held(state, count) || replaces < -1 ||
+  if (lv4_string_busy(state, count) || replaces < -1 ||
       (replaces >= 0 && ((size_t)replaces >= count || replaces == origin ||
           lv4_string_rank(state[replaces]) <= LV4_STRING_HOME_BASE || lv4_string_rank(state[replaces]) >= LV4_STRING_LIMIT))) return 0;
   if (origin < 0 || (size_t)origin >= count || state[origin] <= LV4_STRING_RANK_BASE ||
@@ -128,8 +133,7 @@ static int lv4_string_install(hako_lv4_state* state, size_t count, int origin, i
  * on Normal. It creates no local Home; Fault retains the original token. */
 static int lv4_string_transfer_temporary(const hako_lv4_state* state,
     hako_lv4_state* normal, size_t count, int origin) {
-  if (origin < 0 || (size_t)origin >= count || lv4_string_pending(state, count) ||
-      lv4_string_call_pending(state, count) || lv4_string_held(state, count) ||
+  if (origin < 0 || (size_t)origin >= count || lv4_string_busy(state, count) ||
       state[origin] <= LV4_STRING_RANK_BASE || state[origin] >= LV4_STRING_HOME_BASE ||
       state[origin] != lv4_string_domain_top(state, count, LV4_STRING_RANK_BASE, LV4_STRING_HOME_BASE)) return 0;
   normal[origin] = 0;

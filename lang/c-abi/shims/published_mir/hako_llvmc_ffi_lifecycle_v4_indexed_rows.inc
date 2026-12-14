@@ -238,8 +238,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       if (value->kind == LV4_TAGGED && !lv4_mark_tagged_fault_cleanup(fn, block, ri, state, faulted)) return 0;
     } else if (hako_physical_text_read_arity(ins)) {
       /* Both operands borrow at this row; no state or ownership transfer. */
-      if (faulted || lv4_string_pending(state, lv4_state_count(fn)) ||
-          lv4_string_held(state, lv4_state_count(fn)) || lv4_string_call_pending(state, lv4_state_count(fn))) return 0;
+      if (faulted || lv4_string_busy(state, lv4_state_count(fn))) return 0;
       if (hako_physical_text_read_has_from(ins)) {
         hako_lv4_value* from = lv4_index_value(fn, lv4_u(ins, "from"));
         if (!from || from->kind != LV4_I64) return 0;
