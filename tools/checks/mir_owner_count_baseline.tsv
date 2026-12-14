@@ -88,3 +88,5 @@ original_object_return_call_site_key_checks	4
 original_call_sum_projection_owners	1
 # ST-15 shares the condition producer census for borrowed Phis.
 condition_borrowed_phi_classifiers	1
+# ST-16 shares the original computed argument Normal order across both lenders and the constructor.
+computed_argument_normal_order_assemblers	1

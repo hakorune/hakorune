@@ -32,6 +32,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("static_argument_transport_owners", "static argument Forwarded transport projections"),
     ("conditional_argument_preparation_owners", "shared condition sites preparing original call actuals"),
     ("condition_borrowed_phi_classifiers", "exact borrowed Phi classification for checked conditions"),
+    ("computed_argument_normal_order_assemblers", "computed argument Normal order assembly sites"),
     ("loop_carrier_transition_owners", "SourceLoopCarrierTransitionV2 construction in production"),
     ("loop_entry_carrier_basis_owners", "LoopHeaderValueBasisV1 construction and Entry ownership"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
@@ -1042,6 +1043,12 @@ impl<'a> Visit<'a> for Census<'_> {
             return;
         }
         let method = item.method.to_string();
+        if method == "ordered_bindings_in_context"
+            && (self.path.ends_with("lexical_argument_expression.rs")
+                || self.path.ends_with("lexical_argument_expression_validation.rs"))
+        {
+            self.hit("computed_argument_normal_order_assemblers", item.method.span());
+        }
         if method == "read"
             && (self.path.ends_with("home_prefix_source_loop_dynamic.rs")
                 || self.path.ends_with("home_prefix_borrowed_nullable.rs"))

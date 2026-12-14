@@ -137,6 +137,8 @@ approved.setdefault("original_object_return_call_site_key_checks", 4)
 approved.setdefault("original_call_sum_projection_owners", 1)
 # ST-15 shares the condition producer census for borrowed Phis.
 approved.setdefault("condition_borrowed_phi_classifiers", 1)
+# ST-16 also removes the constructor's copy of the argument schedule.
+approved.setdefault("computed_argument_normal_order_assemblers", 3)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
