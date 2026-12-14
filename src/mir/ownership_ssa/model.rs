@@ -18,6 +18,8 @@ pub(crate) enum FunctionResultOwnershipV1 {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum OwnershipFunctionOwnerV1 {
+    /// The pre-source witness contract, kept only for its tests.
+    #[cfg(test)]
     Legacy(u64),
     Source(crate::mir::resolved_semantics::FunctionOwnerIdV1),
     /// A source-free root proven closed by `verify_closed_array_homes`.

@@ -130,6 +130,7 @@ pub(super) fn slots(
                 .ok_or_else(unsupported)?,
         ),
         OwnershipFunctionOwnerV1::ClosedArrayRoot(_) => None,
+        #[cfg(test)]
         OwnershipFunctionOwnerV1::Legacy(_) => return Err(unsupported()),
     };
     if abi
