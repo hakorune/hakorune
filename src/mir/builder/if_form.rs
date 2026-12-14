@@ -348,11 +348,10 @@ impl MirBuilder {
             observer.prepare_merge(self, normal_exits)?;
         }
         let slots = observer.as_deref().map_or(&[][..], |observer| observer.source_slots_v1());
-        let mut joined = self.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
+        let joined = self.join_branch_bindings_v1(pre_branch_bb, &pre_if_var_map, &[
             (normal_exits[0], &then_var_map_end),
             (normal_exits[1], &else_var_map_end),
         ], slots)?;
-        self.function_state.variable_ctx.variable_map.append(&mut joined.names);
         if let Some(observer) = observer.as_deref_mut() {
             observer.completed_merge(self, normal_exits, &joined)?;
         }

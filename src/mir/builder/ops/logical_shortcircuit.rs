@@ -255,18 +255,13 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
         .value_types
         .insert(result_val, MirType::Bool);
 
-    let mut joined = builder.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
+    let joined = builder.join_branch_bindings_v1(pre_branch_bb, &pre_if_var_map, &[
         (Some(skip_exit), &skip_var_map),
         (Some(rhs_true_exit), &rhs_true_var_map),
         (Some(rhs_false_exit), &rhs_false_var_map),
     ], source.as_ref().map_or(&[][..], |source| source.slots.as_slice()))?;
-    builder.function_state.variable_ctx.variable_map.append(&mut joined.names);
     if let Some((source, (skip, rhs))) = source.zip(skip_source.zip(rhs_source)) {
-        source.state.borrow_mut().restore_branch_normal_values_v1(
-            skip.clone(), [skip, rhs.clone(), rhs],
-            [Some(skip_exit), Some(rhs_true_exit), Some(rhs_false_exit)],
-            &source.slots, &joined,
-        )?;
+        source.state.borrow_mut().restore_branch_normal_values_v1(skip.clone(), [skip, rhs.clone(), rhs], &joined)?;
     }
     if let Some(slot) = lhs_pin_slot.as_ref() {
         builder

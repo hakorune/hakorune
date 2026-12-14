@@ -17,11 +17,15 @@ pub(in crate::mir::builder) struct BranchBindingV1 {
 }
 
 /// Reaching values for the lowerer's name cache and source binding ledger.
+/// The receipt also keeps the Normal exits and the source slots it joined,
+/// so the source state is restored from the same edges and slots.
 #[derive(Default)]
 pub(in crate::mir::builder) struct BranchBindingProjectionV1 {
     pub names: BTreeMap<String, ValueId>,
     pub source_values: BTreeMap<BindingRefV1, ValueId>,
     pub emitted_phis: Vec<BranchBindingPhiV1>,
+    pub exits: Vec<Option<BasicBlockId>>,
+    pub slots: Vec<(BindingRefV1, String)>,
 }
 
 /// The inputs given to SSA and the exact Phi issued by this branch read.
@@ -106,6 +110,21 @@ impl MirBuilder {
             .then_some(cursor))
     }
 
+    /// Join every visible binding at the current merge block and publish the
+    /// reaching values to the name cache. Both the If form and the
+    /// short-circuit merge read their Phi observations from this receipt.
+    pub(in crate::mir::builder) fn join_branch_bindings_v1(
+        &mut self,
+        branch: BasicBlockId,
+        before: &BTreeMap<String, ValueId>,
+        arms: &[(Option<BasicBlockId>, &BTreeMap<String, ValueId>)],
+        source_slots: &[(BindingRefV1, String)],
+    ) -> Result<BranchBindingProjectionV1, String> {
+        let mut joined = self.merge_branch_bindings(branch, before, arms, source_slots)?;
+        self.function_state.variable_ctx.variable_map.append(&mut joined.names);
+        Ok(joined)
+    }
+
     pub(in crate::mir::builder) fn merge_branch_bindings(
         &mut self,
         branch: BasicBlockId,
@@ -123,12 +142,17 @@ impl MirBuilder {
             .as_mut()
             .ok_or("branch binding function missing")?;
         function.update_cfg();
+        let mut projection = BranchBindingProjectionV1 {
+            exits: arms.iter().map(|(edge, _)| *edge).collect(),
+            slots: source_slots.to_vec(),
+            ..BranchBindingProjectionV1::default()
+        };
         let predecessors = arms
             .iter()
             .filter_map(|(edge, _)| *edge)
             .collect::<Vec<_>>();
         if predecessors.is_empty() {
-            return Ok(BranchBindingProjectionV1::default());
+            return Ok(projection);
         }
         let geometry = FunctionVerificationGeometry::new(function);
         let definition_block = branch_definition_block_lookup(&geometry);
@@ -191,14 +215,13 @@ impl MirBuilder {
             selected.push(name.clone());
         }
         if rows.is_empty() {
-            return Ok(BranchBindingProjectionV1::default());
+            return Ok(projection);
         }
         drop(definition_block);
         let control = Rc::clone(&self.function_state.canonical_control);
         let (values, mut emitted) = control
             .borrow_mut()
             .read_branch_bindings(self, block, branch, &rows)?;
-        let mut projection = BranchBindingProjectionV1::default();
         let mut phi_rows = Vec::new();
         for ((row, value), name) in rows.into_iter().zip(values).zip(selected) {
             if row.reusable.is_none() && row.incoming.len() > 1 {
