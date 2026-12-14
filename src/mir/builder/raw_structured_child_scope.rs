@@ -162,6 +162,12 @@ where
     type StatementInput = ASTNode;
     type ExpressionInput = ASTNode;
 
+    fn prepare_short_circuit_slots_v1(
+        &self, builder: &MirBuilder,
+    ) -> Result<Option<super::ops::ShortCircuitSourceSlotsV1>, String> {
+        self.child.prepare_short_circuit_slots_v1(builder)
+    }
+
     fn complete_short_circuit_expression_v1(
         &mut self, completed: &super::ops::CompletedLogicalShortCircuitV1,
     ) -> Result<(), String> {

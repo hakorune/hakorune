@@ -10,9 +10,9 @@ static int lv4_handle_alias_readable(const hako_lv4_input* in,
 }
 
 /* A Normal result remains readable only for the exact live carrier origin. */
-static int lv4_dynamic_carrier_readable(const hako_lv4_value* value,
+static int lv4_dynamic_carrier_readable(const hako_lv4_function_index* fn, const hako_lv4_value* value,
     const hako_lv4_state* state, int faulted) {
-  return !faulted && lv4_dynamic_carrier_live(value, state);
+  return !faulted && lv4_dynamic_carrier_live(fn, value, state);
 }
 
 /* Bare integer guards have no MIR Fault edge. Remember any verified visit
@@ -46,7 +46,10 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       } else if (value->kind == LV4_TEXT_OPERAND) {
         if (!lv4_text_readable(fn, value, state)) return 0;
       } else if (value->kind == LV4_DYNAMIC_CARRIER) {
-        if (!lv4_dynamic_carrier_readable(value, state, faulted)) return 0;
+        /* A unanimous alias has no read or transfer effect. Every operation
+           using it still checks the exact original token's current state. */
+        if (value->carrier_alias == SIZE_MAX &&
+            !lv4_dynamic_carrier_readable(fn, value, state, faulted)) return 0;
       } else if (value->kind == LV4_HANDLE) {
         if (!lv4_value_alias_root(fn, value) ||
             !lv4_handle_alias_readable(in, fn, value, state, lv4_u(block, "id"))) return 0;
@@ -136,7 +139,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
           source->kind != LV4_DYNAMIC_CARRIER)) return 0;
       /* A Copy of a carrier is a read alias of the one live lease. */
       if (source->kind == LV4_DYNAMIC_CARRIER &&
-          !lv4_dynamic_carrier_readable(source, state, faulted)) return 0;
+          !lv4_dynamic_carrier_readable(fn, source, state, faulted)) return 0;
       if (source->kind == LV4_MIXED_OBJECT &&
           (faulted || !lv4_mixed_result_readable(in, fn, source, state, lv4_u(block, "id")))) return 0;
       if (source->kind == LV4_BORROWED_OBJECT &&
@@ -174,7 +177,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
         if (faulted || !dynamic || !scalar ||
             (scalar->kind != LV4_I64 && scalar->kind != LV4_BOOL)) return 0;
         if (dynamic->kind == LV4_DYNAMIC_CARRIER) {
-          if (!lv4_dynamic_carrier_readable(dynamic, state, faulted)) return 0;
+          if (!lv4_dynamic_carrier_readable(fn, dynamic, state, faulted)) return 0;
         } else if (!lv4_borrowed_formal_parameter(fn, dynamic)) return 0;
         continue;
       }
@@ -212,7 +215,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
           carrier->kind != LV4_DYNAMIC_CARRIER) return 0;
       /* An opaque carrier answers by its runtime null kind while it is still live. */
       if (carrier->kind == LV4_DYNAMIC_CARRIER &&
-          !lv4_dynamic_carrier_readable(carrier, state, faulted)) return 0;
+          !lv4_dynamic_carrier_readable(fn, carrier, state, faulted)) return 0;
       if (carrier->kind == LV4_SLOT_BORROW &&
           (faulted || !lv4_slot_borrow_readable(in, fn, carrier, state, lv4_u(block, "id")))) return 0;
       if (carrier->kind == LV4_MIXED_OBJECT &&

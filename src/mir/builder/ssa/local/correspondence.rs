@@ -498,8 +498,8 @@ impl LocalSsaPhysicalIndexV1 {
         }
     }
 
-    fn observed_definition(&self, function: &MirFunction, value: ValueId) -> Option<Definition> {
-        let actual = definition(function, value)?;
+    fn observed_definition(&self, geometry: &FunctionVerificationGeometry<'_>, value: ValueId) -> Option<Definition> {
+        let actual = indexed_definition(geometry, value)?;
         if let Some(phi) = self.phis.get(&value) {
             if actual.binding() != phi.current().ok() {
                 return None;
@@ -522,11 +522,20 @@ impl LocalSsaPhysicalIndexV1 {
         from: ValueId,
         to: ValueId,
     ) -> Option<Rc<LocalSsaPhysicalRelationV1>> {
+        self.loan_with_geometry(&FunctionVerificationGeometry::new(function), from, to)
+    }
+
+    pub(in crate::mir::builder) fn loan_with_geometry(
+        &mut self,
+        geometry: &FunctionVerificationGeometry<'_>,
+        from: ValueId,
+        to: ValueId,
+    ) -> Option<Rc<LocalSsaPhysicalRelationV1>> {
         if from == to && !self.rows.contains_key(&(from, to)) {
             let row = Rc::new(LocalSsaPhysicalRelationV1 {
                 from,
                 to,
-                source: self.observed_definition(function, from)?,
+                source: self.observed_definition(geometry, from)?,
                 target: None,
                 step: Step::Identity,
             });

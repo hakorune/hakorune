@@ -212,23 +212,33 @@ impl PrefixLocalFlow<'_> {
         value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
         flow: &crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1,
     ) -> Option<std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>> {
-        let StoredLocal::DynamicInvocationResult { frame } = self.locals.get(&binding)? else {
-            return None;
-        };
+        let frame = self.stored_dynamic_initializer_v1(binding)?;
         let definition = frame.source().nodes().first()?.site();
         let origin = flow.alias_origin_with_expression_boundary(value,
             |site| self.input.function().variable_ref(site), |site| site == definition)?;
         if !matches!(flow.origin(origin), Some(crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Expression(site))
             if site == definition) { return None; }
-        let owner = frame.dynamic_home_binding_v1()?;
-        if !matches!(self.locals.get(&owner), Some(StoredLocal::DynamicInvocationResult { frame })
-            if frame.binding() == owner && frame.owns_dynamic_result_v1()) {
-            return None;
-        }
         (frame.is_dynamic_value()
             && frame.source().owner() == binding.owner()
             && frame.binding() == binding)
             .then(|| std::rc::Rc::clone(frame))
+    }
+
+    pub(super) fn stored_dynamic_initializer_v1(
+        &self,
+        binding: BindingRefV1,
+    ) -> Option<&std::rc::Rc<super::super::CheckedInitializerExpressionFrameV1>> {
+        let StoredLocal::DynamicInvocationResult { frame } = self.locals.get(&binding)? else {
+            return None;
+        };
+        if let Some(owner) = frame.dynamic_home_binding_v1() {
+            if !matches!(self.locals.get(&owner), Some(StoredLocal::DynamicInvocationResult { frame })
+                if frame.binding() == owner && frame.owns_dynamic_result_v1())
+            {
+                return None;
+            }
+        }
+        Some(frame)
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn install_borrowed_nullable(

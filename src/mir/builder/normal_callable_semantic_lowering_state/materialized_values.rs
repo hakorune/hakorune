@@ -333,6 +333,45 @@ impl MaterializedValuesV1 {
     }
 
 
+    pub(super) fn common_normal_provenance<'a>(
+        binding: &BindingRefV1,
+        normal: impl Iterator<Item = (BasicBlockId, &'a Self)>,
+        value: ValueId,
+        phi: Option<&crate::mir::builder::BranchBindingPhiV1>,
+    ) -> Result<Option<LocalProvenanceV1>, String> {
+        let mut common: Option<LocalProvenanceV1> = None;
+        for (predecessor, arm) in normal {
+            let Some(entry) = arm.entries.get(binding) else { return Ok(None); };
+            let Some(proof) = &entry.provenance else { return Ok(None); };
+            if phi.map_or(Some(value), |phi| phi.input_value(predecessor)) != Some(entry.value) {
+                return Ok(None);
+            }
+            match &mut common {
+                None => common = Some(proof.clone()),
+                Some(previous) if previous.same_producer_v1(proof) => {
+                    for row in &proof.copies {
+                        if !previous.copies.contains(row) {
+                            previous.copies.push(row.clone());
+                        }
+                    }
+                }
+                Some(_) => return Ok(None),
+            }
+        }
+        if let (Some(proof), Some(phi)) = (&mut common, phi) {
+            let row = phi.original()?;
+            if row.1.dst_value() != Some(value) {
+                return Err("[freeze:contract][forwarded-copy/branch-destination]".into());
+            }
+            proof.copies.push(row.clone());
+            if proof.loan_copies(proof.root, proof.root_value, value).is_err() {
+                // The incoming values do not share the same generation.
+                return Ok(None);
+            }
+        }
+        Ok(common)
+    }
+
     pub(super) fn provenance(&self, binding: &BindingRefV1) -> Option<LocalProvenanceV1> {
         self.entries
             .get(binding)

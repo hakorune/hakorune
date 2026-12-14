@@ -47,6 +47,9 @@ pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
     fn scope_ending_names_v1(&self) -> &[String] {
         &[]
     }
+    fn prepare_source_slots(&mut self, _builder: &mut MirBuilder) -> Result<(), String> {
+        Ok(())
+    }
     fn enter_branch(&mut self, _branch: IfBranchKindV1) -> Result<(), String> {
         Ok(())
     }
@@ -66,7 +69,7 @@ pub(in crate::mir::builder) trait IfFormPhysicalObserverV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _normal_exits: [Option<crate::mir::BasicBlockId>; 2],
-        _source_values: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, ValueId>,
+        _joined: &super::ssa::binding::branch::BranchBindingProjectionV1,
     ) -> Result<(), String> { Ok(()) }
     fn before_branches(&mut self, function: &crate::mir::MirFunction,
         pending: std::rc::Rc<IfConditionMaterializationV1>) -> Result<(), String>;
@@ -177,6 +180,10 @@ impl MirBuilder {
             observer.as_deref_mut().expect("armed condition observer").before_branches(function, std::rc::Rc::clone(&pending))?;
             Some(pending)
         } else { None };
+
+        if let Some(observer) = observer.as_deref_mut() {
+            observer.prepare_source_slots(self)?;
+        }
 
         // Snapshot variables before entering branches
         let mut pre_if_var_map = self.function_state.variable_ctx.variable_map.clone();
@@ -341,13 +348,13 @@ impl MirBuilder {
             observer.prepare_merge(self, normal_exits)?;
         }
         let slots = observer.as_deref().map_or(&[][..], |observer| observer.source_slots_v1());
-        let joined = self.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
+        let mut joined = self.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
             (normal_exits[0], &then_var_map_end),
             (normal_exits[1], &else_var_map_end),
         ], slots)?;
-        self.function_state.variable_ctx.variable_map.extend(joined.names);
+        self.function_state.variable_ctx.variable_map.append(&mut joined.names);
         if let Some(observer) = observer.as_deref_mut() {
-            observer.completed_merge(self, normal_exits, &joined.source_values)?;
+            observer.completed_merge(self, normal_exits, &joined)?;
         }
         self.pop_if_merge();
         // Pop merge debug region

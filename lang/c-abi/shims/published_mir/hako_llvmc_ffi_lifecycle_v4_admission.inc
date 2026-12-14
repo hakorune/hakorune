@@ -201,13 +201,18 @@ static int lv4_null_lane_present(hako_lv4_function_index* fn, uint32_t value) {
   return 0;
 }
 
-/* The exact value must still be a caller-owned carrier on this edge. */
-static int lv4_dynamic_carrier_live(const hako_lv4_value* value, const hako_lv4_state* state) {
-  if (!value || value->kind != LV4_DYNAMIC_CARRIER || value->origin < 0) return 0;
-  hako_lv4_state mode = state[value->origin];
-  if (mode == LV4_DYNAMIC_CARRIER_LIVE) return 1;
-  return (mode == LV4_DYNAMIC_CARRIER_BORROWED || mode == LV4_DYNAMIC_CARRIER_JOINED) &&
-      value->carrier_support >= 0 && state[value->carrier_support] == LV4_DYNAMIC_CARRIER_LIVE;
+/* A borrowed lane is live only while its exact chain ends at a live owner. */
+static int lv4_dynamic_carrier_live(const hako_lv4_function_index* fn,
+    const hako_lv4_value* value, const hako_lv4_state* state) {
+  for (size_t remaining = fn->value_count; value && remaining; remaining--) {
+    if (value->kind != LV4_DYNAMIC_CARRIER || value->origin < 0) return 0;
+    hako_lv4_state mode = state[value->origin];
+    if (mode == LV4_DYNAMIC_CARRIER_LIVE) return 1;
+    if ((mode != LV4_DYNAMIC_CARRIER_BORROWED && mode != LV4_DYNAMIC_CARRIER_JOINED) ||
+        value->carrier_support >= fn->value_count) return 0;
+    value = &fn->values[value->carrier_support];
+  }
+  return 0;
 }
 
 static int lv4_dynamic_operand_live(hako_lv4_function_index* fn, yyjson_val* operand,

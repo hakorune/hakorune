@@ -79,7 +79,7 @@ impl BranchNormalDynamicSourceV1 {
 pub(crate) enum DynamicBranchInputV1 {
     Borrowed {
         producer: SourceLoopDynamicProducerV1,
-        support: BindingRefV1,
+        support: LiveHomeV1,
     },
     Transfer {
         producer: SourceLoopDynamicProducerV1,
@@ -101,12 +101,27 @@ impl DynamicBranchInputV1 {
         }
     }
 
+    pub(crate) fn transferred_branch_v2(&self) -> Option<&Rc<BranchNormalDynamicSourceV1>> {
+        match self {
+            Self::Transfer { home: LiveHomeV1::DynamicBranch(branch), .. } => Some(branch),
+            _ => None,
+        }
+    }
+
     pub(crate) fn owns(&self) -> bool {
         !matches!(self, Self::Borrowed { .. })
     }
 }
 
 impl BranchNormalDynamicSourceV1 {
+    pub(crate) fn supports_dynamic_inputs_v1(&self, homes: &[LiveHomeV1]) -> bool {
+        self.incoming().iter().all(|(_, _, input)| match input {
+            DynamicBranchInputV1::Borrowed { support, .. } => support.supports_dynamic_read_v1(homes),
+            input => input.transferred_branch_v2()
+                .is_none_or(|source| source.supports_dynamic_inputs_v1(homes)),
+        })
+    }
+
     pub(crate) fn corroborates_original(&self) -> bool {
         self.original_edges_match()
             && self.incoming().iter().all(|(_, value, input)| {
@@ -219,7 +234,7 @@ impl PrefixLocalFlow<'_> {
             SourceLoopDynamicProducerV1::Header(_) | SourceLoopDynamicProducerV1::After { .. }
             | SourceLoopDynamicProducerV1::BranchNormal(_) => {}
             SourceLoopDynamicProducerV1::BindingRebind(frame)
-                if frame.retains_dynamic_root_v2() => {}
+                if frame.retains_dynamic_root_v2() || frame.owns_lexical_dynamic_v2() => {}
             _ => return None,
         }
         producer.matches_value_v1(flow, binding, value).then(|| LoopDynamicReadV1 {
@@ -273,10 +288,7 @@ impl PrefixLocalFlow<'_> {
         }
         drop(candidates);
         drop(plans);
-        if let Some(StoredLocal::DynamicInvocationResult { frame }) = self.locals.get(&binding) {
-            let owner = frame.dynamic_home_binding_v1()?;
-            if !matches!(self.locals.get(&owner), Some(StoredLocal::DynamicInvocationResult { frame })
-                if frame.binding() == owner && frame.owns_dynamic_result_v1()) { return None; }
+        if let Some(frame) = self.stored_dynamic_initializer_v1(binding) {
             let producer = SourceLoopDynamicProducerV1::Initializer(Rc::clone(frame));
             return producer.matches_value_v1(flow, binding, value).then_some((value, producer));
         }
@@ -302,16 +314,22 @@ impl PrefixLocalFlow<'_> {
             if let Some((_, producer)) = locals.dynamic_producer_for_value_v1(binding, value, flow) {
                 match &producer {
                     SourceLoopDynamicProducerV1::Initializer(frame) => {
-                        let support = frame.dynamic_home_binding_v1()?;
-                        if support != binding {
+                        let support = frame.live_dynamic_support_v1(prior)?;
+                        if support.binding() != binding {
                             return Some(Input::Borrowed { producer, support });
                         }
                     }
                     SourceLoopDynamicProducerV1::BindingRebind(frame)
-                        if frame.is_lexical_dynamic_rebind_v1() && frame.retains_dynamic_root_v2() =>
+                        if frame.owns_lexical_dynamic_v2() =>
                     {
                         let home = LiveHomeV1::DynamicRebind(Rc::clone(frame));
                         return Some(Input::Transfer { producer, home });
+                    }
+                    SourceLoopDynamicProducerV1::BranchNormal(branch) => {
+                        let home = LiveHomeV1::DynamicBranch(Rc::clone(branch));
+                        if home.supports_dynamic_read_v1(prior) {
+                            return Some(Input::Transfer { producer, home });
+                        }
                     }
                     _ => {}
                 }
@@ -353,10 +371,13 @@ impl PrefixLocalFlow<'_> {
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn rebind_dynamic_v1(
         &mut self, homes: &mut HomesV1, frame: &Rc<CheckedBindingRebindFrameV1>,
-    ) {
-        homes.install(LiveHomeV1::DynamicRebind(Rc::clone(frame)));
+    ) -> bool {
+        if !homes.commit_dynamic_rebind_v1(frame) {
+            return false;
+        }
         self.store(frame.target(), StoredLocal::LexicalDynamic(
             SourceLoopDynamicProducerV1::BindingRebind(Rc::clone(frame)),
         ));
+        true
     }
 }

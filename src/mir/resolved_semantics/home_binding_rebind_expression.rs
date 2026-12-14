@@ -17,7 +17,11 @@ pub(crate) enum BindingRebindDestinationV1 {
     DeclaredRead(super::super::BorrowedResultReadV1),
     Integer,
     Bool,
-    DynamicLocal { support: Option<BindingRefV1> },
+    DynamicLocal {
+        support: Option<LiveHomeV1>,
+        moved: Option<Rc<CheckedInitializerExpressionFrameV1>>,
+    },
+    DynamicReplacement(Rc<CheckedBindingRebindFrameV1>),
     DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
     TextStatic(SourceExprSiteV1),
     TextRetiresScope {
@@ -82,11 +86,37 @@ impl CheckedBindingRebindFrameV1 {
     pub(crate) fn retains_dynamic_root_v2(&self) -> bool {
         self.is_dynamic_rebind_v1() && self.evaluation.owned_result_nodes().contains(&0)
     }
+    pub(in crate::mir::resolved_semantics) fn is_moved_dynamic_tail_v1(
+        self: &Rc<Self>, target: BindingRefV1, homes: &[LiveHomeV1],
+    ) -> bool {
+        self.target() == target
+            && self.moved_dynamic_initializer_v2().is_some()
+            && homes.last() == Some(&LiveHomeV1::DynamicRebind(Rc::clone(self)))
+    }
+
+    pub(crate) fn moved_dynamic_initializer_v2(&self) -> Option<&Rc<CheckedInitializerExpressionFrameV1>> {
+        match &self.destination {
+            BindingRebindDestinationV1::DynamicLocal { moved, .. } => moved.as_ref(),
+            _ => None,
+        }
+    }
+    pub(crate) fn owns_lexical_dynamic_v2(&self) -> bool {
+        self.is_lexical_dynamic_rebind_v1()
+            && (self.retains_dynamic_root_v2() || self.moved_dynamic_initializer_v2().is_some())
+    }
+    pub(crate) fn previous_dynamic_home_v2(&self) -> Option<LiveHomeV1> {
+        match &self.destination {
+            BindingRebindDestinationV1::DynamicReplacement(previous) =>
+                Some(LiveHomeV1::DynamicRebind(Rc::clone(previous))),
+            _ => None,
+        }
+    }
     pub(crate) fn is_dynamic_rebind_v1(&self) -> bool {
         self.is_dynamic_loop_carrier_v1() || self.is_lexical_dynamic_rebind_v1()
     }
     pub(crate) fn is_lexical_dynamic_rebind_v1(&self) -> bool {
-        matches!(self.destination, BindingRebindDestinationV1::DynamicLocal { .. })
+        matches!(self.destination, BindingRebindDestinationV1::DynamicLocal { .. }
+            | BindingRebindDestinationV1::DynamicReplacement(_))
     }
     pub(crate) fn owned_dynamic_loop_carrier_v2(&self) -> Option<&Rc<LoopHeaderValueBasisV1>> {
         match &self.destination {
@@ -209,10 +239,16 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         {
             return Ok(None)
         }
-        BindingRebindDestinationV1::DynamicLocal { support }
-            if support.is_some_and(|support| support == *target
-                || support.owner() != source.owner()
-                || !prior_homes.contains(&LiveHomeV1::Stable(support)))
+        BindingRebindDestinationV1::DynamicReplacement(previous)
+            if !previous.is_moved_dynamic_tail_v1(*target, &prior_homes) =>
+        {
+            return Ok(None);
+        }
+        BindingRebindDestinationV1::DynamicLocal { support, moved }
+            if moved.is_some()
+                || support.as_ref().is_some_and(|support| support.binding() == *target
+                    || support.owner() != source.owner()
+                    || !support.supports_dynamic_read_v1(&prior_homes))
                 || prior_homes.iter().any(|home| home.binding() == *target) =>
         {
             return Ok(None)
@@ -280,29 +316,41 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         && matches!(destination, BindingRebindDestinationV1::Integer
             | BindingRebindDestinationV1::Bool | BindingRebindDestinationV1::TextStatic(_))
     {
-        destination = BindingRebindDestinationV1::DynamicLocal { support: None };
+        destination = BindingRebindDestinationV1::DynamicLocal { support: None, moved: None };
     }
     let class = match destination {
         BindingRebindDestinationV1::DeclaredRead(_) => Class::BoxReference,
         BindingRebindDestinationV1::Integer => Class::I64,
         BindingRebindDestinationV1::Bool => Class::Bool,
-        BindingRebindDestinationV1::DynamicLoopCarrier(_) | BindingRebindDestinationV1::DynamicLocal { .. } => Class::Dynamic,
+        BindingRebindDestinationV1::DynamicLoopCarrier(_)
+        | BindingRebindDestinationV1::DynamicLocal { .. }
+        | BindingRebindDestinationV1::DynamicReplacement(_) => Class::Dynamic,
         _ => Class::String,
     };
     let text = class == Class::String;
     if evaluation.transfers_node(0) || evaluation.root_class() != Leaf::Value(class) {
         reject_rebind!("root-class-or-transfer");
     }
-    if matches!(destination, BindingRebindDestinationV1::DynamicLocal { .. })
-        && !evaluation.owned_result_nodes().contains(&0)
-    {
-        reject_rebind!("owned-result-destination");
+    if !evaluation.owned_result_nodes().contains(&0) {
+        match &mut destination {
+            BindingRebindDestinationV1::DynamicLocal { moved, .. } => {
+                let Some(original) = lexical_dynamic_move_source_v2(input, *target, &evaluation) else {
+                    reject_rebind!("owned-result-destination");
+                };
+                *moved = Some(Rc::clone(original));
+            }
+            BindingRebindDestinationV1::DynamicReplacement(_) => {
+                reject_rebind!("owned-result-destination");
+            }
+            _ => {}
+        }
     }
     // Rebinding a non-owning Text root keeps its original read and child
     // acquisitions; the destination decides whether an owned root is legal.
     if !text && evaluation.owned_result_nodes().contains(&0) {
         let supported = match &destination {
-            BindingRebindDestinationV1::DynamicLocal { .. } => true,
+            BindingRebindDestinationV1::DynamicLocal { .. }
+            | BindingRebindDestinationV1::DynamicReplacement(_) => true,
             BindingRebindDestinationV1::DynamicLoopCarrier(basis) => match basis.entry_producer() {
                 SourceLoopValueProducerV1::Dynamic(entry) => entry.invocation_home_v1()
                     .is_some_and(|home| prior_homes.contains(&LiveHomeV1::Stable(home))),
@@ -328,6 +376,31 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         Err(Refusal::Installation) => reject_rebind!("installation"),
         Err(Refusal::FieldBatch) => reject_rebind!("field-batch"),
     }
+}
+
+/// A move preserves the original acquisition and extends the holder's scope.
+fn lexical_dynamic_move_source_v2<'a>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    target: BindingRefV1,
+    evaluation: &'a CheckedExpressionEvaluationV1,
+) -> Option<&'a Rc<CheckedInitializerExpressionFrameV1>> {
+    if evaluation.source().nodes().len() != 1 {
+        return None;
+    }
+    let original = evaluation.references().get(&0)?;
+    let CheckedExpressionReferenceV1::DynamicInvocationResult(initializer) = original else {
+        return None;
+    };
+    if !initializer.owns_dynamic_result_v1()
+        || original.live_lexical_dynamic_support_v1(evaluation.prior_homes())
+            != Some(LiveHomeV1::Stable(initializer.binding()))
+    {
+        return None;
+    }
+    let function = input.function();
+    let from = function.binding(initializer.binding())?.owner_scope();
+    let to = function.binding(target)?.owner_scope();
+    (!function.scopes_until(from, to)?.is_empty()).then_some(initializer)
 }
 
 #[cfg(test)]

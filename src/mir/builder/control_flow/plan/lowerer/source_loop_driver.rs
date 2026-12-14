@@ -50,6 +50,7 @@ pub(in crate::mir) struct EmittedLoopForkV2 {
     pub(in crate::mir) normal: (bool, bool),
     pub(in crate::mir) join: Option<BasicBlockId>,
     pub(in crate::mir) condition_materialization: Rc<crate::mir::builder::IfConditionMaterializationV1>,
+    pub(in crate::mir) binding_joins: Vec<crate::mir::builder::BranchBindingPhiV1>,
     pub(in crate::mir) joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchScalarPhiObservationV1>>,
     pub(in crate::mir) text_joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchTextPhiObservationV1>>,
     pub(in crate::mir) dynamic_joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchDynamicPhiObservationV1>>,
@@ -481,8 +482,10 @@ impl Driver<'_, '_, '_, '_, '_> {
         self.frame(builder, condition, entry, condition_value, None, None)?;
 
         let state = super::source_loop_frames::prepare_if_observer(builder, self.port, &self.product, condition)?;
+        let mut binding_joins = Vec::new();
         {
             let mut observers = IfObserversV1 {
+                binding_joins: Some(&mut binding_joins),
                 state,
                 condition: Some(lowered.observe_source_loop_v2(Rc::clone(&self.product), condition)),
             };
@@ -593,7 +596,7 @@ impl Driver<'_, '_, '_, '_, '_> {
             .unwrap_or([yes_end, no_end]);
         self.forks.push(EmittedLoopForkV2 { condition, yes, no, starts: (yes_bb, no_bb), ends: (ends[0], ends[1]),
             normal: (yes_normal, no_normal), join: (yes_normal || no_normal).then_some(join),
-            condition_materialization: pending, joins, text_joins, dynamic_joins });
+            condition_materialization: pending, binding_joins, joins, text_joins, dynamic_joins });
         Ok(yes_normal || no_normal)
     }
     /// Scalar and Text keep distinct typed source identities; their physical

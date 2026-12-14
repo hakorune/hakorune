@@ -20,6 +20,7 @@ pub(in crate::mir::builder) struct MirBindingSsaAdapterV1<'a> {
     phis: &'a mut PhiTxn,
     deferred_reachable_block: Option<BasicBlockId>,
     analysis: OnceCell<PhiInputAnalysisV1>,
+    completed_phis: BTreeSet<ValueId>,
 }
 
 struct PhiInputAnalysisV1 {
@@ -36,6 +37,7 @@ impl<'a> MirBindingSsaAdapterV1<'a> {
             phis,
             deferred_reachable_block: None,
             analysis: OnceCell::new(),
+            completed_phis: BTreeSet::new(),
         }
     }
 
@@ -70,8 +72,13 @@ impl<'a> MirBindingSsaAdapterV1<'a> {
             phis,
             deferred_reachable_block: Some(deferred_reachable_block),
             analysis: OnceCell::new(),
+            completed_phis: BTreeSet::new(),
         }
     }
+    pub(in crate::mir::builder) fn take_completed_phis(&mut self) -> BTreeSet<ValueId> {
+        std::mem::take(&mut self.completed_phis)
+    }
+
 }
 
 impl BindingSsaIrV1 for MirBindingSsaAdapterV1<'_> {
@@ -103,6 +110,7 @@ impl BindingSsaIrV1 for MirBindingSsaAdapterV1<'_> {
     ) -> Result<(), String> {
         self.phis
             .patch_phi_inputs(self.builder, token, inputs.to_vec(), "binding-ssa-patch")?;
+        self.completed_phis.insert(token.dst());
         Ok(())
     }
 

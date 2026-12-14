@@ -226,11 +226,14 @@ pub(super) fn observe<E>(
     } else {
         None
     };
+    let lexical_carrier = |site: &SourceExprSiteV1| locals.current_dynamic_argument_read_v1(site, homes)
+        .filter(CheckedExpressionReferenceV1::is_lexical_dynamic_carrier_v1);
+    let root_carrier = root_reference.then(|| lexical_carrier(site)).flatten();
     if !prepared.has_core()
         && !prepared.has_owned_text_call()
         && !prepared.has_static_i64_call()
         && !prepared.has_dynamic_invocation_call()
-        && !(root_reference && locals.dynamic_invocation_result_reference_v1(site).is_some())
+        && root_carrier.is_none()
         && !root_compare
         && !(root_add && has_parent_text)
         && !signed_entry
@@ -249,8 +252,13 @@ pub(super) fn observe<E>(
         prepared,
         &reads,
         &dynamic_reads,
-        &mut |site| locals.current_dynamic_argument_read_v1(site, homes)
-            .filter(CheckedExpressionReferenceV1::is_lexical_dynamic_carrier_v1),
+        &mut |read| {
+            if read == site {
+                root_carrier.clone()
+            } else {
+                lexical_carrier(read)
+            }
+        },
         signed_root_sum,
         loop_scalar_requested,
         &mut |site| super::argument_expression::entry_formal_reference(input, locals, site),

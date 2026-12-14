@@ -100,7 +100,7 @@ impl ScheduleCheck<'_, '_> {
                     return Some(result);
                 }
                 let producer = join.source.incoming()[arm].2.carrier()?;
-                dynamic_branch_value_v1(producer, self.values)
+                dynamic_branch_value_v1(producer, self.values, self.draft.dynamic_joins_v2())
             };
             if !join.source.corroborates_original()
                 || join.source.site() != site

@@ -1,0 +1,38 @@
+static box Sink {
+  read(line, offset: i64) {
+    local s = "" + line
+    print(s)
+    return offset
+  }
+}
+static box Main {
+  bad(): i64 { return me.bad_inner(null) }
+  bad_inner(k): i64 {
+    local text = "" + k
+    print(text)
+    return 1
+  }
+
+  scan(src, mode: i64): i64 {
+    local start = src.substring(0, 3)
+    local target = start
+    if mode >= 0 {
+      target = start.substring(0, 3)
+    }
+    local result = target
+    if mode > 0 {
+      local piece = target.substring(1, 3)
+      result = piece
+      if mode > 1 && piece.length() > 0 {
+        result = piece.substring(0, 1)
+      }
+    }
+    return Sink.read(result, me.bad())
+  }
+
+  retain_untyped_input() { return me.scan(false, 0) }
+
+  main() {
+    return me.scan("abc", 2)
+  }
+}

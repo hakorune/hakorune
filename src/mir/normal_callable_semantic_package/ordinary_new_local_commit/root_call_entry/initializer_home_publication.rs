@@ -487,7 +487,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 Producer::Dynamic(dynamic) => {
                     ExpressionReferenceReadV1::validate_dynamic_binding_v2(
-                        *binding, dynamic, read, context, function,
+                        *binding, dynamic, read, context, function, finishing,
                     )?;
                     let reason = "source-loop/dynamic-point-binding";
                     let end = self.project_loop_carrier_end_v2(read, producer, reason, reason)?

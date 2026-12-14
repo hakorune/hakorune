@@ -59,6 +59,12 @@ impl LiveHomeV1 {
     pub(crate) fn owner(&self) -> crate::mir::resolved_semantics::FunctionOwnerIdV1 {
         self.binding().owner()
     }
+    pub(crate) fn supports_dynamic_read_v1(&self, homes: &[Self]) -> bool {
+        homes.contains(self) && match self {
+            Self::DynamicBranch(source) => source.supports_dynamic_inputs_v1(homes),
+            _ => true,
+        }
+    }
     pub(crate) fn stable_origin(&self) -> Option<BindingRefV1> {
         match self {
             Self::Stable(binding) | Self::Acquired { binding, .. } => Some(*binding),
@@ -228,7 +234,7 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn rebind_destination_v1(
         &self,
         binding: BindingRefV1,
-        homes: &[LiveHomeV1],
+        homes: &HomesV1,
     ) -> Option<BindingRebindDestinationV1> {
         if self.can_rebind_integer_v1(binding, homes) {
             return Some(BindingRebindDestinationV1::Integer);
@@ -255,14 +261,22 @@ impl PrefixLocalFlow<'_> {
             StoredLocal::DynamicInvocationResult { frame }
                 if self.source_loop_header_basis_v1(binding).is_none() =>
             {
-                let support = frame.dynamic_home_binding_v1()?;
-                (support != binding && homes.contains(&LiveHomeV1::Stable(support)))
-                    .then_some(BindingRebindDestinationV1::DynamicLocal { support: Some(support) })
+                let support = frame.dynamic_support_v1()?;
+                (support.binding() != binding && support.supports_dynamic_read_v1(homes))
+                    .then_some(BindingRebindDestinationV1::DynamicLocal {
+                        support: Some(support), moved: None,
+                    })
+            }
+            StoredLocal::LexicalDynamic(SourceLoopDynamicProducerV1::BindingRebind(frame))
+                if frame.is_moved_dynamic_tail_v1(binding, homes)
+                    && !homes.text_ends_v1().iter().any(|end| end.older.contains(&LiveHomeV1::DynamicRebind(Rc::clone(frame)))) =>
+            {
+                Some(BindingRebindDestinationV1::DynamicReplacement(Rc::clone(frame)))
             }
             StoredLocal::Null if self.scalar_can_rebind_dynamic_v1(binding)
                 && !homes.iter().any(|home| home.binding() == binding) =>
             {
-                Some(BindingRebindDestinationV1::DynamicLocal { support: None })
+                Some(BindingRebindDestinationV1::DynamicLocal { support: None, moved: None })
             }
             StoredLocal::Trivial(Some(SourceScalarKind::Bool))
                 if !homes.iter().any(|home| home.binding() == binding) =>

@@ -34,13 +34,29 @@ static hako_lv4_state lv4_map_transfer(int origin) {
 #define LV4_STRING_RETURN (UINT64_C(1) << 61)
 #define LV4_STRING_CALL_HELD (UINT64_C(1) << 60)
 /* Carrier descriptors can be live Static, Owned, or either after a join.
- * A virtual Home rank also orders Static residences; zero means spent. */
+ * A Static descriptor retains only its position for a future replacement. */
 #define LV4_STRING_STATIC (UINT64_C(1) << 59)
 #define LV4_STRING_OWNED (UINT64_C(1) << 58)
 #define LV4_STRING_POSSIBLE (LV4_STRING_STATIC | LV4_STRING_OWNED)
 #define LV4_STRING_REPLACEMENT (LV4_STRING_OLD | LV4_STRING_NEW)
+/* A mixed descriptor can have different owned and static positions.
+ * The primary position uses the original rank field; the spare bits hold
+ * the static offset only when the two positions differ. */
+#define LV4_STRING_STATIC_POSITION_SHIFT 34
+#define LV4_STRING_STATIC_POSITION_LIMIT (UINT64_C(1) << 22)
+#define LV4_STRING_STATIC_POSITION_MASK ((LV4_STRING_STATIC_POSITION_LIMIT - 1) << LV4_STRING_STATIC_POSITION_SHIFT)
 static hako_lv4_state lv4_string_rank(hako_lv4_state state) {
-  return state & ~(LV4_STRING_REPLACEMENT | LV4_STRING_RETURN | LV4_STRING_CALL_HELD | LV4_STRING_POSSIBLE);
+  hako_lv4_state flags = LV4_STRING_REPLACEMENT | LV4_STRING_RETURN | LV4_STRING_CALL_HELD | LV4_STRING_POSSIBLE;
+  if (state & LV4_STRING_STATIC) flags |= LV4_STRING_STATIC_POSITION_MASK;
+  return state & ~flags;
+}
+static hako_lv4_state lv4_string_owned_rank(hako_lv4_state state) {
+  return (state & LV4_STRING_POSSIBLE) == LV4_STRING_STATIC ? 0 : lv4_string_rank(state);
+}
+static hako_lv4_state lv4_string_static_position(hako_lv4_state state) {
+  if (!(state & LV4_STRING_STATIC)) return 0;
+  hako_lv4_state offset = (state & LV4_STRING_STATIC_POSITION_MASK) >> LV4_STRING_STATIC_POSITION_SHIFT;
+  return offset ? LV4_STRING_HOME_BASE + offset : lv4_string_rank(state);
 }
 static int lv4_string_pending(const hako_lv4_state* state, size_t count) {
   for (size_t i = 0; i < count; i++) if (state[i] & LV4_STRING_REPLACEMENT) return 1;
@@ -73,13 +89,19 @@ static hako_lv4_state lv4_string_domain_top(const hako_lv4_state* state, size_t 
   for (size_t i = 0; i < count; i++) {
     hako_lv4_state rank = lv4_string_rank(state[i]);
     if (rank > top && rank < limit) top = rank;
+    hako_lv4_state position = lv4_string_static_position(state[i]);
+    if (position > top && position < limit) top = position;
   }
   return top;
 }
-static hako_lv4_state lv4_string_top(const hako_lv4_state* state, size_t count) {
-  hako_lv4_state top = lv4_string_domain_top(state, count, LV4_STRING_RANK_BASE, LV4_STRING_HOME_BASE);
-  return top > LV4_STRING_RANK_BASE ? top :
-      lv4_string_domain_top(state, count, LV4_STRING_HOME_BASE, LV4_STRING_LIMIT);
+static hako_lv4_state lv4_string_home_top(const hako_lv4_state* state, size_t count, int faulted) {
+  hako_lv4_state top = LV4_STRING_HOME_BASE;
+  for (size_t i = 0; i < count; i++) {
+    hako_lv4_state rank = lv4_string_owned_rank(state[i]);
+    if ((faulted || !(state[i] & LV4_STRING_RETURN)) && rank > top && rank < LV4_STRING_LIMIT)
+      top = rank;
+  }
+  return top;
 }
 static int lv4_string_push(const hako_lv4_state* state, size_t count,
     hako_lv4_state* result) {
@@ -129,20 +151,13 @@ static int lv4_string_end(hako_lv4_state* state, size_t count, int origin, int f
   if (temporary > LV4_STRING_RANK_BASE) {
     if (rank != temporary) return 0;
   } else if (!faulted && old >= 0) {
-    if (origin != old || lv4_string_rank(state[newest]) != lv4_string_top(state, count)) return 0;
+    if (origin != old || lv4_string_rank(state[newest]) != lv4_string_home_top(state, count, 1)) return 0;
     state[newest] &= ~LV4_STRING_NEW;
+  } else if ((state[origin] & LV4_STRING_POSSIBLE) == LV4_STRING_STATIC) {
+    if (origin == old) state[newest] &= ~LV4_STRING_NEW;
   } else {
-    hako_lv4_state top = lv4_string_top(state, count);
-    if (!faulted) {
-      top = LV4_STRING_HOME_BASE;
-      for (size_t i = 0; i < count; i++) {
-        hako_lv4_state candidate = lv4_string_rank(state[i]);
-        if (!(state[i] & LV4_STRING_RETURN) && candidate > top && candidate < LV4_STRING_LIMIT)
-          top = candidate;
-      }
-      if (state[origin] & LV4_STRING_RETURN) return 0;
-    }
-    if (rank <= LV4_STRING_HOME_BASE || rank != top) return 0;
+    if ((!faulted && (state[origin] & LV4_STRING_RETURN)) ||
+        rank <= LV4_STRING_HOME_BASE || rank != lv4_string_home_top(state, count, faulted)) return 0;
     if (origin == newest) state[old] &= ~LV4_STRING_OLD;
   }
   state[origin] = 0;
@@ -162,10 +177,25 @@ static int lv4_string_end_paths(hako_lv4_state* failure, hako_lv4_state* normal,
   hako_lv4_state displaced = origin >= 0 && (size_t)origin < count ? failure[origin] : 0;
   if (!faulted && (displaced & LV4_STRING_OLD))
     for (size_t i = 0; i < count; i++) if (failure[i] & LV4_STRING_NEW) replacement = (int)i;
+  /* A static position becomes an owning position only on replacement.
+   * Where either representation is possible, the two positions must give
+   * the same order against all other possible owners. */
+  hako_lv4_state position = lv4_string_rank(displaced);
+  if (replacement >= 0 && (displaced & LV4_STRING_STATIC)) {
+    hako_lv4_state static_position = lv4_string_static_position(displaced);
+    hako_lv4_state low = position < static_position ? position : static_position;
+    hako_lv4_state high = position > static_position ? position : static_position;
+    for (size_t i = 0; i < count; i++) {
+      hako_lv4_state other = lv4_string_owned_rank(failure[i]);
+      if (i != (size_t)origin && i != (size_t)replacement && other >= low && other <= high)
+        return 0;
+    }
+    position = low;
+  }
   if (!lv4_string_end(failure, count, origin, faulted)) return 0;
   memcpy(normal, failure, count * sizeof(*normal));
   if (replacement >= 0) normal[replacement] =
-      (normal[replacement] & ~lv4_string_rank(normal[replacement])) | lv4_string_rank(displaced);
+      (normal[replacement] & ~lv4_string_rank(normal[replacement])) | position;
   return 1;
 }
 

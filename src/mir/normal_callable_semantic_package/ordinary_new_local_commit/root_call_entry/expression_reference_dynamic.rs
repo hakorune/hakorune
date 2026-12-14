@@ -8,6 +8,7 @@ impl ExpressionReferenceReadV1 {
         read: &BindingValueObservationV2,
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
+        finishing: Option<&Finished>,
     ) -> Result<Vec<Binding>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Source;
         if read.binding_value().0 != binding {
@@ -23,7 +24,7 @@ impl ExpressionReferenceReadV1 {
                 context.with_original_initializer_v1(frame, |packet| {
                     if !std::rc::Rc::ptr_eq(packet.frame(), frame)
                         || !(packet.has_dynamic_carrier() || packet.has_dynamic_alias())
-                        || packet.value() != initialized || packet.local_value() != read.binding_value().1 {
+                        || packet.value() != initialized || packet.local_value() != read.before_branch_transport_v1()? {
                         return Err(freeze("expression/dynamic-initializer-source"));
                     }
                     dependencies.push(packet.dynamic_read_binding_v1()?.clone());
@@ -38,7 +39,7 @@ impl ExpressionReferenceReadV1 {
                 context.with_original_rebind_v1(frame, |packet| {
                     let (assigned, copies) = read.loan_checked_rebind_v1(frame)?;
                     if !std::rc::Rc::ptr_eq(packet.frame(), frame)
-                        || assigned != packet.value() || packet.value() != read.binding_value().1 {
+                        || assigned != packet.value() || packet.value() != read.before_branch_transport_v1()? {
                         return Err(freeze("source-loop/dynamic-rebind-producer"));
                     }
                     dependencies.extend_from_slice(copies);
@@ -61,7 +62,7 @@ impl ExpressionReferenceReadV1 {
                         let (assigned, copies) = read.loan_checked_rebind_v1(&frame)?;
                         if !std::rc::Rc::ptr_eq(packet.frame(), &frame)
                             || assigned != packet.value()
-                            || packet.value() != read.binding_value().1
+                            || packet.value() != read.before_branch_transport_v1()?
                         {
                             return Err(freeze("source-loop/dynamic-rebind-producer"));
                         }
@@ -76,7 +77,9 @@ impl ExpressionReferenceReadV1 {
             Source::BranchNormal(_) => {
                 let point = read.loan_dynamic_join_v1(source)?;
                 let branch = point.branch().ok_or_else(|| freeze("source-loop/dynamic-branch-source"))?;
-                if context.is_finalized() {
+                if let Some(projection) = finishing {
+                    branch.validate(context, function, Some(projection))?;
+                } else if context.is_finalized() {
                     context.ledger().with_finished_projection(binding.owner(), |symbol, projection| {
                         if symbol != &function.signature.name {
                             return Err(freeze("source-loop/dynamic-point-binding"));
@@ -125,7 +128,7 @@ impl ExpressionReferenceReadV1 {
             let same_frame = std::rc::Rc::ptr_eq(packet.frame(), initializer);
             if !same_frame
                 || !(packet.has_dynamic_carrier() || packet.has_dynamic_alias())
-                || packet.local_value() != value
+                || packet.local_value() != read.binding_observation_v2().before_branch_transport_v1()?
                 || packet.value() != initialized
             {
                 return Err(freeze("expression/dynamic-initializer-source"));
@@ -154,7 +157,7 @@ impl ExpressionReferenceReadV1 {
                 Self::validate_text_binding_v2(binding, source, read, context, function)
             }
             Source::Dynamic(source) => {
-                Self::validate_dynamic_binding_v2(binding, source, read, context, function)
+                Self::validate_dynamic_binding_v2(binding, source, read, context, function, None)
             }
         }
     }

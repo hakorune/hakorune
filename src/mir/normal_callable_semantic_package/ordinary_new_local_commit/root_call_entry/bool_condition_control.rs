@@ -83,6 +83,13 @@ impl EmittedBoolConditionProjectionV1 {
             matches!(row, MirInstruction::Phi { dst, inputs, .. }
             if *dst == node.value && inputs.iter().copied().eq(completed.paths().iter().copied()))
         })?;
+        let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
+        for phi in completed.binding_phis() {
+            let original = phi.original()?;
+            let actual = mapped(original, finishing)?
+                .ok_or_else(|| freeze("bool-condition/control-removed"))?;
+            phi.verify(&geometry, &actual)?;
+        }
         for row in completed.bindings() {
             if mapped(row, finishing)?.is_some() {
                 require_binding(function, row, finishing)?;

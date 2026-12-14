@@ -87,6 +87,30 @@ impl HomesV1 {
         Some(Self(then_homes, ends))
     }
 
+    /// Replay the selected lexical carrier write in the original acquisition slot.
+    pub(crate) fn commit_dynamic_rebind_v1(
+        &mut self,
+        frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
+    ) -> bool {
+        if !frame.owns_lexical_dynamic_v2() {
+            return false;
+        }
+        let home = LiveHomeV1::DynamicRebind(frame.clone());
+        let before = frame.moved_dynamic_initializer_v2()
+            .map(|original| LiveHomeV1::Stable(original.binding()))
+            .or_else(|| frame.previous_dynamic_home_v2());
+        if let Some(before) = before {
+            let Some(index) = self.0.iter().position(|home| *home == before) else { return false; };
+            self.move_at(index, home);
+        } else {
+            if self.0.iter().any(|existing| existing.binding() == home.binding()) {
+                return false;
+            }
+            self.install(home);
+        }
+        true
+    }
+
     pub(crate) fn join_branch_v1(
         then: &Self, otherwise: &Self,
         text: &[std::rc::Rc<BranchNormalTextSourceV1>],
@@ -131,7 +155,7 @@ impl HomesV1 {
                     homes.move_at(index, LiveHomeV1::DynamicBranch(source.clone()));
                 }
                 Input::Borrowed { support, .. } => {
-                    if positions.next().is_some() || !self.0.contains(&LiveHomeV1::Stable(*support)) {
+                    if positions.next().is_some() || !support.supports_dynamic_read_v1(&self.0) {
                         return None;
                     }
                 }

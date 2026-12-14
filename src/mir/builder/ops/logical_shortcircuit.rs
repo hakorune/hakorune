@@ -34,6 +34,12 @@ use crate::ast::BinaryOperator;
 use crate::mir::loop_api::LoopBuilderApi; // for current_block()
 use crate::mir::MirType;
 
+/// Existing lexical slots captured at the point where either Normal route can run.
+pub(in crate::mir::builder) struct ShortCircuitSourceSlotsV1 {
+    pub state: std::rc::Rc<std::cell::RefCell<crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState>>,
+    pub slots: Vec<(crate::mir::resolved_semantics::BindingRefV1, String)>,
+}
+
 /// Physical observations from this sole CFG writer. This is not source
 /// authority: a consumer must pair it with its exact original logical node.
 #[derive(Debug, Clone)]
@@ -51,6 +57,7 @@ pub(in crate::mir) struct CompletedLogicalShortCircuitV1 {
     merge: crate::mir::BasicBlockId,
     paths: [(crate::mir::BasicBlockId, ValueId); 3],
     bindings: Vec<(crate::mir::BasicBlockId, crate::mir::MirInstruction)>,
+    binding_phis: Vec<crate::mir::builder::BranchBindingPhiV1>,
 }
 impl CompletedLogicalShortCircuitV1 {
     pub(in crate::mir) fn operator(&self) -> &BinaryOperator { &self.operator }
@@ -63,6 +70,9 @@ impl CompletedLogicalShortCircuitV1 {
     pub(in crate::mir) fn merge(&self) -> crate::mir::BasicBlockId { self.merge }
     pub(in crate::mir) fn paths(&self) -> &[(crate::mir::BasicBlockId, ValueId); 3] { &self.paths }
     pub(in crate::mir) fn bindings(&self) -> &[(crate::mir::BasicBlockId, crate::mir::MirInstruction)] { &self.bindings }
+    pub(in crate::mir) fn binding_phis(&self) -> &[crate::mir::builder::BranchBindingPhiV1] {
+        &self.binding_phis
+    }
 }
 
 /// Delimit only this writer's actual append. Child expression instructions
@@ -90,7 +100,8 @@ fn retain_append(
 /// Short-circuit CFG/PHI emission after the LHS has been lowered.
 /// The RHS callback runs only inside the eval-RHS block.
 pub(in crate::mir::builder) fn build_logical_shortcircuit_after_lhs_recorded_v1<LowerRhs>(
-    builder: &mut MirBuilder, operator: BinaryOperator, lhs_val0: ValueId, lower_rhs: LowerRhs,
+    builder: &mut MirBuilder, operator: BinaryOperator, lhs_val0: ValueId,
+    source: Option<ShortCircuitSourceSlotsV1>, lower_rhs: LowerRhs,
 ) -> Result<CompletedLogicalShortCircuitV1, String>
 where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
 {
@@ -98,6 +109,7 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
         return Err("[freeze:contract][logical-shortcircuit/operator]".into());
     }
     let mut bindings = Vec::new();
+    let skip_source = source.as_ref().map(|source| source.state.borrow().source_values_snapshot());
     let lhs_cursor = append_cursor(builder)?;
     let is_and = matches!(operator, BinaryOperator::And);
 
@@ -177,6 +189,7 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
     // Evaluate RHS and branch on its truthiness
     retain_append(builder, rhs_entry_cursor, &mut bindings)?;
     let rhs_val = lower_rhs(builder)?;
+    let rhs_source = source.as_ref().map(|source| source.state.borrow().source_values_snapshot());
     let rhs_cursor = append_cursor(builder)?;
     let mut rhs_cond = super::super::ssa::local::try_cond(builder, rhs_val)?;
     crate::mir::builder::ssa::local::finalize_branch_cond(builder, &mut rhs_cond)?;
@@ -242,12 +255,19 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
         .value_types
         .insert(result_val, MirType::Bool);
 
-    let joined = builder.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
+    let mut joined = builder.merge_branch_bindings(pre_branch_bb, &pre_if_var_map, &[
         (Some(skip_exit), &skip_var_map),
         (Some(rhs_true_exit), &rhs_true_var_map),
         (Some(rhs_false_exit), &rhs_false_var_map),
-    ], &[])?;
-    builder.function_state.variable_ctx.variable_map.extend(joined.names);
+    ], source.as_ref().map_or(&[][..], |source| source.slots.as_slice()))?;
+    builder.function_state.variable_ctx.variable_map.append(&mut joined.names);
+    if let Some((source, (skip, rhs))) = source.zip(skip_source.zip(rhs_source)) {
+        source.state.borrow_mut().restore_branch_normal_values_v1(
+            skip.clone(), [skip, rhs.clone(), rhs],
+            [Some(skip_exit), Some(rhs_true_exit), Some(rhs_false_exit)],
+            &source.slots, &joined,
+        )?;
+    }
     if let Some(slot) = lhs_pin_slot.as_ref() {
         builder
             .function_state
@@ -275,7 +295,7 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
         lhs_condition: lhs_cond, rhs_condition: rhs_cond,
         lhs_branch: pre_branch_bb, rhs_branch, rhs_entry: eval_rhs_block, merge: merge_block,
         paths: [(skip_exit, skip_value), (rhs_true_exit, rhs_true_value), (rhs_false_exit, rhs_false_value)],
-        bindings,
+        bindings, binding_phis: joined.emitted_phis,
     })
 }
 

@@ -5,7 +5,7 @@ evaluation_constructors	2
 finish_continuations	9
 callee_result_kind_owners	1
 emitted_projection_types	4
-dominator_calls	34
+dominator_calls	32
 predecessor_calls	5
 analysis_function_references	0
 raw_binop_constructors	11
@@ -14,16 +14,16 @@ raw_unaryop_constructors	2
 qualified_alias_constructor_candidates	2
 opaque_operator_forms	0
 opaque_owner_forms	0
-definition_scan_candidates	236
+definition_scan_candidates	235
 incoming_call_contract_owners	1
 forward_argument_origin_owners	1
 instance_actual_identity_payloads	1
 returned_field_actual_identity_owners	1
 object_actual_phase_owners	1
 # RULES.md §8 shape ratchet (G-1): branches on a list's shape instead of an upstream answer.
-shape_len_literal_compares	228
+shape_len_literal_compares	227
 shape_len_matches	0
-shape_exact_slice_patterns	237
+shape_exact_slice_patterns	233
 shape_nested_matches	99
 builder_branch_terminator_writers	1
 static_incoming_source_entries	1
@@ -90,3 +90,6 @@ original_call_sum_projection_owners	1
 condition_borrowed_phi_classifiers	1
 # ST-16 shares the original computed argument Normal order across both lenders and the constructor.
 computed_argument_normal_order_assemblers	1
+# ST-17 publishes the original alias support and replays the same Home transition.
+dynamic_alias_support_issuers	1
+dynamic_rebind_home_writers	1

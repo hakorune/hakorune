@@ -31,8 +31,16 @@ impl FinalizedRootSourceHandoffV1 {
                 let mut copies = Vec::new();
                 for original in packet.scope_bindings_in_context_v1(context)?.1.iter() {
                     if let Some(row) = projection.relation_binding(function, original)? {
-                        let at = super::finalized_source_projection::find_finished_producer(symbol, &row, function)?;
-                        copies.push((row, at));
+                        // A source binding Phi remains an exact physical
+                        // dependency. It never lends a borrowed-formal Copy.
+                        if matches!(row.1, MirInstruction::Phi { .. }) {
+                            if &row != original {
+                                return Err(freeze("finished-dynamic-receiver/branch-transport"));
+                            }
+                        } else {
+                            let at = super::finalized_source_projection::find_finished_producer(symbol, &row, function)?;
+                            copies.push((row, at));
+                        }
                     }
                 }
                 visit(loan.target().dynamic_origin(), packet.original_argument_formals_v1()?,

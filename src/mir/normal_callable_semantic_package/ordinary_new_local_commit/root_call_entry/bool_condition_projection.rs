@@ -87,24 +87,25 @@ pub(in crate::mir) struct BoolConditionNodeProjectionV1 {
     pub(in crate::mir) proof: BoolConditionValueProofV1,
 }
 impl BoolConditionNodeProjectionV1 {
+    fn reference_reads(
+        &self,
+    ) -> impl Iterator<Item = &super::expression_projection::ExpressionReferenceReadV1> {
+        let (direct, inputs) = match &self.proof {
+            BoolConditionValueProofV1::OriginalReference(read) => (Some(read), None),
+            BoolConditionValueProofV1::ScalarInvocation { input_reads, .. } => (None, Some(input_reads)),
+            _ => (None, None),
+        };
+        direct.into_iter().chain(inputs.into_iter().flat_map(|reads| reads.values()))
+    }
+
     /// Keep producer evidence on the read while leaving the Phi with its writer.
     pub(in crate::mir) fn without_borrowed_reference_phis_v2(
         nodes: &[Self],
         bindings: Vec<Binding>,
     ) -> Result<Vec<Binding>, String> {
-        let mut reads = Vec::new();
-        for node in nodes {
-            match &node.proof {
-                BoolConditionValueProofV1::OriginalReference(read) => reads.push(read),
-                BoolConditionValueProofV1::ScalarInvocation { input_reads, .. } => {
-                    reads.extend(input_reads.values());
-                }
-                _ => {}
-            }
-        }
         super::expression_projection::ExpressionReferenceReadV1::without_borrowed_phis_v2(
             bindings,
-            reads.into_iter(),
+            nodes.iter().flat_map(Self::reference_reads),
         )
     }
 }
@@ -729,10 +730,18 @@ impl OrdinaryNewClaimLedgerV1 {
                     .materialization
                     .validate_source(&packet.frame, CallValidationContextV1::Lowering(self))?,
             }
-            for row in &packet.prefix {
+            let mut retain = |row: &Binding| {
                 if !bindings.contains(row) {
                     bindings.push(row.clone());
                 }
+            };
+            packet.prefix.iter().for_each(&mut retain);
+            // A lexical reference may carry an exact branch transport into
+            // the condition even when its operand is emitted as a literal.
+            for read in packet.nodes.iter().flat_map(BoolConditionNodeProjectionV1::reference_reads) {
+                read.original_copy_dependencies_v1()?.iter()
+                    .filter(|row| matches!(row.1, MirInstruction::Phi { .. }))
+                    .for_each(&mut retain);
             }
         }
         Ok(bindings)

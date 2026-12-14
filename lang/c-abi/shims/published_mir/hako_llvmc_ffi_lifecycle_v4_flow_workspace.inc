@@ -71,7 +71,9 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     yyjson_val* target, const hako_lv4_state* before, hako_lv4_state* after) {
   yyjson_val* rows = yyjson_obj_get(target, "instructions");
   size_t count = lv4_state_count(fn);
-  hako_lv4_state reserved_top = lv4_string_domain_top(before, count, LV4_STRING_HOME_BASE, LV4_STRING_LIMIT);
+  /* Static descriptors created on this edge share a position after the
+   * current Homes. The order of Phi rows supplies no owning order. */
+  hako_lv4_state static_position = lv4_string_domain_top(before, count, LV4_STRING_HOME_BASE, LV4_STRING_LIMIT) + 1;
   for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
     yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
     if (!lv4_is(ins, "op", "phi")) break;
@@ -108,9 +110,8 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     int source = lv4_text_origin(fn, lv4_indexed_phi_input(fn, ins, predecessor));
     hako_lv4_state state;
     if (source < 0) {
-      state = ++reserved_top;
-      if (state >= LV4_STRING_LIMIT) return 0;
-      state |= LV4_STRING_STATIC;
+      if (static_position >= LV4_STRING_LIMIT) return 0;
+      state = static_position | LV4_STRING_STATIC;
     } else {
       state = before[source];
       if (lv4_string_rank(state) <= LV4_STRING_HOME_BASE || lv4_string_rank(state) >= LV4_STRING_LIMIT) return 0;
@@ -141,8 +142,21 @@ static int lv4_dynamic_carrier_guard_lane(hako_lv4_function_index* fn, yyjson_va
   return 1;
 }
 
+static int lv4_nested_carrier_loans_live(const hako_lv4_function_index* fn,
+    const hako_lv4_state* state) {
+  if (!fn->has_nested_carrier_loans) return 1;
+  for (size_t i = 0; i < fn->value_count; i++) {
+    const hako_lv4_value* borrower = &fn->values[i];
+    if (borrower->origin >= 0 && borrower->carrier_support != SIZE_MAX &&
+        fn->values[borrower->carrier_support].carrier_flag != SIZE_MAX &&
+        (state[borrower->origin] & LV4_DYNAMIC_CARRIER_BORROWED) &&
+        !lv4_dynamic_carrier_live(fn, borrower, state)) return 0;
+  }
+  return 1;
+}
+
 /* Read a snapshot, consume each moved obligation once, then install the
- * Phi destinations. A borrowed input leaves its exact stable Home live. */
+ * Phi destinations. A borrowed input leaves its exact supporting Home live. */
 static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     yyjson_val* target, const hako_lv4_state* before, hako_lv4_state* after) {
   yyjson_val* rows = yyjson_obj_get(target, "instructions");
@@ -151,22 +165,25 @@ static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predec
       yyjson_val* phi = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
       if (!lv4_is(phi, "op", "phi")) break;
       hako_lv4_value* dest = lv4_index_value(fn, lv4_u(phi, "dst"));
-      if (!dest || dest->kind != LV4_DYNAMIC_CARRIER) continue;
+      if (!dest || dest->kind != LV4_DYNAMIC_CARRIER || dest->carrier_alias != SIZE_MAX) continue;
       hako_lv4_value* from = lv4_carrier_phi_input(fn, dest, predecessor);
       hako_lv4_value* flag = lv4_carrier_phi_input(fn, &fn->values[dest->carrier_flag], predecessor);
-      if (!from || !flag || !lv4_dynamic_carrier_live(from, before)) return 0;
+      if (!from || !flag || !lv4_dynamic_carrier_live(fn, from, before)) return 0;
       int loan = lv4_carrier_flag_loans(flag);
       hako_lv4_state mode = loan ? LV4_DYNAMIC_CARRIER_BORROWED : before[from->origin];
       if (install) {
         if (after[dest->origin] ||
             ((mode & LV4_DYNAMIC_CARRIER_BORROWED) &&
-             (dest->carrier_support < 0 || after[dest->carrier_support] != LV4_DYNAMIC_CARRIER_LIVE))) return 0;
+             (dest->carrier_support >= fn->value_count ||
+              !lv4_dynamic_carrier_live(fn, &fn->values[dest->carrier_support], after)))) return 0;
         after[dest->origin] = mode;
       } else if (!loan) {
         if (!after[from->origin]) return 0;
         after[from->origin] = 0;
       }
     }
+    // Check surviving loans before a reused Phi slot can acquire a new token.
+    if (!lv4_nested_carrier_loans_live(fn, after)) return 0;
   }
   return 1;
 }
@@ -183,6 +200,27 @@ static int lv4_sole_home_rank_join(const hako_lv4_state* saved, const hako_lv4_s
     hako_lv4_state other = lv4_string_rank(saved[j]);
     if (j == slot) continue;
     if (saved[j] != state[j] || (other > LV4_STRING_RANK_BASE && other < LV4_STRING_LIMIT)) return 0;
+  }
+  return 1;
+}
+
+/* Every concrete lane has at most one owner at each rank. The edge
+ * transfer is affine and joins preserve the rank on every owning lane,
+ * so alternative descriptors at the same rank never own simultaneously. */
+static int lv4_join_text_home(hako_lv4_state left, hako_lv4_state right,
+    hako_lv4_state* joined) {
+  hako_lv4_state flags = LV4_STRING_REPLACEMENT | LV4_STRING_RETURN | LV4_STRING_CALL_HELD;
+  if (!(left & LV4_STRING_POSSIBLE) || !(right & LV4_STRING_POSSIBLE) || ((left ^ right) & flags))
+    return 0;
+  hako_lv4_state a = lv4_string_owned_rank(left), b = lv4_string_owned_rank(right);
+  hako_lv4_state x = lv4_string_static_position(left), y = lv4_string_static_position(right);
+  if ((a && b && a != b) || (x && y && x != y)) return 0;
+  hako_lv4_state owned = a ? a : b, position = x ? x : y;
+  *joined = (left & flags) | ((left | right) & LV4_STRING_POSSIBLE) | (owned ? owned : position);
+  if (owned && position && position != owned) {
+    hako_lv4_state offset = position - LV4_STRING_HOME_BASE;
+    if (offset >= LV4_STRING_STATIC_POSITION_LIMIT) return 0;
+    *joined |= offset << LV4_STRING_STATIC_POSITION_SHIFT;
   }
   return 1;
 }
@@ -216,9 +254,8 @@ static int lv4_indexed_deliver(hako_lv4_worklist* work, size_t target,
         continue;
       }
       if (lv4_sole_home_rank_join(saved, state, work->count, i)) continue;
-      if (i < work->count || !(saved[i] & LV4_STRING_POSSIBLE) || !(state[i] & LV4_STRING_POSSIBLE) ||
-          ((saved[i] ^ state[i]) & ~LV4_STRING_POSSIBLE)) return 0;
-      hako_lv4_state joined = saved[i] | state[i];
+      hako_lv4_state joined;
+      if (i < work->count || !lv4_join_text_home(saved[i], state[i], &joined)) return 0;
       changed |= joined != saved[i]; saved[i] = joined;
     }
     return !changed || lv4_work_enqueue(work, target);

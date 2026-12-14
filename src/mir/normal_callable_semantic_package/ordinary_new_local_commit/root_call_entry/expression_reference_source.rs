@@ -284,7 +284,7 @@ pub(super) fn loop_dynamic_reference_relation_v1(
         branch.validate(context, function, finishing)?;
     } else {
         ExpressionReferenceReadV1::validate_dynamic_binding_v2(
-            source.binding(), source.producer(), read.binding_observation_v2(), context, function,
+            source.binding(), source.producer(), read.binding_observation_v2(), context, function, finishing,
         )?;
     }
     if point.binding() != source.binding() || point.value() != read.source_value().2 {

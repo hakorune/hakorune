@@ -7,6 +7,7 @@
 //! projection transactional with name-map state.
 
 use super::*;
+use crate::mir::BasicBlockId;
 
 impl CallableSemanticLoweringState {
     /// Publish the source point only after its actual indexed Phi definition.
@@ -154,17 +155,30 @@ impl CallableSemanticLoweringState {
 
     /// Names locate only pre-If source slots whose exact cached value agrees.
     /// Historical unmatched bindings cannot be rediscovered from the merge map.
-    pub(in crate::mir::builder) fn source_if_value_slots_v1(&self,
+    pub(in crate::mir::builder) fn visible_branch_slots_v1(&self,
         physical: &BTreeMap<String, ValueId>,
+        visibility: Option<&[(BindingRefV1, String)]>,
     ) -> Result<Vec<(BindingRefV1, String)>, String> {
         let mut names = BTreeSet::new();
         let mut rows = Vec::new();
-        for (binding, name) in &self.binding_names {
-            let Some(value) = self.values.get(binding) else { continue };
-            if physical.get(name.as_ref()) != Some(value) { continue; }
-            if !names.insert(name.as_ref()) { return Err("If source value slot is ambiguous".into()); }
-            rows.push((*binding, name.to_string()));
+        if let Some(declarations) = visibility {
+            for (binding, name) in declarations {
+                let Some(value) = self.values.get(binding) else { continue; };
+                if !names.insert(name.as_str()) { continue; }
+                if physical.get(name) != Some(value) {
+                    return Err(freeze("loop-carrier-binding-value-drift"));
+                }
+                rows.push((*binding, name.clone()));
+            }
+        } else {
+            for (binding, name) in &self.binding_names {
+                let Some(value) = self.values.get(binding) else { continue; };
+                if physical.get(name.as_ref()) != Some(value) { continue; }
+                if !names.insert(name.as_ref()) { return Err("If source value slot is ambiguous".into()); }
+                rows.push((*binding, name.to_string()));
+            }
         }
+        rows.sort_unstable_by_key(|(binding, _)| *binding);
         Ok(rows)
     }
 
@@ -176,42 +190,45 @@ impl CallableSemanticLoweringState {
 
     /// Restore the source slot projection at the same physical If merge.
     /// A physical join does not itself grant scalar/source provenance.
-    pub(in crate::mir::builder) fn restore_if_normal_values_v1(
+    pub(in crate::mir::builder) fn restore_branch_normal_values_v1<const ARMS: usize>(
         &mut self, baseline: MaterializedValuesV1,
-        arms: [MaterializedValuesV1; 2], normal: [bool; 2],
-        slots: &[(BindingRefV1, String)], source_values: &BTreeMap<BindingRefV1, ValueId>,
+        arms: [MaterializedValuesV1; ARMS], exits: [Option<BasicBlockId>; ARMS],
+        slots: &[(BindingRefV1, String)],
+        joined: &crate::mir::builder::ssa::binding::branch::BranchBindingProjectionV1,
     ) -> Result<(), String> {
-        let [then_values, else_values] = arms;
-        let surviving = match normal {
-            [false, false] => {
-                self.values = baseline;
-                return Ok(());
-            }
-            [true, false] => Some(&then_values),
-            [false, true] => Some(&else_values),
-            [true, true] => None,
+        let normal = exits.iter().zip(arms.iter()).filter_map(|(exit, arm)| exit.map(|block| (block, arm)));
+        let mut survivors = normal.clone();
+        let Some((_, first)) = survivors.next() else {
+            self.values = baseline;
+            return Ok(());
         };
         for (binding, _) in slots {
-            let value = source_values.get(binding).ok_or("If merged physical slot missing")?;
-            if surviving.is_some_and(|values| values.get(binding) != Some(value)) {
+            if !joined.source_values.contains_key(binding) {
+                return Err("If merged physical slot missing".into());
+            }
+        }
+        if survivors.next().is_none() {
+            if joined.source_values.iter().any(|(binding, value)| first.get(binding) != Some(value)) {
                 return Err("If surviving source value differs".into());
             }
-        }
-        if normal != [true, true] {
-            self.values = if normal[0] { then_values } else { else_values };
+            self.values = first.clone();
             return Ok(());
         }
+
         self.values = baseline;
-        for (&binding, &value) in source_values {
-            let unchanged = then_values.get(&binding) == Some(&value)
-                && else_values.get(&binding) == Some(&value)
-                && then_values.provenance(&binding) == else_values.provenance(&binding);
-            let common = unchanged.then(|| then_values.provenance(&binding)).flatten();
-            // Unrelated branches must not invalidate a still-live Dynamic origin.
+        for (&binding, &value) in &joined.source_values {
+            let phi = joined.emitted_phis.iter().find(|phi| phi.source_binding() == Some(binding));
+            let provenance = MaterializedValuesV1::common_normal_provenance(&binding, normal.clone(), value, phi)?;
             if self.values.get(&binding) != Some(&value) {
-                self.publish_source_final_value(binding, value)?;
+                let unchanged = self.values.provenance(&binding).zip(provenance.as_ref())
+                    .is_some_and(|(before, after)| before.same_producer_v1(after));
+                if unchanged {
+                    self.values.insert(binding, value);
+                } else {
+                    self.publish_source_final_value(binding, value)?;
+                }
             }
-            self.values.attach_provenance(binding, common);
+            self.values.attach_provenance(binding, provenance);
         }
         Ok(())
     }

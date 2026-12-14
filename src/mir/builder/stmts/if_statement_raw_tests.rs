@@ -215,6 +215,24 @@ fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void()
     assert!(join.function_state.current_function.as_ref().unwrap().blocks[&merge_bb]
         .instructions.iter().any(|row| matches!(row, MirInstruction::Phi { dst, inputs, .. }
             if *dst == joined && inputs == &differing_inputs)));
+    let receipt = projection.emitted_phis.iter().find(|receipt|
+        receipt.original().unwrap().1.dst_value() == Some(joined)).unwrap();
+    let original = receipt.original().unwrap();
+    let function = join.function_state.current_function.as_ref().unwrap();
+    for duplicate_edge in [false, true] {
+        let mut changed = function.clone();
+        let actual = changed.blocks.get_mut(&original.0).unwrap().instructions.iter_mut()
+            .find(|row| row.dst_value() == Some(joined)).unwrap();
+        let MirInstruction::Phi { inputs, .. } = actual else { panic!("branch Phi"); };
+        if duplicate_edge {
+            inputs[1].0 = inputs[0].0;
+        } else {
+            inputs[0].1 = inputs[1].1;
+        }
+        let row = (original.0, actual.clone());
+        let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(&changed);
+        assert!(receipt.verify(&geometry, &row).unwrap_err().contains("binding-join-geometry"));
+    }
 }
 
 #[test]
