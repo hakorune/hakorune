@@ -133,7 +133,7 @@ impl MirBuilder {
             return Ok(BranchBindingProjectionV1::default());
         }
         let reusable =
-            reusable_join_values(function, Some(block), &predecessors, &defs, &dominance);
+            reusable_join_values(function, Some(block), &predecessors, &defs, &dominance, Some(branch));
         let names: BTreeSet<_> = arms
             .iter()
             .flat_map(|(_, map)| map.keys())
@@ -241,6 +241,7 @@ fn reusable_join_values(
     exits: &[BasicBlockId],
     defs: &HashMap<ValueId, BasicBlockId>,
     dominance: &crate::mir::function::cfg::DominatorTree,
+    building_branch: Option<BasicBlockId>,
 ) -> BTreeSet<ValueId> {
     let Some(merge) = merge else {
         return BTreeSet::new();
@@ -277,11 +278,41 @@ fn reusable_join_values(
     // including a nested If whose enclosing entry edge is still being built.
     let reachable =
         dominance.is_reachable(merge) && expected.iter().all(|pred| dominance.is_reachable(*pred));
+    // The enclosing edge can still be pending. Use the inner branch's
+    // actual edges to confirm the join, and only an executed entry definition
+    // to establish availability in that case. The final recheck has no fallback.
+    let deferred_entry = if !reachable {
+        building_branch.filter(|branch| {
+            if !matches!(function.get_block(*branch).and_then(|body| body.terminator.as_ref()),
+                Some(MirInstruction::Branch { .. }))
+            {
+                return false;
+            }
+            let local = super::mir_adapter::reachable_from(function, *branch);
+            local.contains(&merge) && expected.iter().all(|pred| local.contains(pred))
+        }).and_then(|_| function.get_block(function.entry_block))
+    } else {
+        None
+    };
+    let entry_definitions: BTreeSet<_> = deferred_entry.into_iter()
+        .flat_map(|entry| &entry.instructions)
+        .filter_map(|row| {
+            if matches!(row,
+                MirInstruction::Phi { .. } | MirInstruction::InvokeNormalResult { .. }
+                | MirInstruction::CheckedCallOutNormalResult { .. } | MirInstruction::Catch { .. })
+            {
+                return None;
+            }
+            let value = row.dst_value()?;
+            (!row.used_values().contains(&value)).then_some(value)
+        })
+        .collect();
     defs.iter()
         .filter_map(|(value, block)| {
             (counts.get(value) == Some(&1)
                 && *block != merge
                 && (function.params.contains(value)
+                    || entry_definitions.contains(value)
                     || (reachable
                         && dominance.is_reachable(*block)
                         && dominance.dominates(*block, merge))))
@@ -304,6 +335,7 @@ pub(in crate::mir) fn reusable_branch_value_v1(
         exits,
         &crate::mir::function::cfg::compute_def_blocks(function),
         &crate::mir::function::cfg::compute_dominators(function),
+        None,
     )
     .contains(&value)
 }
