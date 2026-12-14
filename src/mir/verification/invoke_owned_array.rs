@@ -444,7 +444,7 @@ pub(super) fn check_source_uses(
 
 #[path = "invoke_owned_array_source.rs"]
 mod source;
-pub(in crate::mir::verification) use source::{check_unrooted_counted_functions, check_with_source};
+pub(in crate::mir::verification) use source::{check_counted_function, check_without_source};
 
 fn check(
     function: &FunctionVerificationGeometry<'_>,

@@ -40,14 +40,78 @@ pub(crate) fn verify_published_object_homes_v1(
         .map(|(verdict, _)| verdict)
 }
 
-/// The source-bound final verify walks every counted function now, with or
-/// without a Release; `None` means the function holds no counted Box.
-pub(in crate::mir) fn verify_counted_function_edges(
+/// Why the source-bound counted proof of one function failed. This module
+/// names every case; a verifier or a publication only carries the text.
+#[derive(Debug)]
+pub(crate) enum CountedProofIssueV1 {
+    SourceMissing,
+    OwnerUnavailable { definitions: usize },
+    Ownership { owner: crate::mir::resolved_semantics::FunctionOwnerIdV1, error: Error },
+}
+
+impl CountedProofIssueV1 {
+    pub(crate) fn block(&self) -> Option<crate::mir::BasicBlockId> {
+        match self {
+            Self::Ownership { error, .. } => error.block(),
+            Self::SourceMissing | Self::OwnerUnavailable { .. } => None,
+        }
+    }
+
+    pub(crate) fn diagnostic(&self, function: &str) -> String {
+        match self {
+            Self::SourceMissing =>
+                format!("[freeze:contract][ownership/counted-source-missing] function={function}"),
+            Self::OwnerUnavailable { definitions } => format!(
+                "[freeze:contract][ownership/counted-owner-unavailable] function={function} definitions={definitions}"
+            ),
+            Self::Ownership { owner, error } =>
+                format!("[ownership/counted-box] {error:?} function={function} owner={owner:?}"),
+        }
+    }
+}
+
+/// The real owner of a published function: the root from the handoff, an
+/// ordinary function from its one canonical definition key and the handoff.
+pub(crate) fn counted_function_owner(
     function: &MirFunction,
     module: &crate::mir::MirModule,
     root: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
-) -> Option<Result<super::verify::VerifiedArrayEdges, Error>> {
-    super::contains_counted_box_v1(function).then(|| verify_array_edges(function, module, root))
+) -> Result<crate::mir::resolved_semantics::FunctionOwnerIdV1, CountedProofIssueV1> {
+    if root.root_key() == Some(&function.signature.name) {
+        return root.root_source().map(|source| source.owner()).ok_or(CountedProofIssueV1::SourceMissing);
+    }
+    let mut keys = module.canonical_callable_definitions.iter()
+        .filter(|(_, symbol)| **symbol == function.signature.name)
+        .map(|(key, _)| key);
+    let (first, others) = (keys.next(), keys.count());
+    first
+        .filter(|_| others == 0)
+        .and_then(|key| root.callables().and_then(|rows| rows.owner_for_canonical_key(key)))
+        .ok_or(CountedProofIssueV1::OwnerUnavailable { definitions: usize::from(first.is_some()) + others })
+}
+
+/// The source-bound final verify walks every counted function once, with or
+/// without a Release or back edge. `None` means the function holds no
+/// counted Box; a proved function with no back edge lends an empty set.
+pub(crate) fn verify_counted_function_edges(
+    function: &MirFunction,
+    module: &crate::mir::MirModule,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+) -> Option<Result<super::verify::VerifiedArrayEdges, CountedProofIssueV1>> {
+    if !super::contains_counted_box_v1(function) {
+        return None;
+    }
+    Some((|| {
+        let root = root.ok_or(CountedProofIssueV1::SourceMissing)?;
+        let owner = counted_function_owner(function, module, root)?;
+        let walked = verify_homes(function, OwnershipFunctionOwnerV1::source(owner), &BTreeMap::new(), &BTreeMap::new(), Some(module));
+        match walked {
+            Ok((_, Some(edges))) => Ok(edges),
+            Ok((_, None)) => Err(Error::UnsupportedManagedInstruction { block: function.entry_block }),
+            Err(error) => Err(error),
+        }
+        .map_err(|error| CountedProofIssueV1::Ownership { owner, error })
+    })())
 }
 
 /// Use the same immutable published function and counted verifier as the
@@ -57,16 +121,8 @@ pub(in crate::mir) fn verify_array_edges(
     module: &crate::mir::MirModule,
     root: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
 ) -> Result<super::verify::VerifiedArrayEdges, Error> {
-    let owner = if root.root_key() == Some(&function.signature.name) {
-        root.root_source().map(|source| source.owner())
-    } else {
-        let mut keys = module.canonical_callable_definitions.iter()
-            .filter(|(_, symbol)| **symbol == function.signature.name);
-        match (keys.next(), keys.next()) {
-            (Some((key, _)), None) => root.callables().and_then(|rows| rows.owner_for_canonical_key(key)),
-            _ => None,
-        }
-    }.ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })?;
+    let owner = counted_function_owner(function, module, root)
+        .map_err(|_| Error::UnsupportedManagedInstruction { block: function.entry_block })?;
     verify_homes(function, OwnershipFunctionOwnerV1::source(owner), &BTreeMap::new(), &BTreeMap::new(), Some(module))?
         .1
         .ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })
