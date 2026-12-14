@@ -8,7 +8,7 @@ typedef struct {
   int kind, origin, object_id_set, kind_class, counted_nullable, counted_map;
   size_t kind_parent, alias_root;
   size_t carrier_flag;
-  int carrier_support;
+  size_t carrier_support, carrier_alias;
   unsigned char alias_state, seed_state;
 } hako_lv4_value;
 
@@ -31,7 +31,7 @@ typedef struct hako_lv4_function_index {
   uint32_t return_object;
   int return_object_state;
   int has_text_carriers, has_owned_parameters, has_counted, has_dynamic_carriers;
-  int has_map_support, has_map_views;
+  int has_map_support, has_map_views, has_nested_carrier_loans;
   /* Sibling table and the scalar-leaf fact: a body whose only effects are
      scalar field reads/writes can never mutate a Map slot or any residence. */
   const struct hako_lv4_function_index* peers;
@@ -319,7 +319,8 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
   for (size_t i = 0; i < fn->value_count; i++) {
     fn->values[i].kind_parent = i;
     fn->values[i].carrier_flag = SIZE_MAX;
-    fn->values[i].carrier_support = -1;
+    fn->values[i].carrier_support = SIZE_MAX;
+    fn->values[i].carrier_alias = SIZE_MAX;
     if (in->measurement) in->measurement->v4_index_resolves++;
     if (!lv4_index_seed(in, fn, &fn->values[i])) return 0;
   }
@@ -376,7 +377,7 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
    * HANDLE Phi paths lend the independently checked producer's provenance. */
   for (size_t i = 0; i < fn->value_count; i++) {
     hako_lv4_value* value = &fn->values[i];
-    if (!lv4_is(value->instruction, "op", "copy") &&
+    if (!lv4_is(value->instruction, "op", "copy") && value->carrier_alias == SIZE_MAX &&
         !(lv4_transparent_alias_kind(fn, value) && lv4_is(value->instruction, "op", "phi"))) continue;
     if (value->kind == LV4_TEXT_OPERAND || value->kind == LV4_COUNTED) continue;
     if (value->kind == LV4_MAP || value->kind == LV4_KEY || value->kind == LV4_OUTCOME ||
@@ -384,7 +385,7 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
       return 0;
     if (value->kind == LV4_I64 || value->kind == LV4_BOOL) continue;
     hako_lv4_value* source = value->kind == LV4_DYNAMIC_CARRIER ?
-        lv4_carrier_copy_root(fn, value) : lv4_value_alias_root(fn, value);
+        lv4_carrier_root(fn, value) : lv4_value_alias_root(fn, value);
     if (!source || source->kind != value->kind) return 0;
     if (value->kind == LV4_DYNAMIC_CARRIER) {
       value->carrier_flag = source->carrier_flag;

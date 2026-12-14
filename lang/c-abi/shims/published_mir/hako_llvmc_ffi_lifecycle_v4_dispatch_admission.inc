@@ -9,7 +9,7 @@ static int lv4_dynamic_operand_live(hako_lv4_function_index* fn, yyjson_val* ope
     /* The kernel validates a Text descriptor through the same checked
        reader before calling a Dynamic provider. */
     return value->kind == LV4_TAGGED && lv4_borrowed_tagged_formal(fn, value);
-  return lv4_is(operand, "kind", "dynamic_carrier") && lv4_dynamic_carrier_live(value, state);
+  return lv4_is(operand, "kind", "dynamic_carrier") && lv4_dynamic_carrier_live(fn, value, state);
 }
 
 static int lv4_dynamic_invoke_operands_live(const hako_lv4_input* in,

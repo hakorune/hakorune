@@ -70,7 +70,7 @@ static int lv4_array_append_valid(const hako_lv4_input* in, hako_lv4_function_in
   uint32_t array = lv4_u(op, "array");
   int local = lv4_local_value_array_live(fn, array, state);
   if (lv4_is(op, "representation", "dynamic"))
-    return local && lv4_dynamic_carrier_live(lv4_index_value(fn, lv4_u(op, "value")), state);
+    return local && lv4_dynamic_carrier_live(fn, lv4_index_value(fn, lv4_u(op, "value")), state);
   int text = hako_physical_array_text_append(op);
   if (!(text && local) && !lv4_field_array_readable(in, fn, array, state, use)) return 0;
   if (text) return lv4_string_indexed_operand(fn, yyjson_obj_get(op, "value"), state);

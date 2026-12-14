@@ -141,8 +141,21 @@ static int lv4_dynamic_carrier_guard_lane(hako_lv4_function_index* fn, yyjson_va
   return 1;
 }
 
+static int lv4_nested_carrier_loans_live(const hako_lv4_function_index* fn,
+    const hako_lv4_state* state) {
+  if (!fn->has_nested_carrier_loans) return 1;
+  for (size_t i = 0; i < fn->value_count; i++) {
+    const hako_lv4_value* borrower = &fn->values[i];
+    if (borrower->origin >= 0 && borrower->carrier_support != SIZE_MAX &&
+        fn->values[borrower->carrier_support].carrier_flag != SIZE_MAX &&
+        (state[borrower->origin] & LV4_DYNAMIC_CARRIER_BORROWED) &&
+        !lv4_dynamic_carrier_live(fn, borrower, state)) return 0;
+  }
+  return 1;
+}
+
 /* Read a snapshot, consume each moved obligation once, then install the
- * Phi destinations. A borrowed input leaves its exact stable Home live. */
+ * Phi destinations. A borrowed input leaves its exact supporting Home live. */
 static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     yyjson_val* target, const hako_lv4_state* before, hako_lv4_state* after) {
   yyjson_val* rows = yyjson_obj_get(target, "instructions");
@@ -151,22 +164,25 @@ static int lv4_dynamic_carrier_edge(hako_lv4_function_index* fn, uint32_t predec
       yyjson_val* phi = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
       if (!lv4_is(phi, "op", "phi")) break;
       hako_lv4_value* dest = lv4_index_value(fn, lv4_u(phi, "dst"));
-      if (!dest || dest->kind != LV4_DYNAMIC_CARRIER) continue;
+      if (!dest || dest->kind != LV4_DYNAMIC_CARRIER || dest->carrier_alias != SIZE_MAX) continue;
       hako_lv4_value* from = lv4_carrier_phi_input(fn, dest, predecessor);
       hako_lv4_value* flag = lv4_carrier_phi_input(fn, &fn->values[dest->carrier_flag], predecessor);
-      if (!from || !flag || !lv4_dynamic_carrier_live(from, before)) return 0;
+      if (!from || !flag || !lv4_dynamic_carrier_live(fn, from, before)) return 0;
       int loan = lv4_carrier_flag_loans(flag);
       hako_lv4_state mode = loan ? LV4_DYNAMIC_CARRIER_BORROWED : before[from->origin];
       if (install) {
         if (after[dest->origin] ||
             ((mode & LV4_DYNAMIC_CARRIER_BORROWED) &&
-             (dest->carrier_support < 0 || after[dest->carrier_support] != LV4_DYNAMIC_CARRIER_LIVE))) return 0;
+             (dest->carrier_support >= fn->value_count ||
+              !lv4_dynamic_carrier_live(fn, &fn->values[dest->carrier_support], after)))) return 0;
         after[dest->origin] = mode;
       } else if (!loan) {
         if (!after[from->origin]) return 0;
         after[from->origin] = 0;
       }
     }
+    // Check surviving loans before a reused Phi slot can acquire a new token.
+    if (!lv4_nested_carrier_loans_live(fn, after)) return 0;
   }
   return 1;
 }

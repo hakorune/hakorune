@@ -186,7 +186,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
               yyjson_arr_get(cparams, i), "representation"));
           const char* arg_kind = yyjson_get_str(yyjson_obj_get(arg, "kind"));
           if (lv4_is(arg, "kind", "borrowed_carrier")) {
-            if (in->index[target].has_owned_parameters || !lv4_dynamic_carrier_live(value, state)) return 0;
+            if (in->index[target].has_owned_parameters || !lv4_dynamic_carrier_live(fn, value, state)) return 0;
             continue;
           }
           if (lv4_is(yyjson_arr_get(cparams, i), "ownership", "take")) {
@@ -336,7 +336,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_carrier_integer")) {
       hako_lv4_value* carrier = lv4_index_value(fn, lv4_u(op, "carrier"));
-      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(carrier, state)) return 0;
+      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(fn, carrier, state)) return 0;
       normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
       if (birth || faulted || state[bi]) return 0;
@@ -348,7 +348,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     } else if (lv4_is(op, "kind", "dynamic_carrier_sub_i64")) {
       hako_lv4_value* carrier = lv4_index_value(fn, lv4_u(op, "carrier"));
       hako_lv4_value* rhs = lv4_index_value(fn, lv4_u(op, "rhs"));
-      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(carrier, state) ||
+      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(fn, carrier, state) ||
           !rhs || rhs->kind != LV4_I64) return 0;
       /* The input carrier stays live; Normal owns a fresh result carrier. */
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
