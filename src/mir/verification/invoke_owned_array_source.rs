@@ -20,3 +20,18 @@ pub(in crate::mir::verification) fn check_with_source(
         (None, None) => Ok(Default::default()),
     })
 }
+
+/// A source-bound final verify without a retained root has no real owner to
+/// prove a counted function with, so such a function is not left unverified.
+/// Unreached today: counted rows come only from the OrdinaryNew ledger, whose root every lane seals.
+pub(in crate::mir::verification) fn check_unrooted_counted_functions(
+    module: &crate::mir::MirModule,
+) -> Result<(), Vec<crate::mir::verification_types::VerificationError>> {
+    let errors = module
+        .functions
+        .values()
+        .filter(|function| crate::mir::ownership_ssa::contains_counted_box_v1(function))
+        .map(|function| super::super::error(function.entry_block, "owned-array-counted-edge-unverified"))
+        .collect::<Vec<_>>();
+    if errors.is_empty() { Ok(()) } else { Err(errors) }
+}

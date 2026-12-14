@@ -29,6 +29,7 @@ mod object_end;
 pub(in crate::mir) use object_end::check as check_object_end;
 #[path = "invoke_owned_array.rs"]
 mod owned_array;
+pub(super) use owned_array::check_unrooted_counted_functions;
 #[path = "invoke_string.rs"]
 mod string;
 pub(in crate::mir) use string::check_source_uses as check_string_call_source_uses;

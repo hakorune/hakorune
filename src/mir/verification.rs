@@ -77,6 +77,7 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Sealed,
             None,
+            false,
         )
     }
 
@@ -91,6 +92,7 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Document,
             root,
+            true,
         )
     }
 
@@ -104,6 +106,7 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Sealed,
             root,
+            true,
         )
     }
 
@@ -116,7 +119,17 @@ impl MirVerifier {
             module,
             invoke::CatalogedCallEdgePolicyV1::Diagnostic,
             Some(root),
+            true,
         )
+    }
+
+    /// The dump's final source-bound gate when no root was retained: only the
+    /// counted functions, which cannot be proved without their real owner.
+    pub(in crate::mir) fn verify_unrooted_counted_functions(
+        &mut self,
+        module: &MirModule,
+    ) -> Result<(), Vec<VerificationError>> {
+        invoke::check_unrooted_counted_functions(module)
     }
 
     /// Verify an entire MIR module under an explicit cataloged
@@ -126,8 +139,12 @@ impl MirVerifier {
         module: &MirModule,
         edge_policy: invoke::CatalogedCallEdgePolicyV1,
         root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+        source_bound: bool,
     ) -> Result<(), Vec<VerificationError>> {
         self.errors.clear();
+        if source_bound && root.is_none() {
+            collect_errors!(self.errors, invoke::check_unrooted_counted_functions(module));
+        }
         let geometries: geometry::ModuleGeometry<'_> = module
             .functions
             .values()
