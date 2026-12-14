@@ -42,6 +42,59 @@ fn root_home_not_selected(owner: FunctionOwnerIdV1, why: &str) -> Result<RootHom
     Ok(RootHomePreparationV1::NotSelected)
 }
 
+/// An explicit exit that cannot complete its End order folds into the raw
+/// "Unavailable" path only when no counted share must be released there; the
+/// raw module then completes and the artifact refuses it as before. A return
+/// that would drop an acquired counted share stops at its own site instead,
+/// naming the Homes that cannot End and where each dropped share was taken.
+fn unavailable_explicit_exit(
+    owner: FunctionOwnerIdV1,
+    exit: &SourceStmtSiteV1,
+    cause: Vec<String>,
+    lost: Vec<String>,
+) -> Result<RootHomePreparationV1, String> {
+    if lost.is_empty() {
+        return Ok(RootHomePreparationV1::Unavailable);
+    }
+    Err(format!(
+        "{}: owner={owner:?} exit={exit:?} cause={cause:?} lost={lost:?}",
+        freeze("root-home-end-unavailable")
+    ))
+}
+
+/// The chosen End operation itself releases a counted share (Normal or Fault).
+fn counted_release(operation: &HomeCleanupActionV1) -> bool {
+    use crate::mir::instruction::CountedBoxInvokeOperation;
+    matches!(operation, HomeCleanupActionV1::Invoke(operation)
+        | HomeCleanupActionV1::GuardedInvoke { operation, .. }
+        if matches!(operation, InvokeOperation::CountedBox(CountedBoxInvokeOperation::Release { .. })))
+}
+
+/// The installed acquisition row of a Home, as its semantic source site.
+fn home_site(
+    rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
+    home: &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1,
+) -> String {
+    row_site(rows, super::installed_source_home(rows, home).ok())
+        .unwrap_or_else(|| format!("{:?}", home.binding()))
+}
+
+fn binding_site(
+    rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
+    binding: BindingRefV1,
+) -> String {
+    row_site(rows, super::installed_home(rows, binding).ok()).unwrap_or_else(|| format!("{binding:?}"))
+}
+
+fn row_site(
+    rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
+    row: Option<&LocalCommitV1>,
+) -> Option<String> {
+    let row = row?;
+    rows.iter().find(|(_, candidate)| std::ptr::eq(*candidate, row))
+        .map(|(site, _)| format!("{:?} at {:?}", row.binding(), site.site()))
+}
+
 impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn preview_root_home_exit_v1(
         &self,
@@ -73,19 +126,30 @@ impl OrdinaryNewClaimLedgerV1 {
                 row.homes().iter().map(|home| home.binding()).collect::<Vec<_>>());
         }
         let rows = self.local_commits.borrow();
-        let Some(mut order) = RootHomeCleanupOrderV1::from_home_end_plans(self,
+        let mut order = match RootHomeCleanupOrderV1::from_explicit_exit_plans(self,
             &rows,
             &exit,
             row.fault_homes(),
             row.homes(),
-        )?
-        else {
-            return Ok(RootHomePreparationV1::Unavailable);
+        )? {
+            Ok(order) => order,
+            Err(incomplete) => {
+                let lost = incomplete.planned.iter().filter(|(_, _, operation)| counted_release(operation))
+                    .map(|(home, _, _)| home_site(&rows, home)).collect();
+                let cause = incomplete.unavailable.iter().map(|home| home_site(&rows, home)).collect();
+                return unavailable_explicit_exit(owner, &exit, cause, lost);
+            }
         };
         let direct = self.verified_direct_object_return_source_v1(owner, &exit)?;
         if let Some(view) = &direct {
             let Some(source) = view.cleanup_source() else {
-                return Ok(RootHomePreparationV1::Unavailable);
+                let lost = order.full().iter().filter(|origin| counted_release(origin.operation()))
+                    .map(|origin| match origin.binding() {
+                        Some(binding) => binding_site(&rows, binding),
+                        None => format!("{:?}", origin.subject()),
+                    })
+                    .collect();
+                return unavailable_explicit_exit(owner, &exit, vec!["direct-result-cleanup-source".into()], lost);
             };
             order.retain_direct_source(source)?;
         } else if let Some(source) = self.verified_terminal_call_source_v1(owner, &exit)? {
