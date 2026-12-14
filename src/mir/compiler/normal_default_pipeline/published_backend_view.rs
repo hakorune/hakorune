@@ -57,10 +57,6 @@ pub(crate) use physical_program_json::{
     emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
 };
 
-/// The only route decisions a backend may observe for the selected published
-/// call family (static method, builtin print, or free function).  An instance
-/// call is explicit but has no selected-C consumer yet, so it is a terminal
-/// physical admission state rather than an implicit compatibility fallback.
 /// The one EXE consumer selected for a view. The compiler's final stage and
 /// the host read this answer; neither reads the lifecycle markers again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +73,10 @@ pub(crate) enum PublishedConsumerV1 {
     StaticV2,
 }
 
+/// The only route decisions a backend may observe for the selected published
+/// call family (static method, builtin print, or free function).  An instance
+/// call is explicit but has no selected-C consumer yet, so it is a terminal
+/// physical admission state rather than an implicit compatibility fallback.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PublishedStaticMethodRouteV1 {
     /// A source-certified root or selected typed call has a canonical consumer.
