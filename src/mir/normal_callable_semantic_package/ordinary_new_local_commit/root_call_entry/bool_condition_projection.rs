@@ -730,10 +730,18 @@ impl OrdinaryNewClaimLedgerV1 {
                     .materialization
                     .validate_source(&packet.frame, CallValidationContextV1::Lowering(self))?,
             }
-            for row in &packet.prefix {
+            let mut retain = |row: &Binding| {
                 if !bindings.contains(row) {
                     bindings.push(row.clone());
                 }
+            };
+            packet.prefix.iter().for_each(&mut retain);
+            // A lexical reference may carry an exact branch transport into
+            // the condition even when its operand is emitted as a literal.
+            for read in packet.nodes.iter().flat_map(BoolConditionNodeProjectionV1::reference_reads) {
+                read.original_copy_dependencies_v1()?.iter()
+                    .filter(|row| matches!(row.1, MirInstruction::Phi { .. }))
+                    .for_each(&mut retain);
             }
         }
         Ok(bindings)
