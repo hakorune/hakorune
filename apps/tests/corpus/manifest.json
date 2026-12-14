@@ -58771,6 +58771,58 @@
         "exit": 3,
         "stdout": "Result: 3\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-assignment.hako",
+      "sha256": "6111739285e9874b3ddb8f952393d93a02c98146e2570d8bb20c83f6957a97fc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "stdout": "Result: 1\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-empty-side.hako",
+      "sha256": "f12b4df9bf275c681fd87336835e561d665d0a1a8fea7f9a3a8aad139dd5f17d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 15,
+        "stdout": "Result: 15\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-alias-close.hako",
+      "sha256": "fec7781fc2e765a2996b319c7bf2a1d4c6f9945e4725eaf1ff42c60264cb386b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 15,
+        "stdout": "Result: 15\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-self-assignment.hako",
+      "sha256": "0468dfdb5ea0d81bbaeea5013ed3cb1f68677c5c0ae61ea997045bec43e9636a",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 15,
+        "stdout": "Result: 15\n"
+      }
     }
   ]
 }
