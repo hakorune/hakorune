@@ -71,7 +71,9 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     yyjson_val* target, const hako_lv4_state* before, hako_lv4_state* after) {
   yyjson_val* rows = yyjson_obj_get(target, "instructions");
   size_t count = lv4_state_count(fn);
-  hako_lv4_state reserved_top = lv4_string_domain_top(before, count, LV4_STRING_HOME_BASE, LV4_STRING_LIMIT);
+  /* Static descriptors created on this edge share a position after the
+   * current Homes. The order of Phi rows supplies no owning order. */
+  hako_lv4_state static_position = lv4_string_domain_top(before, count, LV4_STRING_HOME_BASE, LV4_STRING_LIMIT) + 1;
   for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
     yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
     if (!lv4_is(ins, "op", "phi")) break;
@@ -108,9 +110,8 @@ static int lv4_text_edge(hako_lv4_function_index* fn, uint32_t predecessor,
     int source = lv4_text_origin(fn, lv4_indexed_phi_input(fn, ins, predecessor));
     hako_lv4_state state;
     if (source < 0) {
-      state = ++reserved_top;
-      if (state >= LV4_STRING_LIMIT) return 0;
-      state |= LV4_STRING_STATIC;
+      if (static_position >= LV4_STRING_LIMIT) return 0;
+      state = static_position | LV4_STRING_STATIC;
     } else {
       state = before[source];
       if (lv4_string_rank(state) <= LV4_STRING_HOME_BASE || lv4_string_rank(state) >= LV4_STRING_LIMIT) return 0;
@@ -203,6 +204,27 @@ static int lv4_sole_home_rank_join(const hako_lv4_state* saved, const hako_lv4_s
   return 1;
 }
 
+/* Every concrete lane has at most one owner at each rank. The edge
+ * transfer is affine and joins preserve the rank on every owning lane,
+ * so alternative descriptors at the same rank never own simultaneously. */
+static int lv4_join_text_home(hako_lv4_state left, hako_lv4_state right,
+    hako_lv4_state* joined) {
+  hako_lv4_state flags = LV4_STRING_REPLACEMENT | LV4_STRING_RETURN | LV4_STRING_CALL_HELD;
+  if (!(left & LV4_STRING_POSSIBLE) || !(right & LV4_STRING_POSSIBLE) || ((left ^ right) & flags))
+    return 0;
+  hako_lv4_state a = lv4_string_owned_rank(left), b = lv4_string_owned_rank(right);
+  hako_lv4_state x = lv4_string_static_position(left), y = lv4_string_static_position(right);
+  if ((a && b && a != b) || (x && y && x != y)) return 0;
+  hako_lv4_state owned = a ? a : b, position = x ? x : y;
+  *joined = (left & flags) | ((left | right) & LV4_STRING_POSSIBLE) | (owned ? owned : position);
+  if (owned && position && position != owned) {
+    hako_lv4_state offset = position - LV4_STRING_HOME_BASE;
+    if (offset >= LV4_STRING_STATIC_POSITION_LIMIT) return 0;
+    *joined |= offset << LV4_STRING_STATIC_POSITION_SHIFT;
+  }
+  return 1;
+}
+
 static int lv4_indexed_deliver(hako_lv4_worklist* work, size_t target,
     const hako_lv4_state* state, size_t leases, int faulted) {
   if (target >= work->count || target == work->entry) return 0;
@@ -232,9 +254,8 @@ static int lv4_indexed_deliver(hako_lv4_worklist* work, size_t target,
         continue;
       }
       if (lv4_sole_home_rank_join(saved, state, work->count, i)) continue;
-      if (i < work->count || !(saved[i] & LV4_STRING_POSSIBLE) || !(state[i] & LV4_STRING_POSSIBLE) ||
-          ((saved[i] ^ state[i]) & ~LV4_STRING_POSSIBLE)) return 0;
-      hako_lv4_state joined = saved[i] | state[i];
+      hako_lv4_state joined;
+      if (i < work->count || !lv4_join_text_home(saved[i], state[i], &joined)) return 0;
       changed |= joined != saved[i]; saved[i] = joined;
     }
     return !changed || lv4_work_enqueue(work, target);
