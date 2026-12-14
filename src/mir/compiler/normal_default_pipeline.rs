@@ -619,6 +619,7 @@ impl MirCompiler {
                 } else { published_backend_view::PublishedMirBackendView::try_new(&result.module) }
                     .map_err(|error| error.to_string())?
                     .bind_finalized_root_handoff(retained_root.as_ref())?
+                    .bind_strict_final_verification(&artifact_verification)
                     .bind_verified_local_slot_writes();
                 if view.route() == PublishedStaticMethodRouteV1::ExplicitCompatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;

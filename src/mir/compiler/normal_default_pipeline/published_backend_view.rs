@@ -153,6 +153,9 @@ pub(crate) struct PublishedMirBackendView<'module> {
     retained_root: Option<&'module MirFunction>,
     local_slot_writes: Option<VerifiedLocalSlotWrites<'module>>,
     retained_handoff: Option<&'module crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    /// The handoff under which the strict final Verify of this exact module
+    /// already succeeded; counted publication reads that proof.
+    final_verified_handoff: Option<&'module crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     route: PublishedStaticMethodRouteV1,
     static_method_calls: Vec<PublishedStaticMethodCallRef<'module>>,
     free_function_calls: Vec<PublishedFreeFunctionCallRef<'module>>,
@@ -362,6 +365,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 module,
                 retained_root: None,
                 retained_handoff: None,
+                final_verified_handoff: None,
                 local_slot_writes: None,
                 route: PublishedStaticMethodRouteV1::UnsupportedBeforeObject,
                 static_method_calls,
@@ -388,6 +392,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 module,
                 retained_root: None,
                 retained_handoff: None,
+                final_verified_handoff: None,
                 local_slot_writes: None,
                 route: PublishedStaticMethodRouteV1::ExplicitCompatibility,
                 static_method_calls,
@@ -406,6 +411,7 @@ impl<'module> PublishedMirBackendView<'module> {
             module,
             retained_root: None,
             retained_handoff: None,
+            final_verified_handoff: None,
             local_slot_writes: None,
             route: PublishedStaticMethodRouteV1::CanonicalTyped,
             static_method_calls,
@@ -440,6 +446,26 @@ impl<'module> PublishedMirBackendView<'module> {
         }
         self.local_slot_writes = Some(proofs);
         self
+    }
+
+    /// Source artifact selection calls this only with the strict final Verify
+    /// of this exact module under the handoff the view already holds. Only
+    /// its success binds, and only to that handoff.
+    pub(super) fn bind_strict_final_verification(
+        mut self,
+        verification: &Result<(), Vec<crate::mir::VerificationError>>,
+    ) -> Self {
+        if verification.is_ok() {
+            self.final_verified_handoff = self.retained_handoff;
+        }
+        self
+    }
+
+    pub(crate) fn final_verified_under(
+        &self,
+        handoff: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
+    ) -> bool {
+        self.final_verified_handoff.is_some_and(|proved| std::ptr::eq(proved, handoff))
     }
 
     pub(crate) fn local_slot_writes(&self) -> Option<&VerifiedLocalSlotWrites<'module>> {
