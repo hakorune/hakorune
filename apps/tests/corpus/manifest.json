@@ -55090,6 +55090,45 @@
       }
     },
     {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/conditional-nested-length-true.hako",
+      "sha256": "2afe049bfdac59706bdf643031f44e8adf1ee28a2cc014ed591b597198e7a36c",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 1,
+        "stdout": "Result: 1\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/conditional-nested-length-false.hako",
+      "sha256": "02fcadd6e469866f33e930f3c22756143768044f6c336a1a000e90051564031e",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/conditional-nested-length-skip.hako",
+      "sha256": "c25ea4753d949ee4b9bfde05681fd48788e3c920500136501676bf248578f8a5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/dynamic-carrier-borrow/loop-tail-local-static.hako",
       "sha256": "a3679ec52851a1125389cf842b35d450f655ff1878673740220e361d7ed6a871",
       "groups": [

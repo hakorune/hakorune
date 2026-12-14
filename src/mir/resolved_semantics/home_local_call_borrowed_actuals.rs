@@ -435,7 +435,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actu
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<bool, E> {
-    use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
     if source.owner() != input.owner()
         || source.root().statement() != statement.site()
         || !source.children_always_known_v1()
@@ -445,15 +444,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actu
     let Ok(order) = source.ordered_postorder_v1() else {
         return Ok(false);
     };
-    let roots = order.into_iter().filter_map(|node| {
-        let node = &source.nodes()[node];
-        matches!(node.source(), ExpressionNodeSourceV1::MethodCall)
-            .then(|| OwnedExprSiteV1::new(input.owner(), node.site().clone()))
-    });
     stage_argument_roots_v1(
         input,
         statement,
-        roots,
+        expression_call_roots(source, order),
         locals,
         prefix_known,
         homes,
@@ -463,6 +457,47 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actu
         port,
     )?;
     Ok(true)
+}
+
+/// Prepare the actuals of an already selected Call on its original control lane.
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_selected_call_actuals_v1<E>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    call: &OwnedExprSiteV1,
+    locals: &PrefixLocalFlow<'_>,
+    homes: &[LiveHomeV1],
+    local_calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut std::collections::BTreeSet<OwnedExprSiteV1>,
+    fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    port: &mut impl FnMut(
+        &OwnedExprSiteV1,
+        BorrowedCallActualRequestV1<'_>,
+    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+) -> Result<(), E> {
+    if source.owner() != input.owner() || !source.contains_call_site_v1(call)
+        || source.root().statement() != statement.site()
+    {
+        return Ok(());
+    }
+    let Ok(order) = source.ordered_eager_subtree_v1(call.site()) else {
+        return Ok(());
+    };
+    stage_argument_roots_v1(
+        input, statement, expression_call_roots(source, order), locals, true, homes,
+        local_calls, path_calls, fields, port,
+    )
+}
+
+fn expression_call_roots(
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    order: Vec<usize>,
+) -> impl Iterator<Item = OwnedExprSiteV1> + '_ {
+    use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
+
+    order.into_iter().map(|index| &source.nodes()[index])
+        .filter(|node| matches!(node.source(), ExpressionNodeSourceV1::MethodCall))
+        .map(|node| OwnedExprSiteV1::new(source.owner(), node.site().clone()))
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn select_condition_actuals_v1<T, E>(

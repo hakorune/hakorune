@@ -128,8 +128,9 @@ impl LexicalCallArgumentProjectionV1 {
         } else {
             return Err(freeze("argument-expression/deferred-source-root"));
         };
-        let packet = EmittedArgumentExpressionProjectionV1 {
+        let mut packet = EmittedArgumentExpressionProjectionV1 {
             completion,
+            normal_end_bindings: Vec::new(),
             purpose_acquisition,
             frame,
             body,
@@ -138,12 +139,10 @@ impl LexicalCallArgumentProjectionV1 {
             retained_argument_frames,
         };
         let context = CallValidationContextV1::Lowering(ledger);
-        let covered = packet.validate(context, function, None, inherited)?;
-        let mut ordered = packet.expression().ordered_bindings_in_context(context)?;
-        if let Some(pair) = &packet.purpose_acquisition {
-            ordered.extend(pair.iter().cloned());
-        }
-        ordered.extend(packet.terminal.iter().cloned());
+        let (covered, normal_end_bindings) =
+            packet.observe_continuation(context, function, None, inherited)?;
+        packet.normal_end_bindings = normal_end_bindings;
+        let ordered = packet.ordered_body_bindings_in_context_v1(context)?;
         packet.expression().validate_original_scope(
             CallValidationContextV1::Lowering(ledger),
             function,
@@ -287,11 +286,7 @@ impl LexicalCallArgumentProjectionV1 {
         };
         packet.validate_source(context)?;
         let mut ordered: Vec<_> = packet.body.entry.iter().cloned().collect();
-        ordered.extend(packet.expression().ordered_bindings_in_context(context)?);
-        if let Some(acquisition) = &packet.purpose_acquisition {
-            ordered.extend(acquisition.iter().cloned());
-        }
-        ordered.extend(packet.terminal.iter().cloned());
+        ordered.extend(packet.ordered_body_bindings_in_context_v1(context)?);
         ordered.extend(packet.continuation.iter().cloned());
         Ok(ordered)
     }

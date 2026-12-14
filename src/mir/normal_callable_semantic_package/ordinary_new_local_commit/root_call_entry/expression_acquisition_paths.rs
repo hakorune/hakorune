@@ -265,7 +265,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     }
                     value
                 }
-                InvokeOperation::DynamicCarrierSubI64 { carrier, rhs } => {
+                InvokeOperation::DynamicCarrierSubI64 { .. } => {
                     let mut values = self.frame.operations().iter().filter_map(|loan| {
                         let node = loan.node();
                         let value = self
@@ -278,9 +278,12 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                         else {
                             return None;
                         };
-                        self.dynamic_sub_original_v1(node, *result, *carrier, *rhs)
-                            .ok()
-                            .map(|_| *result)
+                        let [invoke, _] = self.dynamic_sub_original_v1(node, *result).ok()?;
+                        let actual = match finishing {
+                            Some(boundary) => boundary.binding(invoke.0, &invoke.1).ok()??,
+                            None => invoke,
+                        };
+                        (actual.0 == *id && &actual.1 == instruction).then_some(*result)
                     });
                     let value = values.next();
                     if values.next().is_some() {

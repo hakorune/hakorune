@@ -519,12 +519,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         (Operand::Dynamic(dst), _, _) => {
                             self.dynamic_add_original_v1(index, *dst)?;
                         }
-                        (
-                            Operand::DynamicCarrier(dst),
-                            Operand::Dynamic(lhs),
-                            Operand::NormalInteger(rhs),
-                        ) => {
-                            self.dynamic_sub_original_v1(index, *dst, lhs, rhs)?;
+                        (Operand::DynamicCarrier(dst), _, _) => {
+                            self.dynamic_sub_original_v1(index, *dst)?;
                         }
                         _ => return Err(freeze("print-expression/add-values")),
                     }

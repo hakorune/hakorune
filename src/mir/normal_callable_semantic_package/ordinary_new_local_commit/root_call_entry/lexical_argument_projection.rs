@@ -158,6 +158,9 @@ pub(crate) struct EmittedArgumentExpressionProjectionV1 {
     continuation: Option<Binding>,
     purpose_acquisition: Option<[Binding; 2]>,
     completion: ArgumentCompletionV1,
+    // Independently observed on the Normal continuation, then checked again
+    // against the finalized MIR. Fault-only siblings never enter this list.
+    normal_end_bindings: Vec<Binding>,
     retained_argument_frames: Option<
         Box<
             [std::rc::Rc<
@@ -173,7 +176,7 @@ impl LexicalCallArgumentProjectionV1 {
     ) {
         match self {
             Self::Expression(packet) => {
-                if packet.frame.is_computed_borrowed_carrier_v1() {
+                if packet.frame.defers_dynamic_argument_end_v1() {
                     for call in &packet.body.dynamic_calls {
                         call.collect_dynamic_call_tree_v1(calls);
                     }
@@ -562,6 +565,7 @@ use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
                 )),
                 completion: ArgumentCompletionV1::ScalarCompleted,
                 purpose_acquisition: None,
+                normal_end_bindings: Vec::new(),
             },
         ));
         assert!(

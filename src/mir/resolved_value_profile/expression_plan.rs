@@ -273,12 +273,29 @@ impl ExpressionSourcePlanV1 {
     /// This is structural order only: conditional child reach remains on the
     /// SAME plan and must never be promoted into eager execution permission.
     pub(crate) fn ordered_postorder_v1(&self) -> Result<Vec<usize>, ExpressionChildIssueV1> {
+        self.ordered_subtree_v1(0, false)
+    }
+
+    /// Enumerate a selected source site's eager children in evaluation order.
+    /// The caller still owns the control path on which the site was reached.
+    pub(crate) fn ordered_eager_subtree_v1(&self, site: &SourceExprSiteV1)
+        -> Result<Vec<usize>, ExpressionChildIssueV1>
+    {
+        let root = self.nodes.iter().position(|node| node.site() == site)
+            .ok_or(ExpressionChildIssueV1::MissingSource)?;
+        self.ordered_subtree_v1(root, true)
+    }
+
+    fn ordered_subtree_v1(&self, root: usize, eager: bool)
+        -> Result<Vec<usize>, ExpressionChildIssueV1>
+    {
+        use super::expression_children::ExpressionChildReachV1;
         use ExpressionChildIssueV1 as Issue;
         if self.nodes.is_empty() { return Err(Issue::MissingSource); }
         let indices: std::collections::BTreeMap<_, _> = self.nodes.iter().enumerate()
             .map(|(index, node)| (node.site().clone(), index)).collect();
         if indices.len() != self.nodes.len() { return Err(Issue::ChildIdentity); }
-        let mut pending = vec![(0, false)];
+        let mut pending = vec![(root, false)];
         let mut seen = BTreeSet::new();
         let mut ordered = Vec::with_capacity(self.nodes.len());
         while let Some((index, finishing)) = pending.pop() {
@@ -288,10 +305,15 @@ impl ExpressionSourcePlanV1 {
                 else { return Err(Issue::MissingSource); };
             pending.push((index, true));
             for child in children.iter().rev() {
+                if eager && child.reach != ExpressionChildReachV1::Always {
+                    return Err(Issue::ChildIdentity);
+                }
                 pending.push((*indices.get(&child.site).ok_or(Issue::ChildIdentity)?, false));
             }
         }
-        if ordered.len() != self.nodes.len() { return Err(Issue::ChildIdentity); }
+        if !eager && ordered.len() != self.nodes.len() {
+            return Err(Issue::ChildIdentity);
+        }
         Ok(ordered)
     }
 

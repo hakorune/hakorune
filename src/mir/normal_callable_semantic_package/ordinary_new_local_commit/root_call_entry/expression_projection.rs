@@ -665,8 +665,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         &self,
         index: usize,
         result: ValueId,
-        carrier: ValueId,
-        rhs: ValueId,
     ) -> Result<[Binding; 2], String> {
         use crate::mir::dynamic_operator_contract::{
             DynamicOperatorFamilyV1 as Family, DynamicOperatorNormalResultV1 as Normal,
@@ -689,9 +687,12 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 .ok_or_else(|| freeze("print-expression/dynamic-sub-operand"))?;
             Ok(value.as_operand()?.clone())
         };
-        if operand(binary.lhs())? != Operand::Dynamic(carrier)
-            || operand(binary.rhs())? != Operand::NormalInteger(rhs)
-            || self
+        let (Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier), Operand::NormalInteger(rhs)) =
+            (operand(binary.lhs())?, operand(binary.rhs())?)
+        else {
+            return Err(freeze("print-expression/dynamic-sub-operands"));
+        };
+        if self
                 .values
                 .get(index)
                 .and_then(Option::as_ref)

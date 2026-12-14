@@ -590,9 +590,6 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     ResultKind::SelfContainedNonAliasingDynamicCarrier => {
                         let envelope = operation.single_envelope().ok_or_else(|| freeze("print-expression/operator-envelope"))?;
                         let domain = envelope.domain();
-                        let (Operand::Dynamic(lhs), Operand::NormalInteger(rhs)) = (&left, &right) else {
-                            return Err(freeze("print-expression/dynamic-add-operands"));
-                        };
                         if domain.left() != OperatorClass::Dynamic
                             || domain.right() != OperatorClass::I64
                         {
@@ -600,6 +597,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         }
                         match domain.family() {
                             OperatorFamily::Add if !frame.owned_result_nodes().contains(&index) => {
+                                let (Operand::Dynamic(lhs), Operand::NormalInteger(rhs)) = (&left, &right) else {
+                                    return Err(freeze("print-expression/dynamic-add-operands"));
+                                };
                                 let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
                                 let value = builder.next_value_id();
                                 let binding = (block, MirInstruction::BinOp {
@@ -610,6 +610,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                                 Operand::Dynamic(value)
                             }
                             OperatorFamily::Sub if frame.owned_result_nodes().contains(&index) => {
+                                let (Operand::Dynamic(lhs) | Operand::DynamicCarrier(lhs), Operand::NormalInteger(rhs)) = (&left, &right) else {
+                                    return Err(freeze("print-expression/dynamic-sub-operands"));
+                                };
                                 let pending = FaultCleanupPlanV1::pending(&temporaries,
                     if root_cleanup.is_some() { &[] } else { &homes })?;
                                 let (value, result, _) = emit_scalar_operation_with_pending_v1(

@@ -1,0 +1,11 @@
+static box Main {
+  scan(src): i64 {
+    local piece = src.substring(0, 3)
+    if piece.length() > 0 && piece.substring(piece.length() - 1, piece.length()) == "c" {
+      return 1
+    }
+    return 0
+  }
+  retain_untyped_input() { return me.scan(false) }
+  main() { return me.scan("abd") }
+}

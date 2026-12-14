@@ -7,8 +7,7 @@ use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1;
 
 #[derive(Clone, Copy)]
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) enum CarrierHandoffV1 {
-    LocalOrArgument,
-    PendingReturn,
+    Pending,
     Rebind,
 }
 
@@ -21,6 +20,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     pub displaced: Option<&'a HomeCleanupActionV1>,
     pub purpose_acquisition: Option<&'a [(BasicBlockId, MirInstruction); 2]>,
     pub forwarded_dynamic_carrier: Option<(ValueId, CarrierHandoffV1)>,
+    pub normal_end_bindings: Option<&'a mut Vec<(BasicBlockId, MirInstruction)>>,
 }
 
 /// A source-ordered group checked without changing the shared ledger.

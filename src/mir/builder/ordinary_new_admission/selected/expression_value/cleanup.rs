@@ -182,10 +182,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_dynamic_
     {
         return Err(freeze("initializer-expression/dynamic-carrier-invoke"));
     }
-    if expression.body.temporaries.pop() != Some((0, ExpressionOwnedTemporaryV1::DynamicCarrier(*value))) {
-        return Err(freeze("initializer-expression/dynamic-carrier-order"));
-    }
-    finish_body_continuation(builder, &mut expression.body, None, None, false)
+    finish_carrier_handoff(builder, &mut expression.body, *value, None, false)
 }
 
 /// I64 purpose completion retains the scalar result and ends only its child
@@ -385,7 +382,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
         let Operand::DynamicCarrier(carrier) = expression.value.as_operand()? else {
             return Err(freeze("expression/return-carrier-origin"));
         };
-        return finish_carrier_handoff(builder, &mut expression.body, *carrier, displaced);
+        return finish_carrier_handoff(builder, &mut expression.body, *carrier, displaced, true);
     }
     if !frame.is_text_residence() {
         return finish_continuation(
@@ -452,7 +449,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_bool_con
         .cloned()
         .chain(body.homes.iter().cloned())
         .collect();
-    finish_body_cleanup(builder, body, normal, fault, None)
+    finish_body_cleanup(builder, body, (0..normal.len()).collect(), fault, None)
 }
 
 /// Transfer the exact Normal Dynamic carrier result into its Local receipt.
@@ -490,10 +487,7 @@ fn finish_body_continuation(
             }
         }
     }
-    let normal = FaultCleanupPlanV1::owed_operations(
-        &body.temporaries,
-        &[],
-    )?;
+    let normal = (0..body.temporaries.len()).collect();
     let mut homes = body.homes.clone();
     if let Some(value) = residence {
         homes.insert(0, InvokeOperation::String(Operation::End { value }).into());
@@ -510,20 +504,30 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_
     body: &mut EmittedExpressionBodyV1,
     carrier: ValueId,
     displaced: Option<HomeCleanupActionV1>,
+    rebind: bool,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if body.temporaries.last() != Some(&(0, ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) {
         return Err(freeze("expression/return-carrier-origin"));
     }
-    let fault = FaultCleanupPlanV1::owed_operations(&body.temporaries, &body.homes)?;
+    let mut fault = FaultCleanupPlanV1::owed_operations(&body.temporaries, &body.homes)?;
     body.temporaries.pop();
-    let normal = FaultCleanupPlanV1::owed_operations(&body.temporaries, &[])?;
+    let children = body.temporaries.len();
+    // The root leaves the expression only after its child Ends succeed.
+    // A replacement retains its established slot between temporaries and Homes.
+    let first_normal = if rebind { 0 } else { 1 };
+    if children == 0 && displaced.is_none() {
+        fault.remove(0);
+    } else if rebind {
+        fault[..=children].rotate_left(1);
+    }
+    let normal = (first_normal..first_normal + children).collect();
     finish_body_cleanup(builder, body, normal, fault, displaced)
 }
 
 fn finish_body_cleanup(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
-    normal: Vec<HomeCleanupActionV1>,
+    normal: Vec<usize>,
     fault: Vec<HomeCleanupActionV1>,
     displaced: Option<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {

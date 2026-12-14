@@ -98,7 +98,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let ExpressionContinuationPolicyV1 {
             entry, residence, inherited, defer_owned_argument, displaced,
-            purpose_acquisition, forwarded_dynamic_carrier,
+            purpose_acquisition, forwarded_dynamic_carrier, mut normal_end_bindings,
         } = policy;
         if let Some(entry) = entry {
             self.validate_local_delimiters_v1(
@@ -431,7 +431,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         } else {
             (0..live.len()).collect()
         };
-        if let Some((carrier, CarrierHandoffV1::PendingReturn)) = forwarded_dynamic_carrier {
+        if let Some((carrier, CarrierHandoffV1::Pending)) = forwarded_dynamic_carrier {
             full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier }.into());
             normal_indices.iter_mut().for_each(|index| *index += 1);
         }
@@ -470,9 +470,19 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         covered.extend(paths::validate_to_continuation_v2(
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
             &mut |_, operation| Ok(operation.clone()), &text_arrays,
-            &mut |_, _, operation| {
+            &mut |_, block, operation| {
                 if !matches!(operation, HomeCleanupActionV1::Invoke(_) | HomeCleanupActionV1::GuardedInvoke { .. }) {
                     return Err(freeze("expression/normal-cleanup-kind"));
+                }
+                if let Some(bindings) = normal_end_bindings.as_deref_mut() {
+                    let instruction = paths::terminal(function, block)?;
+                    let HomeCleanupActionV1::Invoke(expected) = operation else {
+                        return Err(freeze("expression/normal-cleanup-kind"));
+                    };
+                    if !matches!(instruction, MirInstruction::Invoke { operation, .. } if operation == expected) {
+                        return Err(freeze("expression/normal-cleanup-kind"));
+                    }
+                    bindings.push((block, instruction.clone()));
                 }
                 Ok(true)
             },
