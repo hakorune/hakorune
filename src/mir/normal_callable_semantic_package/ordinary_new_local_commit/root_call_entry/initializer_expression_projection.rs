@@ -549,7 +549,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
                 &self.continuation,
                 ExpressionContinuationPolicyV1 {
                     entry: Some(&self.entry),
-                    forwarded_dynamic_carrier: Some((self.value(), CarrierHandoffV1::LocalOrArgument)),
+                    forwarded_dynamic_carrier: Some((self.value(), CarrierHandoffV1::Pending)),
                     ..Default::default()
                 },
             )

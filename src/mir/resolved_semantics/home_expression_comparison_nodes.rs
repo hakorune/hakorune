@@ -212,8 +212,7 @@ impl CheckedExpressionEvaluationV1 {
                 }
             }
             return Ok(self
-                .checked_integer_carrier_home_v1(carrier, integer)
-                .is_some()
+                .has_checked_integer_carrier_v1(carrier, integer)
                 .then(|| {
                     plan(Kind::Checked {
                         integer_carrier_left: Some(carrier_left),
@@ -231,17 +230,23 @@ impl CheckedExpressionEvaluationV1 {
         }
         Ok(None)
     }
-    /// Validate the existing opaque Integer view's retained Home and original reads.
-    fn checked_integer_carrier_home_v1(&self, carrier: usize, integer: usize) -> Option<()> {
-        if !self.borrowed_dynamic_carrier_read_v1(carrier)
-            || self.class(carrier) != Some(ExpressionLeafClassV1::Value(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic))
-            || self.class(integer) != Some(ExpressionLeafClassV1::Value(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64))
-            || [carrier, integer].iter().any(|&node| self.transfers_node(node)
-                || !matches!(self.source.nodes()[node].source(), ExpressionNodeSourceV1::Reference(_)
-                    | ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::Integer(_)))) {
-            return None;
-        }
-        Some(())
+    /// A checked integer view borrows the original live carrier. A Call's
+    /// owned Normal result retains its own expression cleanup obligation.
+    fn has_checked_integer_carrier_v1(&self, carrier: usize, integer: usize) -> bool {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        let carrier_node = &self.source.nodes()[carrier];
+        let borrowed = self.borrowed_dynamic_carrier_read_v1(carrier)
+            && matches!(carrier_node.source(), ExpressionNodeSourceV1::Reference(_));
+        let acquired = self.owned_result_nodes().contains(&carrier)
+            && self.calls.iter().any(|call| call.site().site() == carrier_node.site()
+                && call.dynamic_invocation_result_lifecycle_v1().is_some());
+        (borrowed || acquired)
+            && self.class(carrier) == Some(ExpressionLeafClassV1::Value(Class::Dynamic))
+            && self.class(integer) == Some(ExpressionLeafClassV1::Value(Class::I64))
+            && !self.transfers_node(carrier)
+            && !self.transfers_node(integer)
+            && matches!(self.source.nodes()[integer].source(), ExpressionNodeSourceV1::Reference(_)
+                | ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::Integer(_)))
     }
 }
 

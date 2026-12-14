@@ -597,8 +597,8 @@ fn qualify_source_v1<E>(
                     if let (Some(statement), BorrowedCallActualRequestV1::DynamicInvocationSource { .. }) =
                         (statement, &request)
                     {
-                        local_call_flow::stage_argument_expressions(
-                            input, statement, site, locals, true, homes,
+                        local_call_flow::stage_selected_call_actuals_v1(
+                            input, statement, source, site, locals, homes,
                             local_calls, path_calls, fields, actuals,
                         )?;
                     }

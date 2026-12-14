@@ -188,32 +188,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     ordered.push(self.dynamic_add_original_v1(index, *value)?);
                 }
                 Some(Operand::DynamicCarrier(value)) => {
-                    let node = self
-                        .frame
-                        .source()
-                        .nodes()
-                        .get(index)
-                        .ok_or_else(|| freeze("print-expression/dynamic-sub-node"))?;
-                    let Node::Binary(binary) = node.source() else {
-                        return Err(freeze("print-expression/dynamic-sub-node"));
-                    };
-                    let operand = |site| -> Result<Operand, String> {
-                        let value = self
-                            .frame
-                            .source()
-                            .nodes()
-                            .iter()
-                            .position(|node| node.site() == site)
-                            .and_then(|node| self.values[node].as_ref())
-                            .ok_or_else(|| freeze("print-expression/dynamic-sub-operand"))?;
-                        Ok(value.as_operand()?.clone())
-                    };
-                    let (Operand::Dynamic(carrier), Operand::NormalInteger(rhs)) =
-                        (operand(binary.lhs())?, operand(binary.rhs())?)
-                    else {
-                        return Err(freeze("print-expression/dynamic-sub-operands"));
-                    };
-                    ordered.extend(self.dynamic_sub_original_v1(index, *value, carrier, rhs)?);
+                    ordered.extend(self.dynamic_sub_original_v1(index, *value)?);
                 }
                 _ => {}
             }

@@ -159,6 +159,7 @@ impl EmittedArgumentExpressionProjectionV1 {
             ordered.extend(pair.iter().cloned());
         }
         ordered.extend(self.terminal.iter().cloned());
+        ordered.extend(self.normal_end_bindings.iter().cloned());
         Ok(ordered)
     }
 
@@ -231,56 +232,47 @@ impl EmittedArgumentExpressionProjectionV1 {
         finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
-        self.validate_source(context)?;
-        match self.completion {
-            ArgumentCompletionV1::ScalarCompleted => {
-                self.expression().validate_continuation_v1(
-                    context,
-                    function,
-                    finishing,
-                    &self.terminal,
-                    &self.continuation,
-                    ExpressionContinuationPolicyV1 {
-                        entry: Some(&self.body.entry),
-                        inherited,
-                        ..Default::default()
-                    },
-                )
-            }
-            ArgumentCompletionV1::OwnedTextDeferred => {
-                self.expression().validate_continuation_v1(
-                    context,
-                    function,
-                    finishing,
-                    &self.terminal,
-                    &self.continuation,
-                    ExpressionContinuationPolicyV1 {
-                        entry: Some(&self.body.entry),
-                        inherited,
-                        purpose_acquisition: self.purpose_acquisition.as_ref(),
-                        defer_owned_argument: true,
-                        ..Default::default()
-                    },
-                )
-            }
-            ArgumentCompletionV1::DynamicCarrierDeferred => {
-                let carrier = self.validate_source(context)?;
-                self.expression()
-                    .validate_continuation_v1(
-                        context,
-                        function,
-                        finishing,
-                        &self.terminal,
-                        &self.continuation,
-                        ExpressionContinuationPolicyV1 {
-                            entry: Some(&self.body.entry),
-                            inherited,
-                            forwarded_dynamic_carrier: Some((carrier, CarrierHandoffV1::LocalOrArgument)),
-                            ..Default::default()
-                        },
-                    )
-            }
+        let (covered, normal_ends) = self.observe_continuation(context, function, finishing, inherited)?;
+        let originals = match finishing {
+            Some(projection) => self.normal_end_bindings.iter().map(|(block, instruction)|
+                projection.binding(*block, instruction)?
+                    .ok_or_else(|| freeze("expression/normal-cleanup-kind"))
+            ).collect::<Result<Vec<_>, String>>()?,
+            None => self.normal_end_bindings.clone(),
+        };
+        if normal_ends != originals {
+            return Err(freeze("expression/normal-cleanup-kind"));
         }
+        Ok(covered)
+    }
+
+    pub(super) fn observe_continuation(
+        &self,
+        context: CallValidationContextV1<'_>,
+        function: &crate::mir::MirFunction,
+        finishing: Option<&FinishedBindings>,
+        inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
+    ) -> Result<(std::collections::BTreeSet<BasicBlockId>, Vec<Binding>), String> {
+        let value = self.validate_source(context)?;
+        let mut normal_ends = Vec::new();
+        let covered = self.expression().validate_continuation_v1(
+            context,
+            function,
+            finishing,
+            &self.terminal,
+            &self.continuation,
+            ExpressionContinuationPolicyV1 {
+                entry: Some(&self.body.entry),
+                inherited,
+                purpose_acquisition: self.purpose_acquisition.as_ref(),
+                defer_owned_argument: self.completion == ArgumentCompletionV1::OwnedTextDeferred,
+                forwarded_dynamic_carrier: (self.completion == ArgumentCompletionV1::DynamicCarrierDeferred)
+                    .then_some((value, CarrierHandoffV1::Pending)),
+                normal_end_bindings: Some(&mut normal_ends),
+                ..Default::default()
+            },
+        )?;
+        Ok((covered, normal_ends))
     }
 }
 

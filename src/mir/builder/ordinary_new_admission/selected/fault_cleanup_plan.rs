@@ -117,23 +117,31 @@ impl FaultCleanupPlanV1 {
     /// An expression body: Normal Ends plus a replaced Home that the replacement owes first
     /// (S3b-R5). `fault` is the full list; the Fault of the guarded operation closes nothing extra.
     pub(in crate::mir::builder) fn body(
-        mut normal: Vec<HomeCleanupActionV1>,
+        mut normal_indices: Vec<usize>,
         mut fault: Vec<HomeCleanupActionV1>,
         displaced: Option<HomeCleanupActionV1>,
     ) -> Result<Self, String> {
-        let mut normal_indices: Vec<_> = (0..normal.len()).collect();
+        if normal_indices.last().is_some_and(|index| *index >= fault.len())
+            || normal_indices.windows(2).any(|pair| pair[0] >= pair[1])
+        {
+            return Err(freeze("expression/normal-cleanup-order"));
+        }
         let displaced_after = if let Some(old) = displaced {
-            let residuals = crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
+            // A replacement's existing residual order is defined on the
+            // normal temporary prefix before its installed replacement.
+            if !normal_indices.iter().copied().eq(0..normal_indices.len()) {
+                return Err(freeze("expression/normal-cleanup-order"));
+            }
+            crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
                 &mut fault,
                 &mut normal_indices,
                 &old,
                 true,
-            )?;
-            normal = normal_indices.iter().map(|index| fault[*index].clone()).collect();
-            residuals
+            )?
         } else {
             None
         };
+        let normal: Vec<_> = normal_indices.iter().map(|index| fault[*index].clone()).collect();
         let after_normal = match displaced_after {
             Some(after) => after,
             None => (0..normal.len()).map(|step|

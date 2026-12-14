@@ -219,7 +219,7 @@ impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
                 &self.continuation,
                 ExpressionContinuationPolicyV1 {
                     entry: Some(&self.entry),
-                    forwarded_dynamic_carrier: Some((self.contract.value, CarrierHandoffV1::PendingReturn)),
+                    forwarded_dynamic_carrier: Some((self.contract.value, CarrierHandoffV1::Pending)),
                     purpose_acquisition: self.contract.dynamic_purpose.as_ref(),
                     ..Default::default()
                 },
