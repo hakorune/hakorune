@@ -64,7 +64,7 @@ impl MirCompilerBox {
         ) -> Result<R, String>,
     ) -> Result<crate::mir::NormalPublishedCompileOutcome<R>, String> {
         Self::compile_with(outcome, filename, imports, options, |compiler, request| {
-            compiler.compile_normal_with_published(request, consume)
+            compiler.compile_normal_with_published(request.with_runtime_object_storage(), consume)
         })
     }
 

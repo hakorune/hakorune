@@ -114,7 +114,18 @@ impl NyashRunner {
         let mut mir_compiler = MirCompiler::with_options(!self.config.no_optimize);
         let groups = self.config.as_groups();
         let closed_artifact = groups.emit.emit_exe.as_deref().map(ClosedArtifact::Exe)
-            .or_else(|| groups.emit.dump_physical_program.as_deref().map(ClosedArtifact::PhysicalProgram));
+            .or_else(|| groups.emit.dump_physical_program.as_deref().map(ClosedArtifact::PhysicalProgram))
+            // JSON keeps its precedence: with it, no closed artifact is built.
+            .filter(|_| groups.emit.emit_mir_json.is_none());
+        // The compile condition follows the CLI combination once; every
+        // output below only consumes the module compiled under it. A closed
+        // artifact compiles the closed application under the runtime's
+        // typed object store; the other combinations compile all source.
+        let request = if closed_artifact.is_some() {
+            request.for_closed_app_executable().with_runtime_object_storage()
+        } else {
+            request
+        };
         // Preserve JSON's explicit precedence when both artifact options exist.
         let compilation = if let Some(json_out) = groups
             .emit
@@ -150,11 +161,9 @@ impl NyashRunner {
                 }
                 Err(error) => Err(error),
             }
-        } else if let Some(artifact) =
-            closed_artifact.filter(|_| groups.emit.emit_mir_json.is_none())
-        {
+        } else if let Some(artifact) = closed_artifact {
             let emitted = mir_compiler.compile_normal_with_published(
-                request.for_closed_app_executable(),
+                request,
                 |view, verification| {
                     if let Err(errors) = verification {
                         let details = errors.iter().map(ToString::to_string).collect::<Vec<_>>();
