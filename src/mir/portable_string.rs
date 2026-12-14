@@ -200,12 +200,21 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
     if !conflicts.is_empty() {
         return Err("[freeze:contract][public-string/duplicate-definition]".into());
     }
+    // A projected Array result is checked before any other row: an internal
+    // row must be exactly the projection's type, and a missing row is fixed
+    // by the projection. Integer, Bool or Unknown here would otherwise be
+    // dropped by the writer and restored by the reader unnoticed.
     let arrays = projected_array_results(function);
+    if arrays.iter().any(|value| {
+        function.metadata.value_types.get(value).is_some_and(|ty| *ty != projected_array_type())
+    }) {
+        return Err("[freeze:contract][json-v1/canonical-transport/projected-result-type]".into());
+    }
     for (value, ty) in &function.metadata.value_types {
-        let MirType::Box(name) = ty else { continue };
-        if arrays.contains(value) && *ty == projected_array_type() {
+        if arrays.contains(value) {
             continue;
         }
+        let MirType::Box(name) = ty else { continue };
         let projection = definitions
             .get(value)
             .and_then(|&(block, index)| function.get_block(block)?.instructions.get(index));

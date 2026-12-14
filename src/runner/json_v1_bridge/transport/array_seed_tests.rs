@@ -56,13 +56,22 @@ fn local_array_root() -> MirModule {
     module
 }
 
-fn seed() -> Value {
-    let wire = hakorune_runtime::test_support::with_env_vars(
+fn emit(module: &MirModule) -> Result<String, String> {
+    hakorune_runtime::test_support::with_env_vars(
         &[("HAKO_MIR_BUILDER_METHODIZE", None)],
-        || crate::runner::mir_json_emit::emit_mir_json_string_for_unpublished_candidate(&local_array_root()),
+        || crate::runner::mir_json_emit::emit_mir_json_string_for_unpublished_candidate(module),
     )
-    .unwrap();
-    parse_wire_json(&wire).unwrap()
+}
+
+fn seed() -> Value {
+    parse_wire_json(&emit(&local_array_root()).unwrap()).unwrap()
+}
+
+fn with_internal_array_type(ty: MirType) -> MirModule {
+    let mut module = local_array_root();
+    let main = module.functions.get_mut("main").unwrap();
+    main.metadata.value_types.insert(ValueId::new(2), ty);
+    module
 }
 
 fn block(document: &mut Value, id: u64) -> &mut Value {
@@ -172,5 +181,22 @@ fn local_array_seed_refuses_other_targets_shares_end_steps_and_types() {
         typed["functions"][0]["metadata"]["value_types"]["2"] = fake;
         let issue = refusal(&typed);
         assert!(issue.contains("projected-result-type") || issue.contains("type-outside-profile"), "{issue}");
+    }
+}
+
+#[test]
+fn local_array_writer_drops_the_matching_internal_row_and_restores_it() {
+    let projected = crate::mir::portable_string::projected_array_type();
+    let document = parse_wire_json(&emit(&with_internal_array_type(projected.clone())).unwrap()).unwrap();
+    assert!(document["functions"][0]["metadata"]["value_types"].get("2").is_none());
+    let root = decode_string_seed(&document).unwrap();
+    assert_eq!(root.function().metadata.value_types.get(&ValueId::new(2)), Some(&projected));
+}
+
+#[test]
+fn local_array_writer_refuses_a_contradicting_internal_row() {
+    for fake in [MirType::Integer, MirType::Bool, MirType::Unknown, MirType::Box("MapBox".into())] {
+        let issue = emit(&with_internal_array_type(fake.clone())).err().expect("refused");
+        assert!(issue.contains("projected-result-type"), "{fake:?}: {issue}");
     }
 }
