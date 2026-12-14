@@ -87,24 +87,25 @@ pub(in crate::mir) struct BoolConditionNodeProjectionV1 {
     pub(in crate::mir) proof: BoolConditionValueProofV1,
 }
 impl BoolConditionNodeProjectionV1 {
+    fn reference_reads(
+        &self,
+    ) -> impl Iterator<Item = &super::expression_projection::ExpressionReferenceReadV1> {
+        let (direct, inputs) = match &self.proof {
+            BoolConditionValueProofV1::OriginalReference(read) => (Some(read), None),
+            BoolConditionValueProofV1::ScalarInvocation { input_reads, .. } => (None, Some(input_reads)),
+            _ => (None, None),
+        };
+        direct.into_iter().chain(inputs.into_iter().flat_map(|reads| reads.values()))
+    }
+
     /// Keep producer evidence on the read while leaving the Phi with its writer.
     pub(in crate::mir) fn without_borrowed_reference_phis_v2(
         nodes: &[Self],
         bindings: Vec<Binding>,
     ) -> Result<Vec<Binding>, String> {
-        let mut reads = Vec::new();
-        for node in nodes {
-            match &node.proof {
-                BoolConditionValueProofV1::OriginalReference(read) => reads.push(read),
-                BoolConditionValueProofV1::ScalarInvocation { input_reads, .. } => {
-                    reads.extend(input_reads.values());
-                }
-                _ => {}
-            }
-        }
         super::expression_projection::ExpressionReferenceReadV1::without_borrowed_phis_v2(
             bindings,
-            reads.into_iter(),
+            nodes.iter().flat_map(Self::reference_reads),
         )
     }
 }
