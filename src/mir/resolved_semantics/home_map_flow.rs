@@ -132,6 +132,7 @@ pub(crate) struct RootHomeFlow {
     pub(in crate::mir) plugin_calls: super::PluginHomeCallsV1,
     pub(super) expression_plans: Vec<HomeExpressionPlanV1>,
     pub(super) comparison_prefix_homes: crate::mir::resolved_semantics::borrowed_integer_comparison::ComparisonPrefixHomes,
+    pub(super) null_comparisons: BTreeMap<super::SourceExprSiteV1, super::NullComparisonEvidenceV1>,
 }
 impl RootHomeFlow {
     pub(crate) fn branch_dynamic_sources_v1(

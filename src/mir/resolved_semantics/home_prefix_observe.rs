@@ -5,6 +5,48 @@ use crate::mir::resolved_value_profile::expression_plan::{
     ExpressionNodeSourceV1 as Node, ExpressionSourcePlanV1,
 };
 
+/// Resolve's ground for one equality with the literal `null`: the other
+/// operand is never null, being an I64 or Bool literal or a Local whose
+/// definition at this read is an I64 or Bool scalar. A borrowed Dynamic, a
+/// nullable value or an untyped formal is never such an operand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct NullComparisonEvidenceV1 {
+    operator: crate::mir::CompareOp,
+    null_on_left: bool,
+    other: NonNullScalarOperandV1,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum NonNullScalarOperandV1 {
+    Literal(SourceScalarKind),
+    CurrentRead(CurrentScalarReadV1),
+}
+
+impl NullComparisonEvidenceV1 {
+    pub(crate) fn operator(&self) -> crate::mir::CompareOp {
+        self.operator
+    }
+    pub(crate) fn null_on_left(&self) -> bool {
+        self.null_on_left
+    }
+    pub(crate) fn other(&self) -> &NonNullScalarOperandV1 {
+        &self.other
+    }
+    /// The equality rule for null and a non-null value: Eq is false, Ne is true.
+    pub(crate) fn result(&self) -> bool {
+        self.operator == crate::mir::CompareOp::Ne
+    }
+}
+
+impl NonNullScalarOperandV1 {
+    pub(crate) fn kind(&self) -> SourceScalarKind {
+        match self {
+            Self::Literal(kind) => *kind,
+            Self::CurrentRead(read) => read.kind(),
+        }
+    }
+}
+
 impl<'source> PrefixLocalFlow<'source> {
     /// Observe original operands for a raw Null comparison at this prefix.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_raw_null_condition_v1(
@@ -59,6 +101,63 @@ impl<'source> PrefixLocalFlow<'source> {
             binary.operator().compare_op()?,
             [left, right],
         )
+    }
+
+    /// Record the null-equality evidence of a whole condition at this
+    /// prefix. A site walked again under a different ground keeps none.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_null_comparison_evidence_v1(
+        &self,
+        source: &ExpressionSourcePlanV1,
+        calls: &[LocalCallObservationV1],
+    ) {
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        let Some(evidence) = (|| {
+            let binary = source.nodes().first()?.binary()?;
+            let operator = binary.operator().compare_op()?;
+            if !matches!(operator, crate::mir::CompareOp::Eq | crate::mir::CompareOp::Ne) {
+                return None;
+            }
+            let node = |site| source.nodes().iter().find(|node| node.site() == site);
+            let (left, right) = (node(binary.lhs())?, node(binary.rhs())?);
+            let (null_on_left, other) = match (left.source(), right.source()) {
+                (Node::Literal(Literal::Null), Node::Literal(Literal::Null)) => return None,
+                (Node::Literal(Literal::Null), _) => (true, right),
+                (_, Node::Literal(Literal::Null)) => (false, left),
+                _ => return None,
+            };
+            let other = match other.source() {
+                Node::Literal(Literal::Integer(_)) => NonNullScalarOperandV1::Literal(SourceScalarKind::Integer),
+                Node::Literal(Literal::Bool(_)) => NonNullScalarOperandV1::Literal(SourceScalarKind::Bool),
+                Node::Reference(ResolvedLexicalRefV1::Local(_)) => {
+                    NonNullScalarOperandV1::CurrentRead(self.current_scalar_read_v1(other.site(), calls)?)
+                }
+                _ => return None,
+            };
+            Some(NullComparisonEvidenceV1 { operator, null_on_left, other })
+        })() else {
+            return;
+        };
+        let site = source.nodes()[0].site().clone();
+        let mut recorded = self.null_comparisons.borrow_mut();
+        match recorded.get(&site) {
+            None => {
+                recorded.insert(site, Some(evidence));
+            }
+            Some(Some(previous)) if previous.operator == evidence.operator
+                && previous.null_on_left == evidence.null_on_left
+                && previous.other.kind() == evidence.other.kind() => {}
+            Some(_) => {
+                recorded.insert(site, None);
+            }
+        }
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn null_comparisons(
+        &self,
+    ) -> BTreeMap<SourceExprSiteV1, NullComparisonEvidenceV1> {
+        self.null_comparisons.borrow().iter()
+            .filter_map(|(site, evidence)| Some((site.clone(), evidence.clone()?)))
+            .collect()
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe(&self, site: &SourceExprSiteV1) -> Option<OrdinaryObservation> {

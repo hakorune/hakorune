@@ -423,6 +423,7 @@ pub(super) fn observe<E>(
         && static_operand.is_none()
     {
         if prefix_known {
+            locals.record_null_comparison_evidence_v1(&source, local_calls);
             if let Some(plan) =
                 locals.observe_raw_null_condition_v1(&source, homes, local_calls, path_calls)
             {

@@ -27,6 +27,7 @@ mod field_readiness;
 mod scalar;
 #[path = "home_prefix_source_loop.rs"]
 pub(super) mod source_loop;
+pub(crate) use observe::{NonNullScalarOperandV1, NullComparisonEvidenceV1};
 pub(crate) use scalar::{
     BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, SourceScalarKind,
 };
@@ -150,6 +151,7 @@ pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
     expression_plans: std::rc::Rc<std::cell::RefCell<Vec<super::HomeExpressionPlanV1>>>,
     comparison_sources: std::rc::Rc<borrowed_integer_comparison::SourcesByStatement>,
     comparison_prefix_homes: std::rc::Rc<std::cell::RefCell<borrowed_integer_comparison::ComparisonPrefixHomes>>,
+    null_comparisons: std::rc::Rc<std::cell::RefCell<BTreeMap<SourceExprSiteV1, Option<observe::NullComparisonEvidenceV1>>>>,
     source_value_class_facts: Option<std::rc::Rc<crate::mir::resolved_semantics::source_value_class::SourceValueClassFactsV1>>,
 }
 
@@ -199,6 +201,7 @@ impl<'source> PrefixLocalFlow<'source> {
             expression_plans: Default::default(),
             comparison_sources: std::rc::Rc::new(comparisons),
             comparison_prefix_homes: Default::default(),
+            null_comparisons: Default::default(),
             source_value_class_facts,
         }
     }
@@ -696,6 +699,11 @@ impl super::RootHomeFlow {
         &self, site: &OwnedExprSiteV1,
     ) -> Option<&crate::mir::resolved_semantics::borrowed_integer_comparison::ComparisonPrefix> {
         self.comparison_prefix_homes.get(site)?.as_ref()
+    }
+
+    /// Resolve's null-equality evidence for the condition at `site`.
+    pub(crate) fn null_comparison_v1(&self, site: &SourceExprSiteV1) -> Option<&NullComparisonEvidenceV1> {
+        self.null_comparisons.get(site)
     }
 }
 
