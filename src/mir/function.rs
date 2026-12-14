@@ -54,7 +54,7 @@ pub use object_metadata::{
 };
 #[cfg(test)]
 pub(crate) use published_backend_view::PublishedStaticMethodCFrameV1;
-pub(crate) use published_backend_view::{PublishedMirBackendView, PublishedStaticMethodRouteV1};
+pub(crate) use published_backend_view::{PublishedConsumerV1, PublishedMirBackendView, PublishedStaticMethodRouteV1};
 pub use typed_array_contract::{
     TypedArrayBoundaryValue, TypedArrayContractBoundary, TypedArrayContractDisposition,
     TypedArrayContractSource, TypedArrayContractSourceIdentity, TypedArrayElementContract,

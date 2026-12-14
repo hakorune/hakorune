@@ -4,8 +4,8 @@
 //! issued here. The callback borrows the selected profile from finalization.
 
 use super::published_backend_view::{
-    is_lifecycle_instruction, PublishedMirBackendView, PublishedObjectStorageProfileV1,
-    PublishedStaticMethodRouteV1,
+    is_lifecycle_instruction, PublishedConsumerV1, PublishedMirBackendView,
+    PublishedObjectStorageProfileV1,
 };
 use crate::mir::normal_callable_semantic_package::BirthAbiHandoffV1;
 use crate::mir::{Callee, MirFunction, MirInstruction, MirModule, ValueId};
@@ -19,9 +19,8 @@ pub(super) fn admit_lifecycle<'module>(
     if view.retained_script_array().is_some() {
         return Err(fault("script-root-not-callable"));
     }
-    if view.route() != PublishedStaticMethodRouteV1::UnsupportedBeforeObject
+    if view.selected_consumer_v1() != PublishedConsumerV1::AwaitingLifecycleAdmission
         || view.has_non_lifecycle_unsupported
-        || !view.has_lifecycle_instructions()
     {
         return Err(fault("candidate-unavailable"));
     }

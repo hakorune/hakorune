@@ -3,7 +3,7 @@
 #[cfg(test)]
 pub(crate) use crate::mir::compiler::published_backend_view::PublishedStaticMethodCFrameV1;
 pub(crate) use crate::mir::compiler::published_backend_view::{
-    PublishedMirBackendView, PublishedStaticMethodRouteV1,
+    PublishedConsumerV1, PublishedMirBackendView, PublishedStaticMethodRouteV1,
 };
 
 #[cfg(test)]

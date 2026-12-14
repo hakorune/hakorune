@@ -617,17 +617,17 @@ impl MirCompiler {
                     .is_some_and(|source| source.has_plain_scalar_read_root_v1()) {
                     view.bind_finalized_root_handoff(retained_root.as_ref())?
                 } else { view };
-                use published_backend_view::PublishedStaticMethodRouteV1;
-                match view.route() {
-                    PublishedStaticMethodRouteV1::UnsupportedBeforeObject => {
-                        if !view.has_lifecycle_instructions() {
-                            return Err(
+                use published_backend_view::PublishedConsumerV1;
+                match view.selected_consumer_v1() {
+                    PublishedConsumerV1::NoConsumer => {
+                        return Err(
                             "[freeze:contract][published-mir-backend-object] UnsupportedBeforeObject: canonical call family has no selected-C consumer".to_owned(),
                         );
-                        }
                     }
-                    PublishedStaticMethodRouteV1::CanonicalTyped => {}
-                    PublishedStaticMethodRouteV1::ExplicitCompatibility => {
+                    PublishedConsumerV1::AwaitingLifecycleAdmission
+                    | PublishedConsumerV1::LifecycleV4
+                    | PublishedConsumerV1::StaticV2 => {}
+                    PublishedConsumerV1::Compatibility => {
                         if direct_requested {
                             return Err("[freeze:contract][direct-placement] canonical lifecycle route required".into());
                         }
@@ -647,8 +647,7 @@ impl MirCompiler {
                 // verdict that gates publication. The compile result keeps its
                 // separate historical pre-transform report for normal callers.
                 let view = view.bind_finalized_root_handoff(retained_root.as_ref())?;
-                let applicable = view.route() == PublishedStaticMethodRouteV1::UnsupportedBeforeObject
-                    && view.retained_script_array().is_none();
+                let applicable = view.selected_consumer_v1() == PublishedConsumerV1::AwaitingLifecycleAdmission;
                 if !applicable && direct_requested {
                     return Err("[freeze:contract][direct-placement] no canonical object artifact".into());
                 }
@@ -675,7 +674,7 @@ impl MirCompiler {
                     .bind_strict_final_verification(&artifact_verification)
                     .bind_verified_local_slot_writes()
                     .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
-                if view.route() == PublishedStaticMethodRouteV1::ExplicitCompatibility {
+                if view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), ..result })));
                 }
@@ -720,9 +719,7 @@ impl MirCompiler {
                     published_backend_view::PublishedMirBackendView::try_new(&result.module)
                 }
                 .map_err(|error| error.to_string())?;
-                if view.route()
-                    == published_backend_view::PublishedStaticMethodRouteV1::ExplicitCompatibility
-                {
+                if view.selected_consumer_v1() == published_backend_view::PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let prepared = session
                         .prepare_external_commit()
