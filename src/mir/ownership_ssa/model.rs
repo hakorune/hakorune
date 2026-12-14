@@ -1,4 +1,6 @@
-use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
+use crate::mir::ValueId;
+#[cfg(test)]
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

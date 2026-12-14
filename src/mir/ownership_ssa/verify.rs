@@ -148,6 +148,7 @@ pub(super) fn verify(
     )]);
     let mut queue = VecDeque::from([function.entry_block]);
     let mut array_edges = VerifiedArrayEdges::new();
+    let mut polarity = super::closed_root::ClosedFaultPolarityV1::for_owner(abi.owner(), function.entry_block);
 
     while let Some(block_id) = queue.pop_front() {
         let (mut live, mut objects, mut shared) = entries[&block_id].clone();
@@ -492,6 +493,9 @@ pub(super) fn verify(
             }
         }
 
+        if let Some(polarity) = polarity.as_mut() {
+            polarity.leave(block_id, block);
+        }
         if block.successors.is_empty() {
             if !live.is_empty() {
                 return Err(OwnershipSsaErrorV1::MissingDispositionAtExit {
@@ -643,6 +647,7 @@ pub(super) fn verify(
         }
     }
 
+    polarity.map_or(Ok(()), super::closed_root::ClosedFaultPolarityV1::finish)?;
     Ok(VerifiedWalkV1 {
         #[cfg(test)]
         kinds,

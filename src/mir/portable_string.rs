@@ -33,9 +33,7 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
     } else {
         Profile::Text { extended: uses_extended_text(function) }
     };
-    function.params.is_empty()
-        && function.signature.params.is_empty()
-        && function.signature.return_type == MirType::Integer
+    function.has_nullary_i64_signature()
         && function.metadata.declared_param_decls.is_empty()
         && function.metadata.declared_return_type_name.is_none()
         && function

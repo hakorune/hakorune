@@ -6,7 +6,7 @@ use super::error::OwnershipSsaErrorV1 as Error;
 use super::model::OwnershipFunctionOwnerV1;
 use super::published_homes::{verify_homes, PublishedHomeVerdictV1};
 use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, InvokeOperation};
-use crate::mir::{MirFunction, MirInstruction, MirType};
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
 use std::collections::BTreeMap;
 
 /// Issued only by `verify_closed_array_homes`, after the closed conditions.
@@ -22,9 +22,7 @@ pub(crate) fn verify_closed_array_homes(
     if !super::contains_counted_box_v1(function) {
         return Ok(PublishedHomeVerdictV1::NoHomes);
     }
-    let closed = function.params.is_empty()
-        && function.signature.params.is_empty()
-        && function.signature.return_type == MirType::Integer
+    let closed = function.has_nullary_i64_signature()
         && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
         && function.blocks.values().flat_map(|block| block.all_instructions()).all(|row| match row {
             MirInstruction::Invoke { operation, .. } => local_array_operation(operation),
@@ -38,7 +36,6 @@ pub(crate) fn verify_closed_array_homes(
     }
     let owner = OwnershipFunctionOwnerV1::ClosedArrayRoot(ClosedArrayRootV1(()));
     let (verdict, _) = verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), None)?;
-    verify_fault_paths(function)?;
     Ok(verdict)
 }
 
@@ -48,48 +45,60 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
             if counted.target() == CountedBoxTargetV1::Array)
 }
 
-/// A Fault edge enters the failed state for the rest of the path. Cleanup
-/// still runs, but nothing is acquired and the only exit is `return_fault`;
-/// a path that never faulted cannot leave through `return_fault`.
-fn verify_fault_paths(function: &MirFunction) -> Result<(), Error> {
-    let mut states = BTreeMap::from([(function.entry_block, false)]);
-    let mut pending = vec![function.entry_block];
-    while let Some(block) = pending.pop() {
-        let faulted = states[&block];
-        let invalid = || Error::InvalidFaultPath { block };
-        let body = function.blocks.get(&block).ok_or_else(invalid)?;
+/// The closed root's Fault polarity, carried by the one Home walk. A Fault
+/// edge enters the failed state for the rest of the path: cleanup still runs,
+/// but nothing is acquired and the only exit is `return_fault`; a path that
+/// never faulted cannot leave through `return_fault`. The first violation is
+/// reported only after the walk found no ownership error, as before.
+#[derive(Default)]
+pub(super) struct ClosedFaultPolarityV1 {
+    failed: BTreeMap<BasicBlockId, bool>,
+    violation: Option<BasicBlockId>,
+}
+
+impl ClosedFaultPolarityV1 {
+    pub(super) fn for_owner(owner: OwnershipFunctionOwnerV1, entry: BasicBlockId) -> Option<Self> {
+        matches!(owner, OwnershipFunctionOwnerV1::ClosedArrayRoot(_))
+            .then(|| Self { failed: BTreeMap::from([(entry, false)]), violation: None })
+    }
+
+    /// Check one block's exit and record the failed state it hands each
+    /// successor. A block reached both failed and healthy is a violation at
+    /// that block.
+    pub(super) fn leave(&mut self, block: BasicBlockId, body: &crate::mir::BasicBlock) {
+        let failed = self.failed.get(&block).copied().unwrap_or(false);
         let edges = match &body.terminator {
             Some(MirInstruction::Invoke { operation, normal_landing, fault_landing, .. }) => {
-                if faulted
+                if failed
                     && (operation.counted_container_new_target().is_some()
                         || matches!(operation,
                             InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { .. })))
                 {
-                    return Err(invalid());
+                    return self.reject(block);
                 }
-                vec![(*normal_landing, faulted), (*fault_landing, true)]
+                vec![(*normal_landing, failed), (*fault_landing, true)]
             }
-            Some(MirInstruction::Return { .. }) if faulted => return Err(invalid()),
-            Some(MirInstruction::ReturnFault { .. }) if !faulted => return Err(invalid()),
-            Some(_) => body
-                .successors_from_terminator()
-                .into_iter()
-                .map(|target| (target, faulted))
-                .collect(),
-            None => return Err(invalid()),
+            Some(MirInstruction::Return { .. }) if failed => return self.reject(block),
+            Some(MirInstruction::ReturnFault { .. }) if !failed => return self.reject(block),
+            Some(_) => body.successors_from_terminator().into_iter().map(|target| (target, failed)).collect(),
+            None => return self.reject(block),
         };
         for (target, state) in edges {
-            match states.get(&target) {
-                Some(previous) if *previous != state => {
-                    return Err(Error::InvalidFaultPath { block: target })
-                }
+            match self.failed.get(&target) {
+                Some(previous) if *previous != state => return self.reject(target),
                 Some(_) => {}
                 None => {
-                    states.insert(target, state);
-                    pending.push(target);
+                    self.failed.insert(target, state);
                 }
             }
         }
     }
-    Ok(())
+
+    fn reject(&mut self, block: BasicBlockId) {
+        self.violation.get_or_insert(block);
+    }
+
+    pub(super) fn finish(self) -> Result<(), Error> {
+        self.violation.map_or(Ok(()), |block| Err(Error::InvalidFaultPath { block }))
+    }
 }
