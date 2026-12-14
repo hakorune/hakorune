@@ -14,6 +14,13 @@ static hako_lv4_value* lv4_carrier_root(hako_lv4_function_index* fn, hako_lv4_va
   }
   return NULL;
 }
+/* The carrier root of the value an instruction names under `key`. */
+static hako_lv4_value* lv4_carrier_root_at(hako_lv4_function_index* fn, yyjson_val* object, const char* key) {
+  return lv4_carrier_root(fn, lv4_index_value(fn, lv4_u(object, key)));
+}
+static int lv4_is_carrier_phi(const hako_lv4_value* value) {
+  return value && value->kind == LV4_DYNAMIC_CARRIER && lv4_is(value->instruction, "op", "phi");
+}
 
 static int lv4_carrier_normal_reaches(hako_lv4_function_index* fn, uint32_t normal, uint32_t target) {
   for (size_t i = 0; i < fn->block_count && normal != target; i++) {
@@ -35,9 +42,9 @@ static hako_lv4_value* lv4_guarded_carrier_end(hako_lv4_function_index* fn,
   yyjson_val* op = yyjson_obj_get(invoke, "operation");
   if (!lv4_is(invoke, "op", "invoke") || !lv4_is(op, "kind", "dynamic_carrier_end") ||
       !lv4_carrier_normal_reaches(fn, lv4_u(invoke, "normal"), lv4_u(branch, "else"))) return NULL;
-  hako_lv4_value* carrier = lv4_carrier_root(fn, lv4_index_value(fn, lv4_u(op, "carrier")));
-  hako_lv4_value* flag = lv4_carrier_root(fn, lv4_index_value(fn, lv4_u(branch, "condition")));
-  if (!carrier || carrier->kind != LV4_DYNAMIC_CARRIER || !lv4_is(carrier->instruction, "op", "phi") ||
+  hako_lv4_value* carrier = lv4_carrier_root_at(fn, op, "carrier");
+  hako_lv4_value* flag = lv4_carrier_root_at(fn, branch, "condition");
+  if (!lv4_is_carrier_phi(carrier) ||
       !flag || flag->kind != LV4_BOOL || !lv4_is(flag->instruction, "op", "phi") ||
       carrier->definition_block != flag->definition_block) return NULL;
   if (flag_out) *flag_out = flag;
@@ -72,7 +79,7 @@ static int lv4_index_upstream_carrier_flags(hako_lv4_function_index* fn) {
         if (!flag) return 0;
         if (!lv4_is(flag->instruction, "op", "phi")) continue;
         hako_lv4_value* source = lv4_carrier_phi_input(fn, carrier, pred);
-        if (!source || source->kind != LV4_DYNAMIC_CARRIER || !lv4_is(source->instruction, "op", "phi") ||
+        if (!lv4_is_carrier_phi(source) ||
             flag->kind != LV4_BOOL || flag->definition_block != source->definition_block) return 0;
         size_t witness = (size_t)(flag - fn->values);
         if (source->carrier_flag == witness) continue;
@@ -93,7 +100,7 @@ static int lv4_index_carrier_aliases(hako_lv4_function_index* fn) {
     changed = 0;
     for (size_t i = 0; i < fn->value_count; i++) {
       hako_lv4_value* value = &fn->values[i];
-      if (value->kind != LV4_DYNAMIC_CARRIER || !lv4_is(value->instruction, "op", "phi") ||
+      if (!lv4_is_carrier_phi(value) ||
           value->carrier_flag != SIZE_MAX || value->carrier_alias != SIZE_MAX) continue;
       yyjson_val* inputs = yyjson_obj_get(value->instruction, "inputs");
       if (!yyjson_arr_size(inputs) || !hako_physical_phi_predecessors_exact(
@@ -101,7 +108,7 @@ static int lv4_index_carrier_aliases(hako_lv4_function_index* fn) {
       hako_lv4_value* original = NULL;
       for (size_t j = 0; j < yyjson_arr_size(inputs); j++) {
         yyjson_val* row = yyjson_arr_get(inputs, j);
-        hako_lv4_value* input = lv4_carrier_root(fn, lv4_index_value(fn, lv4_u(row, "value")));
+        hako_lv4_value* input = lv4_carrier_root_at(fn, row, "value");
         if (!input || input->kind != LV4_DYNAMIC_CARRIER || input == value) return 0;
         if (original && original != input) {
           original = NULL;
@@ -135,7 +142,7 @@ static int lv4_index_carrier_ownership(hako_lv4_function_index* fn) {
     changed = 0;
     for (size_t i = 0; i < fn->value_count; i++) {
       hako_lv4_value* dest = &fn->values[i];
-      if (dest->kind != LV4_DYNAMIC_CARRIER || !lv4_is(dest->instruction, "op", "phi")) continue;
+      if (!lv4_is_carrier_phi(dest)) continue;
       if (dest->carrier_alias != SIZE_MAX) continue;
       if (dest->carrier_flag == SIZE_MAX) return 0;
       hako_lv4_value* flag = &fn->values[dest->carrier_flag];
@@ -145,7 +152,7 @@ static int lv4_index_carrier_ownership(hako_lv4_function_index* fn) {
           !hako_physical_phi_predecessors_exact(fn->function, block, yyjson_obj_get(flag->instruction, "inputs"))) return 0;
       for (size_t j = 0; j < yyjson_arr_size(inputs); j++) {
         yyjson_val* row = yyjson_arr_get(inputs, j);
-        hako_lv4_value* from = lv4_carrier_root(fn, lv4_index_value(fn, lv4_u(row, "value")));
+        hako_lv4_value* from = lv4_carrier_root_at(fn, row, "value");
         hako_lv4_value* bit = lv4_carrier_phi_input(fn, flag, lv4_u(row, "block"));
         if (!from || from->kind != LV4_DYNAMIC_CARRIER || from->origin < 0 || !bit) return 0;
         size_t support = SIZE_MAX;
