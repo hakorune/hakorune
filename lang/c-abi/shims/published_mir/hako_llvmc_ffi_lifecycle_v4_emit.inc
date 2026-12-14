@@ -174,6 +174,10 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
   if (ordinary) for (size_t i = 0; i < yyjson_arr_size(params); i++)
     lv4_emit_borrowed_parameter_guard(f, in, fn, yyjson_arr_get(params, i), i);
   if (!fi) lv4_plugin_prepare(f, in);
+  if (!fi && in->root_frame_at_entry) fprintf(f,
+      "  %%init = call i32 @\"nyash.fault.frame_init_v1\"(ptr %%frame)\n"
+      "  %%init_ok = icmp eq i32 %%init, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
+      "  br i1 %%init_ok, label %%entry_ready, label %%init_failed\nentry_ready:\n");
   fprintf(f, "  br label %%bb%u\n", lv4_u(fn, "entry"));
   for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
     yyjson_val* block = yyjson_arr_get(blocks, bi);

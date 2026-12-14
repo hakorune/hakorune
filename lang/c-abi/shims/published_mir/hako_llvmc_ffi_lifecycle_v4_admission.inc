@@ -7,6 +7,9 @@ typedef struct {
   int counted_map, counted_map_residence, counted_array;
   int observe_objects;
   uint64_t result_site;
+  /* The root names no frame and has no fault_frame_enter: the physical
+     process entry initializes the frame once for its exit checks. */
+  int root_frame_at_entry;
   struct hako_lv4_function_index* index;
   size_t index_count;
   struct hako_lv4_layout_index* layouts;
@@ -365,6 +368,21 @@ static int lv4_direct_scalar_boundaries(const hako_lv4_input* in) {
   return 1;
 }
 
+/* Whether the function needs a fault frame of its own: a row or terminator
+   names one, or a row records a fault at a site. The process exit check
+   records at the program's result site and is not counted here. */
+static int lv4_needs_fault_frame(const hako_lv4_function_index* fn) {
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* rows = yyjson_obj_get(fn->blocks[bi].block, "instructions");
+    for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
+      yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");
+      if (yyjson_obj_get(ins, "fault_frame") || yyjson_obj_get(ins, "site")) return 1;
+    }
+    if (yyjson_obj_get(lv4_term(fn->blocks[bi].block), "fault_frame")) return 1;
+  }
+  return 0;
+}
+
 static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
   if (!lv4_index_open(in)) return 0;
   /* Every independent producer in every function precedes any dependent
@@ -443,10 +461,13 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
         if (projections != 1) return 0;
       }
     }
-    /* Root initializes its frame. A Birth with no frame uses may omit the
+    /* Root initializes its frame. A root with no enter is admitted only when
+       it needs no frame of its own; its process entry then initializes the
+       frame once for the exit check. A Birth with no frame uses may omit the
        borrowed-frame projection; SSA validation still rejects undefined uses. */
-    if (!entry || frames > 1 || (!fi && frames != 1) ||
+    if (!entry || frames > 1 || (!fi && frames != 1 && (frames || lv4_needs_fault_frame(fn))) ||
         lv4_pred_count(fn, entry->id)) return 0;
+    if (!fi) in->root_frame_at_entry = frames == 0;
     if (!lv4_declared_read_effects(fn)) return 0;
     if (!lv4_work_open(&work, count, lv4_map_support_stride(fn), entry->ordinal)) return 0;
     for (size_t vi = 0; vi < fn->value_count; vi++) {
