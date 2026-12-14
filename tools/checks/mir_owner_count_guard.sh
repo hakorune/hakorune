@@ -67,7 +67,7 @@ for key in (
 # MR-0 publishes one producer for each existing counted Box action.
 approved.setdefault("counted_box_retain_writers", 1)
 approved.setdefault("counted_box_release_writers", 1)
-approved.setdefault("counted_map_placement_writers", 1)
+approved.setdefault("counted_container_placement_writers", 1)
 approved.setdefault("checked_map_end_writers", 1)
 # MR-2 keeps indexed and counted slot transfers in one Append emitter.
 approved.setdefault("owned_array_append_writers", 1)
