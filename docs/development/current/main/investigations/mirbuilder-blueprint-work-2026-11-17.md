@@ -416,6 +416,10 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | # | やる事 | 状態 |
 |---|---|---|
 | AB-1〜5 | 配列の境界(Astra 2026-12-14、A〜F はユーザー承認済み 2026-12-14、G・H は本物の Dynamic Add が出た時だけ): Array を counted Box の種類にして、局所の共有代入 → 返す → 貸して書く → `:626` の B Text → 実物の helper の連鎖と 4 入口、の順に 1 回ずつ EXE で確かめる | AB-1 は ST-17 の後 |
+| AB-1g / PM-Array | AB-1 の続き(Astra 2026-12-14): 移す配列を Resolve の `NamedArrayAppendOnlySourceV1` の発行時に 1 回だけ決める(容器・全要素・所有が閉じる組だけ。証明が欠けたら従来の道のまま)。公開 MIR で失った 2 本は、配列の New/Release を公開 transport で運べるようにして回復してから統合(種の reader が持ち分を独立に確かめる) | AB-1g は ST-17g の後、PM-Array-0 は調査中 |
+| PR-1 | 公開 MIR の道(ユーザー 2026-12-14、12/09 の種の方針は維持): 入口によって MIR の形が変わるずれを消す。`HAKO_STAGE1_MODE=emit-mir` が `simplify_cfg/flow.rs:19` と `string_corridor_sink` の動きを変えるので、どの入口から呼んでも同じ MIR にする | 後 |
+| PR-2 | 出来上がった MIR の後に「公開できる入力」を 1 つ作り、結果・持ち分・Fault の意味をそこで 1 回だけ決める。公開 MIR の writer と物理化は書き写すだけ。種の reader も同じ入力に合流する(Astra `public-mir-route` §1・§2) | PR-1 の後 |
+| PR-3 | EXE の入力 3 種(lifecycle-v4・static-v2・compat-process)を、同じ操作を扱える範囲ごとに lifecycle-v4 の 1 本へ移す。失敗の後に別の形式で再試行する道は作らない。公開フラグの削除・改名はユーザーの承認 | PR-2 の後 |
 | ST-17〜20 | 本線 `using_collector_box.hako:62–129`(Astra 2026-12-14、公開名なし): `:64–69` 合流した carrier の別名 → `:62/:98` 分岐の両腕で逆の取得順(1 つの Bool Φ で腕ごとの順を選ぶ、正本は Resolve `HomesV1`)→ 同じ規則を loop と `out` で → `:81–89` `idx >= 0` の検査済み I64 を `idx+1` に。最後に `Body(6)` → `:129` を再観測 | ST-17 実行中 |
 | ST-21 | Dynamic `String.lastIndexOf/1`(必要になった時だけ): Dynamic の String provider に探索を 1 組足し、今の exit 70 の実行が変わる | ユーザーの承認が要る |
 | ST-13 | 壁 C(本線にもある `clean_env_value(env.get(...))`): 解決済みの EnvGet の結果を元 site から引数へ貸す。`Unknown` の救済はしない。本線の先頭に出た時に繰り上げ | 後 |
