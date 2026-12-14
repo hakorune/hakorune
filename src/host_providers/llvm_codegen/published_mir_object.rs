@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 
 #[cfg(test)]
 use crate::mir::emit_lifecycle_physical_abi_json;
-use crate::mir::function::{PublishedMirBackendView, PublishedStaticMethodRouteV1};
+use crate::mir::function::{PublishedConsumerV1, PublishedMirBackendView};
+#[cfg(test)]
+use crate::mir::function::PublishedStaticMethodRouteV1;
 use crate::mir::MirModule;
 
 use super::{
@@ -41,22 +43,23 @@ pub(crate) fn try_compile_published_view_object(
     Ok(true)
 }
 
-// Retained Script is admitted by its completed physical input below. The view's
-// callable route does not grant or deny this separately retained root cohort.
+/// Read the compiler's one consumer selection. A retained Script Array root
+/// is admitted by its completed physical input below; a callable lifecycle
+/// consumer first passes the typed Array capability.
 fn select_published_route(view: &PublishedMirBackendView<'_>) -> Result<bool, String> {
-    if view.retained_script_array().is_some() {
-        return Ok(true);
-    }
-    if view.has_lifecycle_instructions() {
+    let consumer = view.selected_consumer_v1();
+    if matches!(consumer, PublishedConsumerV1::LifecycleV4 | PublishedConsumerV1::AwaitingLifecycleAdmission)
+        && view.retained_script_array().is_none()
+    {
         crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
             view.module(),
             "ny-llvmc-obj",
         )?;
     }
-    match view.route() {
-        PublishedStaticMethodRouteV1::CanonicalTyped => Ok(true),
-        PublishedStaticMethodRouteV1::ExplicitCompatibility => Ok(false),
-        PublishedStaticMethodRouteV1::UnsupportedBeforeObject => Err(
+    match consumer {
+        PublishedConsumerV1::LifecycleV4 | PublishedConsumerV1::StaticV2 => Ok(true),
+        PublishedConsumerV1::Compatibility => Ok(false),
+        PublishedConsumerV1::AwaitingLifecycleAdmission | PublishedConsumerV1::NoConsumer => Err(
             "[freeze:contract][published-mir-backend-object] UnsupportedBeforeObject: canonical call family has no selected-C consumer".to_owned(),
         ),
     }
@@ -66,7 +69,7 @@ fn select_lifecycle_session(
     view: &PublishedMirBackendView<'_>,
     nyrt_dir: Option<&str>,
 ) -> Result<Option<LifecycleRuntimeSessionV1>, String> {
-    if !view.has_lifecycle_instructions() {
+    if view.selected_consumer_v1() != PublishedConsumerV1::LifecycleV4 {
         return Ok(None);
     }
     required_lifecycle_session(nyrt_dir).map(Some)
@@ -140,7 +143,7 @@ fn prepare_published_view_program<'module, 'session>(
     lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
     for_process: bool,
 ) -> Result<PublishedProgram<'module, 'session>, String> {
-    if view.has_lifecycle_instructions() {
+    if view.selected_consumer_v1() == PublishedConsumerV1::LifecycleV4 {
         if view.retained_script_array().is_none() {
             crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
                 view.module(),
@@ -234,7 +237,7 @@ fn select_published_exe_route(view: &PublishedMirBackendView<'_>) -> Result<bool
     if !select_published_route(view)? {
         return Ok(false);
     }
-    if !view.has_lifecycle_instructions() {
+    if view.selected_consumer_v1() == PublishedConsumerV1::StaticV2 {
         crate::mir::backend_capability::enforce_published_backend_supported(
             view,
             "ny-llvmc-exe",

@@ -57,6 +57,22 @@ pub(crate) use physical_program_json::{
     emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
 };
 
+/// The one EXE consumer selected for a view. The compiler's final stage and
+/// the host read this answer; neither reads the lifecycle markers again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PublishedConsumerV1 {
+    /// The explicit compatibility caller consumes the module.
+    Compatibility,
+    /// Lifecycle rows wait for the final stage's lifecycle admission.
+    AwaitingLifecycleAdmission,
+    /// A canonical call family has no selected consumer.
+    NoConsumer,
+    /// The lifecycle-v4 physical program.
+    LifecycleV4,
+    /// The static-v2 body.
+    StaticV2,
+}
+
 /// The only route decisions a backend may observe for the selected published
 /// call family (static method, builtin print, or free function).  An instance
 /// call is explicit but has no selected-C consumer yet, so it is a terminal
@@ -500,6 +516,26 @@ impl<'module> PublishedMirBackendView<'module> {
         module: &'module MirModule,
     ) -> Result<Self, PublishedMirBackendViewErrorV1> {
         Self::try_new(module)
+    }
+
+    /// Select the EXE consumer once, from the view's classification: the
+    /// route, the lifecycle rows it observed and a retained Script Array.
+    pub(crate) fn selected_consumer_v1(&self) -> PublishedConsumerV1 {
+        let physical = if self.has_lifecycle_instructions {
+            PublishedConsumerV1::LifecycleV4
+        } else {
+            PublishedConsumerV1::StaticV2
+        };
+        match self.route() {
+            PublishedStaticMethodRouteV1::ExplicitCompatibility => PublishedConsumerV1::Compatibility,
+            PublishedStaticMethodRouteV1::CanonicalTyped => physical,
+            // A retained Script Array root is admitted by its own completed
+            // physical input, not by the callable lifecycle admission.
+            PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.retained_script_array().is_some() => physical,
+            PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.has_lifecycle_instructions =>
+                PublishedConsumerV1::AwaitingLifecycleAdmission,
+            PublishedStaticMethodRouteV1::UnsupportedBeforeObject => PublishedConsumerV1::NoConsumer,
+        }
     }
 
     pub(crate) const fn route(&self) -> PublishedStaticMethodRouteV1 {
