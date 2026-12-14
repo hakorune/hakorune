@@ -252,6 +252,15 @@ impl NyashRunner {
             }
             println!("🚀 MIR Output for {}:", filename);
             println!("{}", printer.print_module(&compile_result.module));
+            // Without --verify the dump still never presents a failed final
+            // verification as a success.
+            if let (false, Err(errors)) = (groups.debug.verify_mir, &compile_result.verification_result) {
+                eprintln!("❌ MIR verification failed:");
+                for error in errors {
+                    eprintln!("  • {}", error);
+                }
+                process::exit(1);
+            }
         }
 
         crate::runner::modes::common_util::emit_direct::maybe_emit_mir_json_and_exit(
