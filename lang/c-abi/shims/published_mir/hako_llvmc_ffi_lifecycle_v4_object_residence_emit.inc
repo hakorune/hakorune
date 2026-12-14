@@ -139,10 +139,10 @@ static void lv4_emit_direct_allocate(FILE* f) {
 }
 
 static void lv4_emit_direct_builtin_allocation(FILE* f, const char* kind, uint64_t offset,
-    uint64_t size, const char* initializer) {
+    uint64_t size, const char* initializer, int array) {
   fprintf(f,
-      "define internal i32 @hako_direct_new_%s(ptr %%frame, i64 %%site, ptr %%out) {\nentry:\n"
-      "  %%size = add i64 0, %llu\n", kind, (unsigned long long)size);
+      "define internal i32 @hako_direct_new_%s(ptr %%frame, i64 %%site, ptr %%out%s) {\nentry:\n"
+      "  %%size = add i64 0, %llu\n", kind, array ? ", ptr %end" : "", (unsigned long long)size);
   lv4_emit_direct_allocate(f);
   fprintf(f,
       "  %%payload = getelementptr i8, ptr %%allocation, i64 %llu\n"
@@ -150,6 +150,9 @@ static void lv4_emit_direct_builtin_allocation(FILE* f, const char* kind, uint64
       "  %%normal = icmp eq i32 %%status, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%normal, label %%publish, label %%free_unissued\npublish:\n",
       (unsigned long long)offset, initializer);
+  if (array) fprintf(f,
+      "  %%end_slot = getelementptr i8, ptr %%allocation, i64 16\n"
+      "  store ptr %%end, ptr %%end_slot, align 8\n");
   fprintf(f,
       "  store i64 1, ptr %%allocation, align 8\n"
       "  %%word = ptrtoint ptr %%allocation to i64\n"
@@ -163,13 +166,15 @@ static void lv4_emit_direct_builtin_allocation(FILE* f, const char* kind, uint64
  * calls; admission rejects unimplemented payload/opaque boundaries. */
 static void lv4_direct_globals(FILE* f, const hako_lv4_input* in,
     const hako_llvmc_lifecycle_target_session_v2* session) {
-  if (!in->direct && !in->counted_map) return;
+  if (!in->direct && !in->counted_map && !in->counted_array) return;
   fprintf(f, "declare ptr @malloc(i64)\ndeclare void @free(ptr)\n");
   if (in->counted_map) {
     uint64_t offset = lv4_direct_map_offset(session);
     lv4_emit_direct_builtin_allocation(f, "map", offset, offset + session->map_size,
-        "hako_map_new_storage");
+        "hako_map_new_storage", 0);
   }
+  if (in->counted_array) lv4_emit_direct_builtin_allocation(f, "array", 8, 24,
+      "\"nyash.array.checked_new_v1\"", 1);
   if (!in->direct) return;
   if (in->observe_objects) fprintf(f, "declare void @\"nyash.observe.object_storage_event_v1\"(i32, i32)\n");
   fprintf(f, "define internal i64 @hako_direct_get(i64 %%word, i64 %%offset) alwaysinline {\nentry:\n"

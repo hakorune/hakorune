@@ -104,6 +104,7 @@ pub(crate) struct NamedArrayAppendOnlySourceV1 {
     reads: Box<[NamedArrayReadSourceV1]>,
     counts: Box<[std::sync::Arc<VerifiedResolvedMethodCallSourceV1>]>,
     returned_values: Box<[SourceExprSiteV1]>,
+    counted_local: bool,
 }
 impl NamedArrayAppendOnlySourceV1 {
     /// One counted slot class covers the entire holder.
@@ -163,6 +164,8 @@ impl NamedArrayAppendOnlySourceV1 {
         self.has_appends() && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some())
     }
 
+    pub(crate) fn is_counted_local_v1(&self) -> bool { self.counted_local }
+
     pub(crate) fn append_candidate_v1(&self, call: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
         self.appends
             .iter()
@@ -192,6 +195,7 @@ impl NamedArrayAppendOnlySourceV1 {
             brands,
             Some(read),
             None,
+            false,
             &|_| None,
             &|_| None,
             Default::default(),
@@ -207,6 +211,7 @@ impl NamedArrayAppendOnlySourceV1 {
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
         body_shape: &super::VerifiedResolvedBodyShapeInventoryV1,
+        allow_counted: bool,
         text_requirement: &impl Fn(
             &SourceExprSiteV1,
         ) -> Option<&'row super::NamedArrayConstructionRequirementV1>,
@@ -222,6 +227,7 @@ impl NamedArrayAppendOnlySourceV1 {
             brands,
             None,
             Some(body_shape),
+            allow_counted,
             text_requirement,
             core_result,
             result_sources,
@@ -235,6 +241,7 @@ impl NamedArrayAppendOnlySourceV1 {
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
         required_read: Option<&VerifiedResolvedMethodCallSourceV1>,
         body_shape: Option<&super::VerifiedResolvedBodyShapeInventoryV1>,
+        allow_counted: bool,
         text_requirement: &impl Fn(
             &SourceExprSiteV1,
         ) -> Option<&'row super::NamedArrayConstructionRequirementV1>,
@@ -244,16 +251,14 @@ impl NamedArrayAppendOnlySourceV1 {
         result_sources: super::CallableValueResultSourcesV1<'_, '_>,
     ) -> Result<Self, NamedArrayAppendOnlySourceIssueV1> {
         use NamedArrayAppendOnlySourceIssueV1 as E;
-        if construction.owner() != ledger.owner()
-            || NamedArrayConstructionSourceV1::issue_for_binding(
-                ledger,
-                construction.binding(),
-                ordinary,
-                brands,
-            )
-            .as_ref()
-                != Ok(&construction)
-        {
+        let local_uses = body_shape.filter(|_| allow_counted)
+            .and_then(|shape| local_allocation_uses(ledger, shape, &construction));
+        let identity = if local_uses.is_some() {
+            NamedArrayConstructionSourceV1::issue_allocation_v1(ledger, construction.binding(), ordinary, brands)
+        } else {
+            NamedArrayConstructionSourceV1::issue_for_binding(ledger, construction.binding(), ordinary, brands)
+        };
+        if construction.owner() != ledger.owner() || identity.as_ref() != Ok(&construction) {
             return Err(E::Construction(NamedArrayRequirementIssueV1::ForeignCall));
         }
         let binding = construction.binding();
@@ -265,8 +270,12 @@ impl NamedArrayAppendOnlySourceV1 {
             return Err(E::Declaration);
         }
         let direct_calls = || ledger.method_calls().filter(|(_, call)| {
-            call.receiver()
-                == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
+            if let Some((uses, _)) = &local_uses {
+                uses.contains(call.receiver_site())
+            } else {
+                call.receiver()
+                    == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
+            }
         });
         let original_values: std::collections::BTreeMap<_, _> = direct_calls().filter_map(|(site, call)| {
             if body_shape.is_none() || named_array_core_method_op_v1(call) != Some(CoreMethodOp::ArrayPush) {
@@ -283,7 +292,8 @@ impl NamedArrayAppendOnlySourceV1 {
             _ if map_holder => None,
             _ => return Err(E::SourceOrder),
         };
-        let value_holder = original_values.values().any(|proof| proof.is_text() || proof.is_plain_carrier())
+        let value_holder = (local_uses.is_some() && !map_holder) ||
+            original_values.values().any(|proof| proof.is_text() || proof.is_plain_carrier())
             || direct_calls().any(|(site, _)| {
                 text_requirement(site).is_some_and(|proof| proof.binding() == binding)
             });
@@ -294,8 +304,9 @@ impl NamedArrayAppendOnlySourceV1 {
         for (site, call) in direct_calls() {
             if call.owner() != ledger.owner()
                 || call.site() != site
-                || ledger.variable_ref(call.receiver_site())
-                    != Some(ResolvedLexicalRefV1::Local(binding))
+                || !matches!((ledger.variable_ref(call.receiver_site()), call.receiver()),
+                    (Some(lexical @ ResolvedLexicalRefV1::Local(_)), ResolvedMethodCallReceiverSourceV1::Lexical(receiver))
+                        if lexical == receiver)
                 || !receivers.insert(call.receiver_site().clone())
             {
                 return Err(E::UnsupportedUse);
@@ -454,7 +465,11 @@ impl NamedArrayAppendOnlySourceV1 {
             shape
                 .return_value_sites()
                 .filter(|site| {
-                    ledger.variable_ref(site) == Some(ResolvedLexicalRefV1::Local(binding))
+                    if let Some((uses, _)) = &local_uses {
+                        uses.contains(*site)
+                    } else {
+                        ledger.variable_ref(site) == Some(ResolvedLexicalRefV1::Local(binding))
+                    }
                 })
                 .cloned()
                 .collect()
@@ -476,7 +491,13 @@ impl NamedArrayAppendOnlySourceV1 {
         } else {
             allowed_uses.extend(returned_values.iter().cloned());
         }
-        if let Some(site) = first_uncovered_local_use(ledger, binding, &allowed_uses) {
+        let uncovered = if let Some((uses, shares)) = &local_uses {
+            allowed_uses.extend(shares.iter().cloned());
+            uses.difference(&allowed_uses).next()
+        } else {
+            first_uncovered_local_use(ledger, binding, &allowed_uses)
+        };
+        if let Some(site) = uncovered {
             let usage = if site.node().segments().iter().any(|segment|
                 matches!(segment, SourcePathSegmentV1::Argument(_)))
             {
@@ -502,14 +523,70 @@ impl NamedArrayAppendOnlySourceV1 {
         // runtime append order nor dominance or a lower bound on array length.
         appends.sort_by(|a, b| a.call.cmp(&b.call));
         reads.sort_by(|a, b| a.call().cmp(b.call()));
+        let counted_local = local_uses.is_some() && !map_holder
+            && appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some());
         Ok(Self {
             construction,
             appends: appends.into_boxed_slice(),
             reads: reads.into_boxed_slice(),
             counts: counts.into_boxed_slice(),
             returned_values: returned_values.into_boxed_slice(),
+            counted_local,
         })
     }
+}
+
+/// Restrict sharing to lexical writes whose reads have complete original
+/// origins. Unknown uses of a participating binding cannot prove locality.
+fn local_allocation_uses(
+    ledger: &CallableSemanticSourceLedgerView<'_>,
+    shape: &super::VerifiedResolvedBodyShapeInventoryV1,
+    construction: &NamedArrayConstructionSourceV1,
+) -> Option<(BTreeSet<SourceExprSiteV1>, BTreeSet<SourceExprSiteV1>)> {
+    use super::source_value_flow::SourceValueOriginV1;
+    use super::ResolvedAssignmentTargetV1;
+    let mut uses = BTreeSet::new();
+    let mut unknown = BTreeSet::new();
+    for (site, reference) in ledger.variable_refs() {
+        let ResolvedLexicalRefV1::Local(binding) = *reference else { continue; };
+        if matches!(ledger.assignment_target(site),
+            Some(ResolvedAssignmentTargetV1::BindingRebind(target)) if *target == binding) {
+            continue;
+        }
+        let Some(origins) = ledger.lexical_read_origins_v1(site, binding) else {
+            unknown.insert(binding);
+            continue;
+        };
+        let reaches = origins.iter().any(|origin| matches!(origin,
+            SourceValueOriginV1::Expression(site) if site == construction.construction()));
+        if reaches {
+            if origins.get(1).is_some() || !ledger.uncaptured_binding(binding) {
+                return None;
+            }
+            uses.insert(site.clone());
+        }
+    }
+    let mut shares = BTreeSet::new();
+    let mut bindings = BTreeSet::from([construction.binding()]);
+    for relation in ledger.initializer_relations() {
+        if let Some(site) = relation.initializer_site().filter(|site| uses.contains(*site)) {
+            shares.insert(site.clone());
+            bindings.insert(relation.binding());
+        }
+    }
+    for assignment in shape.assignment_sources() {
+        if uses.contains(assignment.value_site()) {
+            if let Some(ResolvedAssignmentTargetV1::BindingRebind(binding)) =
+                ledger.assignment_target(assignment.target_site()) {
+                shares.insert(assignment.value_site().clone());
+                bindings.insert(*binding);
+            }
+        }
+    }
+    if bindings.iter().any(|binding| unknown.contains(binding) || !ledger.uncaptured_binding(*binding)) {
+        return None;
+    }
+    Some((uses, shares))
 }
 
 /// Complete original-use coverage, shared by element holders and empty transfers.

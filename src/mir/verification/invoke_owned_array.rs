@@ -83,7 +83,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
         &self, value: ValueId, identity: &'static str, allocation: &'static str,
     ) -> Result<ValueId, &'static str> {
         let array = self.identities.origin(value).ok_or(identity)?;
-        if !matches!(self.producer(array), Some(InvokeOperation::IntrinsicArrayNew)) {
+        if self.producer(array) != Some(&InvokeOperation::RAW_ARRAY_NEW) {
             return Err(allocation);
         }
         Ok(array)
@@ -149,30 +149,41 @@ impl<'f, 'g> Inventory<'f, 'g> {
             let InvokeOperation::ArrayElementWrite { receiver, value, .. } = operation else {
                 continue;
             };
-            let array = row.intrinsic_array_source(
-                *receiver, "owned-array-holder-identity", "owned-array-original-allocation",
-            );
-            let array = match value {
-                WriteValue::Text(_) => {
-                    let Ok(array) = array else { continue };
-                    array
-                }
-                WriteValue::DynamicCarrier(value) => {
-                    let array = array?;
-                    let carrier = row.identities.origin(*value)
-                        .ok_or("owned-array-borrowed-value-identity")?;
-                    if row.producer(carrier).and_then(InvokeOperation::normal_result_kind)
-                        != Some(InvokeNormalResultKind::DynamicCarrier)
-                    {
-                        return Err("owned-array-borrowed-value-producer");
+            let direct = row.identities.origin(*receiver)
+                .and_then(|receiver| row.producer(receiver))
+                .and_then(InvokeOperation::counted_container_new_target) == Some(CountedBoxTargetV1::Array);
+            if matches!(value, WriteValue::Scalar(_)) {
+                continue;
+            }
+            let raw = if direct {
+                // The counted ownership walk checks the receiver's exact share.
+                None
+            } else {
+                let array = row.intrinsic_array_source(
+                    *receiver, "owned-array-holder-identity", "owned-array-original-allocation",
+                );
+                Some(match value {
+                    WriteValue::Text(_) => {
+                        let Ok(array) = array else { continue };
+                        array
                     }
-                    row.append_borrows.insert(carrier);
-                    array
-                }
-                WriteValue::Scalar(_) => continue,
+                    _ => array?,
+                })
             };
-            row.plain_arrays.insert(array);
-            row.arrays.insert(array);
+            if let WriteValue::DynamicCarrier(value) = value {
+                let carrier = row.identities.origin(*value)
+                    .ok_or("owned-array-borrowed-value-identity")?;
+                if row.producer(carrier).and_then(InvokeOperation::normal_result_kind)
+                    != Some(InvokeNormalResultKind::DynamicCarrier)
+                {
+                    return Err("owned-array-borrowed-value-producer");
+                }
+                row.append_borrows.insert(carrier);
+            }
+            if let Some(array) = raw {
+                row.plain_arrays.insert(array);
+                row.arrays.insert(array);
+            }
         }
         // Determine overlap before validating the owned lane's operations.
         let owned_origins: BTreeSet<_> = invocations.clone().filter_map(|(_, op)| {

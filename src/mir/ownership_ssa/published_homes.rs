@@ -41,7 +41,7 @@ pub(crate) fn verify_published_object_homes_v1(
         .collect();
     let strict = !counted_slots.is_empty() || function.blocks.values().any(|block| matches!(
         &block.terminator, Some(MirInstruction::Invoke { operation, .. })
-            if super::verify::counted::is_counted_map_new(operation)
+            if operation.counted_container_new_target().is_some()
     ));
     let outside = |verdict| {
         if strict {
@@ -56,7 +56,7 @@ pub(crate) fn verify_published_object_homes_v1(
         match &block.terminator {
             Some(MirInstruction::Invoke { operation, normal_landing, .. })
                 if matches!(operation, InvokeOperation::NewBox { .. })
-                    || super::verify::counted::is_counted_map_new(operation) => {
+                    || operation.counted_container_new_target().is_some() => {
                 let Some(landing) = function.blocks.get(normal_landing) else { return outside(PublishedHomeVerdictV1::OutsideModel); };
                 homes.extend(landing.instructions.iter().filter_map(|row| match row {
                     MirInstruction::InvokeNormalResult { invoke_block, dst } if invoke_block == id => Some(*dst),

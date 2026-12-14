@@ -43,7 +43,8 @@ pub(super) fn observe<E>(
     let destination = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
         .map(BindingRebindDestinationV1::DeclaredRead)
         .or_else(|| locals.rebind_destination_v1(*target, homes));
-    if destination.is_none() && input.counted_direct_object().is_none() && !locals.is_map_local(*target) {
+    if destination.is_none() && input.counted_direct_object().is_none()
+        && !locals.is_map_local(*target) && !locals.is_named_array_holder(*target) {
         return Ok(false);
     }
     let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {

@@ -473,7 +473,10 @@ impl FinalizedRootSourceHandoffV1 {
                 MirInstruction::ArrayResidenceRelease { .. }
                     | MirInstruction::Invoke {
                         operation: crate::mir::instruction::InvokeOperation::OwnedArray(_)
-                            | crate::mir::instruction::InvokeOperation::DynamicCarrierArray(_),
+                            | crate::mir::instruction::InvokeOperation::DynamicCarrierArray(_)
+                            | crate::mir::instruction::InvokeOperation::IntrinsicArrayNew {
+                                placement: crate::mir::instruction::MapPlacementV1::DirectCounted,
+                            },
                         ..
                     }
             )
@@ -506,11 +509,11 @@ impl FinalizedRootSourceHandoffV1 {
                     let Some(LocalCommitV1::OwnedArray(array)) = rows.get(&site) else {
                         return Err(freeze("array-construction/source-row-missing"));
                     };
-                    let text_array = array.text_copy_local();
+                    let text_array = array.raw_text_copy_local();
                     for original in array.checked_bindings()? {
                         if !is_array_operation(&original.1)
                             && !(text_array.is_some() && matches!(&original.1, MirInstruction::Invoke {
-                                operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew, ..
+                                operation: crate::mir::instruction::InvokeOperation::RAW_ARRAY_NEW, ..
                             }))
                         {
                             continue;

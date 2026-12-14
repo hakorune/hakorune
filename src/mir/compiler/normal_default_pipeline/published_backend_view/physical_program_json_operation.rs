@@ -70,6 +70,9 @@ pub(super) fn encode_invoke(
             };
             let mut encoded = json!({"kind":kind, "array":value(&operation.array()),
                 "nullable":descriptor.nullable()});
+            if descriptor.target() == crate::mir::instruction::CountedBoxTargetV1::Array {
+                return Err(fault("owned-array-candidate-descriptor-drift"));
+            }
             encode_ownership_target(&mut encoded, descriptor.target());
             match operation {
                 Op::Append { candidate, .. } => { encoded["value"] = value(candidate).into(); }
@@ -153,12 +156,7 @@ pub(super) fn encode_invoke(
                 NYRT_MAP_COUNTED_INSTALL_OPERATION_V1, NYRT_MAP_COUNTED_READ_OPERATION_V1,
             };
             let encoded = match operation {
-                Map::New { placement } => match placement {
-                    crate::mir::instruction::MapPlacementV1::Local => json!({"kind": "map_new"}),
-                    crate::mir::instruction::MapPlacementV1::DirectCounted => {
-                        json!({"kind": "map_new", "placement": "direct_counted"})
-                    }
-                },
+                Map::New { placement } => encode_container_new("map_new", *placement),
                 Map::FieldKeys { field, base } => json!({"kind":"map_field_keys",
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),
                     "base":value(base)}),
@@ -250,8 +248,8 @@ pub(super) fn encode_invoke(
             json!({"kind": "script_arguments_new", "values": values}),
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
-        InvokeOperation::IntrinsicArrayNew => with_site(
-            json!({"kind": "array_new"}),
+        InvokeOperation::IntrinsicArrayNew { placement } => with_site(
+            encode_container_new("array_new", *placement),
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
         InvokeOperation::ArrayStateContractClaim { contract_id, array } => {
@@ -516,14 +514,21 @@ fn encode_end(end: &[crate::mir::instruction::ObjectEndStepV1]) -> Vec<Value> {
     }).collect()
 }
 
+fn encode_container_new(kind: &str, placement: crate::mir::instruction::MapPlacementV1) -> serde_json::Value {
+    match placement {
+        crate::mir::instruction::MapPlacementV1::Local => json!({"kind": kind}),
+        crate::mir::instruction::MapPlacementV1::DirectCounted =>
+            json!({"kind": kind, "placement": "direct_counted"}),
+    }
+}
+
 fn encode_ownership_target(wire: &mut serde_json::Value, target: crate::mir::instruction::CountedBoxTargetV1) {
     use crate::mir::instruction::CountedBoxTargetV1;
     match target {
         CountedBoxTargetV1::Object(object) => {
             wire["object_id"] = json!(object.declaration_index());
         }
-        CountedBoxTargetV1::Map => {
-            wire["builtin_target"] = json!("map");
-        }
+        CountedBoxTargetV1::Map => wire["builtin_target"] = json!("map"),
+        CountedBoxTargetV1::Array => wire["builtin_target"] = json!("array"),
     }
 }

@@ -20,6 +20,7 @@ pub enum InvokeNormalResultKind {
     /// Payload and original Null/Fresh/Forward outcome form one projection.
     MixedHandle,
     Map,
+    Array,
     MapKey,
     MapOutcome,
     /// Borrowed Map view produced by a checked ArrayIndex. The view has no

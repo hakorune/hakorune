@@ -271,7 +271,7 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
                             // Listed in full: a new variant must be classified here.
                             InvokeOperation::PluginInvoke(_)
                             | InvokeOperation::NewBox { .. }
-                            | InvokeOperation::IntrinsicArrayNew
+                            | InvokeOperation::IntrinsicArrayNew { .. }
                             | InvokeOperation::ScriptArgumentsNew { .. }
                             | InvokeOperation::Map(_)
                             | InvokeOperation::String(_)
@@ -633,7 +633,7 @@ fn validate_instruction_with_context(
             } | MirInstruction::Copy { .. }
                 | MirInstruction::FaultFrameEnter { .. }
                 | MirInstruction::Invoke {
-                    operation: InvokeOperation::IntrinsicArrayNew
+                    operation: InvokeOperation::RAW_ARRAY_NEW
                         | InvokeOperation::ArrayStateContractClaim { .. }
                         | InvokeOperation::ArrayElementWrite { .. },
                     ..
@@ -679,7 +679,7 @@ fn validate_instruction_with_context(
                         | InvokeOperation::String(_)
                         | InvokeOperation::PluginInvoke(_)
                         | InvokeOperation::NewBox { .. }
-                        | InvokeOperation::IntrinsicArrayNew
+                        | InvokeOperation::IntrinsicArrayNew { .. }
                         | InvokeOperation::FieldSet { .. }
                         | InvokeOperation::ObjectFieldSet { .. }
                         | InvokeOperation::ObjectFieldBorrow { .. }

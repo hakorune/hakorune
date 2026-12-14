@@ -19,7 +19,7 @@ pub(super) use argument_relations::install_result_classes_with_argument_loans_v1
 #[path = "ordinary_new_named_array_source_selection.rs"]
 mod named_array_selection;
 pub(super) use named_array_selection::{
-    named_array_initializer_source_v1, select_failed_array_initializer_v1,
+    has_named_array_allocation_v1, named_array_initializer_source_v1, select_failed_array_initializer_v1,
 };
 
 #[path = "ordinary_new_source_claim_preparation.rs"]
@@ -541,7 +541,8 @@ pub(super) fn source_call_arguments_v1(
                         && original.binding() == binding
                         && original.construction() == site.site())
         }));
-        if source.is_ok() || text_selected {
+        let counted_only = source.is_err() && !text_selected;
+        if !counted_only || allow_text_copy {
             let completed_static = |producer: &crate::mir::resolved_semantics::SourceExprSiteV1| {
                 use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
                 use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
@@ -556,7 +557,7 @@ pub(super) fn source_call_arguments_v1(
                 };
                 Some((original.method_source(), representation))
             };
-            return named_array_initializer_source_v1(
+            let holder = named_array_initializer_source_v1(
                 input,
                 batch,
                 brands,
@@ -567,10 +568,13 @@ pub(super) fn source_call_arguments_v1(
                     ..named_array_result_sources
                 },
                 allow_text_copy,
+                counted_only,
                 site,
                 binding,
-            )
-            .map(|row| row.map(BorrowedCallArgumentsV1::NamedArrayHolderSource));
+            )?;
+            if !counted_only || holder.is_some() {
+                return Ok(holder.map(BorrowedCallArgumentsV1::NamedArrayHolderSource));
+            }
         }
     }
     if source.is_err() && !matches!(request, BorrowedCallActualRequestV1::DynamicInvocationSource { .. })

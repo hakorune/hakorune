@@ -265,7 +265,7 @@ fn classify_state_term(
         Some(MirInstruction::InvokeNormalResult { dst, invoke_block })
             if function.blocks.get(invoke_block).is_some_and(|origin| {
                 matches!(&origin.terminator, Some(MirInstruction::Invoke {
-                    operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew,
+                    operation: crate::mir::instruction::InvokeOperation::IntrinsicArrayNew { .. },
                     normal_landing, ..
                 }) if function.blocks.get(normal_landing).is_some_and(|landing| {
                     landing.instructions.iter().any(|inst| matches!(inst,

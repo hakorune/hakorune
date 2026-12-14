@@ -42,7 +42,7 @@ fn graph() -> MirFunction {
     );
     let desc = descriptor(true);
     let mut rows = vec![
-        (0, invoke(InvokeOperation::IntrinsicArrayNew, 1, 90)),
+        (0, invoke(InvokeOperation::RAW_ARRAY_NEW, 1, 90)),
         (
             1,
             owned(

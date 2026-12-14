@@ -125,7 +125,7 @@ fn array_emission_mutations_reject_in_both_finishing_consumers() {
                         matches!(
                             block.terminator,
                             Some(MirInstruction::Invoke {
-                                operation: InvokeOperation::IntrinsicArrayNew,
+                                operation: InvokeOperation::RAW_ARRAY_NEW,
                                 ..
                             })
                         )
@@ -479,7 +479,7 @@ fn source_array_control_has_exact_fault_sets_and_reverse_terminal_homes() {
                 .iter()
                 .filter_map(|(id, body)| match body.terminator.as_ref() {
                     Some(MirInstruction::Invoke {
-                        operation: InvokeOperation::IntrinsicArrayNew,
+                        operation: InvokeOperation::RAW_ARRAY_NEW,
                         normal_landing,
                         fault_landing,
                         fault_frame,

@@ -87,7 +87,7 @@ impl ArrayEmissionBindings {
                 &mut covered,
                 &literal.allocation_control,
                 literal.frame,
-                InvokeOperation::IntrinsicArrayNew,
+                InvokeOperation::RAW_ARRAY_NEW,
             )?;
             if let Some(previous) = prior {
                 ordered(previous, origin)?;

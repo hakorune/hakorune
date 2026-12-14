@@ -156,6 +156,12 @@ pub(super) fn verify(
             {
                 return Err(OwnershipSsaErrorV1::UnsupportedManagedInstruction { block: block.id });
             }
+            if let Some(array) = counted::array_access_receiver(instruction) {
+                if kinds.get(&array) == Some(&MirOwnershipKindV1::Owned) {
+                    counted::check_array_access(block_id, array, &live, &objects)?;
+                    continue;
+                }
+            }
             process_instruction(block_id, instruction, &kinds, abi, &mut live)?;
             if let (true, MirInstruction::ObjectFieldGet { base, field, .. }) =
                 (abi.owner().is_source(), instruction)
@@ -212,10 +218,8 @@ pub(super) fn verify(
                                 };
                                 Some(((*object).into(), stage))
                             }
-                            operation if counted::is_counted_map_new(operation) => {
-                                Some((CountedBoxTargetV1::Map, ObjectStage::Published))
-                            }
-                            _ => None,
+                            operation => operation.counted_container_new_target()
+                                .map(|target| (target, ObjectStage::Published)),
                         };
                         if let Some(state) = initialized {
                             if objects.insert(*dst, state).is_some() {
@@ -250,6 +254,11 @@ pub(super) fn verify(
                 {
                     use crate::mir::instruction::InvokeOperation;
                     let token = |value: &ValueId| *abi.aliases().get(value).unwrap_or(value);
+                    if let Some(array) = counted::array_access_receiver(terminator) {
+                        if kinds.get(&array) == Some(&MirOwnershipKindV1::Owned) {
+                            counted::check_array_access(block_id, array, &live, &objects)?;
+                        }
+                    }
                     match operation {
                         InvokeOperation::CountedBox(operation) => {
                             retained = counted::invoke(block_id, operation, &geometry, abi,
@@ -593,7 +602,10 @@ pub(super) fn verify(
             }
             if let Some((value, object, nullable, normal)) = retained.filter(|(_, _, _, normal)| *normal == successor) {
                 if !before_phi.insert(value)
-                    || edge_objects.insert(value, (object, ObjectStage::Retained { nullable })).is_some()
+                    || edge_objects.insert(value, (object, match object {
+                        CountedBoxTargetV1::Array => ObjectStage::Published,
+                        _ => ObjectStage::Retained { nullable },
+                    })).is_some()
                 {
                     return Err(OwnershipSsaErrorV1::InvalidCountedSlot { block: normal, value });
                 }

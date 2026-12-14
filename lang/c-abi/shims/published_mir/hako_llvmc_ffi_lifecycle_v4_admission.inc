@@ -4,7 +4,7 @@ typedef struct {
   uint32_t profile;
   int native;
   int direct;
-  int counted_map, counted_map_residence;
+  int counted_map, counted_map_residence, counted_array;
   int observe_objects;
   uint64_t result_site;
   struct hako_lv4_function_index* index;
@@ -514,6 +514,7 @@ static int lv4_admit(yyjson_val* root, hako_lv4_input* out, char** error) {
     for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
       yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
       if (hako_physical_counted_map_new(op)) out->counted_map = 1;
+      if (hako_physical_counted_array_new(op)) out->counted_array = 1;
       if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1) || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1))
         out->counted_map_residence = 1;
     }
@@ -522,6 +523,8 @@ static int lv4_admit(yyjson_val* root, hako_lv4_input* out, char** error) {
     return set_err_owned(error, "[freeze:contract][published-lifecycle-v4/counted-map-residence]");
   if (out->counted_map && (out->native || out->dispatch || out->profile != 1))
     return set_err_owned(error, "[freeze:contract][published-lifecycle-v4/counted-map-placement]");
+  if (out->counted_array && (out->native || out->dispatch || out->profile != 1))
+    return set_err_owned(error, "[freeze:contract][published-lifecycle-v4/counted-slot-class]");
   result = out->native ? lv4_native_admit(out) : lv4_indexed_admit(out, error);
   if (result) {
     if (out->dispatch && !lv4_dispatch_admit(out))

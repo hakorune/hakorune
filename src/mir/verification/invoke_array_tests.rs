@@ -16,7 +16,7 @@ fn array_function() -> crate::mir::MirFunction {
     else {
         unreachable!()
     };
-    *operation = InvokeOperation::IntrinsicArrayNew;
+    *operation = InvokeOperation::RAW_ARRAY_NEW;
     function
 }
 

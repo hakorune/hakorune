@@ -59,7 +59,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
         /* A transparent Phi over one slot borrow only renames it: every consumer
            re-proves the borrow readable at its own use. */
         hako_lv4_value* root = lv4_value_alias_root(fn, value);
-        if (!root || (root->counted_map && !root->counted_nullable)) return 0;
+        if (!root || (root->counted_target == HAKO_COUNTED_MAP && !root->counted_nullable)) return 0;
       } else if (value->kind != LV4_I64 && value->kind != LV4_BOOL) return 0;
       continue;
     }
@@ -74,7 +74,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
         yyjson_val* values = yyjson_obj_get(ins, "values");
         for (size_t i = 0; i < yyjson_arr_size(values); i++) {
           hako_lv4_value* value = lv4_index_value(fn, (uint32_t)yyjson_get_uint(yyjson_arr_get(values, i)));
-          if (value && value->kind == LV4_SLOT_BORROW && value->counted_map && !value->counted_nullable)
+          if (value && value->kind == LV4_SLOT_BORROW && value->counted_target == HAKO_COUNTED_MAP && !value->counted_nullable)
             return 0;
         }
       }
@@ -248,7 +248,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       hako_lv4_value* snapshot = array ? lv4_array_result_root(fn, array->id, "map_field_keys") : NULL;
       if (faulted || birth || !array ||
           !(snapshot ? state[snapshot->origin] == LV4_LIVE :
-            lv4_local_value_array_live(fn, array->id, state) ||
+            lv4_plain_array_live(fn, array->id, state) ||
             lv4_field_array_readable(in, fn, array->id, state, lv4_u(block, "id")))) return 0;
     } else if (lv4_is(ins, "op", "array_get")) {
       /* A routed `.get` element read: the array operand is the same

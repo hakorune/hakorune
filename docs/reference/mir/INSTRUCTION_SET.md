@@ -188,6 +188,22 @@ The physical vocabulary, structural verifier and metadata readers include these
 operations. This does not authorize runtime, JSON/C or unselected backend execution. Implementation order and physical reader
 inventory: [collection construction SSOT](../../development/current/main/design/collection-literal-construction-ssot.md#script-array-physical-lifecycle-mapping).
 
+### Ordinary counted Array lifecycle
+
+`IntrinsicArrayNew` with the shared `DirectCounted` placement yields an
+`InvokeNormalResultKind::Array` with one strong share. The omitted placement
+keeps the existing raw Array handle. For a counted Array, Copy transports
+the reference and a successful `CountedBox(Retain)` acquires a separate
+share. A PHI moves one share from its actual predecessor. Normal and Fault
+both consume the operand of `CountedBox(Release)`. Only the last share
+ends the private Array payload and frees the direct header.
+
+Local initialization and reassignment use the same share acquisition as
+ordinary counted Box. Reassignment evaluates its RHS once, installs the
+new share on Normal, and releases the displaced share after installation.
+A fault while acquiring the new share preserves the old value. The
+lifecycle-v4 JSON uses the [selected physical program fields](../abi/nyrt_c_abi_v0.md#selected-lifecycle-physical-program-v2).
+
 ### Opaque Map lifecycle (physical contract)
 
 Decision: `InvokeOperation::Map` groups New, PrepareKey(exact UTF-8),

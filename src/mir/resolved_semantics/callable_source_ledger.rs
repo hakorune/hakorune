@@ -275,6 +275,16 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             Some(super::source_value_flow::SourceValueOriginV1::Expression(origin)) if origin == initializer)
     }
 
+    /// All terminal lexical definitions reaching this exact original read.
+    pub(super) fn lexical_read_origins_v1(
+        &self, site: &SourceExprSiteV1, binding: BindingRefV1,
+    ) -> Option<Vec<&super::source_value_flow::SourceValueOriginV1>> {
+        let flow = self.function.expression_source().value_flow()?;
+        let value = flow.read(site, binding)?;
+        flow.alias_origins_v1(value, |site| self.variable_ref(site))?
+            .into_iter().map(|value| flow.origin(value)).collect()
+    }
+
     /// Original result producer and its reaching use. None means the
     /// resolver has insufficient evidence. No operand execution is granted.
     pub(crate) fn value_source_at<'core, 'result, 'completed>(
