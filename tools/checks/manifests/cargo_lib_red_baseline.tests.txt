@@ -4346,6 +4346,11 @@ runner::json_v1_bridge::parse::tests::parse_v1_legacy_call_writers_stop_before_b
 runner::json_v1_bridge::parse::tests::parse_v1_ownership_transport_requires_exact_boxref_witness
 runner::json_v1_bridge::parse::tests::parse_v1_params_array_sets_function_arity
 runner::json_v1_bridge::parse::tests::parse_v1_typed_constructor_preserves_valid_newbox_shape
+runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_a_well_formed_leak_before_physical_issue
+runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_double_release_and_fault_path_drift
+runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_fault_side_result_use
+runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_other_targets_shares_end_steps_and_types
+runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_round_trips_new_and_release
 runner::json_v1_bridge::transport::tests::canonical_document_transport_checks_cross_surface_types_without_narrowing_tagged_args
 runner::json_v1_bridge::transport::tests::canonical_document_transport_preserves_original_size_class_published_image
 runner::json_v1_bridge::transport::tests::canonical_document_transport_rejects_independent_wire_corruption
