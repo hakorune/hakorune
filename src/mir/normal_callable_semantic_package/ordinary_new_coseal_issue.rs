@@ -385,12 +385,29 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     static_result: Some(&static_result),
                     completed_static: None,
                 };
+                let (counted_array_sources, requires_array_borrow) = if app_main.is_some() {
+                    let completed_static = |producer: &crate::mir::resolved_semantics::SourceExprSiteV1| {
+                        source_claims::completed_array_static_result_v1(
+                            &OwnedExprSiteV1::new(input.owner(), producer.clone()),
+                            borrowed_formal_source.as_ref().ok(), &seeds, selected,
+                        )
+                    };
+                    source_claims::issue_counted_array_sources_v1(
+                        input, batch, brands, borrowed_formal_source.as_ref().ok(), selected, source_core_calls,
+                        crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                            completed_static: Some(&completed_static),
+                            ..named_array_result_sources
+                        },
+                    )
+                } else {
+                    (Vec::new(), false)
+                };
                 let mut probe = |explicit_sites: &[crate::mir::resolved_semantics::SourceStmtSiteV1],
                                  pending_actuals: &mut super::lexical_instance_call::PendingBorrowedFormalActualsV1,
                                  completed: &super::super::result_contract::VerifiedCallableResultContractBuilderV1| {
                     source_claims::probe_source_home_prefixes_v1(
                         brands, source_core_calls, input, &new_sites, entry_home, explicit_sites, pending_actuals,
-                        named_array_result_sources,
+                        named_array_result_sources, &counted_array_sources,
                         batch_slot, selected, batch, parameter_contracts,
                         &callable_result_classes, &candidates, &result_resolutions, instance_constructors,
                         receiver_proof, &array_i64_field_sets,
@@ -454,9 +471,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     || borrowed_formal_source.as_ref().is_ok_and(|source|
                         source.requires_text_return_walk_v1(input, &borrowed_i64_results, Some((selected, &seeds)))));
                 requests.require(ScanRequestV1::NamedArrayResidence,
-                    (app_main.is_some() && brands.is_some_and(|brands| {
-                        source_claims::has_named_array_allocation_v1(input, batch.ordinary_box_coverage(), brands)
-                    })) || source_core_calls.is_some_and(|rows| rows.values()
+                    requires_array_borrow || source_core_calls.is_some_and(|rows| rows.values()
                         .any(|row| row.contract().named_array_requirement().is_some_and(|requirement|
                             app_main.is_some() || requirement.residence().is_some()))));
                 requests.require(ScanRequestV1::DirectCallOwnerLoan, owner_loan.is_some());
@@ -470,6 +485,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         has_new_sites: !new_sites.is_empty(),
                         has_result_sites: !result_sites.is_empty(),
                         readiness,
+                        has_counted_arrays: !counted_array_sources.is_empty(),
                     },
                     |no_sites, no_map_or_owner_loan| walk_triggers::plain_main_integer_result_v1(
                         input, is_app_main, no_sites, no_map_or_owner_loan, &static_source_sites,
@@ -565,10 +581,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         ), &mut |site, actuals| {
                             source_claims::source_call_arguments_v1(
                                 input, brands, batch, selected, instance_constructors, receiver_proof, entry_home,
-                                &callable_result_classes, &field_write_claims, &lexical_source_targets, named_array_result_sources, source_core_calls,
+                                &callable_result_classes, &field_write_claims, &lexical_source_targets, named_array_result_sources, &counted_array_sources, source_core_calls,
                                 parameter_contracts, &candidates, &borrowed_formal_source, &static_source_sites,
                                 &mut borrowed_formal_actuals, &borrowed_i64_results, &receiver_call_observations,
-                                &seeds, site, actuals, app_main.is_some(), &map_gets,
+                                &seeds, site, actuals, app_main.is_some(), route.required_walk, &map_gets,
                             )
                         }, &mut source_claims::dominated_view_use_consult_v1(
                             &borrowed_formal_source, input, &borrowed_i64_results, &array_i64_field_sets,

@@ -10,7 +10,7 @@ use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_i
 use crate::mir::resolved_semantics::home_new_prefix::{
     CallerNewHomePrefixV1, ResultNewHomePrefixV1, SelectedNewArgumentObservationV1,
 };
-use crate::mir::resolved_semantics::BindingKindV1;
+use crate::mir::resolved_semantics::{BindingKindV1, NamedArrayHolderSourceLoanV1};
 
 #[path = "ordinary_new_argument_child_relations.rs"]
 mod argument_relations;
@@ -19,7 +19,8 @@ pub(super) use argument_relations::install_result_classes_with_argument_loans_v1
 #[path = "ordinary_new_named_array_source_selection.rs"]
 mod named_array_selection;
 pub(super) use named_array_selection::{
-    has_named_array_allocation_v1, named_array_initializer_source_v1, select_failed_array_initializer_v1,
+    completed_array_static_result_v1, issue_counted_array_sources_v1,
+    named_array_initializer_source_v1, select_failed_array_initializer_v1,
 };
 
 #[path = "ordinary_new_source_claim_preparation.rs"]
@@ -505,6 +506,7 @@ pub(super) fn source_call_arguments_v1(
     fields: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     targets: &super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1,
     named_array_result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
+    counted_array_sources: &[NamedArrayHolderSourceLoanV1],
     core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     contracts: &super::super::super::model::OwnedCallableParameterContractsV1,
     candidates: &[OrdinaryNewCandidate],
@@ -516,6 +518,7 @@ pub(super) fn source_call_arguments_v1(
     completed: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractBuilderV1,
     site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>,
     allow_text_copy: bool,
+    required_walk: bool,
     map_gets: &super::super::lexical_instance_call::OriginalMapGetLoansV1<'_>,
 ) -> Result<Option<BorrowedCallArgumentsV1>, OrdinaryNewCoSealIssueV1> {
     let dynamic_calls = named_array_result_sources.dynamic;
@@ -530,51 +533,22 @@ pub(super) fn source_call_arguments_v1(
             .map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue));
     }
     if let BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {
-        // The generic retained lane still records its existing Array writes.
-        // Only an application with a source-backed entry can retain the new
-        // checked allocation and its lifecycle obligations.
-        let text_core_methods = core_methods.filter(|_| allow_text_copy);
-        let text_selected = text_core_methods.is_some_and(|methods| methods.values().any(|row| {
-            matches!(row.contract().named_array_requirement(),
-                Some(crate::mir::resolved_semantics::NamedArrayRequirementV1::Construction(original))
-                    if original.owner() == site.owner()
-                        && original.binding() == binding
-                        && original.construction() == site.site())
-        }));
-        let counted_only = source.is_err() && !text_selected;
-        if !counted_only || allow_text_copy {
-            let completed_static = |producer: &crate::mir::resolved_semantics::SourceExprSiteV1| {
-                use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Repr;
-                use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as Class;
-                let call = OwnedExprSiteV1::new(input.owner(), producer.clone());
-                let original = super::super::lexical_instance_call::original_static_source_v1(
-                    source.as_ref().ok()?, &call,
-                ).ok().flatten()?;
-                let representation = match completed.completed_static_lifecycle_class_v1(selected, original)? {
-                    Class::Text => Repr::ExactString,
-                    Class::Dynamic => Repr::NullableText,
-                    _ => return None,
-                };
-                Some((original.method_source(), representation))
-            };
-            let holder = named_array_initializer_source_v1(
-                input,
-                batch,
-                brands,
-                source.as_ref().ok(),
-                text_core_methods,
-                crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
-                    completed_static: Some(&completed_static),
-                    ..named_array_result_sources
-                },
-                allow_text_copy,
-                counted_only,
-                site,
-                binding,
-            )?;
-            if !counted_only || holder.is_some() {
-                return Ok(holder.map(BorrowedCallArgumentsV1::NamedArrayHolderSource));
-            }
+        let completed_static = |producer: &crate::mir::resolved_semantics::SourceExprSiteV1| {
+            completed_array_static_result_v1(
+                &OwnedExprSiteV1::new(input.owner(), producer.clone()),
+                source.as_ref().ok(), completed, selected,
+            )
+        };
+        let holder = named_array_initializer_source_v1(
+            input, batch, brands, source.as_ref().ok(), core_methods.filter(|_| allow_text_copy),
+            crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                completed_static: Some(&completed_static),
+                ..named_array_result_sources
+            },
+            allow_text_copy, required_walk, counted_array_sources, site, binding,
+        )?;
+        if source.is_ok() || holder.is_some() {
+            return Ok(holder.map(BorrowedCallArgumentsV1::NamedArrayHolderSource));
         }
     }
     if source.is_err() && !matches!(request, BorrowedCallActualRequestV1::DynamicInvocationSource { .. })

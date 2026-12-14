@@ -92,6 +92,28 @@ impl NamedArrayConstructionSourceV1 {
         Ok(source)
     }
 
+    /// Does this exact borrowed actual reach an original lexical Array allocation?
+    pub(crate) fn reaches_allocation_v1(
+        ledger: &CallableSemanticSourceLedgerView<'_>,
+        read: &SourceExprSiteV1,
+        ordinary: &ParserOrdinaryBoxSourceCoverageV1,
+        brands: &VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> bool {
+        use super::source_value_flow::SourceValueOriginV1;
+        let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(read) else {
+            return false;
+        };
+        let Some(origins) = ledger.lexical_read_origins_v1(read, binding) else {
+            return false;
+        };
+        let [SourceValueOriginV1::Expression(origin)] = origins.as_slice() else {
+            return false;
+        };
+        ledger.initializer_relations()
+            .filter(|local| local.initializer_site() == Some(origin))
+            .any(|local| Self::issue_allocation_v1(ledger, local.binding(), ordinary, brands).is_ok())
+    }
+
     pub(crate) fn issue_allocation_v1(
         ledger: &CallableSemanticSourceLedgerView<'_>,
         binding: BindingRefV1,
