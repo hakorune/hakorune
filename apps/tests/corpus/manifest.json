@@ -58771,6 +58771,71 @@
         "exit": 3,
         "stdout": "Result: 3\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/branch-joined-carrier-alias.hako",
+      "sha256": "28a0ee41ecd12cf07af430cdd752c9116e3e25c9b54c103e4bb579e92f514a7b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 2,
+        "stdout": "abc\n3\nbc\nResult: 2\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/scope-dynamic-joined-move.hako",
+      "sha256": "7dc03fad2d864f9bba838c77b36c10bf220e7c59d3c2480040c1bb228196dd1b",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "abc\n3\nbc\n2\nb\n1\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/scope-dynamic-joined-skip.hako",
+      "sha256": "56efe10bb87f0eb4c8f2ed9e3b916a53874eacb1b291dd862613d530c0bc7872",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "abc\n3\n\n0\n\n0\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/scope-dynamic-replacement-rhs-fault.hako",
+      "sha256": "a90b60777af99c645aad6913c667095393bf4eec2b0f7a6eb0271e83312b60f4",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/dynamic-carrier-borrow/scope-dynamic-post-join-fault.hako",
+      "sha256": "59b62e34be53ad770d88df9b166417e5cc2256ddca105e47733ae405f2ea41ae",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 70,
+        "stdout": "Result: 70\n"
+      }
     }
   ]
 }

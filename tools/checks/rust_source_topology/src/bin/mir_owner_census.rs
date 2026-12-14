@@ -37,6 +37,8 @@ const PATTERNS: &[(&str, &str)] = &[
     ("loop_entry_carrier_basis_owners", "LoopHeaderValueBasisV1 construction and Entry ownership"),
     ("dynamic_argument_read_owners", "source-owned preparation of live Dynamic argument reads"),
     ("dynamic_local_reaching_read_owners", "original lexical reaching-value lookup shared by Dynamic argument and initializer loans"),
+    ("dynamic_alias_support_issuers", "qualification of the exact Home supporting a Dynamic initializer alias"),
+    ("dynamic_rebind_home_writers", "original acquisition slot update for a lexical Dynamic rebind"),
     ("source_binary_rhs_domain_owners", "source binary normal-result RHS domain decisions"),
     ("qualified_carrier_return_owners", "original completed carrier return qualification"),
     ("source_loop_original_call_lookups", "original Call ledger lookups in the source Loop verifier"),
@@ -638,6 +640,12 @@ impl Census<'_> {
             }
             "current_dynamic_argument_read_v1" => {
                 self.hit("dynamic_argument_read_owners", sig.ident.span());
+            }
+            "dynamic_alias_support_v1" if self.path.ends_with("home_initializer_expression.rs") => {
+                self.hit("dynamic_alias_support_issuers", sig.ident.span());
+            }
+            "commit_dynamic_rebind_v1" if self.path.ends_with("home_ownership_transition.rs") => {
+                self.hit("dynamic_rebind_home_writers", sig.ident.span());
             }
             "requires_rhs_domain" => {
                 self.hit("source_binary_rhs_domain_owners", sig.ident.span());

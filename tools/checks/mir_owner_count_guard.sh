@@ -139,6 +139,9 @@ approved.setdefault("original_call_sum_projection_owners", 1)
 approved.setdefault("condition_borrowed_phi_classifiers", 1)
 # ST-16 also removes the constructor's copy of the argument schedule.
 approved.setdefault("computed_argument_normal_order_assemblers", 3)
+# ST-17 retains a single issuer for lexical Dynamic aliases and writes.
+approved.setdefault("dynamic_alias_support_issuers", 1)
+approved.setdefault("dynamic_rebind_home_writers", 1)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
