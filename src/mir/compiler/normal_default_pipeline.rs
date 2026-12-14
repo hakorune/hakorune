@@ -478,6 +478,26 @@ impl NormalDefaultPublishedPipelineV1 {
     }
 }
 
+/// The source-bound diagnostic verify of a finished module: with the
+/// retained root it proves the module against its original source; without
+/// one, the pre-transform report stands and counted functions are refused.
+fn bind_final_diagnostic_verification(
+    result: &mut MirCompileResult,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+) {
+    match root {
+        Some(root) => {
+            result.verification_result = super::MirVerifier::new_strict()
+                .verify_diagnostic_module_with_finalized_root(&result.module, root);
+        }
+        None if result.verification_result.is_ok() => {
+            result.verification_result = super::MirVerifier::new_strict()
+                .verify_unrooted_counted_functions(&result.module);
+        }
+        None => {}
+    }
+}
+
 impl MirCompiler {
     pub fn compile_normal(
         &mut self,
@@ -494,17 +514,7 @@ impl MirCompiler {
                 Ok(completed.into_parts())
             },
             |mut result, session, retained_root| {
-                match retained_root.as_ref() {
-                    Some(root) => {
-                        result.verification_result = super::MirVerifier::new_strict()
-                            .verify_diagnostic_module_with_finalized_root(&result.module, root);
-                    }
-                    None if result.verification_result.is_ok() => {
-                        result.verification_result = super::MirVerifier::new_strict()
-                            .verify_unrooted_counted_functions(&result.module);
-                    }
-                    None => {}
-                }
+                bind_final_diagnostic_verification(&mut result, retained_root.as_ref());
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;

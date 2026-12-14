@@ -134,18 +134,7 @@ impl NyashRunner {
                         "mir", "emit-mir-json/direct-verify", &details,
                     ).join("\n"));
                 }
-                if groups.debug.verify_mir {
-                    println!("🔍 Verifying MIR...");
-                    println!("✅ MIR verification passed!");
-                }
-                if groups.debug.dump_mir {
-                    let mut printer = if groups.debug.mir_verbose {
-                        MirPrinter::verbose()
-                    } else { MirPrinter::new() };
-                    printer.set_show_effects_inline(groups.debug.mir_verbose_effects);
-                    println!("🚀 MIR Output for {}:", filename);
-                    println!("{}", printer.print_module(view.module()));
-                }
+                present_mir(&groups, filename, view.module(), verification);
                 crate::runner::mir_json_emit::emit_mir_json_for_published_view(
                     view,
                     std::path::Path::new(json_out),
@@ -173,18 +162,7 @@ impl NyashRunner {
                             "mir", "emit-exe/direct-verify", &details,
                         ).join("\n"));
                     }
-                    if groups.debug.verify_mir {
-                        println!("🔍 Verifying MIR...");
-                        println!("✅ MIR verification passed!");
-                    }
-                    if groups.debug.dump_mir {
-                        let mut printer = if groups.debug.mir_verbose {
-                            MirPrinter::verbose()
-                        } else { MirPrinter::new() };
-                        printer.set_show_effects_inline(groups.debug.mir_verbose_effects);
-                        println!("🚀 MIR Output for {}:", filename);
-                        println!("{}", printer.print_module(view.module()));
-                    }
+                    present_mir(&groups, filename, view.module(), verification);
                     let nyrt = groups.emit.emit_exe_nyrt.as_deref();
                     match artifact {
                         ClosedArtifact::Exe(out) => {
@@ -227,31 +205,7 @@ impl NyashRunner {
             }
         };
 
-        if groups.debug.verify_mir {
-            println!("🔍 Verifying MIR...");
-            match &compile_result.verification_result {
-                Ok(()) => println!("✅ MIR verification passed!"),
-                Err(errors) => exit_verification_failed(errors),
-            }
-        }
-
-        if groups.debug.dump_mir {
-            let mut printer = if groups.debug.mir_verbose {
-                MirPrinter::verbose()
-            } else {
-                MirPrinter::new()
-            };
-            if groups.debug.mir_verbose_effects {
-                printer.set_show_effects_inline(true);
-            }
-            println!("🚀 MIR Output for {}:", filename);
-            println!("{}", printer.print_module(&compile_result.module));
-            // Without --verify the dump still never presents a failed final
-            // verification as a success.
-            if let (false, Err(errors)) = (groups.debug.verify_mir, &compile_result.verification_result) {
-                exit_verification_failed(errors);
-            }
-        }
+        present_mir(&groups, filename, &compile_result.module, &compile_result.verification_result);
 
         crate::runner::modes::common_util::emit_direct::maybe_emit_mir_json_and_exit(
             groups.emit.emit_mir_json.as_deref(),
@@ -379,6 +333,33 @@ impl NyashRunner {
         }
         println!("MIR JSON written: {}", out.display());
         process::exit(0);
+    }
+}
+
+/// The one presentation of a compiled module and its final verification:
+/// `--verify` reports it, `--dump-mir` prints the module. A failed
+/// verification ends the run, so a dump never presents it as a success.
+fn present_mir(
+    groups: &crate::cli::CliGroups,
+    filename: &str,
+    module: &crate::mir::MirModule,
+    verification: &Result<(), Vec<crate::mir::VerificationError>>,
+) {
+    if groups.debug.verify_mir {
+        println!("🔍 Verifying MIR...");
+        match verification {
+            Ok(()) => println!("✅ MIR verification passed!"),
+            Err(errors) => exit_verification_failed(errors),
+        }
+    }
+    if groups.debug.dump_mir {
+        let mut printer = if groups.debug.mir_verbose { MirPrinter::verbose() } else { MirPrinter::new() };
+        printer.set_show_effects_inline(groups.debug.mir_verbose_effects);
+        println!("🚀 MIR Output for {}:", filename);
+        println!("{}", printer.print_module(module));
+        if let Err(errors) = verification {
+            exit_verification_failed(errors);
+        }
     }
 }
 
