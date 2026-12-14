@@ -259,6 +259,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | ST-12 | 壁 B Text(`func_scanner.hako:626`)の受理 | 止めた(公開 ABI が要る): 普通の ArrayBox を関数の外へ渡す表し方が無い。Astra 2026-12-14 の答え: 12/10 の counted Box に Array を足し、返す・貸して書く・代入で共有を 1 つの参照で通す(公開の変更 A〜F、ユーザーの承認待ち)。code の変更 0 |
 | ST-14 | Stage1 `using_collector_box.hako:54–55` の `repeated-walk-drift` | 済(`f3bf24653a`、統合 `78b5466c14`): 短絡の条件と呼び出しの一覧で同じ実引数を 2 回準備していたのを 1 本に(2→1)。`>=` の型の表を既存の checked 比較の契約へ(2→1)。既存の `dynamic_carrier_sub_i64` で公開名 0。縮約 2 本は直接 EXE と再リンクで一致。全コーパスは後の壁への移動だけ、既知の赤 1 本が成功(台帳 55→54)。本線の EXE 側の壁は `:129` の `skip_ws(line, 0)`。本体 +55 |
 | ST-15 | Stage1 `using_collector_box.hako:129` loop の後の `skip_ws(line, 0)` | 済(`6bcc7c80fb`、統合 `c0ce69b2f9`): 条件から借りる Phi の分類を発行と検証で 1 か所に(2→1)。縮約 3 本(0 周・空の末尾・後続 Fault)は直接 EXE と再リンクで一致、全コーパス差 0。壁は動かず: 本当の原因は `:62` の分岐の両腕で `name`/`path` を逆の順に取得し、合流で後始末の順が 1 列にならない事(`Body(6)` が閉じない)。設計は Astra へ。本体 +15 |
+| ST-16 | Stage1 `using_collector_box.hako:68` 引数の中の一時値(Astra 2026-12-14 第 1 回) | 済(`3b04ba2674`): 引数の Normal 列の組み立てを 2→1。子の End を次の引数より前に置き、Fault の残りは実際に試みた位置から数える(先頭一致の仮定を外した)。縮約 3 本は直接 EXE と再リンクで exit 1・0・0、短絡で右辺 0 回、注入 Fault も一致。`q2` の公開 JSON は全バイト一致。全コーパスは `json_query` 1 本が後の壁(10 行→11 行)へ。本線は `:129` のまま。本体 +95 |
 | CMP-A | 借用整数比較の退役 A: 整数の証拠を 5 つの利用元へ | 済(`16bb1c7c6d`・`be7be3f89d`・`88e8b8eb39`、統合 `a26219ce2e`): guarded 実引数・field write・array set・Mul・整数 Return が、旧比較表ではなく `CheckedIntegerGuardV1` → 検証済み Normal Compare の対応を読む。旧表の直接の照会 5→0。9 入力・負例 16・対照 5 は段ごとに差 0。全体の確かめ二巡差 0。本体 −19。 |
 | DZ-2 | test だけが使う本体 code を、その test ごと消す(メンテナの決定) | 済(`6c0c316ba5`・`fea97a2b00`、統合 `6f2e4a8e96`): 437 候補を再照合し、古い LoopForm・JoinIR の構造と使われない shadow の語彙表など 10 項目、lib test 15 本・doctest 2 例を削除(名前は統合前に承認)。427 項目は生きた契約の test の部品なので残す。全体の確かめ差 0、lib 6,454→6,439。本体 −219・test −261。 |
 | BF-1 | compile できない feature 3 つの退役と、`--build` の既定を LLVM に(メンテナの決定) | 済(`af686cda44`・`2c1c1c2af2`・`f31841c36b`、統合 `6c6794dfaf`): `jit-direct-only`・`llvm-inkwell-legacy`・`cranelift-jit` と後ろの code、依存 crate 4 つ、無い module を呼ぶ test 10 本(名前は統合前に承認)を削除。`--build` は既定 LLVM、`cranelift` は `build/aot-backend-retired` で拒否。全体の確かめ差 0。src/mir 0、外側 raw −1,166。 |
@@ -415,7 +416,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | # | やる事 | 状態 |
 |---|---|---|
 | AB-1〜5 | 配列の境界(Astra 2026-12-14): Array を counted Box の種類にして、局所の共有代入 → 返す → 貸して書く → `:626` の B Text → 実物の helper の連鎖と 4 入口、の順に 1 回ずつ EXE で確かめる | ユーザーの承認待ち(公開の変更 A〜F) |
-| ST-16〜20 | 本線 `using_collector_box.hako:62–129`(Astra 2026-12-14、公開名なし): `:68` 引数の中の一時値の Normal 順と Fault 残り → `:64–69` 合流した carrier の別名 → `:62/:98` 分岐の両腕で逆の取得順(1 つの Bool Φ で腕ごとの順を選ぶ、正本は Resolve `HomesV1`)→ 同じ規則を loop と `out` で → `:81–89` `idx >= 0` の検査済み I64 を `idx+1` に。最後に `Body(6)` → `:129` を再観測 | ST-16 実行中 |
+| ST-17〜20 | 本線 `using_collector_box.hako:62–129`(Astra 2026-12-14、公開名なし): `:64–69` 合流した carrier の別名 → `:62/:98` 分岐の両腕で逆の取得順(1 つの Bool Φ で腕ごとの順を選ぶ、正本は Resolve `HomesV1`)→ 同じ規則を loop と `out` で → `:81–89` `idx >= 0` の検査済み I64 を `idx+1` に。最後に `Body(6)` → `:129` を再観測 | ST-17 実行中 |
 | ST-21 | Dynamic `String.lastIndexOf/1`(必要になった時だけ): Dynamic の String provider に探索を 1 組足し、今の exit 70 の実行が変わる | ユーザーの承認が要る |
 | ST-13 | 壁 C(本線にもある `clean_env_value(env.get(...))`): 解決済みの EnvGet の結果を元 site から引数へ貸す。`Unknown` の救済はしない。本線の先頭に出た時に繰り上げ | 後 |
 | CLI-1 | `.hako` の CLI の欠損 env: `stage1_cli_env.hako:134` などの clean の先頭で null を空にする(`"" + null` の TypeError は言語の決まりのまま) | 後(独立) |
