@@ -1,0 +1,15 @@
+static box Main {
+  maybe(n: i64) {
+    if n > 0 { return new ArrayBox() }
+    return null
+  }
+  caller(n: i64): i64 {
+    local args = new ArrayBox()
+    if n > 0 { args = Main.maybe(n) } else { args = new ArrayBox() }
+    local out = new MapBox()
+    out.set("args", args)
+    return 0
+  }
+
+  main() { return Main.caller(1) }
+}

@@ -11,9 +11,17 @@ static int hako_physical_map_field_text_access(yyjson_val* op) {
 static int hako_physical_string_operand(yyjson_val*, yyjson_val*, uint32_t, uint32_t, int, int, int);
 /* Checked Map operation shape validation. The V4 flow owns lifetime and
  * result-kind checks; this file only validates exact physical JSON fields. */
-static int hako_physical_counted_map_new(yyjson_val* op) {
-  return hako_physical_string(yyjson_obj_get(op, "kind"), "map_new") &&
+static int hako_physical_counted_placement(yyjson_val* op, const char* kind) {
+  return hako_physical_string(yyjson_obj_get(op, "kind"), kind) &&
       hako_physical_string(yyjson_obj_get(op, "placement"), "direct_counted");
+}
+
+static int hako_physical_counted_map_new(yyjson_val* op) {
+  return hako_physical_counted_placement(op, "map_new");
+}
+
+static int hako_physical_counted_array_new(yyjson_val* op) {
+  return hako_physical_counted_placement(op, "array_new");
 }
 
 static int hako_physical_map_kind(const char* kind) {

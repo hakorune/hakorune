@@ -808,6 +808,27 @@ uint32_t wrap_dispose(void* f) {
     print("owned Array: real indexed nonnull/missing/stored-null Get; Normal and injected append/child-End Fault cleanup, reverse all-child End and retained primary/suppressed; malformed wire/lifetime/call refusal; no source acceptance")
 
 
+def counted_array_loop_physical():
+    fixtures = ROOT / "apps/tests/corpus/counted-array"
+    live = json.loads((fixtures / "array-loop-text-dynamic.physical.json").read_text())
+    compile_input(live, True)
+    exe = work / "counted-array-loop"
+    checked(["cc", obj, archive, "-lpthread", "-ldl", "-lm", "-o", exe])
+    result = subprocess.run(
+        [str(exe)],
+        capture_output=True,
+        env=dict(os.environ, NYASH_NYRT_SILENT_RESULT="0", NYASH_DISABLE_PLUGINS="1"),
+    )
+    assert (result.returncode, result.stdout) == (4, b"Result: 4\n"), result
+
+    dead = json.loads((fixtures / "array-loop-dead-backedge.physical.json").read_text())
+    refusal = compile_input(dead, False)
+    assert "phase=counted-join-disagrees" in refusal.stderr, refusal.stderr
+
+
+if not string_only:
+    counted_array_loop_physical()
+
 if owned_only:
     owned_array_physical()
     sys.exit(0)

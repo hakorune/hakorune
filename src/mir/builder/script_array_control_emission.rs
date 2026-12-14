@@ -47,7 +47,7 @@ where
         builder,
         frame,
         allocation_fault.block,
-        InvokeOperation::IntrinsicArrayNew,
+        InvokeOperation::RAW_ARRAY_NEW,
     )?;
     builder.emit_instruction(MirInstruction::InvokeNormalResult {
         dst: allocation,

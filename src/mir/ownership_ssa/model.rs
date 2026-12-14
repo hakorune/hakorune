@@ -192,6 +192,7 @@ pub(crate) struct VerifiedOwnershipSsaV1 {
     kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
     pub(super) dispositions: BTreeMap<ValueId, Box<[OwnershipDispositionV1]>>,
     operations: Box<[OwnershipOperationV1]>,
+    pub(super) array_edges: super::verify::VerifiedArrayEdges,
 }
 
 impl VerifiedOwnershipSsaV1 {
@@ -200,12 +201,14 @@ impl VerifiedOwnershipSsaV1 {
         kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
         dispositions: BTreeMap<ValueId, Box<[OwnershipDispositionV1]>>,
         operations: Box<[OwnershipOperationV1]>,
+        array_edges: super::verify::VerifiedArrayEdges,
     ) -> Self {
         Self {
             abi,
             kinds,
             dispositions,
             operations,
+            array_edges,
         }
     }
 

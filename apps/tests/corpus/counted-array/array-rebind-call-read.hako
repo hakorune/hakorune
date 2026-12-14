@@ -1,0 +1,9 @@
+static box Main {
+  maybe(n: i64) { local a = new ArrayBox(); return a }
+  caller(n: i64): i64 {
+    local args = new ArrayBox()
+    if n > 0 { args = Main.maybe(n) }
+    return args.length()
+  }
+  main() { return Main.caller(1) }
+}

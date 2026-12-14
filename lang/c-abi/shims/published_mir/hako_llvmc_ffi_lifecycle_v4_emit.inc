@@ -25,6 +25,21 @@ static int lv4_edge_label(char label[64], const hako_lv4_input* in, size_t fi,
 #include "hako_llvmc_ffi_lifecycle_v4_map_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_string_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_plugin_emit.inc"
+/* Only these checked Array operations project the private runtime handle. */
+static void lv4_emit_array_handle(FILE* f, const hako_lv4_input* in, size_t function,
+    uint32_t value, uint32_t use, size_t row, char handle[64]) {
+  snprintf(handle, 64, "%%v%u", value);
+  if (in->native || !in->counted_array) return;
+  hako_lv4_value* array = lv4_index_value(&in->index[function], value);
+  if (!lv4_counted_class(array, 0, 0, HAKO_COUNTED_ARRAY)) return;
+  fprintf(f,
+      "  %%array_header%u_%zu = inttoptr i64 %%v%u to ptr\n"
+      "  %%array_slot%u_%zu = getelementptr i8, ptr %%array_header%u_%zu, i64 8\n"
+      "  %%array_handle%u_%zu = load i64, ptr %%array_slot%u_%zu, align 8\n",
+      use, row, value, use, row, use, row, use, row, use, row);
+  snprintf(handle, 64, "%%array_handle%u_%zu", use, row);
+}
+
 #include "hako_llvmc_ffi_lifecycle_v4_invocation_emit.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_dispatch.inc"
 #include "hako_llvmc_ffi_lifecycle_v4_script_arguments_emit.inc"
@@ -412,8 +427,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       } else if (hako_physical_text_read_arity(ins)) {
         lv4_string_read_emit(f, ins, fi, b, ri);
       } else if (lv4_is(ins, "op", "array_length")) {
-        fprintf(f, "  %%v%u = call i64 @\"nyash.array.slot_len_h\"(i64 %%v%u)\n",
-            lv4_u(ins, "dst"), lv4_u(ins, "array"));
+        char array[64];
+        lv4_emit_array_handle(f, in, fi, lv4_u(ins, "array"), b, ri, array);
+        fprintf(f, "  %%v%u = call i64 @\"nyash.array.slot_len_h\"(i64 %s)\n", lv4_u(ins, "dst"), array);
       } else if (lv4_is(ins, "op", "array_get")) {
         /* Same surface as the generic lane's `call_method` get lowering:
            the i64-or-handle carrier, miss → the lane's null sentinel 0.
@@ -449,7 +465,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         lv4_string_emit(f, in, op, fi, b, normal_label, fault_label);
         continue;
       }
-      int invocation = lv4_invocation_emit(f, in, op, fi, b, normal_label, fault_label);
+      int invocation = lv4_invocation_emit(f, in, op, fi, b, yyjson_arr_size(rows), normal_label, fault_label);
       if (invocation == 0) return 0;
       if (invocation == 1) continue;
       if (hako_physical_map_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) {
@@ -621,6 +637,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       if (lv4_is(op, "kind", "object_field_set") &&
           lv4_object_residence(in, lv4_u(op, "object_id"), lv4_u(op, "field_ordinal")) &&
           !lv4_emit_object_residence_outcome(f, in, fn, op, b)) return 0;
+      char array_handle[64];
+      if (lv4_is(op, "kind", "array_append"))
+        lv4_emit_array_handle(f, in, fi, lv4_u(op, "array"), b, yyjson_arr_size(rows), array_handle);
       fprintf(f, "  %%status%u = call i32 ", b);
       if (lv4_shared_kind(op)) {
         lv4_shared_emit_call(f, op, b, site);
@@ -633,7 +652,8 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
             site, fi, b, yyjson_arr_size(yyjson_obj_get(op, "values")), b);
       } else if (lv4_is(op, "kind", "array_new") || lv4_is(op, "kind", "array_claim") ||
           lv4_is(op, "kind", "array_append")) {
-        lv4_array_primitive_emit_call(f, op, b, site);
+        lv4_array_primitive_emit_call(f, op, b, site, array_handle,
+            !in->native ? indexed->array_end : LV4_ARRAY_END_EMPTY);
       } else if (lv4_is(op, "kind", "birth_call")) {
         yyjson_val* call = yyjson_obj_get(op, "call");
         yyjson_val* args = yyjson_obj_get(call, "args");

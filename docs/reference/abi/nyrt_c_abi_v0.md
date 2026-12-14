@@ -323,6 +323,22 @@ consumer. Public ambient rejection keeps its existing exact-harness test.
 
 ### Selected lifecycle physical program v2
 
+For an ordinary direct counted Array, the existing `array_new` operation
+adds `"placement":"direct_counted"`. With placement omitted, `array_new`
+continues to produce a raw runtime handle. Direct creation publishes one
+strong share on Normal. Its private payload contains one runtime handle.
+
+The existing `counted_box_retain` and `counted_box_release` operations identify
+this target with `"builtin_target":"array"`, `"nullable":false`, and the
+existing `value` operand. Release has `"end":[]` because Array has no
+user-defined End steps. The last release still ends the payload and frees
+its direct header. Retain acquires the copied reference on Normal only.
+Release consumes a share on both exits. For a direct Array receiver,
+`array_append`, `dynamic_array_get`, and `array_length` use the private
+handle under a live share. The target is not an `array_owned_*` child
+descriptor. The legacy JSON-v0 shape, storage profile and C exports are
+unchanged.
+
 Decision (2026-09-12; scalar CFG consumer verified): extend the
 existing physical-v2/V4 route, not source membership or the runtime Fault ABI.
 The retained source/Recipe and physical-program issuer remain authoritative.

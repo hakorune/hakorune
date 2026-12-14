@@ -18,13 +18,16 @@ pub(crate) use model::{
 };
 pub(crate) use published_homes::{verify_published_object_homes_v1, PublishedHomeVerdictV1};
 
+pub(in crate::mir) use published_homes::verify_array_edges;
+pub(in crate::mir) use verify::VerifiedArrayEdges;
+
 use crate::mir::MirFunction;
 
 pub(crate) fn contains_counted_box_v1(function: &MirFunction) -> bool {
     verify::counted::counted_operations(function).next().is_some()
         || function.blocks.values().any(|block| matches!(
             &block.terminator, Some(crate::mir::MirInstruction::Invoke { operation, .. })
-                if verify::counted::is_counted_map_new(operation)
+                if operation.counted_container_new_target().is_some()
         ))
 }
 

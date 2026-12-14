@@ -395,7 +395,7 @@ pub enum InvokeOperation {
         object: hakorune_mir_defs::CanonicalObjectIdV1,
     },
     /// Intrinsic Array allocation; one value exists only on Normal.
-    IntrinsicArrayNew,
+    IntrinsicArrayNew { placement: MapPlacementV1 },
     /// Compiler-owned Main entry adapter. All immutable UTF-8 arguments are
     /// constructed before Normal publishes one owned Array residence.
     ScriptArgumentsNew { values: Box<[String]> },
@@ -517,6 +517,18 @@ pub enum InvokeOperation {
 }
 
 impl InvokeOperation {
+    pub(crate) const RAW_ARRAY_NEW: Self = Self::IntrinsicArrayNew { placement: MapPlacementV1::Local };
+
+    pub(crate) fn counted_container_new_target(&self) -> Option<CountedBoxTargetV1> {
+        match self {
+            Self::Map(MapInvokeOperation::New { placement: MapPlacementV1::DirectCounted }) =>
+                Some(CountedBoxTargetV1::Map),
+            Self::IntrinsicArrayNew { placement: MapPlacementV1::DirectCounted } =>
+                Some(CountedBoxTargetV1::Array),
+            _ => None,
+        }
+    }
+
     pub fn normal_result_kind(&self) -> Option<InvokeNormalResultKind> {
         match self {
             Self::PluginInvoke(call) => match call.declaration.result {
@@ -524,7 +536,10 @@ impl InvokeOperation {
                 PluginValueTypeV1::I64 => Some(InvokeNormalResultKind::I64),
                 PluginValueTypeV1::OwnedHandle => Some(InvokeNormalResultKind::Handle),
             },
-            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => Some(InvokeNormalResultKind::Handle),
+            Self::IntrinsicArrayNew { placement: MapPlacementV1::DirectCounted } =>
+                Some(InvokeNormalResultKind::Array),
+            Self::NewBox { .. } | Self::IntrinsicArrayNew { .. } | Self::ScriptArgumentsNew { .. } =>
+                Some(InvokeNormalResultKind::Handle),
             Self::FieldGet { .. } => Some(InvokeNormalResultKind::I64),
             Self::ObjectFieldBorrow { .. } => Some(InvokeNormalResultKind::BorrowedNullableHandle),
             Self::Map(operation) => operation.normal_result_kind(),
@@ -618,7 +633,7 @@ impl InvokeOperation {
             Self::DynamicCarrierArray(operation) => operation.effects(),
             Self::Birth(call) => call.effects.add(Effect::Control),
             Self::Call { call, .. } => call.effects.add(Effect::Control),
-            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => {
+            Self::NewBox { .. } | Self::IntrinsicArrayNew { .. } | Self::ScriptArgumentsNew { .. } => {
                 EffectMask::CONTROL.add(Effect::Alloc)
             }
             Self::FieldGet { .. } | Self::ObjectFieldBorrow { .. } => {
@@ -670,7 +685,7 @@ impl InvokeOperation {
                 call.for_each_value_operand(|value| values.push(value));
                 values
             }
-            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => Vec::new(),
+            Self::NewBox { .. } | Self::IntrinsicArrayNew { .. } | Self::ScriptArgumentsNew { .. } => Vec::new(),
             Self::ArrayStateContractClaim { array, .. } => vec![*array],
             Self::ArrayElementWrite {
                 receiver,
@@ -724,7 +739,7 @@ impl InvokeOperation {
             Self::Call { call, .. } => {
                 call.rewrite_value_operands(rewrite);
             }
-            Self::NewBox { .. } | Self::IntrinsicArrayNew | Self::ScriptArgumentsNew { .. } => {}
+            Self::NewBox { .. } | Self::IntrinsicArrayNew { .. } | Self::ScriptArgumentsNew { .. } => {}
             Self::ArrayStateContractClaim { array, .. } => rewrite(array),
             Self::ArrayElementWrite {
                 receiver,

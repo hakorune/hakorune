@@ -453,9 +453,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                 requests.require(ScanRequestV1::TextReturn, nullable_text
                     || borrowed_formal_source.as_ref().is_ok_and(|source|
                         source.requires_text_return_walk_v1(input, &borrowed_i64_results, Some((selected, &seeds)))));
-                requests.require(ScanRequestV1::NamedArrayResidence, source_core_calls.is_some_and(|rows| rows.values()
-                    .any(|row| row.contract().named_array_requirement().is_some_and(|requirement|
-                        app_main.is_some() || requirement.residence().is_some()))));
+                requests.require(ScanRequestV1::NamedArrayResidence,
+                    (app_main.is_some() && brands.is_some_and(|brands| {
+                        source_claims::has_named_array_allocation_v1(input, batch.ordinary_box_coverage(), brands)
+                    })) || source_core_calls.is_some_and(|rows| rows.values()
+                        .any(|row| row.contract().named_array_requirement().is_some_and(|requirement|
+                            app_main.is_some() || requirement.residence().is_some()))));
                 requests.require(ScanRequestV1::DirectCallOwnerLoan, owner_loan.is_some());
                 requests.require(ScanRequestV1::ObjectCallReturn, callable_result_classes.has_object_call_return(owner) || walk_triggers::has_nullable_result_v1(&callable_result_classes, selected, batch_slot));
                 // S3b-R2: the one decision of this function's ownership route.

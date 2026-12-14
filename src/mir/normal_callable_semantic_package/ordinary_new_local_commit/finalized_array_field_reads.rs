@@ -40,21 +40,42 @@ impl FinalizedRootSourceHandoffV1 {
     pub(in crate::mir) fn finished_local_array_counts_v1(
         &self, owner: FunctionOwnerIdV1, module: &crate::mir::MirModule, function: &MirFunction,
     ) -> Result<Vec<Binding>, String> {
-        let Some(groups) = self.local_calls.get(&owner) else { return Ok(Vec::new()); };
         self.ledger.with_finished_projection(owner, |symbol, projection| {
             if module.functions.get(symbol).is_none_or(|stored| !std::ptr::eq(stored, function)) {
                 return Err(freeze("local-array-count/function-membership"));
             }
             let context = CallValidationContextV1::Finalized(self);
             let mut counts = Vec::new();
-            for group in super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups) {
-                for original in group.local_array_counts_v1(context, function, projection)? {
-                    let finished = projection.relation_binding(function, &original)?
-                        .ok_or_else(|| freeze("local-array-count/read-removed"))?;
-                    if !projection.recorded().contains(&finished) || counts.contains(&finished) {
-                        return Err(freeze("local-array-count/read-membership"));
+            let mut retain = |original| {
+                let finished = projection.relation_binding(function, &original)?
+                    .ok_or_else(|| freeze("local-array-count/read-removed"))?;
+                if !projection.recorded().contains(&finished) || counts.contains(&finished) {
+                    return Err(freeze("local-array-count/read-membership"));
+                }
+                counts.push(finished);
+                Ok(())
+            };
+            if let Some(groups) = self.local_calls.get(&owner) {
+                for group in super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups) {
+                    for original in group.local_array_counts_v1(context, function, projection)? {
+                        retain(original)?;
                     }
-                    counts.push(finished);
+                }
+            }
+            let exits = self.ledger.root_exits.borrow();
+            for ((exit_owner, key), progress) in exits.iter().filter(|((exit_owner, _), _)| *exit_owner == owner) {
+                let order = match progress {
+                    RootHomeExitProgress::Emitted { order, .. } | RootHomeExitProgress::Finalized(order) => order,
+                    _ => continue,
+                };
+                let Some(expression) = order.return_expression_v1() else { continue; };
+                let originals = expression.expression().local_array_counts_v1()?;
+                if originals.is_empty() { continue; }
+                expression.require_source_v1(*exit_owner, key.explicit_site()
+                    .ok_or_else(|| freeze("local-array-count/read-membership"))?)?;
+                expression.validate(context, function, Some(projection))?;
+                for original in originals {
+                    retain(original)?;
                 }
             }
             Ok(counts)

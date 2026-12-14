@@ -576,6 +576,7 @@ impl<'source> PrefixLocalFlow<'source> {
         let support = self.counted_support(&site)?;
         match (support.1, self.locals.get(&destination)?) {
             (CountedBoxTargetV1::Map, StoredLocal::Map { origin: Some(_) } | StoredLocal::CountedSlotMap { .. }) => {}
+            (CountedBoxTargetV1::Array, StoredLocal::NamedArrayHolder(holder)) if holder.is_counted_local_v1() => {}
             (CountedBoxTargetV1::Object(object), StoredLocal::Home {
                 construction_source: Some(construction), ..
             }) if construction.object() == object => {}
@@ -584,7 +585,7 @@ impl<'source> PrefixLocalFlow<'source> {
         let displaced = match (support.1, self.replaceable_home_v1(destination, homes)) {
             (_, Some(Some(acquired))) => acquired,
             _ if homes.contains(&LiveHomeV1::Stable(destination)) => LiveHomeV1::Stable(destination),
-            (CountedBoxTargetV1::Map, _) => homes.clone().into_boxed_slice().into_vec().into_iter()
+            (CountedBoxTargetV1::Map | CountedBoxTargetV1::Array, _) => homes.clone().into_boxed_slice().into_vec().into_iter()
                 .find(|home| home.binding() == destination)?,
             _ => return None,
         };
@@ -604,6 +605,7 @@ impl<'source> PrefixLocalFlow<'source> {
                 if self.input.counted_direct_object() == Some(construction.object()) =>
                     construction.object().into(),
             StoredLocal::Map { origin: Some(_) } | StoredLocal::CountedSlotMap { .. } => CountedBoxTargetV1::Map,
+            StoredLocal::NamedArrayHolder(holder) if holder.is_counted_local_v1() => CountedBoxTargetV1::Array,
             _ => return None,
         };
         Some((support, object, None))
@@ -632,6 +634,9 @@ impl<'source> PrefixLocalFlow<'source> {
             }, None),
             StoredLocal::CountedSlotMap { nullable, .. } => (
                 StoredLocal::CountedSlotMap { acquisition: site.clone(), nullable: *nullable }, None,
+            ),
+            StoredLocal::NamedArrayHolder(holder) => (
+                StoredLocal::NamedArrayHolder(holder.with_share_v1(destination, site.clone())?), None,
             ),
             StoredLocal::Map { origin: Some(origin) } => {
                 let flow = maps.iter_mut().find_map(|row| match row {

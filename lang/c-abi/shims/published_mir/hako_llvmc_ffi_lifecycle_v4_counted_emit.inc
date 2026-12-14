@@ -32,8 +32,9 @@ static int lv4_counted_emit(FILE* f, yyjson_val* op,
         block, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1, site, block, fault);
   } else {
     char target[16];
-    if (hako_physical_counted_map_target(op)) snprintf(target, sizeof(target), "map");
-    else snprintf(target, sizeof(target), "%u", object);
+    hako_counted_target placement = hako_physical_counted_target(op);
+    if (placement == HAKO_COUNTED_OBJECT) snprintf(target, sizeof(target), "%u", object);
+    else snprintf(target, sizeof(target), "%s", placement == HAKO_COUNTED_MAP ? "map" : "array");
     fprintf(f,
         "  %%counted_status%u = call i32 @hako_lifecycle_end_%s(ptr %%frame, i64 %%v%u, i64 %llu)\n"
         "  switch i32 %%counted_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\n",

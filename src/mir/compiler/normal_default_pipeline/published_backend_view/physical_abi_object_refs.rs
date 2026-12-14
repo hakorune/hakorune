@@ -106,7 +106,7 @@ pub(super) fn referenced_objects(
                             | InvokeOperation::DynamicCarrierSubI64 { .. }
                             | InvokeOperation::DynamicCarrierEnd { .. }
                             | InvokeOperation::DynamicCarrierArray(_) => {}
-                            InvokeOperation::IntrinsicArrayNew
+                            InvokeOperation::IntrinsicArrayNew { .. }
                             | InvokeOperation::ScriptArgumentsNew { .. }
                             | InvokeOperation::ArrayStateContractClaim { .. }
                             | InvokeOperation::ArrayElementWrite { .. } => {}

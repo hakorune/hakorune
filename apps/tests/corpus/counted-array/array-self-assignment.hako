@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    local a = new ArrayBox()
+    a.push("kept")
+    a = a
+    if a.get(0) == "kept" { return 15 }
+    return 16
+  }
+}

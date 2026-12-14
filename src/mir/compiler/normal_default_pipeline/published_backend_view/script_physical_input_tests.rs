@@ -232,7 +232,7 @@ fn script_physical_input_rejects_foreign_missing_and_drifted_handoff_corresponde
                                         matches!(
                                             row,
                                             MirInstruction::Invoke {
-                                                operation: InvokeOperation::IntrinsicArrayNew,
+                                                operation: InvokeOperation::RAW_ARRAY_NEW,
                                                 ..
                                             }
                                         )

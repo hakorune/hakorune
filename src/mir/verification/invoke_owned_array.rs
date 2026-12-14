@@ -31,6 +31,7 @@ struct Inventory<'f, 'g> {
     candidate_objects: BTreeMap<ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     carrier_arrays: BTreeSet<ValueId>,
     plain_arrays: BTreeSet<ValueId>,
+    counted_appends: BTreeMap<BasicBlockId, ValueId>,
     append_borrows: BTreeSet<ValueId>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
     retained_map_shares: BTreeSet<ValueId>,
@@ -83,7 +84,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
         &self, value: ValueId, identity: &'static str, allocation: &'static str,
     ) -> Result<ValueId, &'static str> {
         let array = self.identities.origin(value).ok_or(identity)?;
-        if !matches!(self.producer(array), Some(InvokeOperation::IntrinsicArrayNew)) {
+        if self.producer(array) != Some(&InvokeOperation::RAW_ARRAY_NEW) {
             return Err(allocation);
         }
         Ok(array)
@@ -127,6 +128,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             candidate_objects: BTreeMap::new(),
             carrier_arrays: BTreeSet::new(),
             plain_arrays: BTreeSet::new(),
+            counted_appends: BTreeMap::new(),
             append_borrows: BTreeSet::new(),
             borrows: BTreeMap::new(),
             retained_map_shares: BTreeSet::new(),
@@ -145,34 +147,46 @@ impl<'f, 'g> Inventory<'f, 'g> {
             let MirInstruction::Invoke { operation, .. } = block.terminator.as_ref()? else { return None; };
             Some((block.id, operation))
         });
-        for (_, operation) in invocations.clone() {
+        for (block, operation) in invocations.clone() {
             let InvokeOperation::ArrayElementWrite { receiver, value, .. } = operation else {
                 continue;
             };
-            let array = row.intrinsic_array_source(
-                *receiver, "owned-array-holder-identity", "owned-array-original-allocation",
-            );
-            let array = match value {
-                WriteValue::Text(_) => {
-                    let Ok(array) = array else { continue };
-                    array
-                }
-                WriteValue::DynamicCarrier(value) => {
-                    let array = array?;
-                    let carrier = row.identities.origin(*value)
-                        .ok_or("owned-array-borrowed-value-identity")?;
-                    if row.producer(carrier).and_then(InvokeOperation::normal_result_kind)
-                        != Some(InvokeNormalResultKind::DynamicCarrier)
-                    {
-                        return Err("owned-array-borrowed-value-producer");
+            let direct = row.identities.origin(*receiver)
+                .and_then(|receiver| row.producer(receiver))
+                .and_then(InvokeOperation::counted_container_new_target) == Some(CountedBoxTargetV1::Array);
+            if matches!(value, WriteValue::Scalar(_)) {
+                continue;
+            }
+            let raw = if direct {
+                // The counted walk checks this exact receive slot and its edges.
+                row.counted_appends.insert(block, *receiver);
+                None
+            } else {
+                let array = row.intrinsic_array_source(
+                    *receiver, "owned-array-holder-identity", "owned-array-original-allocation",
+                );
+                Some(match value {
+                    WriteValue::Text(_) => {
+                        let Ok(array) = array else { continue };
+                        array
                     }
-                    row.append_borrows.insert(carrier);
-                    array
-                }
-                WriteValue::Scalar(_) => continue,
+                    _ => array?,
+                })
             };
-            row.plain_arrays.insert(array);
-            row.arrays.insert(array);
+            if let WriteValue::DynamicCarrier(value) = value {
+                let carrier = row.identities.origin(*value)
+                    .ok_or("owned-array-borrowed-value-identity")?;
+                if row.producer(carrier).and_then(InvokeOperation::normal_result_kind)
+                    != Some(InvokeNormalResultKind::DynamicCarrier)
+                {
+                    return Err("owned-array-borrowed-value-producer");
+                }
+                row.append_borrows.insert(carrier);
+            }
+            if let Some(array) = raw {
+                row.plain_arrays.insert(array);
+                row.arrays.insert(array);
+            }
         }
         // Determine overlap before validating the owned lane's operations.
         let owned_origins: BTreeSet<_> = invocations.clone().filter_map(|(_, op)| {
@@ -428,7 +442,10 @@ pub(super) fn check_source_uses(
     Ok(())
 }
 
-pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &'static str> {
+pub(super) fn check(
+    function: &FunctionVerificationGeometry<'_>,
+    counted_array_edges: impl FnOnce() -> Result<crate::mir::ownership_ssa::VerifiedArrayEdges, &'static str>,
+) -> Result<(), &'static str> {
     let Some(row) = Inventory::issue(function)? else {
         return Ok(());
     };
@@ -666,6 +683,8 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
     });
     let predecessors = function.actual_predecessors();
     let mut backedges = BTreeSet::new();
+    let mut counted_array_edges = Some(counted_array_edges);
+    let mut verified_counted_edges = None;
     for (tail, block) in &function.blocks {
         if !consistent_cfg || !dominators.is_reachable(*tail) {
             continue;
@@ -681,8 +700,8 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                 .outer
                 .iter()
                 .any(|array| row.plain_arrays.contains(array));
-            if state.holders.is_empty() && state.carrier_holders.is_empty() && !has_plain_holder
-                || state
+            let raw_holder = !state.holders.is_empty() || !state.carrier_holders.is_empty() || has_plain_holder;
+            if state
                     .outer
                     .iter()
                     .any(|array| !row.plain_arrays.contains(array))
@@ -708,9 +727,24 @@ pub(super) fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &
                 Some(MirInstruction::Branch { then_bb, else_bb, .. })
                     if members.contains(then_bb) != members.contains(else_bb))
             });
-            if normal_exit {
-                backedges.insert((*tail, header));
+            if !normal_exit {
+                continue;
             }
+            if !raw_holder {
+                let receivers = || members.iter().filter_map(|id| row.counted_appends.get(id));
+                if !state.carriers.is_empty() || receivers().next().is_none() {
+                    continue;
+                }
+                if let Some(verify) = counted_array_edges.take() {
+                    verified_counted_edges = Some(verify()?);
+                }
+                if !receivers().any(|value| verified_counted_edges.as_ref()
+                    .is_some_and(|edges| edges.contains(&(*tail, header, *value))))
+                {
+                    continue;
+                }
+            }
+            backedges.insert((*tail, header));
         }
     }
     // Unknown, faulted, irreducible and post-End cycles keep the existing

@@ -139,7 +139,7 @@ static int lv4_equality_emit(FILE* f, const hako_lv4_input* in, size_t fi, yyjso
 
 /* -1 is another operation family, 0 is invalid, 1 emits both MIR edges. */
 static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op, size_t function,
-    uint32_t block, const char* normal, const char* fault) {
+    uint32_t block, size_t next_row, const char* normal, const char* fault) {
   unsigned long long site;
   if (!(lv4_is(op, "kind", "dynamic_invoke") ||
       lv4_is(op, "kind", "dynamic_array_get") ||
@@ -178,11 +178,13 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
     return !ferror(f);
   }
   if (lv4_is(op, "kind", "dynamic_array_get")) {
+    char array[64];
+    lv4_emit_array_handle(f, in, function, lv4_u(op, "array"), block, next_row, array);
     fprintf(f,
-        "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_array_get_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i64 %%v%u, ptr %%dynout%u)\n"
+        "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_array_get_v1\"(ptr %%frame, i64 %llu, i64 %s, i64 %%v%u, ptr %%dynout%u)\n"
         "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
-        block, site, lv4_u(op, "array"), lv4_u(op, "index"), block,
+        block, site, array, lv4_u(op, "index"), block,
         block, block, fault, block, normal);
     return !ferror(f);
   }

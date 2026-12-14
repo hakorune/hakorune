@@ -171,7 +171,7 @@ impl CallableSemanticLoweringState {
                             crate::mir::instruction::FieldSetModeV1::DYNAMIC_MAP_INITIALIZE =>
                                 InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::New { placement: crate::mir::instruction::MapPlacementV1::Local }),
                             crate::mir::instruction::FieldSetModeV1::ExactSlot if class.as_ref() == "ArrayBox" =>
-                                InvokeOperation::IntrinsicArrayNew,
+                                InvokeOperation::RAW_ARRAY_NEW,
                             _ => return Err(fault("provider-class-unsupported")),
                         };
                         builder.emit_instruction(MirInstruction::Invoke {

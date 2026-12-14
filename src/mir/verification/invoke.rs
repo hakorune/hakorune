@@ -377,7 +377,7 @@ pub(super) fn check_module_with_source(
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, None, true)
+    check_function_inner(function, None, None, true)
 }
 
 /// Module verification already performs the same String lifetime check with
@@ -385,13 +385,15 @@ pub(super) fn check_function_with_geometry(
 pub(super) fn check_function_structure_in_module(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, Some(module), false)
+    check_function_inner(function, Some(module), root, false)
 }
 
 fn check_function_inner(
     function: &FunctionVerificationGeometry<'_>,
     module: Option<&crate::mir::MirModule>,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     check_string: bool,
 ) -> Result<(), Vec<VerificationError>> {
     let has_control = function.blocks.values().any(|block| {
@@ -620,7 +622,11 @@ fn check_function_inner(
     if let Err((block, reason)) = plugin::check(function, projections) {
         errors.push(error(block, reason));
     }
-    if let Err(reason) = owned_array::check(function) {
+    if let Err(reason) = owned_array::check(function, || match module.zip(root) {
+        Some((module, root)) => crate::mir::ownership_ssa::verify_array_edges(function.as_function(), module, root)
+            .map_err(|_| "owned-array-counted-edge-unverified"),
+        None => Ok(Default::default()),
+    }) {
         errors.push(error(function.entry_block, reason));
     }
     if let Err(reason) = map::check(function, module) {

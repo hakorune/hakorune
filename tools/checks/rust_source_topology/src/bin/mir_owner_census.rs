@@ -1582,7 +1582,11 @@ fn string_law_counts(root: &Path) -> Result<[usize; 4], String> {
 
 // Count LLVM definitions and the checked Map End call across the production
 // shim fragments. The signature in a declaration grants no ownership.
-const MAP_PLACEMENT_WRITERS: &str = "define internal i32 @hako_direct_new_map(";
+const CONTAINER_PLACEMENT_WRITERS: [&str; 3] = [
+    "define internal i32 @hako_direct_new_map(",
+    "define internal i32 @hako_direct_new_array(",
+    "define internal i32 @hako_direct_new_%s(",
+];
 const MAP_END_WRITERS: &str = r#" = call i32 @\"nyash.map.checked_end_v1\"("#;
 
 fn map_physical_counts(root: &Path) -> Result<[usize; 2], String> {
@@ -1596,7 +1600,7 @@ fn map_physical_counts(root: &Path) -> Result<[usize; 2], String> {
         }
         let source = std::fs::read_to_string(&path)
             .map_err(|error| format!("{}: {error}", path.display()))?;
-        counts[0] += source.matches(MAP_PLACEMENT_WRITERS).count();
+        counts[0] += CONTAINER_PLACEMENT_WRITERS.iter().map(|pattern| source.matches(*pattern).count()).sum::<usize>();
         counts[1] += source.matches(MAP_END_WRITERS).count();
     }
     Ok(counts)
@@ -1659,7 +1663,7 @@ fn run() -> Result<(), String> {
         println!("{key}\t{count}\t{pattern}");
     }
     let [placement, end] = map_physical_counts(&root)?;
-    println!("counted_map_placement_writers\t{placement}\tLLVM definitions of the direct Map allocator");
+    println!("counted_container_placement_writers\t{placement}\tLLVM definitions of direct Map and Array allocators");
     println!("checked_map_end_writers\t{end}\tLLVM calls that issue the checked Map payload End");
     for (key, pattern) in PATTERNS {
         println!("{key}\t{}\t{pattern}", totals[key]);

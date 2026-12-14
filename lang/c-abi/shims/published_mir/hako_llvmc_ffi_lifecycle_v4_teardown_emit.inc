@@ -219,16 +219,16 @@ static int lv4_dynamic_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op,
       candidate_kind_operand, normal, fault);
 }
 
-static void lv4_emit_direct_map_end(FILE* f, const hako_llvmc_lifecycle_target_session_v2* session) {
-  fprintf(f, "define internal i32 @hako_lifecycle_end_map(ptr %%frame, i64 %%word, i64 %%site) {\nentry:\n"
-      "  %%root = inttoptr i64 %%word to ptr\n");
+static void lv4_emit_direct_builtin_end(FILE* f, const char* kind, uint64_t offset, const char* end) {
+  fprintf(f, "define internal i32 @hako_lifecycle_end_%s(ptr %%frame, i64 %%word, i64 %%site) {\nentry:\n"
+      "  %%root = inttoptr i64 %%word to ptr\n", kind);
   lv4_emit_direct_count_drop(f, "%root", "root", "last", "retained");
   fprintf(f,
       "retained:\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\nlast:\n"
       "  %%payload = getelementptr i8, ptr %%root, i64 %llu\n"
-      "  %%status = call i32 @hako_map_end_storage(ptr %%frame, i64 %%site, ptr %%payload)\n"
+      "  %%status = call i32 @%s(ptr %%frame, i64 %%site, ptr %%payload)\n"
       "  call void @free(ptr %%root)\n"
-      "  ret i32 %%status\n}\n", (unsigned long long)lv4_direct_map_offset(session));
+      "  ret i32 %%status\n}\n", (unsigned long long)offset, end);
 }
 
 /* One descriptor-driven postorder walk. Header cursor packs canonical
@@ -236,7 +236,21 @@ static void lv4_emit_direct_map_end(FILE* f, const hako_llvmc_lifecycle_target_s
  * growing End stack. Partial Birth cleanup never enters this full walk. */
 static void lv4_emit_direct_end(FILE* f, const hako_lv4_input* in,
     const hako_llvmc_lifecycle_target_session_v2* session) {
-  if (in->counted_map) lv4_emit_direct_map_end(f, session);
+  if (in->counted_map) lv4_emit_direct_builtin_end(f, "map", lv4_direct_map_offset(session), "hako_map_end_storage");
+  if (in->counted_array) {
+    fprintf(f,
+        "declare i32 @\"nyash.array.checked_empty_end_v1\"(ptr, i64, i64)\n"
+        "define internal i32 @hako_array_end_mixed(ptr %%frame, i64 %%site, i64 %%handle) {\nentry:\n"
+        "  call void @nyrt_handle_release_h(i64 %%handle)\n"
+        "  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n}\n"
+        "define internal i32 @hako_array_end_payload(ptr %%frame, i64 %%site, ptr %%payload) {\nentry:\n"
+        "  %%handle = load i64, ptr %%payload, align 8\n"
+        "  %%end_slot = getelementptr i8, ptr %%payload, i64 8\n"
+        "  %%end = load ptr, ptr %%end_slot, align 8\n"
+        "  %%status = call i32 %%end(ptr %%frame, i64 %%site, i64 %%handle)\n"
+        "  ret i32 %%status\n}\n");
+    lv4_emit_direct_builtin_end(f, "array", 8, "hako_array_end_payload");
+  }
   if (!in->direct) return;
   fprintf(f, "define internal i32 @hako_direct_end(i64 %%word, i64 %%start) {\nentry:\n"
       "  %%current = alloca ptr, align 8\n  %%root = inttoptr i64 %%word to ptr\n");

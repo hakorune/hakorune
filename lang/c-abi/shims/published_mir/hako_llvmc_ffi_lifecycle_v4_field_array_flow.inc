@@ -65,10 +65,15 @@ static int lv4_local_value_array_live(hako_lv4_function_index* fn, uint32_t id,
   return root && state[root->origin] == LV4_LOCAL_VALUE_ARRAY_LIVE;
 }
 
+static int lv4_plain_array_live(hako_lv4_function_index* fn, uint32_t id,
+    const hako_lv4_state* state) {
+  return lv4_local_value_array_live(fn, id, state) || lv4_counted_array_live(fn, id, state);
+}
+
 static int lv4_array_append_valid(const hako_lv4_input* in, hako_lv4_function_index* fn,
     yyjson_val* op, const hako_lv4_state* state, uint32_t use) {
   uint32_t array = lv4_u(op, "array");
-  int local = lv4_local_value_array_live(fn, array, state);
+  int local = lv4_plain_array_live(fn, array, state);
   if (lv4_is(op, "representation", "dynamic"))
     return local && lv4_dynamic_carrier_live(fn, lv4_index_value(fn, lv4_u(op, "value")), state);
   int text = hako_physical_array_text_append(op);

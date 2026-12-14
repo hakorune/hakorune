@@ -76,6 +76,20 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     Ok(false)
 }
 
+/// The source Home walk owns every ordinary local Array allocation, including
+/// those whose later method receivers have changed bindings.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn has_named_array_allocation_v1(
+    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
+    brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
+) -> bool {
+    let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else { return false; };
+    let has_allocation = ledger.initializer_relations().any(|local| {
+        NamedArrayConstructionSourceV1::issue_allocation_v1(&ledger, local.binding(), ordinary, brands).is_ok()
+    });
+    has_allocation
+}
+
 /// Borrow the existing selected element row first. A bare construction can
 /// retain an initializer obligation, but cannot escape a selected row's refusal.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue) fn named_array_initializer_source_v1(
@@ -86,6 +100,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     result_sources: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
     allow_text_copy: bool,
+    counted_only: bool,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
 ) -> Result<
@@ -117,7 +132,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
                 "[freeze:contract][array-holder/source-ledger]: {issue:?}"
             ))
         })?;
-    let identity = match NamedArrayConstructionSourceV1::issue_for_binding(
+    let identity = match NamedArrayConstructionSourceV1::issue_allocation_v1(
         &ledger,
         binding,
         batch.ordinary_box_coverage(),
@@ -149,6 +164,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
         )
     });
     if empty_transfer.is_some() {
+        if counted_only { return Ok(None); }
         return Ok(Some(
             crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_construction(
                 identity,
@@ -163,6 +179,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
             batch.ordinary_box_coverage(),
             brands,
             body_shape,
+            allow_text_copy,
             &|call| match core_methods?.get(call)?.contract().named_array_requirement()? {
                 crate::mir::resolved_semantics::NamedArrayRequirementV1::Construction(requirement) => Some(requirement),
                 _ => None,
@@ -175,21 +192,25 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
                 let push = OwnedExprSiteV1::new(input.owner(), source.appends()[0].call().clone());
                 return Err(refuse(format!("[freeze:contract][array-holder/append-source]: {issue:?} at {push:?}")));
             }
-            Ok(source) if source.is_value_append() || source.is_counted_map_append_v1() => {
+            Ok(source) if source.is_counted_local_v1()
+                || (!counted_only && (source.is_value_append() || source.is_counted_map_append_v1())) =>
+            {
                 return Ok(Some(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_append_only(
                     identity,
                     std::rc::Rc::new(source),
                 )));
             }
             Ok(_) => {}
+            Err(crate::mir::resolved_semantics::NamedArrayAppendOnlySourceIssueV1::Construction(
+                NamedArrayRequirementIssueV1::ReassignedReceiver,
+            )) => return Ok(None),
+            Err(_) if counted_only => return Ok(None),
             Err(issue) => return Err(refuse(format!(
                 "[freeze:contract][array-holder/append-source]: {issue:?}"
             ))),
         }
     }
-    Ok(Some(
-        crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_construction(
-            identity, None,
-        ),
-    ))
+    Ok((!counted_only).then(|| {
+        crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1::from_construction(identity, None)
+    }))
 }

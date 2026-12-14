@@ -223,7 +223,11 @@ pub(super) fn process_terminator(
                     token == candidate || kinds.get(&token) != Some(&MirOwnershipKindV1::Owned)
                 })),
             InvokeOperation::Shared(_) => true,
-            _ => false,
+            _ => super::counted::array_access_receiver(terminator).is_some_and(|array| {
+                terminator.used_values().into_iter().all(|value| {
+                    value == array || kinds.get(&abi.canonical_alias(value)) == Some(&MirOwnershipKindV1::None)
+                })
+            }),
         };
         if has_managed_operand && !supported {
             return Err(OwnershipSsaErrorV1::ManagedCallOwnershipUnsupported { block });

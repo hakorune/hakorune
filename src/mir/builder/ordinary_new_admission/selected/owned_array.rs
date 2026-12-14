@@ -13,7 +13,8 @@ pub(in crate::mir::builder) fn emit_construction(
     if state.owner() != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
-    let text_copy = source.plain_value_source_v1().is_some();
+    let plain = source.plain_value_source_v1().is_some();
+    let allocation = source.allocation_operation_v1();
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
     let descriptor = source.uses_owned_slots_v1().then(|| source.descriptor());
     ledger.begin_owned_array_construction(source)?;
@@ -28,13 +29,13 @@ pub(in crate::mir::builder) fn emit_construction(
     let array = super::invoke_operation::emit(
         builder,
         frame,
-        InvokeOperation::IntrinsicArrayNew,
+        allocation,
         allocation_fault,
         &mut bindings,
     )?
     .0
     .ok_or_else(|| freeze("owned-array-allocation-result"))?;
-    if !text_copy {
+    if !plain {
         // A failed Claim has no owned-slot state. Release only its acquired outer
         // storage, then unwind the original prior Homes in source-issued order.
         let claim_fault = builder.next_block_id();

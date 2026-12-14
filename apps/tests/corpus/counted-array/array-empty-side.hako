@@ -1,0 +1,7 @@
+static box Main {
+  main() {
+    local a = new ArrayBox()
+    if a.length() == 0 { return 15 }
+    return 16
+  }
+}

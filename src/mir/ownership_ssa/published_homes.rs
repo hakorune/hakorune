@@ -36,27 +36,62 @@ pub(crate) fn verify_published_object_homes_v1(
     call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
     module: Option<&crate::mir::MirModule>,
 ) -> Result<PublishedHomeVerdictV1, Error> {
+    verify_homes(function, owner, birth_takes, call_takes, module).map(|(verdict, _)| verdict)
+}
+
+/// Use the same immutable published function and counted verifier as the
+/// backend. An unsupported or incomplete walk never lends edge evidence.
+pub(in crate::mir) fn verify_array_edges(
+    function: &MirFunction,
+    module: &crate::mir::MirModule,
+    root: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
+) -> Result<super::verify::VerifiedArrayEdges, Error> {
+    let owner = if root.root_key() == Some(&function.signature.name) {
+        root.root_source().map(|source| source.owner())
+    } else {
+        let mut keys = module.canonical_callable_definitions.iter()
+            .filter(|(_, symbol)| **symbol == function.signature.name);
+        match (keys.next(), keys.next()) {
+            (Some((key, _)), None) => root.callables().and_then(|rows| rows.owner_for_canonical_key(key)),
+            _ => None,
+        }
+    }.ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })?;
+    verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), Some(module))?
+        .1
+        .ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })
+}
+
+fn verify_homes(
+    function: &MirFunction,
+    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    birth_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeSet<u32>>,
+    call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
+    module: Option<&crate::mir::MirModule>,
+) -> Result<(PublishedHomeVerdictV1, Option<super::verify::VerifiedArrayEdges>), Error> {
     let counted_slots: BTreeSet<_> = super::verify::counted::counted_operations(function)
         .map(crate::mir::instruction::CountedBoxInvokeOperation::value)
         .collect();
     let strict = !counted_slots.is_empty() || function.blocks.values().any(|block| matches!(
         &block.terminator, Some(MirInstruction::Invoke { operation, .. })
-            if super::verify::counted::is_counted_map_new(operation)
+            if operation.counted_container_new_target().is_some()
     ));
     let outside = |verdict| {
         if strict {
             Err(Error::UnsupportedManagedInstruction { block: function.entry_block })
         } else {
-            Ok(verdict)
+            Ok((verdict, None))
         }
     };
     let mut homes = BTreeSet::new();
     let mut shared = false;
+    let mut has_direct_array = false;
     for (id, block) in &function.blocks {
         match &block.terminator {
             Some(MirInstruction::Invoke { operation, normal_landing, .. })
                 if matches!(operation, InvokeOperation::NewBox { .. })
-                    || super::verify::counted::is_counted_map_new(operation) => {
+                    || operation.counted_container_new_target().is_some() => {
+                has_direct_array |= operation.counted_container_new_target()
+                    == Some(crate::mir::instruction::CountedBoxTargetV1::Array);
                 let Some(landing) = function.blocks.get(normal_landing) else { return outside(PublishedHomeVerdictV1::OutsideModel); };
                 homes.extend(landing.instructions.iter().filter_map(|row| match row {
                     MirInstruction::InvokeNormalResult { invoke_block, dst } if invoke_block == id => Some(*dst),
@@ -69,8 +104,15 @@ pub(crate) fn verify_published_object_homes_v1(
     }
     if homes.is_empty() { return outside(PublishedHomeVerdictV1::NoHomes); }
     if shared { return outside(PublishedHomeVerdictV1::OutsideModel); }
-    let Some(parameters) = function.signature.params.iter().map(|ty| match ty {
+    let carriers = function.metadata.physical_param_carriers.as_deref();
+    let Some(parameters) = function.signature.params.iter().enumerate().map(|(index, ty)| match ty {
         MirType::Integer | MirType::Bool => Some(MirOwnershipKindV1::None),
+        // Tagged formals carry no object share. Their source and lifetime are
+        // checked by the mandatory module verifiers before publication.
+        MirType::Unknown if has_direct_array
+            && carriers.and_then(|rows| rows.get(index))
+                == Some(&hakorune_mir_ir::PhysicalCallableLaneCarrierV1::BorrowedTaggedValue) =>
+            Some(MirOwnershipKindV1::None),
         MirType::Box(_) => Some(MirOwnershipKindV1::Borrowed),
         _ => None,
     }).collect::<Option<Vec<_>>>() else { return outside(PublishedHomeVerdictV1::OutsideModel); };
@@ -119,10 +161,10 @@ pub(crate) fn verify_published_object_homes_v1(
         .with_source_birth_takes(birth_takes.clone())
         .with_source_call_takes(call_takes.clone());
     match super::verify::verify(function, &abi, module) {
-        Ok(_) => Ok(PublishedHomeVerdictV1::Verified),
+        Ok(verified) => Ok((PublishedHomeVerdictV1::Verified, Some(verified.array_edges))),
         Err(Error::UnsupportedManagedInstruction { .. } | Error::InvalidAcquisition { .. }
             | Error::ManagedCallOwnershipUnsupported { .. } | Error::InvalidSourceAlias { .. }
-            | Error::UnknownValueKind { .. } | Error::EdgeArgumentsForbidden { .. }) if !strict => Ok(PublishedHomeVerdictV1::OutsideModel),
+            | Error::UnknownValueKind { .. } | Error::EdgeArgumentsForbidden { .. }) if !strict => Ok((PublishedHomeVerdictV1::OutsideModel, None)),
         Err(error) => Err(error),
     }
 }
