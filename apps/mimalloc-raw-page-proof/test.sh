@@ -23,7 +23,14 @@ NYASH_FEATURES=rune \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
   "${HAKO_CMD[@]}" --backend mir --verify "$APP" >"$VERIFY_OUT" 2>"$VERIFY_ERR"
 
-grep -q 'MIR verification passed' "$VERIFY_OUT"
+# Only the pass mark counts. "No errors in the checks that ran" with
+# unconfirmed exit ownership is not a pass.
+if ! grep -q 'MIR verification passed' "$VERIFY_OUT"; then
+  if grep -q 'ownership of every exit is unconfirmed' "$VERIFY_OUT"; then
+    echo "[mimalloc-raw-page-proof] verify: exit ownership unconfirmed" >&2
+  fi
+  exit 1
+fi
 
 NYASH_FEATURES=rune \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \

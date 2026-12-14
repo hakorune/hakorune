@@ -11,6 +11,9 @@ from resources import activate
 from support import ROOT, configured_env, read_manifest, sha, write
 
 VERIFIED = "✅ MIR verification passed!"
+# The checks that ran found no error, but the ownership of every exit was not
+# confirmed. A success, never a pass: verified stays false.
+UNCONFIRMED = "⚠️ MIR verification: no errors in the checks that ran; ownership of every exit is unconfirmed"
 DIAGNOSTIC = {
     "parser-refusal": r"(?:Parse error|Parser error|using prelude parse)",
     "internal-verification-error": (
@@ -62,9 +65,11 @@ def stream_text(status):
 def parse_evidence(status, phase):
     text = stream_text(status)
     kind = diagnostic_kind(status, text)
-    if kind == "success" and phase in ("dump", "compile") and VERIFIED not in text:
+    unconfirmed = UNCONFIRMED in text
+    if kind == "success" and phase in ("dump", "compile") and VERIFIED not in text and not unconfirmed:
         kind = "internal-verification-error"
-    return dict(kind=kind, verified=VERIFIED in text)
+    ownership = "unconfirmed" if unconfirmed else "confirmed" if VERIFIED in text else None
+    return dict(kind=kind, verified=VERIFIED in text, ownership=ownership)
 
 
 class MeasurementIdentityChanged(ValueError):
@@ -169,7 +174,9 @@ def collect(binary, rows, template, work, jobs, ast=False, watch=None, *, exe_ba
         dump.update(parse_evidence(dump, "dump"))
         expected = row.get("expected_refusal")
         prior = reuse_rows.get(source) if not expected else None
-        if (prior and prior['sha256'] == row['sha256'] and dump['kind'] == 'success'
+        # Only a verified pass can reuse an earlier execution.
+        if (prior and prior['sha256'] == row['sha256'] and dump['kind'] == 'success' and dump['verified']
+                and prior['dump'].get('verified')
                 and exact_mir(stream_text(prior['dump']), stream_text(dump))):
             result = row | dict(dump=dump, compile=prior['compile'], run=prior['run'],
                                 exe_skipped="identical MIR")
