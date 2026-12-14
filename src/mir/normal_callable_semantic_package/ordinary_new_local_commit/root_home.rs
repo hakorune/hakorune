@@ -498,6 +498,10 @@ impl OrdinaryNewClaimLedgerV1 {
         order.fault_sequences()
     }
 
+    pub(in crate::mir) fn requires_lexical_text_handoff_v1(&self) -> bool {
+        !self.branch_text_phis.borrow().is_empty()
+    }
+
     pub(in crate::mir) fn record_lexical_text_phi_v1(
         &self,
         observed: &Rc<BranchTextPhiObservationV1>,
