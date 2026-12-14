@@ -58946,6 +58946,51 @@
         "exit": 0,
         "stdout": "Result: 0\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-independent-unknown-push.hako",
+      "sha256": "21de3b95c76c8c90755fee3c1b3a3061474a649d5cfe7345cb3932d1af2fa4f7",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "ordinary-new/object-return/normal-projection-exit"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-mixed-unknown-push.hako",
+      "sha256": "8210f3e3d4fd11b18495176ee767c78dd42356f050e744fbacaddd81e6f1ec2a",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "published-lifecycle-program/instruction-unsupported"
+        }
+      }
+    },
+    {
+      "path": "apps/tests/corpus/counted-array/array-unproved-alias-write.hako",
+      "sha256": "86c14c49dec69c6fe577c73ab3fe3339aa411b6ce6bf13d71a9cd7d4877cef62",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "observed_cli": {
+        "compile": {
+          "exit": 1,
+          "refusal": "published-lifecycle-program/instruction-unsupported"
+        }
+      }
     }
   ]
 }
