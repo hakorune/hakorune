@@ -69,6 +69,18 @@
                 needs.string_const_box = 1;
               }
             } else {
+              /* FL-1 (decision 2026-12-15): this integer reader gives an f64
+               * constant 0. Only a static-v2 frame keeps f64 as exact bits. */
+              if (!invocation->static_v2.frame && yyjson_is_str(tyobj) &&
+                  strcmp(yyjson_get_str(tyobj), "f64") == 0) {
+                char msg[256];
+                snprintf(msg, sizeof(msg),
+                    "[freeze:contract][float-execution/unsupported] function=%s block=%lld instruction_index=%zu operator=const operands=[f64]",
+                    fn0 && read_str(fn0, "name") ? read_str(fn0, "name") : "?", bid, ii);
+                free_owned_str_consts();
+                hako_llvmc_ptfb_session_close(&ptfb_session);
+                return set_err_owned(err_out, msg);
+              }
               long long v = vobj? (long long)yyjson_get_sint(yyjson_obj_get(vobj, "value")) : 0;
               put_const(dst, v);
               publish_plain_i64_value(dst);
