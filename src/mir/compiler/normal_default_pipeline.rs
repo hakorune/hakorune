@@ -627,20 +627,11 @@ impl MirCompiler {
                     PublishedConsumerV1::AwaitingLifecycleAdmission
                     | PublishedConsumerV1::LifecycleV4
                     | PublishedConsumerV1::StaticV2 => {}
+                    // A compatibility module is prepared on the same flow: the
+                    // final module, its strict Verify and the bound handoff.
                     PublishedConsumerV1::Compatibility => {
                         if direct_requested {
                             return Err("[freeze:contract][direct-placement] canonical lifecycle route required".into());
-                        }
-                        // Before placement only the candidate is prepared; the
-                        // final module's local-write fit is answered after strict Verify.
-                        if !crate::mir::local_slot_backend_capability::has_elidable_local_write_contract_v1(&result.module) {
-                            crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
-                            let proven_null_comparisons =
-                                proven_null_comparisons_v1(&result.module, retained_root.as_ref(), None)?;
-                            let prepared = session
-                                .prepare_external_commit()
-                                .map_err(|error| error.to_string())?;
-                            return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), proven_null_comparisons, ..result })));
                         }
                     }
                 }
