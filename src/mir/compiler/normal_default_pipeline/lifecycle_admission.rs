@@ -19,7 +19,8 @@ pub(super) fn admit_lifecycle<'module>(
     if view.retained_script_array().is_some() {
         return Err(fault("script-root-not-callable"));
     }
-    if !view.is_lifecycle_admission_candidate_v1() || view.has_non_lifecycle_unsupported
+    if !view.is_lifecycle_admission_candidate_v1()
+        || view.has_non_lifecycle_unsupported
     {
         return Err(fault("candidate-unavailable"));
     }
