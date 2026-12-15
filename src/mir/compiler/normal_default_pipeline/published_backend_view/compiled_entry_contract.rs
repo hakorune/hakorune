@@ -609,7 +609,19 @@ fn issue_cleanup_coordinates(
             }
         }
     }
-    if rows.is_empty() {
+    // A program none of whose physical functions has a fault-frame
+    // instruction has no cleanup coordinate to issue; one that needs a frame
+    // must still issue one.
+    if rows.is_empty()
+        && functions.iter().any(|function| {
+            function
+                .function()
+                .blocks
+                .values()
+                .flat_map(|block| block.all_instructions())
+                .any(MirInstruction::requires_fault_frame_v1)
+        })
+    {
         return Err(fault("compiled-entry-cleanup-missing"));
     }
     Ok(rows)
