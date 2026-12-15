@@ -93,3 +93,5 @@ computed_argument_normal_order_assemblers	1
 # ST-17 publishes the original alias support and replays the same Home transition.
 dynamic_alias_support_issuers	1
 dynamic_rebind_home_writers	1
+# XR-4c: Resolve's per-function comparison record is the one refusal lookup.
+comparison_refusal_pickers	1
