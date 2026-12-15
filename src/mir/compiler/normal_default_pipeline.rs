@@ -668,8 +668,8 @@ impl MirCompiler {
                     .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
                 if view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
-                    let proven_null_comparisons = proven_null_comparisons_v1(
-                        &result.module, retained_root.as_ref(), Some(&artifact_verification))?;
+                    let proven_null_comparisons =
+                        proven_null_comparisons_v1(&result.module, retained_root.as_ref())?;
                     return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), proven_null_comparisons, ..result })));
                 }
                 let view = match selected_profile.as_ref() {
@@ -778,21 +778,14 @@ mod test_fixtures {
 }
 
 /// Confirm the retained root's recorded null comparisons against the finished
-/// compatibility module before its handoff is released. A module carrying
-/// any is strict-verified first; a mismatch returns its diagnostic.
+/// compatibility module before its handoff is released. The caller has
+/// strict-verified this same module; a mismatch returns its diagnostic.
 fn proven_null_comparisons_v1(
     module: &crate::mir::MirModule,
     retained_root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-    verified: Option<&Result<(), Vec<crate::mir::VerificationError>>>,
 ) -> Result<crate::mir::finalized_root_handoff::ProvenNullComparisonsV1, String> {
     let Some(source) = retained_root.and_then(|root| root.root_source()) else {
         return Ok(Default::default());
     };
-    let proven = source.proven_null_comparisons_v1(module)?;
-    if !proven.is_empty() && verified.is_none() {
-        super::MirVerifier::new_strict()
-            .verify_module_with_finalized_root(module, retained_root)
-            .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
-    }
-    Ok(proven)
+    source.proven_null_comparisons_v1(module)
 }
