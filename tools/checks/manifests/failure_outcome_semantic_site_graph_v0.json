@@ -1809,6 +1809,14 @@
       "token": "ConstValue::Null"
     },
     {
+      "evidence": "Some(MirInstruction::Const { value: crate::mir::ConstValue::Null, .. })) {",
+      "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_null_comparisons.rs:35:ConstValue::Null",
+      "evidence_kind": "mir_constant_carrier",
+      "line": 35,
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_null_comparisons.rs",
+      "token": "ConstValue::Null"
+    },
+    {
       "evidence": "let MirInstruction::Const { dst, value: crate::mir::ConstValue::Null } = producer.1 else {",
       "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes.rs:400:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
@@ -2370,17 +2378,17 @@
     },
     {
       "evidence": "let callee = crate::mir::Callee::Extern(\"nyash.env.get\".into());",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:323:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:324:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 323,
+      "line": 324,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "\"nyash.env.get\",",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:378:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:379:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 378,
+      "line": 379,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
@@ -2870,8 +2878,8 @@
         "src/llvm_py/instructions/externcall.py:249:env.get",
         "src/llvm_py/instructions/externcall.py:252:env.get",
         "src/llvm_py/instructions/externcall.py:94:env.get",
-        "src/runner/mir_json_emit/io.rs:323:env.get",
-        "src/runner/mir_json_emit/io.rs:378:env.get",
+        "src/runner/mir_json_emit/io.rs:324:env.get",
+        "src/runner/mir_json_emit/io.rs:379:env.get",
         "src/stage1/program_json_v0/brand_checker.rs:272:env.get"
       ],
       "layer": "implementation",
@@ -2971,6 +2979,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_field_write_guards.rs:99:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/emission_validation.rs:542:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/field_read_argument_interval.rs:338:ConstValue::Null",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_null_comparisons.rs:35:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes.rs:400:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes.rs:568:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes/owned.rs:65:ConstValue::Null",
@@ -3064,6 +3073,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_field_write_guards.rs:99:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/emission_validation.rs:542:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/field_read_argument_interval.rs:338:ConstValue::Null",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_null_comparisons.rs:35:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes.rs:400:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes.rs:568:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_object_return_outcomes/owned.rs:65:ConstValue::Null",
