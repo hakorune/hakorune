@@ -1,28 +1,29 @@
-//! FL-1 (decision 2026-12-15): no EXE route keeps a Float value yet. The
-//! mixed numeric rule (Float arithmetic, IEEE division, fmod, exact
-//! Integer-Float ordering) is FL-2. Until then a finished module whose
-//! instructions read or compute a Float value is refused before any physical
-//! output, object or EXE; the MIR dump keeps its current answer. This is an
-//! execution capability, not the language's TypeError.
+//! FL-1 (decision 2026-12-15): no EXE route computes with a Float value yet.
+//! The mixed numeric rule (Float arithmetic, IEEE division, fmod, exact
+//! Integer-Float ordering) is FL-2. Until then a finished module with an
+//! operation that computes with a Float operand is refused before any
+//! physical output, object or EXE; the MIR dump keeps its current answer.
+//! A Float value that is only carried (an Array payload kept as its exact
+//! bits) is not refused here. This is an execution capability, not the
+//! language's TypeError.
 use crate::mir::{MirModule, MirType};
 
 pub(crate) const FLOAT_EXECUTION_UNSUPPORTED_TAG: &str =
     "[freeze:contract][float-execution/unsupported]";
 
-/// The first instruction, in function, block and instruction order, that
-/// reads a value with the Float type fact, or computes a Float result from
-/// operands. The operand facts are read as well as the result's: an
-/// Integer-typed Div of a Float divisor is refused. A Float constant alone
-/// computes nothing; the instruction that reads it is the refused site.
+/// The first operation, in function, block and instruction order, that
+/// computes with an operand whose type fact is Float: a binary, compare or
+/// unary operation. Operand facts decide, not the result's: an
+/// Integer-typed Div of a Float divisor is refused.
 pub(crate) fn enforce_float_execution_supported_v1(module: &MirModule) -> Result<(), String> {
     for (name, function) in &module.functions {
         let types = &function.metadata.value_types;
-        let is_float = |value: &crate::mir::ValueId| types.get(value) == Some(&MirType::Float);
         for (block, body) in &function.blocks {
             for (index, instruction) in body.all_instructions().enumerate() {
-                let operands = instruction.used_values();
-                let computes_float = !operands.is_empty() && instruction.dst_value().as_ref().is_some_and(is_float);
-                if !operands.iter().any(is_float) && !computes_float {
+                let Some((operator, operands)) = float_operation_v1(instruction) else {
+                    continue;
+                };
+                if !operands.iter().any(|value| types.get(value) == Some(&MirType::Float)) {
                     continue;
                 }
                 let kinds = operands
@@ -31,8 +32,7 @@ pub(crate) fn enforce_float_execution_supported_v1(module: &MirModule) -> Result
                     .collect::<Vec<_>>()
                     .join(",");
                 return Err(format!(
-                    "{FLOAT_EXECUTION_UNSUPPORTED_TAG} function={name} block={block:?} instruction_index={index} operator={} operands=[{kinds}]",
-                    operator_label_v1(instruction)
+                    "{FLOAT_EXECUTION_UNSUPPORTED_TAG} function={name} block={block:?} instruction_index={index} operator={operator} operands=[{kinds}]"
                 ));
             }
         }
@@ -40,18 +40,15 @@ pub(crate) fn enforce_float_execution_supported_v1(module: &MirModule) -> Result
     Ok(())
 }
 
-/// The instruction's operator for the diagnostic: the binary, compare or
-/// unary operator when it has one, else the instruction's own kind.
-fn operator_label_v1(instruction: &crate::mir::MirInstruction) -> String {
+/// The numeric operations a Float operand changes: their operator and their
+/// operands in order. Every other instruction only carries a value.
+fn float_operation_v1(instruction: &crate::mir::MirInstruction) -> Option<(String, Vec<crate::mir::ValueId>)> {
     use crate::mir::MirInstruction as I;
     match instruction {
-        I::BinOp { op, .. } => format!("{op:?}"),
-        I::Compare { op, .. } => format!("{op:?}"),
-        I::UnaryOp { op, .. } => format!("{op:?}"),
-        other => {
-            let text = format!("{other:?}");
-            text.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("instruction").to_owned()
-        }
+        I::BinOp { op, lhs, rhs, .. } => Some((format!("{op:?}"), vec![*lhs, *rhs])),
+        I::Compare { op, lhs, rhs, .. } => Some((format!("{op:?}"), vec![*lhs, *rhs])),
+        I::UnaryOp { op, operand, .. } => Some((format!("{op:?}"), vec![*operand])),
+        _ => None,
     }
 }
 
