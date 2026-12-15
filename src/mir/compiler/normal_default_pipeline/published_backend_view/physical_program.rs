@@ -36,6 +36,9 @@ mod shared_initializer;
 
 #[path = "physical_program_call_helpers.rs"]
 mod call_helpers;
+#[path = "physical_program_refusal.rs"]
+mod refusal;
+use refusal::{admission_gap, InstructionRefusalV1};
 #[path = "physical_program_field_ref.rs"]
 mod field_ref;
 #[path = "physical_program_object_identity.rs"]
@@ -744,43 +747,6 @@ fn validate_instruction_with_context(
     } else {
         Err(InstructionRefusalV1 { capability: !needs_evidence, reason: "instruction-unsupported" })
     }
-}
-
-/// Why the V4 physical program refuses an instruction. `capability` is a
-/// lowering V4 does not have; otherwise the instruction needs evidence that
-/// is missing (an ordinary call without its sealed row, a field access
-/// without its field reference), which is a broken contract. The text is the
-/// refusal it has always shown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct InstructionRefusalV1 {
-    capability: bool,
-    reason: &'static str,
-}
-
-impl std::ops::Deref for InstructionRefusalV1 {
-    type Target = str;
-    fn deref(&self) -> &str {
-        self.reason
-    }
-}
-
-/// With a gap collector, a capability refusal is recorded at its place and
-/// the projection goes on (`Some`); without one, or for missing evidence,
-/// the caller refuses (`None`).
-fn admission_gap(
-    gaps: &mut Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
-    refusal: &InstructionRefusalV1,
-    function: &MirFunction,
-    block: BasicBlockId,
-    index: usize,
-) -> Option<()> {
-    use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitSiteV1};
-    let gaps = gaps.as_mut().filter(|_| refusal.capability)?;
-    gaps.push(FitGapV1 {
-        site: FitSiteV1 { function: function.signature.name.clone(), block: Some(block.0), instruction_index: Some(index) },
-        requirement: refusal.reason,
-    });
-    Some(())
 }
 
 fn as_u32(value: usize, reason: &str) -> Result<u32, String> {
