@@ -1738,6 +1738,7 @@ mir::compiler::tests::numeric_contracts::compile_reads_a_typed_numeric_local
 mir::compiler::tests::numeric_contracts::compile_reads_a_typed_numeric_loop_local_after_reassignment
 mir::compiler::tests::numeric_contracts::compile_rejects_out_of_range_ordinary_literal_at_exact_numeric_box_field
 mir::compiler::tests::numeric_contracts::execute_callable_dynamic_field_reads_and_writes
+mir::compiler::tests::numeric_contracts::v4_selection_keeps_every_definition_return_contract_validated
 mir::compiler::tests::numeric_contracts::verify_callable_dynamic_field_reads_and_writes
 mir::compiler::tests::string_corridor::test_compile_attaches_string_corridor_candidate_for_string_length
 mir::compiler::tests::string_corridor::test_compile_attaches_string_corridor_fact_for_string_length

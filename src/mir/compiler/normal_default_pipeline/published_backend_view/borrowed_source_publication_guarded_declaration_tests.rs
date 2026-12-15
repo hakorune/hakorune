@@ -98,8 +98,13 @@ fn source_bool_terminal_publishes_original_result_through_final() {
                 }
                 let rejected = PublishedMirBackendView::try_new(&drifted).map_err(|error| error.to_string())
                     .and_then(|view| view.bind_finalized_root_handoff(Some(handoff)))
-                    .and_then(|view| crate::mir::compiler::normal_default_pipeline::lifecycle_admission::admit_lifecycle(
-                        view, &crate::mir::compiler::normal_default_pipeline::published_backend_view::PublishedObjectStorageProfileV1::SafeMutex))
+                    .and_then(|view| {
+                        use crate::mir::compiler::normal_default_pipeline::lifecycle_admission as admission;
+                        admission::admit_lifecycle_gate(&view)?;
+                        admission::admit_lifecycle_contract(
+                            view, &crate::mir::compiler::normal_default_pipeline::published_backend_view::PublishedObjectStorageProfileV1::SafeMutex)
+                            .map_err(String::from)
+                    })
                     .and_then(|view| view.issue_lifecycle_physical_abi_input().map(|_| ()));
                 assert!(rejected.is_err(), "physical result drift must refuse");
             }

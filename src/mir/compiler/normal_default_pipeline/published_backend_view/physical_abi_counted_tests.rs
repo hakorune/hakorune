@@ -1,5 +1,5 @@
 //! Counted ownership in a source-issued DirectV0 program.
-use super::super::super::super::lifecycle_admission::admit_lifecycle;
+use super::super::super::super::lifecycle_admission::{admit_lifecycle_contract, admit_lifecycle_gate};
 use crate::mir::function::PublishedMirBackendView;
 use crate::mir::instruction::{
     CountedBoxInvokeOperation as Counted, InvokeOperation, ObjectEndStepV1,
@@ -286,7 +286,9 @@ pub(super) fn direct_counted_publication_and_mutations() {
                             .map_err(|error| format!("view: {error}"))?
                             .bind_finalized_root_handoff(Some(handoff))
                             .map_err(|error| format!("handoff: {error}"))?;
-                        let admitted = admit_lifecycle(bound, profile).map_err(|error| format!("admission: {error}"))?;
+                        admit_lifecycle_gate(&bound).map_err(|error| format!("admission: {error}"))?;
+                        let admitted = admit_lifecycle_contract(bound, profile)
+                            .map_err(|error| format!("admission: {}", String::from(error)))?;
                         let input = admitted.issue_lifecycle_physical_abi_input().map_err(|error| format!("ABI: {error}"))?;
                         if check_backend {
                             crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(&admitted, &input)

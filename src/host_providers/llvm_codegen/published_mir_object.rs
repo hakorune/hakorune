@@ -171,10 +171,18 @@ fn prepare_published_view_program<'module, 'session>(
                 return prepare_portable_string_program(root, session).map(PublishedProgram::Lifecycle);
             }
         }
-        let input = view.issue_lifecycle_physical_abi_input()?;
-        crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(
-            view, &input,
-        )?;
+        // The artifact lane's Fit already issued and checked this input; the
+        // consumer takes it, or shows the refusal the Fit met first.
+        let input = match view.fit_input_v1() {
+            Some(answer) => answer?,
+            None => {
+                let input = view.issue_lifecycle_physical_abi_input()?;
+                crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(
+                    view, &input,
+                )?;
+                input
+            }
+        };
         return LifecycleInvocationInputV1::bind(input, session).map(PublishedProgram::Lifecycle);
     }
     crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
@@ -202,16 +210,6 @@ fn compile_published_view_artifact<'session>(
             Ok(None)
         }
     }
-}
-
-pub(crate) fn dump_published_module_exe_program(
-    module: &MirModule,
-    out: &Path,
-    nyrt_dir: Option<&str>,
-) -> Result<Option<&'static str>, String> {
-    let view = PublishedMirBackendView::try_new(module)
-        .map_err(|error| format!("published MIR backend admission failed: {error}"))?;
-    dump_published_view_exe_program(&view, out, nyrt_dir)
 }
 
 pub(crate) fn dump_published_view_exe_program(

@@ -28,13 +28,11 @@ impl<'module> PublishedMirBackendView<'module> {
         // is a broken contract.
         let Some(root) = self.retained_root() else {
             return Err(match handoff.root_key() {
-                None => FitRefusalV1::Outside {
-                    gap: FitGapV1 {
-                        site: FitSiteV1 { function: String::new(), block: None, instruction_index: None },
-                        requirement: "retained-root",
-                    },
-                    refusal: fault("root-missing"),
-                },
+                None => FitRefusalV1::Outside(FitGapV1 {
+                    site: FitSiteV1 { function: String::new(), block: None, instruction_index: None },
+                    requirement: "retained-root",
+                    diagnostic: fault("root-missing"),
+                }),
                 Some(_) => FitRefusalV1::Broken(fault("root-missing")),
             });
         };

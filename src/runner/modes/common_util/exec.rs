@@ -448,7 +448,8 @@ pub fn ny_llvmc_emit_exe_lib(
 }
 
 /// The compatibility result's EXE: the writer transcribes the compiler's
-/// proven null comparisons of that same module.
+/// proven null comparisons of that same module. The artifact lane already
+/// selected compatibility for it, so the module is not classified again.
 pub(crate) fn ny_llvmc_emit_proven_exe_lib(
     module: &nyash_rust::mir::MirModule,
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
@@ -456,7 +457,7 @@ pub(crate) fn ny_llvmc_emit_proven_exe_lib(
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
 ) -> Result<(), String> {
-    ny_llvmc_emit_exe_lib_with_nyrt_policy(module, proven, exe_out, nyrt_dir, extra_libs, None)
+    emit_legacy_exe(module, proven, exe_out, nyrt_dir, extra_libs, None)
 }
 
 /// Emit through the ordinary compatibility harness with an already-captured
@@ -492,6 +493,17 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
     )? {
         return Ok(());
     }
+    emit_legacy_exe(module, proven, exe_out, nyrt_dir, extra_libs, explicit_skip_precheck)
+}
+
+fn emit_legacy_exe(
+    module: &nyash_rust::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
+    exe_out: &str,
+    nyrt_dir: Option<&str>,
+    extra_libs: Option<&str>,
+    explicit_skip_precheck: Option<bool>,
+) -> Result<(), String> {
     let backend_ready = prepare_legacy_exe_program(module)?;
     emit_json_and_run_ny_llvmc_emit_exe(
         |json_path| write_legacy_exe_program(&backend_ready, proven, json_path),
@@ -503,17 +515,13 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
     )
 }
 
+/// The compatibility result's physical program. The artifact lane already
+/// selected compatibility for it, so the module is not classified again.
 pub(crate) fn dump_exe_program(
     module: &nyash_rust::mir::MirModule,
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     out: &Path,
-    nyrt_dir: Option<&str>,
 ) -> Result<&'static str, String> {
-    if let Some(kind) = crate::host_providers::llvm_codegen::dump_published_module_exe_program(
-        module, out, nyrt_dir,
-    )? {
-        return Ok(kind);
-    }
     let backend_ready = prepare_legacy_exe_program(module)?;
     write_legacy_exe_program(&backend_ready, proven, out)?;
     Ok("compat-process")

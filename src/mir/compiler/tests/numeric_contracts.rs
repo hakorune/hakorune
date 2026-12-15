@@ -281,3 +281,68 @@ fn execute_callable_dynamic_field_reads_and_writes() {
         assert_eq!(output.stdout, stdout.as_bytes(), "{fixture}");
     }
 }
+
+/// XR-4f: a Ready program whose unused definitions carry exact numeric return
+/// contracts goes to V4 when the caller names the runtime. V4 asks execution
+/// capability only of the functions it emits, but every definition's return
+/// contract itself is still validated: the strict final Verify the artifact
+/// lane runs before selection refuses the same module once an unused
+/// definition's contract drifts.
+#[test]
+fn v4_selection_keeps_every_definition_return_contract_validated() {
+    use crate::mir::type_contracts::return_exit::RETURN_CONTRACT_CARRIER_DRIFT_TAG;
+    let source = r#"
+static box Main {
+    main() { return 0 }
+    int_to_str(n: i64): i64 {
+        local value = n
+        local i = 0
+        loop(i < 3) { i = i + 1 }
+        return value
+    }
+    to_i64(value: i64): i64 { return value }
+}
+"#;
+    let request = callable_source_request(source, "v4_unused_return_contract.hako")
+        .for_closed_app_executable()
+        .with_runtime_object_storage()
+        .with_explicit_runtime_v1(true);
+    let outcome = MirCompiler::with_options(false)
+        .compile_normal_with_published(request, |view, verification| {
+            verification.as_ref().expect("strict final Verify");
+            assert_eq!(
+                view.selected_consumer_v1(),
+                crate::mir::function::PublishedConsumerV1::LifecycleV4
+            );
+            Ok(view.module().clone())
+        })
+        .expect("compile");
+    let crate::mir::NormalPublishedCompileOutcome::Consumed(module) = outcome else {
+        panic!("a Ready program with an explicit runtime is consumed by V4");
+    };
+    let unused: Vec<_> = module
+        .functions
+        .iter()
+        .filter(|(_, function)| function.metadata.return_exit_contract.is_some())
+        .map(|(name, _)| name.clone())
+        .collect();
+    assert_eq!(unused.len(), 2, "{unused:?}");
+    assert!(crate::mir::MirVerifier::new_strict().verify_module(&module).is_ok());
+
+    let mut drifted = module;
+    let contract = drifted
+        .functions
+        .get_mut(&unused[0])
+        .and_then(|function| function.metadata.return_exit_contract.as_mut())
+        .expect("unused definition contract");
+    contract.declared_type_name = "i8".to_string();
+    let errors = crate::mir::MirVerifier::new_strict()
+        .verify_module(&drifted)
+        .expect_err("an unused definition's drifted return contract is refused");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.to_string().contains(RETURN_CONTRACT_CARRIER_DRIFT_TAG)),
+        "{errors:?}"
+    );
+}

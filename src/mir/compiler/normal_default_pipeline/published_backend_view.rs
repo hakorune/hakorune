@@ -191,15 +191,34 @@ pub(crate) struct PublishedMirBackendView<'module> {
     pub(super) has_non_lifecycle_unsupported: bool,
     pub(super) lifecycle_storage_profile: Option<&'module PublishedObjectStorageProfileV1>,
     program_dispatch: Option<std::rc::Rc<physical_program::dispatch::ProgramDispatchV1>>,
-    /// The recorded whole-program Fit of this module (XR-4e). The selected
-    /// route does not read it yet; XR-4f selects from it.
-    #[allow(dead_code)]
-    whole_program_fit: Option<super::whole_program_fit::FitRecordV1>,
+    /// The whole-program Fit the artifact lane computed for this view. The V4
+    /// consumer takes its `Ready` input, or shows its refusal, instead of
+    /// issuing the physical program again.
+    whole_program_fit: Option<super::whole_program_fit::FitV1<'module>>,
+    /// The consumer the artifact lane selected once from the Fit and the
+    /// caller's condition, when it differs from the observed rows.
+    selected_consumer: Option<PublishedConsumerV1>,
 }
 
 impl<'module> PublishedMirBackendView<'module> {
-    pub(super) fn bind_whole_program_fit_v1(mut self, fit: super::whole_program_fit::FitRecordV1) -> Self {
+    pub(super) fn bind_whole_program_fit_v1(mut self, fit: super::whole_program_fit::FitV1<'module>) -> Self {
         self.whole_program_fit = Some(fit);
+        self
+    }
+
+    /// The physical input the lane's Fit issued for this view, or the refusal
+    /// the V4 owner shows first; `None` when no Fit was computed.
+    pub(crate) fn fit_input_v1(
+        &self,
+    ) -> Option<Result<physical_abi::PublishedLifecyclePhysicalAbiInputV1<'module>, String>> {
+        self.whole_program_fit.as_ref().map(|fit| match fit {
+            super::whole_program_fit::FitV1::Ready(input) => Ok(input.clone()),
+            refused => Err(refused.shown_refusal_v1().unwrap_or_default().to_owned()),
+        })
+    }
+
+    pub(super) fn bind_selected_consumer_v1(mut self, consumer: PublishedConsumerV1) -> Self {
+        self.selected_consumer = Some(consumer);
         self
     }
 
@@ -420,6 +439,7 @@ impl<'module> PublishedMirBackendView<'module> {
             has_non_lifecycle_unsupported,
             lifecycle_storage_profile: None,
             whole_program_fit: None,
+            selected_consumer: None,
             program_dispatch: None,
         })
     }
@@ -490,6 +510,9 @@ impl<'module> PublishedMirBackendView<'module> {
     /// observed rows, the finalized handoff, the local-write fit, the
     /// lifecycle admission and a retained Script Array.
     pub(crate) fn selected_consumer_v1(&self) -> PublishedConsumerV1 {
+        if let Some(selected) = self.selected_consumer {
+            return selected;
+        }
         let physical = if self.has_lifecycle_instructions {
             PublishedConsumerV1::LifecycleV4
         } else {

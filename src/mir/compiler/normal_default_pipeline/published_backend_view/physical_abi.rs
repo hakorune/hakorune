@@ -455,13 +455,11 @@ impl<'module> PublishedMirBackendView<'module> {
             && entry.root_result() != CompiledEntryRootResultV1::I64
         {
             let root = entry.program().functions().first().map(|root| root.function().signature.name.clone()).unwrap_or_default();
-            return Err(FitRefusalV1::Outside {
-                gap: FitGapV1 {
-                    site: FitSiteV1 { function: root, block: None, instruction_index: None },
-                    requirement: "i64-root-result",
-                },
-                refusal: fault("root-result-unavailable"),
-            });
+            return Err(FitRefusalV1::Outside(FitGapV1 {
+                site: FitSiteV1 { function: root, block: None, instruction_index: None },
+                requirement: "i64-root-result",
+                diagnostic: fault("root-result-unavailable"),
+            }));
         }
         self.physical_abi_input_from_entry(entry).map_err(FitRefusalV1::Broken)
     }

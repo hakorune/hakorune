@@ -18,7 +18,7 @@ mod transport_io;
 pub use defaults::boundary_default_object_opts;
 
 pub(crate) use published_mir_object::{
-    dump_published_module_exe_program, dump_published_view_exe_program, emit_portable_string_exe,
+    dump_published_view_exe_program, emit_portable_string_exe,
     emit_published_static_method_exe, emit_published_view_exe,
     try_compile_published_static_method_object, try_compile_published_view_object,
 };

@@ -168,12 +168,15 @@ fn nested_ordinary_call_chain_emits_per_function_call_rows() {
                 });
                 helper.blocks.insert(fault_block.id, fault_block);
 
-                let admitted = super::super::super::lifecycle_admission::admit_lifecycle(
-                    PublishedMirBackendView::try_new(&nested)
-                        .map_err(|error| error.to_string())?
-                        .bind_finalized_root_handoff(Some(handoff))?,
+                let bound = PublishedMirBackendView::try_new(&nested)
+                    .map_err(|error| error.to_string())?
+                    .bind_finalized_root_handoff(Some(handoff))?;
+                super::super::super::lifecycle_admission::admit_lifecycle_gate(&bound)?;
+                let admitted = super::super::super::lifecycle_admission::admit_lifecycle_contract(
+                    bound,
                     &super::super::PublishedObjectStorageProfileV1::SafeMutex,
-                )?;
+                )
+                .map_err(String::from)?;
                 let program = admitted.issue_lifecycle_physical_program()?;
                 let contract = admitted.issue_lifecycle_compiled_entry_contract()?;
                 assert_eq!(program.functions().len(), 3, "{:?}", program.functions());

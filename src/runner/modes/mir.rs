@@ -122,7 +122,10 @@ impl NyashRunner {
         // artifact compiles the closed application under the runtime's
         // typed object store; the other combinations compile all source.
         let request = if closed_artifact.is_some() {
-            request.for_closed_app_executable().with_runtime_object_storage()
+            request
+                .for_closed_app_executable()
+                .with_runtime_object_storage()
+                .with_explicit_runtime_v1(groups.emit.emit_exe_nyrt.is_some())
         } else {
             request
         };
@@ -241,7 +244,6 @@ impl NyashRunner {
                 &compile_result.module,
                 &compile_result.proven_null_comparisons,
                 std::path::Path::new(out),
-                groups.emit.emit_exe_nyrt.as_deref(),
             ) {
                 Ok(kind) => {
                     report_physical_program(kind, out);

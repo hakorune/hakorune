@@ -177,8 +177,9 @@ fn borrowed_incoming_rejects_metadata_spoof_and_unit_handle_result_before_filter
             .unwrap();
         let profile =
             super::super::PublishedObjectStorageProfileV1::from_runtime_name(None).unwrap();
+        super::super::super::lifecycle_admission::admit_lifecycle_gate(&view).unwrap();
         let view =
-            super::super::super::lifecycle_admission::admit_lifecycle(view, &profile).unwrap();
+            super::super::super::lifecycle_admission::admit_lifecycle_contract(view, &profile).unwrap();
         let program = view.issue_lifecycle_physical_program().unwrap();
         let mut visited = 0;
         view.retained_root_source().unwrap().visit_finalized_lexical_call_nodes_v1(view.module(),
