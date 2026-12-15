@@ -161,6 +161,12 @@ impl super::MirBuilder {
         let mir_op = converters::convert_binary_operator(operator)?;
 
         match mir_op {
+            // A Div or Mod is written only with Resolve's proof of a positive
+            // divisor (`proven_positive_divisor_v1`, carried by the scalar
+            // source loan); this lane never holds one.
+            BinaryOpType::Arithmetic(crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod) => {
+                Err("[freeze:contract][scalar-original/divisor-unproven]".to_owned())
+            }
             // Arithmetic operations
             BinaryOpType::Arithmetic(op) => {
                 let lhs = crate::mir::builder::ssa::local::try_arg(self, lhs_raw)?;
