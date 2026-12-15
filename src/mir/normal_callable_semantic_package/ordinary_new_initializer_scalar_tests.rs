@@ -156,6 +156,9 @@ pub(super) fn initializer_core_i64_reads_require_original_producers_in_the_real_
                         Producer::FieldRead(_) => {
                             panic!("this fixture reads a formal scalar, not a field")
                         }
+                        Producer::Bool { .. } => {
+                            panic!("this fixture reads an Integer scalar, not a Bool literal")
+                        }
                         Producer::BindingRebind(original) => {
                             let retained = flow
                                 .unwrap()
