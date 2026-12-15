@@ -114,8 +114,7 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
                 }
                 Producer::SignedEntry(_)
                 | Producer::CheckedInteger(_)
-                | Producer::Integer { .. }
-                | Producer::Bool { .. }
+                | Producer::Integer { .. } | Producer::Bool { .. }
                 | Producer::Operation(_)
                 | Producer::Call(_)
                 | Producer::ExternalScalar { .. }
