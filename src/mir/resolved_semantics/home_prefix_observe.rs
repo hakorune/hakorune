@@ -152,6 +152,48 @@ impl<'source> PrefixLocalFlow<'source> {
         }
     }
 
+    /// Record a whole-condition ordering whose operand classes this prefix
+    /// fixes and the operator law refuses. Literal and Local leaves only.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_refused_comparison_v1(
+        &self,
+        source: &ExpressionSourcePlanV1,
+    ) {
+        use crate::mir::dynamic_operator_contract::{
+            comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorValueClassV1 as Class,
+        };
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        let Some(binary) = source.nodes().first().and_then(|node| node.binary()) else { return };
+        let Some(family) = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()) else { return };
+        let class = |site| {
+            let node = source.nodes().iter().find(|node| node.site() == site)?;
+            match node.source() {
+                Node::Literal(Literal::Integer(_)) => Some(Class::I64),
+                Node::Literal(Literal::String(_)) => Some(Class::String),
+                Node::Literal(Literal::Bool(_)) => Some(Class::Bool),
+                Node::Reference(ResolvedLexicalRefV1::Local(_)) => match self.observe(node.site())? {
+                    OrdinaryObservation::Integer(_)
+                    | OrdinaryObservation::TrivialLocal(_, Some(SourceScalarKind::Integer)) => Some(Class::I64),
+                    OrdinaryObservation::Bool(_)
+                    | OrdinaryObservation::TrivialLocal(_, Some(SourceScalarKind::Bool)) => Some(Class::Bool),
+                    _ => None,
+                },
+                _ => None,
+            }
+        };
+        if let ComparisonDomainVerdictV1::Refused { family, left, right } =
+            comparison_domain_verdict_v1(family, class(binary.lhs()), class(binary.rhs()))
+        {
+            self.refused_comparisons.borrow_mut()
+                .insert(source.nodes()[0].site().clone(), (family, left, right));
+        }
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn refused_comparisons(
+        &self,
+    ) -> BTreeMap<SourceExprSiteV1, RefusedComparisonV1> {
+        self.refused_comparisons.borrow().clone()
+    }
+
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn null_comparisons(
         &self,
     ) -> BTreeMap<SourceExprSiteV1, NullComparisonEvidenceV1> {

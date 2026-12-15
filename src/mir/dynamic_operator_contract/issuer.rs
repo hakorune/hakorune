@@ -423,3 +423,36 @@ pub(crate) const fn issue_dynamic_operator_execution_envelope_v1(
         _ => Err(DynamicOperatorEnvelopeIssueV1::UnsupportedDomain),
     }
 }
+
+/// The law's answer for one comparison site: permitted with its envelope;
+/// refused, when both operand classes are fixed, neither is Dynamic and the
+/// ordering law has no envelope for the pair; or undetermined, when a class
+/// is unknown or Dynamic. Equality across classes is never refused here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ComparisonDomainVerdictV1 {
+    Permitted(&'static VerifiedDynamicOperatorExecutionEnvelopeV1),
+    Refused {
+        family: DynamicOperatorFamilyV1,
+        left: DynamicOperatorValueClassV1,
+        right: DynamicOperatorValueClassV1,
+    },
+    Undetermined,
+}
+
+pub(crate) fn comparison_domain_verdict_v1(
+    family: DynamicOperatorFamilyV1,
+    left: Option<DynamicOperatorValueClassV1>,
+    right: Option<DynamicOperatorValueClassV1>,
+) -> ComparisonDomainVerdictV1 {
+    let (Some(left), Some(right)) = (left, right) else {
+        return ComparisonDomainVerdictV1::Undetermined;
+    };
+    match issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(family, left, right)) {
+        Ok(envelope) => ComparisonDomainVerdictV1::Permitted(envelope),
+        Err(_) if comparison_index(family).is_some_and(|index| index >= ORDERING_START)
+            && left != DynamicOperatorValueClassV1::Dynamic
+            && right != DynamicOperatorValueClassV1::Dynamic =>
+            ComparisonDomainVerdictV1::Refused { family, left, right },
+        Err(_) => ComparisonDomainVerdictV1::Undetermined,
+    }
+}
