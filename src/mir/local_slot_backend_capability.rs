@@ -49,14 +49,6 @@ pub(crate) fn local_slot_fit_v1(
     local_slot_report_v1(module, proofs).map(|(_, fit)| fit)
 }
 
-/// Before placement, only whether some contract permits eliding a write:
-/// the candidate the final module's fit later answers for.
-pub(crate) fn has_elidable_local_write_contract_v1(module: &MirModule) -> bool {
-    module.functions.values().any(|function| {
-        function.metadata.local_slot_contracts.iter().any(|contract| contract.proof_elision_allowed)
-    })
-}
-
 /// The number of local slot contracts and the fit, from one validation pass.
 fn local_slot_report_v1(
     module: &MirModule,
