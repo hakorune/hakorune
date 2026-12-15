@@ -92,6 +92,8 @@ pub struct MirCompileResult {
     /// Whether the ownership checks reached every exit; a successful
     /// verification alone does not say so.
     pub ownership_coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1,
+    /// Null comparisons whose result the finished compatibility module proves.
+    pub(crate) proven_null_comparisons: crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 }
 
 impl MirCompileResult {
@@ -191,6 +193,7 @@ impl MirCompiler {
                 module,
                 verification_result,
                 ownership_coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1::unexamined(),
+                proven_null_comparisons: Default::default(),
             });
         }
 
@@ -250,6 +253,7 @@ impl MirCompiler {
             module,
             verification_result,
             ownership_coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1::unexamined(),
+            proven_null_comparisons: Default::default(),
         })
     }
 

@@ -112,6 +112,29 @@ impl RawInvocationChildPortV1<'_, '_> {
             .finish(value, ledger)
     }
 
+    /// A NullCompare at a site where Resolve fixed the result is recorded
+    /// for the final check; no other comparison is.
+    pub(super) fn observe_null_comparison_v1(
+        &self,
+        completed: &crate::mir::builder::ops::CompletedOrdinaryBinaryV1,
+    ) {
+        let (Some(ledger), Some(owner), Some(node)) = (
+            &self.ordinary_new_claim_ledger,
+            self.callable_owner_v1(),
+            self.current_source_site_v1(),
+        ) else {
+            return;
+        };
+        if let Some(original) = completed.comparison_original()
+            .filter(|(_, instruction)| matches!(instruction, crate::mir::MirInstruction::NullCompare { .. }))
+        {
+            ledger.record_null_comparison_emission_v1(
+                OwnedExprSiteV1::new(owner, SourceExprSiteV1::from_node(node)),
+                original.clone(),
+            );
+        }
+    }
+
     pub(super) fn observe_bool_binary_v1(
         &mut self,
         completed: &crate::mir::builder::ops::CompletedOrdinaryBinaryV1,

@@ -310,6 +310,10 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     branch_source_scope: RefCell<Option<branch_source_index::BranchSourceScope>>,
     claims: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>>,
     scalar_operation_appends: RefCell<BTreeMap<OwnedExprSiteV1, Rc<OriginalScalarAppendV1>>>,
+    /// The original NullCompare emitted at a condition site with Resolve's
+    /// null-equality evidence. A site emitted twice differently keeps none.
+    pub(super) null_comparison_emissions:
+        RefCell<BTreeMap<OwnedExprSiteV1, Option<(crate::mir::BasicBlockId, crate::mir::MirInstruction)>>>,
     scalar_operation_consumers:
         RefCell<BTreeMap<FunctionOwnerIdV1, scalar_operations::ScalarConsumerGroupV1>>,
     // Return-position `new` claims keyed by the exact `new` site — the
