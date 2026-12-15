@@ -47,6 +47,35 @@ impl NonNullScalarOperandV1 {
     }
 }
 
+/// The operands of a comparison with the literal `null`, by node index: the
+/// side that holds null and the other operand. Neither or both null is none.
+/// The plan observation and the evidence record read this one answer.
+#[derive(Clone, Copy)]
+struct NullOperandsV1 {
+    left: usize,
+    right: usize,
+    null_on_left: bool,
+}
+
+impl NullOperandsV1 {
+    fn of(source: &ExpressionSourcePlanV1) -> Option<Self> {
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        let binary = source.nodes().first()?.binary()?;
+        let index = |site| source.nodes().iter().position(|node| node.site() == site);
+        let (left, right) = (index(binary.lhs())?, index(binary.rhs())?);
+        let null = |at: usize| matches!(source.nodes()[at].source(), Node::Literal(Literal::Null));
+        let null_on_left = match (null(left), null(right)) {
+            (true, false) => true,
+            (false, true) => false,
+            _ => return None,
+        };
+        Some(Self { left, right, null_on_left })
+    }
+    fn other(self) -> usize {
+        if self.null_on_left { self.right } else { self.left }
+    }
+}
+
 impl<'source> PrefixLocalFlow<'source> {
     /// Observe original operands for a raw Null comparison at this prefix.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_raw_null_condition_v1(
@@ -58,16 +87,9 @@ impl<'source> PrefixLocalFlow<'source> {
     ) -> Option<ComparisonExecutionPlanV1> {
         use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
         let binary = source.nodes().first()?.binary()?;
-        let index = |site| source.nodes().iter().position(|node| node.site() == site);
-        let [left, right] = [index(binary.lhs())?, index(binary.rhs())?];
-        let node = match (
-            source.nodes()[left].source(),
-            source.nodes()[right].source(),
-        ) {
-            (Node::Literal(Literal::Null), other) => (right, other),
-            (other, Node::Literal(Literal::Null)) => (left, other),
-            _ => return None,
-        };
+        let operands = NullOperandsV1::of(source)?;
+        let (left, right) = (operands.left, operands.right);
+        let node = (operands.other(), source.nodes()[operands.other()].source());
         match node.1 {
             Node::Literal(Literal::Integer(_) | Literal::Bool(_)) => {}
             Node::Reference(ResolvedLexicalRefV1::Local(_))
@@ -117,14 +139,9 @@ impl<'source> PrefixLocalFlow<'source> {
             if !matches!(operator, crate::mir::CompareOp::Eq | crate::mir::CompareOp::Ne) {
                 return None;
             }
-            let node = |site| source.nodes().iter().find(|node| node.site() == site);
-            let (left, right) = (node(binary.lhs())?, node(binary.rhs())?);
-            let (null_on_left, other) = match (left.source(), right.source()) {
-                (Node::Literal(Literal::Null), Node::Literal(Literal::Null)) => return None,
-                (Node::Literal(Literal::Null), _) => (true, right),
-                (_, Node::Literal(Literal::Null)) => (false, left),
-                _ => return None,
-            };
+            let operands = NullOperandsV1::of(source)?;
+            let null_on_left = operands.null_on_left;
+            let other = &source.nodes()[operands.other()];
             let other = match other.source() {
                 Node::Literal(Literal::Integer(_)) => NonNullScalarOperandV1::Literal(SourceScalarKind::Integer),
                 Node::Literal(Literal::Bool(_)) => NonNullScalarOperandV1::Literal(SourceScalarKind::Bool),

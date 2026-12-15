@@ -13,8 +13,11 @@ impl FinalizedRootSourceHandoffV1 {
         use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind as Kind;
         let mut proven = crate::mir::finalized_root_handoff::ProvenNullComparisonsV1::default();
         let emitted = self.ledger.null_comparison_emissions.borrow().clone();
+        let mut indexes = std::collections::BTreeMap::new();
         for (site, original) in emitted {
-            let Some(original) = original else { continue };
+            // A site with fixed evidence emitted twice differently is a
+            // conflict, never a site outside the check.
+            let original = original.ok_or_else(|| freeze("null-comparison/emission-conflict"))?;
             let evidence = self.ledger.null_comparison_evidence_v1(&site)
                 .ok_or_else(|| freeze("null-comparison/evidence-missing"))?;
             let (symbol, (_, finished)) = self.ledger.with_finished_projection(site.owner(), |symbol, projection| {
@@ -29,8 +32,9 @@ impl FinalizedRootSourceHandoffV1 {
                 return Err(freeze("null-comparison/operator-drift"));
             }
             let (null, other) = if evidence.null_on_left() { (lhs, rhs) } else { (rhs, lhs) };
-            let definitions = crate::mir::value_origin::build_value_def_map(function);
-            let definition = |value| original_definition(function, &definitions, value);
+            let definitions = indexes.entry(symbol.clone())
+                .or_insert_with(|| crate::mir::value_origin::build_value_def_map(function));
+            let definition = |value| original_definition(function, definitions, value);
             if !matches!(definition(null),
                 Some(MirInstruction::Const { value: crate::mir::ConstValue::Null, .. })) {
                 return Err(freeze("null-comparison/null-operand"));
