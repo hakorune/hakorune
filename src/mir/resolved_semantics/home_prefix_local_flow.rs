@@ -27,7 +27,7 @@ mod field_readiness;
 mod scalar;
 #[path = "home_prefix_source_loop.rs"]
 pub(super) mod source_loop;
-pub(crate) use observe::{NonNullScalarOperandV1, NullComparisonEvidenceV1};
+pub(crate) use observe::{refused_comparisons_in_statement_v1, NonNullScalarOperandV1, NullComparisonEvidenceV1};
 
 /// The ordering family and the two fixed operand classes the law refuses.
 pub(crate) type RefusedComparisonV1 = (
@@ -715,9 +715,9 @@ impl super::RootHomeFlow {
         self.null_comparisons.get(site)
     }
 
-    /// An ordering at `site` whose fixed operand classes the law refuses.
-    pub(crate) fn refused_comparison_v1(&self, site: &SourceExprSiteV1) -> Option<&RefusedComparisonV1> {
-        self.refused_comparisons.get(site)
+    /// Orderings whose fixed operand classes the law refuses, by site.
+    pub(crate) fn refused_comparisons_v1(&self) -> impl Iterator<Item = (&SourceExprSiteV1, &RefusedComparisonV1)> {
+        self.refused_comparisons.iter()
     }
 }
 

@@ -265,7 +265,7 @@ pub(crate) use local_flow::{
     BranchTextEndV1, BranchTextEndsV1, HomesV1, BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, FieldAliasPathV1,
     FieldAliasRootSourceV1,
     LiveHomeV1, LexicalBodyEndV1, LexicalBodyEndsV1, LoopHeaderValueBasisV1, LoopI64PreStateRequestV1, LoopTextReadV1, SourceScalarKind,
-    NonNullScalarOperandV1, NullComparisonEvidenceV1, RefusedComparisonV1,
+    NonNullScalarOperandV1, NullComparisonEvidenceV1, RefusedComparisonV1, refused_comparisons_in_statement_v1,
     StaticTextReadV1, TextResidenceAcquisitionV1,
 };
 pub(crate) use local_flow::TaggedDynamicReadV1;

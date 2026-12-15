@@ -173,13 +173,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             owner,
             crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
         );
-        // Resolve fixed both operand classes and the operator law has no
-        // ordering for them: the comparison is a type error, not a number test.
-        if let Some((family, left, right)) = ledger.refused_comparison_v1(&site) {
-            return Err(format!(
-                "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
-            ));
-        }
         let operator =
             match super::super::ops::converters::convert_binary_operator(operator.clone())? {
                 super::super::ops::converters::BinaryOpType::Comparison(operator) => Some(operator),
@@ -609,6 +602,26 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             return Err(
                 "[freeze:contract][raw-invocation/missing-statement-source-receipt]".to_owned(),
             );
+        }
+        // Resolve fixed both operand classes of an ordering in this statement
+        // and the operator law has none for them: a type error, whether the
+        // comparison is used or not, before any of the statement is lowered.
+        if let (Some(ledger), Some(owner), Some(node)) =
+            (&self.ordinary_new_claim_ledger, self.callable_owner_v1(), self.current_source_site_v1())
+        {
+            let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
+            // The walk's record also knows Local classes; literals are fixed
+            // even where the walk kept no root flow.
+            let mut refused = ledger.refused_comparison_in_statement_v1(owner, &statement);
+            if let (None, Some(input)) = (refused, self.source_input) {
+                crate::mir::resolved_semantics::home_new_prefix::refused_comparisons_in_statement_v1(
+                    input.function(), &statement, |_| None, |_, found| { refused.get_or_insert(found); });
+            }
+            if let Some((family, left, right)) = refused {
+                return Err(format!(
+                    "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
+                ));
+            }
         }
         if let Some(emitted) = self.emit_ledger_statement_v1(builder)? {
             return Ok(emitted);

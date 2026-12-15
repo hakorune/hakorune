@@ -424,7 +424,6 @@ pub(super) fn observe<E>(
     {
         if prefix_known {
             locals.record_null_comparison_evidence_v1(&source, local_calls);
-            locals.record_refused_comparison_v1(&source);
             if let Some(plan) =
                 locals.observe_raw_null_condition_v1(&source, homes, local_calls, path_calls)
             {
