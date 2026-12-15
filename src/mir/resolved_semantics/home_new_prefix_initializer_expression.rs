@@ -1,13 +1,53 @@
 //! Real Local initializer qualification and Normal-only Text installation.
 use super::*;
 use crate::mir::resolved_value_profile::expression_plan::{
-    local_expression_source_plan_v1, ExpressionNodeSourceV1,
+    local_expression_source_plan_v1, ExpressionNodeSourceV1, ExpressionSourcePlanV1,
 };
+
+/// The Local statement's one preparation of an initializer's right-hand side:
+/// the expression source plan of that exact initializer, with its call
+/// actuals already staged in source postorder (or its direct arguments when
+/// the plan has no postorder). The whole-expression lane reads it and
+/// neither rebuilds the plan nor stages again.
+pub(super) fn prepare_initializer_v1<E>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
+    initializer: &super::super::ResolvedInitializerRelationV1,
+    root: &OwnedExprSiteV1,
+    locals: &PrefixLocalFlow<'_>,
+    prefix_known: bool,
+    homes: &[LiveHomeV1],
+    local_calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+    scalar_source: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    port: &mut impl FnMut(
+        &OwnedExprSiteV1,
+        BorrowedCallActualRequestV1<'_>,
+    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+) -> Result<Option<std::rc::Rc<ExpressionSourcePlanV1>>, E> {
+    let whole = input.forest().callable_source_ledger(input.owner()).ok()
+        .and_then(|ledger| local_expression_source_plan_v1(&ledger, input.body_shape(), initializer).ok());
+    let staged_whole = match &whole {
+        Some(plan) => local_call_flow::stage_expression_actuals_v1(
+            input, statement, plan, locals, prefix_known, homes, local_calls, path_calls,
+            scalar_source, port,
+        )?,
+        None => false,
+    };
+    if !staged_whole {
+        local_call_flow::stage_argument_expressions(
+            input, statement, root, locals, prefix_known, homes, local_calls, path_calls,
+            scalar_source, port,
+        )?;
+    }
+    Ok(whole)
+}
 
 pub(super) fn observe<E>(
     input: ResolvedFunctionLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     initializer: &super::super::ResolvedInitializerRelationV1,
+    whole: Option<&std::rc::Rc<ExpressionSourcePlanV1>>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
     prefix_known: bool,
@@ -60,11 +100,7 @@ pub(super) fn observe<E>(
         locals.install_scalar_call_result(initializer.binding(), SourceScalarKind::Bool);
         return Ok(true);
     }
-    let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
-        return declined(statement.site(), 4);
-    };
-    let Ok(source) = local_expression_source_plan_v1(&ledger, input.body_shape(), initializer)
-    else {
+    let Some(source) = whole.cloned() else {
         return declined(statement.site(), 5);
     };
     let copy_requested = source.contains_copy_v1();
@@ -97,14 +133,6 @@ pub(super) fn observe<E>(
         )
     {
         return declined(statement.site(), 6);
-    }
-    if root_compare || arithmetic_requested || root_add {
-        // A comparison or arithmetic root is not itself a call root: stage every
-        // call under it in source order from this real Prefix, as the
-        // whole-expression consumers do.
-        local_call_flow::stage_expression_actuals_v1(
-            input, statement, &source, locals, prefix_known, homes, local_calls, path_calls, scalar_source, port,
-        )?;
     }
     let branch_text_ended = locals.has_preceding_branch_text_end_v1(statement.site());
     let field_seeds = field_read::text_field_seeds_v1(input, &source, locals, scalar_source);
@@ -356,13 +384,15 @@ pub(crate) fn observe_for_test<E>(
             input.owner(),
             initializer.initializer_site().unwrap().clone(),
         );
-        local_call_flow::stage_argument_expressions(
-            input, &statement, &root, &locals, known, &homes, &mut calls, &mut path, fields, port,
+        let whole = prepare_initializer_v1(
+            input, &statement, initializer, &root, &locals, known, &homes, &mut calls, &mut path,
+            fields, port,
         )?;
         if !observe(
             input,
             &statement,
             initializer,
+            whole.as_ref(),
             &mut locals,
             &mut homes,
             known,
