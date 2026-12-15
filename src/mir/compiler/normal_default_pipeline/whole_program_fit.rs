@@ -92,8 +92,9 @@ pub(crate) enum FitRecordV1 {
 }
 
 /// The Fit of a fresh view of the placed module, and that view once its
-/// lifecycle contract is admitted. A Script Array root keeps its own contract
-/// and is not admitted again.
+/// lifecycle contract is admitted (the contract runs here once; the selected
+/// V4 route reuses the admitted view). A Script Array root keeps its own
+/// contract and is not admitted again.
 pub(super) fn evaluate_v1<'module>(
     view: PublishedMirBackendView<'module>,
     profile: Result<&'module PublishedObjectStorageProfileV1, &String>,

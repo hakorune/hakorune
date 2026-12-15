@@ -13,6 +13,7 @@ use hakorune_mir_defs::SameModuleCallableNamespaceV1;
 use std::collections::BTreeSet;
 
 /// Gate and contract together, as the selected V4 route admits a view.
+#[cfg(test)]
 pub(super) fn admit_lifecycle<'module>(
     view: PublishedMirBackendView<'module>,
     profile: &'module PublishedObjectStorageProfileV1,
@@ -22,8 +23,8 @@ pub(super) fn admit_lifecycle<'module>(
 }
 
 /// The selection gate of lifecycle admission: the view must be a lifecycle
-/// candidate.
-fn admit_lifecycle_gate(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
+/// candidate. The contract itself is admitted once, by the whole-program Fit.
+pub(super) fn admit_lifecycle_gate(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
     if view.retained_script_array().is_some() {
         return Err(fault("script-root-not-callable"));
     }
