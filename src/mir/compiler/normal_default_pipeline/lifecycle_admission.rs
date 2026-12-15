@@ -12,16 +12,6 @@ use crate::mir::{Callee, MirFunction, MirInstruction, MirModule, ValueId};
 use hakorune_mir_defs::SameModuleCallableNamespaceV1;
 use std::collections::BTreeSet;
 
-/// Gate and contract together, as the selected V4 route admits a view.
-#[cfg(test)]
-pub(super) fn admit_lifecycle<'module>(
-    view: PublishedMirBackendView<'module>,
-    profile: &'module PublishedObjectStorageProfileV1,
-) -> Result<PublishedMirBackendView<'module>, String> {
-    admit_lifecycle_gate(&view)?;
-    admit_lifecycle_contract(view, profile).map_err(String::from)
-}
-
 /// The selection gate of lifecycle admission: the view must be a lifecycle
 /// candidate. The contract itself is admitted once, by the whole-program Fit.
 pub(super) fn admit_lifecycle_gate(view: &PublishedMirBackendView<'_>) -> Result<(), String> {

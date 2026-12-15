@@ -73,7 +73,9 @@ fn field_return_publication_rejects_swapped_null_guard_with_original_handoff() {
                     let control = PublishedMirBackendView::try_new(view.module())
                         .map_err(|error| error.to_string())?
                         .bind_finalized_root_handoff(Some(handoff))?;
-                    let control = super::super::super::super::lifecycle_admission::admit_lifecycle(control, profile)?;
+                    super::super::super::super::lifecycle_admission::admit_lifecycle_gate(&control)?;
+                    let control = super::super::super::super::lifecycle_admission::admit_lifecycle_contract(control, profile)
+                        .map_err(String::from)?;
                     control.issue_lifecycle_physical_abi_input()?;
                     let mut changed = view.module().clone();
                     let reader = changed.functions.get_mut("Transport.read/1").unwrap();
@@ -88,7 +90,9 @@ fn field_return_publication_rejects_swapped_null_guard_with_original_handoff() {
                     let forged = PublishedMirBackendView::try_new(&changed)
                         .map_err(|error| error.to_string())?
                         .bind_finalized_root_handoff(Some(handoff))?;
-                    let forged = super::super::super::super::lifecycle_admission::admit_lifecycle(forged, profile)?;
+                    super::super::super::super::lifecycle_admission::admit_lifecycle_gate(&forged)?;
+                    let forged = super::super::super::super::lifecycle_admission::admit_lifecycle_contract(forged, profile)
+                        .map_err(String::from)?;
                     let error = forged.issue_lifecycle_physical_abi_input().unwrap_err();
                     assert!(error.contains("borrowed-use/undominated-view"), "opt{optimize}: {error}");
                     Ok(())

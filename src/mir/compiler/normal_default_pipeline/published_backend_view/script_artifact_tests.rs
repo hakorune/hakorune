@@ -30,12 +30,11 @@ fn script_array_reaches_published_callback_and_rejects_callable_admission() {
                             assert!(generic.retained_script_array().is_none());
                             let rebound =
                                 generic.bind_finalized_root_handoff(Some(handoff)).unwrap();
-                            let error = super::super::super::lifecycle_admission::admit_lifecycle(
-                                rebound,
-                                &PublishedObjectStorageProfileV1::SafeMutex,
-                            )
-                            .err()
-                            .expect("Script is not a callable lifecycle root");
+                            // The candidate check refuses a Script root before
+                            // its lifecycle contract is read.
+                            let error = super::super::super::lifecycle_admission::admit_lifecycle_gate(&rebound)
+                                .err()
+                                .expect("Script is not a callable lifecycle root");
                             assert!(error.contains("script-root-not-callable"), "{error}");
                             Ok(())
                         },
