@@ -2049,6 +2049,7 @@ mir::join_ir_ops::tests::test_eval_compare_int_gt
 mir::join_ir_ops::tests::test_eval_compare_str_eq
 mir::join_ir_ops::tests::test_eval_compare_str_ne
 mir::join_ir_ops::tests::test_eval_compare_type_mismatch
+mir::local_slot_backend_capability::tests::local_slot_fit_separates_no_requirement_outside_and_breakage
 mir::local_slot_backend_capability::tests::only_reference_interpreter_supports_first_slice
 mir::loop_recipe_contract::producer_id_migration_tests::producer_id_wire_keys_roundtrip_without_legacy_route_names
 mir::loop_recipe_contract::typed_schema_v2_dynamic_operation_tests::dynamic_less_rejects_invalid_left_value
