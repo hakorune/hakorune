@@ -525,7 +525,7 @@ pub(super) fn issue_function_with_module<'module>(
                                 != crate::mir::generic_method_route_plan::GenericMethodRouteKind::ArrayStoreAny),
                         reason: "array-set-unsupported",
                     };
-                    admission_gap(&mut gaps, &refusal, function, block.id, index).ok_or_else(|| format!(
+                    admission_gap(&mut gaps, &refusal, function, block.id, index, format!(
                         "{} function={} role={} block={:?} index={index} instruction={instruction:?} routes={candidates:?}",
                         fault(&refusal), function.signature.name, role.wire_name(), block.id))?;
                     gap_recorded = true;
@@ -542,7 +542,7 @@ pub(super) fn issue_function_with_module<'module>(
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
             {
                 if let Err(refusal) = validate_instruction_with_context(field_ref, instruction, script, ordinary_calls, received_field_binding(id, instruction)) {
-                    admission_gap(&mut gaps, &refusal, function, block.id, index).ok_or_else(|| format!(
+                    admission_gap(&mut gaps, &refusal, function, block.id, index, format!(
                         "{} function={} role={} block={:?} instruction_index={index} instruction={instruction:?}",
                         fault(&refusal), function.signature.name, role.wire_name(), block.id,
                     ))?;
@@ -569,7 +569,7 @@ pub(super) fn issue_function_with_module<'module>(
                 ordinary_calls,
                 received_field_binding(id, terminator),
             ) {
-                admission_gap(&mut gaps, &refusal, function, block.id, terminator_index).ok_or_else(|| format!(
+                admission_gap(&mut gaps, &refusal, function, block.id, terminator_index, format!(
                     "{} function={} role={} block={:?} instruction_index={terminator_index} instruction={terminator:?}",
                     fault(&refusal), function.signature.name, role.wire_name(), block.id,
                 ))?;

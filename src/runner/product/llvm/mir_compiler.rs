@@ -58,13 +58,19 @@ impl MirCompilerBox {
         filename: Option<&str>,
         imports: HashMap<String, String>,
         options: LlvmCompileOptions,
+        runtime_explicit: bool,
         consume: impl for<'m> FnOnce(
             &crate::mir::function::PublishedMirBackendView<'m>,
             &Result<(), Vec<crate::mir::VerificationError>>,
         ) -> Result<R, String>,
     ) -> Result<crate::mir::NormalPublishedCompileOutcome<R>, String> {
         Self::compile_with(outcome, filename, imports, options, |compiler, request| {
-            compiler.compile_normal_with_published(request.with_runtime_object_storage(), consume)
+            compiler.compile_normal_with_published(
+                request
+                    .with_runtime_object_storage()
+                    .with_explicit_runtime_v1(runtime_explicit),
+                consume,
+            )
         })
     }
 

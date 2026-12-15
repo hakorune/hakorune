@@ -69,13 +69,11 @@ pub(super) fn admit_lifecycle_contract<'module>(
         // A root source whose exits have no V4 result shape never asked for
         // the V4 result contract; a promised root without its source lost it.
         return Err(match view.retained_root_source() {
-            Some(_) => FitRefusalV1::Outside {
-                gap: FitGapV1 {
-                    site: FitSiteV1 { function: root.to_owned(), block: None, instruction_index: None },
-                    requirement: "root-result-abi",
-                },
-                refusal: fault("retained-root-result-missing"),
-            },
+            Some(_) => FitRefusalV1::Outside(FitGapV1 {
+                site: FitSiteV1 { function: root.to_owned(), block: None, instruction_index: None },
+                requirement: "root-result-abi",
+                diagnostic: fault("retained-root-result-missing"),
+            }),
             None => FitRefusalV1::Broken(fault("retained-root-result-missing")),
         });
     }

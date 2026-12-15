@@ -21,21 +21,25 @@ impl std::ops::Deref for InstructionRefusalV1 {
     }
 }
 
-/// With a gap collector, a capability refusal is recorded at its place and
-/// the projection goes on (`Some`); without one, or for missing evidence,
-/// the caller refuses (`None`).
+/// With a gap collector, a capability refusal is recorded at its place with
+/// the refusal it shows, and the projection goes on (`Ok`); without one, or
+/// for missing evidence, the caller refuses with that same text (`Err`).
 pub(super) fn admission_gap(
     gaps: &mut Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
     refusal: &InstructionRefusalV1,
     function: &MirFunction,
     block: BasicBlockId,
     index: usize,
-) -> Option<()> {
+    diagnostic: String,
+) -> Result<(), String> {
     use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitSiteV1};
-    let gaps = gaps.as_mut().filter(|_| refusal.capability)?;
+    let Some(gaps) = gaps.as_mut().filter(|_| refusal.capability) else {
+        return Err(diagnostic);
+    };
     gaps.push(FitGapV1 {
         site: FitSiteV1 { function: function.signature.name.clone(), block: Some(block.0), instruction_index: Some(index) },
         requirement: refusal.reason,
+        diagnostic,
     });
-    Some(())
+    Ok(())
 }

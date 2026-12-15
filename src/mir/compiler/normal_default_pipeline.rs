@@ -91,6 +91,9 @@ pub struct NormalCompileRequestV1 {
     /// reads its direct placement selectors; the artifact lane later places
     /// only what Resolve already selected.
     object_storage: Option<RuntimeObjectStorageV1>,
+    /// Whether the caller named the runtime for a closed artifact. Selection
+    /// reads it once; the Fit never reads the environment.
+    runtime_explicit: bool,
 }
 
 /// The typed object store named by the runtime, captured once per compile
@@ -240,6 +243,7 @@ impl NormalCompileRequestV1 {
             physical_selection:
                 crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
             object_storage: None,
+            runtime_explicit: false,
         }
     }
 
@@ -261,6 +265,7 @@ impl NormalCompileRequestV1 {
                 compile_target_capability: None,
                 physical_selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
                 object_storage: None,
+            runtime_explicit: false,
             }),
             Err(ast) => Err(RejectedNormalProgramCompileRequestV1 {
                 _ast: ast,
@@ -293,6 +298,13 @@ impl NormalCompileRequestV1 {
     /// selectors reach Resolve). A compile condition, not an output.
     pub(crate) fn with_runtime_object_storage(mut self) -> Self {
         self.object_storage = Some(RuntimeObjectStorageV1::from_environment());
+        self
+    }
+
+    /// The caller's condition for a closed artifact: whether it named the
+    /// runtime directory. A program the Fit makes Ready goes to V4 only then.
+    pub(crate) fn with_explicit_runtime_v1(mut self, explicit: bool) -> Self {
+        self.runtime_explicit = explicit;
         self
     }
 
@@ -601,6 +613,7 @@ impl MirCompiler {
         };
         let RuntimeObjectStorageV1 { profile, direct_requested } =
             request.object_storage.clone().expect("artifact lane storage condition");
+        let runtime_explicit = request.runtime_explicit;
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
@@ -674,22 +687,29 @@ impl MirCompiler {
                 };
                 let view = final_view()?;
                 // The whole-program Fit admits the lifecycle contract once, on
-                // a view of its own; the selected V4 route reuses that admitted
-                // view. The route above is still the selected one.
+                // a view of its own. Selection reads it once, with the caller's
+                // condition: a Ready program goes to V4 when the caller named
+                // the runtime. Any other program stays with the older owner the
+                // observed rows name, and that owner checks its own contract.
                 let (fit, admitted) = whole_program_fit::evaluate_v1(final_view()?, profile.as_ref());
-                let view = view.bind_whole_program_fit_v1(fit.clone());
-                if view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
+                let to_v4 = runtime_explicit && matches!(fit, whole_program_fit::FitV1::Ready(_));
+                if !to_v4 && view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =
                         proven_null_comparisons_v1(&result.module, retained_root.as_ref())?;
                     return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), proven_null_comparisons, ..result })));
                 }
-                let view = match selected_profile.as_ref() {
-                    Some(_) => {
+                let view = match (selected_profile.as_ref(), to_v4) {
+                    // Lifecycle rows keep the candidate check first, so its
+                    // refusal still names an unsupported call before the Fit.
+                    (Some(_), _) => {
                         lifecycle_admission::admit_lifecycle_gate(&view)?;
                         admitted?.bind_whole_program_fit_v1(fit)
                     }
-                    None => view,
+                    (None, true) => admitted?
+                        .bind_whole_program_fit_v1(fit)
+                        .bind_selected_consumer_v1(PublishedConsumerV1::LifecycleV4),
+                    (None, false) => view,
                 };
                 let output = consume(&view, &artifact_verification)?;
                 Ok((prepared, NormalPublishedCompileOutcome::Consumed(output)))

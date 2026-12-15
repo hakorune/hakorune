@@ -147,6 +147,7 @@ impl NyashRunner {
                 Some(filename),
                 prepared_imports,
                 pipeline_plan.compile_options,
+                self.config.emit_exe_nyrt.is_some(),
                 |view, _verification| {
                     if crate::runner::modes::common_util::exec::selected_dynamic_aot_metadata_present(view.module())? {
                         return Err("selected Dynamic object emission is not a live Boundary artifact route; request --emit-exe".to_owned());

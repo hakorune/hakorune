@@ -171,10 +171,18 @@ fn prepare_published_view_program<'module, 'session>(
                 return prepare_portable_string_program(root, session).map(PublishedProgram::Lifecycle);
             }
         }
-        let input = view.issue_lifecycle_physical_abi_input()?;
-        crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(
-            view, &input,
-        )?;
+        // The artifact lane's Fit already issued and checked this input; the
+        // consumer takes it, or shows the refusal the Fit met first.
+        let input = match view.fit_input_v1() {
+            Some(answer) => answer?,
+            None => {
+                let input = view.issue_lifecycle_physical_abi_input()?;
+                crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(
+                    view, &input,
+                )?;
+                input
+            }
+        };
         return LifecycleInvocationInputV1::bind(input, session).map(PublishedProgram::Lifecycle);
     }
     crate::mir::backend_capability::enforce_published_backend_supported(view, "ny-llvmc-obj")?;
