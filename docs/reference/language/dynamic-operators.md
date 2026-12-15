@@ -250,9 +250,9 @@ Integer literal divisor. It computes the signed quotient truncated toward zero.
 Zero and negative divisors are outside this profile, so division overflow at
 MIN / -1 is excluded. No general Div or constant-expression evaluation is granted.
 
-Decision (2026-12-15): the same rule holds for Div and Mod, inside an `if` or
-`loop` condition and outside one. A Div or Mod is written only when Resolve
-proves its divisor positive. The proof accepts two forms: an Integer literal,
+Decision (2026-12-15): the same rule holds for Integer Div and Mod, inside an
+`if` or `loop` condition, outside one, and in a field write. An Integer Div or
+Mod is written only when Resolve proves its divisor positive. The proof accepts two forms: an Integer literal,
 and the exact Integer value of the current read of a Local. A zero or negative
 divisor, and any divisor the proof does not cover (a formal, a Local changed
 in a loop or joined across branches, a computed expression), is refused at
@@ -260,6 +260,8 @@ compile time with `[freeze:contract][scalar-original/divisor-unproven]`. No
 run-time zero check or Fault is added. Mod computes the signed remainder of
 the quotient truncated toward zero, so a nonzero result has the sign of the
 dividend (`-7 % 3` is `-1`); its physical mapping is plain `srem i64`.
+Float division is not under this Integer rule; Float arithmetic has no
+specification yet and keeps its current results.
 
 Activation requires original source/operator/ordered-operand authority, exact
 original and derived finished producers, and physical I64 operands. A tagged,
