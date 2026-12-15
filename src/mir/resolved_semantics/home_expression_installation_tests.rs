@@ -149,7 +149,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         ("6 / 0", false, false),
         ("2 * 3", false, true),
         ("6 % 2", false, true),
-        ("6 % 0", false, true),
+        ("6 % 0", false, false),
         ("3 & 1", false, true),
         ("2 << 1", false, true),
     ] {

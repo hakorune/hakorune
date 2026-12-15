@@ -198,6 +198,16 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         ledger.prepare_scalar_operation_source_v1(owner, &site, operator)
     }
 
+    fn proven_divisor_at_current_site_v1(&mut self) -> Result<Option<i64>, String> {
+        let (Some(input), Some(node)) = (self.source_input, self.current_source_site_v1()) else {
+            return Ok(None);
+        };
+        Ok(crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1::proven_positive_divisor_at_v1(
+            input.function(),
+            &crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
+        ))
+    }
+
     fn complete_ordinary_scalar_source_v1(
         &mut self, source: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>, children: (ValueId, ValueId),
         relations: [std::rc::Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>; 2],

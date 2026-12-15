@@ -248,8 +248,6 @@ fn raw_arithmetic_completion_does_not_fabricate_comparison() {
         (BinaryOperator::Add, BinaryOp::Add),
         (BinaryOperator::Subtract, BinaryOp::Sub),
         (BinaryOperator::Multiply, BinaryOp::Mul),
-        (BinaryOperator::Divide, BinaryOp::Div),
-        (BinaryOperator::Modulo, BinaryOp::Mod),
         (BinaryOperator::Shl, BinaryOp::Shl),
         (BinaryOperator::Shr, BinaryOp::Shr),
         (BinaryOperator::BitAnd, BinaryOp::BitAnd),
@@ -280,6 +278,20 @@ fn raw_arithmetic_completion_does_not_fabricate_comparison() {
                 .count(),
             1
         );
+    }
+    // Without Resolve's positive-divisor proof, Div and Mod append nothing.
+    for operator in [BinaryOperator::Divide, BinaryOperator::Modulo] {
+        let mut builder = MirBuilder::new();
+        builder.enter_function_for_test("raw_arithmetic_completion/0".into());
+        let mut child = BinaryCompletionPort::new();
+        let error = super::ops::drive_ordinary_binary_expression_v1(
+            &mut builder,
+            &mut child,
+            &binary_completion_input(operator),
+        )
+        .unwrap_err();
+        assert!(error.contains("[scalar-original/divisor-unproven]"), "{error}");
+        assert!(child.arithmetic_completions.is_empty());
     }
 }
 

@@ -245,19 +245,15 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_field_write_e
         }
     }
     // Existing non-arithmetic field effects retain their original source without
-    // gaining scalar capability. Every Sub/Div node, however, owes a typed proof.
+    // gaining scalar capability. Every Sub node, and every node whose original
+    // Integer operator law needs a divisor (Div, Mod), owes a typed proof.
     let scalar_nodes: Vec<_> = source
         .nodes()
         .iter()
         .enumerate()
         .filter_map(|(index, node)| {
             node.binary()
-                .filter(|row| {
-                    matches!(
-                        row.operator(),
-                        ResolvedBinaryOperatorV1::Subtract | ResolvedBinaryOperatorV1::Divide
-                    )
-                })
+                .filter(|row| ExpressionScalarOperationLoanV1::operator_owes_scalar_source_v1(row.operator()))
                 .map(|binary| (index, binary))
         })
         .collect();
@@ -348,22 +344,16 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_field_write_e
             }) {
                 return Ok(None);
             }
-            let positive_divisor = if binary.operator() == ResolvedBinaryOperatorV1::Divide {
-                let Some(rhs) = indices
-                    .get(binary.rhs())
-                    .map(|index| &source.nodes()[*index])
+            let needs_divisor =
+                ExpressionScalarOperationLoanV1::original_integer_operator_law_v1(binary.operator())
+                    .is_some_and(|(_, needs_divisor)| needs_divisor);
+            let positive_divisor = if needs_divisor {
+                let Some(divisor) =
+                    ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(&source, binary, None)
                 else {
                     return Ok(None);
                 };
-                let ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(value)) =
-                    rhs.source()
-                else {
-                    return Ok(None);
-                };
-                if *value <= 0 {
-                    return Ok(None);
-                }
-                Some(*value)
+                Some(divisor)
             } else {
                 None
             };

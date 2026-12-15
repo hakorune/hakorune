@@ -188,6 +188,9 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         &mut self, _operator: &crate::ast::BinaryOperator,
     ) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>>, String> { Ok(None) }
 
+    /// Resolve's positive-divisor proof for the current Div or Mod site.
+    fn proven_divisor_at_current_site_v1(&mut self) -> Result<Option<i64>, String> { Ok(None) }
+
     fn complete_ordinary_scalar_source_v1(
         &mut self, _source: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>, _children: (ValueId, ValueId),
         _relations: [std::rc::Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>; 2],

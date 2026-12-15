@@ -532,7 +532,7 @@ impl EmittedFieldWriteRhsV1 {
                             None => Ok(Some(row.clone())),
                         })?;
                     }
-                    if matches!(binary.operator(), Operator::Subtract | Operator::Divide) {
+                    if crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1::operator_owes_scalar_source_v1(binary.operator()) {
                         let scalar = scalar
                             .as_ref()
                             .ok_or_else(|| freeze("field-write-rhs/scalar-original"))?;

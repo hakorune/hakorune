@@ -158,9 +158,32 @@ impl super::MirBuilder {
         lhs_raw: ValueId,
         rhs_raw: ValueId,
     ) -> Result<CompletedOrdinaryBinaryV1, String> {
+        self.build_binary_op_with_divisor_proof_recorded(operator, lhs_raw, rhs_raw, None)
+    }
+
+    /// The same lane with Resolve's positive-divisor proof for this site,
+    /// when it issued one (`proven_positive_divisor_at_v1`).
+    pub(in crate::mir) fn build_binary_op_with_divisor_proof_recorded(
+        &mut self,
+        operator: BinaryOperator,
+        lhs_raw: ValueId,
+        rhs_raw: ValueId,
+        divisor_proof: Option<i64>,
+    ) -> Result<CompletedOrdinaryBinaryV1, String> {
         let mir_op = converters::convert_binary_operator(operator)?;
 
         match mir_op {
+            // An Integer Div or Mod is written only with Resolve's proof of a
+            // positive divisor: the scalar source loan's, or the proof this
+            // lane received for its site. An operand whose type fact is Float
+            // is not under the Integer operator law.
+            BinaryOpType::Arithmetic(crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod)
+                if divisor_proof.is_none() && ![lhs_raw, rhs_raw].iter().any(|value| {
+                    self.function_state.type_ctx.get_type(*value) == Some(&crate::mir::MirType::Float)
+                }) =>
+            {
+                Err("[freeze:contract][scalar-original/divisor-unproven]".to_owned())
+            }
             // Arithmetic operations
             BinaryOpType::Arithmetic(op) => {
                 let lhs = crate::mir::builder::ssa::local::try_arg(self, lhs_raw)?;

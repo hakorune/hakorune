@@ -267,6 +267,10 @@ where
         self.child.prepare_ordinary_scalar_source_v1(operator)
     }
 
+    fn proven_divisor_at_current_site_v1(&mut self) -> Result<Option<i64>, String> {
+        self.child.proven_divisor_at_current_site_v1()
+    }
+
     fn complete_ordinary_scalar_source_v1(
         &mut self, source: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>, children: (ValueId, ValueId),
         relations: [std::rc::Rc<crate::mir::builder::ssa::local::LocalSsaPhysicalRelationV1>; 2],

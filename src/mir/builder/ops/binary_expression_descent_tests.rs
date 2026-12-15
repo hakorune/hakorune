@@ -266,8 +266,6 @@ fn ordinary_operator_boundary_rejects_only_and_or_before_child_effects() {
         BinaryOperator::Add,
         BinaryOperator::Subtract,
         BinaryOperator::Multiply,
-        BinaryOperator::Divide,
-        BinaryOperator::Modulo,
         BinaryOperator::BitAnd,
         BinaryOperator::BitOr,
         BinaryOperator::BitXor,
@@ -285,6 +283,14 @@ fn ordinary_operator_boundary_rejects_only_and_or_before_child_effects() {
         let mut port = RecordingBinaryPortV1::new(FailureV1::None);
         drive(&mut builder, &mut port, operator).unwrap();
         assert_eq!(port.events().len(), 5);
+    }
+
+    // Without Resolve's positive-divisor proof, Div and Mod are refused.
+    for operator in [BinaryOperator::Divide, BinaryOperator::Modulo] {
+        let mut builder = builder("binary_descent_divisor_unproven/0");
+        let mut port = RecordingBinaryPortV1::new(FailureV1::None);
+        let error = drive(&mut builder, &mut port, operator).unwrap_err();
+        assert!(error.contains("[scalar-original/divisor-unproven]"), "{error}");
     }
 
     for operator in [BinaryOperator::And, BinaryOperator::Or] {
