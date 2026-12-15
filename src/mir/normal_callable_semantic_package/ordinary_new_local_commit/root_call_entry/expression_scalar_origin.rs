@@ -7,7 +7,9 @@ pub(in super::super) fn initializer_value(
     context: CallValidationContextV1<'_>,
 ) -> Result<ValueId, String> {
     let expected = match source {
-        Producer::Integer { binding, .. } => Some(read.loan_root_initializer_v1(*binding)?),
+        Producer::Integer { binding, .. } | Producer::Bool { binding, .. } => {
+            Some(read.loan_root_initializer_v1(*binding)?)
+        }
         Producer::Call(call) => Some(original_i64_call_value(call, context)?),
         Producer::ExternalScalar { site, binding } => {
             let value = context.ledger().external_scalar_v1(site)
