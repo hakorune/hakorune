@@ -155,15 +155,29 @@ fn selects(
     if source.contains_copy_v1() {
         return true;
     }
-    fn supported(source: &ExpressionSourcePlanV1, index: usize) -> bool {
+    let divisor_proven = |binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1| {
+        super::ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(
+            source,
+            binary,
+            locals.current_scalar_read_v1(binary.rhs(), local_calls).as_ref(),
+        )
+        .is_some()
+    };
+    // An arithmetic node follows the original integer operator law; a node
+    // the law makes need a divisor is selected only with its positive proof.
+    fn supported(
+        source: &ExpressionSourcePlanV1,
+        index: usize,
+        divisor_proven: &dyn Fn(&crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1) -> bool,
+    ) -> bool {
         let node = &source.nodes()[index];
         if let Some(binary) = node.binary() {
-            if !{
-                let operator = binary.operator();
-                super::scalar_expression::is_logical_operator_v1(operator)
-                    || super::scalar_expression::is_comparison_operator_v1(operator)
-                    || matches!(operator, Op::Add | Op::Subtract)
-            } {
+            let operator = binary.operator();
+            let admitted = super::scalar_expression::is_logical_operator_v1(operator)
+                || super::scalar_expression::is_comparison_operator_v1(operator)
+                || super::ExpressionScalarOperationLoanV1::original_integer_operator_law_v1(operator)
+                    .is_some_and(|(_, needs_divisor)| !needs_divisor || divisor_proven(binary));
+            if !admitted {
                 return false;
             }
             return [binary.lhs(), binary.rhs()].into_iter().all(|site| {
@@ -171,7 +185,7 @@ fn selects(
                     .nodes()
                     .iter()
                     .position(|node| node.site() == site)
-                    .is_some_and(|child| child != index && supported(source, child))
+                    .is_some_and(|child| child != index && supported(source, child, divisor_proven))
             });
         }
         if let Node::Shape(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess {
@@ -319,9 +333,9 @@ fn selects(
             && source.nodes().iter().any(|node| matches!(node.source(),
                 Node::Shape(BodyExpressionShapeV1::FieldAccess { .. }))));
     if crate::config::env::builder_debug_enabled() {
-        eprintln!("[condition-select] owner={:?} statement={:?} selected={selected} supported={}", input.owner(), source.root().statement(), supported(source, 0));
+        eprintln!("[condition-select] owner={:?} statement={:?} selected={selected} supported={}", input.owner(), source.root().statement(), supported(source, 0, &divisor_proven));
     }
-    selected && supported(source, 0)
+    selected && supported(source, 0, &divisor_proven)
 }
 
 pub(super) fn observe<E>(
