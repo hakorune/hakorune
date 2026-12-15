@@ -239,6 +239,7 @@ impl NyashRunner {
             );
             match crate::runner::modes::common_util::exec::dump_exe_program(
                 &compile_result.module,
+                &compile_result.proven_null_comparisons,
                 std::path::Path::new(out),
                 groups.emit.emit_exe_nyrt.as_deref(),
             ) {
@@ -261,8 +262,9 @@ impl NyashRunner {
             "mir",
             false,
             |exe_out| {
-                crate::runner::modes::common_util::exec::ny_llvmc_emit_exe_lib(
+                crate::runner::modes::common_util::exec::ny_llvmc_emit_proven_exe_lib(
                     &compile_result.module,
+                    &compile_result.proven_null_comparisons,
                     exe_out,
                     groups.emit.emit_exe_nyrt.as_deref(),
                     groups.emit.emit_exe_libs.as_deref(),

@@ -31,7 +31,16 @@ pub(super) fn build_mir_json_root(
     module: &crate::mir::MirModule,
 ) -> Result<serde_json::Value, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None)
+    build_root_contents(module, None, None)
+}
+
+/// The legacy EXE copy transcribes the compiler's proven null comparisons.
+pub(super) fn build_legacy_exe_root(
+    module: &crate::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
+) -> Result<serde_json::Value, String> {
+    crate::mir::named_array_obligation::reject_unretained_module(module)?;
+    build_root_contents(module, None, Some(proven))
 }
 
 /// Internal body projection retains the borrowed published authority at its caller.
@@ -41,12 +50,13 @@ pub(super) fn build_published_body_root(
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
 ) -> Result<serde_json::Value, String> {
     view.validated_named_arrays()?;
-    build_root_contents(view.module(), local_slot_writes)
+    build_root_contents(view.module(), local_slot_writes, None)
 }
 
 fn build_root_contents(
     module: &crate::mir::MirModule,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
+    proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
 ) -> Result<serde_json::Value, String> {
     let transport = super::canonical_transport::select(module);
     let canonical_transport = transport != super::canonical_transport::TransportV1::Generic;
@@ -80,10 +90,11 @@ fn build_root_contents(
                 insts.extend(emitters::emit_phi_instructions(f, bb, canonical_transport));
 
                 // Step 2: Emit all non-PHI instructions in MIR order (no reordering!)
-                emitters::emit_non_phi_instructions(
+                emitters::emit_non_phi_instructions_with_proven(
                     f,
                     bb,
                     local_slot_writes,
+                    proven,
                     canonical_transport,
                     string_seed,
                     &boxed_sum_abi_plans,

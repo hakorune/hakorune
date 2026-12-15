@@ -237,6 +237,43 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(plan)
     }
 
+    /// Resolve's null-equality evidence for the condition at `site`.
+    pub(in crate::mir) fn null_comparison_evidence_v1(
+        &self,
+        site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::NullComparisonEvidenceV1> {
+        self.completion_for_owner(site.owner())?
+            .cleanup()
+            .root_flow()?
+            .null_comparison_v1(site.site())
+            .cloned()
+    }
+
+    /// Record the original NullCompare emitted where Resolve fixed the result.
+    pub(in crate::mir) fn record_null_comparison_emission_v1(
+        &self,
+        site: crate::mir::resolved_semantics::OwnedExprSiteV1,
+        original: (crate::mir::BasicBlockId, crate::mir::MirInstruction),
+    ) {
+        if self.null_comparison_evidence_v1(&site).is_none() {
+            return;
+        }
+        let mut emitted = self.null_comparison_emissions.borrow_mut();
+        let same = match emitted.get(&site) {
+            None => None,
+            Some(previous) => Some(previous.as_ref() == Some(&original)),
+        };
+        match same {
+            None => {
+                emitted.insert(site, Some(original));
+            }
+            Some(true) => {}
+            Some(false) => {
+                emitted.insert(site, None);
+            }
+        }
+    }
+
     pub(in crate::mir) fn completion_for_owner(
         &self,
         owner: FunctionOwnerIdV1,

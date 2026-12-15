@@ -152,3 +152,26 @@ pub(crate) fn validate_named_array_handoff_inputs(
     }
     crate::mir::normal_callable_semantic_package::validate_named_array_coverage(module, rows)
 }
+
+/// Null comparisons whose result Resolve fixed and the final MIR confirmed:
+/// the defining function, the comparison's dst and its Normal result. The
+/// executable writers transcribe the result; the published MIR is unchanged.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ProvenNullComparisonsV1 {
+    results: std::collections::BTreeMap<(String, crate::mir::ValueId), bool>,
+}
+
+impl ProvenNullComparisonsV1 {
+    pub(crate) fn insert(&mut self, function: String, dst: crate::mir::ValueId, result: bool) -> Result<(), String> {
+        match self.results.insert((function, dst), result) {
+            Some(previous) if previous != result => Err("[freeze:contract][null-comparison/result-conflict]".into()),
+            _ => Ok(()),
+        }
+    }
+    pub(crate) fn result(&self, function: &str, dst: crate::mir::ValueId) -> Option<bool> {
+        self.results.get(&(function.to_owned(), dst)).copied()
+    }
+    pub(crate) fn is_empty(&self) -> bool {
+        self.results.is_empty()
+    }
+}

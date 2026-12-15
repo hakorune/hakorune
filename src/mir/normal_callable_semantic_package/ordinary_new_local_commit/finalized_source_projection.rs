@@ -23,6 +23,9 @@ mod array_field_reads;
 #[path = "finalized_initializer_homes.rs"]
 mod initializer_homes;
 
+#[path = "finalized_null_comparisons.rs"]
+mod null_comparisons;
+
 #[path = "finalized_borrowed_array_sets.rs"]
 mod borrowed_array_sets;
 #[path = "finalized_borrowed_field_writes.rs"]

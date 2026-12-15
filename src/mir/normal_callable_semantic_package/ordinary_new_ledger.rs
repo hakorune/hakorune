@@ -375,6 +375,7 @@ impl OrdinaryNewClaimLedgerV1 {
             physical_validation_scope: RefCell::new(None),
             branch_source_scope: RefCell::new(None),
             scalar_operation_appends: RefCell::new(BTreeMap::new()),
+            null_comparison_emissions: RefCell::new(BTreeMap::new()),
             scalar_operation_consumers: RefCell::new(BTreeMap::new()),
             lexical_instance_calls: RefCell::new(BTreeMap::new()),
             root_instance_call_expected: RefCell::new(BTreeSet::new()),

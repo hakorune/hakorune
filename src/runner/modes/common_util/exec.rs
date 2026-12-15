@@ -444,7 +444,19 @@ pub fn ny_llvmc_emit_exe_lib(
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
 ) -> Result<(), String> {
-    ny_llvmc_emit_exe_lib_with_nyrt_policy(module, exe_out, nyrt_dir, extra_libs, None)
+    ny_llvmc_emit_exe_lib_with_nyrt_policy(module, &Default::default(), exe_out, nyrt_dir, extra_libs, None)
+}
+
+/// The compatibility result's EXE: the writer transcribes the compiler's
+/// proven null comparisons of that same module.
+pub(crate) fn ny_llvmc_emit_proven_exe_lib(
+    module: &nyash_rust::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
+    exe_out: &str,
+    nyrt_dir: Option<&str>,
+    extra_libs: Option<&str>,
+) -> Result<(), String> {
+    ny_llvmc_emit_exe_lib_with_nyrt_policy(module, proven, exe_out, nyrt_dir, extra_libs, None)
 }
 
 /// Emit through the ordinary compatibility harness with an already-captured
@@ -459,6 +471,7 @@ pub(crate) fn ny_llvmc_emit_exe_lib_with_harness_policy(
 ) -> Result<(), String> {
     ny_llvmc_emit_exe_lib_with_nyrt_policy(
         module,
+        &Default::default(),
         exe_out,
         nyrt_dir,
         extra_libs,
@@ -468,6 +481,7 @@ pub(crate) fn ny_llvmc_emit_exe_lib_with_harness_policy(
 
 fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
     module: &nyash_rust::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     exe_out: &str,
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
@@ -480,7 +494,7 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
     }
     let backend_ready = prepare_legacy_exe_program(module)?;
     emit_json_and_run_ny_llvmc_emit_exe(
-        |json_path| write_legacy_exe_program(&backend_ready, json_path),
+        |json_path| write_legacy_exe_program(&backend_ready, proven, json_path),
         exe_out,
         nyrt_dir,
         extra_libs,
@@ -491,6 +505,7 @@ fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
 
 pub(crate) fn dump_exe_program(
     module: &nyash_rust::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     out: &Path,
     nyrt_dir: Option<&str>,
 ) -> Result<&'static str, String> {
@@ -500,7 +515,7 @@ pub(crate) fn dump_exe_program(
         return Ok(kind);
     }
     let backend_ready = prepare_legacy_exe_program(module)?;
-    write_legacy_exe_program(&backend_ready, out)?;
+    write_legacy_exe_program(&backend_ready, proven, out)?;
     Ok("compat-process")
 }
 
@@ -515,9 +530,10 @@ fn prepare_legacy_exe_program(
 
 fn write_legacy_exe_program(
     backend_ready: &nyash_rust::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     path: &Path,
 ) -> Result<(), String> {
-    crate::runner::mir_json_emit::emit_mir_json_for_legacy_exe(backend_ready, path)
+    crate::runner::mir_json_emit::emit_mir_json_for_legacy_exe(backend_ready, proven, path)
         .map_err(|error| format!("MIR JSON emit error: {error}"))
 }
 

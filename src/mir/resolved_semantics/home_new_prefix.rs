@@ -265,6 +265,7 @@ pub(crate) use local_flow::{
     BranchTextEndV1, BranchTextEndsV1, HomesV1, BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, FieldAliasPathV1,
     FieldAliasRootSourceV1,
     LiveHomeV1, LexicalBodyEndV1, LexicalBodyEndsV1, LoopHeaderValueBasisV1, LoopI64PreStateRequestV1, LoopTextReadV1, SourceScalarKind,
+    NonNullScalarOperandV1, NullComparisonEvidenceV1,
     StaticTextReadV1, TextResidenceAcquisitionV1,
 };
 pub(crate) use local_flow::TaggedDynamicReadV1;
@@ -482,6 +483,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 plugin_calls: Default::default(),
                 expression_plans: Vec::new(),
                 comparison_prefix_homes: Default::default(),
+                null_comparisons: Default::default(),
             },
             terminal_relations,
             argument_observations,
@@ -630,6 +632,7 @@ pub(crate) fn scan_new_home_flow<E>(
             plugin_calls,
             expression_plans: locals.expression_plans(),
             comparison_prefix_homes: locals.comparison_prefix_homes(),
+            null_comparisons: locals.null_comparisons(),
         },
         terminal_relations,
         argument_observations,

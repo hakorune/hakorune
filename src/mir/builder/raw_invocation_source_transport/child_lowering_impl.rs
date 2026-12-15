@@ -108,6 +108,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             ledger.observe_comparison_append_v1(loan, completed)?;
         }
         self.observe_bool_binary_v1(completed)?;
+        self.observe_null_comparison_v1(completed);
         self.observe_field_write_binary_v1(completed)
     }
     fn prepare_short_circuit_slots_v1(
