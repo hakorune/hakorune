@@ -188,12 +188,12 @@ Additional ordinary static-method checks (2026-11-09, separate from the fixed ro
 | Shared<T> field | accept, exit 0 [3a bound excluded] | refused-named | `SharedOperandUnsupported` |
 | Shared(new T()) retired | reject [rule 2] | parser-refused | `Unexpected token IDENTIFIER("Shared"), expected [freeze:contract][parser/shared_constructo` |
 
-### `copy`: 1 connected of 5 (1 of the 4 accepted forms)
+### `copy`: 2 connected of 5 (2 of the 4 accepted forms)
 
 | Form (spelling) | Frozen expectation | Measured | Tag or exit |
 |---|---|---|---|
 | copy of i64 | accept, exit 4 [rule 2] | connected | `exit 4` |
-| copy of Bool | accept, exit 1 [rule 2] | refused-named | `copy_contract_unsupported` |
+| copy of Bool | accept, exit 1 [rule 2] | connected | `exit 1` |
 | copy of String | accept, exit 0 [rule 2] | refused-named | `copy_contract_unsupported` |
 | copy of Box without copy contract | reject [rule 2] | refused-named | `copy_contract_unsupported` |
 | copy(x) ordinary call | accept, exit 4 [rule] | refused-generic | `artifact-source-unavailable` |
