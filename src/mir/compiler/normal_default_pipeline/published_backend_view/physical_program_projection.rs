@@ -13,7 +13,15 @@ impl<'module> PublishedMirBackendView<'module> {
         let handoff = self
             .retained_handoff
             .ok_or_else(|| fault("root-handoff-missing"))?;
-        let root = self.retained_root().ok_or_else(|| fault("root-missing"))?;
+        // V4 enters the program at its retained root; a program without one
+        // keeps its older route (whole-program Fit: Outside).
+        let root = self.retained_root().ok_or_else(|| {
+            self.record_fit_outside_v1(
+                crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitSiteV1 { function: String::new(), block: None, instruction_index: None },
+                "retained-root",
+            );
+            fault("root-missing")
+        })?;
         // Ordinary membership is transitive: every emitted function carries
         // its own sealed call rows, and callees discovered mid-walk join the
         // walk. The retained root selects the entry, not the edge set.
