@@ -77,15 +77,15 @@ impl OriginalScalarAppendV1 {
             "../../../lang/src/hako_alloc/memory/size_class_box.hako"
         )).unwrap();
         let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
+        // The scalar sources of each owner, as the ledger's source inventory
+        // observes them for correspondence; not the root flow's record.
         let sources = package
             .batch()
             .declarations()
             .flat_map(|declaration| {
                 ledger
-                    .completion_for_owner(declaration.owner())
-                    .and_then(|row| row.cleanup().root_flow())
-                    .map(|flow| flow.scalar_operations().cloned().collect::<Vec<_>>())
-                    .unwrap_or_default()
+                    .scalar_operation_sources_v1(declaration.owner())
+                    .expect("scalar source inventory")
             })
             .collect();
         (ledger, sources)
