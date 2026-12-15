@@ -662,20 +662,22 @@ impl MirCompiler {
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
-                let view = if selected_normal_admission {
-                    published_backend_view::PublishedMirBackendView::try_new_selected_normal(&result.module)
-                } else { published_backend_view::PublishedMirBackendView::try_new(&result.module) }
-                    .map_err(|error| error.to_string())?
-                    .bind_finalized_root_handoff(retained_root.as_ref())?
-                    .bind_strict_final_verification(&artifact_verification)
-                    .bind_verified_local_slot_writes()?
-                    .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
-                // The whole-program Fit is recorded on the view the consumer
-                // receives; the route above is still the selected one.
-                let view = view.bind_whole_program_fit_v1(whole_program_fit::record_v1(
-                    &result.module, selected_normal_admission, retained_root.as_ref(),
-                    &artifact_verification, &exit_rows, profile.as_ref(),
-                ));
+                let final_view = || {
+                    if selected_normal_admission {
+                        published_backend_view::PublishedMirBackendView::try_new_selected_normal(&result.module)
+                    } else { published_backend_view::PublishedMirBackendView::try_new(&result.module) }
+                        .map_err(|error| error.to_string())?
+                        .bind_finalized_root_handoff(retained_root.as_ref())?
+                        .bind_strict_final_verification(&artifact_verification)
+                        .bind_verified_local_slot_writes()
+                        .map(|view| view.bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows)))
+                };
+                let view = final_view()?;
+                // The whole-program Fit admits the lifecycle contract once, on
+                // a view of its own; the selected V4 route reuses that admitted
+                // view. The route above is still the selected one.
+                let (fit, admitted) = whole_program_fit::evaluate_v1(final_view()?, profile.as_ref());
+                let view = view.bind_whole_program_fit_v1(fit.clone());
                 if view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =
@@ -683,7 +685,10 @@ impl MirCompiler {
                     return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), proven_null_comparisons, ..result })));
                 }
                 let view = match selected_profile.as_ref() {
-                    Some(profile) => lifecycle_admission::admit_lifecycle(view, profile)?,
+                    Some(_) => {
+                        lifecycle_admission::admit_lifecycle_gate(&view)?;
+                        admitted?.bind_whole_program_fit_v1(fit)
+                    }
                     None => view,
                 };
                 let output = consume(&view, &artifact_verification)?;

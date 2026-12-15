@@ -191,9 +191,6 @@ pub(crate) struct PublishedMirBackendView<'module> {
     pub(super) has_non_lifecycle_unsupported: bool,
     pub(super) lifecycle_storage_profile: Option<&'module PublishedObjectStorageProfileV1>,
     program_dispatch: Option<std::rc::Rc<physical_program::dispatch::ProgramDispatchV1>>,
-    /// The first place where the physical projection met a capability V4 does
-    /// not have yet, recorded by the owner that refused it (whole-program Fit).
-    fit_outside: std::cell::RefCell<Option<(super::whole_program_fit::FitSiteV1, &'static str)>>,
     /// The recorded whole-program Fit of this module (XR-4e). The selected
     /// route does not read it yet; XR-4f selects from it.
     #[allow(dead_code)]
@@ -201,15 +198,6 @@ pub(crate) struct PublishedMirBackendView<'module> {
 }
 
 impl<'module> PublishedMirBackendView<'module> {
-    /// The owner that refuses a capability V4 lacks records where and which.
-    pub(super) fn record_fit_outside_v1(&self, site: super::whole_program_fit::FitSiteV1, requirement: &'static str) {
-        self.fit_outside.borrow_mut().get_or_insert((site, requirement));
-    }
-
-    pub(super) fn take_fit_outside_v1(&self) -> Option<(super::whole_program_fit::FitSiteV1, &'static str)> {
-        self.fit_outside.borrow_mut().take()
-    }
-
     pub(super) fn bind_whole_program_fit_v1(mut self, fit: super::whole_program_fit::FitRecordV1) -> Self {
         self.whole_program_fit = Some(fit);
         self
@@ -431,7 +419,6 @@ impl<'module> PublishedMirBackendView<'module> {
             has_lifecycle_instructions,
             has_non_lifecycle_unsupported,
             lifecycle_storage_profile: None,
-            fit_outside: Default::default(),
             whole_program_fit: None,
             program_dispatch: None,
         })

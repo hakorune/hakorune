@@ -36,6 +36,9 @@ mod shared_initializer;
 
 #[path = "physical_program_call_helpers.rs"]
 mod call_helpers;
+#[path = "physical_program_refusal.rs"]
+mod refusal;
+use refusal::{admission_gap, InstructionRefusalV1};
 #[path = "physical_program_field_ref.rs"]
 mod field_ref;
 #[path = "physical_program_object_identity.rs"]
@@ -387,6 +390,7 @@ pub(super) fn issue_function_with_module<'module>(
     script: bool,
     ordinary_calls: &[OrdinaryCallSite],
     selected_view: Option<&PublishedMirBackendView<'module>>,
+    mut gaps: Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
 ) -> Result<PublishedLifecyclePhysicalFunctionV1<'module>, String> {
     crate::mir::verification::reject_canonical_legacy_null_comparisons(function).map_err(fault)?;
     validate_object_return_census(function, &role)?;
@@ -476,6 +480,8 @@ pub(super) fn issue_function_with_module<'module>(
             .ok_or_else(|| fault("block-terminator-missing"))?;
         let mut instructions = Vec::with_capacity(block.instructions.len());
         for (index, instruction) in block.instructions.iter().enumerate() {
+            // One gap per instruction: the owner that refused it names it.
+            let mut gap_recorded = false;
             // A `.set` element write publishes only through the resolver's
             // own ArrayStoreAny route at this exact coordinate: the route is
             // the receiver's array proof and pins receiver/index operands.
@@ -507,8 +513,22 @@ pub(super) fn issue_function_with_module<'module>(
                         .filter(|route| route.array_write_site_id() == Some(*site_id)
                             || (route.block() == block.id && route.instruction_index() == index))
                         .collect();
-                    return Err(format!("{} function={} role={} block={:?} index={index} instruction={instruction:?} routes={candidates:?}",
-                        fault("array-set-unsupported"), function.signature.name, role.wire_name(), block.id));
+                    // V4 lowers only an indexed method-call Set through its own
+                    // store route: another write shape or another route kind is
+                    // a capability it lacks; that shape without its route is a
+                    // broken contract.
+                    let refusal = InstructionRefusalV1 {
+                        capability: !(*kind == crate::mir::ArrayElementWriteKind::Set
+                            && *producer == crate::mir::ArrayWriteProducerKind::MethodCall
+                            && element_index.is_some())
+                            || candidates.iter().any(|route| route.route_kind()
+                                != crate::mir::generic_method_route_plan::GenericMethodRouteKind::ArrayStoreAny),
+                        reason: "array-set-unsupported",
+                    };
+                    admission_gap(&mut gaps, &refusal, function, block.id, index).ok_or_else(|| format!(
+                        "{} function={} role={} block={:?} index={index} instruction={instruction:?} routes={candidates:?}",
+                        fault(&refusal), function.signature.name, role.wire_name(), block.id))?;
+                    gap_recorded = true;
                 }
             }
             let field_ref = prepare_field_ref(module, function, block.id, index, instruction, &source_field_reads)?;
@@ -517,15 +537,16 @@ pub(super) fn issue_function_with_module<'module>(
                 .and_then(|proofs| proofs.copy_operands(function, id, index, instruction));
             let portable_install = portable_root && matches!(instruction,
                 MirInstruction::StringResidenceInstall { replaces: None, returning: false, .. });
-            if !portable_install && local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
+            if !gap_recorded && !portable_install && local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
                 .iter()
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
             {
-                validate_instruction_with_context(field_ref, instruction, script, ordinary_calls, received_field_binding(id, instruction))
-                    .map_err(|requirement| outside_instruction(selected_view, function, block.id, index, requirement, &format!(
+                if let Err(refusal) = validate_instruction_with_context(field_ref, instruction, script, ordinary_calls, received_field_binding(id, instruction)) {
+                    admission_gap(&mut gaps, &refusal, function, block.id, index).ok_or_else(|| format!(
                         "{} function={} role={} block={:?} instruction_index={index} instruction={instruction:?}",
-                        fault(requirement), function.signature.name, role.wire_name(), block.id,
-                    )))?;
+                        fault(&refusal), function.signature.name, role.wire_name(), block.id,
+                    ))?;
+                }
             }
             instructions.push(PublishedLifecyclePhysicalInstructionRefV1 {
                 index: as_u32(index, "instruction-index")?,
@@ -541,16 +562,18 @@ pub(super) fn issue_function_with_module<'module>(
             && !source_end_binding(id, terminator) && !source_shared_binding(id, terminator)
             && !main_argument_binding(id, terminator) && !source_array_binding(id, terminator)
         {
-            validate_instruction_with_context(
+            if let Err(refusal) = validate_instruction_with_context(
                 terminator_field_ref,
                 terminator,
                 script,
                 ordinary_calls,
                 received_field_binding(id, terminator),
-            ).map_err(|requirement| outside_instruction(selected_view, function, block.id, terminator_index, requirement, &format!(
-                "{} function={} role={} block={:?} instruction_index={terminator_index} instruction={terminator:?}",
-                fault(requirement), function.signature.name, role.wire_name(), block.id,
-            )))?;
+            ) {
+                admission_gap(&mut gaps, &refusal, function, block.id, terminator_index).ok_or_else(|| format!(
+                    "{} function={} role={} block={:?} instruction_index={terminator_index} instruction={terminator:?}",
+                    fault(&refusal), function.signature.name, role.wire_name(), block.id,
+                ))?;
+            }
         }
         let terminator_index = as_u32(terminator_index, "terminator-index")?;
         let edges = block
@@ -620,7 +643,7 @@ fn validate_instruction_with_context(
     script: bool,
     ordinary_calls: &[OrdinaryCallSite],
     received_field: bool,
-) -> Result<(), &'static str> {
+) -> Result<(), InstructionRefusalV1> {
     if script {
         return if matches!(
             instruction,
@@ -645,17 +668,20 @@ fn validate_instruction_with_context(
         ) {
             Ok(())
         } else {
-            Err("script-instruction-unsupported")
+            Err(InstructionRefusalV1 { capability: true, reason: "script-instruction-unsupported" })
         };
     }
-    let ordinary = ordinary_call_site_v1(instruction).is_some_and(|(call, result)|
+    let ordinary_call = ordinary_call_site_v1(instruction);
+    let ordinary = ordinary_call.is_some_and(|(call, result)|
         ordinary_calls.iter().any(|expected| expected.call == *call && expected.result == result));
-    let field_get = matches!(instruction, MirInstruction::FieldGet { .. }) && field_ref.is_some();
-    let field_set = matches!(instruction, MirInstruction::FieldSet { .. }) && field_ref.is_some();
+    let field_access = matches!(instruction, MirInstruction::FieldGet { .. } | MirInstruction::FieldSet { .. });
+    let received_field_access = matches!(instruction, MirInstruction::Invoke { operation: InvokeOperation::FieldGet { .. } | InvokeOperation::ObjectFieldBorrow { .. } | InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Borrow { .. }), .. });
+    // These are lowered only with their evidence; without it the contract
+    // is broken, not a capability V4 lacks.
+    let needs_evidence = ordinary_call.is_some() || field_access || received_field_access;
     let supported = ordinary
-        || received_field && matches!(instruction, MirInstruction::Invoke { operation: InvokeOperation::FieldGet { .. } | InvokeOperation::ObjectFieldBorrow { .. } | InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Borrow { .. }), .. })
-        || field_get
-        || field_set
+        || received_field && received_field_access
+        || field_access && field_ref.is_some()
         || matches!(
             instruction,
             MirInstruction::Const {
@@ -719,31 +745,8 @@ fn validate_instruction_with_context(
     if supported {
         Ok(())
     } else {
-        Err("instruction-unsupported")
+        Err(InstructionRefusalV1 { capability: !needs_evidence, reason: "instruction-unsupported" })
     }
-}
-
-/// An instruction the V4 physical program has no lowering for: the refusal
-/// stays the same text, and the whole-program Fit learns where and which.
-fn outside_instruction(
-    selected_view: Option<&PublishedMirBackendView<'_>>,
-    function: &MirFunction,
-    block: crate::mir::BasicBlockId,
-    index: usize,
-    requirement: &'static str,
-    refusal: &str,
-) -> String {
-    if let Some(view) = selected_view {
-        view.record_fit_outside_v1(
-            crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitSiteV1 {
-                function: function.signature.name.clone(),
-                block: Some(block.0),
-                instruction_index: Some(index),
-            },
-            requirement,
-        );
-    }
-    refusal.to_owned()
 }
 
 fn as_u32(value: usize, reason: &str) -> Result<u32, String> {

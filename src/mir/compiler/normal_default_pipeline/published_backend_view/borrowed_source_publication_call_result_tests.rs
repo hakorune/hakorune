@@ -589,7 +589,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                         .filter_map(|row| physical::ordinary_call_site_v1(row)
                             .map(|(call, result)| physical::OrdinaryCallSite { call: call.clone(), result }))
                         .collect();
-                    let issued = physical::issue_function_with_module(Some(view.module()), function, role, false, &calls, Some(view))?;
+                    let issued = physical::issue_function_with_module(Some(view.module()), function, role, false, &calls, Some(view), None)?;
                     assert_eq!(issued.role().object_return_outcomes().unwrap(), rows);
                     if matches!(result, crate::mir::instruction::InvokeCallResultKind::BorrowedNullableHandle { .. }) {
                         super::super::super::compiled_entry_contract::verify_original_formal_return(
@@ -623,14 +623,14 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                             *support = crate::mir::instruction::BorrowedResultSupportV1::Formal(99),
                         _ => unreachable!(),
                     }
-                    assert!(physical::issue_function_with_module(Some(view.module()), function, wrong_ordinal, false, &calls, Some(view)).is_err());
+                    assert!(physical::issue_function_with_module(Some(view.module()), function, wrong_ordinal, false, &calls, Some(view), None).is_err());
                     let mut missing = issued.role().clone();
                     match &mut missing {
                         PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryMixedHandle { returns, .. }
                         | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryBorrowedNullableHandle { returns, .. } => *returns = Box::new([]),
                         _ => unreachable!(),
                     }
-                    assert!(physical::issue_function_with_module(Some(view.module()), function, missing, false, &calls, Some(view)).unwrap_err().contains("object-return/census"));
+                    assert!(physical::issue_function_with_module(Some(view.module()), function, missing, false, &calls, Some(view), None).unwrap_err().contains("object-return/census"));
                     Ok(issued.role().clone())
                 };
                 let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("HakoAllocHeap", "realloc", 2);

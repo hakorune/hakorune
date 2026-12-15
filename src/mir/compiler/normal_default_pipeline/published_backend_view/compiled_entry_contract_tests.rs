@@ -172,6 +172,7 @@ fn map_cleanup_coordinates_follow_physical_block_contraction() {
             false,
             &[],
             None,
+            None,
         )
         .unwrap();
         let rows = issue_cleanup_coordinates(&[physical]).unwrap();

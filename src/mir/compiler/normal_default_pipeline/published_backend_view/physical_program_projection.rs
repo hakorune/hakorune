@@ -10,18 +10,43 @@ impl<'module> PublishedMirBackendView<'module> {
     pub(crate) fn issue_lifecycle_physical_program(
         &self,
     ) -> Result<PublishedLifecyclePhysicalProgramV1<'module>, String> {
+        self.issue_lifecycle_physical_program_with_gaps_v1(None).map_err(String::from)
+    }
+
+    /// The same projection; with `gaps`, a capability V4 lacks is collected
+    /// and every other instruction, arm and function is still checked.
+    pub(in crate::mir::compiler::normal_default_pipeline) fn issue_lifecycle_physical_program_with_gaps_v1(
+        &self,
+        gaps: Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
+    ) -> Result<PublishedLifecyclePhysicalProgramV1<'module>, crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitRefusalV1> {
+        use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitRefusalV1, FitSiteV1};
         let handoff = self
             .retained_handoff
             .ok_or_else(|| fault("root-handoff-missing"))?;
-        // V4 enters the program at its retained root; a program without one
-        // keeps its older route (whole-program Fit: Outside).
-        let root = self.retained_root().ok_or_else(|| {
-            self.record_fit_outside_v1(
-                crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitSiteV1 { function: String::new(), block: None, instruction_index: None },
-                "retained-root",
-            );
-            fault("root-missing")
-        })?;
+        // V4 enters the program at its retained root. A module handoff never
+        // promises one (a capability V4 lacks); a promised root that is gone
+        // is a broken contract.
+        let Some(root) = self.retained_root() else {
+            return Err(match handoff.root_key() {
+                None => FitRefusalV1::Outside {
+                    gap: FitGapV1 {
+                        site: FitSiteV1 { function: String::new(), block: None, instruction_index: None },
+                        requirement: "retained-root",
+                    },
+                    refusal: fault("root-missing"),
+                },
+                Some(_) => FitRefusalV1::Broken(fault("root-missing")),
+            });
+        };
+        self.issue_lifecycle_physical_program_from_root(handoff, root, gaps).map_err(FitRefusalV1::Broken)
+    }
+
+    fn issue_lifecycle_physical_program_from_root(
+        &self,
+        handoff: &'module crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
+        root: &'module MirFunction,
+        mut gaps: Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
+    ) -> Result<PublishedLifecyclePhysicalProgramV1<'module>, String> {
         // Ordinary membership is transitive: every emitted function carries
         // its own sealed call rows, and callees discovered mid-walk join the
         // walk. The retained root selects the entry, not the edge set.
@@ -141,6 +166,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 .map(Vec::as_slice)
                 .unwrap_or(&[]),
             Some(self),
+            gaps.as_mut().map(|gaps| &mut **gaps),
         )?);
         let mut ordinary_results: std::collections::BTreeMap<_, _> = ordinary_sites
             .iter()
@@ -299,6 +325,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 false,
                 call_sets.get(symbol).map(Vec::as_slice).unwrap_or(&[]),
                 Some(self),
+                gaps.as_mut().map(|gaps| &mut **gaps),
             )?);
         }
         for birth in births {
@@ -328,6 +355,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 false,
                 call_sets.get(symbol).map(Vec::as_slice).unwrap_or(&[]),
                 Some(self),
+                gaps.as_mut().map(|gaps| &mut **gaps),
             )?);
         }
         let program = PublishedLifecyclePhysicalProgramV1 {
