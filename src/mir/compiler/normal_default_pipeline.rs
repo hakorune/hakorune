@@ -726,6 +726,12 @@ impl MirCompiler {
                 // observed rows name, and that owner checks its own contract.
                 let (fit, admitted) = whole_program_fit::evaluate_v1(final_view()?, profile.as_ref());
                 let to_v4 = runtime_explicit && matches!(fit, whole_program_fit::FitV1::Ready(_));
+                // A closed application whose caller named no runtime, for a
+                // program V4 can emit: an old route that also needs the
+                // runtime is not asked for its own capability first.
+                let asks_runtime = compat.is_some()
+                    && !runtime_explicit
+                    && matches!(fit, whole_program_fit::FitV1::Ready(_));
                 if !to_v4 && view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =
@@ -753,6 +759,11 @@ impl MirCompiler {
                     (None, true) => admitted?
                         .bind_whole_program_fit_v1(fit)
                         .bind_selected_consumer_v1(PublishedConsumerV1::LifecycleV4),
+                    (None, false) if asks_runtime
+                        && view.selected_consumer_v1() == PublishedConsumerV1::StaticV2 =>
+                    {
+                        return Err(crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1.to_owned());
+                    }
                     (None, false) => view,
                 };
                 let output = consume(&view, &artifact_verification)?;
