@@ -173,6 +173,13 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             owner,
             crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
         );
+        // Resolve fixed both operand classes and the operator law has no
+        // ordering for them: the comparison is a type error, not a number test.
+        if let Some((family, left, right)) = ledger.refused_comparison_v1(&site) {
+            return Err(format!(
+                "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
+            ));
+        }
         let operator =
             match super::super::ops::converters::convert_binary_operator(operator.clone())? {
                 super::super::ops::converters::BinaryOpType::Comparison(operator) => Some(operator),
