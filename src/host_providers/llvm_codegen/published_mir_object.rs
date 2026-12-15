@@ -249,7 +249,7 @@ fn prepare_published_exe_runtime<'runtime>(
     nyrt_dir: Option<&'runtime str>,
 ) -> Result<(&'runtime Path, Option<LifecycleRuntimeSessionV1>), String> {
     let directory = nyrt_dir
-        .ok_or("published EXE requires an explicit runtime directory (--emit-exe-nyrt)")?;
+        .ok_or(crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1)?;
     let session = select_lifecycle_session(view, Some(directory))?;
     Ok((Path::new(directory), session))
 }

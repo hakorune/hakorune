@@ -45,6 +45,18 @@ pub(super) fn build_legacy_exe_root(
         .map_err(String::from)
 }
 
+/// The compatibility executable's copy for a program that could also take
+/// the V4 route: written in the generic transport only, never borrowing the
+/// seed's or the canonical document's permissions. An instruction the
+/// generic transport cannot represent is `Unsupported`.
+pub(super) fn build_compat_exe_root(
+    module: &crate::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
+) -> Result<serde_json::Value, super::emitters::MirJsonEmitErrorV1> {
+    crate::mir::named_array_obligation::reject_unretained_module(module)?;
+    build_root_contents(module, None, Some(proven), super::canonical_transport::TransportV1::Generic)
+}
+
 /// Internal body projection retains the borrowed published authority at its caller.
 /// This does not discharge the constructor capability or export an executable.
 pub(super) fn build_published_body_root(
