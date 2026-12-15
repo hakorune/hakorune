@@ -169,29 +169,38 @@ impl<'source> PrefixLocalFlow<'source> {
         }
     }
 
-    /// Record every refused ordering whose nearest statement is `statement`,
-    /// with the Local classes this prefix observes.
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_refused_comparisons_v1(
+    /// Record the Local class this prefix observes at each operand of a
+    /// comparison whose nearest statement is `statement`. Resolve's comparison
+    /// record reads it where the source alone leaves the Local open.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_comparison_operand_classes_v1(
         &self,
         statement: &SourceStmtSiteV1,
     ) {
         use crate::mir::dynamic_operator_contract::DynamicOperatorValueClassV1 as Class;
-        let local_class = |site: &SourceExprSiteV1| match self.observe(site)? {
-            OrdinaryObservation::Integer(_)
-            | OrdinaryObservation::TrivialLocal(_, Some(SourceScalarKind::Integer)) => Some(Class::I64),
-            OrdinaryObservation::Bool(_)
-            | OrdinaryObservation::TrivialLocal(_, Some(SourceScalarKind::Bool)) => Some(Class::Bool),
-            _ => None,
-        };
-        refused_comparisons_in_statement_v1(self.input.function(), statement, local_class, |site, refused| {
-            self.refused_comparisons.borrow_mut().entry(site.clone()).or_insert(refused);
-        });
+        let function = self.input.function();
+        for binary in function.expression_source().binaries() {
+            if function.source_site_inventory().containing_statement(binary.site()) != Some(statement)
+                || crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
+                    binary.operator(),
+                ).is_none()
+            {
+                continue;
+            }
+            for operand in [binary.lhs(), binary.rhs()] {
+                let class = match self.observe(operand) {
+                    Some(OrdinaryObservation::TrivialLocal(_, Some(SourceScalarKind::Integer))) => Class::I64,
+                    Some(OrdinaryObservation::TrivialLocal(_, Some(SourceScalarKind::Bool))) => Class::Bool,
+                    _ => continue,
+                };
+                self.comparison_operand_classes.borrow_mut().entry(operand.clone()).or_insert(class);
+            }
+        }
     }
 
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn refused_comparisons(
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn comparison_operand_classes(
         &self,
-    ) -> BTreeMap<SourceExprSiteV1, RefusedComparisonV1> {
-        self.refused_comparisons.borrow().clone()
+    ) -> BTreeMap<SourceExprSiteV1, crate::mir::dynamic_operator_contract::DynamicOperatorValueClassV1> {
+        self.comparison_operand_classes.borrow().clone()
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn null_comparisons(
@@ -411,39 +420,3 @@ impl<'source> PrefixLocalFlow<'source> {
     }
 }
 
-/// Every comparison whose nearest statement is `statement`, used or not,
-/// whose operand classes are fixed (a literal, or a Local class the caller
-/// supplies) and whose ordering the operator law refuses. The law's answer
-/// is the one judgment; callers only supply what they know of Locals.
-pub(crate) fn refused_comparisons_in_statement_v1(
-    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
-    statement: &SourceStmtSiteV1,
-    local_class: impl Fn(&SourceExprSiteV1) -> Option<crate::mir::dynamic_operator_contract::DynamicOperatorValueClassV1>,
-    mut refused: impl FnMut(&SourceExprSiteV1, super::RefusedComparisonV1),
-) {
-    use crate::mir::dynamic_operator_contract::{
-        comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorValueClassV1 as Class,
-    };
-    use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
-    let source = function.expression_source();
-    let class = |site: &SourceExprSiteV1| match source.literal(site) {
-        Some(Literal::Integer(_)) => Some(Class::I64),
-        Some(Literal::String(_)) => Some(Class::String),
-        Some(Literal::Bool(_)) => Some(Class::Bool),
-        Some(_) => None,
-        None => local_class(site),
-    };
-    for binary in source.binaries() {
-        if function.source_site_inventory().containing_statement(binary.site()) != Some(statement) {
-            continue;
-        }
-        let Some(family) = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()) else {
-            continue;
-        };
-        if let ComparisonDomainVerdictV1::Refused { family, left, right } =
-            comparison_domain_verdict_v1(family, class(binary.lhs()), class(binary.rhs()))
-        {
-            refused(binary.site(), (family, left, right));
-        }
-    }
-}
