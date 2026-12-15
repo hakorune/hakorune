@@ -1,6 +1,6 @@
 use crate::mir::type_contracts::local_slot::validate_local_slot_contracts;
 use crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites;
-use crate::mir::{MirInstruction, MirModule};
+use crate::mir::{BasicBlockId, MirInstruction, MirModule};
 
 pub(crate) const LOCAL_SLOT_BACKEND_CAPABILITY_MISSING_TAG: &str =
     "[type/backend_local_contract_capability_missing]";
@@ -18,24 +18,72 @@ pub(crate) fn enforce_local_slot_backend_supported(
     if rows == 0 || backend == "mir-interpreter" {
         return Ok(());
     }
-    if matches!(backend, "ny-llvmc-exe" | "ny-llvmc-obj")
-        && proofs.is_some_and(|proofs| {
-            module.functions.values().all(|function| {
-                function.blocks.iter().all(|(&block, body)| {
-                    body.instructions.iter().enumerate().all(|(index, row)| {
-                        !matches!(row, MirInstruction::LocalContractWrite { .. })
-                            || proofs.copy_operands(function, block, index, row).is_some()
-                    })
-                })
-            })
-        })
-    {
-        return Ok(());
+    if let (true, Some(proofs)) = (matches!(backend, "ny-llvmc-exe" | "ny-llvmc-obj"), proofs) {
+        match local_slot_fit_v1(module, proofs)? {
+            LocalSlotFitV1::NoRequirement | LocalSlotFitV1::Ready => return Ok(()),
+            LocalSlotFitV1::Outside { .. } => {}
+        }
     }
     Err(format!(
         "{} backend={} contract_rows={} require=local_slot_exact_numeric",
         LOCAL_SLOT_BACKEND_CAPABILITY_MISSING_TAG, backend, rows
     ))
+}
+
+/// Whether the physical consumer can realize every local write of the module
+/// with the fresh verification of that same module.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum LocalSlotFitV1 {
+    /// No local write is issued: nothing is required of the consumer.
+    NoRequirement,
+    /// Every local write has its exact proof.
+    Ready,
+    /// A valid write the consumer cannot elide: the first such site.
+    Outside { function: String, block: BasicBlockId, index: usize, requirement: &'static str },
+}
+
+/// Contract breakage and a proof answered for another function or row are
+/// errors. They are checked across the whole module even after a write
+/// outside the consumer's range is found, so breakage always wins.
+pub(crate) fn local_slot_fit_v1(
+    module: &MirModule,
+    proofs: &VerifiedLocalSlotWrites<'_>,
+) -> Result<LocalSlotFitV1, String> {
+    use crate::mir::verification::local_slot_writes::LocalWriteProofV1 as Proof;
+    let mut writes = 0usize;
+    let mut outside = None;
+    for (name, function) in &module.functions {
+        validate_local_slot_contracts(function)?;
+        for (&block, body) in &function.blocks {
+            for (index, row) in body.instructions.iter().enumerate() {
+                if !matches!(row, MirInstruction::LocalContractWrite { .. }) {
+                    continue;
+                }
+                writes += 1;
+                match proofs.write_proof_v1(function, block, index, row) {
+                    Proof::Proven { .. } => {}
+                    Proof::Unproven => {
+                        outside.get_or_insert_with(|| LocalSlotFitV1::Outside {
+                            function: name.clone(),
+                            block,
+                            index,
+                            requirement: "local_slot_exact_numeric",
+                        });
+                    }
+                    Proof::Foreign => {
+                        return Err(format!(
+                            "[freeze:contract][local-slot/foreign-proof] function={name} block={block:?} index={index}"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    Ok(match (writes, outside) {
+        (0, _) => LocalSlotFitV1::NoRequirement,
+        (_, Some(outside)) => outside,
+        (_, None) => LocalSlotFitV1::Ready,
+    })
 }
 
 #[cfg(test)]
@@ -80,6 +128,39 @@ mod tests {
         let mut module = MirModule::new("local-contract".to_string());
         module.add_function(function);
         module
+    }
+
+    #[test]
+    fn local_slot_fit_separates_no_requirement_outside_and_breakage() {
+        let empty = MirModule::new("no-local-contract".to_string());
+        assert_eq!(
+            local_slot_fit_v1(&empty, &VerifiedLocalSlotWrites::verify(&empty)),
+            Ok(LocalSlotFitV1::NoRequirement)
+        );
+
+        let unproven = module_with_contract();
+        let proofs = VerifiedLocalSlotWrites::verify(&unproven);
+        assert_eq!(
+            local_slot_fit_v1(&unproven, &proofs),
+            Ok(LocalSlotFitV1::Outside {
+                function: "Main.local/0".to_string(),
+                block: BasicBlockId::new(0),
+                index: 0,
+                requirement: "local_slot_exact_numeric",
+            })
+        );
+
+        // A duplicated contract in a second function wins over the first
+        // function's write that is merely outside the consumer's range.
+        let mut broken = module_with_contract();
+        let mut second = module_with_contract().functions.remove("Main.local/0").unwrap();
+        second.signature.name = "Main.other/0".to_string();
+        let duplicate = second.metadata.local_slot_contracts[0].clone();
+        second.metadata.local_slot_contracts.push(duplicate);
+        broken.add_function(second);
+        let proofs = VerifiedLocalSlotWrites::verify(&broken);
+        let error = local_slot_fit_v1(&broken, &proofs).unwrap_err();
+        assert!(error.contains("Main.other/0"), "{error}");
     }
 
     #[test]

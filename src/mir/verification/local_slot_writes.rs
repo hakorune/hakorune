@@ -78,17 +78,47 @@ impl<'module> VerifiedLocalSlotWrites<'module> {
         index: usize,
         row: &MirInstruction,
     ) -> Option<(ValueId, ValueId)> {
-        let MirInstruction::LocalContractWrite { dst, src, .. } = row else {
-            return None;
-        };
-        let proof = self.functions.get(function.signature.name.as_str())?;
-        if !std::ptr::eq(proof.function, function)
-            || !std::ptr::eq(*proof.rows.get(&(block, index))?, row)
-        {
-            return None;
+        match self.write_proof_v1(function, block, index, row) {
+            LocalWriteProofV1::Proven { dst, src } => Some((dst, src)),
+            LocalWriteProofV1::Unproven | LocalWriteProofV1::Foreign => None,
         }
-        Some((*dst, *src))
     }
+
+    /// What this verification says about one local write: proven, not
+    /// proven, or answered for another function or row than the one asked.
+    pub(in crate::mir) fn write_proof_v1(
+        &self,
+        function: &MirFunction,
+        block: BasicBlockId,
+        index: usize,
+        row: &MirInstruction,
+    ) -> LocalWriteProofV1 {
+        let MirInstruction::LocalContractWrite { dst, src, .. } = row else {
+            return LocalWriteProofV1::Unproven;
+        };
+        let Some(proof) = self.functions.get(function.signature.name.as_str()) else {
+            return LocalWriteProofV1::Unproven;
+        };
+        if !std::ptr::eq(proof.function, function) {
+            return LocalWriteProofV1::Foreign;
+        }
+        match proof.rows.get(&(block, index)) {
+            None => LocalWriteProofV1::Unproven,
+            Some(proven) if std::ptr::eq(*proven, row) => LocalWriteProofV1::Proven { dst: *dst, src: *src },
+            Some(_) => LocalWriteProofV1::Foreign,
+        }
+    }
+}
+
+/// One local write against the fresh verification of the same module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::mir) enum LocalWriteProofV1 {
+    Proven { dst: ValueId, src: ValueId },
+    Unproven,
+    Foreign,
+}
+
+impl VerifiedLocalSlotWrites<'_> {
 }
 
 enum I64Producer {
