@@ -10,7 +10,7 @@ use std::rc::Rc;
 mod owned_local;
 use crate::mir::resolved_semantics::{
     BodyExpressionShapeV1, BodyMeReceiverV1, ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1,
-    ResolvedBinaryOperatorV1, VerifiedResolvedBodyShapeInventoryV1,
+    VerifiedResolvedBodyShapeInventoryV1,
 };
 
 /// Preserve an admitted field effect in the shared expression inventory. Only
@@ -181,10 +181,7 @@ pub(super) fn observe<E>(
     // Only scalar operations need the stronger shared field-value grounding.
     if !source.nodes().iter().any(|node| {
         node.binary().is_some_and(|binary| {
-            matches!(
-                binary.operator(),
-                ResolvedBinaryOperatorV1::Subtract | ResolvedBinaryOperatorV1::Divide
-            )
+            super::expression_plan::ExpressionScalarOperationLoanV1::operator_owes_scalar_source_v1(binary.operator())
         })
     }) {
         return Ok(true);

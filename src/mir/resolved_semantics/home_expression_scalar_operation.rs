@@ -111,6 +111,14 @@ impl ExpressionScalarOperationLoanV1 {
             _ => None,
         }
     }
+    /// A Sub, or an operation whose law needs a divisor (Div, Mod), is
+    /// written only with a scalar source loan; Add keeps its own lanes.
+    pub(crate) fn operator_owes_scalar_source_v1(operator: ResolvedBinaryOperatorV1) -> bool {
+        matches!(
+            Self::original_integer_operator_law_v1(operator),
+            Some((crate::mir::BinaryOp::Sub, _) | (_, true))
+        )
+    }
     /// The same law, with this retained source's positive-divisor proof.
     pub(crate) fn integer_operator_v1(&self) -> Option<crate::mir::BinaryOp> {
         let (operator, needs_divisor) =

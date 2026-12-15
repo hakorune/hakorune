@@ -138,8 +138,7 @@ fn owned_rhs_original_recursive_writers_reach_the_checked_writer() {
             ("9 - 2", true),
             ("14 / 2", true),
             ("1 * 7", true),
-            ("15 % 8", false),
-            ("7 % 0", false),
+            ("15 % 8", true),
             ("7 & 3", false),
             ("7 | 3", false),
             ("7 ^ 3", false),
@@ -181,16 +180,33 @@ fn owned_rhs_original_recursive_writers_reach_the_checked_writer() {
             } else {
                 match published {
                     Err(error) => {
-                        let token = if rhs.contains('%') {
-                            "[published-lifecycle-program/scalar-source-coverage]"
-                        } else {
-                            "[published-lifecycle-program/instruction-unsupported]"
-                        };
+                        let token = "[published-lifecycle-program/instruction-unsupported]";
                         assert!(error.contains(token), "{rhs}: {error}");
                     }
                     Ok(_) => panic!("{rhs}: source class grants no unsupported execution"),
                 }
             }
+        }
+        // A zero divisor has no positive-divisor proof, so the field write has
+        // no scalar source and its Home closure is refused: no MIR is written.
+        for rhs in ["7 % 0", "7 / 0"] {
+            let text = format!("box Pair {{ left: i64 right: i64 }} static box Main {{ main() {{ local n = 5 local p = new Pair() p.left = {rhs} p.right = 20 return p.left + p.right }} }}");
+            let source = crate::mir::test_support::callable_source(
+                &text,
+                crate::parser::ParserBuildConfig::default(),
+            );
+            let error = crate::mir::MirCompiler::with_options(false)
+                .compile_normal(crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
+                    source,
+                    None,
+                    Default::default(),
+                ))
+                .err()
+                .unwrap_or_else(|| panic!("{rhs}: an unproven divisor compiled"));
+            assert!(
+                error.contains("[ordinary-new/local-commit/allocation-only/source-home-closure-unavailable]"),
+                "{rhs}: {error}"
+            );
         }
     });
 }
