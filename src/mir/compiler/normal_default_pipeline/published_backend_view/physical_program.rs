@@ -522,10 +522,10 @@ pub(super) fn issue_function_with_module<'module>(
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
             {
                 validate_instruction_with_context(field_ref, instruction, script, ordinary_calls, received_field_binding(id, instruction))
-                    .map_err(|error| format!(
-                        "{error} function={} role={} block={:?} instruction_index={index} instruction={instruction:?}",
-                        function.signature.name, role.wire_name(), block.id,
-                    ))?;
+                    .map_err(|requirement| outside_instruction(selected_view, function, block.id, index, requirement, &format!(
+                        "{} function={} role={} block={:?} instruction_index={index} instruction={instruction:?}",
+                        fault(requirement), function.signature.name, role.wire_name(), block.id,
+                    )))?;
             }
             instructions.push(PublishedLifecyclePhysicalInstructionRefV1 {
                 index: as_u32(index, "instruction-index")?,
@@ -547,10 +547,10 @@ pub(super) fn issue_function_with_module<'module>(
                 script,
                 ordinary_calls,
                 received_field_binding(id, terminator),
-            ).map_err(|error| format!(
-                "{error} function={} role={} block={:?} instruction_index={terminator_index} instruction={terminator:?}",
-                function.signature.name, role.wire_name(), block.id,
-            ))?;
+            ).map_err(|requirement| outside_instruction(selected_view, function, block.id, terminator_index, requirement, &format!(
+                "{} function={} role={} block={:?} instruction_index={terminator_index} instruction={terminator:?}",
+                fault(requirement), function.signature.name, role.wire_name(), block.id,
+            )))?;
         }
         let terminator_index = as_u32(terminator_index, "terminator-index")?;
         let edges = block
@@ -620,7 +620,7 @@ fn validate_instruction_with_context(
     script: bool,
     ordinary_calls: &[OrdinaryCallSite],
     received_field: bool,
-) -> Result<(), String> {
+) -> Result<(), &'static str> {
     if script {
         return if matches!(
             instruction,
@@ -645,7 +645,7 @@ fn validate_instruction_with_context(
         ) {
             Ok(())
         } else {
-            Err(fault("script-instruction-unsupported"))
+            Err("script-instruction-unsupported")
         };
     }
     let ordinary = ordinary_call_site_v1(instruction).is_some_and(|(call, result)|
@@ -719,8 +719,31 @@ fn validate_instruction_with_context(
     if supported {
         Ok(())
     } else {
-        Err(fault("instruction-unsupported"))
+        Err("instruction-unsupported")
     }
+}
+
+/// An instruction the V4 physical program has no lowering for: the refusal
+/// stays the same text, and the whole-program Fit learns where and which.
+fn outside_instruction(
+    selected_view: Option<&PublishedMirBackendView<'_>>,
+    function: &MirFunction,
+    block: crate::mir::BasicBlockId,
+    index: usize,
+    requirement: &'static str,
+    refusal: &str,
+) -> String {
+    if let Some(view) = selected_view {
+        view.record_fit_outside_v1(
+            crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitSiteV1 {
+                function: function.signature.name.clone(),
+                block: Some(block.0),
+                instruction_index: Some(index),
+            },
+            requirement,
+        );
+    }
+    refusal.to_owned()
 }
 
 fn as_u32(value: usize, reason: &str) -> Result<u32, String> {

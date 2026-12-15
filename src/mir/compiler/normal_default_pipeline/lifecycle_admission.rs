@@ -13,7 +13,7 @@ use hakorune_mir_defs::SameModuleCallableNamespaceV1;
 use std::collections::BTreeSet;
 
 pub(super) fn admit_lifecycle<'module>(
-    mut view: PublishedMirBackendView<'module>,
+    view: PublishedMirBackendView<'module>,
     profile: &'module PublishedObjectStorageProfileV1,
 ) -> Result<PublishedMirBackendView<'module>, String> {
     if view.retained_script_array().is_some() {
@@ -24,6 +24,16 @@ pub(super) fn admit_lifecycle<'module>(
     {
         return Err(fault("candidate-unavailable"));
     }
+    admit_lifecycle_contract(view, profile)
+}
+
+/// The lifecycle contract of a whole program, apart from whether selection
+/// made it a candidate: retained root result, sealed call membership and the
+/// Birth catalog. Selection and the whole-program Fit both read it.
+pub(super) fn admit_lifecycle_contract<'module>(
+    mut view: PublishedMirBackendView<'module>,
+    profile: &'module PublishedObjectStorageProfileV1,
+) -> Result<PublishedMirBackendView<'module>, String> {
     // The retained root is an optional process-entry input, not the membership
     // authority. Ordinary membership comes from sealed call edges across the
     // module; artifact issuance keeps its own entry contract.

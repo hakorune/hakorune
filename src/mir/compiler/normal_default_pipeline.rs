@@ -19,6 +19,7 @@ use crate::parser::VerifiedFinalCallableProgramSourceV1;
 use super::{finish_schedule_for_normal_module, MirCompileResult, MirCompiler};
 
 mod lifecycle_admission;
+mod whole_program_fit;
 pub(in crate::mir) mod published_backend_view;
 pub(crate) use published_backend_view::{
     emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
@@ -669,6 +670,12 @@ impl MirCompiler {
                     .bind_strict_final_verification(&artifact_verification)
                     .bind_verified_local_slot_writes()?
                     .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
+                // The whole-program Fit is recorded on the view the consumer
+                // receives; the route above is still the selected one.
+                let view = view.bind_whole_program_fit_v1(whole_program_fit::record_v1(
+                    &result.module, selected_normal_admission, retained_root.as_ref(),
+                    &artifact_verification, &exit_rows, profile.as_ref(),
+                ));
                 if view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =
