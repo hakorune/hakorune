@@ -82,19 +82,31 @@ impl ExpressionScalarOperationLoanV1 {
         binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
         divisor_read: Option<&super::super::CurrentScalarReadV1>,
     ) -> Option<i64> {
-        let value = match divisor_read {
-            Some(read) if read.read() == binary.rhs() && read.binding().owner() == source.owner() => {
-                read.exact_integer_value_v1()
-            }
-            Some(_) => None,
-            None => source.nodes().iter().find_map(|node| {
-                (node.site() == binary.rhs())
+        let read = divisor_read.map(|read| (read, source.owner()));
+        Self::positive_divisor_v1(binary, read, |site| {
+            source.nodes().iter().find_map(|node| {
+                (node.site() == site)
                     .then(|| match node.source() {
                         ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
                         _ => None,
                     })
                     .flatten()
-            }),
+            })
+        })
+    }
+    /// The one positive-divisor decision: the exact Integer value of the
+    /// current read of the divisor, else the divisor's Integer literal.
+    fn positive_divisor_v1(
+        binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+        read: Option<(&super::super::CurrentScalarReadV1, FunctionOwnerIdV1)>,
+        literal: impl Fn(&crate::mir::resolved_semantics::SourceExprSiteV1) -> Option<i64>,
+    ) -> Option<i64> {
+        let value = match read {
+            Some((read, owner)) if read.read() == binary.rhs() && read.binding().owner() == owner => {
+                read.exact_integer_value_v1()
+            }
+            Some(_) => None,
+            None => literal(binary.rhs()),
         };
         value.filter(|value| *value > 0)
     }
