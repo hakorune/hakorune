@@ -29,7 +29,8 @@ impl FinalizedRootSourceHandoffV1 {
                 return Err(freeze("null-comparison/operator-drift"));
             }
             let (null, other) = if evidence.null_on_left() { (lhs, rhs) } else { (rhs, lhs) };
-            let definition = |value| original_definition(function, value);
+            let definitions = crate::mir::value_origin::build_value_def_map(function);
+            let definition = |value| original_definition(function, &definitions, value);
             if !matches!(definition(null),
                 Some(MirInstruction::Const { value: crate::mir::ConstValue::Null, .. })) {
                 return Err(freeze("null-comparison/null-operand"));
@@ -42,8 +43,7 @@ impl FinalizedRootSourceHandoffV1 {
             if !other_fits {
                 return Err(freeze("null-comparison/non-null-operand"));
             }
-            if !function.blocks.values().flat_map(|block| block.all_instructions())
-                .any(|instruction| instruction.used_values().contains(&dst)) {
+            if !value_is_used(function, dst) {
                 return Err(freeze("null-comparison/result-unused"));
             }
             proven.insert(symbol, dst, evidence.result())?;
@@ -52,15 +52,20 @@ impl FinalizedRootSourceHandoffV1 {
     }
 }
 
-/// The definition a value has after following plain Copies.
-fn original_definition(function: &MirFunction, mut value: crate::mir::ValueId) -> Option<&MirInstruction> {
-    for _ in 0..=function.blocks.len() * 64 {
-        let definition = function.blocks.values().flat_map(|block| block.all_instructions())
-            .find(|instruction| instruction.dst_value() == Some(value))?;
-        match definition {
-            MirInstruction::Copy { src, .. } => value = *src,
-            other => return Some(other),
-        }
-    }
-    None
+/// The definition a value has after following plain Copies, read from the
+/// canonical definition index.
+fn original_definition<'f>(
+    function: &'f MirFunction,
+    definitions: &crate::mir::value_origin::ValueDefMap,
+    value: crate::mir::ValueId,
+) -> Option<&'f MirInstruction> {
+    let (origin, _) = crate::mir::value_origin::trace_value_origin(function, definitions, value);
+    let &(block, index) = definitions.get(&origin)?;
+    function.blocks.get(&block)?.instructions.get(index)
+}
+
+/// Whether any instruction or terminator of the function reads `value`.
+fn value_is_used(function: &MirFunction, value: crate::mir::ValueId) -> bool {
+    function.blocks.values().flat_map(|block| block.all_instructions())
+        .any(|instruction| instruction.used_values().contains(&value))
 }
