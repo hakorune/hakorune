@@ -432,11 +432,11 @@ impl EmittedBoolConditionProjectionV1 {
                     }
                     let lhs = self.value_at(binary.lhs())?;
                     let rhs = self.value_at(binary.rhs())?;
-                    let expected = match binary.operator() {
-                        ResolvedBinaryOperatorV1::Add
-                        | ResolvedBinaryOperatorV1::Subtract
-                        | ResolvedBinaryOperatorV1::Multiply => None,
-                        _ => Some(
+                    // A comparison family needs its comparison plan; any
+                    // other operator is arithmetic, matched against the loan.
+                    let expected = match crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()) {
+                        None => None,
+                        Some(_) => Some(
                             self.frame
                                 .evaluation()
                                 .comparison_plan_v1(node.node)
