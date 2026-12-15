@@ -18,7 +18,9 @@ use crate::mir::{
 };
 use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
 
-use super::{CompiledEntryRootResultV1, PublishedMirBackendView, PublishedStaticMethodRouteV1};
+use super::{CompiledEntryRootResultV1, PublishedMirBackendView};
+#[cfg(test)]
+use super::PublishedStaticMethodRouteV1;
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
 
 #[path = "physical_program_projection.rs"]

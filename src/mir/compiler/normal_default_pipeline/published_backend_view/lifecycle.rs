@@ -96,11 +96,11 @@ impl<'module> PublishedMirBackendView<'module> {
             return Err(fault("retained-birth-missing"));
         }
         self.retained_handoff = Some(handoff);
-        if self.route == super::PublishedStaticMethodRouteV1::ExplicitCompatibility {
+        if !self.plain_scalar_read_root
+            && self.observed_route_v1() == super::PublishedStaticMethodRouteV1::ExplicitCompatibility
+        {
             if let Some(source) = handoff.root_source() {
-                if source.validate_plain_scalar_read_root_v1(self.module)? {
-                    self.route = super::PublishedStaticMethodRouteV1::CanonicalTyped;
-                }
+                self.plain_scalar_read_root = source.validate_plain_scalar_read_root_v1(self.module)?;
             }
         }
         Ok(self)
