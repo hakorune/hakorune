@@ -161,10 +161,15 @@ impl super::MirBuilder {
         let mir_op = converters::convert_binary_operator(operator)?;
 
         match mir_op {
-            // A Div or Mod is written only with Resolve's proof of a positive
-            // divisor (`proven_positive_divisor_v1`, carried by the scalar
-            // source loan); this lane never holds one.
-            BinaryOpType::Arithmetic(crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod) => {
+            // An Integer Div or Mod is written only with Resolve's proof of a
+            // positive divisor (`proven_positive_divisor_v1`, carried by the
+            // scalar source loan); this lane never holds one. An operand whose
+            // type fact is Float is not under the Integer operator law.
+            BinaryOpType::Arithmetic(crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod)
+                if ![lhs_raw, rhs_raw].iter().any(|value| {
+                    self.function_state.type_ctx.get_type(*value) == Some(&crate::mir::MirType::Float)
+                }) =>
+            {
                 Err("[freeze:contract][scalar-original/divisor-unproven]".to_owned())
             }
             // Arithmetic operations
