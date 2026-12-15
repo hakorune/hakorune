@@ -177,6 +177,38 @@ static int hako_llvmc_read_exact_seed_backend_route_tag(
 #include "hako_llvmc_ffi_invocation.inc"
 
 /* Borrowed core: json_in survives only for explicit legacy downstream routes. */
+/* FL-1 (decision 2026-12-15): the compat pure lowering reads an f64
+ * constant through its integer reader and gets 0. Refuse the document at
+ * this entry instead; only a static-v2 frame keeps f64 values as exact bits. */
+static int hako_json_v1_refuse_f64_constants(yyjson_val* fns, char** err_out) {
+    size_t fi, fmax, bi, bmax, ii, imax;
+    yyjson_val *fn, *block, *ins;
+    yyjson_arr_foreach(fns, fi, fmax, fn) {
+        yyjson_val* blocks = yyjson_obj_get(fn, "blocks");
+        if (!yyjson_is_arr(blocks)) continue;
+        yyjson_arr_foreach(blocks, bi, bmax, block) {
+            yyjson_val* insts = yyjson_obj_get(block, "instructions");
+            if (!yyjson_is_arr(insts)) continue;
+            yyjson_arr_foreach(insts, ii, imax, ins) {
+                yyjson_val* value = yyjson_obj_get(ins, "value");
+                yyjson_val* type = value ? yyjson_obj_get(value, "type") : NULL;
+                const char* op = yyjson_get_str(yyjson_obj_get(ins, "op"));
+                if (!op || strcmp(op, "const") != 0 || !yyjson_is_str(type)
+                    || strcmp(yyjson_get_str(type), "f64") != 0) {
+                    continue;
+                }
+                const char* name = yyjson_get_str(yyjson_obj_get(fn, "name"));
+                char buf[256];
+                snprintf(buf, sizeof(buf),
+                    "[freeze:contract][float-execution/unsupported] function=%s block=%lld instruction_index=%zu operator=const operands=[f64]",
+                    name ? name : "?", (long long)yyjson_get_sint(yyjson_obj_get(block, "id")), ii);
+                return set_err_owned(err_out, buf);
+            }
+        }
+    }
+    return 0;
+}
+
 static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
                                  const char* json_in, const char* obj_out, char** err_out) {
   yyjson_doc* document = invocation->document;
@@ -207,6 +239,10 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
   hako_llvmc_pure_unsupported_shape_emit(&pure_unsupported_diag)
 
   if (hako_json_v1_validate_root(document_root, err_out) != 0) return -1;
+  if (!invocation->static_v2.frame &&
+      hako_json_v1_refuse_f64_constants(yyjson_obj_get(document_root, "functions"), err_out) != 0) {
+    return -1;
+  }
   if (hako_llvmc_collect_pinned_text_module_census_root(document_root, &ptfb_census, err_out) != 0) {
     return -1;
   }
