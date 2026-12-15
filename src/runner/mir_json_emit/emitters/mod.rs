@@ -13,6 +13,35 @@ use crate::mir::function::ExactNumericRuntimeCheckContractKind;
 use crate::mir::instruction::plugin_wire::PluginWireDeclarations;
 use crate::mir::MirInstruction as I;
 
+/// Why the writer wrote no row: an instruction or terminator the chosen
+/// transport cannot represent, or any other broken contract. The text is the
+/// refusal it has always shown.
+#[derive(Debug)]
+pub(crate) enum MirJsonEmitErrorV1 {
+    Unsupported(String),
+    Broken(String),
+}
+
+impl From<String> for MirJsonEmitErrorV1 {
+    fn from(error: String) -> Self {
+        Self::Broken(error)
+    }
+}
+
+impl From<&str> for MirJsonEmitErrorV1 {
+    fn from(error: &str) -> Self {
+        Self::Broken(error.to_owned())
+    }
+}
+
+impl From<MirJsonEmitErrorV1> for String {
+    fn from(error: MirJsonEmitErrorV1) -> Self {
+        match error {
+            MirJsonEmitErrorV1::Unsupported(error) | MirJsonEmitErrorV1::Broken(error) => error,
+        }
+    }
+}
+
 pub(crate) fn emit_phi_instructions(
     func: &crate::mir::MirFunction,
     block: &crate::mir::BasicBlock,
@@ -58,6 +87,7 @@ pub(crate) fn emit_non_phi_instructions(
         func, block, local_slot_writes, None, canonical_transport, string_seed,
         boxed_sum_abi_plans, boxed_sum_site_plans, insts,
     )
+    .map_err(String::from)
 }
 
 /// As above; a NullCompare whose result the compiler proved is written as
@@ -75,7 +105,7 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
     insts: &mut Vec<serde_json::Value>,
-) -> Result<(), String> {
+) -> Result<(), MirJsonEmitErrorV1> {
     for (instruction_index, inst) in block.instructions.iter().enumerate() {
         if let I::Phi { .. } = inst {
             continue;
@@ -108,11 +138,17 @@ pub(crate) fn emit_terminator(
     terminator: &Option<crate::mir::MirInstruction>,
     canonical_transport: bool,
     plugin_declarations: &mut PluginWireDeclarations,
-) -> Result<Option<serde_json::Value>, String> {
-    match terminator.as_ref() {
-        Some(term) => control_flow::emit_terminator(term, canonical_transport, plugin_declarations).map(Some),
-        None => Ok(None),
+) -> Result<Option<serde_json::Value>, MirJsonEmitErrorV1> {
+    let Some(term) = terminator.as_ref() else {
+        return Ok(None);
+    };
+    if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
+        return Err(MirJsonEmitErrorV1::Unsupported(format!(
+            "MIR JSON emit contract violation: unsupported terminator {}",
+            crate::mir::contracts::backend_core_ops::instruction_tag(term)
+        )));
     }
+    Ok(Some(control_flow::emit_terminator(term, canonical_transport, plugin_declarations)?))
 }
 
 fn emit_instruction(
@@ -127,7 +163,7 @@ fn emit_instruction(
         (crate::mir::BasicBlockId, usize),
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, MirJsonEmitErrorV1> {
     if string_seed {
         if let Some(row) = invoke::string_seed_read(inst) {
             return Ok(row);
@@ -136,11 +172,29 @@ fn emit_instruction(
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
         || (canonical_transport && matches!(inst, I::NullCompare { .. }))
     {
-        return Err(format!(
+        return Err(MirJsonEmitErrorV1::Unsupported(format!(
             "MIR JSON emit contract violation: unsupported instruction {}",
             crate::mir::contracts::backend_core_ops::instruction_tag(inst)
-        ));
+        )));
     }
+    Ok(emit_supported_instruction(
+        func, block, instruction_index, inst, canonical_transport,
+        boxed_sum_abi_plans, boxed_sum_site_plans,
+    )?)
+}
+
+fn emit_supported_instruction(
+    func: &crate::mir::MirFunction,
+    block: crate::mir::BasicBlockId,
+    instruction_index: usize,
+    inst: &crate::mir::MirInstruction,
+    canonical_transport: bool,
+    boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
+    boxed_sum_site_plans: &std::collections::BTreeMap<
+        (crate::mir::BasicBlockId, usize),
+        crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
+    >,
+) -> Result<serde_json::Value, String> {
 
     if canonical_transport {
         if let I::Call(call) = inst {
