@@ -94,6 +94,22 @@ impl ExpressionScalarOperationLoanV1 {
             })
         })
     }
+    /// The same proof, looked up by the site of a Div or Mod in the function's
+    /// own resolved source, for a lane that retains no expression plan.
+    pub(crate) fn proven_positive_divisor_at_v1(
+        function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+        site: &crate::mir::resolved_semantics::SourceExprSiteV1,
+    ) -> Option<i64> {
+        let source = function.expression_source();
+        let binary = source.binary(site)?;
+        if !Self::original_integer_operator_law_v1(binary.operator()).is_some_and(|(_, needs)| needs) {
+            return None;
+        }
+        Self::positive_divisor_v1(binary, None, |site| match source.literal(site) {
+            Some(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
+            _ => None,
+        })
+    }
     /// The one positive-divisor decision: the exact Integer value of the
     /// current read of the divisor, else the divisor's Integer literal.
     fn positive_divisor_v1(

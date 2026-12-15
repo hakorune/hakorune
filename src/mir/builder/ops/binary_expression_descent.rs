@@ -243,7 +243,8 @@ where
         };
         super::CompletedOrdinaryBinaryV1::Comparison(builder.build_comparison_op_recorded(op, left, right, comparison.plan, carriers)?)
     } else {
-        builder.build_binary_op_from_values_recorded(operator, left, right)?
+        let divisor_proof = port.proven_divisor_at_current_site_v1()?;
+        builder.build_binary_op_with_divisor_proof_recorded(operator, left, right, divisor_proof)?
     };
     if let Some(source) = source {
         match source {
