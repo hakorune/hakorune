@@ -263,7 +263,7 @@ dividend (`-7 % 3` is `-1`); its physical mapping is plain `srem i64`.
 Float division is not under this Integer rule. Mixed Integer and Float
 arithmetic follows the decision of 2026-12-15 in
 [types.md](types.md) ("Mixed Integer and Float arithmetic"); until FL-2 an EXE
-that would carry a Float value is refused as unsupported.
+that would compute with a Float value is refused as unsupported.
 
 Activation requires original source/operator/ordered-operand authority, exact
 original and derived finished producers, and physical I64 operands. A tagged,

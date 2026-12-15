@@ -590,9 +590,9 @@ numeric `+ - * / %`; it is implemented by FL-2.
 - Bool and String are never converted to a number, and a Float is never
   truncated implicitly into an Integer position.
 
-Until FL-2, no EXE route keeps a Float value: a program whose finished MIR
-reads or computes a Float value is refused before any physical output, object
-or EXE with `[freeze:contract][float-execution/unsupported]`, naming the
+Until FL-2, no EXE route computes with a Float: a program whose finished MIR
+has an arithmetic, comparison or unary operation with a Float operand is
+refused before any physical output, object or EXE with `[freeze:contract][float-execution/unsupported]`, naming the
 function, block, instruction, operator and operand types. This is an execution
 capability, not a TypeError; `--dump-mir` keeps its result.
 
