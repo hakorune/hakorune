@@ -260,8 +260,10 @@ compile time with `[freeze:contract][scalar-original/divisor-unproven]`. No
 run-time zero check or Fault is added. Mod computes the signed remainder of
 the quotient truncated toward zero, so a nonzero result has the sign of the
 dividend (`-7 % 3` is `-1`); its physical mapping is plain `srem i64`.
-Float division is not under this Integer rule; Float arithmetic has no
-specification yet and keeps its current results.
+Float division is not under this Integer rule. Mixed Integer and Float
+arithmetic follows the decision of 2026-12-15 in
+[types.md](types.md) ("Mixed Integer and Float arithmetic"); until FL-2 an EXE
+that would carry a Float value is refused as unsupported.
 
 Activation requires original source/operator/ordered-operand authority, exact
 original and derived finished producers, and physical I64 operands. A tagged,
