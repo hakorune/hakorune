@@ -631,10 +631,9 @@ impl MirCompiler {
                         if direct_requested {
                             return Err("[freeze:contract][direct-placement] canonical lifecycle route required".into());
                         }
-                        let has_local_write_candidate = result.module.functions.values().any(|f| {
-                            f.metadata.local_slot_contracts.iter().any(|c| c.proof_elision_allowed)
-                        });
-                        if !has_local_write_candidate {
+                        // Before placement only the candidate is prepared; the
+                        // final module's local-write fit is answered after strict Verify.
+                        if !crate::mir::local_slot_backend_capability::has_elidable_local_write_contract_v1(&result.module) {
                             crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                             let proven_null_comparisons =
                                 proven_null_comparisons_v1(&result.module, retained_root.as_ref(), None)?;

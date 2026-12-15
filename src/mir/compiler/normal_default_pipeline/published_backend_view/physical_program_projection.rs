@@ -23,7 +23,7 @@ impl<'module> PublishedMirBackendView<'module> {
         // membership proof and the birth carries its own call set.
         let births: &[crate::mir::normal_callable_semantic_package::BirthAbiHandoffV1] =
             if handoff.script_array().is_none() {
-                if self.route() != PublishedStaticMethodRouteV1::CanonicalTyped {
+                if !self.is_lifecycle_admitted_v1() {
                     return Err(fault("not-final-lifecycle-view"));
                 }
                 handoff

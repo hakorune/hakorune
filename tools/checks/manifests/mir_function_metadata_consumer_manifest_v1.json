@@ -4413,7 +4413,7 @@
      "src/mir/local_slot_backend_capability.rs"
     ],
     "anchors": [
-     "src/mir/local_slot_backend_capability.rs:16:local_slot_contracts"
+     "src/mir/local_slot_backend_capability.rs:71:local_slot_contracts"
     ],
     "count": 1,
     "kind": "observed_mutation"

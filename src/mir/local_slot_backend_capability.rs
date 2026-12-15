@@ -10,19 +10,16 @@ pub(crate) fn enforce_local_slot_backend_supported(
     backend: &str,
     proofs: Option<&VerifiedLocalSlotWrites<'_>>,
 ) -> Result<(), String> {
-    let mut rows = 0usize;
-    for function in module.functions.values() {
-        validate_local_slot_contracts(function)?;
-        rows += function.metadata.local_slot_contracts.len();
-    }
+    let empty = VerifiedLocalSlotWrites::default();
+    let (rows, fit) = local_slot_report_v1(module, proofs.unwrap_or(&empty))?;
     if rows == 0 || backend == "mir-interpreter" {
         return Ok(());
     }
-    if let (true, Some(proofs)) = (matches!(backend, "ny-llvmc-exe" | "ny-llvmc-obj"), proofs) {
-        match local_slot_fit_v1(module, proofs)? {
-            LocalSlotFitV1::NoRequirement | LocalSlotFitV1::Ready => return Ok(()),
-            LocalSlotFitV1::Outside { .. } => {}
-        }
+    if matches!(backend, "ny-llvmc-exe" | "ny-llvmc-obj")
+        && proofs.is_some()
+        && matches!(fit, LocalSlotFitV1::NoRequirement | LocalSlotFitV1::Ready)
+    {
+        return Ok(());
     }
     Err(format!(
         "{} backend={} contract_rows={} require=local_slot_exact_numeric",
@@ -49,11 +46,29 @@ pub(crate) fn local_slot_fit_v1(
     module: &MirModule,
     proofs: &VerifiedLocalSlotWrites<'_>,
 ) -> Result<LocalSlotFitV1, String> {
+    local_slot_report_v1(module, proofs).map(|(_, fit)| fit)
+}
+
+/// Before placement, only whether some contract permits eliding a write:
+/// the candidate the final module's fit later answers for.
+pub(crate) fn has_elidable_local_write_contract_v1(module: &MirModule) -> bool {
+    module.functions.values().any(|function| {
+        function.metadata.local_slot_contracts.iter().any(|contract| contract.proof_elision_allowed)
+    })
+}
+
+/// The number of local slot contracts and the fit, from one validation pass.
+fn local_slot_report_v1(
+    module: &MirModule,
+    proofs: &VerifiedLocalSlotWrites<'_>,
+) -> Result<(usize, LocalSlotFitV1), String> {
     use crate::mir::verification::local_slot_writes::LocalWriteProofV1 as Proof;
+    let mut contract_rows = 0usize;
     let mut writes = 0usize;
     let mut outside = None;
     for (name, function) in &module.functions {
         validate_local_slot_contracts(function)?;
+        contract_rows += function.metadata.local_slot_contracts.len();
         for (&block, body) in &function.blocks {
             for (index, row) in body.instructions.iter().enumerate() {
                 if !matches!(row, MirInstruction::LocalContractWrite { .. }) {
@@ -79,11 +94,11 @@ pub(crate) fn local_slot_fit_v1(
             }
         }
     }
-    Ok(match (writes, outside) {
+    Ok((contract_rows, match (writes, outside) {
         (0, _) => LocalSlotFitV1::NoRequirement,
         (_, Some(outside)) => outside,
         (_, None) => LocalSlotFitV1::Ready,
-    })
+    }))
 }
 
 #[cfg(test)]

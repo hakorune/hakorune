@@ -174,7 +174,13 @@ pub(crate) struct PublishedMirBackendView<'module> {
     final_verified_handoff: Option<&'module crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     /// Whether the ownership checks reached every exit of this module.
     ownership_coverage: Option<crate::mir::verification::ownership_coverage::OwnershipCoverageV1>,
-    route: PublishedStaticMethodRouteV1,
+    /// The module has a selected-family row (static method, free function,
+    /// builtin print, Array or intrinsic Map row). Observation only.
+    has_selected_rows: bool,
+    /// The finalized root handoff validated a plain scalar-read root.
+    plain_scalar_read_root: bool,
+    /// The typed local-write fit of the strict-verified final module.
+    local_slot_fit: Option<crate::mir::local_slot_backend_capability::LocalSlotFitV1>,
     static_method_calls: Vec<PublishedStaticMethodCallRef<'module>>,
     free_function_calls: Vec<PublishedFreeFunctionCallRef<'module>>,
     builtin_print_calls: Vec<PublishedBuiltinPrintCallRef<'module>>,
@@ -378,55 +384,13 @@ impl<'module> PublishedMirBackendView<'module> {
         // before the selected physical Map consumer can validate it.
         has_lifecycle_instructions |= has_intrinsic_maps;
 
-        if has_non_lifecycle_unsupported || has_lifecycle_instructions {
-            return Ok(Self {
-                module,
-                retained_root: None,
-                retained_handoff: None,
-                final_verified_handoff: None,
-            ownership_coverage: None,
-                local_slot_writes: None,
-                route: PublishedStaticMethodRouteV1::UnsupportedBeforeObject,
-                static_method_calls,
-                free_function_calls,
-                builtin_print_calls,
-                array_element_writes,
-                array_element_reads,
-                intrinsic_arrays,
-                has_lifecycle_instructions,
-                has_non_lifecycle_unsupported,
-                lifecycle_storage_profile: None,
-                program_dispatch: None,
-            });
-        }
-        if static_method_calls.is_empty()
-            && free_function_calls.is_empty()
-            && builtin_print_calls.is_empty()
-            && array_element_writes.is_empty()
-            && array_element_reads.is_empty()
-            && intrinsic_arrays.is_empty()
-            && !has_intrinsic_maps
-        {
-            return Ok(Self {
-                module,
-                retained_root: None,
-                retained_handoff: None,
-                final_verified_handoff: None,
-            ownership_coverage: None,
-                local_slot_writes: None,
-                route: PublishedStaticMethodRouteV1::ExplicitCompatibility,
-                static_method_calls,
-                free_function_calls,
-                builtin_print_calls,
-                array_element_writes,
-                array_element_reads,
-                intrinsic_arrays,
-                has_lifecycle_instructions,
-                has_non_lifecycle_unsupported,
-                lifecycle_storage_profile: None,
-                program_dispatch: None,
-            });
-        }
+        let has_selected_rows = !static_method_calls.is_empty()
+            || !free_function_calls.is_empty()
+            || !builtin_print_calls.is_empty()
+            || !array_element_writes.is_empty()
+            || !array_element_reads.is_empty()
+            || !intrinsic_arrays.is_empty()
+            || has_intrinsic_maps;
         Ok(Self {
             module,
             retained_root: None,
@@ -434,7 +398,9 @@ impl<'module> PublishedMirBackendView<'module> {
             final_verified_handoff: None,
             ownership_coverage: None,
             local_slot_writes: None,
-            route: PublishedStaticMethodRouteV1::CanonicalTyped,
+            has_selected_rows,
+            plain_scalar_read_root: false,
+            local_slot_fit: None,
             static_method_calls,
             free_function_calls,
             builtin_print_calls,
@@ -450,16 +416,11 @@ impl<'module> PublishedMirBackendView<'module> {
 
     /// Source artifact selection calls this only after strict verification of
     /// the final module. The borrowed proofs cannot outlive that module.
-    /// A write the consumer cannot elide keeps the route; breakage is returned.
+    /// Records the typed fit as a fact; breakage is returned.
     pub(super) fn bind_verified_local_slot_writes(mut self) -> Result<Self, String> {
-        use crate::mir::local_slot_backend_capability::{local_slot_fit_v1, LocalSlotFitV1};
+        use crate::mir::local_slot_backend_capability::local_slot_fit_v1;
         let proofs = VerifiedLocalSlotWrites::verify(self.module);
-        let fit = local_slot_fit_v1(self.module, &proofs)?;
-        if fit == LocalSlotFitV1::Ready
-            && self.route == PublishedStaticMethodRouteV1::ExplicitCompatibility
-        {
-            self.route = PublishedStaticMethodRouteV1::CanonicalTyped;
-        }
+        self.local_slot_fit = Some(local_slot_fit_v1(self.module, &proofs)?);
         if proofs.has_writes() {
             self.local_slot_writes = Some(proofs);
         }
@@ -515,8 +476,9 @@ impl<'module> PublishedMirBackendView<'module> {
         Self::try_new(module)
     }
 
-    /// Select the EXE consumer once, from the view's classification: the
-    /// route, the lifecycle rows it observed and a retained Script Array.
+    /// Select the EXE consumer once, from the facts the view holds: the
+    /// observed rows, the finalized handoff, the local-write fit, the
+    /// lifecycle admission and a retained Script Array.
     pub(crate) fn selected_consumer_v1(&self) -> PublishedConsumerV1 {
         let physical = if self.has_lifecycle_instructions {
             PublishedConsumerV1::LifecycleV4
@@ -529,18 +491,54 @@ impl<'module> PublishedMirBackendView<'module> {
             // A retained Script Array root is admitted by its own completed
             // physical input, not by the callable lifecycle admission.
             PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.retained_script_array().is_some() => physical,
-            PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.has_lifecycle_instructions =>
+            PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.is_lifecycle_admission_candidate_v1() =>
                 PublishedConsumerV1::AwaitingLifecycleAdmission,
             PublishedStaticMethodRouteV1::UnsupportedBeforeObject => PublishedConsumerV1::NoConsumer,
         }
     }
 
-    pub(crate) const fn route(&self) -> PublishedStaticMethodRouteV1 {
+    /// The route classification, derived from the facts in this one place;
+    /// no owner writes or overrides it. Admission makes the view canonical; a
+    /// module with only selected-family rows is canonical; a module with no
+    /// selected-family row stays compatibility unless the finalized root is a
+    /// plain scalar read or every local write is proven.
+    pub(crate) fn route(&self) -> PublishedStaticMethodRouteV1 {
+        use crate::mir::local_slot_backend_capability::LocalSlotFitV1;
         if self.lifecycle_storage_profile.is_some() {
+            return PublishedStaticMethodRouteV1::CanonicalTyped;
+        }
+        match self.observed_route_v1() {
+            PublishedStaticMethodRouteV1::ExplicitCompatibility
+                if self.plain_scalar_read_root
+                    || self.local_slot_fit == Some(LocalSlotFitV1::Ready) =>
+                PublishedStaticMethodRouteV1::CanonicalTyped,
+            observed => observed,
+        }
+    }
+
+    /// The classification of the observed rows alone.
+    pub(super) fn observed_route_v1(&self) -> PublishedStaticMethodRouteV1 {
+        if self.has_non_lifecycle_unsupported || self.has_lifecycle_instructions {
+            PublishedStaticMethodRouteV1::UnsupportedBeforeObject
+        } else if self.has_selected_rows {
             PublishedStaticMethodRouteV1::CanonicalTyped
         } else {
-            self.route
+            PublishedStaticMethodRouteV1::ExplicitCompatibility
         }
+    }
+
+    /// A callable lifecycle admission candidate: lifecycle rows, no retained
+    /// Script Array root, not yet admitted. Both the selection and the
+    /// admission read this one fact.
+    pub(crate) fn is_lifecycle_admission_candidate_v1(&self) -> bool {
+        self.has_lifecycle_instructions
+            && self.retained_script_array().is_none()
+            && self.lifecycle_storage_profile.is_none()
+    }
+
+    /// The lifecycle admission bound its storage profile to this view.
+    pub(crate) fn is_lifecycle_admitted_v1(&self) -> bool {
+        self.lifecycle_storage_profile.is_some()
     }
 
     #[cfg(test)]
