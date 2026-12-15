@@ -304,6 +304,15 @@ impl<'module> PublishedMirBackendView<'module> {
         &self,
     ) -> Result<CompiledEntryContractV1<'module>, String> {
         let program = self.issue_lifecycle_physical_program()?;
+        self.compiled_entry_contract_from_program(program)
+    }
+
+    /// The entry contract of a complete projection (one without capability
+    /// gaps): its checks read every instruction as lowered.
+    pub(in crate::mir::compiler::normal_default_pipeline) fn compiled_entry_contract_from_program(
+        &self,
+        program: PublishedLifecyclePhysicalProgramV1<'module>,
+    ) -> Result<CompiledEntryContractV1<'module>, String> {
         let (mut borrowed_actuals, borrowed_entries) =
             verify_borrowed_call_incoming(&program, self.module)?;
         let (root_result, ordinary_calls, contract_births, birth_calls, cleanup) = {

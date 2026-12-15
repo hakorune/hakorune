@@ -441,11 +441,35 @@ impl<'module> PublishedMirBackendView<'module> {
         &self,
     ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, String> {
         let entry = self.issue_lifecycle_compiled_entry_contract()?;
+        self.physical_abi_input_from_entry_v1(entry).map_err(String::from)
+    }
+
+    /// The physical input of a complete entry contract. A root whose result
+    /// is not I64 meets a capability V4 lacks.
+    pub(in crate::mir::compiler::normal_default_pipeline) fn physical_abi_input_from_entry_v1(
+        &self,
+        entry: CompiledEntryContractV1<'module>,
+    ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitRefusalV1> {
+        use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitRefusalV1, FitSiteV1};
         if !entry.program().is_native_array()
             && entry.root_result() != CompiledEntryRootResultV1::I64
         {
-            return Err(fault("root-result-unavailable"));
+            let root = entry.program().functions().first().map(|root| root.function().signature.name.clone()).unwrap_or_default();
+            return Err(FitRefusalV1::Outside {
+                gap: FitGapV1 {
+                    site: FitSiteV1 { function: root, block: None, instruction_index: None },
+                    requirement: "i64-root-result",
+                },
+                refusal: fault("root-result-unavailable"),
+            });
         }
+        self.physical_abi_input_from_entry(entry).map_err(FitRefusalV1::Broken)
+    }
+
+    fn physical_abi_input_from_entry(
+        &self,
+        entry: CompiledEntryContractV1<'module>,
+    ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, String> {
         use crate::mir::normal_callable_semantic_package::{
             BirthFormalDeclarationClassV1 as Declaration, BirthFormalUseCoverageV1 as Uses,
         };

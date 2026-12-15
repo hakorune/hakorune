@@ -169,6 +169,7 @@ pub(crate) fn issue_portable_string_input(
         false,
         &[],
         None,
+        None,
     )?;
     let functions = std::slice::from_ref(&physical);
     let sites = super::physical_abi::issue_diagnostic_sites(functions)?;
