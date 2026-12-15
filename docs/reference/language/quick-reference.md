@@ -232,7 +232,7 @@ Dev/Prod toggles (indicative)
 - `NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1` — allow `main` as top‑level entry
 
 Notes
-- Keep the language small. Prefer explicit conversions (`x.toInteger()`, `x.toString()`, `x.toBool()`) over implicit coercions.
+- Keep the language small. Prefer explicit conversions (`x.toInteger()`, `x.toString()`, `x.toBool()`) over implicit coercions. The one implicit step is the numeric promotion of an Integer operand to Float inside an operation that has a Float operand (types.md, decision 2026-12-15); nothing converts Bool or String to a number.
 - Builder rewrites method calls to keep runtime dispatch simple and consistent across backends.
 
 ## LoopRange profile status (2026-05-15)

@@ -655,6 +655,9 @@ impl MirCompiler {
                 artifact_verification.as_ref().map_err(|errors| {
                     errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
                 })?;
+                // Every artifact route (physical output, object, EXE) is gated
+                // here once: no route keeps a Float value until FL-2.
+                crate::mir::backend_capability::enforce_float_execution_supported_v1(&result.module)?;
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;

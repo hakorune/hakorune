@@ -48,8 +48,10 @@ checker" and "a value is never Dynamic unless written so".
    | it depends on a Dynamic value | accepted with a run-time check; a failed check is a `TypeError` Fault |
 
    So `1 + true` is a compile error, and `local c: i64 = a` (with `a` Dynamic)
-   compiles with a run-time check. Value-dependent faults such as `1 / 0` stay
-   run-time faults.
+   compiles with a run-time check. An Integer `/` or `%` whose divisor is not
+   proven positive (`1 / 0`, a negative or unproven divisor) is refused at
+   compile time (decision 2026-12-15, see
+   [dynamic-operators.md](dynamic-operators.md)); it is not a run-time Fault.
 4. **Checking is not converting.** No implicit `Bool` → `i64` or `String` →
    number conversion. `T` and `T?` are different contracts. Knowing that a
    value is a `Map` says nothing about the type of its elements.
@@ -570,6 +572,30 @@ retain its target. A nullish BoxRef is rejected by the same TypeError rule.
 Dev-only note:
 - `NYASH_VM_TOLERATE_VOID=1` (or `--dev` paths) may tolerate `Void` in some arithmetic as a safety valve; do not rely on it for spec.
 
+#### Mixed Integer and Float arithmetic (decision 2026-12-15)
+
+Decision: accepted (maintainer, 2026-12-15). This is the final rule for the
+numeric `+ - * / %`; it is implemented by FL-2.
+
+- `Integer op Integer` keeps the Integer rules (truncating `/`, `%` with the
+  sign of the dividend, the proven positive divisor of
+  [dynamic-operators.md](dynamic-operators.md)).
+- When either operand is a Float, the Integer operand is converted to a Float
+  (nearest, ties to even) and the operation is computed as a Float, giving a
+  Float. The promotion belongs to that one operation only: `7 / 2 * 1.0` is
+  `3.0`, `7 / 2.0` is `3.5`.
+- Float division follows IEEE 754: `7 / 0.0` is `+∞`, `0.0 / 0.0` is NaN, and
+  division by a Float zero does not Fault. Float `%` is the fmod remainder of
+  the quotient truncated toward zero; it keeps the sign of the dividend.
+- Bool and String are never converted to a number, and a Float is never
+  truncated implicitly into an Integer position.
+
+Until FL-2, no EXE route keeps a Float value: a program whose finished MIR
+reads or computes a Float value is refused before any physical output, object
+or EXE with `[freeze:contract][float-execution/unsupported]`, naming the
+function, block, instruction, operator and operand types. This is an execution
+capability, not a TypeError; `--dump-mir` keeps its result.
+
 ### 4.2 `< <= > >=` (CompareOp)
 
 The profile-neutral Dynamic comparison contract is defined in
@@ -589,6 +615,12 @@ view still checks its operands and can TypeError. Evaluating either operand can
 still Fault;
 source order, borrowing and ownership remain unchanged. Mixed classes and null
 keep their separate checked contracts in [dynamic-operators.md](dynamic-operators.md).
+
+Decision (2026-12-15, implemented by FL-2): `Integer <=> Float` in either order
+is compared exactly, without rounding the Integer to a Float, so
+`9007199254740993 > 9007199254740992.0` is true. Comparisons with NaN are
+false except `!=`. Until FL-2 the Float execution refusal of 4.1 applies to
+comparisons as well.
 
 ### 4.3 `==` / `!=`
 

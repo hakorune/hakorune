@@ -610,33 +610,33 @@
     },
     {
       "evidence": "- `WeakRef.weak_to_strong()` returns `null` on failure (i.e., `void` / none).",
-      "evidence_id": "docs/reference/language/types.md:442:weak_to_strong",
+      "evidence_id": "docs/reference/language/types.md:444:weak_to_strong",
       "evidence_kind": "weak_upgrade_surface",
-      "line": 442,
+      "line": 444,
       "source_path": "docs/reference/language/types.md",
       "token": "weak_to_strong"
     },
     {
       "evidence": "- constructors use `Type::Variant`, for example `Option::None` and",
-      "evidence_id": "docs/reference/language/types.md:466:Option::None",
+      "evidence_id": "docs/reference/language/types.md:468:Option::None",
       "evidence_kind": "option_constructor",
-      "line": 466,
+      "line": 468,
       "source_path": "docs/reference/language/types.md",
       "token": "Option::None"
     },
     {
       "evidence": "- `Option::None` is not `null`.",
-      "evidence_id": "docs/reference/language/types.md:471:Option::None",
+      "evidence_id": "docs/reference/language/types.md:473:Option::None",
       "evidence_kind": "option_constructor",
-      "line": 471,
+      "line": 473,
       "source_path": "docs/reference/language/types.md",
       "token": "Option::None"
     },
     {
       "evidence": "- `Void` is treated as equal to `BoxRef(VoidBox)` and `BoxRef(MissingBox)` for backward compatibility.",
-      "evidence_id": "docs/reference/language/types.md:616:MissingBox",
+      "evidence_id": "docs/reference/language/types.md:648:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 616,
+      "line": 648,
       "source_path": "docs/reference/language/types.md",
       "token": "MissingBox"
     },
@@ -3366,7 +3366,7 @@
       "backend_policy": "",
       "current_carrier": "BoxRef(MissingBox)",
       "evidence_refs": [
-        "docs/reference/language/types.md:616:MissingBox"
+        "docs/reference/language/types.md:648:MissingBox"
       ],
       "layer": "reference",
       "migration_action": "",
@@ -3472,8 +3472,8 @@
         "docs/reference/language/option.md:66:Option::None",
         "docs/reference/language/quick-reference.md:182:Option::None",
         "docs/reference/language/semantic-kernel.md:50:Option::None",
-        "docs/reference/language/types.md:466:Option::None",
-        "docs/reference/language/types.md:471:Option::None"
+        "docs/reference/language/types.md:468:Option::None",
+        "docs/reference/language/types.md:473:Option::None"
       ],
       "layer": "reference",
       "migration_action": "relation_only",
@@ -3540,7 +3540,7 @@
       "current_carrier": "weak_to_strong",
       "evidence_refs": [
         "docs/reference/boxes-system/memory-finalization.md:150:weak_to_strong",
-        "docs/reference/language/types.md:442:weak_to_strong"
+        "docs/reference/language/types.md:444:weak_to_strong"
       ],
       "layer": "reference",
       "migration_action": "",
