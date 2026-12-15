@@ -398,17 +398,7 @@ fn check_function_inner(
     check_string: bool,
 ) -> Result<(), Vec<VerificationError>> {
     let has_control = function.blocks.values().any(|block| {
-        block.all_instructions().any(|inst| {
-            matches!(
-                inst,
-                MirInstruction::Invoke { .. }
-                    | MirInstruction::InvokeNormalResult { .. }
-                    | MirInstruction::ReturnFault { .. }
-                    | MirInstruction::FaultFrameEnter { .. }
-                    | MirInstruction::ArrayResidenceRelease { .. }
-                    | MirInstruction::StringResidenceInstall { .. }
-            )
-        })
+        block.all_instructions().any(MirInstruction::requires_fault_frame_v1)
     });
     let has_text_reads = function.blocks.values().any(|block| {
         block.all_instructions().any(|row| {

@@ -178,6 +178,21 @@ impl MirInstruction {
         }
     }
 
+    /// Whether this instruction belongs to a function's fault frame: it
+    /// enters, names or ends the frame, or releases a residence through it.
+    /// A function with one such instruction has exactly one frame (Verify).
+    pub(crate) fn requires_fault_frame_v1(&self) -> bool {
+        matches!(
+            self,
+            MirInstruction::Invoke { .. }
+                | MirInstruction::InvokeNormalResult { .. }
+                | MirInstruction::ReturnFault { .. }
+                | MirInstruction::FaultFrameEnter { .. }
+                | MirInstruction::ArrayResidenceRelease { .. }
+                | MirInstruction::StringResidenceInstall { .. }
+        )
+    }
+
     /// Get the destination ValueId if this instruction produces a value
     pub fn dst_value(&self) -> Option<ValueId> {
         match self {
