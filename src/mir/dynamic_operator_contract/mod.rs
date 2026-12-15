@@ -7,7 +7,9 @@
 mod issuer;
 mod model;
 
-pub(crate) use issuer::issue_dynamic_operator_execution_envelope_v1;
+pub(crate) use issuer::{
+    comparison_domain_verdict_v1, issue_dynamic_operator_execution_envelope_v1, ComparisonDomainVerdictV1,
+};
 pub(crate) use model::{
     DynamicOperatorDomainV1, DynamicOperatorFamilyV1, DynamicOperatorFaultV1,
     DynamicOperatorNormalResultV1,

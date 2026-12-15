@@ -237,6 +237,21 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(plan)
     }
 
+    /// An ordering inside `statement` whose fixed operand classes the
+    /// operator law refuses (the first by source site).
+    pub(in crate::mir) fn refused_comparison_in_statement_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        statement: &crate::mir::resolved_semantics::SourceStmtSiteV1,
+    ) -> Option<crate::mir::resolved_semantics::home_new_prefix::RefusedComparisonV1> {
+        self.completion_for_owner(owner)?
+            .cleanup()
+            .root_flow()?
+            .refused_comparisons_v1()
+            .find(|(site, _)| site.node().segments().starts_with(statement.node().segments()))
+            .map(|(_, refused)| *refused)
+    }
+
     /// Resolve's null-equality evidence for the condition at `site`.
     pub(in crate::mir) fn null_comparison_evidence_v1(
         &self,

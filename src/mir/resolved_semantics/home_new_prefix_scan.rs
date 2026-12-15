@@ -61,6 +61,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 input.owner(), statement.site(), statement.node());
         }
         covered_statements.push(statement.site().clone());
+        locals.record_refused_comparisons_v1(statement.site());
         locals.visit_source_loop_statement_v1(body, statement.site(), index);
         if matches!(statement.node(), ASTNode::Program { .. }) {
             let Ok(child) = input.source().child_body_from_stmt(

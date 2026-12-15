@@ -27,7 +27,14 @@ mod field_readiness;
 mod scalar;
 #[path = "home_prefix_source_loop.rs"]
 pub(super) mod source_loop;
-pub(crate) use observe::{NonNullScalarOperandV1, NullComparisonEvidenceV1};
+pub(crate) use observe::{refused_comparisons_in_statement_v1, NonNullScalarOperandV1, NullComparisonEvidenceV1};
+
+/// The ordering family and the two fixed operand classes the law refuses.
+pub(crate) type RefusedComparisonV1 = (
+    crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1,
+    crate::mir::dynamic_operator_contract::DynamicOperatorValueClassV1,
+    crate::mir::dynamic_operator_contract::DynamicOperatorValueClassV1,
+);
 pub(crate) use scalar::{
     BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, SourceScalarKind,
 };
@@ -152,6 +159,7 @@ pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
     comparison_sources: std::rc::Rc<borrowed_integer_comparison::SourcesByStatement>,
     comparison_prefix_homes: std::rc::Rc<std::cell::RefCell<borrowed_integer_comparison::ComparisonPrefixHomes>>,
     null_comparisons: std::rc::Rc<std::cell::RefCell<BTreeMap<SourceExprSiteV1, Option<observe::NullComparisonEvidenceV1>>>>,
+    refused_comparisons: std::rc::Rc<std::cell::RefCell<BTreeMap<SourceExprSiteV1, RefusedComparisonV1>>>,
     source_value_class_facts: Option<std::rc::Rc<crate::mir::resolved_semantics::source_value_class::SourceValueClassFactsV1>>,
 }
 
@@ -202,6 +210,7 @@ impl<'source> PrefixLocalFlow<'source> {
             comparison_sources: std::rc::Rc::new(comparisons),
             comparison_prefix_homes: Default::default(),
             null_comparisons: Default::default(),
+            refused_comparisons: Default::default(),
             source_value_class_facts,
         }
     }
@@ -704,6 +713,11 @@ impl super::RootHomeFlow {
     /// Resolve's null-equality evidence for the condition at `site`.
     pub(crate) fn null_comparison_v1(&self, site: &SourceExprSiteV1) -> Option<&NullComparisonEvidenceV1> {
         self.null_comparisons.get(site)
+    }
+
+    /// Orderings whose fixed operand classes the law refuses, by site.
+    pub(crate) fn refused_comparisons_v1(&self) -> impl Iterator<Item = (&SourceExprSiteV1, &RefusedComparisonV1)> {
+        self.refused_comparisons.iter()
     }
 }
 

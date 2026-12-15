@@ -44,11 +44,16 @@ pub(super) fn qualify_comparison_operation_v1(
             _ => None,
         }
     };
-    let (lhs, rhs) = (class(binary.lhs())?, class(binary.rhs())?);
-    if lhs == DynamicOperatorValueClassV1::Dynamic && rhs == DynamicOperatorValueClassV1::Dynamic {
+    let (lhs, rhs) = (class(binary.lhs()), class(binary.rhs()));
+    if lhs == Some(DynamicOperatorValueClassV1::Dynamic) && rhs == Some(DynamicOperatorValueClassV1::Dynamic) {
         return None;
     }
-    let envelope = issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(family, lhs, rhs)).ok()?;
+    // A refused or undetermined pair has no loan; the law answers once.
+    let crate::mir::dynamic_operator_contract::ComparisonDomainVerdictV1::Permitted(envelope) =
+        crate::mir::dynamic_operator_contract::comparison_domain_verdict_v1(family, lhs, rhs)
+    else {
+        return None;
+    };
     if envelope.normal_result() != DynamicOperatorNormalResultV1::TrivialBool {
         return None;
     }
