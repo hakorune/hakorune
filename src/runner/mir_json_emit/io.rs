@@ -52,11 +52,12 @@ pub fn emit_mir_json_for_harness_bin(
 /// Public MIR and object-only callers continue using the ordinary writer.
 pub(crate) fn emit_mir_json_for_legacy_exe(
     module: &crate::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     path: &std::path::Path,
 ) -> Result<(), String> {
     let refreshed = refreshed_export_module(module)?;
     let module = refreshed.module();
-    let mut root = build_mir_json_root(module)?;
+    let mut root = super::root::build_legacy_exe_root(module, proven)?;
     annotate_process_result_projection(module, &mut root);
     write_mir_json_root(path, &root)
 }

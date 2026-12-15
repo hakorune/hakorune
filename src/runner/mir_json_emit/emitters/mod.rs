@@ -54,13 +54,41 @@ pub(crate) fn emit_non_phi_instructions(
     >,
     insts: &mut Vec<serde_json::Value>,
 ) -> Result<(), String> {
+    emit_non_phi_instructions_with_proven(
+        func, block, local_slot_writes, None, canonical_transport, string_seed,
+        boxed_sum_abi_plans, boxed_sum_site_plans, insts,
+    )
+}
+
+/// As above; a NullCompare whose result the compiler proved is written as
+/// that Bool constant, the transcription of the finished result.
+pub(crate) fn emit_non_phi_instructions_with_proven(
+    func: &crate::mir::MirFunction,
+    block: &crate::mir::BasicBlock,
+    local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
+    proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
+    canonical_transport: bool,
+    string_seed: bool,
+    boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
+    boxed_sum_site_plans: &std::collections::BTreeMap<
+        (crate::mir::BasicBlockId, usize),
+        crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
+    >,
+    insts: &mut Vec<serde_json::Value>,
+) -> Result<(), String> {
     for (instruction_index, inst) in block.instructions.iter().enumerate() {
         if let I::Phi { .. } = inst {
             continue;
         }
         let copy = local_slot_writes
             .and_then(|proofs| proofs.copy_operands(func, block.id, instruction_index, inst))
-            .map(|(dst, src)| I::Copy { dst, src });
+            .map(|(dst, src)| I::Copy { dst, src })
+            .or_else(|| match (proven, inst) {
+                (Some(proven), I::NullCompare { dst, .. }) => proven
+                    .result(&func.signature.name, *dst)
+                    .map(|value| I::Const { dst: *dst, value: crate::mir::ConstValue::Bool(value) }),
+                _ => None,
+            });
         let value = emit_instruction(
             func,
             block.id,
