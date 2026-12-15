@@ -450,23 +450,20 @@ impl<'module> PublishedMirBackendView<'module> {
 
     /// Source artifact selection calls this only after strict verification of
     /// the final module. The borrowed proofs cannot outlive that module.
-    pub(super) fn bind_verified_local_slot_writes(mut self) -> Self {
+    /// A write the consumer cannot elide keeps the route; breakage is returned.
+    pub(super) fn bind_verified_local_slot_writes(mut self) -> Result<Self, String> {
+        use crate::mir::local_slot_backend_capability::{local_slot_fit_v1, LocalSlotFitV1};
         let proofs = VerifiedLocalSlotWrites::verify(self.module);
-        if !proofs.has_writes() {
-            return self;
-        }
-        if self.route == PublishedStaticMethodRouteV1::ExplicitCompatibility
-            && crate::mir::local_slot_backend_capability::enforce_local_slot_backend_supported(
-                self.module,
-                "ny-llvmc-obj",
-                Some(&proofs),
-            )
-            .is_ok()
+        let fit = local_slot_fit_v1(self.module, &proofs)?;
+        if fit == LocalSlotFitV1::Ready
+            && self.route == PublishedStaticMethodRouteV1::ExplicitCompatibility
         {
             self.route = PublishedStaticMethodRouteV1::CanonicalTyped;
         }
-        self.local_slot_writes = Some(proofs);
-        self
+        if proofs.has_writes() {
+            self.local_slot_writes = Some(proofs);
+        }
+        Ok(self)
     }
 
     /// Source artifact selection calls this only with the strict final Verify

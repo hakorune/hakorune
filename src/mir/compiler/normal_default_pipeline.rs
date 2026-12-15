@@ -674,7 +674,7 @@ impl MirCompiler {
                     .map_err(|error| error.to_string())?
                     .bind_finalized_root_handoff(retained_root.as_ref())?
                     .bind_strict_final_verification(&artifact_verification)
-                    .bind_verified_local_slot_writes()
+                    .bind_verified_local_slot_writes()?
                     .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
                 if view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
