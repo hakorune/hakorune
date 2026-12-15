@@ -1,0 +1,130 @@
+//! Resolve's one record of the comparison-domain law for a function: every
+//! comparison site with the law's answer (permitted, refused, undetermined).
+//! The record is built from the function's own resolved source, so it exists
+//! for every function whether or not a lifecycle walk kept a root flow; a
+//! Local the source leaves open takes the class that walk observed, if any.
+use super::{ResolvedLiteralSourceV1, SourceExprSiteV1, SourceStmtSiteV1};
+use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::dynamic_operator_contract::{
+    comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorFamilyV1,
+    DynamicOperatorValueClassV1,
+};
+use std::collections::BTreeMap;
+
+/// The ordering family and the two fixed operand classes the law refuses.
+pub(crate) type RefusedComparisonV1 =
+    (DynamicOperatorFamilyV1, DynamicOperatorValueClassV1, DynamicOperatorValueClassV1);
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ComparisonDomainRecordV1 {
+    verdicts: BTreeMap<SourceExprSiteV1, ComparisonDomainVerdictV1>,
+}
+
+impl ComparisonDomainRecordV1 {
+    pub(crate) fn of(
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        observed: impl Fn(&SourceExprSiteV1) -> Option<DynamicOperatorValueClassV1>,
+    ) -> Self {
+        let class = |site: &SourceExprSiteV1| operand_class_v1(input, site).or_else(|| observed(site));
+        let source = input.function().expression_source();
+        let verdicts = source
+            .binaries()
+            .filter_map(|binary| {
+                let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
+                    binary.operator(),
+                )?;
+                let verdict = comparison_domain_verdict_v1(
+                    family,
+                    class(binary.lhs()),
+                    class(binary.rhs()),
+                );
+                Some((binary.site().clone(), verdict))
+            })
+            .collect();
+        Self { verdicts }
+    }
+
+    /// The first refused ordering, by source site, inside `statement`.
+    pub(crate) fn first_refused_within(&self, statement: &SourceStmtSiteV1) -> Option<RefusedComparisonV1> {
+        self.verdicts.iter().find_map(|(site, verdict)| match verdict {
+            ComparisonDomainVerdictV1::Refused { family, left, right }
+                if site.node().segments().starts_with(statement.node().segments()) =>
+            {
+                Some((*family, *left, *right))
+            }
+            _ => None,
+        })
+    }
+}
+
+/// A fixed operand class from the source alone: a literal's own class, the
+/// declared or reaching-definition scalar class of a Local or formal, or the
+/// result class of the operation that defines that Local.
+fn operand_class_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &SourceExprSiteV1,
+) -> Option<DynamicOperatorValueClassV1> {
+    if let Some(ResolvedLiteralSourceV1::String(_)) = input.function().expression_source().literal(site) {
+        return Some(DynamicOperatorValueClassV1::String);
+    }
+    super::borrowed_integer_comparison::scalar_comparison_class_v1(input, site)
+        .or_else(|| result_class_v1(input, &reaching_definition_v1(input, site)?))
+}
+
+/// The expression whose value reaches the Local read at `site`; a join or
+/// an incomplete flow has none.
+fn reaching_definition_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &SourceExprSiteV1,
+) -> Option<SourceExprSiteV1> {
+    let function = input.function();
+    let super::ResolvedLexicalRefV1::Local(binding) = function.variable_ref(site)? else {
+        return None;
+    };
+    let flow = function.expression_source().value_flow()?;
+    let root = flow.alias_origin(flow.read(site, binding)?, |site| function.variable_ref(site))?;
+    match flow.origin(root)? {
+        super::source_value_flow::SourceValueOriginV1::Expression(source) => Some(source.clone()),
+        _ => None,
+    }
+}
+
+/// The class an operation's value has whenever it has one: a comparison or
+/// logical operation is Bool, `not` is Bool, and an arithmetic operation has
+/// the class the operation law gives its operand classes.
+fn result_class_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    site: &SourceExprSiteV1,
+) -> Option<DynamicOperatorValueClassV1> {
+    use crate::mir::resolved_value_profile::expression_class::{
+        binary_expression_class_v1, binary_operator_yields_bool_v1, ExpressionValueClassV1 as Value,
+    };
+    use super::ResolvedUnaryOperatorV1 as Unary;
+    use DynamicOperatorValueClassV1 as Class;
+    let source = input.function().expression_source();
+    if let Some(binary) = source.binary(site) {
+        if binary_operator_yields_bool_v1(binary.operator()) {
+            return Some(Class::Bool);
+        }
+        let value = |class| match class {
+            Class::I64 => Some(Value::I64),
+            Class::String => Some(Value::String),
+            Class::Bool => Some(Value::Bool),
+            _ => None,
+        };
+        let lhs = value(operand_class_v1(input, binary.lhs())?)?;
+        let rhs = value(operand_class_v1(input, binary.rhs())?)?;
+        return match binary_expression_class_v1(binary.operator(), lhs, rhs).ok()? {
+            Value::I64 => Some(Class::I64),
+            Value::String => Some(Class::String),
+            Value::Bool => Some(Class::Bool),
+            _ => None,
+        };
+    }
+    match source.unary(site).map(|unary| (unary.operator(), unary.operand())) {
+        Some((Unary::Not, _)) => Some(Class::Bool),
+        Some((Unary::Copy, operand)) => operand_class_v1(input, operand),
+        Some(_) => None,
+        None => operand_class_v1(input, site),
+    }
+}

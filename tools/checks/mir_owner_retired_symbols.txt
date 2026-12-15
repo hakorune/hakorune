@@ -78,3 +78,7 @@ issue_blocks_length_chain
 # DL-17d-g: broad parameter scan and separate MapSlot receiver class.
 prove_parameter_class
 borrowed_map_local_receiver_source_v1
+# XR-4c: the walk-held refused map and its lookups.
+record_refused_comparisons_v1
+refused_comparisons_in_statement_v1
+refused_comparison_in_statement_v1

@@ -145,6 +145,8 @@ approved.setdefault("computed_argument_normal_order_assemblers", 3)
 # ST-17 retains a single issuer for lexical Dynamic aliases and writes.
 approved.setdefault("dynamic_alias_support_issuers", 1)
 approved.setdefault("dynamic_rebind_home_writers", 1)
+# XR-4c retires the nearest-statement, parent and literal-rescan lookups.
+approved.setdefault("comparison_refusal_pickers", 3)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
