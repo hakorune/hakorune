@@ -244,7 +244,6 @@ impl NyashRunner {
                 &compile_result.module,
                 &compile_result.proven_null_comparisons,
                 std::path::Path::new(out),
-                groups.emit.emit_exe_nyrt.as_deref(),
             ) {
                 Ok(kind) => {
                     report_physical_program(kind, out);

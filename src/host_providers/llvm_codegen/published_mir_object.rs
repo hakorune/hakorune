@@ -212,16 +212,6 @@ fn compile_published_view_artifact<'session>(
     }
 }
 
-pub(crate) fn dump_published_module_exe_program(
-    module: &MirModule,
-    out: &Path,
-    nyrt_dir: Option<&str>,
-) -> Result<Option<&'static str>, String> {
-    let view = PublishedMirBackendView::try_new(module)
-        .map_err(|error| format!("published MIR backend admission failed: {error}"))?;
-    dump_published_view_exe_program(&view, out, nyrt_dir)
-}
-
 pub(crate) fn dump_published_view_exe_program(
     view: &PublishedMirBackendView<'_>,
     out: &Path,
