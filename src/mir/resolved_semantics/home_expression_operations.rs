@@ -297,14 +297,11 @@ pub(super) fn qualify_expression_operations_v1(
                 | ResolvedBinaryOperatorV1::Modulo
         ) && !source_dynamic_sub
         {
-            let needs_divisor = matches!(
-                binary.operator(),
-                ResolvedBinaryOperatorV1::Divide | ResolvedBinaryOperatorV1::Modulo
-            );
+            let needs_divisor = ExpressionScalarOperationLoanV1::original_integer_operator_law_v1(binary.operator())
+                .is_some_and(|(_, needs_divisor)| needs_divisor);
             if !coverage.covers_scalar_arithmetic_v1(
                 classes.first() == Some(&Leaf::Value(Class::I64)),
                 classes[index] == Leaf::Value(Class::I64),
-                needs_divisor,
             ) || [binary.lhs(), binary.rhs()].iter().any(|site| {
                 source
                     .nodes()
@@ -325,23 +322,8 @@ pub(super) fn qualify_expression_operations_v1(
                 })
                 .filter(|read| read.exact_integer_value_v1().is_some())
                 .cloned();
-            let divisor = if matches!(
-                binary.operator(),
-                ResolvedBinaryOperatorV1::Divide | ResolvedBinaryOperatorV1::Modulo
-            ) {
-                match divisor_read.as_ref() {
-                    Some(read) => read.exact_integer_value_v1(),
-                    None => source.nodes().iter().find_map(|node| {
-                        (node.site() == binary.rhs())
-                            .then(|| match node.source() {
-                                ExpressionNodeSourceV1::Literal(
-                                    ResolvedLiteralSourceV1::Integer(value),
-                                ) => Some(*value),
-                                _ => None,
-                            })
-                            .flatten()
-                    }),
-                }
+            let divisor = if needs_divisor {
+                ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(source, binary, divisor_read.as_ref())
             } else {
                 None
             };

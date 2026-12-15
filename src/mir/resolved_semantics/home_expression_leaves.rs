@@ -36,14 +36,15 @@ impl ExpressionLeafProfileV1 {
     ) -> bool {
         self != Self::BoolCondition || exact_integer_operands || owned_text_add
     }
+    /// A condition evaluates an I64 operation node wherever it sits; a
+    /// divisor is proven positive by the operation's own issuer.
     pub(super) fn covers_scalar_arithmetic_v1(
         self,
         integer_root: bool,
         integer_node: bool,
-        needs_divisor: bool,
     ) -> bool {
         if self == Self::BoolCondition {
-            integer_node && !needs_divisor
+            integer_node
         } else {
             integer_root
         }

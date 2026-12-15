@@ -58,27 +58,8 @@ impl ExpressionScalarOperationLoanV1 {
         }
         let (_, needs_divisor) = Self::original_integer_operator_law_v1(binary.operator())?;
         if needs_divisor {
-            let original_value = match divisor_read.as_ref() {
-                Some(read)
-                    if read.read() == binary.rhs() && read.binding().owner() == source.owner() =>
-                {
-                    read.exact_integer_value_v1()
-                }
-                Some(_) => None,
-                None => source.nodes().iter().find_map(|node| {
-                    (node.site() == binary.rhs())
-                        .then(|| match node.source() {
-                            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(
-                                value,
-                            )) => Some(*value),
-                            _ => None,
-                        })
-                        .flatten()
-                }),
-            };
-            if !positive_divisor.is_some_and(|value| value > 0)
-                || original_value != positive_divisor
-            {
+            let proven = Self::proven_positive_divisor_v1(&source, binary, divisor_read.as_ref());
+            if proven.is_none() || proven != positive_divisor {
                 return None;
             }
         } else if positive_divisor.is_some() || divisor_read.is_some() {
@@ -92,6 +73,30 @@ impl ExpressionScalarOperationLoanV1 {
             divisor_read,
         });
         Some(loan)
+    }
+    /// The divisor of a Div or Mod node when the source proves it positive:
+    /// an Integer literal, or the exact Integer value of the current read.
+    /// Selection, qualification and issue all ask this one question.
+    pub(crate) fn proven_positive_divisor_v1(
+        source: &ExpressionSourcePlanV1,
+        binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+        divisor_read: Option<&super::super::CurrentScalarReadV1>,
+    ) -> Option<i64> {
+        let value = match divisor_read {
+            Some(read) if read.read() == binary.rhs() && read.binding().owner() == source.owner() => {
+                read.exact_integer_value_v1()
+            }
+            Some(_) => None,
+            None => source.nodes().iter().find_map(|node| {
+                (node.site() == binary.rhs())
+                    .then(|| match node.source() {
+                        ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
+                        _ => None,
+                    })
+                    .flatten()
+            }),
+        };
+        value.filter(|value| *value > 0)
     }
     /// Source operator law only; operand membership and execution stay with the qualifier.
     pub(crate) fn original_integer_operator_law_v1(
