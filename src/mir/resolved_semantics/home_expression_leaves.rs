@@ -43,7 +43,7 @@ impl ExpressionLeafProfileV1 {
         integer_root: bool,
         integer_node: bool,
     ) -> bool {
-        if self == Self::BoolCondition {
+        if matches!(self, Self::BoolCondition | Self::LocalInitializer) {
             integer_node
         } else {
             integer_root

@@ -62,13 +62,6 @@ pub(crate) fn emit_terminator(
     canonical_transport: bool,
     plugin_declarations: &mut crate::mir::instruction::plugin_wire::PluginWireDeclarations,
 ) -> Result<serde_json::Value, String> {
-    if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
-        return Err(format!(
-            "MIR JSON emit contract violation: unsupported terminator {}",
-            crate::mir::contracts::backend_core_ops::instruction_tag(term)
-        ));
-    }
-
     match term {
         MirInstruction::Invoke { .. } | MirInstruction::ReturnFault { .. } => {
             super::invoke::emit(term, canonical_transport, Some(plugin_declarations))

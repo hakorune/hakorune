@@ -103,13 +103,19 @@ impl OrdinaryNewClaimLedgerV1 {
         let consumer_frame_free_proved = self.root_owner()
             .is_some_and(|root| root != frame.source().owner())
             || self.expression_root_cleanup_v1(frame)?.is_some()
-            // Null observation keeps its existing non-owning Local protocol.
-            // Scalar/Text consumers retain their existing publication frame;
-            // operand/call/owned-result Faults are checked below independently.
+            // A Local initializer only places its settled value in the plain
+            // binding: a Null observation keeps its non-owning protocol, and a
+            // settled I64 or Bool needs no conversion, ownership or cleanup.
+            // Operand, call, checked-operation and owned-result Faults are
+            // still decided by the evaluation below, independently.
             || matches!(frame.source().root(),
                 crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. })
-                && matches!(frame.comparison_plan_v1(0), Ok(Some(plan)) if matches!(plan.kind(),
-                    crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionKindV1::Null));
+                && (matches!(frame.comparison_plan_v1(0), Ok(Some(plan)) if matches!(plan.kind(),
+                    crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionKindV1::Null))
+                    || matches!(frame.root_class(),
+                        crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
+                            crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64
+                            | crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool)));
         Ok(frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
             .map(|row| row.source.requires_checked_field_read_v1())))
     }

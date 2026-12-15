@@ -258,7 +258,11 @@ pub(super) fn initializer_core_i64_reaches_the_normal_compiler_with_original_rea
             );
             let mut consumed = false;
             let result = crate::mir::MirCompiler::with_options(methods.contains("make(")).compile_normal_with_published(
-                crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()).for_closed_app_executable(),
+                // The caller names the runtime: this test reads the V4
+                // physical input, not the CLI's choice without a runtime.
+                crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
+                    .for_closed_app_executable()
+                    .with_explicit_runtime_v1(true),
                 |view, verification| {
                     verification.as_ref().map_err(|errors| format!("{errors:?}"))?;
                     let input = view.issue_lifecycle_physical_abi_input()?;
@@ -374,6 +378,44 @@ pub(super) fn initializer_core_i64_reaches_the_normal_compiler_with_original_rea
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    });
+    }).unwrap().join().unwrap();
+}
+
+/// Without a named runtime, these Ready initializers have no compatibility
+/// executable: the generic writer cannot represent their String length, so
+/// the closed application asks for the runtime directory instead.
+pub(super) fn initializer_core_i64_without_a_runtime_asks_for_it() {
+    std::thread::Builder::new().name("initializer-core-i64-no-runtime".into())
+        .stack_size(32 * 1024 * 1024).spawn(|| {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        for body in [
+            "local n = \"abc\".length()",
+            "local text = \"abc\" local n = text.length()",
+            "local start = 1 local alias = start local n = alias + \"abc\".length()",
+            "local first = \"abc\".length() local next = first + \"d\".length()",
+        ] {
+            let text = format!("static box Main {{ main() {{ {body} return 0 }} }}");
+            let source = crate::mir::test_support::callable_source(
+                &text,
+                crate::parser::ParserBuildConfig::default(),
+            );
+            let mut prepare = |module: &crate::mir::MirModule,
+                               proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1| {
+                crate::runner::modes::common_util::exec::prepare_compat_exe_root(module, proven).0
+            };
+            let result = crate::mir::MirCompiler::with_options(false).compile_normal_with_published_and_compat(
+                crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
+                    .for_closed_app_executable(),
+                Some(&mut prepare),
+                |_, _| Ok(()),
+            );
+            match result {
+                Err(error) => assert_eq!(error, crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1, "{text}"),
+                Ok(_) => panic!("{text}: a Ready String length asks for the runtime"),
+            }
+        }
     });
     }).unwrap().join().unwrap();
 }

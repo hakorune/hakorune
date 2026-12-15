@@ -515,6 +515,58 @@ fn emit_legacy_exe(
     )
 }
 
+/// Prepare, once, the compatibility executable's input for a program the Fit
+/// made Ready while the caller named no runtime: every contract is validated
+/// (broken), the old route's backend capability and the generic transport
+/// decide what it cannot execute (outside), and the root is built.
+pub(crate) fn prepare_compat_exe_root(
+    module: &nyash_rust::mir::MirModule,
+    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
+) -> (crate::mir::CompatPreparationV1, Option<serde_json::Value>) {
+    use crate::mir::backend_capability::CompatCapabilityV1;
+    use crate::mir::CompatPreparationV1 as Preparation;
+    use crate::runner::mir_json_emit::CompatExeRootV1 as Root;
+    let mut backend_ready = module.clone();
+    if let Err(error) = crate::mir::semantic_refresh::refresh_module_semantic_metadata(&mut backend_ready) {
+        return (Preparation::Broken(error), None);
+    }
+    match crate::mir::backend_capability::compat_capability_v1(&backend_ready, "ny-llvmc-exe") {
+        Err(error) => return (Preparation::Broken(error), None),
+        Ok(CompatCapabilityV1::Outside) => return (Preparation::Outside, None),
+        Ok(CompatCapabilityV1::Ready) => {}
+    }
+    match crate::runner::mir_json_emit::compat_exe_root(&backend_ready, proven) {
+        Root::Ready(root) => (Preparation::Prepared, Some(root)),
+        Root::Unsupported => (Preparation::Outside, None),
+        Root::Broken(error) => (Preparation::Broken(error), None),
+    }
+}
+
+/// Emit the compatibility executable from its prepared root.
+pub(crate) fn emit_compat_exe_from_root(
+    root: &serde_json::Value,
+    exe_out: &str,
+    nyrt_dir: Option<&str>,
+    extra_libs: Option<&str>,
+) -> Result<(), String> {
+    emit_json_and_run_ny_llvmc_emit_exe(
+        |json_path| crate::runner::mir_json_emit::write_compat_exe_root(root, json_path)
+            .map_err(|error| format!("MIR JSON emit error: {error}")),
+        exe_out,
+        nyrt_dir,
+        extra_libs,
+        None,
+        None,
+    )
+}
+
+/// Write the compatibility physical program from its prepared root.
+pub(crate) fn dump_compat_exe_root(root: &serde_json::Value, out: &Path) -> Result<&'static str, String> {
+    crate::runner::mir_json_emit::write_compat_exe_root(root, out)
+        .map_err(|error| format!("MIR JSON emit error: {error}"))?;
+    Ok("compat-process")
+}
+
 /// The compatibility result's physical program. The artifact lane already
 /// selected compatibility for it, so the module is not classified again.
 pub(crate) fn dump_exe_program(

@@ -49,6 +49,7 @@ pub(crate) use io::emit_mir_json_string_for_unpublished_candidate;
 #[cfg(feature = "llvm-boundary")]
 pub(crate) use io::emit_mir_json_for_selected_dynamic_exe;
 pub(crate) use io::{emit_mir_json_for_legacy_exe, emit_published_body};
+pub(crate) use io::{compat_exe_root, write_compat_exe_root, CompatExeRootV1};
 pub(crate) use io::emit_mir_json_for_published_view;
 pub use io::{
     emit_mir_json_for_harness, emit_mir_json_for_harness_bin,
