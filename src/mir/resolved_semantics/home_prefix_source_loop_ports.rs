@@ -175,6 +175,7 @@ fn producer_is_covered_in_query(
                     }
                     CurrentScalarProducerV1::CheckedInteger(_) | CurrentScalarProducerV1::ExternalScalar { .. } => return false,
                     CurrentScalarProducerV1::Integer { .. }
+                    | CurrentScalarProducerV1::Bool { .. }
                     | CurrentScalarProducerV1::SignedEntry(_)
                     | CurrentScalarProducerV1::LoopHeader(_) => return true,
                     CurrentScalarProducerV1::LoopAfter { product, .. } => {

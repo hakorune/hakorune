@@ -42,6 +42,7 @@ pub(super) fn prepare_scalar_binding_producer(
                                                 Producer::Initializer(_) => "Initializer".to_owned(),
                                                 Producer::Operation(_) => "Operation".to_owned(),
                                                 Producer::Integer { value, .. } => format!("Integer({value})"),
+                                                Producer::Bool { value, .. } => format!("Bool({value})"),
                                                 Producer::Call(_) => "Call".to_owned(),
                                                 Producer::ExternalScalar { .. } => "ExternalScalar".to_owned(),
                                                 Producer::FieldRead(_) => "FieldRead".to_owned(),

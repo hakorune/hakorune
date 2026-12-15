@@ -27,6 +27,13 @@ pub(crate) enum CurrentScalarProducerV1 {
         binding: BindingRefV1,
         value: i64,
     },
+    /// A Local initialized by a Bool literal: its original site, binding and
+    /// value. Never a divisor, a rebind or a join input.
+    Bool {
+        site: SourceExprSiteV1,
+        binding: BindingRefV1,
+        value: bool,
+    },
     Call(LocalCallObservationV1),
     ExternalScalar { site: OwnedExprSiteV1, binding: BindingRefV1 },
     FieldRead(Rc<super::super::field_read::ScalarFieldReadSourceV1>),
@@ -277,8 +284,8 @@ impl PrefixLocalFlow<'_> {
             if binding.owner() != self.input.owner() {
                 return None;
             }
-            // Only Integer reads have literal/field/call/rebind producers; an
-            // exact Bool read is produced by its Local initializer frame alone.
+            // Only Integer reads have field/call/rebind producers; an exact Bool
+            // read is produced by its Local initializer frame or literal alone.
             let frame_class = |frame: &CheckedInitializerExpressionFrameV1| match kind {
                 SourceScalarKind::Integer => frame.is_i64(),
                 SourceScalarKind::Bool => frame.is_bool(),
@@ -438,6 +445,14 @@ impl PrefixLocalFlow<'_> {
                                 binding: initializer.binding(),
                                 value: *value,
                             }
+                        } else if let Some(ResolvedLiteralSourceV1::Bool(value)) =
+                            function.expression_source().literal(original)
+                        {
+                            CurrentScalarProducerV1::Bool {
+                                site: original.clone(),
+                                binding: initializer.binding(),
+                                value: *value,
+                            }
                         } else {
                             let plans = self.expression_plans.borrow();
                             let mut operations = plans
@@ -495,11 +510,17 @@ impl PrefixLocalFlow<'_> {
                     _ => return None,
                 }
             };
-            // A Bool read is produced by its Local initializer frame alone; rebinds
-            // and joins have no Bool producer law.
-            if kind == SourceScalarKind::Bool
-                && !matches!(producer, CurrentScalarProducerV1::Initializer(_))
-            {
+            // A read keeps the producer of its own class. A Bool read is produced
+            // by its Local initializer frame or literal alone; rebinds and joins
+            // have no Bool producer law.
+            let fits = match kind {
+                SourceScalarKind::Integer => !matches!(producer, CurrentScalarProducerV1::Bool { .. }),
+                SourceScalarKind::Bool => matches!(
+                    producer,
+                    CurrentScalarProducerV1::Initializer(_) | CurrentScalarProducerV1::Bool { .. }
+                ),
+            };
+            if !fits {
                 return None;
             }
             Some((origin, producer))
