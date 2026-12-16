@@ -263,9 +263,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         .iter()
         .enumerate()
         .filter_map(|(node, original)| {
-            (prepared.is_active_reference(node)
-                && matches!(original.source(), ExpressionNodeSourceV1::Reference(_)))
-            .then(|| {
+            prepared.is_active_reference(node).then(|| {
                 dynamic_invocation_reference(original.site())
                     .map(|frame| {
                         (
@@ -362,9 +360,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             reject_rebind!("owned-result-destination");
         }
     }
-    let Some(frame) = CheckedBindingWriteV1::new(evaluation, *target, destination) else {
-        reject_rebind!("reference-coverage");
-    };
+    let frame = CheckedBindingWriteV1::new(evaluation, *target, destination);
     let candidate = HomeExpressionPlanV1 {
         rebind_frame: Some(Rc::new(frame)),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))

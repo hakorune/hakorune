@@ -204,61 +204,40 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         );
     }
     let mut seed_nodes = std::collections::BTreeSet::new();
-    let mut finite_proofs = BTreeMap::new();
+    // Entry and loop Dynamic reads, once seed_nodes has refused a duplicate:
+    // (group, node, proof). Unlike the later reads, they reject when the call
+    // transfers their node.
+    let mut transfer_rejecting = Vec::new();
     for read in finite_entry_reads {
         let requirement = read.requirement();
         let node = requirement.node();
         if !core.signed_operand_contains(requirement.read())
             || text_reference(requirement.read())
                 != Some((requirement.binding(), requirement.formal().1))
-            || source.nodes().get(node).is_none_or(|original| {
-                original.site() != requirement.read()
-                    || !matches!(original.source(), ExpressionNodeSourceV1::Reference(
-                        crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)
-                    ) if *binding == requirement.binding())
-            })
+            || !original_local_read_v1(&source, node, requirement.read(), requirement.binding())
             || !read.signed_only()
             || read.leaf_class(None) != Some(Leaf::Value(Class::I64))
             || !seed_nodes.insert(node)
-            || finite_proofs
-                .insert(
-                    node,
-                    CheckedExpressionReferenceV1::FiniteEntry {
-                        read: read.clone(),
-                        exclusion: None,
-                    },
-                )
-                .is_some()
         {
             return Ok(None);
         }
+        let proof = CheckedExpressionReferenceV1::FiniteEntry { read: read.clone(), exclusion: None };
+        transfer_rejecting.push((0, node, proof));
     }
-    let mut dynamic_proofs = BTreeMap::new();
     for read in dynamic_entry_reads {
         let requirement = read.requirement();
         let node = requirement.node();
         if !core.dynamic_operand_contains(requirement.read())
             || text_reference(requirement.read())
                 != Some((requirement.binding(), requirement.formal().1))
-            || source.nodes().get(node).is_none_or(|original| {
-                original.site() != requirement.read()
-                    || !matches!(original.source(), ExpressionNodeSourceV1::Reference(
-                        crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)
-                    ) if *binding == requirement.binding())
-            })
+            || !original_local_read_v1(&source, node, requirement.read(), requirement.binding())
             || !read.corroborates_original_read_v1()
             || !seed_nodes.insert(node)
-            || dynamic_proofs
-                .insert(
-                    node,
-                    CheckedExpressionReferenceV1::DynamicEntry(read.clone()),
-                )
-                .is_some()
         {
             return Ok(None);
         }
+        transfer_rejecting.push((1, node, CheckedExpressionReferenceV1::DynamicEntry(read.clone())));
     }
-    let mut loop_dynamic_proofs = BTreeMap::new();
     for read in loop_dynamic_reads {
         let Some(node) = source
             .nodes()
@@ -276,12 +255,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
             || !core.dynamic_operand_contains(read.read())
             || !read.matches_source_node(&source, node)
             || !seed_nodes.insert(node)
-            || loop_dynamic_proofs
-                .insert(
-                    node,
-                    CheckedExpressionReferenceV1::LoopDynamic(read.clone()),
-                )
-                .is_some()
         {
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[argument-expression] loop Dynamic source rejected read={:?} node={node} core_dynamic={} source_match={} duplicate_site={}",
@@ -290,7 +263,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
             }
             return Ok(None);
         }
+        transfer_rejecting.push((2, node, CheckedExpressionReferenceV1::LoopDynamic(read.clone())));
     }
+    // Finite, then Dynamic, then loop Dynamic; each group in node order.
+    transfer_rejecting.sort_by_key(|(group, node, _)| (*group, *node));
 
     let mut static_reads = Vec::new();
     let mut residence_reads = Vec::new();
@@ -335,10 +311,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         {
             return Ok(None);
         }
-        let index = read.node();
-        if source.nodes().get(index).is_none_or(|node| node.site() != read.read()
-            || !matches!(node.source(), ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == read.binding()))
-            || !seed_nodes.insert(index) { return Ok(None); }
+        if !original_local_read_v1(&source, read.node(), read.read(), read.binding())
+            || !seed_nodes.insert(read.node())
+        {
+            return Ok(None);
+        }
     }
     if crate::config::env::builder_debug_enabled() {
         eprintln!(
@@ -384,11 +361,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         }
         initial.push((node, CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
     }
-    for (node, proof) in finite_proofs
-        .into_iter()
-        .chain(dynamic_proofs)
-        .chain(loop_dynamic_proofs)
-    {
+    for (_, node, proof) in transfer_rejecting {
         if prepared.transfers_node_v1(node) {
             return Ok(None);
         }
@@ -502,15 +475,25 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         evaluation,
         source_loan: core,
     });
-    if !frame.evaluation().reference_coverage_is_exact() {
-        return Ok(None);
-    }
     let candidate = HomeExpressionPlanV1 {
         argument_frame: Some(frame),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)
         .map(Result::ok)
+}
+
+/// The one node, site and original Local binding check for an argument's
+/// Entry and Text reads before any of them is seeded.
+fn original_local_read_v1(
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    node: usize,
+    read: &SourceExprSiteV1,
+    binding: BindingRefV1,
+) -> bool {
+    source.nodes().get(node).is_some_and(|original| original.site() == read
+        && matches!(original.source(), ExpressionNodeSourceV1::Reference(
+            crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(actual)) if *actual == binding))
 }
 
 /// An existing checked operation can lend its owned result to the call.
