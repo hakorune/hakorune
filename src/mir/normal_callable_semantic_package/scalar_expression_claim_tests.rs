@@ -405,23 +405,28 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
     }
 }
 
-fn source_operations(
+/// The completed integer root operation of each Local initializer evaluation,
+/// for every owner: the operation itself, as the evaluation holds it.
+fn initializer_root_operations(
     package: &VerifiedNormalCallableSemanticPackageV1,
-) -> Vec<
-    std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>,
-> {
-    package
-        .batch()
-        .declarations()
-        .flat_map(|declaration| {
-            package
-                .ordinary_new_claim_ledger
-                .completion_for_owner(declaration.owner())
-                .and_then(|completion| completion.cleanup().root_flow())
-                .map(|flow| flow.scalar_operations().cloned().collect::<Vec<_>>())
-                .unwrap_or_default()
-        })
-        .collect()
+) -> Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionOperationLoanV1>> {
+    let mut rows = Vec::new();
+    for declaration in package.batch().declarations() {
+        package
+            .ordinary_new_claim_ledger
+            .visit_expression_evaluations_v1(declaration.owner(), &mut |evaluation| {
+                if evaluation.source().root().initializer().is_some() {
+                    rows.extend(evaluation.operations().iter().filter(|operation| {
+                        operation.node() == 0
+                            && std::rc::Rc::ptr_eq(operation.source(), evaluation.source())
+                            && operation.integer_operator_v1().is_some()
+                    }).cloned());
+                }
+                Ok(true)
+            })
+            .expect("expression evaluations");
+    }
+    rows
 }
 
 #[test]
@@ -431,35 +436,35 @@ fn scalar_source_retention_preserves_original_size_class_initializer_rows() {
         "../../../lang/src/hako_alloc/memory/size_class_box.hako"
     ))
     .unwrap();
-    let rows = source_operations(&package);
-    // B29–B31: Add is an optional original; the legacy Sub/Div sources stay mandatory.
-    assert_eq!(
-        rows.iter()
-            .filter(|row| row.integer_operator_v1() != Some(crate::mir::BinaryOp::Add))
-            .count(),
-        3
-    );
-    let optional: Vec<_> = rows
-        .iter()
-        .filter(|row| row.integer_operator_v1() == Some(crate::mir::BinaryOp::Add))
+    // The Sub and Div sources are the ledger's inventory; each keeps its own
+    // scalar source law.
+    let rows = scalar_sources(&package);
+    assert_eq!(rows.len(), 3, "the original Sub/Div sources");
+    // The Local Add root `x = bin + 3` is the evaluation's own root operation:
+    // an integer Add with no scalar source, chosen by its plan and children.
+    let adds: Vec<_> = initializer_root_operations(&package)
+        .into_iter()
+        .filter(|operation| {
+            let plan = operation.source();
+            let Some(binary) = plan.nodes()[0].binary() else { return false };
+            let node = |site| plan.nodes().iter().find(|node| node.site() == site).unwrap();
+            binary.operator() == Op::Add
+                && plan.root().initializer().is_some_and(|initializer|
+                    initializer.initializer_site() == Some(plan.nodes()[0].site())
+                        && initializer.binding().owner() == plan.owner())
+                && matches!(node(binary.lhs()).source(),
+                    crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Reference(_))
+                && matches!(node(binary.rhs()).source(),
+                    crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Literal(
+                        crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(3)))
+        })
         .collect();
-    let [add] = optional.as_slice() else {
-        panic!("one optional Add source")
+    let [add] = adds.as_slice() else {
+        panic!("one `bin + 3` initializer root: {}", adds.len())
     };
-    assert_eq!(add.binary().operator(), Op::Add);
-    assert_eq!(add.positive_divisor(), None);
-    let rhs = add
-        .plan()
-        .nodes()
-        .iter()
-        .find(|node| node.site() == add.binary().rhs())
-        .unwrap();
-    assert!(matches!(
-        rhs.source(),
-        crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Literal(
-            crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(3)
-        )
-    ));
+    assert_eq!(add.integer_operator_v1(), Some(crate::mir::BinaryOp::Add));
+    assert!(add.scalar_source_v1().is_none());
+    assert!(rows.iter().all(|row| row.binary().site() != add.source().nodes()[0].site()));
     assert_eq!(
         rows.iter()
             .filter(|row| row.binary().operator() == Op::Subtract)
@@ -493,7 +498,7 @@ fn scalar_source_retention_preserves_original_size_class_initializer_rows() {
         assert_ne!(row.binary().lhs(), row.binary().rhs());
         assert!(!row.statement().node().segments().is_empty());
     }
-    let again = source_operations(&package);
+    let again = scalar_sources(&package);
     assert!(rows
         .iter()
         .zip(again)
@@ -512,29 +517,31 @@ fn scalar_source_retention_is_published_only_for_complete_integer_roots() {
         ("pool.size - true", None),
         ("pool.missing / 4", None),
         ("pool.page / 4", None),
-        // B29: a complete Integer Add retains a candidate; invalid roots remain absent.
+        // A complete Integer Add is the evaluation's root with no scalar source.
         ("pool.size + 1", Some(Op::Add)),
     ] {
         let package = package(&format!("local value = {root} return 0"));
-        let rows = source_operations(&package);
-        assert_eq!(rows.len(), usize::from(expected.is_some()), "{root}");
+        let roots = initializer_root_operations(&package);
+        let rows = scalar_sources(&package);
+        // A child read before a failure is never counted as a root.
+        assert_eq!(roots.len(), usize::from(expected.is_some()), "{root}");
+        assert_eq!(rows.len(), usize::from(expected.is_some_and(|op| op != Op::Add)), "{root}");
         if let Some(expected) = expected {
-            let row = &rows[0];
-            assert_eq!(row.binary().operator(), expected);
-            assert_eq!(
-                row.integer_operator_v1() == Some(crate::mir::BinaryOp::Add),
-                expected == Op::Add
-            );
-            assert_eq!(
-                row.positive_divisor(),
-                (expected == Op::Divide).then_some(4)
-            );
-            assert_eq!(row.initializer().unwrap().binding().owner(), row.owner());
-            assert_eq!(
-                row.initializer().unwrap().initializer_site(),
-                Some(row.binary().site())
-            );
-            assert_eq!(row.plan().nodes()[0].binary(), Some(row.binary()));
+            let root_operation = &roots[0];
+            assert_eq!(root_operation.source().nodes()[0].binary().unwrap().operator(), expected, "{root}");
+            match root_operation.scalar_source_v1() {
+                None => assert_eq!(expected, Op::Add, "{root}"),
+                Some(scalar) => {
+                    // The same Scalar, once, in the inventory.
+                    assert!(std::rc::Rc::ptr_eq(scalar, &rows[0]), "{root}");
+                    let row = &rows[0];
+                    assert_eq!(row.binary().operator(), expected);
+                    assert_eq!(row.positive_divisor(), (expected == Op::Divide).then_some(4));
+                    assert_eq!(row.initializer().unwrap().binding().owner(), row.owner());
+                    assert_eq!(row.initializer().unwrap().initializer_site(), Some(row.binary().site()));
+                    assert_eq!(row.plan().nodes()[0].binary(), Some(row.binary()));
+                }
+            }
         }
     }
 }

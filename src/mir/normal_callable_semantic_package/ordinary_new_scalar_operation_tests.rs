@@ -5,43 +5,11 @@ use crate::mir::builder::MirBuilder;
 
 #[test]
 fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(
-        include_str!("../../../lang/src/hako_alloc/memory/size_class_box.hako")
-    ).unwrap();
-    let ledger = &package.ordinary_new_claim_ledger;
-    let sources: Vec<_> = package
-        .batch()
-        .declarations()
-        .flat_map(|declaration| {
-            ledger
-                .completion_for_owner(declaration.owner())
-                .and_then(|row| row.cleanup().root_flow())
-                .map(|flow| flow.scalar_operations().cloned().collect::<Vec<_>>())
-                .unwrap_or_default()
-        })
-        .collect();
-    // B29–B31: the three mandatory sources coexist with one source-anchored optional Add.
-    assert_eq!(
-        sources
-            .iter()
-            .filter(|s| s.integer_operator_v1() != Some(crate::mir::BinaryOp::Add))
-            .count(),
-        3
-    );
-    let optional: Vec<_> = sources
-        .iter()
-        .filter(|s| s.integer_operator_v1() == Some(crate::mir::BinaryOp::Add))
-        .collect();
-    let [add] = optional.as_slice() else {
-        panic!("one optional Add source")
-    };
-    assert_eq!(source_operator(add).unwrap(), BinaryOp::Add);
-    assert_eq!(add.positive_divisor(), None);
-    assert_eq!(
-        add.initializer().unwrap().initializer_site(),
-        Some(add.binary().site())
-    );
-    assert_eq!(add.plan().nodes()[0].binary(), Some(add.binary()));
+    // The ledger's own source inventory: the three original Sub/Div sources.
+    let (ledger, sources) = OriginalScalarAppendV1::source_inventory_for_correspondence_test();
+    let ledger = &*ledger;
+    assert_eq!(sources.len(), 3, "the three original Sub/Div sources");
+    assert!(sources.iter().all(|source| source_operator(source).unwrap() != BinaryOp::Add));
     for source in sources {
         let op = source_operator(&source).unwrap();
         let site = OwnedExprSiteV1::new(source.owner(), source.binary().site().clone());
