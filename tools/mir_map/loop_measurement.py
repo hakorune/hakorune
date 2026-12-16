@@ -15,6 +15,9 @@ VERIFIED = "✅ MIR verification passed!"
 # confirmed. A success, never a pass: verified stays false.
 UNCONFIRMED = "⚠️ MIR verification: no errors in the checks that ran; ownership of every exit is unconfirmed"
 DIAGNOSTIC = {
+    # A proven ownership violation of the final Verify, named by its own
+    # reason; never folded into the general verification failure below.
+    "ownership-violation": r"\[ownership/proven-exit-violation\]",
     "parser-refusal": r"(?:Parse error|Parser error|using prelude parse)",
     "internal-verification-error": (
         r"Control flow error in block bb\d+|"
