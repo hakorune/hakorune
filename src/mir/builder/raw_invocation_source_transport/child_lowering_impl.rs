@@ -613,26 +613,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
                 "[freeze:contract][raw-invocation/missing-statement-source-receipt]".to_owned(),
             );
         }
-        // Resolve's record holds the law's answer for every comparison of
-        // this function; an ordering it refuses inside this statement is a
-        // type error, whether the comparison is used or not, before any of
-        // the statement is lowered.
-        if let (Some(input), Some(node)) = (self.source_input, self.current_source_site_v1()) {
-            let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
-            let owner = self.callable_owner_v1();
-            let ledger = self.ordinary_new_claim_ledger.as_deref();
-            let observed = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
-                ledger.zip(owner).and_then(|(ledger, owner)| ledger.observed_comparison_operand_class_v1(owner, site))
-            };
-            if let Some((family, left, right)) =
-                crate::mir::resolved_semantics::comparison_domain_record::ComparisonDomainRecordV1::of(input, observed)
-                    .first_refused_within(&statement)
-            {
-                return Err(format!(
-                    "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
-                ));
-            }
-        }
         if let Some(emitted) = self.emit_ledger_statement_v1(builder)? {
             return Ok(emitted);
         }

@@ -123,6 +123,10 @@ pub(super) fn with_callable_source_scope<'port, 'collector, 'source, R>(
     scoped_inner.source_ledger =
         crate::mir::builder::recursive_child_lowering::SourceLedgerV1::Callable(state.clone());
     scoped_inner.source_input = Some(input);
+    super::super::raw_invocation_source_transport::refuse_comparison_domain_v1(
+        input,
+        &ordinary_new_claim_ledger,
+    )?;
     if let Some(source) = owned_array_source {
         source.require_same_ledger_v1(&ordinary_new_claim_ledger)?;
     }

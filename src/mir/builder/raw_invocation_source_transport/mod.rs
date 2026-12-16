@@ -38,6 +38,8 @@ use super::recursive_child_lowering_port::ScriptDirectStaticClaimIngressV1;
 use super::{CanonicalSameModuleCallableKeyV1, RawSourceLocatorV1};
 
 mod child_lowering_impl;
+mod comparison_domain;
+pub(in crate::mir::builder) use comparison_domain::refuse_comparison_domain_v1;
 mod bool_condition;
 mod field_write_rhs;
 pub(in crate::mir::builder) use field_write_rhs::FieldWriteRhsEmissionV1;

@@ -35,6 +35,7 @@ pub(super) fn with_constructor_semantic_scope<R>(
     // travels with its state, as for every other callable source scope.
     let mut scoped = inner.reborrow();
     scoped.source_ledger = crate::mir::builder::recursive_child_lowering::SourceLedgerV1::Callable(state.clone());
+    super::raw_invocation_source_transport::refuse_comparison_domain_v1(input, &ordinary_new_claim_ledger)?;
     scoped.ordinary_new_claim_ledger = Some(ordinary_new_claim_ledger);
     scoped.source_input = Some(input);
     let result = execute(&mut scoped);
