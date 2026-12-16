@@ -65,7 +65,12 @@ impl FinalizedRootSourceHandoffV1 {
             let other_fits = match computed {
                 Some((read, frame)) => {
                     let root = self.finished_initializer_root_v1(site.owner(), read, frame, geometry)?;
-                    let reaches = computed_root_chain_at(geometry, other, at, &root.binding);
+                    // The shared Copy-chain check; this check owns only its
+                    // root: the initializer's finished block and instruction.
+                    let reaches = crate::mir::verification::utils::copy_chain_to_root_at(
+                        geometry, other, at.0, at.1,
+                    )
+                    .is_some_and(|chain| chain.last() == Some(&root.binding));
                     let scalar_fits = match &root.scalar {
                         None => true,
                         Some(scalar) => {
@@ -188,47 +193,6 @@ fn original_definition<'f>(
 ) -> Option<&'f MirInstruction> {
     let (origin, _) = crate::mir::value_origin::trace_value_origin(geometry, geometry.definitions(), value);
     geometry.definition(origin).map(|(_, _, row)| row)
-}
-
-/// The compared value reaches the expected root through plain Copies only:
-/// every step is uniquely defined, precedes its use in the same block or
-/// dominates it, and the chain ends at exactly the root instruction.
-fn computed_root_chain_at(
-    geometry: &FunctionVerificationGeometry<'_>,
-    value: crate::mir::ValueId,
-    (mut use_block, mut use_index): (crate::mir::BasicBlockId, usize),
-    root: &(crate::mir::BasicBlockId, MirInstruction),
-) -> bool {
-    let (origin, path) = crate::mir::value_origin::trace_value_origin(geometry, geometry.definitions(), value);
-    let mut seen = std::collections::BTreeSet::new();
-    for (offset, value) in path.iter().copied().enumerate() {
-        if geometry.ambiguous(value) || geometry.instruction_definition_count(value) != 1 || !seen.insert(value) {
-            return false;
-        }
-        let Some((block, index, definition)) = geometry.definition(value) else {
-            return false;
-        };
-        let ordered = if block == use_block {
-            index < use_index
-        } else {
-            let tree = geometry.dominators();
-            tree.is_reachable(block) && tree.is_reachable(use_block) && tree.dominates(block, use_block)
-        };
-        if !ordered {
-            return false;
-        }
-        if offset + 1 == path.len() {
-            return value == origin && (block, definition) == (root.0, &root.1);
-        }
-        match definition {
-            MirInstruction::Copy { src, .. } if path.get(offset + 1) == Some(src) => {
-                use_block = block;
-                use_index = index;
-            }
-            _ => return false,
-        }
-    }
-    false
 }
 
 /// Whether any instruction or terminator of the function reads `value`.
