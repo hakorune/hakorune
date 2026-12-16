@@ -300,12 +300,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     )
                     .collect::<Vec<_>>();
                 let consumed = exits_to_check.iter().any(|exit| {
-                    let covers = match &exit {
-                        RootHomeExitKeyV1::Explicit(site) => flow.exit_row(site),
-                        RootHomeExitKeyV1::ImplicitBodyEnd => flow.implicit_exit(),
-                    }
-                    .and_then(|row| row.ok())
-                    .is_some_and(|row| source.covered_by(row));
+                    let covers = flow
+                        .exit_row_v1(exit)
+                        .and_then(|row| row.ok())
+                        .is_some_and(|row| source.covered_by(row));
                     if !covers {
                         return false;
                     }

@@ -118,6 +118,32 @@ impl LifecyclePrefixSourceV1 {
 }
 
 impl RootHomeFlow {
+    /// The one owner of which lifecycle prefixes a successful exit executed.
+    /// `prefixes` are this function's root groups. A Return inside a Loop
+    /// claims that Loop's own children instead of the Loop, never its own
+    /// enclosing completion (which would form a cycle). Every prefix is then
+    /// kept only when this exit's row covers it. `None` when the exit has no
+    /// row or its row is unavailable.
+    pub(crate) fn executed_prefixes_v1(
+        &self,
+        prefixes: Vec<LifecyclePrefixSourceV1>,
+        exit: &RootHomeExitKeyV1,
+    ) -> Option<Vec<LifecyclePrefixSourceV1>> {
+        let row = self.exit_row_v1(exit)?.ok()?;
+        let mut executed = Vec::with_capacity(prefixes.len());
+        for prefix in prefixes {
+            match (&prefix, exit.explicit_site()) {
+                (LifecyclePrefixSourceV1::Loop { product, .. }, Some(site)) if {
+                    let enclosing = product.source.source.site().node().segments();
+                    let segments = site.node().segments();
+                    segments.len() > enclosing.len() && segments.starts_with(enclosing)
+                } => executed.extend(product.lifecycle_prefixes_v2()),
+                _ => executed.push(prefix),
+            }
+        }
+        executed.retain(|prefix| prefix.covered_by(row));
+        Some(executed)
+    }
     /// Preserve the existing call postorder within a statement. Only enclosing
     /// statement paths order separate prefixes; expression-path ordering would
     /// incorrectly put an outer call before its evaluated arguments.
