@@ -19,6 +19,25 @@ static box Main {
 }
 "#;
 
+/// The same source with a real If join: the inner arm rebinds `value` through
+/// another Local, so its SSA value differs at the join and a PHI is required,
+/// while both incoming values still come from the one `seed` call.
+const JOIN_SOURCE: &str = r#"
+static box Main {
+    seed(): i64 { return 7 }
+    other(): i64 { return 9 }
+    main() {
+        local value = me.seed()
+        local other = me.other()
+        local seen = 0
+        if value == 7 {
+            if value != 0 { seen = seen + 1 local copy = value value = copy }
+        }
+        return value + 0
+    }
+}
+"#;
+
 fn call_result(function: &MirFunction, method: &str) -> ValueId {
     let key =
         hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::static_box_method("Main", method, 0);
@@ -47,11 +66,47 @@ fn instruction_mut(
     }
 }
 
+/// The nested If without a rebind needs no join PHI for `value` once the
+/// parent Branch precedes both arms; the same seed read is still accepted.
+#[test]
+fn i64_call_read_without_rebind_needs_no_join_phi_and_is_accepted() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        MirCompiler::with_options(false).compile_normal_with_published(request(SOURCE), |view, verification| {
+            require_artifact_verification(verification);
+            view.issue_lifecycle_physical_abi_input()?;
+            let symbol = view.retained_root().unwrap().signature.name.clone();
+            let function = &view.module().functions[&symbol];
+            let seed = call_result(function, "seed");
+            let returned = function.blocks.values().flat_map(|b| b.all_instructions()).find_map(|row|
+                match row { MirInstruction::Return { value } => *value, _ => None }).unwrap();
+            let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
+            let reads: Vec<_> = if same_i64_definition(function, Some(view.module()), returned, seed).unwrap() == SameI64Definition::Same {
+                vec![returned]
+            } else {
+                let (_, _, row) = geometry.definition(returned).unwrap();
+                row.used_values().into_iter().filter(|value|
+                    same_i64_definition(function, Some(view.module()), *value, seed).unwrap() == SameI64Definition::Same).collect()
+            };
+            assert_eq!(reads.len(), 1, "the accepted operand is the one seed read");
+            // The read reaches the seed call through Copies only: no join PHI.
+            let mut origin = reads[0];
+            while let Some((_, _, MirInstruction::Copy { src, .. })) = geometry.definition(origin) { origin = *src; }
+            assert!(!matches!(geometry.definition(origin), Some((_, _, MirInstruction::Phi { .. }))),
+                "no join PHI on the seed read without a rebind");
+            crate::mir::verification::MirVerifier::new()
+                .verify_module_with_finalized_root(view.module(), view.retained_handoff)
+                .expect("the unchanged module is accepted");
+            Ok(())
+        }).unwrap();
+    });
+}
+
 #[test]
 fn i64_call_read_join_rejects_operand_phi_and_live_definition_drift() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        MirCompiler::with_options(false).compile_normal_with_published(request(SOURCE), |view, verification| {
+        MirCompiler::with_options(false).compile_normal_with_published(request(JOIN_SOURCE), |view, verification| {
             require_artifact_verification(verification);
             view.issue_lifecycle_physical_abi_input()?;
             let symbol = view.retained_root().unwrap().signature.name.clone();
@@ -267,7 +322,7 @@ fn i64_call_read_erasure_keeps_the_original_operand_and_effect_boundary() {
 fn i64_call_read_phi_rejects_another_result_of_the_same_callee() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let source = SOURCE.replace("local other = me.other()", "local other = me.seed()");
+        let source = JOIN_SOURCE.replace("local other = me.other()", "local other = me.seed()");
         MirCompiler::with_options(false).compile_normal_with_published(request(&source), |view, verification| {
             require_artifact_verification(verification);
             view.issue_lifecycle_physical_abi_input()?;
