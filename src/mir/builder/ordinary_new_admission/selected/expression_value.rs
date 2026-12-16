@@ -79,24 +79,27 @@ pub(super) enum TextMaterialization {
     CheckDynamic,
 }
 
-/// Lower and materialize the RHS before its parent writes the binding.
-pub(super) fn emit_binding_write_rhs_v1(
+/// Lower a binding write RHS or a call argument, then materialize its Text
+/// root as asked, before the parent consumes the value. `inherited` reaches
+/// both the body and its inner calls; the parent keeps its own ends.
+pub(super) fn emit_with_text_root_v1(
     builder: &mut MirBuilder,
     state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
     evaluation: &CheckedExpressionEvaluationV1,
     text_materialization: TextMaterialization,
+    inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
-    retained_arguments: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
+    argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<EmittedExpressionValueV1, String> {
     let mut expression = emit(
-        builder, state, ledger, evaluation, None, prior_home_unwind, None,
+        builder, state, ledger, evaluation, inherited, prior_home_unwind, None,
         &mut |builder, state, call, acquired, values, bindings| {
             terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                 builder, state, ledger, evaluation, call, acquired, values, bindings,
-                consume_receiver, static_source, retained_arguments, None,
+                consume_receiver, static_source, argument_frames, inherited,
             )
         },
     )?;

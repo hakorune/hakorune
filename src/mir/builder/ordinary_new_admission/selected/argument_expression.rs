@@ -72,33 +72,15 @@ pub(in crate::mir::builder) fn emit_with_checked_frame(
     if state.owner() != call.owner() {
         return Err(freeze("argument-expression/state-owner"));
     }
-    let mut expression = expression_value::emit(
-        builder,
-        state,
-        ledger,
-        frame.evaluation(),
-        inherited,
-        None, None,
-        &mut |builder, state, call, acquired, values, bindings| {
-            terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
-                builder,
-                state,
-                ledger,
-                frame.evaluation(),
-                call,
-                acquired,
-                values,
-                bindings,
-                consume_receiver,
-                static_source,
-                nested_argument_frames,
-                inherited,
-            )
-        },
-    )?;
-    expression_value::materialize_text_root_for_destination_v1(
-        builder, &mut expression, frame.materializes_root(), frame.evaluation(),
-        frame.checks_text_destination_v1(),
+    use expression_value::TextMaterialization as Text;
+    let text = match (frame.materializes_root(), frame.checks_text_destination_v1()) {
+        (false, _) => Text::None,
+        (true, true) => Text::CheckDynamic,
+        (true, false) => Text::Snapshot,
+    };
+    let mut expression = expression_value::emit_with_text_root_v1(
+        builder, state, ledger, frame.evaluation(), text, inherited, None,
+        consume_receiver, static_source, nested_argument_frames,
     )?;
     let (value, terminal, continuation) = if frame.defers_dynamic_argument_end_v1() {
         let Operand::DynamicCarrier(value) = expression.value.as_operand()?.clone() else {

@@ -220,9 +220,9 @@ pub(in crate::mir::builder) fn emit_append(
             (emission.text_append_receiver_v1()?, Some(emission))
         };
         let mut expression = if text_emission.is_none() {
-            super::expression_value::emit_binding_write_rhs_v1(
-                builder, state, ledger, evaluation, super::expression_value::TextMaterialization::None, None, consume_receiver,
-                static_source, nested_argument_frames,
+            super::expression_value::emit_with_text_root_v1(
+                builder, state, ledger, evaluation, super::expression_value::TextMaterialization::None, None, None,
+                consume_receiver, static_source, nested_argument_frames,
             )?
         } else {
             super::expression_value::emit(

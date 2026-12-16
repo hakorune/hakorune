@@ -55,9 +55,9 @@ pub(in crate::mir::builder) fn emit(
     } else {
         TextMaterialization::None
     };
-    let mut expression = expression_value::emit_binding_write_rhs_v1(
+    let mut expression = expression_value::emit_with_text_root_v1(
         builder, state, ledger, frame.evaluation(), materialization,
-        unwind.as_deref(), consume_receiver, static_source, retained_arguments,
+        None, unwind.as_deref(), consume_receiver, static_source, retained_arguments,
     )?;
     let dynamic_root = frame.evaluation().root_class()
         == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(

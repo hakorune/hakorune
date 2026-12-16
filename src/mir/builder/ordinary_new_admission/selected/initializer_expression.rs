@@ -503,9 +503,9 @@ pub(in crate::mir::builder) fn emit(
     } else {
         TextMaterialization::None
     };
-    let mut expression = expression_value::emit_binding_write_rhs_v1(
+    let mut expression = expression_value::emit_with_text_root_v1(
         builder, state, ledger, frame.evaluation(), materialization,
-        unwind.as_deref(), consume_receiver, static_source, retained_argument_frames,
+        None, unwind.as_deref(), consume_receiver, static_source, retained_argument_frames,
     )?;
     let (terminal, continuation) = if frame.owns_dynamic_result_v1() {
         expression_value::finish_dynamic_initializer_continuation(builder, &mut expression)?
