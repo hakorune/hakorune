@@ -101,15 +101,23 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .iter()
                     .find(|row| row.ordinal() == emission.ordinal())
                     .ok_or_else(|| freeze("initializer-expression/completed-ordinal"))?;
-                emission.publish(
-                    receipt,
-                    claims,
-                    builder
-                        .function_state
-                        .current_function
-                        .as_ref()
-                        .ok_or_else(|| freeze("no-function"))?,
-                )?;
+                let computed = emission.computed_integer_root_v1();
+                let state = &mut builder.function_state;
+                let function = state
+                    .current_function
+                    .as_ref()
+                    .ok_or_else(|| freeze("no-function"))?;
+                emission.publish(receipt, claims, function)?;
+                // Only a published initializer lends its computed result to
+                // later reads; its root and Local Copy are kept together.
+                if let Some(operator) = computed {
+                    state.local_ssa_correspondence.retain_computed_initializer_v1(
+                        function,
+                        operator,
+                        receipt.initializer(),
+                        receipt.local(),
+                    )?;
+                }
             }
         } else if !completed.take_checked_initializers().is_empty() {
             return Err(freeze("initializer-expression/claim-ledger-missing"));

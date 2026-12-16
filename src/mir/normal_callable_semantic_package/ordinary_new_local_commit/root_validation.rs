@@ -254,7 +254,7 @@ impl OrdinaryNewClaimLedgerV1 {
         child: bool,
     ) -> Result<(), String> {
         self.verify_finished_scalar_operations_v1(owner, function, |original| {
-            self.project_scalar_operation_binding_v1(owner, function, &projection, original)
+            projection.relation_binding(function, original)
         })?;
         if child {
             self.verify_finished_borrowed_compares_v1(owner, function, |original| {

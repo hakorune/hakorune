@@ -9,17 +9,6 @@ pub(crate) struct ExpressionScalarOperationLoanV1 {
     pub(super) divisor_read: Option<super::super::CurrentScalarReadV1>,
 }
 impl ExpressionScalarOperationLoanV1 {
-    /// The existing exact Local/root law; value-class qualification stays with
-    /// its caller. This issues no physical append or derived reuse permission.
-    pub(super) fn issue_root(
-        source: Rc<ExpressionSourcePlanV1>,
-        binary: &ResolvedBinaryExpressionSourceV1,
-        positive_divisor: Option<i64>,
-        divisor_read: Option<super::super::CurrentScalarReadV1>,
-    ) -> Option<Rc<Self>> {
-        Self::issue_node_v1(source, 0, binary, positive_divisor, divisor_read)
-    }
-
     /// Retain the existing scalar integer law for one exact operation node in
     /// a complete expression. The expression root remains anchored to its
     /// original purpose; nested nodes never create a new source root.
@@ -53,7 +42,11 @@ impl ExpressionScalarOperationLoanV1 {
                 => condition,
             _ => return None,
         };
-        if node.binary()? != binary || original_value != root.site() {
+        // Only an operator that owes a scalar source (Sub, Div, Mod) is issued.
+        if node.binary()? != binary
+            || original_value != root.site()
+            || !Self::operator_owes_scalar_source_v1(binary.operator())
+        {
             return None;
         }
         let (_, needs_divisor) = Self::original_integer_operator_law_v1(binary.operator())?;
@@ -159,11 +152,6 @@ impl ExpressionScalarOperationLoanV1 {
         .then_some(operator)
     }
 
-    /// New optional originals are pinned by completed semantic consumers;
-    /// legacy scalar originals retain their existing mandatory correspondence.
-    pub(crate) fn original_needs_consumer_receipt_v1(&self) -> bool {
-        self.integer_operator_v1() == Some(crate::mir::BinaryOp::Add)
-    }
 
     pub(crate) fn plan(&self) -> &Rc<ExpressionSourcePlanV1> {
         &self.plan

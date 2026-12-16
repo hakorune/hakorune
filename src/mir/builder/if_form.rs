@@ -190,6 +190,24 @@ impl MirBuilder {
 
         let trace_if = crate::config::env::builder_if_trace();
 
+        // Condition, Branch, both arms, join: the parent Branch and its two
+        // edges exist before either arm is lowered, so a read inside an arm
+        // already reaches its use block. The join stays a reserved ID.
+        let empty = crate::mir::EdgeArgs {
+            layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
+            values: Vec::new(),
+        };
+        crate::mir::builder::emission::branch::emit_conditional(
+            self, pre_branch_bb, condition_val, (then_block, else_block),
+            (Some(empty.clone()), Some(empty.clone())),
+        )?;
+        if let Some(function) = self.function_state.current_function.as_ref() {
+            crate::mir::builder::control_flow::joinir::trace::trace().debug("lowerer/term_set", &format!(
+                "func={} bb={pre_branch_bb:?} term=Branch then={then_block:?} else={else_block:?}",
+                function.signature.name,
+            ));
+        }
+
         // then
         self.start_new_block(then_block)?;
         // Debug region: join then-branch
@@ -272,16 +290,12 @@ impl MirBuilder {
                 .ok_or("[freeze:contract][if-form/function-missing]")?;
             let control = self.function_state.canonical_control.borrow();
             let cfg = &control.cfg;
-            let empty = crate::mir::EdgeArgs {
-                layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
-                values: Vec::new(),
-            };
             let mut jump_sources = normal_exits;
             jump_sources.sort_unstable();
             // The join is still a reserved ID. The CFG records its predecessors
             // until start_new_block creates it after the branch observer.
-            let sources = std::iter::once(pre_branch_bb).chain(jump_sources.into_iter().flatten());
-            cfg.check_prepared_sources(function, sources).map_err(|error| error.to_string())?;
+            cfg.check_prepared_sources(function, jump_sources.into_iter().flatten())
+                .map_err(|error| error.to_string())?;
             let trace = crate::mir::builder::control_flow::joinir::trace::trace();
             let function_name = function.signature.name.clone();
             for source in jump_sources.into_iter().flatten() {
@@ -290,13 +304,6 @@ impl MirBuilder {
                     "func={function_name} bb={source:?} term=Jump target={merge_block:?}",
                 ));
             }
-            cfg.commit_prepared_branch(
-                function, pre_branch_bb, condition_val, (then_block, else_block),
-                (Some(empty.clone()), Some(empty)),
-            );
-            trace.debug("lowerer/term_set", &format!(
-                "func={function_name} bb={pre_branch_bb:?} term=Branch then={then_block:?} else={else_block:?}",
-            ));
         }
 
         if let Some(pending) = &pending {

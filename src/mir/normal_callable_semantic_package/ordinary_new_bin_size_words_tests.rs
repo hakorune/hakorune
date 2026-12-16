@@ -10,9 +10,10 @@ fn bin_size_words_root_mul_requires_ordered_integer_add_and_local() {
     let words = "local words = (5 + top) * scale";
     let variants = [
         (original.to_string(), 11),
+        // The complete Integer Mul is accepted (decided 2026-12-16).
         (
             original.replacen(words, "local words = scale * (5 + top)", 1),
-            10,
+            11,
         ),
         (
             original.replacen(words, "local words = (true + top) * scale", 1),
@@ -24,7 +25,7 @@ fn bin_size_words_root_mul_requires_ordered_integer_add_and_local() {
         ),
         (
             original.replacen(words, "local words = (5 + top + 1) * scale", 1),
-            10,
+            11,
         ),
         (
             original.replacen(words, "local words = (5 + top) / scale", 1),
@@ -77,15 +78,16 @@ fn bin_size_return_mul_requires_i64_local_and_exact_static_call() {
     let returned = "return words * me.word_size()";
     let variants = [
         (original.to_string(), true),
+        // The complete Integer Mul is accepted (decided 2026-12-16).
         (
             original.replacen(returned, "return me.word_size() * words", 1),
-            false,
+            true,
         ),
         (
             original.replacen(returned, "return true * me.word_size()", 1),
             false,
         ),
-        (original.replacen(returned, "return words * 2", 1), false),
+        (original.replacen(returned, "return words * 2", 1), true),
     ];
     for (source, expected) in variants {
         let package = match brand_catalog_tests::issue_with_brand_catalog(&source) {

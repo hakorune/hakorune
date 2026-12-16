@@ -77,7 +77,10 @@ pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(
                 }))
             })
     }) {
-        return Err("unsupported terminator Invoke".into());
+        return Err(
+            "[freeze:contract][mir-json/canonical-transport/instruction-outside-profile] unsupported terminator Invoke"
+                .into(),
+        );
     }
     for block in function.blocks.values() {
         for instruction in block.instructions.iter().chain(block.terminator.iter()) {

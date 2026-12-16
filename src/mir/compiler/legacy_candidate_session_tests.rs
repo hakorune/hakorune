@@ -372,44 +372,48 @@ fn cataloged_static_nested_loops_keep_separate_bool_branches() {
 
 #[test]
 fn rejected_loop_body_rolls_back_emitted_phis_and_reuses_compiler() {
-    const REJECTED: &str = include_str!("../../../apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako");
-    const VALID: &str = include_str!("../../../apps/loop-basics/main.hako");
-    let mut compiler = MirCompiler::with_options(false);
-    let original = compile_loop_source(&mut compiler, VALID, "loop-before.hako").unwrap();
-    assert!(original.verification_result.is_ok());
-    let live = |compiler: &MirCompiler| {
-        (
-            source_file(compiler),
-            core_cursor(compiler),
-            compiler.builder.current_module.as_ref().map(|module| {
-                MirPrinter::new().print_module(module)
-            }),
-            compiler.builder.current_function_name().map(str::to_owned),
-            compiler.builder.current_function_entry_block(),
+    // The macro derive reads process configuration; another test may hold it
+    // with macros disabled, so this two-compile session takes the same lock.
+    hakorune_runtime::test_support::with_process_state_lock(|| {
+        const REJECTED: &str = include_str!("../../../apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako");
+        const VALID: &str = include_str!("../../../apps/loop-basics/main.hako");
+        let mut compiler = MirCompiler::with_options(false);
+        let original = compile_loop_source(&mut compiler, VALID, "loop-before.hako").unwrap();
+        assert!(original.verification_result.is_ok());
+        let live = |compiler: &MirCompiler| {
+            (
+                source_file(compiler),
+                core_cursor(compiler),
+                compiler.builder.current_module.as_ref().map(|module| {
+                    MirPrinter::new().print_module(module)
+                }),
+                compiler.builder.current_function_name().map(str::to_owned),
+                compiler.builder.current_function_entry_block(),
+            )
+        };
+        let before = live(&compiler);
+        let error = compile_loop_source(
+            &mut compiler,
+            REJECTED,
+            "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako",
         )
-    };
-    let before = live(&compiler);
-    let error = compile_loop_source(
-        &mut compiler,
-        REJECTED,
-        "apps/tests/phase29bq_selfhost_blocker_parse_program2_loop_if_return_local_min.hako",
-    )
-    .expect_err("the corpus input must be rejected");
-    assert_eq!(live(&compiler), before);
+        .expect_err("the corpus input must be rejected");
+        assert_eq!(live(&compiler), before);
 
-    let reused = compile_loop_source(&mut compiler, VALID, "loop-after.hako").unwrap();
-    assert!(reused.verification_result.is_ok());
-    assert_eq!(source_file(&compiler).as_deref(), Some("loop-after.hako"));
-    assert_eq!(reused.module.function_names(), original.module.function_names());
+        let reused = compile_loop_source(&mut compiler, VALID, "loop-after.hako").unwrap();
+        assert!(reused.verification_result.is_ok());
+        assert_eq!(source_file(&compiler).as_deref(), Some("loop-after.hako"));
+        assert_eq!(reused.module.function_names(), original.module.function_names());
 
-    let pending: usize = error
-        .split_once("[freeze:contract][phi_lifecycle/txn_abort] tag=canonical_binding_ssa pending_count=")
-        .and_then(|(_, detail)| detail.split_whitespace().next())
-        .and_then(|count| count.parse().ok())
-        .unwrap_or_else(|| panic!("expected the emitted PHI transaction to abort: {error}"));
-    assert!(pending > 0, "no provisional PHIs were emitted: {error}");
-    assert!(error.contains("cleanup_failure_count=0"), "{error}");
-    assert!(error.contains("[freeze:contract][ordinary-new/local-commit/expression/scalar-binding-observation]"), "{error}");
+        let pending: usize = error
+            .split_once("[freeze:contract][phi_lifecycle/txn_abort] tag=canonical_binding_ssa pending_count=")
+            .and_then(|(_, detail)| detail.split_whitespace().next())
+            .and_then(|count| count.parse().ok())
+            .unwrap_or_else(|| panic!("expected the emitted PHI transaction to abort: {error}"));
+        assert!(pending > 0, "no provisional PHIs were emitted: {error}");
+        assert!(error.contains("cleanup_failure_count=0"), "{error}");
+        assert!(error.contains("[freeze:contract][ordinary-new/local-commit/expression/scalar-binding-observation]"), "{error}");
+    })
 }
 
 #[test]

@@ -19,7 +19,7 @@ pub(super) fn materialize_local_v1(
     forbid_non_pure: bool,
     failure_policy: LocalSsaFailurePolicyV1,
 ) -> Result<ValueId, LocalSsaMaterializationErrorV1> {
-    let failure_policy = if builder.function_state.local_ssa_correspondence.selects_scalar(v) {
+    let failure_policy = if builder.function_state.local_ssa_correspondence.reuses_producer_v1(v) {
         LocalSsaFailurePolicyV1::CheckedScalar
     } else { failure_policy };
     let result = materialize_local_inner_v1(builder, v, kind, forbid_non_pure, failure_policy);
@@ -241,7 +241,7 @@ fn materialize_local_inner_v1(
             .is_some();
         let selected_scalar_copy = def_block != Some(bb)
             && (checked_comparison
-                || builder.function_state.local_ssa_correspondence.selects_scalar(v));
+                || builder.function_state.local_ssa_correspondence.reuses_producer_v1(v));
         if selected_scalar_copy {
             let function = builder
                 .function_state

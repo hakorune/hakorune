@@ -105,18 +105,15 @@ pub(super) fn observe<E>(
         return declined(statement.site(), 5);
     };
     let copy_requested = source.contains_copy_v1();
-    let root_add = source
-        .nodes()
-        .first()
-        .and_then(|node| node.binary())
-        .is_some_and(|binary| binary.operator() == super::super::ResolvedBinaryOperatorV1::Add);
     let root_reference = matches!(
         source.nodes()[0].source(),
         ExpressionNodeSourceV1::Reference(_)
     );
+    // An arithmetic root is settled once by the whole-expression evaluation,
+    // inside or outside a source Loop and whether or not a later read asks
+    // for its frame.
     let arithmetic_requested = source.nodes()[0].binary().is_some_and(|binary|
-        super::scalar_expression::is_arithmetic_operator_v1(binary.operator()))
-        && (locals.in_source_loop_v1() || scalar_source.requires_initializer_use_frame(&owned)?);
+        super::scalar_expression::is_arithmetic_operator_v1(binary.operator()));
     // R16: any comparison root (the comparison table, not a list of operators).
     let root_compare = source.nodes()[0].binary().is_some_and(|binary| crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()).is_some());
     // Every Local of a selected source Loop body needs its complete
@@ -125,7 +122,6 @@ pub(super) fn observe<E>(
         ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::Bool(_))));
     if !copy_requested && !arithmetic_requested
         && !loop_scalar_requested
-        && !root_add
         && !root_reference
         && !root_compare
         && !matches!(
@@ -178,7 +174,7 @@ pub(super) fn observe<E>(
         if debug {
             eprintln!("[initializer-expression] statement={:?} site={site:?} call preparation unavailable", statement.site());
         }
-        return declined(statement.site(), 7);
+        return selected_unproved(statement.site(), arithmetic_requested, unavailable, 7);
     };
     let text_destination = super::expression_plan::declares_text_v1(initializer);
     let mut reads = Vec::new();
@@ -243,17 +239,6 @@ pub(super) fn observe<E>(
     }
     let mut local_text = LocalExpressionTextReadsV1::default();
     local_text.collect(locals, &source, homes, None);
-    let has_parent_text = source.nodes().iter().enumerate().any(|(index, node)| {
-        matches!(
-            node.source(),
-            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::String(_))
-        ) || reads.iter().any(|read| read.requirement().node() == index)
-            || dynamic_reads
-                .iter()
-                .any(|read| read.requirement().node() == index)
-            || local_text.residences.contains_key(node.site())
-            || local_text.joins.contains_key(node.site())
-    });
     let signed_entry = root_reference
         && reads
             .iter()
@@ -278,7 +263,6 @@ pub(super) fn observe<E>(
         && !prepared.has_dynamic_invocation_call()
         && root_carrier.is_none()
         && !root_compare
-        && !(root_add && has_parent_text)
         && !signed_entry
         && !(text_destination && dynamic_reads.iter().any(|read| read.requirement().node() == 0))
         && signed_root_sum.is_none()
@@ -323,35 +307,84 @@ pub(super) fn observe<E>(
     if plan.is_none() && debug {
         eprintln!("[initializer-expression] statement={:?} site={site:?} qualification unavailable reads={}", statement.site(), reads.len());
     }
-    let Some(plan) = plan else { return declined(statement.site(), 10) };
+    let Some(plan) = plan else {
+        return selected_unproved(statement.site(), arithmetic_requested, unavailable, 10);
+    };
     let frame = std::rc::Rc::clone(plan.initializer_frame().expect("Local initializer purpose"));
+    // Decide the result destination before anything is recorded. Every
+    // qualified initializer frame is Bool, I64, an owned or aliased Dynamic
+    // result, or a Text residence (`initializer_plan_v1`), so gate 9 records
+    // nothing even if a new frame kind ever reached it.
+    let destination = if frame.is_bool() {
+        InitializerDestinationKindV1::Bool
+    } else if frame.is_i64() {
+        InitializerDestinationKindV1::Integer
+    } else if frame.owns_dynamic_result_v1() {
+        InitializerDestinationKindV1::DynamicResult
+    } else if frame.is_dynamic_alias() {
+        InitializerDestinationKindV1::DynamicAlias
+    } else if frame.is_text_residence() {
+        InitializerDestinationKindV1::TextResidence
+    } else {
+        return declined(statement.site(), 9);
+    };
+    // The End is checked before the plan and its calls are recorded: a
+    // refused End closes this statement with no partial record.
+    if let Err(issue) = locals.validate_expression_end_v1(frame.evaluation(), homes) {
+        unavailable.get_or_insert(issue);
+        return Ok(true);
+    }
     let calls = frame.evaluation().calls();
     installation
         .expect("approved initializer installation")
         .commit();
     path_calls.extend(calls.iter().map(|call| call.site().clone()));
     local_calls.extend_from_slice(calls);
-    if let Err(issue) = locals.commit_expression_end_v1(frame.evaluation(), homes) {
-        unavailable.get_or_insert(issue);
-        return Ok(true);
-    }
+    locals.apply_expression_end_v1(frame.evaluation(), homes);
     if debug {
         eprintln!("[initializer-expression] statement={:?} installed i64={} dynamic_result={} dynamic_alias={} text={}",
             statement.site(), frame.is_i64(), frame.owns_dynamic_result_v1(), frame.is_dynamic_alias(), frame.is_text_residence());
     }
-    if frame.is_bool() {
-        locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Bool);
-    } else if frame.is_i64() {
-        locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Integer);
-    } else if frame.owns_dynamic_result_v1() {
-        locals.acquire_dynamic_result(homes, frame.binding(), std::rc::Rc::clone(&frame));
-    } else if frame.is_dynamic_alias() {
-        locals.install_dynamic_invocation_result(frame.binding(), std::rc::Rc::clone(&frame));
-    } else if frame.is_text_residence() {
-        locals.acquire_text_initializer(homes, frame);
-    } else {
-        return declined(statement.site(), 9);
+    match destination {
+        InitializerDestinationKindV1::Bool => {
+            locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Bool)
+        }
+        InitializerDestinationKindV1::Integer => {
+            locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Integer)
+        }
+        InitializerDestinationKindV1::DynamicResult => {
+            locals.acquire_dynamic_result(homes, frame.binding(), std::rc::Rc::clone(&frame))
+        }
+        InitializerDestinationKindV1::DynamicAlias => {
+            locals.install_dynamic_invocation_result(frame.binding(), std::rc::Rc::clone(&frame))
+        }
+        InitializerDestinationKindV1::TextResidence => locals.acquire_text_initializer(homes, frame),
     }
+    Ok(true)
+}
+
+/// Where a qualified initializer frame installs its result.
+enum InitializerDestinationKindV1 {
+    Bool,
+    Integer,
+    DynamicResult,
+    DynamicAlias,
+    TextResidence,
+}
+
+/// A selected arithmetic root this evaluation could not prove closes with its
+/// original statement site as the reason; no older lane judges it again. Any
+/// other initializer is left to the later lanes.
+fn selected_unproved<E>(
+    statement: &SourceStmtSiteV1,
+    selected: bool,
+    unavailable: &mut Option<HomePrefixUnavailableV1>,
+    gate: u32,
+) -> Result<bool, E> {
+    if !selected {
+        return declined(statement, gate);
+    }
+    unavailable.get_or_insert_with(|| HomePrefixUnavailableV1::PrefixNotCovered(statement.clone()));
     Ok(true)
 }
 

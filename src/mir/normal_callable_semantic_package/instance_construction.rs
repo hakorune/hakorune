@@ -510,11 +510,23 @@ pub(super) fn issue_construction_source_v1(
         let mut me_reads = Vec::new();
         // The `move` operand read, covered under its own sealed site.
         let mut moved_operand = None;
+        // The source's exact signed immediate (`-3`) is the same Integer
+        // literal value as `3`: the resolved expression source reads it once,
+        // without folding, and its literal operand is covered with the store.
+        let signed_immediate = function
+            .expression_source()
+            .negative_integer_immediate(row.value_site())
+            .zip(function.expression_source().unary(row.value_site()));
         let rhs = match rhs.node() {
             ASTNode::Literal {
                 value: LiteralValue::Integer(value),
                 ..
             } => ConstructionStoreRhsV1::LiteralI64(*value),
+            _ if signed_immediate.is_some() => {
+                let (value, unary) = signed_immediate.expect("signed immediate");
+                expressions.insert(unary.operand().clone());
+                ConstructionStoreRhsV1::LiteralI64(value)
+            }
             ASTNode::Literal { value: LiteralValue::Null, .. } => {
                 let field = CanonicalFieldRefV1::from_declaration_ordinal(object_id, ordinal)
                     .ok_or(U::SourceRelationMissing)?;

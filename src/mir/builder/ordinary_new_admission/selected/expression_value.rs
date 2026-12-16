@@ -566,7 +566,6 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                             let record = ledger.record_scalar_operation_append_v1(Rc::clone(scalar), (lhs, rhs), relations,
                                 &completed, builder.local_ssa_physical_correspondence_v1(), function)?;
                             builder.function_state.local_ssa_correspondence.install_scalar_original(function, record)?;
-                            ledger.retain_scalar_operation_use_v1(scalar, false)?;
                             completed
                         } else {
                             crate::mir::builder::ops::CompletedOrdinaryBinaryV1::Arithmetic(

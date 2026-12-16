@@ -178,29 +178,46 @@ fn allocation_only_local_new_releases_home_without_initializing_fields() {
             .iter()
             .find(|plan| std::rc::Rc::ptr_eq(plan.source(), required.plan()))
             .unwrap();
-        let loans: Vec<_> = original.scalar_operations().collect();
-        // B29: Add retains its exact source candidate without changing read-time Fault cleanup.
+        // The operation itself is the read's own evaluation; a Sub or Div
+        // root also keeps its same-node scalar source.
+        // The read's plan is retained; a plain field read has no evaluation
+        // and so no binary operation.
+        assert!(std::rc::Rc::ptr_eq(original.source(), required.plan()));
+        let evaluation = flow
+            .expression_plans()
+            .iter()
+            .filter(|plan| std::rc::Rc::ptr_eq(plan.source(), required.plan()))
+            .find_map(|plan| plan.evaluation());
+        let binaries: Vec<_> = evaluation
+            .map(|evaluation| evaluation.operations().iter()
+                .filter(|operation| operation.source().nodes()[operation.node()].binary().is_some())
+                .collect())
+            .unwrap_or_default();
         match expected {
-            None => assert!(loans.is_empty()),
+            None => assert!(binaries.is_empty(), "{expression}"),
             Some(op) => {
-                let [loan] = loans.as_slice() else {
-                    panic!("one original operation: {expression}")
+                let [root] = binaries.as_slice() else {
+                    panic!("one root operation: {expression}")
                 };
-                assert_eq!(loan.integer_operator_v1(), Some(op));
-                assert_eq!(
-                    loan.original_needs_consumer_receipt_v1(),
-                    op == crate::mir::BinaryOp::Add
-                );
-                assert_eq!(
-                    loan.initializer().unwrap().initializer_site(),
-                    Some(loan.binary().site())
-                );
-                assert_eq!(loan.plan().nodes()[0].binary(), Some(loan.binary()));
+                assert_eq!(root.node(), 0);
+                assert_eq!(root.integer_operator_v1(), Some(op));
+                match root.scalar_source_v1() {
+                    None => assert_eq!(op, crate::mir::BinaryOp::Add, "{expression}"),
+                    Some(scalar) => {
+                        assert_ne!(op, crate::mir::BinaryOp::Add, "{expression}");
+                        assert_eq!(scalar.integer_operator_v1(), Some(op));
+                        assert_eq!(
+                            scalar.initializer().unwrap().initializer_site(),
+                            Some(scalar.binary().site())
+                        );
+                        assert_eq!(scalar.plan().nodes()[0].binary(), Some(scalar.binary()));
+                    }
+                }
             }
         }
-        assert!(loans
+        assert!(binaries
             .iter()
-            .all(|loan| std::rc::Rc::ptr_eq(loan.plan(), required.plan())));
+            .all(|operation| std::rc::Rc::ptr_eq(operation.source(), required.plan())));
     }
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DERIVE", "", || {
         let request = |text: &str| {
