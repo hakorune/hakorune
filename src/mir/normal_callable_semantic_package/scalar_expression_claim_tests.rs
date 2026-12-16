@@ -539,18 +539,48 @@ fn scalar_source_retention_is_published_only_for_complete_integer_roots() {
     }
 }
 
+/// Sub, Div and Mod scalar sources as the ledger's source inventory observes
+/// them for each owner (not the root flow's record).
+fn scalar_sources(
+    package: &VerifiedNormalCallableSemanticPackageV1,
+) -> Vec<
+    std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1>,
+> {
+    package
+        .batch()
+        .declarations()
+        .flat_map(|declaration| {
+            package
+                .ordinary_new_claim_ledger
+                .scalar_operation_sources_for_test_v1(declaration.owner())
+                .expect("scalar source inventory")
+        })
+        .collect()
+}
+
 #[test]
 fn scalar_source_retention_keeps_both_branch_inventories() {
+    use crate::mir::resolved_semantics::{ResolvedBinaryOperatorV1 as Op, SourcePathSegmentV1 as Segment};
     let package = package("if pool.size == 0 { local left = pool.size / 4 return 1 } else { local right = pool.size - 1 return 2 }");
-    let rows = source_operations(&package);
+    let rows = scalar_sources(&package);
     assert_eq!(rows.len(), 2);
     assert_ne!(rows[0].binary().site(), rows[1].binary().site());
+    // Each branch's initializer keeps its own operation, at its own site.
+    let mut observed: Vec<_> = rows
+        .iter()
+        .map(|row| (row.binary().operator(), row.binary().site().node().segments().to_vec()))
+        .collect();
+    observed.sort_by_key(|(_, segments)| format!("{segments:?}"));
+    assert_eq!(observed, vec![
+        (Op::Subtract, vec![Segment::Body(1), Segment::IfElse(0), Segment::Initializer(0)]),
+        (Op::Divide, vec![Segment::Body(1), Segment::IfThen(0), Segment::Initializer(0)]),
+    ]);
     for row in &rows {
         assert!(matches!(row.initializer().unwrap().declaration_site(),
             crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. }
                 if statement == row.statement()));
     }
-    let again = source_operations(&package);
+    let again = scalar_sources(&package);
     assert!(rows
         .iter()
         .zip(again)

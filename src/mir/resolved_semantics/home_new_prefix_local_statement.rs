@@ -331,38 +331,21 @@ pub(super) fn observe<'a, E>(
         }
         // Local initializers share whole-expression call observation with other
         // destinations. The source plan, not an operator shape, selects the
-        // common postorder staging owner and its existing reach checks.
-        let whole = input.forest().callable_source_ledger(input.owner()).ok()
-            .and_then(|ledger| crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(&ledger, input.body_shape(), relation).ok());
-        let staged_whole = match &whole {
-            Some(plan) => local_call_flow::stage_expression_actuals_v1(
-                input,
-                &statement,
-                plan,
-                locals,
-                unavailable.is_none(),
-                homes,
-                local_calls,
-                path_calls,
-                scalar_field,
-                borrowed_actuals,
-            )?,
-            None => false,
-        };
-        if !staged_whole {
-            local_call_flow::stage_argument_expressions(
-                input,
-                &statement,
-                &owned,
-                locals,
-                unavailable.is_none(),
-                homes,
-                local_calls,
-                path_calls,
-                scalar_field,
-                borrowed_actuals,
-            )?;
-        }
+        // common postorder staging owner and its existing reach checks; the
+        // plan and its staging are prepared here once.
+        let whole = super::initializer_expression::prepare_initializer_v1(
+            input,
+            &statement,
+            relation,
+            &owned,
+            locals,
+            unavailable.is_none(),
+            homes,
+            local_calls,
+            path_calls,
+            scalar_field,
+            borrowed_actuals,
+        )?;
         if mixed_call::observe(
             input,
             statement.site(),
@@ -575,6 +558,7 @@ pub(super) fn observe<'a, E>(
             input,
             &statement,
             relation,
+            whole.as_ref(),
             locals,
             homes,
             unavailable.is_none(),

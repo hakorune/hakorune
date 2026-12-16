@@ -121,11 +121,14 @@ impl OrdinaryNewClaimLedgerV1 {
     }
 
     /// Lend the emitted value for the exact already-issued scalar local field
-    /// read. This is a source dependency lookup; it cannot create or consume
+    /// read: the plain read's row, or the Normal result of a checked read,
+    /// whose invoke and Normal pair is corroborated in the caller's context.
+    /// This is a source dependency lookup; it cannot create or consume
     /// another field read.
     pub(in crate::mir) fn local_scalar_field_read_emission_v1(
         &self,
         site: &OwnedExprSiteV1,
+        context: CallValidationContextV1<'_>,
     ) -> Result<Option<Binding>, String> {
         let rows = self.local_field_reads.borrow();
         let Some(row) = rows.get(site) else {
@@ -135,6 +138,12 @@ impl OrdinaryNewClaimLedgerV1 {
             != &crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar
         {
             return Ok(None);
+        }
+        if matches!(row.progress, LocalReadProgress::CheckedEmitted { .. }) {
+            drop(rows);
+            let [_, normal] = self.checked_field_pair_v1(site, context)?
+                .ok_or_else(|| fault("scalar/emission-missing"))?;
+            return Ok(Some(normal));
         }
         self.recheck_local_field_source_v1(site, row, CallValidationContextV1::Lowering(self))?;
         let LocalReadProgress::Emitted {

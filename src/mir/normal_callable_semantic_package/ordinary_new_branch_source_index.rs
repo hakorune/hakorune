@@ -203,6 +203,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 .map(|rows| rows.values().cloned().collect())
         })
     }
+    /// The same inventory, read by tests outside the co-seal module.
+    #[cfg(test)]
+    pub(in crate::mir) fn scalar_operation_sources_for_test_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<Vec<Rc<Scalar>>, String> {
+        self.scalar_operation_sources_v1(owner)
+    }
     pub(in crate::mir) fn has_scalar_operation_source_v1(
         &self,
         owner: FunctionOwnerIdV1,

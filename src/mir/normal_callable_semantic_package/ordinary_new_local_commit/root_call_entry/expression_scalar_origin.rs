@@ -22,7 +22,7 @@ pub(in super::super) fn initializer_value(
         Producer::FieldRead(source) => {
             let (_, instruction) = context
                 .ledger()
-                .local_scalar_field_read_emission_v1(source.site_v1())?
+                .local_scalar_field_read_emission_v1(source.site_v1(), context)?
                 .ok_or_else(|| freeze("expression/scalar-field-read-source"))?;
             Some(
                 instruction
