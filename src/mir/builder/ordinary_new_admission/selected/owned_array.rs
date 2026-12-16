@@ -222,7 +222,7 @@ pub(in crate::mir::builder) fn emit_append(
         let mut expression = if text_emission.is_none() {
             super::expression_value::emit_binding_write_rhs_v1(
                 builder, state, ledger, evaluation, super::expression_value::TextMaterialization::None, None, consume_receiver,
-                static_source, Some(nested_argument_frames),
+                static_source, nested_argument_frames,
             )?
         } else {
             super::expression_value::emit(

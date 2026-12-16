@@ -89,22 +89,15 @@ pub(super) fn emit_binding_write_rhs_v1(
     prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
-    retained_arguments: Option<&[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>]>,
+    retained_arguments: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<EmittedExpressionValueV1, String> {
     let mut expression = emit(
         builder, state, ledger, evaluation, None, prior_home_unwind, None,
         &mut |builder, state, call, acquired, values, bindings| {
-            if let Some(arguments) = retained_arguments {
-                terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
-                    builder, state, ledger, evaluation, call, acquired, values, bindings,
-                    consume_receiver, static_source, arguments, None,
-                )
-            } else {
-                terminal_call::emit_expression_call(
-                    builder, state, ledger, evaluation, call, acquired, values, bindings,
-                    consume_receiver, static_source,
-                ).map(ExpressionCallEmissionV1::Lexical)
-            }
+            terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
+                builder, state, ledger, evaluation, call, acquired, values, bindings,
+                consume_receiver, static_source, retained_arguments, None,
+            )
         },
     )?;
     materialize_text_root_for_destination_v1(
