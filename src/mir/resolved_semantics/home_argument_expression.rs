@@ -204,7 +204,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         );
     }
     let mut seed_nodes = std::collections::BTreeSet::new();
-    let mut finite_proofs = BTreeMap::new();
+    // Entry and loop Dynamic reads, once seed_nodes has refused a duplicate:
+    // (group, node, proof). Unlike the later reads, they reject when the call
+    // transfers their node.
+    let mut transfer_rejecting = Vec::new();
     for read in finite_entry_reads {
         let requirement = read.requirement();
         let node = requirement.node();
@@ -215,20 +218,12 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
             || !read.signed_only()
             || read.leaf_class(None) != Some(Leaf::Value(Class::I64))
             || !seed_nodes.insert(node)
-            || finite_proofs
-                .insert(
-                    node,
-                    CheckedExpressionReferenceV1::FiniteEntry {
-                        read: read.clone(),
-                        exclusion: None,
-                    },
-                )
-                .is_some()
         {
             return Ok(None);
         }
+        let proof = CheckedExpressionReferenceV1::FiniteEntry { read: read.clone(), exclusion: None };
+        transfer_rejecting.push((0, node, proof));
     }
-    let mut dynamic_proofs = BTreeMap::new();
     for read in dynamic_entry_reads {
         let requirement = read.requirement();
         let node = requirement.node();
@@ -238,17 +233,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
             || !original_local_read_v1(&source, node, requirement.read(), requirement.binding())
             || !read.corroborates_original_read_v1()
             || !seed_nodes.insert(node)
-            || dynamic_proofs
-                .insert(
-                    node,
-                    CheckedExpressionReferenceV1::DynamicEntry(read.clone()),
-                )
-                .is_some()
         {
             return Ok(None);
         }
+        transfer_rejecting.push((1, node, CheckedExpressionReferenceV1::DynamicEntry(read.clone())));
     }
-    let mut loop_dynamic_proofs = BTreeMap::new();
     for read in loop_dynamic_reads {
         let Some(node) = source
             .nodes()
@@ -266,12 +255,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
             || !core.dynamic_operand_contains(read.read())
             || !read.matches_source_node(&source, node)
             || !seed_nodes.insert(node)
-            || loop_dynamic_proofs
-                .insert(
-                    node,
-                    CheckedExpressionReferenceV1::LoopDynamic(read.clone()),
-                )
-                .is_some()
         {
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[argument-expression] loop Dynamic source rejected read={:?} node={node} core_dynamic={} source_match={} duplicate_site={}",
@@ -280,7 +263,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
             }
             return Ok(None);
         }
+        transfer_rejecting.push((2, node, CheckedExpressionReferenceV1::LoopDynamic(read.clone())));
     }
+    // Finite, then Dynamic, then loop Dynamic; each group in node order.
+    transfer_rejecting.sort_by_key(|(group, node, _)| (*group, *node));
 
     let mut static_reads = Vec::new();
     let mut residence_reads = Vec::new();
@@ -375,11 +361,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         }
         initial.push((node, CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
     }
-    for (node, proof) in finite_proofs
-        .into_iter()
-        .chain(dynamic_proofs)
-        .chain(loop_dynamic_proofs)
-    {
+    for (_, node, proof) in transfer_rejecting {
         if prepared.transfers_node_v1(node) {
             return Ok(None);
         }
