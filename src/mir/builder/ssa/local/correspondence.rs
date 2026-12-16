@@ -398,6 +398,10 @@ pub(in crate::mir) struct LocalSsaPhysicalIndexV1 {
     scalar_loans: BTreeMap<ValueId, Rc<OriginalScalarAppendV1>>,
     scalar_appends: BTreeMap<ValueId, (Rc<OriginalScalarAppendV1>, Rc<LocalSsaPhysicalRelationV1>)>,
     phis: BTreeMap<ValueId, Rc<PhysicalPhiDefinitionV1>>,
+    /// A published Local initializer's checked integer root and its Local
+    /// Copy. Reads reuse them instead of emitting the root again; this proves
+    /// no type, source or finished retention.
+    computed_results: BTreeSet<ValueId>,
 }
 
 impl LocalSsaPhysicalIndexV1 {
@@ -515,6 +519,7 @@ impl LocalSsaPhysicalIndexV1 {
             && self.scalar_loans.is_empty()
             && self.scalar_appends.is_empty()
             && self.phis.is_empty()
+            && self.computed_results.is_empty()
     }
     pub(in crate::mir::builder) fn loan(
         &mut self,
@@ -561,6 +566,75 @@ impl LocalSsaPhysicalIndexV1 {
 
     pub(in crate::mir::builder) fn selects_scalar(&self, value: ValueId) -> bool {
         self.scalar_loans.contains_key(&value)
+    }
+
+    /// The one question whether a read reuses an existing producer instead of
+    /// emitting it again: an issued scalar original, or a published Local
+    /// initializer's computed result.
+    pub(in crate::mir::builder) fn reuses_producer_v1(&self, value: ValueId) -> bool {
+        self.scalar_loans.contains_key(&value) || self.computed_results.contains(&value)
+    }
+
+    /// The same question entered through plain Copies, so an outer Copy does
+    /// not hide a reused producer's failure behind the legacy facade. One
+    /// definition index serves the whole walk; an ambiguous definition or a
+    /// Copy cycle is a refusal, never an ordinary unregistered value.
+    pub(in crate::mir::builder) fn reaches_reused_producer_v1(
+        &self,
+        function: &MirFunction,
+        value: ValueId,
+    ) -> Result<bool, String> {
+        if self.reuses_producer_v1(value) {
+            return Ok(true);
+        }
+        if self.scalar_loans.is_empty() && self.computed_results.is_empty() {
+            return Ok(false);
+        }
+        let geometry = FunctionVerificationGeometry::new(function);
+        let mut current = value;
+        let mut seen = BTreeSet::new();
+        loop {
+            if !seen.insert(current) {
+                return Err(reject("reuse-copy-cycle"));
+            }
+            if self.reuses_producer_v1(current) {
+                return Ok(true);
+            }
+            if geometry.ambiguous(current) {
+                return Err(reject("reuse-ambiguous-definition"));
+            }
+            match geometry.definition(current) {
+                Some((_, _, MirInstruction::Copy { src, .. })) => current = *src,
+                _ => return Ok(false),
+            }
+        }
+    }
+
+    /// Retain a published Local initializer's checked integer root and its
+    /// exact Local Copy together. Both are checked before either is kept.
+    pub(in crate::mir::builder) fn retain_computed_initializer_v1(
+        &mut self,
+        function: &MirFunction,
+        operator: crate::mir::BinaryOp,
+        root: ValueId,
+        local: ValueId,
+    ) -> Result<(), String> {
+        if !matches!(instruction(function, root),
+            Some((_, MirInstruction::BinOp { dst, op, .. })) if dst == root && op == operator)
+        {
+            return Err(reject("computed-root"));
+        }
+        if !matches!(instruction(function, local),
+            Some((_, MirInstruction::Copy { dst, src })) if dst == local && src == root)
+        {
+            return Err(reject("computed-local"));
+        }
+        if self.reuses_producer_v1(root) || self.reuses_producer_v1(local) {
+            return Err(reject("duplicate-computed"));
+        }
+        self.computed_results.insert(root);
+        self.computed_results.insert(local);
+        Ok(())
     }
 
     pub(in crate::mir::builder) fn install_scalar_original(

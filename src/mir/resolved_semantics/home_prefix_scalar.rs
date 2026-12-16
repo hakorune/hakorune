@@ -183,6 +183,21 @@ impl CurrentScalarReadV1 {
     pub(crate) fn producer(&self) -> &CurrentScalarProducerV1 {
         &self.producer
     }
+    /// The original expression this read's own flow resolves to, lent
+    /// read-only: the exact read point must still be the flow's value for this
+    /// binding. The read binding may differ from the origin's (`local y = x`).
+    pub(crate) fn origin_expression_v1(&self) -> Option<&SourceExprSiteV1> {
+        if !self.flow.is_complete()
+            || self.flow.owner() != self.binding.owner()
+            || self.flow.read(&self.read, self.binding) != Some(self.value)
+        {
+            return None;
+        }
+        match self.flow.origin(self.origin)? {
+            SourceValueOriginV1::Expression(site) => Some(site),
+            _ => None,
+        }
+    }
 }
 impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn can_rebind_integer_v1(

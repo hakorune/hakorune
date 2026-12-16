@@ -84,13 +84,12 @@ pub fn try_ensure(
     v: ValueId,
     kind: LocalKind,
 ) -> Result<ValueId, String> {
-    ensure_inner(
-        builder,
-        v,
-        kind,
-        crate::config::env::joinir_dev::strict_planner_required_debug_enabled()
-            && kind == LocalKind::Arg,
-    )
+    let forbid_non_pure = crate::config::env::joinir_dev::strict_planner_required_debug_enabled()
+        && kind == LocalKind::Arg;
+    if reaches_reused_producer(builder, v)? {
+        return ensure_inner_with_policy(builder, v, kind, forbid_non_pure, true, false);
+    }
+    ensure_inner(builder, v, kind, forbid_non_pure)
 }
 
 fn ensure_inner(
@@ -174,6 +173,8 @@ pub(in crate::mir::builder) fn try_arg(
         .selects_scalar(value)
     {
         checked_scalar_arg(builder, value).map(|(value, _)| value)
+    } else if reaches_reused_producer(builder, value)? {
+        ensure_inner_with_policy(builder, value, LocalKind::Arg, false, true, false)
     } else {
         Ok(arg(builder, value))
     }
@@ -354,14 +355,25 @@ pub(in crate::mir::builder) fn try_cmp_operand(
         .function_state
         .checked_compare_reuse
         .contains(&builder.function_state.local_ssa_correspondence, v)
-        || builder
-            .function_state
-            .local_ssa_correspondence
-            .selects_scalar(v)
     {
         ensure_inner(builder, v, LocalKind::CompareOperand, false)
+    } else if reaches_reused_producer(builder, v)? {
+        ensure_inner_with_policy(builder, v, LocalKind::CompareOperand, false, true, false)
     } else {
         Ok(cmp_operand(builder, v))
+    }
+}
+
+/// A reused producer, entered directly or through plain Copies, is read with
+/// `require_checked`: its materialization failure returns to the caller and
+/// no success is cached, instead of the legacy facade's raw value.
+fn reaches_reused_producer(builder: &MirBuilder, value: ValueId) -> Result<bool, String> {
+    match builder.function_state.current_function.as_ref() {
+        Some(function) => builder
+            .function_state
+            .local_ssa_correspondence
+            .reaches_reused_producer_v1(function, value),
+        None => Ok(false),
     }
 }
 

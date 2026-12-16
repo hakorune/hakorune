@@ -814,3 +814,151 @@ fn positive_divisor_preserves_copy_origin_and_rejects_reordered_source() {
         .verify(chained.function_state.current_function.as_ref().unwrap())
         .unwrap();
 }
+
+/// One published Local initializer in the current block: `root = left + left`
+/// and its exact Local Copy, retained together as a computed result.
+fn computed_fixture() -> (MirBuilder, ValueId, ValueId) {
+    let (mut builder, left) = fixture();
+    let root = builder.next_value_id();
+    builder
+        .emit_instruction(MirInstruction::BinOp { dst: root, op: crate::mir::BinaryOp::Add, lhs: left, rhs: left })
+        .unwrap();
+    let local = builder.next_value_id();
+    builder.emit_instruction(MirInstruction::Copy { dst: local, src: root }).unwrap();
+    for value in [root, local] {
+        builder.function_state.type_ctx.value_types.insert(value, crate::mir::MirType::Integer);
+    }
+    let state = &mut builder.function_state;
+    state
+        .local_ssa_correspondence
+        .retain_computed_initializer_v1(state.current_function.as_ref().unwrap(), crate::mir::BinaryOp::Add, root, local)
+        .unwrap();
+    (builder, root, local)
+}
+
+fn emit_copy(builder: &mut MirBuilder, src: ValueId) -> ValueId {
+    let dst = builder.next_value_id();
+    builder.emit_instruction(MirInstruction::Copy { dst, src }).unwrap();
+    builder.function_state.type_ctx.value_types.insert(dst, crate::mir::MirType::Integer);
+    dst
+}
+
+#[test]
+fn computed_result_is_retained_only_with_its_exact_root_and_local_copy() {
+    let (mut builder, left) = fixture();
+    let root = builder.next_value_id();
+    builder
+        .emit_instruction(MirInstruction::BinOp { dst: root, op: crate::mir::BinaryOp::Add, lhs: left, rhs: left })
+        .unwrap();
+    let local = emit_copy(&mut builder, root);
+    let foreign = emit_copy(&mut builder, left);
+    let state = &mut builder.function_state;
+    let function = state.current_function.as_ref().unwrap();
+    let index = &mut state.local_ssa_correspondence;
+    for (operator, root_value, local_value, reason) in [
+        (crate::mir::BinaryOp::Sub, root, local, "computed-root"),
+        (crate::mir::BinaryOp::Add, local, local, "computed-root"),
+        (crate::mir::BinaryOp::Add, root, foreign, "computed-local"),
+        (crate::mir::BinaryOp::Add, root, root, "computed-local"),
+    ] {
+        let error = index.retain_computed_initializer_v1(function, operator, root_value, local_value).unwrap_err();
+        assert!(error.contains(reason), "{error}");
+        assert!(!index.reuses_producer_v1(root) && !index.reuses_producer_v1(local) && index.is_empty());
+    }
+    index.retain_computed_initializer_v1(function, crate::mir::BinaryOp::Add, root, local).unwrap();
+    assert!(index.reuses_producer_v1(root) && index.reuses_producer_v1(local));
+    let error = index.retain_computed_initializer_v1(function, crate::mir::BinaryOp::Add, root, local).unwrap_err();
+    assert!(error.contains("duplicate-computed"), "{error}");
+}
+
+#[test]
+fn computed_result_read_through_an_outer_copy_returns_every_refusal() {
+    // 0 non-dominating, 1 duplicate Local definition, 2 terminated use block,
+    // 3 ambiguous outer Copy on the walk.
+    for case in 0..4 {
+        let (mut builder, _, local) = computed_fixture();
+        let outer = emit_copy(&mut builder, local);
+        let read = if case == 3 { emit_copy(&mut builder, outer) } else { outer };
+        let source = builder.function_state.current_block.unwrap();
+        let target = builder.core_ctx.next_block();
+        if case == 2 {
+            crate::mir::builder::emission::branch::emit_jump(&mut builder, target).unwrap();
+            builder.start_new_block(target).unwrap();
+            let function = builder.function_state.current_function.as_mut().unwrap();
+            function.blocks.get_mut(&target).unwrap().set_terminator(MirInstruction::Return { value: None });
+        } else {
+            let entry = builder.core_ctx.next_block();
+            let bypass = builder.core_ctx.next_block();
+            let condition = builder.alloc_value_for_test();
+            let function = builder.function_state.current_function.as_mut().unwrap();
+            function.entry_block = entry;
+            let mut entry_block = crate::mir::BasicBlock::new(entry);
+            entry_block.instructions.push(MirInstruction::Const { dst: condition, value: crate::mir::ConstValue::Bool(true) });
+            entry_block.set_terminator(MirInstruction::Branch {
+                condition, then_bb: source, else_bb: bypass, then_edge_args: None, else_edge_args: None,
+            });
+            function.blocks.insert(entry, entry_block);
+            let mut bypass_block = crate::mir::BasicBlock::new(bypass);
+            if case == 1 {
+                bypass_block.instructions.push(MirInstruction::Const { dst: local, value: crate::mir::ConstValue::Integer(9) });
+            }
+            if case == 3 {
+                bypass_block.instructions.push(MirInstruction::Const { dst: outer, value: crate::mir::ConstValue::Integer(9) });
+            }
+            bypass_block.set_terminator(MirInstruction::Jump { target, edge_args: None });
+            function.blocks.insert(bypass, bypass_block);
+            function.blocks.get_mut(&source).unwrap().set_terminator(MirInstruction::Jump { target, edge_args: None });
+            builder.start_new_block(target).unwrap();
+        }
+        let error = super::super::try_arg(&mut builder, read).unwrap_err();
+        let expected = match case {
+            1 => "scalar-original-producer",
+            3 => "reuse-ambiguous-definition",
+            _ => "scalar-non-dominating-producer",
+        };
+        assert!(error.contains(expected), "case {case}: {error}");
+        let function = builder.function_state.current_function.as_ref().unwrap();
+        assert!(function.blocks[&target].instructions.is_empty(), "case {case}");
+        assert!(builder.function_state.local_ssa_map.keys().all(|(block, _, _)| *block != target), "case {case}");
+        // The legacy facade would hide the same refusal behind the raw value.
+        assert_eq!(super::super::ensure(&mut builder, read, super::super::LocalKind::Arg), read, "case {case}");
+    }
+}
+
+#[test]
+fn computed_result_outer_copy_emission_failure_returns_err_without_cache() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_vars(
+        &[
+            ("HAKO_JOINIR_STRICT", Some("1")),
+            ("HAKO_JOINIR_PLANNER_REQUIRED", Some("1")),
+            ("HAKO_JOINIR_DEBUG", Some("1")),
+        ],
+        || {
+            let (mut builder, root, local) = computed_fixture();
+            let outer = emit_copy(&mut builder, local);
+            // A defined value in an orphan block stands for the inner read's
+            // cached result, so only the outer Copy's own emission fails.
+            let orphan_value = builder.next_value_id();
+            let orphan = builder.core_ctx.next_block();
+            let mut orphan_block = crate::mir::BasicBlock::new(orphan);
+            orphan_block.add_instruction(MirInstruction::Copy { dst: orphan_value, src: root });
+            builder.function_state.current_function.as_mut().unwrap().add_block(orphan_block);
+            builder.comp_ctx.emit_debug_policy =
+                crate::mir::builder::emit_debug_policy::BuilderEmitDebugPolicySnapshotV1::from_environment();
+            let target = builder.core_ctx.next_block();
+            crate::mir::builder::emission::branch::emit_jump(&mut builder, target).unwrap();
+            builder.start_new_block(target).unwrap();
+            builder
+                .function_state
+                .local_ssa_map
+                .insert((target, local, super::super::LocalKind::Arg.tag()), orphan_value);
+            let before = builder.instructions_for_test();
+            let error = super::super::try_arg(&mut builder, outer).unwrap_err();
+            assert!(error.contains("builder/non_dominating_copy"), "{error}");
+            assert_eq!(builder.instructions_for_test(), before);
+            assert!(!builder.function_state.local_ssa_map.contains_key(&(target, outer, super::super::LocalKind::Arg.tag())));
+            assert!(!builder.function_state.local_ssa_map.values().any(|value| *value == outer));
+        },
+    );
+}

@@ -52,6 +52,13 @@ impl PendingInitializerExpressionV1 {
             Self::Counted { acquisition, .. } => acquisition.value,
         }
     }
+    /// Only an evaluated expression can lend a computed integer root.
+    pub(in crate::mir::builder) fn computed_integer_root_v1(&self) -> Option<crate::mir::BinaryOp> {
+        match self {
+            Self::Expression(p) => p.computed_integer_root_v1(),
+            _ => None,
+        }
+    }
     pub(in crate::mir::builder) fn placement(
         &self,
         value: ValueId,
@@ -362,6 +369,22 @@ impl PendingEvaluatedInitializerV1 {
             .value
             .value()
             .expect("checked Local initializer value")
+    }
+    /// The integer operator of a checked Local initializer root whose result
+    /// later reads reuse: an I64 frame of this very Local initializer plan,
+    /// whose root operation has an integer law and no scalar source (an
+    /// issued scalar original already reuses its own producer).
+    pub(in crate::mir::builder) fn computed_integer_root_v1(&self) -> Option<crate::mir::BinaryOp> {
+        let source = self.frame.source();
+        if !self.frame.is_i64() || source.root().initializer().is_none() {
+            return None;
+        }
+        let operation = self.frame.evaluation().operations().iter()
+            .find(|operation| operation.node() == 0 && Rc::ptr_eq(operation.source(), source))?;
+        if operation.scalar_source_v1().is_some() {
+            return None;
+        }
+        operation.integer_operator_v1()
     }
     pub(in crate::mir::builder) fn placement(
         &self,
