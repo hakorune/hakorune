@@ -45,36 +45,7 @@ impl HomeExpressionPlanV1 {
         if !self.source_fields.is_empty() {
             return None;
         }
-        let prior_homes: Rc<[_]> = self.source_field_homes.clone().unwrap_or_else(|| {
-            Rc::from(
-                self.print_frame()
-                    .map(|frame| frame.prior_homes())
-                    .or_else(|| self.argument_frame().map(|frame| frame.prior_homes()))
-                    .or_else(|| self.initializer_frame().map(|frame| frame.prior_homes()))
-                    .or_else(|| {
-                        self.rebind_frame()
-                            .map(|frame| frame.evaluation().prior_homes())
-                    })
-                    .or_else(|| self.condition_frame().map(|frame| frame.prior_homes()))
-                    .or_else(|| self.field_write_frame().map(|frame| frame.prior_homes()))
-                    .unwrap_or(&[]),
-            )
-        });
-        let transferred = self
-            .evaluation()
-            .map(|evaluation| {
-                evaluation
-                    .ordered_nodes()
-                    .iter()
-                    .copied()
-                    .filter(|node| {
-                        evaluation.transfers_node(*node)
-                            && evaluation.direct_array_receiver_v1(*node).is_none()
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        self.with_source_field_basis_v1(requests, prior_homes, &transferred)
+        self.with_source_field_basis_v1(requests, None)
     }
     /// Return owns its evaluation in TerminalReturnedSource. This existing plan
     /// retains only the SAME original field requirements and their Home basis.
@@ -85,24 +56,35 @@ impl HomeExpressionPlanV1 {
         if !matches!(evaluation.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
             role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, .. })
             || !evaluation.reference_coverage_is_exact() { return None; }
-        let plan = Self::for_source(Rc::clone(evaluation.source()));
-        let transferred = evaluation
-            .ordered_nodes()
-            .iter()
-            .copied()
-            .filter(|node| {
-                evaluation.transfers_node(*node)
-                    && evaluation.direct_array_receiver_v1(*node).is_none()
-            })
-            .collect();
-        plan.with_source_field_basis_v1(requests, Rc::from(evaluation.prior_homes()), &transferred)
+        // The Return's checked evaluation is only lent here, never stored.
+        Self::for_source(Rc::clone(evaluation.source())).with_source_field_basis_v1(requests, Some(evaluation))
     }
+    /// The one place a plan's field requirements meet their Home basis and
+    /// the evaluation's transferred children. The Homes are the stored
+    /// observation, else a field write's own, else the evaluation's (each
+    /// frame's are its evaluation's), else none. A transferred child that is
+    /// not a direct Array receiver is no original field requirement.
     fn with_source_field_basis_v1(
         mut self,
         requests: &[LocalFieldReadRequestV1],
-        prior_homes: Rc<[LiveHomeV1]>,
-        transferred: &std::collections::BTreeSet<usize>,
+        lent: Option<&CheckedExpressionEvaluationV1>,
     ) -> Option<Self> {
+        let evaluation = lent.or_else(|| self.evaluation());
+        let prior_homes: Rc<[LiveHomeV1]> = match (&self.source_field_homes, self.field_write_frame()) {
+            (Some(homes), _) => Rc::clone(homes),
+            (None, Some(frame)) => Rc::from(frame.prior_homes()),
+            (None, None) => Rc::from(evaluation.map_or(&[][..], |evaluation| evaluation.prior_homes())),
+        };
+        let transferred: std::collections::BTreeSet<usize> = evaluation
+            .map(|evaluation| {
+                evaluation
+                    .ordered_nodes()
+                    .iter()
+                    .copied()
+                    .filter(|node| evaluation.transfers_node(*node) && evaluation.direct_array_receiver_v1(*node).is_none())
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut seen = std::collections::BTreeSet::new();
         let mut fields = Vec::with_capacity(requests.len());
         for request in requests {

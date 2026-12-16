@@ -603,7 +603,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                     assert!(Rc::ptr_eq(plan.source(), &source));
                     let print = plan.print_frame().unwrap();
                     assert!(Rc::ptr_eq(print.source(), &source));
-                    assert_eq!(print.prior_homes(), homes.as_slice());
+                    assert_eq!(print.evaluation().prior_homes(), homes.as_slice());
                     let mut duplicate_homes = homes.clone(); duplicate_homes.push(homes[0].clone());
                     let mut refused = BTreeMap::new(); let mut refused_batches = 0;
                     assert!(observe(&duplicate_homes, true, &mut refused, &mut refused_batches).unwrap().is_none());

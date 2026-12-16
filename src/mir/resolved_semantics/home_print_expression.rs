@@ -32,9 +32,6 @@ impl CheckedPrintExpressionFrameV1 {
     pub(crate) fn source(&self) -> &Rc<ExpressionSourcePlanV1> {
         self.evaluation.source()
     }
-    pub(crate) fn prior_homes(&self) -> &[LiveHomeV1] {
-        self.evaluation.prior_homes()
-    }
     pub(crate) fn calls(&self) -> &[LocalCallObservationV1] {
         self.evaluation.calls()
     }
