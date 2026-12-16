@@ -35,7 +35,10 @@ fn unannotated_borrowed_i64_result_publishes_call_forms() {
                     // boundary, independent of an app's unused import closure.
                     let refusal = crate::runner::mir_json_emit::emit_published_body(view, false)
                         .expect_err("object lifecycle is outside the generic JSON profile");
-                    assert_eq!(refusal, "unsupported terminator Invoke");
+                    assert_eq!(
+                        refusal,
+                        "[freeze:contract][mir-json/canonical-transport/instruction-outside-profile] unsupported terminator Invoke"
+                    );
                     let input = view.issue_lifecycle_physical_abi_input()?;
                     let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
                     let functions = json["functions"].as_array().unwrap();
