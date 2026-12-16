@@ -9,17 +9,6 @@ pub(crate) struct ExpressionScalarOperationLoanV1 {
     pub(super) divisor_read: Option<super::super::CurrentScalarReadV1>,
 }
 impl ExpressionScalarOperationLoanV1 {
-    /// The existing exact Local/root law; value-class qualification stays with
-    /// its caller. This issues no physical append or derived reuse permission.
-    pub(super) fn issue_root(
-        source: Rc<ExpressionSourcePlanV1>,
-        binary: &ResolvedBinaryExpressionSourceV1,
-        positive_divisor: Option<i64>,
-        divisor_read: Option<super::super::CurrentScalarReadV1>,
-    ) -> Option<Rc<Self>> {
-        Self::issue_node_v1(source, 0, binary, positive_divisor, divisor_read)
-    }
-
     /// Retain the existing scalar integer law for one exact operation node in
     /// a complete expression. The expression root remains anchored to its
     /// original purpose; nested nodes never create a new source root.

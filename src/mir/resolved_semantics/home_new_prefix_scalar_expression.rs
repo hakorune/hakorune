@@ -29,7 +29,6 @@ pub(super) fn observe_local_initializer<E>(
     homes: &[LiveHomeV1],
     prefix_known: bool,
     static_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
-    view_use: &mut impl FnMut(&OwnedExprSiteV1, BorrowedViewUseRequestV1<'_>) -> Result<bool, E>,
     borrowed_actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -50,12 +49,9 @@ pub(super) fn observe_local_initializer<E>(
         homes,
         prefix_known,
         static_call,
-        &mut |operand, binary| {
-            view_use(
-                operand,
-                BorrowedViewUseRequestV1::CheckedAddOperand { binary },
-            )
-        },
+        // A checked Add operand is lent only to the whole-expression
+        // evaluation, which settles every Local arithmetic root.
+        &mut |_, _| Ok(false),
         borrowed_actuals,
     )
 }
@@ -187,7 +183,6 @@ fn observe_scalar_expression_with_operation<E>(
         None,
         local_initializer_profile,
         true,
-        false,
         checked_compare_operand,
     )? {
         Ok(Some(kind)) => kind,

@@ -19,7 +19,6 @@ pub(super) fn preflight<E>(
     checked_binary: Option<&SourceExprSiteV1>,
     local_initializer_profile: bool,
     is_root: bool,
-    allow_mul_here: bool,
     checked_compare_operand: &mut impl FnMut(&OwnedExprSiteV1, &OwnedExprSiteV1) -> Result<bool, E>,
 ) -> Result<Result<Option<SourceScalarKind>, HomePrefixUnavailableV1>, E> {
     match locals.observe(site) {
@@ -117,48 +116,12 @@ pub(super) fn preflight<E>(
     let Some((operand, result)) = scalar_operator_kinds_v1(row.operator()) else {
         return Ok(Ok(None));
     };
-    let used_here = match row.operator() {
-        Op::Multiply => {
-            ((local_initializer_profile
-                && is_root
-                && expression_source_v1(ledger, input.body_shape(), row.lhs())
-                    .and_then(ResolvedExpressionSourceV1::binary)
-                    .is_some_and(|add| {
-                        add.operator() == Op::Add
-                            && binary_children_v1(row.lhs(), add).is_some()
-                            && matches!(
-                                input.function().expression_source().literal(add.lhs()),
-                                Some(ResolvedLiteralSourceV1::Integer(_))
-                            )
-                            && matches!(
-                                locals.observe(add.rhs()),
-                                Some(OrdinaryObservation::TrivialLocal(_, Some(Kind::Integer)))
-                            )
-                    })
-                && matches!(
-                    locals.observe(row.rhs()),
-                    Some(OrdinaryObservation::TrivialLocal(_, Some(Kind::Integer)))
-                ))
-                || (allow_mul_here
-                    && matches!(
-                        locals.observe(row.lhs()),
-                        Some(OrdinaryObservation::TrivialLocal(_, Some(Kind::Integer)))
-                    )
-                    && matches!(
-                        input.function().expression_source().literal(row.rhs()),
-                        Some(ResolvedLiteralSourceV1::Integer(_))
-                    )))
-                && normal_integer_mul_available()
-        }
-        Op::Divide | Op::Modulo => {
-            local_initializer_profile
-                && is_root
-                && matches!(input.function().expression_source().literal(row.rhs()),
-                    Some(ResolvedLiteralSourceV1::Integer(divisor)) if *divisor > 0)
-        }
-        _ => true,
-    };
-    if !used_here {
+    // A Local arithmetic root is settled by the whole-expression evaluation
+    // alone, and no other use of this preflight admits Multiply, Divide or
+    // Modulo.
+    if (local_initializer_profile && is_root && is_arithmetic_operator_v1(row.operator()))
+        || matches!(row.operator(), Op::Multiply | Op::Divide | Op::Modulo)
+    {
         return Ok(Ok(None));
     }
     let mark = requests.len();
@@ -188,7 +151,6 @@ pub(super) fn preflight<E>(
         checked_children,
         local_initializer_profile,
         false,
-        false,
         checked_compare_operand,
     )? {
         Ok(Some(value)) => value,
@@ -209,7 +171,6 @@ pub(super) fn preflight<E>(
         checked_children,
         local_initializer_profile,
         false,
-        is_root && local_initializer_profile && row.operator() == Op::Subtract,
         checked_compare_operand,
     )? {
         Ok(Some(value)) => value,
@@ -240,51 +201,6 @@ pub(super) fn preflight<E>(
     }
     if lhs != operand || rhs != operand {
         return Ok(Ok(None));
-    }
-    if local_initializer_profile
-        && is_root
-        && matches!(
-            row.operator(),
-            Op::Add | Op::Subtract | Op::Divide | Op::Modulo
-        )
-    {
-        let mut initializers = input
-            .function()
-            .expression_source()
-            .initializers()
-            .filter(|initializer| initializer.initializer_site() == Some(site));
-        let Some(initializer) = initializers.next() else {
-            return Ok(Ok(None));
-        };
-        if initializers.next().is_some()
-            || initializer.binding().owner() != input.owner()
-            || !matches!(initializer.declaration_site(),
-                crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement: original, .. }
-                    if original == statement)
-        {
-            return Ok(Ok(None));
-        }
-        let positive_divisor = if matches!(row.operator(), Op::Divide | Op::Modulo) {
-            match input.function().expression_source().literal(row.rhs()) {
-                Some(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
-                _ => return Ok(Ok(None)),
-            }
-        } else {
-            None
-        };
-        let Ok(source) =
-            crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
-                ledger,
-                input.body_shape(),
-                initializer,
-            )
-        else {
-            return Ok(Ok(None));
-        };
-        let Some(plan) = HomeExpressionPlanV1::scalar_root(source, row, positive_divisor) else {
-            return Ok(Ok(None));
-        };
-        *operation = Some(plan);
     }
     Ok(Ok(Some(result)))
 }

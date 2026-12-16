@@ -627,7 +627,6 @@ pub(super) fn observe<'a, E>(
                 homes,
                 unavailable.is_none(),
                 &mut super::local_call_route::static_claim_of(&mut *local_call_route),
-                view_use,
                 borrowed_actuals,
             )? {
                 Ok(value) => value,

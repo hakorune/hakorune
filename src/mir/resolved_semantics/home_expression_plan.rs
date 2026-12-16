@@ -289,25 +289,6 @@ impl HomeExpressionPlanV1 {
         };
         plan.is_consistent().then_some(plan)
     }
-    /// Called only after the original scalar preflight proves both Integer
-    /// children. The parent still must close its complete field/call batch
-    /// before installing this wrapper in the persistent Home flow.
-    pub(super) fn scalar_root(
-        source: Rc<ExpressionSourcePlanV1>,
-        binary: &ResolvedBinaryExpressionSourceV1,
-        positive_divisor: Option<i64>,
-    ) -> Option<Self> {
-        let loan = ExpressionScalarOperationLoanV1::issue_root(
-            Rc::clone(&source),
-            binary,
-            positive_divisor,
-            None,
-        )?;
-        Some(Self {
-            scalar_operations: vec![loan],
-            ..Self::for_source(source)
-        })
-    }
     /// The same completed evaluation, independent of its existing purpose.
     /// Scalar field RHS stays source-only; Text RHS borrows this same evaluator.
     pub(crate) fn evaluation(&self) -> Option<&CheckedExpressionEvaluationV1> {
