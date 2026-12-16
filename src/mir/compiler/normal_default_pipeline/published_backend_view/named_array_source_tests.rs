@@ -223,6 +223,7 @@ fn field_resident_push_rejects_near_miss_family() {
         for (members, seed, expected) in cases {
             let result = MirCompiler::with_options(false).compile_normal_for_mir_json(
                 published_request(&holder_variant_source(members, seed)),
+                None,
                 |_, _| -> Result<(), String> { Ok(()) },
             );
             let error = match result {

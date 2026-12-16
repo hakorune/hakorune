@@ -132,7 +132,7 @@ fn static_direct_return_records_one_root_invoke() {
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = "static box Layout { word() { return 8 } relay() { return me.word() } } static box Main { main() { return 0 } }";
         MirCompiler::with_options(false)
-            .compile_normal_for_mir_json(request(text), |view, verification| -> Result<(), String> {
+            .compile_normal_for_mir_json(request(text), None, |view, verification| -> Result<(), String> {
                 require_artifact_verification(verification);
                 let relay = &view.module().functions["Layout.relay/0"];
                 let instructions: Vec<_> = relay.blocks.values()

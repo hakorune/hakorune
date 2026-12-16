@@ -151,6 +151,16 @@ pub enum VerificationError {
         owner: String,
         reason: String,
     },
+    /// The final ownership walk proved that an ordinary object Home acquired
+    /// in `function` is still held at a reachable exit.
+    ProvenOwnershipViolation {
+        function: String,
+        value: ValueId,
+        acquired: BasicBlockId,
+        exit: BasicBlockId,
+        fault: bool,
+        reason: &'static str,
+    },
     /// FastMemory MemOp / region side-table contract violation before any
     /// backend may consume the fastmem dialect.
     FastMemContractViolation {
@@ -445,6 +455,11 @@ impl std::fmt::Display for VerificationError {
                     key, owner, reason
                 )
             }
+            VerificationError::ProvenOwnershipViolation { function, value, acquired, exit, fault, reason } => write!(
+                f,
+                "[freeze:contract][ownership/proven-exit-violation] function={function} value={value} acquired={acquired} exit={exit} outcome={} reason={reason}",
+                if *fault { "fault" } else { "normal" }
+            ),
             VerificationError::FastMemContractViolation {
                 function,
                 block,

@@ -262,7 +262,7 @@ fn canonical_document_transport_preserves_original_size_class_published_image() 
             let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else { panic!("source-backed"); };
             let request = crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, std::collections::HashMap::new());
             crate::mir::MirCompiler::with_options(false)
-                .compile_normal_for_mir_json(request, |view, verification| -> Result<(), String> {
+                .compile_normal_for_mir_json(request, None, |view, verification| -> Result<(), String> {
                     if let Err(errors) = verification { return Err(format!("source verification: {errors:?}")); }
                     let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
                     let path = directory.path().join("canonical.json");

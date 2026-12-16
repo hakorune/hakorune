@@ -409,6 +409,7 @@ pub(super) fn initializer_core_i64_without_a_runtime_asks_for_it() {
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
                     .for_closed_app_executable(),
                 Some(&mut prepare),
+                None,
                 |_, _| Ok(()),
             );
             match result {

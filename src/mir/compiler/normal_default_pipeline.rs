@@ -43,6 +43,28 @@ pub(crate) enum CompatPreparationV1 {
     Broken(String),
 }
 
+/// A diagnostic caller's one look at a module whose final verification
+/// failed: it may print the module, but no success path receives it.
+pub(crate) type FailedVerificationPresenterV1<'caller> =
+    &'caller mut dyn FnMut(&MirModule, &[crate::mir::VerificationError]);
+
+/// The ownership judgment every output applies to the final module it uses.
+/// A proven violation stops the lane before any success callback,
+/// publication, compatibility preparation or execution.
+fn reject_proven_ownership_violation(
+    module: &MirModule,
+    rows: &crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+    failed: &mut Option<FailedVerificationPresenterV1<'_>>,
+) -> Result<(), String> {
+    let Err(errors) = crate::mir::verification::proven_object_exit_violations(module, rows) else {
+        return Ok(());
+    };
+    if let Some(present) = failed.as_mut() {
+        present(module, &errors);
+    }
+    Err(errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))
+}
+
 /// The caller's compatibility preparation, asked only when the runtime is
 /// not named; the lane imports no writer.
 pub(crate) type CompatPreparerV1<'caller> = &'caller mut dyn FnMut(
@@ -584,6 +606,16 @@ impl MirCompiler {
         &mut self,
         request: NormalCompileRequestV1,
     ) -> Result<MirCompileResult, String> {
+        self.compile_normal_presenting(request, None)
+    }
+
+    /// The same compile; a proven ownership violation is an error, and only
+    /// `failed` may read that module.
+    pub(crate) fn compile_normal_presenting(
+        &mut self,
+        request: NormalCompileRequestV1,
+        mut failed: Option<FailedVerificationPresenterV1<'_>>,
+    ) -> Result<MirCompileResult, String> {
         super::validate_builder_operator_call_ingress_once_v1()
             .map_err(|error| error.to_string())?;
         NormalDefaultPublishedPipelineV1::compile(
@@ -595,6 +627,9 @@ impl MirCompiler {
             },
             |mut result, session, (retained_root, exit_rows)| {
                 bind_final_diagnostic_verification(&mut result, retained_root.as_ref());
+                if result.verification_result.is_ok() {
+                    reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
+                }
                 result.ownership_coverage = OwnershipCoverageV1::for_module(&result.module, &exit_rows);
                 let prepared = session
                     .prepare_external_commit()
@@ -618,7 +653,7 @@ impl MirCompiler {
             &Result<(), Vec<crate::mir::VerificationError>>,
         ) -> Result<R, String>,
     ) -> Result<NormalPublishedCompileOutcome<R>, String> {
-        self.compile_normal_with_published_and_compat(request, None, consume)
+        self.compile_normal_with_published_and_compat(request, None, None, consume)
     }
 
     /// The same lane. When the caller does not name the runtime and the Fit
@@ -630,6 +665,7 @@ impl MirCompiler {
         &mut self,
         request: NormalCompileRequestV1,
         compat: Option<CompatPreparerV1<'_>>,
+        mut failed: Option<FailedVerificationPresenterV1<'_>>,
         consume: impl for<'module> FnOnce(
             &published_backend_view::PublishedMirBackendView<'module>,
             &Result<(), Vec<crate::mir::VerificationError>>,
@@ -702,6 +738,7 @@ impl MirCompiler {
                 artifact_verification.as_ref().map_err(|errors| {
                     errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
                 })?;
+                reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
                 // Every artifact route (physical output, object, EXE) is gated
                 // here once: no route keeps a Float value until FL-2.
                 crate::mir::backend_capability::enforce_float_execution_supported_v1(&result.module)?;
@@ -782,6 +819,7 @@ impl MirCompiler {
     pub(crate) fn compile_normal_for_mir_json<R>(
         &mut self,
         request: NormalCompileRequestV1,
+        mut failed: Option<FailedVerificationPresenterV1<'_>>,
         consume: impl for<'module> FnOnce(
             &published_backend_view::PublishedMirBackendView<'module>,
             &Result<(), Vec<crate::mir::VerificationError>>,
@@ -805,6 +843,7 @@ impl MirCompiler {
                 .map_err(|error| error.to_string())?;
                 if view.selected_consumer_v1() == published_backend_view::PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
+                    reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
                     let prepared = session
                         .prepare_external_commit()
                         .map_err(|error| error.to_string())?;
@@ -829,6 +868,7 @@ impl MirCompiler {
                         .collect::<Vec<_>>()
                         .join("; ")
                 })?;
+                reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;

@@ -133,6 +133,11 @@ impl NyashRunner {
         // compatibility executable only when its input could be prepared; the
         // lane asks this preparation once and the output below writes it.
         let mut compat_root: Option<serde_json::Value> = None;
+        // A proven ownership violation ends the run; this presenter is the
+        // only reader of that module, and prints its body at most once.
+        let mut failed = |module: &crate::mir::MirModule, errors: &[crate::mir::VerificationError]| {
+            present_failed_mir(&groups, filename, module, errors)
+        };
         // Preserve JSON's explicit precedence when both artifact options exist.
         let compilation = if let Some(json_out) = groups
             .emit
@@ -145,7 +150,7 @@ impl NyashRunner {
             // the retained handoff; backend-cohort admission stays off this
             // lane.  A compatibility-classified module falls back to the
             // harness writer below, unchanged.
-            let emitted = mir_compiler.compile_normal_for_mir_json(request, |view, verification| {
+            let emitted = mir_compiler.compile_normal_for_mir_json(request, Some(&mut failed), |view, verification| {
                 if let Err(errors) = verification {
                     let details = errors.iter().map(ToString::to_string).collect::<Vec<_>>();
                     return Err(crate::runner::modes::common_util::verifier_gate::build_direct_emit_verify_lines(
@@ -179,6 +184,7 @@ impl NyashRunner {
             let emitted = mir_compiler.compile_normal_with_published_and_compat(
                 request,
                 Some(&mut prepare),
+                Some(&mut failed),
                 |view, verification| {
                     if let Err(errors) = verification {
                         let details = errors.iter().map(ToString::to_string).collect::<Vec<_>>();
@@ -219,7 +225,7 @@ impl NyashRunner {
                 Err(error) => Err(error),
             }
         } else {
-            mir_compiler.compile_normal(request)
+            mir_compiler.compile_normal_presenting(request, Some(&mut failed))
         };
         let compile_result = match compilation {
             Ok(result) => result,
@@ -406,14 +412,43 @@ fn present_mir(
         }
     }
     if groups.debug.dump_mir {
-        let mut printer = if groups.debug.mir_verbose { MirPrinter::verbose() } else { MirPrinter::new() };
-        printer.set_show_effects_inline(groups.debug.mir_verbose_effects);
-        println!("🚀 MIR Output for {}:", filename);
-        println!("{}", printer.print_module(module));
+        print_mir_body(groups, filename, module);
         if let Err(errors) = verification {
             exit_verification_failed(errors);
         }
     }
+}
+
+/// A proven ownership violation: `--verify` and `--dump-mir` state the
+/// failure, the dump prints the same module once, and the run ends nonzero.
+/// Without either, the compile error reports it.
+fn present_failed_mir(
+    groups: &crate::cli::CliGroups,
+    filename: &str,
+    module: &crate::mir::MirModule,
+    errors: &[crate::mir::VerificationError],
+) {
+    if !groups.debug.verify_mir && !groups.debug.dump_mir {
+        return;
+    }
+    if groups.debug.verify_mir {
+        println!("🔍 Verifying MIR...");
+    }
+    eprintln!("❌ MIR verification failed:");
+    for error in errors {
+        eprintln!("  • {}", error);
+    }
+    if groups.debug.dump_mir {
+        print_mir_body(groups, filename, module);
+    }
+    process::exit(1);
+}
+
+fn print_mir_body(groups: &crate::cli::CliGroups, filename: &str, module: &crate::mir::MirModule) {
+    let mut printer = if groups.debug.mir_verbose { MirPrinter::verbose() } else { MirPrinter::new() };
+    printer.set_show_effects_inline(groups.debug.mir_verbose_effects);
+    println!("🚀 MIR Output for {}:", filename);
+    println!("{}", printer.print_module(module));
 }
 
 /// The one way a failed final verification ends a MIR-mode run.
