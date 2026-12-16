@@ -78,22 +78,11 @@ pub(super) fn validate_selected_scalar_operations(
         }
         Ok(())
     })?;
-    let mandatory: Vec<_> = expected
-        .iter()
-        .filter(|(_, row)| {
-            matches!(
-                row,
-                MirInstruction::BinOp {
-                    op: BinaryOp::Sub | BinaryOp::Div | BinaryOp::Mod,
-                    ..
-                }
-            )
-        })
-        .cloned()
-        .collect();
-    if actual.len() != mandatory.len()
-        || actual.iter().any(|binding| !mandatory.contains(binding))
-        || mandatory.iter().any(|binding| !actual.contains(binding))
+    // Every expected operation matched its source operator, and only Sub,
+    // Div and Mod issue a scalar source: the two sides compare directly.
+    if actual.len() != expected.len()
+        || actual.iter().any(|binding| !expected.contains(binding))
+        || expected.iter().any(|binding| !actual.contains(binding))
     {
         return Err(format!(
             "{} function={} actual={} source={} unexpected={:?} missing={:?}",

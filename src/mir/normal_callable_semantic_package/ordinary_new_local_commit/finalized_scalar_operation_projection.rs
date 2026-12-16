@@ -56,8 +56,10 @@ impl FinalizedRootSourceHandoffV1 {
                                 MirInstruction::Copy { src, .. } if *src == relation.values().0 => {
                                     Ok(())
                                 }
+                                // Only Sub, Div and Mod issue a scalar source,
+                                // so a derived operation is one of them.
                                 MirInstruction::BinOp {
-                                    op: crate::mir::BinaryOp::Add | crate::mir::BinaryOp::Sub | crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod,
+                                    op: crate::mir::BinaryOp::Sub | crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod,
                                     ..
                                 } => lend(original, target),
                                 _ => Err(freeze("finished-scalar/derived-operation")),
