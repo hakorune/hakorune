@@ -59,6 +59,7 @@ pub(super) fn observe<E>(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+    checked_add_operand: &mut impl FnMut(&OwnedExprSiteV1, &OwnedExprSiteV1) -> Result<bool, E>,
 ) -> Result<bool, E> {
     let debug = crate::config::env::builder_debug_enabled();
     if !prefix_known {
@@ -182,6 +183,7 @@ pub(super) fn observe<E>(
     let text_destination = super::expression_plan::declares_text_v1(initializer);
     let mut reads = Vec::new();
     let mut dynamic_reads = Vec::new();
+    let mut checked_add_reads = Vec::new();
     for (index, node) in source.nodes().iter().enumerate() {
         if !prepared.is_active_reference(index) {
             continue;
@@ -223,6 +225,19 @@ pub(super) fn observe<E>(
                 root, integer_order: None,
             },
         )? {
+            // The package already answers whether this formal read may be
+            // an integer for its parent Add; the Entry read is lent to that
+            // use only, and every other read stays Dynamic.
+            let parent = source.nodes().iter().find(|parent| parent.binary().is_some_and(|binary|
+                binary.operator() == super::super::ResolvedBinaryOperatorV1::Add
+                    && (binary.lhs() == node.site() || binary.rhs() == node.site())));
+            if let Some(parent) = parent {
+                let binary = OwnedExprSiteV1::new(input.owner(), parent.site().clone());
+                if checked_add_operand(&OwnedExprSiteV1::new(input.owner(), node.site().clone()), &binary)? {
+                    checked_add_reads.push((read, binary));
+                    continue;
+                }
+            }
             dynamic_reads.push(read);
         }
     }
@@ -280,6 +295,7 @@ pub(super) fn observe<E>(
         prepared,
         &reads,
         &dynamic_reads,
+        &checked_add_reads,
         &mut |read| {
             if read == site {
                 root_carrier.clone()
@@ -401,6 +417,7 @@ pub(crate) fn observe_for_test<E>(
             &mut path,
             fields,
             port,
+            &mut |_, _| Ok(false),
         )? {
             // Same generic alias/scalar installation used by the production
             // Local walker after the Text purpose declines this initializer.

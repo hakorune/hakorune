@@ -340,6 +340,10 @@ pub(super) fn reference_operand(
                 utf8: original.utf8().to_owned(),
             })
         }
+        // The checked Add use lends the formal's own Entry value as an integer.
+        Reference::Scalar(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::CheckedAddOperand {
+            read: original, ..
+        }) => Ok(Operand::NormalInteger(dynamic_entry_value(original.requirement(), read, producer)?)),
         Reference::Scalar(source) => Ok(Operand::NormalInteger((if deferred_i64 {
             validate_i64_read_source
         } else {

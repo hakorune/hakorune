@@ -177,7 +177,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     }
     for &index in &order {
         if frame.transfers_node(index) || frame.node_is_identity(index) { continue; }
-        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Scalar(read)) if read.original_read().is_none()) {
+        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Scalar(read)) if read.is_obligation_v1()) {
             return Err(freeze("expression/reference-scalar-obligation"));
         }
         if let Some(CheckedExpressionReferenceV1::ArgumentEntry(requirement)) = frame.references().get(&index) {

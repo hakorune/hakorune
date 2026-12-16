@@ -93,6 +93,7 @@ impl CheckedExpressionReferenceV1 {
             Self::ArgumentEntry(read) => Some(read),
             Self::FiniteEntry { read, .. } => Some(read.requirement()),
             Self::DynamicEntry(read) if read.corroborates_original_read_v1() => Some(read.requirement()),
+            Self::Scalar(CheckedScalarReferenceV1::CheckedAddOperand { read, .. }) if read.corroborates_original_read_v1() => Some(read.requirement()),
             _ => None,
         }
     }
@@ -171,6 +172,18 @@ impl CheckedExpressionReferenceV1 {
                     && read.requirement().read() == original.site()
                     && read.execution_leaf_class_v1(exclusion.as_deref()).is_some()
             }
+            Self::Scalar(CheckedScalarReferenceV1::CheckedAddOperand { read, binary }) => {
+                let requirement = read.requirement();
+                read.corroborates_original_read_v1()
+                    && Rc::ptr_eq(requirement.source_plan(), source)
+                    && requirement.node() == node
+                    && requirement.read() == original.site()
+                    && binary.owner() == source.owner()
+                    && source.nodes().iter().any(|parent| parent.site() == binary.site()
+                        && parent.binary().is_some_and(|parent| parent.operator()
+                            == crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Add
+                            && (parent.lhs() == original.site() || parent.rhs() == original.site())))
+            }
             Self::Scalar(read) => read
                 .original_read()
                 .is_none_or(|read| read.read() == original.site()),
@@ -187,24 +200,39 @@ pub(crate) enum CheckedScalarReferenceV1 {
         kind: super::super::SourceScalarKind,
     },
     Original(super::super::CurrentScalarReadV1),
+    /// A formal read that only its checked Add use may read as an integer:
+    /// the comparison before it completed normally, so the package answers
+    /// `CheckedAddOperand` for this owner, formal, read site and parent
+    /// binary. It lends the formal's own Entry value; the formal itself
+    /// keeps its declared class, and no other use is covered.
+    CheckedAddOperand {
+        read: crate::mir::normal_callable_semantic_package::DynamicEntryReadV1,
+        binary: crate::mir::resolved_semantics::OwnedExprSiteV1,
+    },
 }
 impl CheckedScalarReferenceV1 {
     pub(crate) fn binding(&self) -> super::super::BindingRefV1 {
         match self {
             Self::Obligation { binding, .. } => *binding,
             Self::Original(read) => read.binding(),
+            Self::CheckedAddOperand { read, .. } => read.requirement().binding(),
         }
     }
     pub(crate) fn kind(&self) -> super::super::SourceScalarKind {
         match self {
             Self::Obligation { kind, .. } => *kind,
             Self::Original(read) => read.kind(),
+            Self::CheckedAddOperand { .. } => super::super::SourceScalarKind::Integer,
         }
+    }
+    /// Only an Obligation carries no physical value to lend.
+    pub(crate) fn is_obligation_v1(&self) -> bool {
+        matches!(self, Self::Obligation { .. })
     }
     pub(crate) fn original_read(&self) -> Option<&super::super::CurrentScalarReadV1> {
         match self {
             Self::Original(read) => Some(read),
-            Self::Obligation { .. } => None,
+            Self::Obligation { .. } | Self::CheckedAddOperand { .. } => None,
         }
     }
 }
