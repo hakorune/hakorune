@@ -54,9 +54,10 @@ fn real_bin_size_positive_literal_divide_advances_only_local_home() {
             original.replacen("local bit_group = x / 4", "local bit_group = x / x", 1),
             4,
         ),
+        // The complete Integer Mul is accepted (decided 2026-12-16).
         (
             original.replacen("local bit_group = x / 4", "local bit_group = x * 4", 1),
-            4,
+            11,
         ),
     ];
     for (source, first_uncovered) in variants {
@@ -94,17 +95,19 @@ fn real_bin_size_nested_mul_proves_only_subtract_initializer_home() {
     let root = "local top = x - (bit_group * 4)";
     let variants = [
         (original.to_string(), 11, false),
+        // The complete Integer Mul, Sub and Div roots are accepted
+        // (decided 2026-12-16).
         (
             original.replacen(root, "local top = x * (bit_group * 4)", 1),
-            5, false,
+            11, false,
         ),
         (
             original.replacen(root, "local top = x - (bit_group * x)", 1),
-            5, false,
+            11, false,
         ),
         (
             original.replacen(root, "local top = x - (bit_group / 4)", 1),
-            5, false,
+            11, false,
         ),
         (
             original.replacen(root, "local top = x - (bit_group * true)", 1),

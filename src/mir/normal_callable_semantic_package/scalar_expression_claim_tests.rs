@@ -123,7 +123,6 @@ fn scalar_expression_rejects_whole_initializer_without_partial_rows() {
         "pool.size + true",
         "pool.size + pool.missing",
         "pool.size + pool.page",
-        "pool.size * 2",
         "pool.size + pool.unknown()",
         "pool.size + null",
     ] {
@@ -140,6 +139,18 @@ fn scalar_expression_rejects_whole_initializer_without_partial_rows() {
             "root must remain uncovered: {root}"
         );
     }
+    // The complete Integer Mul is accepted (decided 2026-12-16): its one
+    // field read is staged and every Home prefix is covered.
+    let package = package("local n = pool.size * 2 local later = new Page() return 0");
+    assert_eq!(staged_count(&package), 1, "accepted root pool.size * 2");
+    assert!(
+        package
+            .ordinary_new_claim_ledger
+            .pending_claims_for_test()
+            .values()
+            .all(|claim| claim.home_prefix().is_ok()),
+        "accepted root pool.size * 2 covers every Home prefix"
+    );
 }
 
 #[test]
