@@ -114,9 +114,11 @@ pub(super) fn observe<E>(
         source.nodes()[0].source(),
         ExpressionNodeSourceV1::Reference(_)
     );
+    // An arithmetic root is settled once by the whole-expression evaluation,
+    // inside or outside a source Loop and whether or not a later read asks
+    // for its frame.
     let arithmetic_requested = source.nodes()[0].binary().is_some_and(|binary|
-        super::scalar_expression::is_arithmetic_operator_v1(binary.operator()))
-        && (locals.in_source_loop_v1() || scalar_source.requires_initializer_use_frame(&owned)?);
+        super::scalar_expression::is_arithmetic_operator_v1(binary.operator()));
     // R16: any comparison root (the comparison table, not a list of operators).
     let root_compare = source.nodes()[0].binary().is_some_and(|binary| crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()).is_some());
     // Every Local of a selected source Loop body needs its complete
