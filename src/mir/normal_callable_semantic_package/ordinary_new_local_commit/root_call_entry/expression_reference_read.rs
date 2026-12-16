@@ -286,7 +286,12 @@ impl ExpressionReferenceReadV1 {
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
         let reference = original_reference(frame, node)?;
-        if let Reference::Scalar(source) = reference {
+        // A checked Add operand lends the Entry value; its layout is the
+        // dynamic Entry read's, validated where the value is lent.
+        if let Reference::Scalar(
+            source @ (crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::Original(_)
+            | crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::Obligation { .. }),
+        ) = reference {
             if matches!(self.producer, ReferenceProducerV1::Phi(_)) {
                 validate_source(
                     frame.source(),
@@ -521,6 +526,9 @@ impl ExpressionReferenceReadV1 {
                 )?;
                 ReferenceProducerV1::Definition(binding)
             }
+            Reference::Scalar(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::CheckedAddOperand {
+                read: original, ..
+            }) => ReferenceProducerV1::Entry(prepare_dynamic_entry(original, read, context, function)?),
             Reference::Scalar(source) => return Self::prepare_scalar_read_v2(
                 plan,
                 source
@@ -618,6 +626,19 @@ impl ExpressionReferenceReadV1 {
                     self.validate_finished_dependencies_v1(function, finishing)?;
                 }
                 Ok(value)
+            }
+            Reference::Scalar(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::CheckedAddOperand {
+                read, ..
+            }) => {
+                let entry = prepare_dynamic_entry(read, &self.read, context, function)?;
+                if !matches!(self.producer, ReferenceProducerV1::Entry(original) if original == entry)
+                {
+                    return Err(freeze("expression/reference-dynamic-entry-producer"));
+                }
+                if let Some(finishing) = finishing {
+                    self.validate_finished_dependencies_v1(function, finishing)?;
+                }
+                dynamic_entry_value(read.requirement(), &self.read, &self.producer)
             }
             Reference::Scalar(source) => self.validate_scalar_read_v2(
                 plan,

@@ -298,13 +298,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 /// Source-order dominance evidence: `use_node` sits strictly after the
-/// guarding `if` statement in the same enclosing sequence — the bounded
-/// dominated region of this slice. A use inside the guard's own arms (the
-/// early-return interior) or inside the condition itself stays outside
-/// admission per the task-4 D0 boundary; block-level dominance remains the
-/// physical gate's own proof.
+/// guarding `if` statement in the guard's own sequence or in a sequence that
+/// sequence encloses — the bounded dominated region of this slice. Every
+/// path to the use then passed the completed comparison. A guard inside an
+/// earlier statement's branch or Loop body does not dominate a later use,
+/// and a use inside the guard's own arms (the early-return interior) or
+/// inside the condition itself stays outside admission per the task-4 D0
+/// boundary; block-level dominance remains the physical gate's own proof.
 pub(super) fn use_dominated_by_if(use_node: &SourceNodeSiteV1, guard: &SourceNodeSiteV1) -> bool {
-    guard.precedes_in_sequence(use_node)
+    let Some((_, sequence)) = guard.segments().split_last() else {
+        return false;
+    };
+    use_node.segments().starts_with(sequence) && guard.precedes_in_sequence(use_node)
 }
 
 pub(super) fn loop_condition_operand_kind_v1(

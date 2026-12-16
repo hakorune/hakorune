@@ -190,6 +190,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     prepared: super::leaves::PreparedExpressionCallsV1,
     entry_reads: &[FiniteEntryReadV1],
     dynamic_entry_reads: &[crate::mir::normal_callable_semantic_package::DynamicEntryReadV1],
+    checked_add_reads: &[(crate::mir::normal_callable_semantic_package::DynamicEntryReadV1, crate::mir::resolved_semantics::OwnedExprSiteV1)],
     dynamic_local_reference: &mut impl FnMut(
         &SourceExprSiteV1,
     ) -> Option<CheckedExpressionReferenceV1>,
@@ -273,6 +274,24 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
         initial.push((
             requirement.node(),
             CheckedExpressionReferenceV1::DynamicEntry(read.clone()),
+        ));
+    }
+    for (read, binary) in checked_add_reads {
+        let requirement = read.requirement();
+        if entry_reference(requirement.read())
+            != Some((requirement.binding(), requirement.formal().1))
+            || !read.corroborates_original_read_v1()
+        {
+            return Ok(None);
+        }
+        initial.push((
+            requirement.node(),
+            CheckedExpressionReferenceV1::Scalar(
+                super::evaluation::CheckedScalarReferenceV1::CheckedAddOperand {
+                    read: read.clone(),
+                    binary: binary.clone(),
+                },
+            ),
         ));
     }
     let Ok((evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(

@@ -567,6 +567,10 @@ pub(super) fn observe<'a, E>(
             path_calls,
             scalar_field,
             borrowed_actuals,
+            &mut |operand, binary| view_use(
+                operand,
+                BorrowedViewUseRequestV1::CheckedAddOperand { binary },
+            ),
         )? {
             // The original Normal Text residence retains its acquisition.
         } else if locals.install_declared_read_alias_v1(binding, site) {

@@ -574,6 +574,7 @@ fn initializer_scope_keeps_its_original_profile_and_home_snapshot() {
             prepared,
             &[],
             &[],
+            &[],
             &mut |_| None,
             None,
             false,
