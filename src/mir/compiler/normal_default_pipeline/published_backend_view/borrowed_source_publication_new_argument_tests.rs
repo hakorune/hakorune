@@ -306,7 +306,7 @@ fn borrowed_nullable_result_rejects_mixed_and_unproved_returns() {
                 "check(p) { return \"s\" }",
                 "if h == null { return 1 } return 0",
                 "[ordinary-new/local-commit/initializer-expression/exit-unavailable]",
-                "TerminalNotCovered",
+                "PrefixNotCovered",
             ),
             (
                 "bool-return",

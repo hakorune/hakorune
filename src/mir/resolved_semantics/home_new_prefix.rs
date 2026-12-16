@@ -423,18 +423,12 @@ pub(crate) fn scan_new_home_flow<E>(
     E,
 > {
     let mut results = BTreeMap::new();
+    // The walk writes each return it reaches; one it never reaches gets its
+    // row after the walk, from the walk's own first missing site.
     let mut exit_homes: BTreeMap<
         SourceStmtSiteV1,
         Result<RootHomeExitV1, HomePrefixUnavailableV1>,
-    > = exit_sites
-        .iter()
-        .map(|site| {
-            (
-                site.clone(),
-                Err(HomePrefixUnavailableV1::TerminalNotCovered),
-            )
-        })
-        .collect();
+    > = BTreeMap::new();
     let mut maps = Vec::new();
     let mut local_calls = Vec::new();
     let mut path_calls = BTreeSet::new();
@@ -465,11 +459,11 @@ pub(crate) fn scan_new_home_flow<E>(
                 branch_text_ends: Default::default(),
                 lexical_ends: Default::default(),
                 named_arrays: Vec::new(),
-                exits: exit_homes
-                    .into_iter()
-                    .map(|(site, _)| {
+                exits: exit_sites
+                    .iter()
+                    .map(|site| {
                         (
-                            RootHomeExitKeyV1::Explicit(site),
+                            RootHomeExitKeyV1::Explicit(site.clone()),
                             Err(HomePrefixUnavailableV1::SourceMismatch),
                         )
                     })
@@ -582,7 +576,9 @@ pub(crate) fn scan_new_home_flow<E>(
         let end = u32::try_from(body.statements().len())
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)?;
         if terminated {
-            return Err(HomePrefixUnavailableV1::TerminalNotCovered);
+            return Err(unavailable
+                .clone()
+                .unwrap_or(HomePrefixUnavailableV1::TerminalNotCovered));
         }
         if let Some(issue) = &unavailable {
             return Err(issue.clone());
@@ -604,6 +600,15 @@ pub(crate) fn scan_new_home_flow<E>(
             Err(unavailable
                 .clone()
                 .unwrap_or(HomePrefixUnavailableV1::SourceMismatch))
+        });
+    }
+    // A return the walk never reached keeps the same unavailability as every
+    // other unwalked site: the walk's first missing site and reason.
+    for site in exit_sites {
+        exit_homes.entry(site.clone()).or_insert_with(|| {
+            Err(unavailable
+                .clone()
+                .unwrap_or(HomePrefixUnavailableV1::TerminalNotCovered))
         });
     }
     // A claim-member return-position `new` the terminal point never reached
