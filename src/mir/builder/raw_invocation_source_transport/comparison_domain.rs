@@ -1,0 +1,25 @@
+//! The comparison-domain law refuses a function once, at its source scope.
+use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
+use crate::mir::resolved_semantics::comparison_domain_record::ComparisonDomainRecordV1;
+
+/// Resolve's one record of the law for this function, built once from the
+/// function's own source and the classes the lifecycle walk observed. An
+/// ordering it refuses anywhere in the function is a type error, whether the
+/// comparison is used or not, so the function is refused before any of its
+/// statements is lowered. Several refusals report the first by source site.
+pub(in crate::mir::builder) fn refuse_comparison_domain_v1(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    ledger: &OrdinaryNewClaimLedgerV1,
+) -> Result<(), String> {
+    let owner = input.owner();
+    let observed = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
+        ledger.observed_comparison_operand_class_v1(owner, site)
+    };
+    match ComparisonDomainRecordV1::of(input, observed).first_refused() {
+        Some((family, left, right)) => Err(format!(
+            "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
+        )),
+        None => Ok(()),
+    }
+}

@@ -305,8 +305,8 @@ fn borrowed_nullable_result_rejects_mixed_and_unproved_returns() {
                 "string-return",
                 "check(p) { return \"s\" }",
                 "if h == null { return 1 } return 0",
-                "[mir/callable-semantic-package/port]",
-                "IncompleteOrdinaryNewCoverage",
+                "[ordinary-new/local-commit/initializer-expression/exit-unavailable]",
+                "PrefixNotCovered",
             ),
             (
                 "bool-return",

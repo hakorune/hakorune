@@ -47,7 +47,32 @@ impl OrdinaryNewClaimLedgerV1 {
         if frame.as_ref().is_some_and(|frame| frame.source().owner() != owner) {
             return Err(freeze("text-initializer/source-owner"));
         }
-        Ok(frame)
+        // A Local without a retained plan is outside before selection and
+        // goes on as before. A retained plan is selected: it is issued only
+        // when a successful exit executes it, and otherwise closes this
+        // function with the first exit row's missing site and reason. It
+        // never falls back to an older lowering.
+        let Some(frame) = frame else { return Ok(None) };
+        let completion = self
+            .completion_for_owner(owner)
+            .ok_or_else(|| freeze("initializer-expression/exit-unavailable"))?;
+        let flow = completion
+            .cleanup()
+            .root_flow()
+            .ok_or_else(|| freeze("initializer-expression/exit-unavailable"))?;
+        if flow.issues_initializer_v1(&frame) {
+            return Ok(Some(frame));
+        }
+        use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1 as Exit;
+        let issue = completion
+            .explicit_sites()
+            .iter()
+            .cloned()
+            .map(Exit::Explicit)
+            .chain(completion.implicit_body_end().map(|_| Exit::ImplicitBodyEnd))
+            .find_map(|exit| flow.exit_row_v1(&exit).and_then(|row| row.err().cloned()))
+            .unwrap_or(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::TerminalNotCovered);
+        Err(format!("{}: {issue:?}", freeze("initializer-expression/exit-unavailable")))
     }
 }
 

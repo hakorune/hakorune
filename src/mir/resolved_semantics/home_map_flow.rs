@@ -211,6 +211,13 @@ impl RootHomeFlow {
             _ => None,
         })
     }
+    /// The row of one explicit or implicit exit.
+    pub(crate) fn exit_row_v1(
+        &self,
+        exit: &RootHomeExitKeyV1,
+    ) -> Option<Result<&RootHomeExitV1, &HomePrefixUnavailableV1>> {
+        self.exits.get(exit).map(Result::as_ref)
+    }
     pub(crate) fn implicit_exit(
         &self,
     ) -> Option<Result<&RootHomeExitV1, &HomePrefixUnavailableV1>> {

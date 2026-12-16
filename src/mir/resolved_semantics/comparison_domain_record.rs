@@ -3,7 +3,7 @@
 //! The record is built from the function's own resolved source, so it exists
 //! for every function whether or not a lifecycle walk kept a root flow; a
 //! Local the source leaves open takes the class that walk observed, if any.
-use super::{ResolvedLiteralSourceV1, SourceExprSiteV1, SourceStmtSiteV1};
+use super::{ResolvedLiteralSourceV1, SourceExprSiteV1};
 use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
 use crate::mir::dynamic_operator_contract::{
     comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorFamilyV1,
@@ -44,14 +44,10 @@ impl ComparisonDomainRecordV1 {
         Self { verdicts }
     }
 
-    /// The first refused ordering, by source site, inside `statement`.
-    pub(crate) fn first_refused_within(&self, statement: &SourceStmtSiteV1) -> Option<RefusedComparisonV1> {
-        self.verdicts.iter().find_map(|(site, verdict)| match verdict {
-            ComparisonDomainVerdictV1::Refused { family, left, right }
-                if site.node().segments().starts_with(statement.node().segments()) =>
-            {
-                Some((*family, *left, *right))
-            }
+    /// The first refused ordering of the function, by source site.
+    pub(crate) fn first_refused(&self) -> Option<RefusedComparisonV1> {
+        self.verdicts.iter().find_map(|(_, verdict)| match verdict {
+            ComparisonDomainVerdictV1::Refused { family, left, right } => Some((*family, *left, *right)),
             _ => None,
         })
     }

@@ -380,37 +380,15 @@ impl OrdinaryNewClaimLedgerV1 {
             .cleanup()
             .root_flow()
             .ok_or_else(|| freeze("local-call-source-missing"))?;
-        let row = match exit {
-            crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1::Explicit(site) => {
-                flow.exit_row(site)
-            }
-            crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1::ImplicitBodyEnd => {
-                flow.implicit_exit()
-            }
-        };
-        let Some(Ok(row)) = row else {
+        if !matches!(flow.exit_row_v1(exit), Some(Ok(_))) {
             return Err(freeze("local-call-source-missing"));
-        };
-        let mut sources = Vec::new();
-        for source in self.expected_local_call_binding_sources(owner)? {
-            // A Return inside this Loop claims its executed path children,
-            // never its own enclosing completion (which would form a cycle).
-            if let (LifecyclePrefixSourceV1::Loop { product, .. }, Some(site)) =
-                (&source, exit.explicit_site())
-            {
-                let prefix = product.source.source.site().node().segments();
-                if site.node().segments().len() > prefix.len()
-                    && site.node().segments().starts_with(prefix)
-                {
-                    sources.extend(product.lifecycle_prefixes_v2());
-                    continue;
-                }
-            }
-            sources.push(source);
         }
-        Ok(sources
+        let executed = flow
+            .executed_prefixes_v1(self.expected_local_call_binding_sources(owner)?, exit)
+            .ok_or_else(|| freeze("local-call-source-missing"))?;
+        Ok(executed
             .into_iter()
-            .filter(|source| source.covered_by(row) && !pending_routes.contains(source.site()))
+            .filter(|source| !pending_routes.contains(source.site()))
             .collect())
     }
 

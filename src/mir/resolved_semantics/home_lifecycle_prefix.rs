@@ -118,6 +118,100 @@ impl LifecyclePrefixSourceV1 {
 }
 
 impl RootHomeFlow {
+    /// The one owner of which lifecycle prefixes a successful exit executed.
+    /// `prefixes` are this function's root groups. A Return inside a Loop
+    /// claims that Loop's own children instead of the Loop, never its own
+    /// enclosing completion (which would form a cycle), and so on through
+    /// every child Loop that encloses it. Every prefix is then kept only when
+    /// this exit's row covers it, so an outer exit claims a Loop as one group
+    /// and never its children. `None` when the exit has no row or its row is
+    /// unavailable.
+    pub(crate) fn executed_prefixes_v1(
+        &self,
+        prefixes: Vec<LifecyclePrefixSourceV1>,
+        exit: &RootHomeExitKeyV1,
+    ) -> Option<Vec<LifecyclePrefixSourceV1>> {
+        fn claim(
+            prefix: LifecyclePrefixSourceV1,
+            exit: &SourceStmtSiteV1,
+            executed: &mut Vec<LifecyclePrefixSourceV1>,
+        ) {
+            match &prefix {
+                LifecyclePrefixSourceV1::Loop { product, .. } if {
+                    let enclosing = product.source.source.site().node().segments();
+                    let segments = exit.node().segments();
+                    segments.len() > enclosing.len() && segments.starts_with(enclosing)
+                } => {
+                    for child in product.lifecycle_prefixes_v2() {
+                        claim(child, exit, executed);
+                    }
+                }
+                _ => executed.push(prefix),
+            }
+        }
+        let row = self.exit_row_v1(exit)?.ok()?;
+        let mut executed = Vec::with_capacity(prefixes.len());
+        for prefix in prefixes {
+            match exit.explicit_site() {
+                Some(site) => claim(prefix, site, &mut executed),
+                None => executed.push(prefix),
+            }
+        }
+        executed.retain(|prefix| prefix.covered_by(row));
+        Some(executed)
+    }
+    /// The Loops that are root groups. A Loop owns its conditional body, not
+    /// a sequence of always-run root prefixes; membership is the checked
+    /// tree's SAME source Rc. A child Loop is a lifecycle group of its parent
+    /// Loop, not of the root.
+    fn root_loops_v1(
+        &self,
+    ) -> Vec<&std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>> {
+        let all_loops: Vec<_> = self
+            .expression_plans
+            .iter()
+            .filter_map(HomeExpressionPlanV1::loop_recipe_v2)
+            .collect();
+        all_loops
+            .iter()
+            .copied()
+            .filter(|product| {
+                !all_loops
+                    .iter()
+                    .any(|parent| parent.owns_child_loop_v2(product))
+            })
+            .collect()
+    }
+    /// A retained Local initializer is issued only when a successful exit
+    /// executes it. A Loop child belongs to the root Loop that owns the same
+    /// original plan and is issued with that Loop's other children; the Loop
+    /// group answers for them. A standalone initializer is its own root group.
+    /// The plan stays retained either way. An initializer no successful exit
+    /// executes is never issued; its lender closes the function with the
+    /// exit rows' first missing site and reason.
+    pub(crate) fn issues_initializer_v1(
+        &self,
+        frame: &std::rc::Rc<CheckedInitializerExpressionFrameV1>,
+    ) -> bool {
+        if self
+            .root_loops_v1()
+            .iter()
+            .any(|product| product.owns_expression_v2(frame.source()))
+        {
+            return true;
+        }
+        let group = LifecyclePrefixSourceV1::InitializerExpression {
+            site: OwnedExprSiteV1::new(
+                frame.source().owner(),
+                frame.source().nodes()[0].site().clone(),
+            ),
+            frame: std::rc::Rc::clone(frame),
+        };
+        self.exits.keys().any(|exit| {
+            self.executed_prefixes_v1(vec![group.clone()], exit)
+                .is_some_and(|executed| !executed.is_empty())
+        })
+    }
     /// Preserve the existing call postorder within a statement. Only enclosing
     /// statement paths order separate prefixes; expression-path ordering would
     /// incorrectly put an outer call before its evaluated arguments.
@@ -134,23 +228,7 @@ impl RootHomeFlow {
         &self,
         routed: &[OwnedExprSiteV1],
     ) -> Result<Vec<LifecyclePrefixSourceV1>, &'static str> {
-        // The Loop owns its conditional body, not a sequence of always-run
-        // root prefixes. Membership is the checked tree's SAME source Rc.
-        let all_loops: Vec<_> = self
-            .expression_plans
-            .iter()
-            .filter_map(HomeExpressionPlanV1::loop_recipe_v2)
-            .collect();
-        // A child Loop is a lifecycle group of its parent Loop, not of the root.
-        let loops: Vec<_> = all_loops
-            .iter()
-            .copied()
-            .filter(|product| {
-                !all_loops
-                    .iter()
-                    .any(|parent| parent.owns_child_loop_v2(product))
-            })
-            .collect();
+        let loops = self.root_loops_v1();
         let standalone = |plan: &&HomeExpressionPlanV1| {
             !loops
                 .iter()
