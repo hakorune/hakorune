@@ -119,10 +119,13 @@ impl PreparedBorrowedFormalIngressV1 {
             // The package consult owns retained field-array result facts.
             BorrowedViewUseRequestV1::IntegerFieldArrayReturn { .. }
             | BorrowedViewUseRequestV1::IntegerNestedFieldReturn { .. } => Ok(false),
+            // Only the formal's own binding: an alias Local is another
+            // binding and keeps its own source.
             BorrowedViewUseRequestV1::CheckedAddOperand { binary } => Ok(self
                 .dominated_view_use_at(input.owner(), site)
                 && draft.uses.iter().any(|row| {
                     &row.site == site
+                        && row.binding == row.formal
                         && matches!(&row.kind,
                                 BorrowedFormalUseDraftKindV1::AddOperand { binary: retained }
                                 if retained == binary)
