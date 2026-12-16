@@ -325,34 +325,65 @@ pub(super) fn observe<E>(
     }
     let Some(plan) = plan else { return declined(statement.site(), 10) };
     let frame = std::rc::Rc::clone(plan.initializer_frame().expect("Local initializer purpose"));
+    // Decide the result destination before anything is recorded. Every
+    // qualified initializer frame is Bool, I64, an owned or aliased Dynamic
+    // result, or a Text residence (`initializer_plan_v1`), so gate 9 records
+    // nothing even if a new frame kind ever reached it.
+    let destination = if frame.is_bool() {
+        InitializerDestinationKindV1::Bool
+    } else if frame.is_i64() {
+        InitializerDestinationKindV1::Integer
+    } else if frame.owns_dynamic_result_v1() {
+        InitializerDestinationKindV1::DynamicResult
+    } else if frame.is_dynamic_alias() {
+        InitializerDestinationKindV1::DynamicAlias
+    } else if frame.is_text_residence() {
+        InitializerDestinationKindV1::TextResidence
+    } else {
+        return declined(statement.site(), 9);
+    };
+    // The End is checked before the plan and its calls are recorded: a
+    // refused End closes this statement with no partial record.
+    if let Err(issue) = locals.validate_expression_end_v1(frame.evaluation(), homes) {
+        unavailable.get_or_insert(issue);
+        return Ok(true);
+    }
     let calls = frame.evaluation().calls();
     installation
         .expect("approved initializer installation")
         .commit();
     path_calls.extend(calls.iter().map(|call| call.site().clone()));
     local_calls.extend_from_slice(calls);
-    if let Err(issue) = locals.commit_expression_end_v1(frame.evaluation(), homes) {
-        unavailable.get_or_insert(issue);
-        return Ok(true);
-    }
+    locals.apply_expression_end_v1(frame.evaluation(), homes);
     if debug {
         eprintln!("[initializer-expression] statement={:?} installed i64={} dynamic_result={} dynamic_alias={} text={}",
             statement.site(), frame.is_i64(), frame.owns_dynamic_result_v1(), frame.is_dynamic_alias(), frame.is_text_residence());
     }
-    if frame.is_bool() {
-        locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Bool);
-    } else if frame.is_i64() {
-        locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Integer);
-    } else if frame.owns_dynamic_result_v1() {
-        locals.acquire_dynamic_result(homes, frame.binding(), std::rc::Rc::clone(&frame));
-    } else if frame.is_dynamic_alias() {
-        locals.install_dynamic_invocation_result(frame.binding(), std::rc::Rc::clone(&frame));
-    } else if frame.is_text_residence() {
-        locals.acquire_text_initializer(homes, frame);
-    } else {
-        return declined(statement.site(), 9);
+    match destination {
+        InitializerDestinationKindV1::Bool => {
+            locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Bool)
+        }
+        InitializerDestinationKindV1::Integer => {
+            locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Integer)
+        }
+        InitializerDestinationKindV1::DynamicResult => {
+            locals.acquire_dynamic_result(homes, frame.binding(), std::rc::Rc::clone(&frame))
+        }
+        InitializerDestinationKindV1::DynamicAlias => {
+            locals.install_dynamic_invocation_result(frame.binding(), std::rc::Rc::clone(&frame))
+        }
+        InitializerDestinationKindV1::TextResidence => locals.acquire_text_initializer(homes, frame),
     }
     Ok(true)
+}
+
+/// Where a qualified initializer frame installs its result.
+enum InitializerDestinationKindV1 {
+    Bool,
+    Integer,
+    DynamicResult,
+    DynamicAlias,
+    TextResidence,
 }
 
 /// Default-off: which gate left this Local initializer to the later lanes.

@@ -193,6 +193,18 @@ impl PrefixLocalFlow<'_> {
         evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
         homes: &mut HomesV1,
     ) -> Result<(), HomePrefixUnavailableV1> {
+        self.validate_expression_end_v1(evaluation, homes)?;
+        self.apply_expression_end_v1(evaluation, homes);
+        Ok(())
+    }
+
+    /// The End's whole check, with nothing changed: a caller may confirm it
+    /// before it records anything for the same expression.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn validate_expression_end_v1(
+        &self,
+        evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+        homes: &HomesV1,
+    ) -> Result<(), HomePrefixUnavailableV1> {
         let ownership = evaluation.ownership_v1();
         if ownership.has_transfers() {
             if evaluation.source().owner() != self.input.owner()
@@ -207,6 +219,16 @@ impl PrefixLocalFlow<'_> {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// The End's effects after `validate_expression_end_v1` accepted it.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn apply_expression_end_v1(
+        &mut self,
+        evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+        homes: &mut HomesV1,
+    ) {
+        let ownership = evaluation.ownership_v1();
         for entry in ownership.entries() {
             if !entry.preserves_reads || !entry.taken.is_empty() {
                 self.invalidate_declared_read_call_v1(evaluation.source().root().statement());
@@ -214,7 +236,6 @@ impl PrefixLocalFlow<'_> {
             for (binding, _, _) in &entry.taken { self.consume_argument_home(*binding); }
         }
         if ownership.has_transfers() { homes.retain_live_homes_v1(ownership.end()); }
-        Ok(())
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn commit_statement_takes_v1<E>(
