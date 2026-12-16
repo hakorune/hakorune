@@ -39,7 +39,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("dynamic_local_reaching_read_owners", "original lexical reaching-value lookup shared by Dynamic argument and initializer loans"),
     ("dynamic_alias_support_issuers", "qualification of the exact Home supporting a Dynamic initializer alias"),
     ("dynamic_rebind_home_writers", "original acquisition slot update for a lexical Dynamic rebind"),
-    ("comparison_refusal_pickers", "lookups that pick a refused comparison verdict up for a statement"),
+    ("comparison_refusal_pickers", "lookups that pick a refused comparison verdict up for a function"),
     ("source_binary_rhs_domain_owners", "source binary normal-result RHS domain decisions"),
     ("qualified_carrier_return_owners", "original completed carrier return qualification"),
     ("source_loop_original_call_lookups", "original Call ledger lookups in the source Loop verifier"),
@@ -648,7 +648,7 @@ impl Census<'_> {
             "commit_dynamic_rebind_v1" if self.path.ends_with("home_ownership_transition.rs") => {
                 self.hit("dynamic_rebind_home_writers", sig.ident.span());
             }
-            "first_refused_within" | "refused_comparisons_in_statement_v1"
+            "first_refused" | "first_refused_within" | "refused_comparisons_in_statement_v1"
             | "refused_comparison_in_statement_v1" | "record_refused_comparisons_v1" => {
                 self.hit("comparison_refusal_pickers", sig.ident.span());
             }
