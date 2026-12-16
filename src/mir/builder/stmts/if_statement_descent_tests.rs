@@ -541,7 +541,23 @@ fn if_driver_branch_failures_preserve_exact_demand_boundary() {
         ]
     );
     assert_eq!(then_input_state, then_lower_state);
-    assert_eq!(then_input_state.cfg.len(), 2);
+    // The parent Branch is emitted before the then arm, so a then failure
+    // leaves the header's Branch and an empty else arm that was never entered
+    // (its input is never requested, and no join or success is reported).
+    assert_eq!(then_input_state.cfg.len(), 3);
+    assert_eq!(
+        then_input_state.cfg.iter().filter(|row| row.contains("Branch {")).count(),
+        1
+    );
+    let then_row = format!("{:?}|", then_input_state.current_block.unwrap());
+    assert_eq!(
+        then_input_state
+            .cfg
+            .iter()
+            .filter(|row| !row.starts_with(&then_row) && row.contains("|[]|None|"))
+            .count(),
+        1
+    );
     assert!(then_input_state
         .debug_scope_stack
         .last()
