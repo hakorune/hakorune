@@ -184,9 +184,6 @@ pub(super) fn observe<E>(
         if !prepared.is_active_reference(index) {
             continue;
         }
-        if !matches!(node.source(), ExpressionNodeSourceV1::Reference(_)) {
-            continue;
-        }
         let Some((binding, root)) =
             super::argument_expression::entry_formal_reference(input, locals, node.site())
         else {

@@ -211,12 +211,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         if !core.signed_operand_contains(requirement.read())
             || text_reference(requirement.read())
                 != Some((requirement.binding(), requirement.formal().1))
-            || source.nodes().get(node).is_none_or(|original| {
-                original.site() != requirement.read()
-                    || !matches!(original.source(), ExpressionNodeSourceV1::Reference(
-                        crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)
-                    ) if *binding == requirement.binding())
-            })
+            || !original_local_read_v1(&source, node, requirement.read(), requirement.binding())
             || !read.signed_only()
             || read.leaf_class(None) != Some(Leaf::Value(Class::I64))
             || !seed_nodes.insert(node)
@@ -240,12 +235,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         if !core.dynamic_operand_contains(requirement.read())
             || text_reference(requirement.read())
                 != Some((requirement.binding(), requirement.formal().1))
-            || source.nodes().get(node).is_none_or(|original| {
-                original.site() != requirement.read()
-                    || !matches!(original.source(), ExpressionNodeSourceV1::Reference(
-                        crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)
-                    ) if *binding == requirement.binding())
-            })
+            || !original_local_read_v1(&source, node, requirement.read(), requirement.binding())
             || !read.corroborates_original_read_v1()
             || !seed_nodes.insert(node)
             || dynamic_proofs
@@ -335,10 +325,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         {
             return Ok(None);
         }
-        let index = read.node();
-        if source.nodes().get(index).is_none_or(|node| node.site() != read.read()
-            || !matches!(node.source(), ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == read.binding()))
-            || !seed_nodes.insert(index) { return Ok(None); }
+        if !original_local_read_v1(&source, read.node(), read.read(), read.binding())
+            || !seed_nodes.insert(read.node())
+        {
+            return Ok(None);
+        }
     }
     if crate::config::env::builder_debug_enabled() {
         eprintln!(
@@ -511,6 +502,19 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)
         .map(Result::ok)
+}
+
+/// The one node, site and original Local binding check for an argument's
+/// Entry and Text reads before any of them is seeded.
+fn original_local_read_v1(
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    node: usize,
+    read: &SourceExprSiteV1,
+    binding: BindingRefV1,
+) -> bool {
+    source.nodes().get(node).is_some_and(|original| original.site() == read
+        && matches!(original.source(), ExpressionNodeSourceV1::Reference(
+            crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(actual)) if *actual == binding))
 }
 
 /// An existing checked operation can lend its owned result to the call.

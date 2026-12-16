@@ -263,9 +263,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         .iter()
         .enumerate()
         .filter_map(|(node, original)| {
-            (prepared.is_active_reference(node)
-                && matches!(original.source(), ExpressionNodeSourceV1::Reference(_)))
-            .then(|| {
+            prepared.is_active_reference(node).then(|| {
                 dynamic_invocation_reference(original.site())
                     .map(|frame| {
                         (
