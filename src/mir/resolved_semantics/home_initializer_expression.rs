@@ -418,7 +418,7 @@ fn initializer_plan_v1(
 ) -> Option<HomeExpressionPlanV1> {
     let source = Rc::clone(evaluation.source());
     let binding = source.root().initializer()?.binding();
-    let frame = Rc::new(CheckedBindingWriteV1::new(evaluation, binding, destination)?);
+    let frame = Rc::new(CheckedBindingWriteV1::new(evaluation, binding, destination));
     let candidate = HomeExpressionPlanV1 {
         initializer_frame: Some(super::InitializerFrameV1::Evaluation(frame)),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
@@ -486,6 +486,11 @@ pub(crate) fn qualify_alias_null_initializer_v1(
         owned_results: Box::new([]),
         transferred_inputs: Default::default(),
     };
+    // This evaluation bypasses the shared qualifier, so it checks its own
+    // reference coverage once here.
+    if !evaluation.reference_coverage_is_exact() {
+        return None;
+    }
     initializer_plan_v1(evaluation, InitializerDestinationV1 {
         signed_root_sum: None,
         dynamic_alias: None,

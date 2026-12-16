@@ -94,16 +94,14 @@ pub(crate) struct CheckedBindingWriteV1<Destination> {
     destination: Destination,
 }
 impl<Destination> CheckedBindingWriteV1<Destination> {
+    /// The evaluation's producer (the shared qualifier, or the alias/null
+    /// initializer) has already checked its reference coverage.
     fn new(
         evaluation: CheckedExpressionEvaluationV1,
         binding: super::super::BindingRefV1,
         destination: Destination,
-    ) -> Option<Self> {
-        evaluation.reference_coverage_is_exact().then_some(Self {
-            evaluation,
-            binding,
-            destination,
-        })
+    ) -> Self {
+        Self { evaluation, binding, destination }
     }
 
     pub(crate) fn evaluation(&self) -> &CheckedExpressionEvaluationV1 {

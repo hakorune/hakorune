@@ -475,9 +475,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_argument_expr
         evaluation,
         source_loan: core,
     });
-    if !frame.evaluation().reference_coverage_is_exact() {
-        return Ok(None);
-    }
     let candidate = HomeExpressionPlanV1 {
         argument_frame: Some(frame),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
