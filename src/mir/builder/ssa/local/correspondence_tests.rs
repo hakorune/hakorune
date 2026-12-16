@@ -432,7 +432,6 @@ fn consumer_handoff_is_atomic_and_rejects_resend_without_replacing_loans() {
     for source in sources {
         let right = crate::mir::builder::emission::constant::emit_integer(&mut builder, 4).unwrap();
         let operator = match source.integer_operator_v1().expect("source integer law") {
-            crate::mir::BinaryOp::Add => crate::ast::BinaryOperator::Add,
             crate::mir::BinaryOp::Sub => crate::ast::BinaryOperator::Subtract,
             crate::mir::BinaryOp::Div => crate::ast::BinaryOperator::Divide,
             crate::mir::BinaryOp::Mod => crate::ast::BinaryOperator::Modulo,
@@ -538,16 +537,6 @@ fn consumer_handoff_is_atomic_and_rejects_resend_without_replacing_loans() {
         })
         .unwrap();
     assert_eq!(accepted.len(), observations.len());
-    let mut unused_add = None;
-    ledger.visit_scalar_operation_originals_v1(|original| {
-        if original.source().integer_operator_v1() == Some(crate::mir::BinaryOp::Add) {
-            unused_add = Some(Rc::clone(original));
-        }
-        Ok(())
-    }).unwrap();
-    let unused_add = unused_add.expect("the source inventory includes an Add candidate");
-    assert!(ledger.retain_scalar_operation_use_v1(unused_add.source(), false).is_err());
-    assert!(ledger.retain_scalar_operation_use_v1(unused_add.source(), true).is_err());
     for (accepted, original) in accepted.iter().zip(&observations) {
         assert!(Rc::ptr_eq(&accepted.0, &original.0));
         assert!(Rc::ptr_eq(&accepted.1, &original.1));

@@ -188,7 +188,7 @@ fn allocation_only_local_new_releases_home_without_initializing_fields() {
                 };
                 assert_eq!(loan.integer_operator_v1(), Some(op));
                 assert_eq!(
-                    loan.original_needs_consumer_receipt_v1(),
+                    loan.integer_operator_v1() == Some(crate::mir::BinaryOp::Add),
                     op == crate::mir::BinaryOp::Add
                 );
                 assert_eq!(

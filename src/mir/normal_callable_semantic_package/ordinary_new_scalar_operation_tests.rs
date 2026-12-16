@@ -24,13 +24,13 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
     assert_eq!(
         sources
             .iter()
-            .filter(|s| !s.original_needs_consumer_receipt_v1())
+            .filter(|s| s.integer_operator_v1() != Some(crate::mir::BinaryOp::Add))
             .count(),
         3
     );
     let optional: Vec<_> = sources
         .iter()
-        .filter(|s| s.original_needs_consumer_receipt_v1())
+        .filter(|s| s.integer_operator_v1() == Some(crate::mir::BinaryOp::Add))
         .collect();
     let [add] = optional.as_slice() else {
         panic!("one optional Add source")

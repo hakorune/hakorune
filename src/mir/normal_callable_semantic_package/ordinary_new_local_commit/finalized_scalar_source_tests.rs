@@ -20,7 +20,6 @@ fn original_scalar_append_observer_retains_three_source_operations() {
                             .retained_root_source()
                             .expect("original source retained");
                         let mut count = 0;
-                        let mut mandatory_count = 0;
                         let mut originals = Vec::new();
                         let mut owners = std::collections::BTreeSet::new();
                         source.visit_scalar_operation_originals_v1(|row| {
@@ -47,14 +46,12 @@ fn original_scalar_append_observer_retains_three_source_operations() {
                             owners.insert(proof.owner());
                             originals.push(std::rc::Rc::clone(row));
                             count += 1;
-                            mandatory_count += usize::from(!proof.original_needs_consumer_receipt_v1());
                             Ok(())
                         })?;
-                        assert_eq!(
-                            mandatory_count, 3,
-                            "the three original Sub/Div sources remain mandatory"
-                        );
-                        assert_eq!(count - mandatory_count, 1, "the original Add source is an optional candidate");
+                        // The three original Sub/Div sources, each mandatory.
+                        // The Local Add root keeps no scalar source (its
+                        // check lives in the initializer's own evaluation).
+                        assert_eq!(count, 3, "the three original Sub/Div sources");
                         let mut finished_count = 0;
                         source.visit_finished_scalar_operations_v1(
                             view.module(),
@@ -110,7 +107,7 @@ fn original_scalar_append_observer_retains_three_source_operations() {
                                     source.ledger.verify_finished_scalar_operations_v1(
                                         owner,
                                         function,
-                                        |binding| source.ledger.project_scalar_operation_binding_v1(owner, function, projection, binding),
+                                        |binding| projection.relation_binding(function, binding),
                                     )?;
                                     let mut derived_probe = None;
                                     source.ledger.visit_scalar_operation_consumers_v1(
@@ -224,8 +221,7 @@ fn original_scalar_append_observer_retains_three_source_operations() {
                                                     owner,
                                                     &changed,
                                                     |binding| {
-                                                        source.ledger.project_scalar_operation_binding_v1(
-                                                            owner, &changed, projection, binding)
+                                                        projection.relation_binding(&changed, binding)
                                                     },
                                                 )
                                                 .unwrap_err();

@@ -11,11 +11,9 @@ type Binding = (BasicBlockId, MirInstruction);
 pub(super) type ScalarConsumerObservationV1 =
     (Rc<OriginalScalarAppendV1>, Rc<LocalSsaPhysicalRelationV1>);
 
-/// The existing physical-consumer handoff, with definite checked uses retained
-/// before its affine seal. An index Copy alone is not a semantic use.
+/// The existing physical-consumer handoff, retained once at its affine seal.
 #[derive(Debug, Default)]
 pub(super) struct ScalarConsumerGroupV1 {
-    borrowed: Vec<Rc<Source>>,
     derived: Option<Vec<ScalarConsumerObservationV1>>,
 }
 
@@ -134,59 +132,6 @@ impl OriginalScalarAppendV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn retain_scalar_operation_use_v1(
-        &self,
-        source: &Rc<Source>,
-        finalized: bool,
-    ) -> Result<(), String> {
-        // Existing original laws retain their mandatory correspondence.
-        if !source.original_needs_consumer_receipt_v1() {
-            return Ok(());
-        }
-        self.scalar_operation_original_v1(source)?;
-        {
-            let consumers = self.scalar_operation_consumers.borrow();
-            if let Some(group) = consumers.get(&source.owner()) {
-                if finalized && group.derived.is_none() {
-                    return Err(reject("consumer-handoff-missing"));
-                }
-                if group.borrowed.iter().any(|prior| Rc::ptr_eq(prior, source)) {
-                    return Ok(());
-                }
-                if group.derived.is_some() {
-                    return Err(reject("source-membership"));
-                }
-            }
-            if finalized {
-                return Err(reject("consumer-handoff-missing"));
-            }
-        }
-        self.scalar_operation_consumers
-            .borrow_mut()
-            .entry(source.owner())
-            .or_default()
-            .borrowed
-            .push(Rc::clone(source));
-        Ok(())
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package) fn scalar_operation_original_required_v1(
-        &self,
-        original: &OriginalScalarAppendV1,
-    ) -> bool {
-        !original.source().original_needs_consumer_receipt_v1()
-            || self
-                .scalar_operation_consumers
-                .borrow()
-                .get(&original.source().owner())
-                .is_some_and(|group| {
-                    group
-                        .borrowed
-                        .iter()
-                        .any(|source| Rc::ptr_eq(source, original.source()))
-                })
-    }
-
     /// The already recorded append of this exact source law. No MIR search or
     /// equal-shaped source can substitute for the original affine receipt.
     pub(in crate::mir) fn scalar_operation_original_v1(
@@ -363,9 +308,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Vec<Binding>, String> {
         let mut bindings = Vec::new();
         self.visit_scalar_operation_originals_v1(|original| {
-            if original.source().owner() == owner
-                && self.scalar_operation_original_required_v1(original)
-            {
+            if original.source().owner() == owner {
                 bindings.push(original.original().clone());
                 for relation in original.operand_relations() {
                     relation.append_required_bindings(&mut bindings);
@@ -373,10 +316,8 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             Ok(())
         })?;
-        self.visit_scalar_operation_consumers_v1(owner, |original, relation| {
-            if self.scalar_operation_original_required_v1(original) {
-                relation.append_required_bindings(&mut bindings);
-            }
+        self.visit_scalar_operation_consumers_v1(owner, |_, relation| {
+            relation.append_required_bindings(&mut bindings);
             Ok(())
         })?;
         Ok(bindings)
@@ -392,11 +333,7 @@ impl OrdinaryNewClaimLedgerV1 {
             self.visit_scalar_operation_originals_v1(|original| {
                 if original.source().owner() == owner {
                     let Some(mapped) = project(original.original())? else {
-                        return if self.scalar_operation_original_required_v1(original) {
-                            Err(reject("mandatory-original-removed"))
-                        } else {
-                            Ok(())
-                        };
+                        return Err(reject("mandatory-original-removed"));
                     };
                     let value = mapped.1.dst_value().ok_or_else(|| reject("append-shape"))?;
                     if unique_definition(geometry, value)? != mapped {
@@ -411,12 +348,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 Ok(())
             })?;
-            self.visit_scalar_operation_consumers_v1(owner, |original, relation| {
-                if !self.scalar_operation_original_required_v1(original)
-                    && project(original.original())?.is_none()
-                {
-                    return Ok(());
-                }
+            self.visit_scalar_operation_consumers_v1(owner, |_, relation| {
                 relation.verify_projected_with_geometry(geometry, &mut project)
             })
         })

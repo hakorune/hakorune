@@ -435,13 +435,13 @@ fn scalar_source_retention_preserves_original_size_class_initializer_rows() {
     // B29–B31: Add is an optional original; the legacy Sub/Div sources stay mandatory.
     assert_eq!(
         rows.iter()
-            .filter(|row| !row.original_needs_consumer_receipt_v1())
+            .filter(|row| row.integer_operator_v1() != Some(crate::mir::BinaryOp::Add))
             .count(),
         3
     );
     let optional: Vec<_> = rows
         .iter()
-        .filter(|row| row.original_needs_consumer_receipt_v1())
+        .filter(|row| row.integer_operator_v1() == Some(crate::mir::BinaryOp::Add))
         .collect();
     let [add] = optional.as_slice() else {
         panic!("one optional Add source")
@@ -522,7 +522,7 @@ fn scalar_source_retention_is_published_only_for_complete_integer_roots() {
             let row = &rows[0];
             assert_eq!(row.binary().operator(), expected);
             assert_eq!(
-                row.original_needs_consumer_receipt_v1(),
+                row.integer_operator_v1() == Some(crate::mir::BinaryOp::Add),
                 expected == Op::Add
             );
             assert_eq!(

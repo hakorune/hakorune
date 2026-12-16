@@ -42,7 +42,11 @@ impl ExpressionScalarOperationLoanV1 {
                 => condition,
             _ => return None,
         };
-        if node.binary()? != binary || original_value != root.site() {
+        // Only an operator that owes a scalar source (Sub, Div, Mod) is issued.
+        if node.binary()? != binary
+            || original_value != root.site()
+            || !Self::operator_owes_scalar_source_v1(binary.operator())
+        {
             return None;
         }
         let (_, needs_divisor) = Self::original_integer_operator_law_v1(binary.operator())?;
@@ -148,11 +152,6 @@ impl ExpressionScalarOperationLoanV1 {
         .then_some(operator)
     }
 
-    /// New optional originals are pinned by completed semantic consumers;
-    /// legacy scalar originals retain their existing mandatory correspondence.
-    pub(crate) fn original_needs_consumer_receipt_v1(&self) -> bool {
-        self.integer_operator_v1() == Some(crate::mir::BinaryOp::Add)
-    }
 
     pub(crate) fn plan(&self) -> &Rc<ExpressionSourcePlanV1> {
         &self.plan
