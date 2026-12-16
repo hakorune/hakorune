@@ -36,15 +36,36 @@ pub(in crate::mir) fn unique_instruction_position<'a, E>(
 }
 
 /// One complete Copy chain, checked before a writer emits any correspondence.
-/// Generic origin traversal owns the path; this domain proves order and Const.
+/// Generic origin traversal owns the path; this domain proves the Const root.
 pub(in crate::mir) fn exact_integer_operand_chain_at(
+    function: &super::geometry::FunctionVerificationGeometry<'_>,
+    value: ValueId,
+    use_block: BasicBlockId,
+    use_index: usize,
+    expected: i64,
+) -> Option<Vec<(BasicBlockId, crate::mir::MirInstruction)>> {
+    use crate::mir::{ConstValue, MirInstruction};
+    let chain = copy_chain_to_root_at(function, value, use_block, use_index)?;
+    matches!(chain.last(), Some((_, MirInstruction::Const { value: ConstValue::Integer(actual), .. }))
+        if *actual == expected)
+    .then_some(chain)
+}
+
+/// The one check of a use's plain Copy chain, from the use to its root.
+/// `trace_value_origin` walks the path; every step must have exactly one
+/// real definition (a missing, ambiguous or parameter definition is refused),
+/// precede its use in the same block or, in another block, be reachable and
+/// dominate it, and appear once. Each Copy must feed the next value, whose
+/// use moves to that Copy. The last step is the traced origin's own
+/// non-Copy instruction, so a chain ending in a Copy cycle is refused. The
+/// caller judges the root it requires; the chain is returned use-first.
+pub(in crate::mir) fn copy_chain_to_root_at(
     function: &super::geometry::FunctionVerificationGeometry<'_>,
     value: ValueId,
     mut use_block: BasicBlockId,
     mut use_index: usize,
-    expected: i64,
 ) -> Option<Vec<(BasicBlockId, crate::mir::MirInstruction)>> {
-    use crate::mir::{ConstValue, MirInstruction};
+    use crate::mir::MirInstruction;
     let definitions = function.definitions();
     let (root, path) = crate::mir::value_origin::trace_value_origin(function, &definitions, value);
     let mut seen = HashSet::new();
@@ -69,16 +90,12 @@ pub(in crate::mir) fn exact_integer_operand_chain_at(
         }
         chain.push((block, definition.clone()));
         match definition {
-            MirInstruction::Const {
-                value: ConstValue::Integer(actual),
-                ..
-            } if *actual == expected && root == value && offset + 1 == path.len() => {
-                return Some(chain)
-            }
             MirInstruction::Copy { src, .. } if path.get(offset + 1) == Some(src) => {
                 use_block = block;
                 use_index = index;
             }
+            MirInstruction::Copy { .. } => return None,
+            _ if root == value && offset + 1 == path.len() => return Some(chain),
             _ => return None,
         }
     }
