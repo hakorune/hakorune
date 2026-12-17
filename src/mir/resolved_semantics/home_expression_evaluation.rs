@@ -426,7 +426,7 @@ pub(super) fn owned_result_nodes(
         || calls.get(node).is_some_and(|call| call.dynamic_invocation_result_lifecycle_v1().is_some())).collect()
 }
 
-pub(crate) use super::references::{CheckedExpressionReferenceV1, CheckedScalarReferenceV1};
+pub(crate) use super::references::{CheckedExpressionReferenceV1, CheckedScalarReferenceV1, DirectLocalReadV1};
 pub(super) use super::references::seed_current_expression_references_with_loop_text_v1;
 
 /// Shared original Text evaluation for terminal values and passive Map keys.

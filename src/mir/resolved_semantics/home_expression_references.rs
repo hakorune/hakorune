@@ -22,6 +22,17 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     },
     Scalar(CheckedScalarReferenceV1),
 }
+
+/// A Local read the prefix proves at its read site: the one stable live Home
+/// of the binding, acquired in this owner (`acquisition`), or the stored null
+/// (`None`). It lends identity or nullness only; no share moves, and it is
+/// never an Alias.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DirectLocalReadV1 {
+    pub(crate) site: crate::mir::resolved_semantics::SourceExprSiteV1,
+    pub(crate) binding: super::super::BindingRefV1,
+    pub(crate) acquisition: Option<crate::mir::resolved_semantics::OwnedExprSiteV1>,
+}
 impl CheckedExpressionReferenceV1 {
     pub(crate) fn is_lexical_dynamic_carrier_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
