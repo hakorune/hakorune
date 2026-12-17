@@ -111,7 +111,12 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
-            let keep_on_root = matches!(witnesses, WitnessRetentionV1::KeepOnRoot); if !keep_on_root { crate::mir::named_array_obligation::reject_unretained_module(module)?; }
+            match witnesses {
+                WitnessRetentionV1::RefuseOnBareModule => {
+                    crate::mir::named_array_obligation::reject_unretained_module(module)?;
+                }
+                WitnessRetentionV1::KeepOnRoot => {}
+            }
             let mut root_validation = self.root_validation;
             // Retain original source evidence for the final diagnostic verifier
             // for borrowed arguments and Dynamic uses that require the existing source seal.
@@ -122,6 +127,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     )
             });
             // Witnesses a bare module cannot carry, kept on the root.
+            let keep_on_root = witnesses == WitnessRetentionV1::KeepOnRoot;
             if (keep_on_root && crate::mir::named_array_obligation::has_obligations(module))
                 || matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
                 if (keep_on_root && (ledger.has_taken_call_argument_sources_v1()
@@ -298,7 +304,11 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
 
 /// Source witnesses a bare module cannot carry (taken arguments, named-array
 /// obligations, field reads): refused by the bare API, or sealed on the root.
-enum WitnessRetentionV1 { RefuseOnBareModule, KeepOnRoot }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WitnessRetentionV1 {
+    RefuseOnBareModule,
+    KeepOnRoot,
+}
 
 /// A sealed root: its finalized handoff and the exit rows carrying its take supply.
 type SealedRootV1 = (

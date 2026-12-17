@@ -437,6 +437,7 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
 
 impl<'module> PublishedMirBackendView<'module> {
     /// Joins selected program coordinates to installed runtime layouts.
+    #[cfg(test)]
     pub(crate) fn issue_lifecycle_physical_abi_input(
         &self,
     ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, String> {

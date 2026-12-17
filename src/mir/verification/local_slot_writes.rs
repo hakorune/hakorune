@@ -8,12 +8,12 @@ use crate::mir::{
 };
 use std::collections::{HashMap, HashSet};
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(crate) struct VerifiedLocalSlotWrites<'module> {
     functions: HashMap<&'module str, FunctionWrites<'module>>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct FunctionWrites<'module> {
     function: &'module MirFunction,
     rows: HashMap<(BasicBlockId, usize), &'module MirInstruction>,
