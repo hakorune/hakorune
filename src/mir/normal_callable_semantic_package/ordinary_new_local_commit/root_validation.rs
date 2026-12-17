@@ -206,8 +206,10 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1 {
         use crate::mir::verification::ownership_coverage::{ExitOwnershipRowV1, UnconfirmedOwnershipV1};
         let rows = self.exit_ownership_rows.borrow();
+        let birth_takes = self.finished_birth_takes_v1();
         let row = |owner: FunctionOwnerIdV1, symbol: &String| ExitOwnershipRowV1 {
             owner,
+            birth_takes: birth_takes.clone(),
             exits: rows.get(&owner).cloned().unwrap_or(Err((None, "exit-validation-not-run"))).map_err(|(exit, reason)| {
                 UnconfirmedOwnershipV1 { function: symbol.clone(), exit: exit.map(|site| format!("{:?}", site.node().segments())), reason }
             }),

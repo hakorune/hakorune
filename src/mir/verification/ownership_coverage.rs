@@ -19,6 +19,11 @@ pub struct UnconfirmedOwnershipV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExitOwnershipRowV1 {
     pub(crate) owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    /// The finished Birth take table (`None`: not collected).
+    pub(crate) birth_takes: Option<std::collections::BTreeMap<
+        hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
+        std::collections::BTreeSet<u32>,
+    >>,
     pub(crate) exits: Result<(), UnconfirmedOwnershipV1>,
 }
 

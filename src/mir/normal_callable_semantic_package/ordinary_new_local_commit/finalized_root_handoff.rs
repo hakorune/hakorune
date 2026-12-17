@@ -10,6 +10,47 @@ mod preflight;
 mod preflight_tests;
 
 impl OrdinaryNewClaimLedgerV1 {
+    /// The Birth take table of the finished commits, issued once from the
+    /// same Birth relations the final handoff seals: per canonical Birth
+    /// target, the formals that take an object share at its Normal edge.
+    /// `None` (not collected) when a Birth has not been checked at its
+    /// emitted site or its relations disagree; never an invented empty table.
+    pub(crate) fn finished_birth_takes_v1(
+        &self,
+    ) -> Option<BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeSet<u32>>> {
+        let mut takes = BTreeMap::new();
+        let mut issue = |relation: &super::super::birth_abi_handoff::BirthAbiHandoffV1| -> Option<()> {
+            let ordinals = (0..relation.parameters().len() as u32)
+                .filter_map(|ordinal| match relation.takes_object_formal_v1(ordinal) {
+                    Ok(true) => Some(Ok(ordinal)),
+                    Ok(false) => None,
+                    Err(error) => Some(Err(error)),
+                })
+                .collect::<Result<BTreeSet<_>, _>>()
+                .ok()?;
+            match takes.insert(relation.target().clone(), ordinals.clone()) {
+                Some(old) if old != ordinals => None,
+                _ => Some(()),
+            }
+        };
+        for (site, row) in self.local_commits.borrow().iter() {
+            let Ok(relation) = local_birth_relation_v1(site, row) else { return None };
+            let Some((_, relation, _, emission)) = relation else { continue };
+            if !row.is_complete() || !matches!(emission, NewEmissionProgress::Emitted {
+                progress: EmittedLocalProgress::Checked { .. }, .. }) {
+                return None;
+            }
+            issue(relation)?;
+        }
+        for record in self.provider_births.borrow().iter() {
+            if record.handoff.owner() == record.site.owner() || record.handoff.object() != record.object {
+                return None;
+            }
+            issue(&record.handoff)?;
+        }
+        Some(takes)
+    }
+
     pub(crate) fn seal_finalized_root_birth_handoff(
         self: &Rc<Self>,
         root_key: String,
