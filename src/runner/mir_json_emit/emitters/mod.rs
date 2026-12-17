@@ -11,6 +11,7 @@ mod weak;
 
 use crate::mir::function::ExactNumericRuntimeCheckContractKind;
 use crate::mir::instruction::plugin_wire::PluginWireDeclarations;
+use super::canonical_transport::TransportV1;
 use crate::mir::MirInstruction as I;
 
 /// Why the writer wrote no row: an instruction or terminator the chosen
@@ -45,37 +46,30 @@ impl From<MirJsonEmitErrorV1> for String {
 pub(crate) fn emit_phi_instructions(
     func: &crate::mir::MirFunction,
     block: &crate::mir::BasicBlock,
-    canonical_transport: bool,
-) -> Vec<serde_json::Value> {
+    transport: TransportV1,
+) -> Result<Vec<serde_json::Value>, String> {
     let mut insts = Vec::new();
     for inst in &block.instructions {
-        if let I::Phi { .. } = inst {
+        if let I::Phi { type_hint, .. } = inst {
             if let Some(mut value) = phi::emit_phi(inst, &func.metadata.value_types) {
-                if canonical_transport {
-                    let I::Phi { type_hint, .. } = inst else {
-                        unreachable!()
-                    };
+                if transport.canonical() {
                     value["type_hint"] = match type_hint {
-                        Some(crate::mir::MirType::Integer) => serde_json::json!("i64"),
-                        Some(crate::mir::MirType::Bool) => serde_json::json!("i1"),
-                        Some(crate::mir::MirType::Unknown) => serde_json::json!("unknown"),
+                        Some(hint) => super::canonical_transport::ty(hint, false)?,
                         None => serde_json::Value::Null,
-                        _ => unreachable!("selected source profile checked before projection"),
                     };
                 }
                 insts.push(value);
             }
         }
     }
-    insts
+    Ok(insts)
 }
 
 pub(crate) fn emit_non_phi_instructions(
     func: &crate::mir::MirFunction,
     block: &crate::mir::BasicBlock,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
-    canonical_transport: bool,
-    string_seed: bool,
+    transport: TransportV1,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
     boxed_sum_site_plans: &std::collections::BTreeMap<
         (crate::mir::BasicBlockId, usize),
@@ -84,7 +78,7 @@ pub(crate) fn emit_non_phi_instructions(
     insts: &mut Vec<serde_json::Value>,
 ) -> Result<(), String> {
     emit_non_phi_instructions_with_proven(
-        func, block, local_slot_writes, None, canonical_transport, string_seed,
+        func, block, local_slot_writes, None, transport,
         boxed_sum_abi_plans, boxed_sum_site_plans, insts,
     )
     .map_err(String::from)
@@ -97,8 +91,7 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
     block: &crate::mir::BasicBlock,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
     proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
-    canonical_transport: bool,
-    string_seed: bool,
+    transport: TransportV1,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
     boxed_sum_site_plans: &std::collections::BTreeMap<
         (crate::mir::BasicBlockId, usize),
@@ -109,6 +102,11 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
     for (instruction_index, inst) in block.instructions.iter().enumerate() {
         if let I::Phi { .. } = inst {
             continue;
+        }
+        // A canonical row is checked as the source wrote it, before any
+        // proven rewrite below replaces it.
+        if transport == TransportV1::Canonical {
+            super::canonical_transport::instruction(inst)?;
         }
         let copy = local_slot_writes
             .and_then(|proofs| proofs.copy_operands(func, block.id, instruction_index, inst))
@@ -124,8 +122,7 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
             block.id,
             instruction_index,
             copy.as_ref().unwrap_or(inst),
-            canonical_transport,
-            string_seed,
+            transport,
             boxed_sum_abi_plans,
             boxed_sum_site_plans,
         )?;
@@ -136,19 +133,22 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
 
 pub(crate) fn emit_terminator(
     terminator: &Option<crate::mir::MirInstruction>,
-    canonical_transport: bool,
+    transport: TransportV1,
     plugin_declarations: &mut PluginWireDeclarations,
 ) -> Result<Option<serde_json::Value>, MirJsonEmitErrorV1> {
     let Some(term) = terminator.as_ref() else {
         return Ok(None);
     };
+    if transport == TransportV1::Canonical {
+        super::canonical_transport::instruction(term)?;
+    }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
         return Err(MirJsonEmitErrorV1::Unsupported(format!(
             "MIR JSON emit contract violation: unsupported terminator {}",
             crate::mir::contracts::backend_core_ops::instruction_tag(term)
         )));
     }
-    Ok(Some(control_flow::emit_terminator(term, canonical_transport, plugin_declarations)?))
+    Ok(Some(control_flow::emit_terminator(term, transport.canonical(), plugin_declarations)?))
 }
 
 fn emit_instruction(
@@ -156,21 +156,20 @@ fn emit_instruction(
     block: crate::mir::BasicBlockId,
     instruction_index: usize,
     inst: &crate::mir::MirInstruction,
-    canonical_transport: bool,
-    string_seed: bool,
+    transport: TransportV1,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
     boxed_sum_site_plans: &std::collections::BTreeMap<
         (crate::mir::BasicBlockId, usize),
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
 ) -> Result<serde_json::Value, MirJsonEmitErrorV1> {
-    if string_seed {
+    if transport.seed() {
         if let Some(row) = invoke::string_seed_read(inst) {
             return Ok(row);
         }
     }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
-        || (canonical_transport && matches!(inst, I::NullCompare { .. }))
+        || (transport.canonical() && matches!(inst, I::NullCompare { .. }))
     {
         return Err(MirJsonEmitErrorV1::Unsupported(format!(
             "MIR JSON emit contract violation: unsupported instruction {}",
@@ -178,7 +177,7 @@ fn emit_instruction(
         )));
     }
     Ok(emit_supported_instruction(
-        func, block, instruction_index, inst, canonical_transport,
+        func, block, instruction_index, inst, transport.canonical(),
         boxed_sum_abi_plans, boxed_sum_site_plans,
     )?)
 }
