@@ -31,8 +31,7 @@ pub(super) fn build_mir_json_root(
     module: &crate::mir::MirModule,
 ) -> Result<serde_json::Value, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, None, super::canonical_transport::select(module))
-        .map_err(String::from)
+    build_root_contents(module, None, None, None).map_err(String::from)
 }
 
 /// The legacy EXE copy transcribes the compiler's proven null comparisons.
@@ -41,8 +40,7 @@ pub(super) fn build_legacy_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> Result<serde_json::Value, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, Some(proven), super::canonical_transport::select(module))
-        .map_err(String::from)
+    build_root_contents(module, None, Some(proven), None).map_err(String::from)
 }
 
 /// The compatibility executable's copy for a program that could also take
@@ -54,7 +52,7 @@ pub(super) fn build_compat_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> Result<serde_json::Value, super::emitters::MirJsonEmitErrorV1> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, Some(proven), super::canonical_transport::TransportV1::Generic)
+    build_root_contents(module, None, Some(proven), Some(super::canonical_transport::TransportV1::Generic))
 }
 
 /// Internal body projection retains the borrowed published authority at its caller.
@@ -64,16 +62,17 @@ pub(super) fn build_published_body_root(
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
 ) -> Result<serde_json::Value, String> {
     view.validated_named_arrays()?;
-    build_root_contents(view.module(), local_slot_writes, None, super::canonical_transport::select(view.module()))
-        .map_err(String::from)
+    build_root_contents(view.module(), local_slot_writes, None, None).map_err(String::from)
 }
 
 fn build_root_contents(
     module: &crate::mir::MirModule,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
     proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
-    transport: super::canonical_transport::TransportV1,
+    fixed: Option<super::canonical_transport::TransportV1>,
 ) -> Result<serde_json::Value, super::emitters::MirJsonEmitErrorV1> {
+    // The transport is chosen here once; only the compatibility copy fixes it.
+    let transport = fixed.unwrap_or_else(|| super::canonical_transport::select(module));
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut export_functions = Vec::new();
