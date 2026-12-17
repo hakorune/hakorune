@@ -767,20 +767,20 @@ impl MirCompiler {
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
-                let final_view = || {
-                    published_backend_view::PublishedMirBackendView::try_new(&result.module)
-                        .map_err(|error| error.to_string())?
-                        .bind_finalized_root_handoff(retained_root.as_ref())?
-                        .bind_final_verification(&verified)?
-                        .bind_verified_local_slot_writes()
-                };
-                let view = final_view()?;
+                // The final view of the placed module is built once: its
+                // definition scan, local-slot check and ownership coverage.
+                let view = published_backend_view::PublishedMirBackendView::try_new(&result.module)
+                    .map_err(|error| error.to_string())?
+                    .bind_finalized_root_handoff(retained_root.as_ref())?
+                    .bind_final_verification(&verified)?
+                    .bind_verified_local_slot_writes()?;
                 // The whole-program Fit admits the lifecycle contract once, on
-                // a view of its own. Selection reads it once, with the caller's
+                // a copy that adds only the profile and dispatch, so an older
+                // owner keeps the unadmitted view. Selection reads it once, with the caller's
                 // condition: a Ready program goes to V4 when the caller named
                 // the runtime. Any other program stays with the older owner the
                 // observed rows name, and that owner checks its own contract.
-                let (fit, admitted) = whole_program_fit::evaluate_v1(final_view()?, profile.as_ref());
+                let (fit, admitted) = whole_program_fit::evaluate_v1(view.clone(), profile.as_ref());
                 let to_v4 = runtime_explicit && matches!(fit, whole_program_fit::FitV1::Ready(_));
                 // A closed application whose caller named no runtime, for a
                 // program V4 can emit: an old route that also needs the

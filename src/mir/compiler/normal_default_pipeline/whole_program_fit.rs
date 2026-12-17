@@ -11,7 +11,7 @@ use super::published_backend_view::{
 };
 
 /// The whole-program answer.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum FitV1<'module> {
     /// The physical input V4 emits, already checked for lifecycle capability.
     Ready(PublishedLifecyclePhysicalAbiInputV1<'module>),

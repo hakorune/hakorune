@@ -163,7 +163,7 @@ impl std::error::Error for PublishedMirBackendViewErrorV1 {}
 /// semantic table is stored here. A selected call has one typed route; calls
 /// from other families remain explicit compatibility data until their cohort
 /// is selected. They never alter the selected call's target relation.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct PublishedMirBackendView<'module> {
     module: &'module MirModule,
     retained_root: Option<&'module MirFunction>,
