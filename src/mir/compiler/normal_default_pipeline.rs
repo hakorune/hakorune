@@ -48,6 +48,12 @@ pub(crate) enum CompatPreparationV1 {
 pub(crate) type FailedVerificationPresenterV1<'caller> =
     &'caller mut dyn FnMut(&MirModule, &[crate::mir::VerificationError]);
 
+/// A diagnostic caller's look at a finished module that passed its
+/// ownership judgment, read inside the compile borrow from the same
+/// verification and coverage the result carries.
+pub(crate) type FinishedMirPresenterV1<'caller> =
+    &'caller mut dyn FnMut(&FinalVerificationV1<'_>, &OwnershipCoverageV1);
+
 /// The ownership judgment every output applies to the final module it uses.
 /// A proven violation stops the lane before any success callback,
 /// publication, compatibility preparation or execution.
@@ -591,7 +597,7 @@ impl MirCompiler {
         &mut self,
         request: NormalCompileRequestV1,
     ) -> Result<MirCompileResult, String> {
-        self.compile_normal_presenting(request, None)
+        self.compile_normal_presenting(request, None, None)
     }
 
     /// The same compile; a proven ownership violation is an error, and only
@@ -600,6 +606,7 @@ impl MirCompiler {
         &mut self,
         request: NormalCompileRequestV1,
         mut failed: Option<FailedVerificationPresenterV1<'_>>,
+        mut present: Option<FinishedMirPresenterV1<'_>>,
     ) -> Result<MirCompileResult, String> {
         super::validate_builder_operator_call_ingress_once_v1()
             .map_err(|error| error.to_string())?;
@@ -620,6 +627,9 @@ impl MirCompiler {
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
+                if let Some(present) = present.as_mut() {
+                    present(&verified, &coverage);
+                }
                 result.verification_result = verified.into_result();
                 result.ownership_coverage = coverage;
                 Ok((prepared, result))

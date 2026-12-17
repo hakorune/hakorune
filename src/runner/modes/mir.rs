@@ -133,6 +133,8 @@ impl NyashRunner {
         // compatibility executable only when its input could be prepared; the
         // lane asks this preparation once and the output below writes it.
         let mut compat_root: Option<serde_json::Value> = None;
+        // Whether the compile lane already presented its finished module.
+        let mut presented = false;
         // A proven ownership violation ends the run; this presenter is the
         // only reader of that module, and prints its body at most once.
         let mut failed = |module: &crate::mir::MirModule, errors: &[crate::mir::VerificationError]| {
@@ -225,7 +227,14 @@ impl NyashRunner {
                 Err(error) => Err(error),
             }
         } else {
-            mir_compiler.compile_normal_presenting(request, Some(&mut failed))
+            // The dump reads the finished module inside the compile borrow,
+            // from the same verification and coverage the result carries.
+            presented = true;
+            let mut present = |verified: &crate::mir::verification::final_verification::FinalVerificationV1<'_>,
+                               coverage: &crate::mir::verification::ownership_coverage::OwnershipCoverageV1| {
+                present_mir(&groups, filename, verified.module(), verified.result(), Some(coverage));
+            };
+            mir_compiler.compile_normal_presenting(request, Some(&mut failed), Some(&mut present))
         };
         let compile_result = match compilation {
             Ok(result) => result,
@@ -235,8 +244,10 @@ impl NyashRunner {
             }
         };
 
-        present_mir(&groups, filename, &compile_result.module, &compile_result.verification_result,
-            Some(&compile_result.ownership_coverage));
+        if !presented {
+            present_mir(&groups, filename, &compile_result.module, &compile_result.verification_result,
+                Some(&compile_result.ownership_coverage));
+        }
 
         crate::runner::modes::common_util::emit_direct::maybe_emit_mir_json_and_exit(
             groups.emit.emit_mir_json.as_deref(),
