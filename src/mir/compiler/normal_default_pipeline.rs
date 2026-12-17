@@ -493,13 +493,6 @@ impl NormalCompileRequestV1 {
             self.compile_target_capability,
         )
     }
-
-    fn uses_selected_published_admission(&self) -> bool {
-        matches!(
-            self.admission,
-            NormalCompileAdmissionV1::PreparedSourceWithImports(_)
-        )
-    }
 }
 
 struct NormalDefaultPublishedPipelineV1;
@@ -676,7 +669,6 @@ impl MirCompiler {
     ) -> Result<NormalPublishedCompileOutcome<R>, String> {
         super::validate_builder_operator_call_ingress_once_v1()
             .map_err(|error| error.to_string())?;
-        let selected_normal_admission = request.uses_selected_published_admission();
         // A caller that chose no storage condition gets the runtime's, as
         // this lane always read it.
         let request = match request.object_storage {
@@ -691,14 +683,8 @@ impl MirCompiler {
             request,
             |completed| Ok(completed.into_artifact_parts()),
             |mut result, session, (retained_root, exit_rows)| {
-                let view = if selected_normal_admission {
-                    published_backend_view::PublishedMirBackendView::try_new_selected_normal(
-                        &result.module,
-                    )
-                } else {
-                    published_backend_view::PublishedMirBackendView::try_new(&result.module)
-                }
-                .map_err(|error| error.to_string())?;
+                let view = published_backend_view::PublishedMirBackendView::try_new(&result.module)
+                    .map_err(|error| error.to_string())?;
                 let view = if retained_root.as_ref().and_then(|root| root.root_source())
                     .is_some_and(|source| source.has_plain_scalar_read_root_v1()) {
                     view.bind_finalized_root_handoff(retained_root.as_ref())?
@@ -749,9 +735,7 @@ impl MirCompiler {
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
                 let final_view = || {
-                    if selected_normal_admission {
-                        published_backend_view::PublishedMirBackendView::try_new_selected_normal(&result.module)
-                    } else { published_backend_view::PublishedMirBackendView::try_new(&result.module) }
+                    published_backend_view::PublishedMirBackendView::try_new(&result.module)
                         .map_err(|error| error.to_string())?
                         .bind_finalized_root_handoff(retained_root.as_ref())?
                         .bind_strict_final_verification(&artifact_verification)
@@ -830,20 +814,13 @@ impl MirCompiler {
     ) -> Result<NormalPublishedCompileOutcome<R>, String> {
         super::validate_builder_operator_call_ingress_once_v1()
             .map_err(|error| error.to_string())?;
-        let selected_normal_admission = request.uses_selected_published_admission();
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
             |completed| Ok(completed.into_document_parts()),
             |mut result, session, (retained_root, exit_rows)| {
-                let view = if selected_normal_admission {
-                    published_backend_view::PublishedMirBackendView::try_new_selected_normal(
-                        &result.module,
-                    )
-                } else {
-                    published_backend_view::PublishedMirBackendView::try_new(&result.module)
-                }
-                .map_err(|error| error.to_string())?;
+                let view = published_backend_view::PublishedMirBackendView::try_new(&result.module)
+                    .map_err(|error| error.to_string())?;
                 if view.selected_consumer_v1() == published_backend_view::PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     reject_proven_ownership_violation(&result.module, &exit_rows, false, &mut failed)?;

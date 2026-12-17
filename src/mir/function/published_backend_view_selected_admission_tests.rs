@@ -46,8 +46,7 @@ fn selected_normal_admission_accepts_canonical_typed_calls_only() {
         .add_cataloged_box_method(key.clone(), canonical_static_function(&key))
         .expect("publish relation");
 
-    let view =
-        PublishedMirBackendView::try_new_selected_normal(&module).expect("canonical selected view");
+    let view = PublishedMirBackendView::try_new(&module).expect("canonical selected view");
     assert_eq!(view.route(), PublishedStaticMethodRouteV1::CanonicalTyped);
     assert_eq!(view.static_method_calls().len(), 1);
 }

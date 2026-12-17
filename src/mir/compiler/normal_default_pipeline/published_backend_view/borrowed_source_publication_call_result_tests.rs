@@ -473,7 +473,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 let compiled = input.entry();
                 crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(view, &input)?;
-                let generic = PublishedMirBackendView::try_new_selected_normal(view.module())
+                let generic = PublishedMirBackendView::try_new(view.module())
                     .map_err(|error| error.to_string())?;
                 assert!(generic.validate_lifecycle_input_handoff(&input).is_err());
                 assert!(generic.validated_named_arrays().is_err());
@@ -561,7 +561,7 @@ fn owned_call_results_publish_original_child_handle_contracts() {
                 let mut wrong_signature = view.module().clone();
                 wrong_signature.functions.get_mut("HakoAllocPage.resizeInPlace/2").unwrap()
                     .signature.return_type = crate::mir::MirType::Void;
-                let mut drift = PublishedMirBackendView::try_new_selected_normal(&wrong_signature)
+                let mut drift = PublishedMirBackendView::try_new(&wrong_signature)
                     .map_err(|issue| issue.to_string())?
                     .bind_finalized_root_handoff(view.retained_handoff)?;
                 drift.lifecycle_storage_profile = view.lifecycle_storage_profile;

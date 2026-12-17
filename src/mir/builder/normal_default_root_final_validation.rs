@@ -108,7 +108,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
-        impl FnOnce(&MirModule) -> Result<(Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>, crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1), String>,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
             crate::mir::named_array_obligation::reject_unretained_module(module)?;
@@ -130,10 +130,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     // A counted function is proved only with its real owner.
                     || module.functions.values().any(crate::mir::ownership_ssa::contains_counted_box_v1))
             {
-                let keys = finish_document_inputs(&mut root_validation, module, &self.construction)?;
-                let rows = root_validation.exit_ownership_rows();
-                return seal_root_handoff(root_validation, module, &keys, self.callables, self.construction)
-                    .map(|handoff| with_final_take_supply(handoff, rows, module));
+                return finish_and_seal_document(root_validation, module, self.callables, self.construction);
             }
             let _callables = self.callables;
             let _ = root_validation.validate(module, false)?;
@@ -170,15 +167,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
-        impl FnOnce(
-            &MirModule,
-        ) -> Result<
-            (
-                Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-                crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
-            ),
-            String,
-        >,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
             let callables = self.callables;
@@ -254,8 +243,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     return Err(fault("uncovered-lifecycle-function"));
                 }
             }
-            seal_root_handoff(root_validation, module, &birth_keys, callables, self.construction)
-                .map(|handoff| with_final_take_supply(handoff, rows, module))
+            seal_with_final_take_supply(root_validation, rows, module, &birth_keys, callables, self.construction)
         };
         (self.session, self.module, validate)
     }
@@ -272,27 +260,32 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
-        impl FnOnce(
-            &MirModule,
-        ) -> Result<
-            (
-                Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-                crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
-            ),
-            String,
-        >,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
-            let callables = self.callables;
-            let mut root_validation = self.root_validation;
-            let birth_keys =
-                finish_document_inputs(&mut root_validation, module, &self.construction)?;
-            let rows = root_validation.exit_ownership_rows();
-            seal_root_handoff(root_validation, module, &birth_keys, callables, self.construction)
-                .map(|handoff| with_final_take_supply(handoff, rows, module))
+            finish_and_seal_document(self.root_validation, module, self.callables, self.construction)
         };
         (self.session, self.module, validate)
     }
+}
+
+/// A sealed root: its finalized handoff and the exit rows carrying its take supply.
+type SealedRootV1 = (
+    Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+);
+
+/// Document finishing and the retained diagnostic: the same finishing
+/// consumers, then the exit rows and the one seal.
+fn finish_and_seal_document(
+    mut root: RootValidation,
+    module: &MirModule,
+    callables: Option<crate::mir::normal_callable_semantic_package::VerifiedCallableResultContractCohortV1>,
+    construction: RetainedConstructionDrafts,
+) -> Result<SealedRootV1, String> {
+    let birth_keys = finish_document_inputs(&mut root, module, &construction)?;
+    let rows = root.exit_ownership_rows();
+    seal_with_final_take_supply(root, rows, module, &birth_keys, callables, construction)
 }
 
 /// The document route and its test checkpoint use the same finishing consumers.
@@ -351,21 +344,22 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
 }
 
 /// Finish each existing root family with all named-array input checks before take.
-/// The sealed handoff lends its ordinary-take supply to the exit rows before
-/// the finished ledger is released; without a source root the rows stay as
-/// they are.
-fn with_final_take_supply(
-    handoff: Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+/// Every route seals here: the sealed handoff lends its ordinary-take supply
+/// to the exit rows (read by the caller before the seal) before the finished
+/// ledger is released; without a source root the rows stay as they are.
+fn seal_with_final_take_supply(
+    root: RootValidation,
     mut rows: crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
     module: &MirModule,
-) -> (
-    Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-    crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
-) {
+    birth_keys: &BTreeSet<hakorune_mir_defs::CanonicalSameModuleCallableKeyV1>,
+    callables: Option<crate::mir::normal_callable_semantic_package::VerifiedCallableResultContractCohortV1>,
+    construction: RetainedConstructionDrafts,
+) -> Result<SealedRootV1, String> {
+    let handoff = seal_root_handoff(root, module, birth_keys, callables, construction)?;
     if let Some(source) = handoff.as_ref().and_then(|handoff| handoff.root_source()) {
         source.attach_final_take_supply_v1(module, &mut rows);
     }
-    (handoff, rows)
+    Ok((handoff, rows))
 }
 
 fn seal_root_handoff(

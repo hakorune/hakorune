@@ -496,16 +496,6 @@ impl<'module> PublishedMirBackendView<'module> {
         self.local_slot_writes.as_ref()
     }
 
-    /// Admit the selected normal Static/Free/Print corridor.  The generic
-    /// view remains available to explicit compatibility callers; this owner
-    /// adds only the selected-corridor shape rule and never repairs a legacy
-    /// instruction.
-    pub(crate) fn try_new_selected_normal(
-        module: &'module MirModule,
-    ) -> Result<Self, PublishedMirBackendViewErrorV1> {
-        Self::try_new(module)
-    }
-
     /// Select the EXE consumer once, from the facts the view holds: the
     /// observed rows, the finalized handoff, the local-write fit, the
     /// lifecycle admission and a retained Script Array.
