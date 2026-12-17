@@ -5,8 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
 mod array_seed_tests;
+#[cfg(test)]
+mod box_tests;
 mod correspondence;
 mod instruction;
+mod objects;
 mod plugin;
 mod shape;
 #[cfg(test)]
@@ -65,16 +68,21 @@ fn decode_canonical_document(
     if document["schema_version"] != "1.0" {
         return Err(error("schema"));
     }
+    if document.get("object_definitions").is_some() {
+        return Err(error("object-definitions-placement"));
+    }
     let module = &document["canonical_transport_v1"];
-    fields(
-        module,
-        &["version", "module_name", "callable_definitions"],
-        &[],
-    )?;
-    let strings = match module["version"].as_u64() {
-        Some(1) => false,
-        Some(2) => true,
-        _ => return Err(error("version")),
+    let version = VersionV1::read(module)?;
+    // The version decides the keys: v3 alone carries the declaration table.
+    let keys: &[&str] = if version == VersionV1::Boxes {
+        &["version", "module_name", "callable_definitions", "object_definitions"]
+    } else {
+        &["version", "module_name", "callable_definitions"]
+    };
+    fields(module, keys, &[])?;
+    let profile = ProfileV1 {
+        version,
+        objects: (version == VersionV1::Boxes).then(|| objects::ObjectTable::read(module)).transpose()?,
     };
     string(module, "module_name")?;
     let functions = array(document, "functions")?;
@@ -99,28 +107,55 @@ fn decode_canonical_document(
         if count != key.3 as usize + implicit {
             return Err(error("definition-arity"));
         }
+        // A v3 receiver is a declared box: its owner and first parameter.
+        if let (Some(objects), 1) = (&profile.objects, implicit) {
+            objects.owner(key.1)?;
+            let receiver = &function["metadata"]["canonical_transport_v1"]["signature"]["params"][0];
+            if objects.handle(receiver)? != crate::mir::MirType::Box(key.1.to_owned()) {
+                return Err(error("receiver-type"));
+            }
+        }
         if definitions.insert(key, *function).is_some() || !symbols.insert(symbol) {
             return Err(error("duplicate-definition"));
         }
     }
-    if strings
+    if version.seed()
         && (functions.len() != 1
             || !definitions.is_empty()
             || string(&functions[0], "name")? != "main")
     {
         return Err(error("string-program-root"));
     }
-    let mut plugin_table = plugin::PluginTable::bind(document, strings, source)?;
+    let mut plugin_table = plugin::PluginTable::bind(document, version.seed(), source)?;
     for function in functions {
         let name = string(function, "name")?;
-        let verified = validate_function(function, &definitions, strings, plugin_table.as_mut())
+        let verified = validate_function(function, &definitions, &profile, plugin_table.as_mut())
             .map_err(|reason| format!("{reason} function={name}"))?;
         consume(verified);
     }
     if let Some(table) = plugin_table {
         table.verify_used()?;
     }
+    if let Some(objects) = &profile.objects {
+        objects.verify_used()?;
+    }
     Ok(())
+}
+
+/// What one document's version permits, with the v3 declaration table.
+struct ProfileV1 {
+    version: VersionV1,
+    objects: Option<objects::ObjectTable>,
+}
+
+impl ProfileV1 {
+    /// A wire type: a declared box handle only in v3, `"string"` from v2.
+    fn ty(&self, value: &Value) -> Result<crate::mir::MirType, String> {
+        match &self.objects {
+            Some(objects) if value.is_object() => objects.handle(value),
+            _ => transport_type(value, self.version.strings()),
+        }
+    }
 }
 
 type Definitions<'a> = BTreeMap<(&'a str, &'a str, &'a str, u32), &'a Value>;
@@ -128,7 +163,7 @@ type Definitions<'a> = BTreeMap<(&'a str, &'a str, &'a str, u32), &'a Value>;
 fn validate_function(
     value: &Value,
     definitions: &Definitions<'_>,
-    strings: bool,
+    profile: &ProfileV1,
     mut plugin_table: Option<&mut plugin::PluginTable>,
 ) -> Result<MirFunction, String> {
     let name = string(value, "name")?;
@@ -160,7 +195,7 @@ fn validate_function(
     }
     let types = array(signature, "params")?
         .iter()
-        .map(|value| transport_type(value, strings))
+        .map(|value| profile.ty(value))
         .collect::<Result<Vec<_>, _>>()?;
     let params = array(value, "params")?
         .iter()
@@ -171,7 +206,7 @@ fn validate_function(
     }
     validate_carriers(contract, &types)?;
     nullable_string(contract, "source_file")?;
-    if strings
+    if profile.version.seed()
         && contract["source_file"].as_str().is_some_and(|path| {
             path.contains(['\\', ':'])
                 || path.split('/').any(|part| matches!(part, "" | "." | ".."))
@@ -197,7 +232,7 @@ fn validate_function(
         FunctionSignature {
             name: name.into(),
             params: types,
-            return_type: transport_type(&signature["return_type"], strings)?,
+            return_type: profile.ty(&signature["return_type"])?,
             effects: effects(signature)?,
         },
         entry,
@@ -207,7 +242,7 @@ fn validate_function(
     function.next_value_id = id(contract, "next_value_id")?;
     function.locals = array(contract, "locals")?
         .iter()
-        .map(|value| transport_type(value, strings))
+        .map(|value| profile.ty(value))
         .collect::<Result<_, _>>()?;
     let mut defined = BTreeSet::new();
     for param in &params {
@@ -225,7 +260,7 @@ fn validate_function(
             return Err(error("empty-block"));
         }
         for (index, row) in rows.iter().enumerate() {
-            let instruction = instruction::parse(row, definitions, strings, plugin_table.as_deref_mut())?;
+            let instruction = instruction::parse(row, definitions, profile, plugin_table.as_deref_mut())?;
             if matches!(
                 instruction,
                 crate::mir::MirInstruction::Return { .. }
@@ -276,7 +311,7 @@ fn validate_function(
         let ty = if plugin_table.is_some() {
             plugin::value_type(value)?
         } else {
-            transport_type(value, strings)?
+            profile.ty(value)?
         };
         function
             .metadata
@@ -289,10 +324,14 @@ fn validate_function(
     if !crate::mir::public_seed_profile::ProjectedResultsV1::of(&function).restore(&mut function) {
         return Err(error("projected-result-type"));
     }
-    correspondence::validate(value, &function, definitions, strings)?;
+    correspondence::validate(value, &function, definitions, profile)?;
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
-    if strings {
+    if let Some(objects) = &profile.objects {
+        objects.validate_borrowed_writes(&function)?;
+        objects.validate_text(&function)?;
+    }
+    if profile.version.seed() {
         if !crate::mir::public_seed_profile::supports(&function)
             || !contract["declared_params"]
                 .as_array()

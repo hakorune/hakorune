@@ -67,6 +67,37 @@ pub(super) fn transport_type(value: &Value, strings: bool) -> Result<MirType, St
         ty(value)
     }
 }
+
+/// The inner transport version, read before any other key of the module.
+/// v1 is the canonical document, v2 the executable seed, v3 a document with
+/// user boxes. v3 is not a superset of v2: it never carries seed permissions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum VersionV1 {
+    Canonical,
+    Seed,
+    Boxes,
+}
+
+impl VersionV1 {
+    pub(super) fn read(module: &Value) -> Result<Self, String> {
+        match module["version"].as_u64() {
+            Some(1) => Ok(Self::Canonical),
+            Some(2) => Ok(Self::Seed),
+            Some(3) => Ok(Self::Boxes),
+            _ => Err(error("version")),
+        }
+    }
+
+    /// String operations, plugins, Arrays and the single executable root.
+    pub(super) fn seed(self) -> bool {
+        self == Self::Seed
+    }
+
+    /// The `"string"` type.
+    pub(super) fn strings(self) -> bool {
+        self != Self::Canonical
+    }
+}
 pub(super) fn effects(value: &Value) -> Result<EffectMask, String> {
     let bits = value["effects_bits"]
         .as_u64()

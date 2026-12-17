@@ -1,0 +1,167 @@
+//! v3 documents with user boxes, written by hand: the reader alone checks the
+//! declaration table, box handle types, text and borrowed field writes.
+use super::*;
+use serde_json::json;
+
+fn span() -> Value {
+    json!({"start": 0, "end": 1, "line": 1, "column": 1})
+}
+
+fn function(name: &str, params: Value, ret: &str, declared: Value, blocks: Value, spans: Value, types: Value, next: u32) -> Value {
+    let ret = if ret.starts_with('{') { serde_json::from_str(ret).unwrap() } else { json!(ret) };
+    let param_values: Vec<u32> = (0..params.as_array().unwrap().len() as u32).collect();
+    json!({"name": name, "params": param_values, "blocks": blocks,
+        "metadata": {"declared_param_decls": declared.clone(), "value_types": types,
+            "canonical_transport_v1": {"signature": {"name": name, "params": params, "return_type": ret, "effects_bits": 16},
+                "entry_block": blocks[0]["id"], "next_value_id": next, "locals": [], "physical_param_carriers": null,
+                "source_file": null, "line_number": null, "declared_params": declared, "block_spans": spans}}})
+}
+
+fn receiver() -> Value {
+    json!([{"name": "me", "declared_type_name": null, "implicit_receiver": true}])
+}
+
+fn handle(name: &str) -> Value {
+    json!({"kind": "handle", "box_type": name})
+}
+
+/// `birth` writing `field` of `object` on its borrowed receiver (answer §4).
+fn birth(owner: &str, object: u32) -> Value {
+    function(&format!("{owner}.birth/0"), json!([handle(owner)]), "void", receiver(),
+        json!([
+            {"id": 6, "instructions": [
+                {"op": "fault_frame_enter", "dst": 2, "mode": "borrowed"},
+                {"op": "const", "dst": 1, "value": {"type": "i64", "value": 7}},
+                {"op": "invoke", "operation": {"kind": "field_set", "mode": "exact_slot",
+                    "field": {"object": object, "ordinal": 0}, "base": 0, "value": 1},
+                    "fault_frame": 2, "normal": 8, "fault": 7}]},
+            {"id": 7, "instructions": [{"op": "return_fault", "fault_frame": 2}]},
+            {"id": 8, "instructions": [{"op": "const", "dst": 3, "value": {"type": "void", "value": 0}}, {"op": "ret", "value": 3}]}
+        ]),
+        json!([
+            {"block": 6, "instructions": [span(), span()], "terminator": span(), "return_env": null, "return_env_layout": null},
+            {"block": 7, "instructions": [], "terminator": span(), "return_env": null, "return_env_layout": null},
+            {"block": 8, "instructions": [span()], "terminator": span(), "return_env": null, "return_env_layout": null}
+        ]),
+        json!({"0": handle(owner), "1": "i64", "3": "void"}), 4)
+}
+
+fn to_string(owner: &str) -> Value {
+    function(&format!("{owner}.toString/0"), json!([handle(owner)]), "string", receiver(),
+        json!([{"id": 3, "instructions": [
+            {"op": "const", "dst": 1, "value": {"type": "string", "value": format!("{owner}(")}},
+            {"op": "const", "dst": 2, "value": {"type": "string", "value": ")"}},
+            {"op": "binop", "operation": "+", "lhs": 1, "rhs": 2, "dst": 3, "dst_type": "string"},
+            {"op": "ret", "value": 3}]}]),
+        json!([{"block": 3, "instructions": [span(), span(), span()], "terminator": span(), "return_env": null, "return_env_layout": null}]),
+        json!({"0": handle(owner), "1": "string", "2": "string", "3": "string"}), 4)
+}
+
+fn main_fn() -> Value {
+    function("main", json!([]), "i64", json!([]),
+        json!([{"id": 0, "instructions": [{"op": "const", "dst": 0, "value": {"type": "i64", "value": 0}}, {"op": "ret", "value": 0}]}]),
+        json!([{"block": 0, "instructions": [span()], "terminator": span(), "return_env": null, "return_env_layout": null}]),
+        json!({"0": "i64"}), 1)
+}
+
+fn key(namespace: &str, owner: &str, name: &str) -> Value {
+    json!({"namespace": namespace, "owner": owner, "name": name, "arity": 0})
+}
+
+/// The answer's §4 declaration example: P is object 0, B object 1.
+fn document() -> Value {
+    json!({"schema_version": "1.0",
+        "canonical_transport_v1": {"version": 3, "module_name": "main",
+            "callable_definitions": [
+                {"key": key("birth_constructor", "B", "birth"), "symbol": "B.birth/0"},
+                {"key": key("birth_constructor", "P", "birth"), "symbol": "P.birth/0"},
+                {"key": key("instance_box_method", "B", "toString"), "symbol": "B.toString/0"}],
+            "object_definitions": [
+                {"object": 0, "name": "P", "destruction": "numeric_no_hook", "fields": [{"name": "v", "type": "i64", "weak": false}]},
+                {"object": 1, "name": "B", "destruction": "numeric_no_hook", "fields": [{"name": "f", "type": "i64", "weak": false}]}]},
+        "functions": [birth("B", 1), birth("P", 0), to_string("B"), main_fn()]})
+}
+
+fn refused(document: &Value) -> String {
+    let error = validate_canonical_document_transport_v1(document).unwrap_err();
+    assert!(error.starts_with("[freeze:contract][json-v1/canonical-transport/"), "{error}");
+    error
+}
+
+fn functions(document: &mut Value) -> &mut Vec<Value> {
+    document["functions"].as_array_mut().unwrap()
+}
+
+#[test]
+fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
+    let document = document();
+    validate_canonical_document_transport_v1(&document).unwrap();
+    let mut read = Vec::new();
+    decode_canonical_document(&document, None, |function| read.push(function)).unwrap();
+    let birth = read.iter().find(|function| function.signature.name == "B.birth/0").unwrap();
+    assert_eq!(birth.signature.params, vec![crate::mir::MirType::Box("B".into())]);
+    assert!(birth.blocks.values().any(|block| matches!(block.terminator,
+        Some(crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::FieldSet { field, .. }, .. })
+            if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
+    // The executable seed stays v2 alone.
+    assert!(decode_string_seed(&document).is_err());
+}
+
+#[test]
+fn v3_document_refuses_tables_versions_and_references_outside_the_declarations() {
+    let mut cases: Vec<(&str, Box<dyn Fn(&mut Value)>)> = vec![
+        ("version", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(4))),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| { d["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions"); })),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(1))),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(2))),
+        ("object-definitions-placement", Box::new(|d: &mut Value| d["object_definitions"] = d["canonical_transport_v1"]["object_definitions"].clone())),
+        ("object-definitions-empty", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"] = json!([]))),
+        ("object-order", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][1]["object"] = json!(0))),
+        ("object-name", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][1]["name"] = json!("P"))),
+        ("object-destruction", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][0]["destruction"] = json!("hook"))),
+        ("field-type-outside-profile", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][0]["fields"][0]["type"] = json!("i1"))),
+        ("field-type-outside-profile", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][0]["fields"][0]["weak"] = json!(true))),
+        ("field-name", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][0]["fields"] =
+            json!([{"name": "v", "type": "i64", "weak": false}, {"name": "v", "type": "i64", "weak": false}]))),
+        // A box no function references.
+        ("unreferenced-object", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"].as_array_mut().unwrap()
+            .push(json!({"object": 9, "name": "Q", "destruction": "numeric_no_hook", "fields": []})))),
+        // An undeclared field or box.
+        ("undeclared-object", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["field"]["object"] = json!(5))),
+        ("field-ordinal", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["field"]["ordinal"] = json!(1))),
+        ("undeclared-object", Box::new(|d: &mut Value| functions(d)[2]["metadata"]["value_types"]["0"] = handle("Q"))),
+        // The answer's example: only `object` changed to 0, P's i64 field 0 on B's receiver.
+        ("foreign-field", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["field"]["object"] = json!(0))),
+        ("receiver-type", Box::new(|d: &mut Value| functions(d)[2]["metadata"]["canonical_transport_v1"]["signature"]["params"][0] = handle("P"))),
+        // Type mismatches.
+        // A drifted table row alone is caught by the producer check first.
+        ("producer-type-drift", Box::new(|d: &mut Value| d["functions"][0]["metadata"]["value_types"]["1"] = json!("i1"))),
+        ("field-value-type", Box::new(|d: &mut Value| {
+            functions(d)[0]["blocks"][0]["instructions"][1]["value"] = json!({"type": "void", "value": 0});
+            functions(d)[0]["metadata"]["value_types"]["1"] = json!("void");
+        })),
+        ("text-return", Box::new(|d: &mut Value| functions(d)[2]["metadata"]["canonical_transport_v1"]["signature"]["return_type"] = json!("i64"))),
+        ("text-operation", Box::new(|d: &mut Value| functions(d)[2]["blocks"][0]["instructions"][2]["operation"] = json!("-"))),
+        ("constant-outside-profile", Box::new(|d: &mut Value| functions(d)[2]["blocks"][0]["instructions"][0]["value"]["type"] = handle("StringBox"))),
+        // The borrowed receiver never escapes and every write returns its Fault.
+        ("handle-escape", Box::new(|d: &mut Value| functions(d)[0]["blocks"][2]["instructions"][1]["value"] = json!(0))),
+        ("field-frame", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][0]["mode"] = json!("root_owned"))),
+        ("field-fault-exit", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["fault"] = json!(8))),
+        ("field-set-mode", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["mode"] = json!("dynamic"))),
+    ];
+    for (reason, corrupt) in cases.drain(..) {
+        let mut document = document();
+        corrupt(&mut document);
+        let error = refused(&document);
+        assert!(error.contains(&format!("/{reason}]")), "{reason}: {error}");
+    }
+}
+
+#[test]
+fn v1_and_v2_documents_keep_their_vocabulary() {
+    // A box handle or a text constant is outside v1, and v1 gets no table.
+    let mut v1 = document();
+    v1["canonical_transport_v1"]["version"] = json!(1);
+    v1["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
+    assert!(refused(&v1).contains("/type-outside-profile]"));
+}
