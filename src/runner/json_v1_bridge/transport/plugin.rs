@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::shape::{array, error, fields, id, string, transport_type};
+use super::shape::{array, error, fields, handle_name, id, string, transport_type};
 use hakorune_runtime::box_callable::model::PluginCallableDeclarationV1;
 use hakorune_runtime::box_callable::providers::plugin_declarations::{
     resolve_plugin_toml, SelectedPluginConfigV1,
@@ -18,12 +18,7 @@ use crate::mir::{MirType, ValueId};
 
 pub(super) fn value_type(value: &Value) -> Result<MirType, String> {
     if value["kind"] == "handle" {
-        fields(value, &["kind", "box_type"], &[])?;
-        let name = string(value, "box_type")?;
-        if name.is_empty() {
-            return Err(error("empty-handle-type"));
-        }
-        Ok(MirType::Box(name.to_owned()))
+        Ok(MirType::Box(handle_name(value)?.to_owned()))
     } else {
         transport_type(value, true)
     }

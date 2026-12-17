@@ -67,6 +67,51 @@ pub(super) fn transport_type(value: &Value, strings: bool) -> Result<MirType, St
         ty(value)
     }
 }
+
+/// `{"kind":"handle","box_type":B}`: the one spelling of a box handle type,
+/// read for plugin boxes (v2) and declared user boxes (v3) alike.
+pub(super) fn handle_name(value: &Value) -> Result<&str, String> {
+    fields(value, &["kind", "box_type"], &[])?;
+    if value["kind"] != "handle" {
+        return Err(error("type-outside-profile"));
+    }
+    let name = string(value, "box_type")?;
+    if name.is_empty() {
+        return Err(error("empty-handle-type"));
+    }
+    Ok(name)
+}
+
+/// The inner transport version, read before any other key of the module.
+/// v1 is the canonical document, v2 the executable seed, v3 a document with
+/// user boxes. v3 is not a superset of v2: it never carries seed permissions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum VersionV1 {
+    Canonical,
+    Seed,
+    Boxes,
+}
+
+impl VersionV1 {
+    pub(super) fn read(module: &Value) -> Result<Self, String> {
+        match module["version"].as_u64() {
+            Some(1) => Ok(Self::Canonical),
+            Some(2) => Ok(Self::Seed),
+            Some(3) => Ok(Self::Boxes),
+            _ => Err(error("version")),
+        }
+    }
+
+    /// String operations, plugins, Arrays and the single executable root.
+    pub(super) fn seed(self) -> bool {
+        self == Self::Seed
+    }
+
+    /// The `"string"` type.
+    pub(super) fn strings(self) -> bool {
+        self != Self::Canonical
+    }
+}
 pub(super) fn effects(value: &Value) -> Result<EffectMask, String> {
     let bits = value["effects_bits"]
         .as_u64()

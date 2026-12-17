@@ -8,7 +8,7 @@ pub(super) fn validate(
     value: &Value,
     function: &MirFunction,
     definitions: &Definitions<'_>,
-    strings: bool,
+    profile: &super::ProfileV1,
 ) -> Result<(), String> {
     // Direct producer kinds are explicit wire data, not a source-type solver.
     let producer_types = function
@@ -47,6 +47,10 @@ pub(super) fn validate(
                     value: ConstValue::Void,
                     ..
                 } => MirType::Void,
+                I::Const {
+                    value: ConstValue::String(_),
+                    ..
+                } => MirType::String,
                 _ => return None,
             };
             inst.dst_value().map(|dst| (dst, ty))
@@ -67,7 +71,7 @@ pub(super) fn validate(
     for block in array(value, "blocks")? {
         for row in array(block, "instructions")? {
             let producer_type = match row["op"].as_str() {
-                Some("const") => Some(ty(&row["value"]["type"])?),
+                Some("const") => Some(profile.ty(&row["value"]["type"])?),
                 Some("compare") => Some(MirType::Bool),
                 Some("invoke_normal_result" | "string_length" | "string_index_of" | "string_index_of_from"
                     | "string_last_index_of" | "string_last_index_of_from" | "string_contains") => {
@@ -92,7 +96,7 @@ pub(super) fn validate(
             }
             if let Some(hint) = row.get("dst_type") {
                 let dst = ValueId::new(id(row, "dst")?);
-                if function.metadata.value_types.get(&dst) != Some(&transport_type(hint, strings)?)
+                if function.metadata.value_types.get(&dst) != Some(&profile.ty(hint)?)
                 {
                     return Err(error("destination-type-drift"));
                 }
