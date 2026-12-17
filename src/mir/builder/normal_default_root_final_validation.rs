@@ -104,14 +104,14 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
     }
 
     fn into_checked_parts(
-        self, bare: bool,
+        self, witnesses: WitnessRetentionV1,
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
         impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
-            if bare { crate::mir::named_array_obligation::reject_unretained_module(module)?; }
+            let keep_on_root = matches!(witnesses, WitnessRetentionV1::KeepOnRoot); if !keep_on_root { crate::mir::named_array_obligation::reject_unretained_module(module)?; }
             let mut root_validation = self.root_validation;
             // Retain original source evidence for the final diagnostic verifier
             // for borrowed arguments and Dynamic uses that require the existing source seal.
@@ -121,13 +121,10 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                         |row| matches!(row, crate::mir::MirInstruction::Compare { op, .. } if op.reads_dynamic()),
                     )
             });
-            // A bare module is refused these; a dump that returns none keeps
-            // their witnesses on the root: the ledger's taken arguments and
-            // checked field reads, and named-array obligations the seal
-            // checks against the handoff.
-            if (!bare && crate::mir::named_array_obligation::has_obligations(module))
+            // Witnesses a bare module cannot carry, kept on the root.
+            if (keep_on_root && crate::mir::named_array_obligation::has_obligations(module))
                 || matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
-                if (!bare && (ledger.has_taken_call_argument_sources_v1()
+                if (keep_on_root && (ledger.has_taken_call_argument_sources_v1()
                     || !ledger.checked_field_read_owners_v1().is_empty()
                     || ledger.has_stored_receiver_sources_v1()))
                     || ledger.requires_dynamic_result_handoff_v1()
@@ -176,7 +173,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         MirModule,
         impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
-        self.into_checked_parts(true)
+        self.into_checked_parts(WitnessRetentionV1::RefuseOnBareModule)
     }
 
     /// A dump that returns no module keeps those witnesses on its root.
@@ -187,7 +184,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         MirModule,
         impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
-        self.into_checked_parts(false)
+        self.into_checked_parts(WitnessRetentionV1::KeepOnRoot)
     }
 }
 
@@ -298,6 +295,10 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         (self.session, self.module, validate)
     }
 }
+
+/// Source witnesses a bare module cannot carry (taken arguments, named-array
+/// obligations, field reads): refused by the bare API, or sealed on the root.
+enum WitnessRetentionV1 { RefuseOnBareModule, KeepOnRoot }
 
 /// A sealed root: its finalized handoff and the exit rows carrying its take supply.
 type SealedRootV1 = (
