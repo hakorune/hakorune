@@ -316,3 +316,65 @@ fn source_module_text_domain_does_not_grant_standalone_or_carrier_permission() {
     assert!(matches!(super::super::verify_ownership_ssa_with_module_v1(&module.functions[&name], &abi, &module),
         Err(OwnershipSsaErrorV1::InvalidAcquisition { .. })));
 }
+
+/// The final judgment makes a held Home a proven violation only when the
+/// finished ledger lends the function's owner and no use can hand the Home
+/// on. Every other walk result, and a function without a lent owner, makes
+/// no claim: VR-2a turns only a proven missing End into a failure.
+#[test]
+fn proven_exit_violation_needs_a_lent_owner_and_an_unhanded_home() {
+    use crate::mir::instruction::InvokeOperation;
+    use crate::mir::verification::ownership_coverage::{ExitOwnershipRowV1, ExitOwnershipRowsV1};
+    use crate::mir::verification_types::VerificationError as E;
+    let owner = crate::mir::resolved_semantics::FunctionOwnerIssuerV1::new_for_compilation().unwrap().issue().unwrap();
+    let judge = |function: &MirFunction, lent: bool| {
+        let name = function.signature.name.clone();
+        let mut module = crate::mir::MirModule::new("vr-2a".into());
+        module.functions.insert(name.clone(), function.clone());
+        let rows: ExitOwnershipRowsV1 = if lent {
+            [(name, ExitOwnershipRowV1 { owner, exits: Ok(()) })].into_iter().collect()
+        } else {
+            Default::default()
+        };
+        crate::mir::verification::proven_object_exit_violations(&module, &rows)
+    };
+    let (function, object) = new_home_fixture();
+    assert_eq!(judge(&function, true), Ok(()));
+
+    let mut missing_normal_end = function.clone();
+    missing_normal_end.get_block_mut(bb(3)).unwrap().set_terminator(MirInstruction::Return { value: None });
+    missing_normal_end.blocks.retain(|id, _| *id != bb(5) && *id != bb(6));
+    let errors = judge(&missing_normal_end, true).unwrap_err();
+    assert!(matches!(errors.as_slice(), [E::ProvenOwnershipViolation { fault: false, exit, acquired, .. }]
+        if *exit == bb(3) && *acquired == bb(0)), "{errors:?}");
+    assert_eq!(judge(&missing_normal_end, false), Ok(()), "no lent owner, no claim");
+
+    let mut missing_fault_end = function.clone();
+    missing_fault_end.get_block_mut(bb(4)).unwrap().set_terminator(MirInstruction::ReturnFault { fault_frame: value(9) });
+    missing_fault_end.blocks.retain(|id, _| *id != bb(7) && *id != bb(8));
+    let errors = judge(&missing_fault_end, true).unwrap_err();
+    assert!(matches!(errors.as_slice(), [E::ProvenOwnershipViolation { fault: true, exit, .. }] if *exit == bb(4)), "{errors:?}");
+
+    // A doubled End, a call that might take the Home, a second Copy and an
+    // unmodelled parameter are not proven missing Ends.
+    let mut doubled_fault_end = function.clone();
+    invoke(&mut doubled_fault_end, 7, InvokeOperation::ReclaimUnpublished { object, value: value(10) }, 8, 8);
+    assert_eq!(judge(&doubled_fault_end, true), Ok(()));
+    let mut handed = missing_normal_end.clone();
+    let target = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::static_box_method("Consumer", "run", 1);
+    invoke(&mut handed, 3, InvokeOperation::Call {
+        call: crate::mir::definitions::call_unified::MirCall::global(None, target.canonical_global_target_v1().unwrap(), vec![value(11)]),
+        result: crate::mir::instruction::InvokeCallResultKind::I64,
+    }, 5, 6);
+    for id in [5, 6] {
+        handed.add_block(crate::mir::BasicBlock::new(bb(id)));
+        handed.get_block_mut(bb(id)).unwrap().set_terminator(MirInstruction::Return { value: None });
+    }
+    assert_eq!(judge(&handed, true), Ok(()));
+    let mut second_copy = missing_normal_end.clone();
+    second_copy.get_block_mut(bb(3)).unwrap().add_instruction(MirInstruction::Copy { dst: value(12), src: value(10) });
+    assert_eq!(judge(&second_copy, true), Ok(()));
+    let mut float_parameter = missing_normal_end.clone();
+    float_parameter.signature.params.push(MirType::Float);
+    assert_eq!(judge(&float_parameter, true), Ok(()));
+}

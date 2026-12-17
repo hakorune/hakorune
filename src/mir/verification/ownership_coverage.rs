@@ -14,9 +14,17 @@ pub struct UnconfirmedOwnershipV1 {
     pub(crate) reason: &'static str,
 }
 
+/// One finished function's real owner, borrowed from the finished ledger, and
+/// what its source exit validation confirmed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ExitOwnershipRowV1 {
+    pub(crate) owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    pub(crate) exits: Result<(), UnconfirmedOwnershipV1>,
+}
+
 /// Exit ownership rows recorded by the source validation, keyed by the
 /// finished function symbol.
-pub(crate) type ExitOwnershipRowsV1 = BTreeMap<String, Result<(), UnconfirmedOwnershipV1>>;
+pub(crate) type ExitOwnershipRowsV1 = BTreeMap<String, ExitOwnershipRowV1>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnershipCoverageV1 {
@@ -41,7 +49,7 @@ impl OwnershipCoverageV1 {
     pub(crate) fn for_module(module: &MirModule, rows: &ExitOwnershipRowsV1) -> Self {
         let mut unconfirmed = Vec::new();
         for (symbol, function) in &module.functions {
-            match rows.get(symbol) {
+            match rows.get(symbol).map(|row| &row.exits) {
                 Some(Ok(())) => {}
                 Some(Err(row)) => unconfirmed.push(row.clone()),
                 None if crate::mir::ownership_ssa::contains_counted_box_v1(function) => {}

@@ -204,12 +204,13 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn finished_exit_ownership_rows_v1(
         &self,
     ) -> crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1 {
-        use crate::mir::verification::ownership_coverage::UnconfirmedOwnershipV1;
+        use crate::mir::verification::ownership_coverage::{ExitOwnershipRowV1, UnconfirmedOwnershipV1};
         let rows = self.exit_ownership_rows.borrow();
-        let row = |owner: FunctionOwnerIdV1, symbol: &String| {
-            rows.get(&owner).cloned().unwrap_or(Err((None, "exit-validation-not-run"))).map_err(|(exit, reason)| {
+        let row = |owner: FunctionOwnerIdV1, symbol: &String| ExitOwnershipRowV1 {
+            owner,
+            exits: rows.get(&owner).cloned().unwrap_or(Err((None, "exit-validation-not-run"))).map_err(|(exit, reason)| {
                 UnconfirmedOwnershipV1 { function: symbol.clone(), exit: exit.map(|site| format!("{:?}", site.node().segments())), reason }
-            })
+            }),
         };
         let mut finished = crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1::new();
         match &*self.root_validation.borrow() {

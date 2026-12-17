@@ -3248,6 +3248,7 @@ mir::ownership_ssa::tests::shared::shared_borrow_requires_its_original_live_supp
 mir::ownership_ssa::tests::shared::shared_new_transfers_payload_only_on_normal_and_release_consumes_once
 mir::ownership_ssa::tests::source_object::hand_assembled_birth_take_permission_is_the_declared_ordinal_only
 mir::ownership_ssa::tests::source_object::new_home_alias_ends_once_across_normal_and_fault_edges
+mir::ownership_ssa::tests::source_object::proven_exit_violation_needs_a_lent_owner_and_an_unhanded_home
 mir::ownership_ssa::tests::source_object::published_homes_derive_their_inputs_and_refuse_a_missing_or_doubled_end
 mir::ownership_ssa::tests::source_object::raw_child_view_requires_public_nonnullable_field_and_closed_live_interval
 mir::ownership_ssa::tests::source_object::source_module_text_domain_does_not_grant_standalone_or_carrier_permission
