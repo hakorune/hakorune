@@ -182,7 +182,7 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
     if let Some(plan) = comparison.filter(|plan| {
         matches!(
             plan.kind(),
-            ComparisonKind::Null | ComparisonKind::Scalar(SourceScalarKind::Bool) | ComparisonKind::DynamicScalarEquality { .. }
+            ComparisonKind::Null | ComparisonKind::ObjectIdentity | ComparisonKind::Scalar(SourceScalarKind::Bool) | ComparisonKind::DynamicScalarEquality { .. }
         )
     }) {
         if receiver.is_some() || values.len() != frame.source().nodes().len() {
@@ -287,7 +287,7 @@ fn matches_direct_comparison(
     use crate::mir::CompareOp;
     let (dst, lhs, rhs, operator_matches) = match (plan.kind(), instruction) {
         (ComparisonKind::Null, MirInstruction::NullCompare { dst, lhs, rhs, op })
-        | (ComparisonKind::Scalar(_), MirInstruction::Compare { dst, lhs, rhs, op }) => {
+        | (ComparisonKind::Scalar(_) | ComparisonKind::ObjectIdentity, MirInstruction::Compare { dst, lhs, rhs, op }) => {
             (dst, lhs, rhs, *op == plan.operator())
         }
         (

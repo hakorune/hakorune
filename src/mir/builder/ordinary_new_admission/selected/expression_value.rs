@@ -187,6 +187,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 | CheckedExpressionReferenceV1::ArgumentEntry(_) | CheckedExpressionReferenceV1::FiniteEntry { .. }
                 | CheckedExpressionReferenceV1::DynamicEntry(_)
                 | CheckedExpressionReferenceV1::Alias(_)
+                | CheckedExpressionReferenceV1::Direct(_)
                 | CheckedExpressionReferenceV1::DynamicInvocationResult(_)
                 | CheckedExpressionReferenceV1::NullableResult(crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) {
             return Err(freeze("expression/reference-execution-pending"));
@@ -318,17 +319,21 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(values[tail].clone().ok_or_else(|| freeze("print-expression/node-value"))?);
             continue;
         }
-        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Alias(_) | CheckedExpressionReferenceV1::NullableResult(
+        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Alias(_) | CheckedExpressionReferenceV1::Direct(_)
+            | CheckedExpressionReferenceV1::NullableResult(
             crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) {
             let read = reference_reads.get(&index).ok_or_else(|| freeze("expression/reference-read-missing"))?;
             let value = read.declared_read_value_v1(frame, index, CallValidationContextV1::Lowering(ledger))?;
-            values[index] = Some(EvaluatedExpressionValueV1::borrowed_reference_v1(value, &frame.references()[&index])?);
+            values[index] = Some(match &frame.references()[&index] {
+                CheckedExpressionReferenceV1::Direct(read) if read.acquisition.is_none() => EvaluatedExpressionValueV1::Null(value),
+                reference => EvaluatedExpressionValueV1::borrowed_reference_v1(value, reference)?,
+            });
             continue;
         }
         let local_result = index == 0 && source.root().initializer().is_some();
         if let Node::Literal(Literal::Null) = node.source() {
             if !local_result && !frame.operations().iter().any(|loan| {
-                loan.nullable_alias_null_v1()
+                loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
                     .is_some_and(|(_, null)| null == index)
             }) {
                 return Err(freeze("expression/reference-source-node"));

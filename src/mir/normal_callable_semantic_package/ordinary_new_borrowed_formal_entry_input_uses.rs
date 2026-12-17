@@ -532,5 +532,6 @@ fn reference_kind_name(
         Some(Reference::FiniteEntry { exclusion: Some(_), .. }) => "FiniteEntry+exclusion",
         Some(Reference::FiniteEntry { .. }) => "FiniteEntry",
         Some(Reference::Scalar(_)) => "Scalar",
+        Some(Reference::Direct(_)) => "Direct",
     }
 }

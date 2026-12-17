@@ -64,6 +64,35 @@ pub(super) fn qualify_comparison_operation_v1(
     }))
 }
 
+/// The one permission for a comparison of direct Local reads: two live Homes
+/// compare by object identity (`==`, `!=`; types.md BoxRef identity), and a
+/// live Home or the stored null equals the original null literal (`==`).
+fn direct_local_comparison_v1(
+    operator: ResolvedBinaryOperatorV1,
+    left: usize,
+    right: usize,
+    source: &Rc<ExpressionSourcePlanV1>,
+    references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
+) -> Option<CheckedExpressionOperationProofV1> {
+    use ResolvedBinaryOperatorV1 as Op;
+    let direct = |node| match references.get(&node) {
+        Some(CheckedExpressionReferenceV1::Direct(read)) => Some(read),
+        _ => None,
+    };
+    let null = |node: usize| matches!(source.nodes()[node].source(),
+        ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::Null));
+    match (direct(left), direct(right)) {
+        (Some(lhs), Some(rhs)) if lhs.acquisition.is_some() && rhs.acquisition.is_some()
+            && matches!(operator, Op::Equal | Op::NotEqual) =>
+            Some(CheckedExpressionOperationProofV1::ObjectIdentity { left, right }),
+        (Some(_), None) if operator == Op::Equal && null(right) =>
+            Some(CheckedExpressionOperationProofV1::DirectNull { reference: left, null: right }),
+        (None, Some(_)) if operator == Op::Equal && null(left) =>
+            Some(CheckedExpressionOperationProofV1::DirectNull { reference: right, null: left }),
+        _ => None,
+    }
+}
+
 /// One operation walk for all expression destinations. The immutable coverage
 /// snapshot can only refuse a source domain; exact loans own every accepted law.
 pub(super) fn qualify_expression_operations_v1(
@@ -159,6 +188,10 @@ pub(super) fn qualify_expression_operations_v1(
         {
             if !coverage.covers_comparison_node_v1(index) {
                 return None;
+            }
+            if let Some(proof) = direct_local_comparison_v1(binary.operator(), left, right, source, references) {
+                operations.push(Rc::new(CheckedExpressionOperationLoanV1 { plan: Rc::clone(source), node: index, proof }));
+                continue;
             }
             if coverage.covers_nullable_comparison_v1() {
                 if binary.operator() == Op::Equal {

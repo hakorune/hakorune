@@ -267,7 +267,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             if let (Node::Reference(_), Some(EvaluatedExpressionValueV1::BoxReference(value))) =
                 (node.source(), value)
             {
-                if !matches!(self.frame.references().get(&index), Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Alias(_) | crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::NullableResult(
+                if !matches!(self.frame.references().get(&index), Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Alias(_)
+                    | crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Direct(_)
+                    | crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::NullableResult(
                     crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) { return Err(freeze("expression/reference-source-node")); }
                 let read = self
                     .reference_reads
@@ -282,11 +284,23 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 continue;
             }
+            // A stored-null read is the same Local's own initializer value.
+            if let (Node::Reference(_), Some(EvaluatedExpressionValueV1::Null(value))) = (node.source(), value) {
+                let read = matches!(self.frame.references().get(&index),
+                    Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Direct(read)) if read.acquisition.is_none())
+                    .then(|| self.reference_reads.get(&index))
+                    .flatten()
+                    .ok_or_else(|| freeze("expression/reference-source-node"))?;
+                if read.declared_read_value_v1(self.frame, index, context)? != *value {
+                    return Err(freeze("expression/reference-source-node"));
+                }
+                continue;
+            }
             if let (Node::Literal(Literal::Null), Some(EvaluatedExpressionValueV1::Null(value))) =
                 (node.source(), value)
             {
                 if !(index == 0 && source.root().initializer().is_some()) && !self.frame.operations().iter().any(|loan| {
-                    loan.nullable_alias_null_v1()
+                    loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
                         .is_some_and(|(_, null)| null == index)
                 }) {
                     return Err(freeze("expression/reference-source-node"));

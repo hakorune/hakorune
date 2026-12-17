@@ -21,6 +21,8 @@ pub(crate) enum CheckedExpressionReferenceV1 {
         exclusion: Option<Rc<super::super::SourceNullExclusionV1>>,
     },
     Scalar(CheckedScalarReferenceV1),
+    /// A Local read the prefix proves directly (`DirectLocalReadV1`).
+    Direct(DirectLocalReadV1),
 }
 
 /// A Local read the prefix proves at its read site: the one stable live Home
@@ -129,6 +131,7 @@ impl CheckedExpressionReferenceV1 {
             Self::LoopDynamic(read) => read.binding(),
             Self::FiniteEntry { read, .. } => read.requirement().binding(),
             Self::Scalar(read) => read.binding(),
+            Self::Direct(read) => read.binding,
         }
     }
     pub(crate) fn matches_node(&self, source: &Rc<ExpressionSourcePlanV1>, node: usize) -> bool {
@@ -198,6 +201,8 @@ impl CheckedExpressionReferenceV1 {
             Self::Scalar(read) => read
                 .original_read()
                 .is_none_or(|read| read.read() == original.site()),
+            Self::Direct(read) => read.site == *original.site()
+                && read.acquisition.as_ref().is_none_or(|acquisition| acquisition.owner() == source.owner()),
         }
     }
 }
@@ -316,6 +321,13 @@ fn seed_reference_v1(
             }
             Leaf::Value(Class::Dynamic)
         }
+        CheckedExpressionReferenceV1::Direct(read) => match &read.acquisition {
+            Some(acquisition) if acquisition.owner() == source.owner()
+                && prepared.prior_homes().iter().filter(|home| home.is_stable_binding(read.binding)).count() == 1 =>
+                Leaf::Value(Class::BoxReference),
+            Some(_) => return None,
+            None => Leaf::Value(Class::Null),
+        },
         CheckedExpressionReferenceV1::Scalar(read) => Leaf::Value(match read.kind() {
             super::super::SourceScalarKind::Integer => Class::I64,
             super::super::SourceScalarKind::Bool => Class::Bool,

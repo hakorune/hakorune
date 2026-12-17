@@ -98,6 +98,7 @@ impl ExpressionReferenceReadV1 {
         self.validate_layout(frame, node, context, function, finishing)?;
         if let source @ (Reference::NullableResult(_)
         | Reference::Alias(_)
+        | Reference::Direct(_)
         | Reference::DynamicInvocationResult(_)) = original_reference(frame, node)?
         {
             self.validate_source_reference_v1(
@@ -193,6 +194,7 @@ impl ExpressionReferenceReadV1 {
             | Reference::FiniteEntry { .. }
             | Reference::DynamicEntry(_)
             | Reference::Alias(_)
+            | Reference::Direct(_)
             | Reference::NullableResult(_)
             | Reference::DynamicInvocationResult(_) => {
                 return Self::prepare_source_reference_v1(
@@ -509,7 +511,9 @@ impl ExpressionReferenceReadV1 {
             return Err(freeze("expression/reference-source-node"));
         }
         let producer = match source {
-            Reference::Alias(_) => {
+            // A direct Home or stored-null read is matched like an alias read:
+            // the binding's own initializer is its producer.
+            Reference::Alias(_) | Reference::Direct(_) => {
                 alias_reference_v1(plan, node, source, read, context, function, None)?.1
             }
             Reference::NullableResult(frame) => {
@@ -580,7 +584,7 @@ impl ExpressionReferenceReadV1 {
             return Err(freeze("expression/reference-source-node"));
         }
         match source {
-            Reference::Alias(_) => {
+            Reference::Alias(_) | Reference::Direct(_) => {
                 let (value, expected) =
                     alias_reference_v1(plan, node, source, &self.read, context, function, finishing)?;
                 if self.producer != expected {
