@@ -457,25 +457,24 @@ impl<'module> PublishedMirBackendView<'module> {
         Ok(self)
     }
 
-    /// Source artifact selection calls this only with the strict final Verify
-    /// of this exact module under the handoff the view already holds. Only
-    /// its success binds, and only to that handoff.
-    pub(super) fn bind_strict_final_verification(
+    /// Bind the final verification of this exact module under the handoff
+    /// the view already holds; a verification of another module or root is
+    /// refused. Only a passing strict artifact verdict marks the handoff
+    /// verified; every lane lends its ownership coverage.
+    pub(super) fn bind_final_verification(
         mut self,
-        verification: &Result<(), Vec<crate::mir::VerificationError>>,
-    ) -> Self {
-        if verification.is_ok() {
+        verified: &crate::mir::verification::final_verification::FinalVerificationV1<'_>,
+    ) -> Result<Self, String> {
+        if !std::ptr::eq(verified.module(), self.module)
+            || verified.root().map(|root| root as *const _) != self.retained_handoff.map(|root| root as *const _)
+        {
+            return Err("[freeze:contract][published-final-verification/foreign-module-or-root]".into());
+        }
+        if verified.proves_root() {
             self.final_verified_handoff = self.retained_handoff;
         }
-        self
-    }
-
-    pub(super) fn bind_ownership_coverage(
-        mut self,
-        coverage: crate::mir::verification::ownership_coverage::OwnershipCoverageV1,
-    ) -> Self {
-        self.ownership_coverage = Some(coverage);
-        self
+        self.ownership_coverage = Some(verified.coverage());
+        Ok(self)
     }
 
     /// `None` when no finishing examined this view's module.

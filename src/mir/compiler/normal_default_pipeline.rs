@@ -51,21 +51,29 @@ pub(crate) type FailedVerificationPresenterV1<'caller> =
 /// The ownership judgment every output applies to the final module it uses.
 /// A proven violation stops the lane before any success callback,
 /// publication, compatibility preparation or execution.
-/// `string_verified`: a source-bound final verify of this same module passed,
-/// so its String lifetime check may own the module's managed Text.
 fn reject_proven_ownership_violation(
     module: &MirModule,
-    rows: &crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
-    string_verified: bool,
+    violations: Result<(), Vec<crate::mir::VerificationError>>,
     failed: &mut Option<FailedVerificationPresenterV1<'_>>,
 ) -> Result<(), String> {
-    let Err(errors) = crate::mir::verification::proven_object_exit_violations(module, rows, string_verified) else {
+    let Err(errors) = violations else {
         return Ok(());
     };
     if let Some(present) = failed.as_mut() {
         present(module, &errors);
     }
     Err(errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))
+}
+
+/// A published lane stops on its failed verdict first, then on a proven violation.
+fn require_published_pass(
+    verified: &FinalVerificationV1<'_>,
+    failed: &mut Option<FailedVerificationPresenterV1<'_>>,
+) -> Result<(), String> {
+    verified.result().as_ref().map_err(|errors| {
+        errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
+    })?;
+    reject_proven_ownership_violation(verified.module(), verified.proven_violations(), failed)
 }
 
 /// The caller's compatibility preparation, asked only when the runtime is
@@ -575,26 +583,7 @@ impl NormalDefaultPublishedPipelineV1 {
     }
 }
 
-/// The source-bound diagnostic verify of a finished module: with the
-/// retained root it proves the module against its original source; without
-/// one, the pre-transform report stands and counted functions are refused.
-fn bind_final_diagnostic_verification(
-    result: &mut MirCompileResult,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-) {
-    match root {
-        Some(root) => {
-            result.verification_result = super::MirVerifier::new_strict()
-                .verify_diagnostic_module_with_finalized_root(&result.module, root);
-        }
-        None if result.verification_result.is_ok() => {
-            result.verification_result = super::MirVerifier::new_strict()
-                .verify_unrooted_counted_functions(&result.module);
-        }
-        None => {}
-    }
-}
-
+use crate::mir::verification::final_verification::FinalVerificationV1;
 use crate::mir::verification::ownership_coverage::OwnershipCoverageV1;
 
 impl MirCompiler {
@@ -622,14 +611,17 @@ impl MirCompiler {
                 Ok(completed.into_parts())
             },
             |mut result, session, (retained_root, exit_rows)| {
-                bind_final_diagnostic_verification(&mut result, retained_root.as_ref());
-                if result.verification_result.is_ok() {
-                    reject_proven_ownership_violation(&result.module, &exit_rows, retained_root.is_some(), &mut failed)?;
-                }
-                result.ownership_coverage = OwnershipCoverageV1::for_module(&result.module, &exit_rows);
+                // The pre-transform report is kept only as the rootless
+                // diagnostic's verdict; it is never a final pass.
+                let pre = std::mem::replace(&mut result.verification_result, Ok(()));
+                let verified = FinalVerificationV1::diagnostic(&result.module, retained_root.as_ref(), &exit_rows, pre);
+                reject_proven_ownership_violation(verified.module(), verified.proven_violations(), &mut failed)?;
+                let coverage = verified.coverage();
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
+                result.verification_result = verified.into_result();
+                result.ownership_coverage = coverage;
                 Ok((prepared, result))
             },
         )
@@ -722,12 +714,10 @@ impl MirCompiler {
                 if let Some(published_backend_view::PublishedObjectStorageProfileV1::DirectV0(names)) = &selected_profile {
                     result.module.select_direct_object_placements(names)?;
                 }
-                let artifact_verification = super::MirVerifier::new_strict()
-                    .verify_module_with_finalized_root(&result.module, retained_root.as_ref());
-                artifact_verification.as_ref().map_err(|errors| {
-                    errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
-                })?;
-                reject_proven_ownership_violation(&result.module, &exit_rows, true, &mut failed)?;
+                // The module is fixed here, after placement: placement is an
+                // input of the ownership check.
+                let verified = FinalVerificationV1::artifact(&result.module, retained_root.as_ref(), &exit_rows);
+                require_published_pass(&verified, &mut failed)?;
                 // Every artifact route (physical output, object, EXE) is gated
                 // here once: no route keeps a Float value until FL-2.
                 crate::mir::backend_capability::enforce_float_execution_supported_v1(&result.module)?;
@@ -738,9 +728,8 @@ impl MirCompiler {
                     published_backend_view::PublishedMirBackendView::try_new(&result.module)
                         .map_err(|error| error.to_string())?
                         .bind_finalized_root_handoff(retained_root.as_ref())?
-                        .bind_strict_final_verification(&artifact_verification)
+                        .bind_final_verification(&verified)?
                         .bind_verified_local_slot_writes()
-                        .map(|view| view.bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows)))
                 };
                 let view = final_view()?;
                 // The whole-program Fit admits the lifecycle contract once, on
@@ -771,7 +760,8 @@ impl MirCompiler {
                             CompatPreparationV1::Broken(error) => return Err(error),
                         }
                     }
-                    return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage: OwnershipCoverageV1::for_module(&result.module, &exit_rows), proven_null_comparisons, ..result })));
+                    let ownership_coverage = verified.coverage();
+                    return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage, proven_null_comparisons, ..result })));
                 }
                 let view = match (selected_profile.as_ref(), to_v4) {
                     // Lifecycle rows keep the candidate check first, so its
@@ -790,7 +780,7 @@ impl MirCompiler {
                     }
                     (None, false) => view,
                 };
-                let output = consume(&view, &artifact_verification)?;
+                let output = consume(&view, verified.result())?;
                 Ok((prepared, NormalPublishedCompileOutcome::Consumed(output)))
             },
         )
@@ -818,12 +808,14 @@ impl MirCompiler {
             self,
             request,
             |completed| Ok(completed.into_document_parts()),
-            |mut result, session, (retained_root, exit_rows)| {
+            |result, session, (retained_root, exit_rows)| {
                 let view = published_backend_view::PublishedMirBackendView::try_new(&result.module)
                     .map_err(|error| error.to_string())?;
                 if view.selected_consumer_v1() == published_backend_view::PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
-                    reject_proven_ownership_violation(&result.module, &exit_rows, false, &mut failed)?;
+                    // No final verify ran for this module: the walk is not lent it.
+                    let violations = crate::mir::verification::proven_object_exit_violations(&result.module, &exit_rows, false);
+                    reject_proven_ownership_violation(&result.module, violations, &mut failed)?;
                     let prepared = session
                         .prepare_external_commit()
                         .map_err(|error| error.to_string())?;
@@ -838,23 +830,14 @@ impl MirCompiler {
                 // enforce (CATALOGED-CALL-EDGE-DOMAIN-D19).  Every other arm —
                 // arity drift, structural/lifecycle checks — is covered by the
                 // strict document verify here.
-                let document_verification =
-                    super::MirVerifier::new_strict()
-                        .verify_document_module_with_finalized_root(&result.module, retained_root.as_ref());
-                document_verification.as_ref().map_err(|errors| {
-                    errors
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join("; ")
-                })?;
-                reject_proven_ownership_violation(&result.module, &exit_rows, true, &mut failed)?;
+                let verified = FinalVerificationV1::document(&result.module, retained_root.as_ref(), &exit_rows);
+                require_published_pass(&verified, &mut failed)?;
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;
                 let view = view.bind_finalized_root_handoff(retained_root.as_ref())?
-                    .bind_ownership_coverage(OwnershipCoverageV1::for_module(&result.module, &exit_rows));
-                let output = consume(&view, &document_verification)?;
+                    .bind_final_verification(&verified)?;
+                let output = consume(&view, verified.result())?;
                 Ok((prepared, NormalPublishedCompileOutcome::Consumed(output)))
             },
         )

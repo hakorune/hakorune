@@ -27,6 +27,7 @@ mod contract_carriers;
 pub(crate) mod local_slot_writes;
 pub(crate) mod ownership_coverage;
 mod ownership_exit;
+pub(crate) mod final_verification;
 pub(in crate::mir) use ownership_exit::proven_object_exit_violations;
 mod fastmem;
 pub(crate) mod geometry;
