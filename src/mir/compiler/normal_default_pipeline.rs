@@ -664,7 +664,7 @@ impl MirCompiler {
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
-            |completed| Ok(completed.into_parts()),
+            |completed| Ok(completed.into_diagnostic_parts()),
             |result, session, sealed| finish_diagnostic(result, session, sealed, &mut failed, &mut present)
                 .map(|(prepared, _)| (prepared, ())),
         )

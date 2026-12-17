@@ -103,15 +103,15 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         Ok(())
     }
 
-    pub(in crate::mir) fn into_parts(
-        self,
+    fn into_checked_parts(
+        self, bare: bool,
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
         impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
-            crate::mir::named_array_obligation::reject_unretained_module(module)?;
+            if bare { crate::mir::named_array_obligation::reject_unretained_module(module)?; }
             let mut root_validation = self.root_validation;
             // Retain original source evidence for the final diagnostic verifier
             // for borrowed arguments and Dynamic uses that require the existing source seal.
@@ -121,10 +121,12 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                         |row| matches!(row, crate::mir::MirInstruction::Compare { op, .. } if op.reads_dynamic()),
                     )
             });
-            if matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
-                // A bare module is refused these before this point; a dump
-                // that returns none keeps their witnesses on the root.
-                if ledger.has_taken_call_argument_sources_v1()
+            // A bare module is refused these; a dump that returns none keeps
+            // their witnesses on the root: the ledger's taken arguments, and
+            // named-array obligations the seal checks against the handoff.
+            if (!bare && crate::mir::named_array_obligation::has_obligations(module))
+                || matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
+                if (!bare && ledger.has_taken_call_argument_sources_v1())
                     || ledger.requires_dynamic_result_handoff_v1()
                     || ledger.requires_lexical_text_handoff_v1()
                     || crate::mir::verification::requires_borrowed_call_argument_source_uses(module)
@@ -161,6 +163,28 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             Ok((None, rows))
         };
         (self.session, self.module, validate)
+    }
+
+    /// The bare-module API: refuses what a bare module cannot carry.
+    pub(in crate::mir) fn into_parts(
+        self,
+    ) -> (
+        ModuleBuilderInvocationSessionV1,
+        MirModule,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
+    ) {
+        self.into_checked_parts(true)
+    }
+
+    /// A dump that returns no module keeps those witnesses on its root.
+    pub(in crate::mir) fn into_diagnostic_parts(
+        self,
+    ) -> (
+        ModuleBuilderInvocationSessionV1,
+        MirModule,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
+    ) {
+        self.into_checked_parts(false)
     }
 }
 

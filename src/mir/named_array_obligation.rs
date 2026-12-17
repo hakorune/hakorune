@@ -89,14 +89,14 @@ pub(crate) struct NamedArrayReadMarkerV1 {
     pub(crate) dst: ValueId,
 }
 
-pub(crate) fn reject_unretained_module(module: &MirModule) -> Result<(), String> {
-    if module
+/// Whether any function records a named-array read or write obligation.
+pub(crate) fn has_obligations(module: &MirModule) -> bool {
+    module
         .functions
-        .values()
-        .any(|function| (!function.metadata.named_array_write_obligations.is_empty() || !function.metadata.named_array_read_obligations.is_empty()))
-    {
-        return Err(fault("retained-source-required"));
-    }
+        .values().any(|function| (!function.metadata.named_array_write_obligations.is_empty() || !function.metadata.named_array_read_obligations.is_empty()))
+}
+pub(crate) fn reject_unretained_module(module: &MirModule) -> Result<(), String> {
+    if has_obligations(module) { return Err(fault("retained-source-required")); }
     Ok(())
 }
 
