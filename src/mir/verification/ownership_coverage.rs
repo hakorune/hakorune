@@ -24,7 +24,32 @@ pub(crate) struct ExitOwnershipRowV1 {
         hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
         std::collections::BTreeSet<u32>,
     >>,
+    /// The ordinary-take supply (`None`: not collected).
+    pub(crate) take: Option<FinalTakeSupplyV1>,
     pub(crate) exits: Result<(), UnconfirmedOwnershipV1>,
+}
+
+/// The ordinary-take contracts the final Verify borrows for one finished
+/// function, from the same source the artifact move check reads: the call
+/// take table, and the function's own move frame when the source lends one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FinalTakeSupplyV1 {
+    pub(crate) call_takes: std::collections::BTreeMap<
+        hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
+        std::collections::BTreeMap<u32, hakorune_mir_defs::CanonicalObjectIdV1>,
+    >,
+    pub(crate) frame: Option<FinalTakeFrameV1>,
+}
+
+/// Source aliases, initial publications, entry ABI (owned parameters arrive
+/// owned at entry) and Shared descriptors of one move function.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FinalTakeFrameV1 {
+    pub(crate) parameters: Vec<crate::mir::ownership_ssa::MirOwnershipKindV1>,
+    pub(crate) owned_parameters: std::collections::BTreeMap<crate::mir::ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
+    pub(crate) aliases: std::collections::BTreeMap<crate::mir::ValueId, crate::mir::ValueId>,
+    pub(crate) initially_published: std::collections::BTreeSet<crate::mir::ValueId>,
+    pub(crate) shared_descriptors: Vec<crate::mir::instruction::SharedDescriptorV1>,
 }
 
 /// Exit ownership rows recorded by the source validation, keyed by the

@@ -332,7 +332,7 @@ fn proven_exit_violation_needs_a_lent_owner_and_an_unhanded_home() {
         let mut module = crate::mir::MirModule::new("vr-2a".into());
         module.functions.insert(name.clone(), function.clone());
         let rows: ExitOwnershipRowsV1 = if lent {
-            [(name, ExitOwnershipRowV1 { owner, birth_takes: None, exits: Ok(()) })].into_iter().collect()
+            [(name, ExitOwnershipRowV1 { owner, birth_takes: None, take: None, exits: Ok(()) })].into_iter().collect()
         } else {
             Default::default()
         };
@@ -377,4 +377,86 @@ fn proven_exit_violation_needs_a_lent_owner_and_an_unhanded_home() {
     let mut float_parameter = missing_normal_end.clone();
     float_parameter.signature.params.push(MirType::Float);
     assert_eq!(judge(&float_parameter, true), Ok(()));
+}
+
+/// An ordinary `take` moves the actual when the call is reached, on Normal
+/// and Fault alike. A missing declaration, a shifted ordinal, another object,
+/// the same share passed twice, a receiver counted as an argument, an End
+/// after the moving call, and a receiver that keeps its owned parameter are
+/// refused by the walk; the final judgment turns none of them into a proven
+/// violation, since no owned parameter is a NewBox Home.
+#[test]
+fn ordinary_take_moves_at_the_call_and_refuses_shifted_or_doubled_shares() {
+    use crate::mir::definitions::call_unified::MirCall;
+    use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
+    use crate::mir::verification::ownership_coverage::{ExitOwnershipRowV1, FinalTakeFrameV1, FinalTakeSupplyV1};
+    let object = hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(0).unwrap();
+    let other = hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(1).unwrap();
+    let owner = crate::mir::resolved_semantics::FunctionOwnerIssuerV1::new_for_compilation().unwrap().issue().unwrap();
+    let one = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::static_box_method("Consumer", "run", 1);
+    let two = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::static_box_method("Consumer", "pair", 2);
+    let caller_with = |args: Vec<ValueId>, key: &hakorune_mir_defs::CanonicalSameModuleCallableKeyV1| {
+        let (mut function, _) = self::function(&[MirOwnershipKindV1::Owned], 3);
+        function.signature.return_type = MirType::Void;
+        function.get_block_mut(bb(0)).unwrap().add_instruction(MirInstruction::FaultFrameEnter {
+            dst: value(9), mode: crate::mir::instruction::FaultFrameMode::RootOwned,
+        });
+        let args = args.into_iter().map(|arg| if arg == value(0) { function.params[0] } else { arg }).collect();
+        invoke(&mut function, 0, InvokeOperation::Call {
+            call: MirCall::global(None, key.canonical_global_target_v1().unwrap(), args),
+            result: InvokeCallResultKind::I64,
+        }, 1, 2);
+        for id in [1, 2] {
+            function.get_block_mut(bb(id)).unwrap().set_terminator(MirInstruction::Return { value: None });
+        }
+        function
+    };
+    let abi = |function: &MirFunction, takes: Vec<(hakorune_mir_defs::CanonicalSameModuleCallableKeyV1, Vec<(u32, hakorune_mir_defs::CanonicalObjectIdV1)>)>| {
+        OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), vec![MirOwnershipKindV1::Owned], FunctionResultOwnershipV1::None)
+            .with_source_owned_parameters([(function.params[0], object)].into_iter().collect())
+            .with_source_call_takes(takes.into_iter().map(|(key, rows)| (key, rows.into_iter().collect())).collect())
+    };
+    let caller = caller_with(vec![value(0)], &one);
+    assert!(verify_ownership_ssa_v1(&caller, &abi(&caller, vec![(one.clone(), vec![(0, object)])])).is_ok());
+    for (takes, case) in [
+        (vec![], "missing declaration"),
+        (vec![(one.clone(), vec![(1, object)])], "shifted ordinal"),
+        (vec![(one.clone(), vec![(0, other)])], "another object"),
+    ] {
+        assert!(verify_ownership_ssa_v1(&caller, &abi(&caller, takes)).is_err(), "{case}");
+    }
+    let twice = caller_with(vec![value(0), value(0)], &two);
+    assert!(verify_ownership_ssa_v1(&twice, &abi(&twice, vec![(two.clone(), vec![(0, object), (1, object)])])).is_err(),
+        "the same share cannot be taken twice");
+    let mut fault_end = caller.clone();
+    let parameter = fault_end.params[0];
+    invoke(&mut fault_end, 2, InvokeOperation::HomeRelease { object, value: parameter }, 1, 1);
+    assert!(verify_ownership_ssa_v1(&fault_end, &abi(&fault_end, vec![(one.clone(), vec![(0, object)])])).is_err(),
+        "the moving call already took the share on Fault");
+    let instance = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("Consumer", "keep", 0);
+    let mut receiver_call = caller.clone();
+    let parameter = receiver_call.params[0];
+    invoke(&mut receiver_call, 0, InvokeOperation::Call {
+        call: MirCall::new(None, crate::mir::Callee::SameModuleInstance { key: instance.clone(), receiver: parameter }, vec![]),
+        result: InvokeCallResultKind::I64,
+    }, 1, 2);
+    assert!(verify_ownership_ssa_v1(&receiver_call, &abi(&receiver_call, vec![(instance, vec![(0, object)])])).is_err(),
+        "an instance receiver is not a take argument");
+    let (mut receiver, _) = self::function(&[MirOwnershipKindV1::Owned], 1);
+    receiver.signature.return_type = MirType::Void;
+    receiver.get_block_mut(bb(0)).unwrap().set_terminator(MirInstruction::Return { value: None });
+    assert!(matches!(verify_ownership_ssa_v1(&receiver, &abi(&receiver, vec![])),
+        Err(OwnershipSsaErrorV1::MissingDispositionAtExit { .. })), "a receiver must End its owned parameter");
+    let name = receiver.signature.name.clone();
+    let mut module = crate::mir::MirModule::new("vr-2b3".into());
+    module.functions.insert(name.clone(), receiver);
+    let frame = FinalTakeFrameV1 {
+        parameters: vec![MirOwnershipKindV1::Owned],
+        owned_parameters: [(module.functions[&name].params[0], object)].into_iter().collect(),
+        aliases: Default::default(), initially_published: Default::default(), shared_descriptors: Vec::new(),
+    };
+    let rows = [(name, ExitOwnershipRowV1 { owner, birth_takes: None,
+        take: Some(FinalTakeSupplyV1 { call_takes: Default::default(), frame: Some(frame) }), exits: Ok(()) })].into_iter().collect();
+    assert_eq!(crate::mir::verification::proven_object_exit_violations(&module, &rows, true), Ok(()),
+        "an owned parameter is no NewBox Home: unconfirmed, not a proven violation");
 }

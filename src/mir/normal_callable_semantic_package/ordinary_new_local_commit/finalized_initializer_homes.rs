@@ -66,6 +66,63 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(Some(view.object()))
     }
 
+    /// Attach the ordinary-take supply to the finished exit rows, read once
+    /// from the same contracts the artifact move check uses (`take_call_contracts_v1`,
+    /// `move_ownership_aliases_v1`, `move_parameter_abi_v1`). A row whose
+    /// contract cannot be read here keeps `None`; no new refusal is raised.
+    pub(crate) fn attach_final_take_supply_v1(
+        &self,
+        module: &crate::mir::MirModule,
+        rows: &mut crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+    ) {
+        use crate::mir::verification::ownership_coverage::{FinalTakeFrameV1, FinalTakeSupplyV1};
+        let Ok(calls) = self.take_call_contracts_v1() else { return };
+        let entries = self.take_entry_owners_v1();
+        for (symbol, row) in rows.iter_mut() {
+            let Some(function) = module.functions.get(symbol) else { continue };
+            let take_call = function.blocks.values().flat_map(|block| block.all_instructions()).any(|row| match row {
+                MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::Call { call, .. }, .. } =>
+                    calls.keys().any(|key| match &call.callee {
+                        crate::mir::Callee::SameModuleInstance { key: actual, .. } => actual == key,
+                        crate::mir::Callee::Global(actual) => key.canonical_global_target_v1().as_ref() == Ok(actual),
+                        _ => false,
+                    }),
+                _ => false,
+            });
+            let frame = (|| -> Option<Option<FinalTakeFrameV1>> {
+                let Some((aliases, initially_published)) = self
+                    .move_ownership_aliases_v1(row.owner, function, take_call || entries.contains(&row.owner)).ok()?
+                else {
+                    return Some(None);
+                };
+                let (parameters, owned) = if row.owner == self.owner && function.params.is_empty() {
+                    (Vec::new(), std::collections::BTreeMap::new())
+                } else {
+                    let mut keys = module.canonical_callable_definitions.iter()
+                        .filter(|(_, defined)| *defined == symbol).map(|(key, _)| key);
+                    let key = keys.next().filter(|_| keys.next().is_none())?;
+                    let receiver = match key.namespace() {
+                        hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod => Some(*module.metadata
+                            .canonical_object_membership.as_ref()?.get(key.owner())?),
+                        _ => None,
+                    };
+                    self.move_parameter_abi_v1(row.owner, key, receiver, function.params.len()).ok()?
+                };
+                let shared_descriptors = self.finished_shared_initializers_v1(module, function).ok()?
+                    .into_iter().filter_map(|(_, row)| match row {
+                        MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::Shared(
+                            crate::mir::instruction::SharedInvokeOperation::New { descriptor, .. }), .. } => Some(descriptor),
+                        _ => None,
+                    }).collect();
+                let owned_parameters = owned.into_iter()
+                    .map(|(index, object)| function.params.get(index).map(|value| (*value, object)))
+                    .collect::<Option<_>>()?;
+                Some(Some(FinalTakeFrameV1 { parameters, owned_parameters, aliases, initially_published, shared_descriptors }))
+            })();
+            row.take = frame.map(|frame| FinalTakeSupplyV1 { call_takes: calls.clone(), frame });
+        }
+    }
+
     pub(crate) fn take_entry_bindings_v1(&self, owner: FunctionOwnerIdV1)
         -> Result<std::collections::BTreeSet<BindingRefV1>, String> {
         self.ledger.take_ordinary_entry_bindings_v1(owner)

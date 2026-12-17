@@ -13,7 +13,10 @@
 
 use super::ownership_coverage::ExitOwnershipRowsV1;
 use crate::mir::instruction::InvokeOperation;
-use crate::mir::ownership_ssa::{contains_counted_box_v1, verify_published_object_homes_v1, OwnershipSsaErrorV1};
+use crate::mir::ownership_ssa::{
+    contains_counted_box_v1, verify_ownership_ssa_with_module_v1, verify_published_object_homes_v1, FunctionResultOwnershipV1,
+    OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1, OwnershipSsaErrorV1, PublishedHomeVerdictV1,
+};
 use crate::mir::verification_types::VerificationError;
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirModule, ValueId};
 use std::collections::BTreeMap;
@@ -37,8 +40,27 @@ pub(in crate::mir) fn proven_object_exit_violations(
                 _ => None,
             }).all(|key| table.contains_key(key))
         });
-        let walked = verify_published_object_homes_v1(
-            function, row.owner, births.unwrap_or(&no_births), &no_calls, string_verified.then_some(module));
+        let calls = row.take.as_ref().map(|take| &take.call_takes);
+        let frame = row.take.as_ref().and_then(|take| take.frame.as_ref());
+        // A move frame (owned parameters at entry, source aliases) is walked
+        // like the artifact move check, on the exact module only; any other
+        // function takes the one Home walk with both take tables.
+        let walked = match frame {
+            Some(frame) if string_verified => {
+                let abi = OwnershipFunctionAbiV1::new(
+                    OwnershipFunctionOwnerV1::source(row.owner), frame.parameters.clone(), FunctionResultOwnershipV1::None)
+                    .with_source_aliases(frame.aliases.clone())
+                    .with_initially_published(frame.initially_published.clone())
+                    .with_source_shared_descriptors(frame.shared_descriptors.clone())
+                    .with_source_birth_takes(births.cloned().unwrap_or_default())
+                    .with_source_owned_parameters(frame.owned_parameters.clone())
+                    .with_source_call_takes(calls.cloned().unwrap_or_default());
+                Some(verify_ownership_ssa_with_module_v1(function, &abi, module).map(|()| PublishedHomeVerdictV1::Verified))
+            }
+            Some(_) => None,
+            None => Some(verify_published_object_homes_v1(function, row.owner, births.unwrap_or(&no_births),
+                calls.unwrap_or(&no_calls), string_verified.then_some(module))),
+        };
         if crate::config::env::builder_debug_enabled() {
             // Default-off reach record: the same walk with VR-2a's empty
             // tables, and each Birth's taken ordinals against its actuals.
@@ -49,15 +71,29 @@ pub(in crate::mir) fn proven_object_exit_violations(
                     call.arguments.iter().map(|argument| argument.value()).collect::<Vec<_>>())),
                 _ => None,
             }).collect();
-            eprintln!("[ownership-exit] function={symbol} birth_takes={} module={} before={before:?} walk={walked:?} births={actuals:?}",
+            let takes: Vec<String> = function.blocks.values().filter_map(|block| match &block.terminator {
+                Some(MirInstruction::Invoke { operation: InvokeOperation::Call { call, .. }, .. }) => calls.and_then(|table|
+                    table.iter().find(|(key, _)| match &call.callee {
+                        crate::mir::Callee::SameModuleInstance { key: actual, .. } => actual == *key,
+                        crate::mir::Callee::Global(actual) => key.canonical_global_target_v1().as_ref() == Ok(actual),
+                        _ => false,
+                    })).map(|(key, ordinals)| format!("{}:{:?}<-{:?}", key.name(), ordinals.keys().collect::<Vec<_>>(), call.args)),
+                _ => None,
+            }).collect();
+            eprintln!("[ownership-exit] function={symbol} birth_takes={} take={} module={} before={before:?} walk={walked:?} births={actuals:?} calls={takes:?}",
                 match (&row.birth_takes, births) {
                     (None, _) => "not-collected",
                     (Some(_), None) => "uncovered-birth",
                     (Some(_), Some(_)) => "issued",
                 },
+                match (&row.take, frame) {
+                    (None, _) => "not-collected",
+                    (Some(_), None) => "homes",
+                    (Some(_), Some(frame)) => if frame.owned_parameters.is_empty() { "frame" } else { "frame-owned-entry" },
+                },
                 if string_verified { "lent" } else { "none" });
         }
-        let Err(OwnershipSsaErrorV1::MissingDispositionAtExit { block, values }) = walked else { continue };
+        let Some(Err(OwnershipSsaErrorV1::MissingDispositionAtExit { block, values })) = walked else { continue };
         let fault = match function.blocks.get(&block).and_then(|exit| exit.terminator.as_ref()) {
             Some(MirInstruction::Return { .. }) => false,
             Some(MirInstruction::ReturnFault { .. }) => true,

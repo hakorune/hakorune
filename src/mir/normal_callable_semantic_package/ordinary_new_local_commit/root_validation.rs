@@ -210,6 +210,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let row = |owner: FunctionOwnerIdV1, symbol: &String| ExitOwnershipRowV1 {
             owner,
             birth_takes: birth_takes.clone(),
+            take: None,
             exits: rows.get(&owner).cloned().unwrap_or(Err((None, "exit-validation-not-run"))).map_err(|(exit, reason)| {
                 UnconfirmedOwnershipV1 { function: symbol.clone(), exit: exit.map(|site| format!("{:?}", site.node().segments())), reason }
             }),

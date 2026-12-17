@@ -133,7 +133,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                 let keys = finish_document_inputs(&mut root_validation, module, &self.construction)?;
                 let rows = root_validation.exit_ownership_rows();
                 return seal_root_handoff(root_validation, module, &keys, self.callables, self.construction)
-                    .map(|handoff| (handoff, rows));
+                    .map(|handoff| with_final_take_supply(handoff, rows, module));
             }
             let _callables = self.callables;
             let _ = root_validation.validate(module, false)?;
@@ -255,7 +255,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                 }
             }
             seal_root_handoff(root_validation, module, &birth_keys, callables, self.construction)
-                .map(|handoff| (handoff, rows))
+                .map(|handoff| with_final_take_supply(handoff, rows, module))
         };
         (self.session, self.module, validate)
     }
@@ -289,7 +289,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                 finish_document_inputs(&mut root_validation, module, &self.construction)?;
             let rows = root_validation.exit_ownership_rows();
             seal_root_handoff(root_validation, module, &birth_keys, callables, self.construction)
-                .map(|handoff| (handoff, rows))
+                .map(|handoff| with_final_take_supply(handoff, rows, module))
         };
         (self.session, self.module, validate)
     }
@@ -351,6 +351,23 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
 }
 
 /// Finish each existing root family with all named-array input checks before take.
+/// The sealed handoff lends its ordinary-take supply to the exit rows before
+/// the finished ledger is released; without a source root the rows stay as
+/// they are.
+fn with_final_take_supply(
+    handoff: Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    mut rows: crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+    module: &MirModule,
+) -> (
+    Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+) {
+    if let Some(source) = handoff.as_ref().and_then(|handoff| handoff.root_source()) {
+        source.attach_final_take_supply_v1(module, &mut rows);
+    }
+    (handoff, rows)
+}
+
 fn seal_root_handoff(
     root: RootValidation,
     module: &crate::mir::MirModule,
