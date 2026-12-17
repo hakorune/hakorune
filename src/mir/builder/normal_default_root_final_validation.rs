@@ -122,7 +122,10 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     )
             });
             if matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
-                if ledger.requires_dynamic_result_handoff_v1()
+                // A bare module is refused these before this point; a dump
+                // that returns none keeps their witnesses on the root.
+                if ledger.has_taken_call_argument_sources_v1()
+                    || ledger.requires_dynamic_result_handoff_v1()
                     || ledger.requires_lexical_text_handoff_v1()
                     || crate::mir::verification::requires_borrowed_call_argument_source_uses(module)
                     || tagged_comparison
