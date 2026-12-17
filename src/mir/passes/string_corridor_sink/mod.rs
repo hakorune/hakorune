@@ -354,7 +354,6 @@ struct InsertMidSubstringPlan {
     start: ValueId,
     end: ValueId,
     effects: EffectMask,
-    remove_indices: Vec<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
