@@ -34,6 +34,24 @@ pub(super) struct MirJsonRootV1 {
     pub(super) transport: super::canonical_transport::TransportV1,
 }
 
+impl MirJsonRootV1 {
+    /// The EXE copy's process result projection, from the entry's declared
+    /// return type; added after the document was checked.
+    pub(super) fn with_process_result_projection(mut self, module: &crate::mir::MirModule) -> Self {
+        let entry = module.functions.get("main").or_else(|| module.functions.get("ny_main"));
+        let projection = entry.and_then(|entry| match &entry.signature.return_type {
+            crate::mir::MirType::Integer => Some("integer"),
+            crate::mir::MirType::Bool => Some("bool"),
+            crate::mir::MirType::Float => Some("float"),
+            _ => None,
+        });
+        if let Some(projection) = projection {
+            self.value["process_result_projection"] = projection.into();
+        }
+        self
+    }
+}
+
 #[cfg(test)]
 pub(super) fn build_mir_json_root(
     module: &crate::mir::MirModule,

@@ -27,11 +27,8 @@ pub(crate) fn emit_published_body(
             }
         }
     }
-    let mut root = super::root::build_published_body_root(view, view.local_slot_writes())?;
-    if for_process {
-        annotate_process_result_projection(module, &mut root.value);
-    }
-    serialize_mir_json_root(&root)
+    let root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    serialize_mir_json_root(&if for_process { root.with_process_result_projection(module) } else { root })
 }
 
 pub fn emit_mir_json_for_harness(
@@ -57,9 +54,8 @@ pub(crate) fn emit_mir_json_for_legacy_exe(
 ) -> Result<(), String> {
     let refreshed = refreshed_export_module(module)?;
     let module = refreshed.module();
-    let mut root = super::root::build_legacy_exe_root(module, proven)?;
-    annotate_process_result_projection(module, &mut root.value);
-    write_mir_json_root(path, &root)
+    let root = super::root::build_legacy_exe_root(module, proven)?;
+    write_mir_json_root(path, &root.with_process_result_projection(module))
 }
 
 /// The compatibility executable's input for a program that could also take
@@ -82,10 +78,7 @@ pub(crate) fn compat_exe_root(
     };
     let module = refreshed.module();
     match super::root::build_compat_exe_root(module, proven) {
-        Ok(mut root) => {
-            annotate_process_result_projection(module, &mut root.value);
-            CompatExeRootV1::Ready(root.value)
-        }
+        Ok(root) => CompatExeRootV1::Ready(root.with_process_result_projection(module).value),
         Err(Error::Unsupported(_)) => CompatExeRootV1::Unsupported,
         Err(Error::Broken(error)) => CompatExeRootV1::Broken(error),
     }
@@ -100,26 +93,6 @@ pub(crate) fn write_compat_exe_root(
     write_json(path, root, super::canonical_transport::TransportV1::Generic)
 }
 
-fn annotate_process_result_projection(
-    module: &crate::mir::MirModule,
-    root: &mut serde_json::Value,
-) {
-    use crate::mir::MirType;
-
-    let entry = module
-        .functions
-        .get("main")
-        .or_else(|| module.functions.get("ny_main"));
-    let Some(projection) = entry.and_then(|entry| match &entry.signature.return_type {
-        MirType::Integer => Some("integer"),
-        MirType::Bool => Some("bool"),
-        MirType::Float => Some("float"),
-        _ => None,
-    }) else {
-        return;
-    };
-    root["process_result_projection"] = projection.into();
-}
 
 pub fn emit_mir_json_string_for_harness_bin(
     module: &crate::mir::MirModule,
@@ -179,11 +152,8 @@ fn emit_selected_dynamic_candidate(
     path: &std::path::Path,
     for_process: bool,
 ) -> Result<(), String> {
-    let mut root = build_mir_json_document(module)?;
-    if for_process {
-        annotate_process_result_projection(module, &mut root.value);
-    }
-    write_mir_json_root(path, &root)
+    let root = build_mir_json_document(module)?;
+    write_mir_json_root(path, &if for_process { root.with_process_result_projection(module) } else { root })
 }
 
 pub(super) fn emit_mir_json(
