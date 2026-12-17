@@ -47,29 +47,29 @@ pub(in crate::mir) fn proven_object_exit_violations(
     if errors.is_empty() { Ok(()) } else { Err(errors) }
 }
 
-/// The NewBox block of the Home `value` names, when no use of the Home or its
-/// one Copy can transfer it: its own Birth receiver, the Copy and its ends.
+/// The NewBox block of the Home `value` names, when no use of the Home or a
+/// Copy of it can transfer it: its own Birth receiver, the Copy and its
+/// Ends. The walk already refuses a Home with more than one Copy. The
+/// existing definition index names each value's defining row.
 fn unhanded_home_v1(function: &MirFunction, value: ValueId) -> Option<BasicBlockId> {
-    let copy_source = |dst: ValueId| function.blocks.values().flat_map(|block| &block.instructions)
-        .find_map(|row| match row { MirInstruction::Copy { dst: copied, src } if *copied == dst => Some(*src), _ => None });
-    let home = copy_source(value).unwrap_or(value);
-    let acquired = function.blocks.values().flat_map(|block| &block.instructions).find_map(|row| match row {
-        MirInstruction::InvokeNormalResult { invoke_block, dst } if *dst == home => Some(*invoke_block),
-        _ => None,
-    })?;
-    if !matches!(function.blocks.get(&acquired)?.terminator,
+    let definitions = crate::mir::value_origin::build_value_def_map(function);
+    let defined = |value: ValueId| {
+        let (block, index) = definitions.get(&value)?;
+        function.blocks.get(block)?.instructions.get(*index)
+    };
+    let home = match defined(value)? {
+        MirInstruction::Copy { src, .. } => *src,
+        _ => value,
+    };
+    let Some(MirInstruction::InvokeNormalResult { invoke_block, .. }) = defined(home) else {
+        return None;
+    };
+    if !matches!(function.blocks.get(invoke_block)?.terminator,
         Some(MirInstruction::Invoke { operation: InvokeOperation::NewBox { .. }, .. })) {
         return None;
     }
-    let mut family = vec![home];
-    family.extend(function.blocks.values().flat_map(|block| &block.instructions).filter_map(|row| match row {
-        MirInstruction::Copy { dst, src } if *src == home => Some(*dst),
-        _ => None,
-    }));
-    if family.len() > 2 {
-        return None;
-    }
-    let held = |used: &ValueId| family.contains(used);
+    let held = |used: &ValueId| *used == home
+        || matches!(defined(*used), Some(MirInstruction::Copy { src, .. }) if *src == home);
     for row in function.blocks.values().flat_map(|block| block.all_instructions()) {
         let allowed = match row {
             MirInstruction::Copy { src, .. } => *src == home,
@@ -85,5 +85,5 @@ fn unhanded_home_v1(function: &MirFunction, value: ValueId) -> Option<BasicBlock
             return None;
         }
     }
-    Some(acquired)
+    Some(*invoke_block)
 }
