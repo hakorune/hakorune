@@ -57,4 +57,6 @@ pub use io::{
 };
 #[cfg(test)]
 use order::ordered_harness_functions;
+#[cfg(test)]
 use root::build_mir_json_root;
+use root::build_mir_json_document;

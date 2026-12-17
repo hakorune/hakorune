@@ -29,7 +29,7 @@ pub(crate) fn emit_published_body(
     }
     let mut root = super::root::build_published_body_root(view, view.local_slot_writes())?;
     if for_process {
-        annotate_process_result_projection(module, &mut root);
+        annotate_process_result_projection(module, &mut root.value);
     }
     serialize_mir_json_root(&root)
 }
@@ -58,7 +58,7 @@ pub(crate) fn emit_mir_json_for_legacy_exe(
     let refreshed = refreshed_export_module(module)?;
     let module = refreshed.module();
     let mut root = super::root::build_legacy_exe_root(module, proven)?;
-    annotate_process_result_projection(module, &mut root);
+    annotate_process_result_projection(module, &mut root.value);
     write_mir_json_root(path, &root)
 }
 
@@ -83,20 +83,21 @@ pub(crate) fn compat_exe_root(
     let module = refreshed.module();
     match super::root::build_compat_exe_root(module, proven) {
         Ok(mut root) => {
-            annotate_process_result_projection(module, &mut root);
-            CompatExeRootV1::Ready(root)
+            annotate_process_result_projection(module, &mut root.value);
+            CompatExeRootV1::Ready(root.value)
         }
         Err(Error::Unsupported(_)) => CompatExeRootV1::Unsupported,
         Err(Error::Broken(error)) => CompatExeRootV1::Broken(error),
     }
 }
 
-/// Write a compatibility executable's prepared root.
+/// Write a compatibility executable's prepared root, always in the
+/// generic transport it was built in.
 pub(crate) fn write_compat_exe_root(
     root: &serde_json::Value,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    write_mir_json_root(path, root)
+    write_json(path, root, super::canonical_transport::TransportV1::Generic)
 }
 
 fn annotate_process_result_projection(
@@ -124,7 +125,7 @@ pub fn emit_mir_json_string_for_harness_bin(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {
     let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_root(refreshed.module())?;
+    let root = build_mir_json_document(refreshed.module())?;
     serialize_mir_json_root(&root)
 }
 
@@ -150,7 +151,7 @@ pub(crate) fn emit_mir_json_for_published_view(
 pub(crate) fn emit_mir_json_string_for_unpublished_candidate(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {
-    let root = build_mir_json_root(module)?;
+    let root = build_mir_json_document(module)?;
     serialize_mir_json_root(&root)
 }
 
@@ -178,9 +179,9 @@ fn emit_selected_dynamic_candidate(
     path: &std::path::Path,
     for_process: bool,
 ) -> Result<(), String> {
-    let mut root = build_mir_json_root(module)?;
+    let mut root = build_mir_json_document(module)?;
     if for_process {
-        annotate_process_result_projection(module, &mut root);
+        annotate_process_result_projection(module, &mut root.value);
     }
     write_mir_json_root(path, &root)
 }
@@ -190,7 +191,7 @@ pub(super) fn emit_mir_json(
     path: &std::path::Path,
 ) -> Result<(), String> {
     let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_root(refreshed.module())?;
+    let root = build_mir_json_document(refreshed.module())?;
     write_mir_json_root(path, &root)
 }
 
@@ -203,31 +204,34 @@ fn refreshed_export_module(
     )
 }
 
-pub(super) fn serialize_mir_json_root(root: &serde_json::Value) -> Result<String, String> {
-    if is_string_seed(root) {
-        return seed_json(root);
+/// The document as a string: compact, and the seed's ends with a line feed.
+pub(super) fn serialize_mir_json_root(root: &super::root::MirJsonRootV1) -> Result<String, String> {
+    let mut json = serde_json::to_string(&root.value).map_err(|e| format!("write mir json: {}", e))?;
+    if root.transport.seed() {
+        json.push('\n');
     }
-    serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))
-}
-
-fn is_string_seed(root: &serde_json::Value) -> bool {
-    root["canonical_transport_v1"]["version"] == 2
-}
-
-fn seed_json(root: &serde_json::Value) -> Result<String, String> {
-    let mut json = serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))?;
-    json.push('\n');
     Ok(json)
 }
 
 pub(super) fn write_mir_json_root(
     path: &std::path::Path,
+    root: &super::root::MirJsonRootV1,
+) -> Result<(), String> {
+    write_json(path, &root.value, root.transport)
+}
+
+/// Write a document in the notation its transport fixes: the seed compact
+/// with one line feed, every other document pretty with one line feed.
+fn write_json(
+    path: &std::path::Path,
     root: &serde_json::Value,
+    transport: super::canonical_transport::TransportV1,
 ) -> Result<(), String> {
     let file = std::fs::File::create(path).map_err(|e| format!("write mir json: {}", e))?;
     let mut writer = std::io::BufWriter::new(file);
-    if is_string_seed(root) {
-        let json = seed_json(root)?;
+    if transport.seed() {
+        let mut json = serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))?;
+        json.push('\n');
         let bytes = json.as_bytes();
         writer.write_all(bytes).and_then(|()| writer.flush())
             .map_err(|e| format!("write mir json: {}", e))?;
