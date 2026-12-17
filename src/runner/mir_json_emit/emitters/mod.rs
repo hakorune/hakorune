@@ -47,28 +47,22 @@ pub(crate) fn emit_phi_instructions(
     func: &crate::mir::MirFunction,
     block: &crate::mir::BasicBlock,
     transport: TransportV1,
-) -> Vec<serde_json::Value> {
+) -> Result<Vec<serde_json::Value>, String> {
     let mut insts = Vec::new();
     for inst in &block.instructions {
-        if let I::Phi { .. } = inst {
+        if let I::Phi { type_hint, .. } = inst {
             if let Some(mut value) = phi::emit_phi(inst, &func.metadata.value_types) {
                 if transport.canonical() {
-                    let I::Phi { type_hint, .. } = inst else {
-                        unreachable!()
-                    };
                     value["type_hint"] = match type_hint {
-                        Some(crate::mir::MirType::Integer) => serde_json::json!("i64"),
-                        Some(crate::mir::MirType::Bool) => serde_json::json!("i1"),
-                        Some(crate::mir::MirType::Unknown) => serde_json::json!("unknown"),
+                        Some(hint) => super::canonical_transport::ty(hint, false)?,
                         None => serde_json::Value::Null,
-                        _ => unreachable!("selected source profile checked before projection"),
                     };
                 }
                 insts.push(value);
             }
         }
     }
-    insts
+    Ok(insts)
 }
 
 pub(crate) fn emit_non_phi_instructions(
@@ -109,6 +103,11 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
         if let I::Phi { .. } = inst {
             continue;
         }
+        // A canonical row is checked as the source wrote it, before any
+        // proven rewrite below replaces it.
+        if transport == TransportV1::Canonical {
+            super::canonical_transport::instruction(inst)?;
+        }
         let copy = local_slot_writes
             .and_then(|proofs| proofs.copy_operands(func, block.id, instruction_index, inst))
             .map(|(dst, src)| I::Copy { dst, src })
@@ -140,6 +139,9 @@ pub(crate) fn emit_terminator(
     let Some(term) = terminator.as_ref() else {
         return Ok(None);
     };
+    if transport == TransportV1::Canonical {
+        super::canonical_transport::instruction(term)?;
+    }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
         return Err(MirJsonEmitErrorV1::Unsupported(format!(
             "MIR JSON emit contract violation: unsupported terminator {}",

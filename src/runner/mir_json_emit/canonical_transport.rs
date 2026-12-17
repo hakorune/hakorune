@@ -69,6 +69,9 @@ pub(super) fn module(module: &MirModule, strings: bool) -> Value {
         }).collect::<Vec<_>>()})
 }
 
+/// The refusals a canonical function reports before anything else: the
+/// seed's scalar operands, or an Invoke outside the canonical call profile.
+/// Every other row is checked where it is written (`instruction`, `ty`).
 pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(), String> {
     if strings {
         return crate::mir::public_seed_profile::verify_scalar_operands(function);
@@ -93,48 +96,43 @@ pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(
                 .into(),
         );
     }
-    for block in function.blocks.values() {
-        for instruction in block.instructions.iter().chain(block.terminator.iter()) {
-            match instruction {
-                MirInstruction::Const {
-                    value:
-                        crate::mir::ConstValue::Integer(_)
-                        | crate::mir::ConstValue::Bool(_)
-                        | crate::mir::ConstValue::Void,
-                    ..
-                }
-                | MirInstruction::Call(_)
-                | MirInstruction::Copy { .. }
-                | MirInstruction::Compare { .. }
-                | MirInstruction::Return { .. }
-                | MirInstruction::ReturnFault { .. }
-                | MirInstruction::Branch { .. }
-                | MirInstruction::Jump { .. }
-                | MirInstruction::Invoke { .. }
-                | MirInstruction::InvokeNormalResult { .. }
-                | MirInstruction::FaultFrameEnter { .. } => {}
-                MirInstruction::BinOp {
-                    op:
-                        crate::mir::BinaryOp::Add
-                        | crate::mir::BinaryOp::Sub
-                        | crate::mir::BinaryOp::Mul
-                        | crate::mir::BinaryOp::Div,
-                    ..
-                } => {}
-                MirInstruction::Phi { type_hint, .. } => {
-                    if let Some(hint) = type_hint {
-                        ty(hint, false)?;
-                    }
-                }
-                _ => return Err(
-                    "[freeze:contract][mir-json/canonical-transport/instruction-outside-profile]"
-                        .into(),
-                ),
-            }
+    Ok(())
+}
+
+/// Whether one original row of a canonical (non-seed) function is in the
+/// profile; its Phi type is checked by `ty` where the row is written.
+pub(super) fn instruction(instruction: &MirInstruction) -> Result<(), String> {
+    match instruction {
+        MirInstruction::Const {
+            value:
+                crate::mir::ConstValue::Integer(_)
+                | crate::mir::ConstValue::Bool(_)
+                | crate::mir::ConstValue::Void,
+            ..
         }
-    }
-    for value in function.metadata.value_types.values() {
-        ty(value, false)?;
+        | MirInstruction::Call(_)
+        | MirInstruction::Copy { .. }
+        | MirInstruction::Compare { .. }
+        | MirInstruction::Return { .. }
+        | MirInstruction::ReturnFault { .. }
+        | MirInstruction::Branch { .. }
+        | MirInstruction::Jump { .. }
+        | MirInstruction::Invoke { .. }
+        | MirInstruction::InvokeNormalResult { .. }
+        | MirInstruction::FaultFrameEnter { .. } => {}
+        MirInstruction::BinOp {
+            op:
+                crate::mir::BinaryOp::Add
+                | crate::mir::BinaryOp::Sub
+                | crate::mir::BinaryOp::Mul
+                | crate::mir::BinaryOp::Div,
+            ..
+        } => {}
+        MirInstruction::Phi { .. } => {}
+        _ => return Err(
+            "[freeze:contract][mir-json/canonical-transport/instruction-outside-profile]"
+                .into(),
+        ),
     }
     Ok(())
 }

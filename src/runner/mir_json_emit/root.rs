@@ -100,7 +100,7 @@ fn build_root_contents(
                 // No reordering except PHI consolidation at block start (LLVM constraint)
 
                 // Step 1: Emit all PHI instructions first (LLVM requirement)
-                insts.extend(emitters::emit_phi_instructions(f, bb, transport));
+                insts.extend(emitters::emit_phi_instructions(f, bb, transport)?);
 
                 // Step 2: Emit all non-PHI instructions in MIR order (no reordering!)
                 emitters::emit_non_phi_instructions_with_proven(
