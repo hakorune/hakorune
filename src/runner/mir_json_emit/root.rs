@@ -74,15 +74,13 @@ fn build_root_contents(
     proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
     transport: super::canonical_transport::TransportV1,
 ) -> Result<serde_json::Value, super::emitters::MirJsonEmitErrorV1> {
-    let canonical_transport = transport != super::canonical_transport::TransportV1::Generic;
-    let string_seed = transport == super::canonical_transport::TransportV1::Seed;
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut export_functions = Vec::new();
     for (name, f) in ordered_harness_functions(module) {
         let control_edge_args = VerifiedExactNoneControlEdgeArgsV1::verify(f);
-        if canonical_transport {
-            super::canonical_transport::validate_source(f, string_seed)?;
+        if transport.canonical() {
+            super::canonical_transport::validate_source(f, transport.seed())?;
         }
         crate::mir::type_contracts::parameter_entry::validate_parameter_entry_contracts(f)?;
         crate::mir::type_contracts::return_exit::validate_return_exit_contract(f)?;
@@ -102,7 +100,7 @@ fn build_root_contents(
                 // No reordering except PHI consolidation at block start (LLVM constraint)
 
                 // Step 1: Emit all PHI instructions first (LLVM requirement)
-                insts.extend(emitters::emit_phi_instructions(f, bb, canonical_transport));
+                insts.extend(emitters::emit_phi_instructions(f, bb, transport));
 
                 // Step 2: Emit all non-PHI instructions in MIR order (no reordering!)
                 emitters::emit_non_phi_instructions_with_proven(
@@ -110,8 +108,7 @@ fn build_root_contents(
                     bb,
                     local_slot_writes,
                     proven,
-                    canonical_transport,
-                    string_seed,
+                    transport,
                     &boxed_sum_abi_plans,
                     &boxed_sum_site_plans,
                     &mut insts,
@@ -119,7 +116,7 @@ fn build_root_contents(
 
                 // Phase 131-13: Terminator emitted inline (no delayed copies)
                 if let Some(term) = emitters::emit_terminator(
-                    &bb.terminator, canonical_transport, &mut plugin_declarations,
+                    &bb.terminator, transport, &mut plugin_declarations,
                 )?
                 {
                     insts.push(term);
@@ -139,13 +136,13 @@ fn build_root_contents(
 
         // Phase 131-11-F: Build metadata JSON from MIR metadata (SSOT)
         let mut metadata_json = build_function_metadata_json(f)?;
-        if canonical_transport {
-            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, string_seed)?;
+        if transport.canonical() {
+            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, transport.seed())?;
             for (id, ty) in &f.metadata.value_types {
                 metadata_json["value_types"][id.as_u32().to_string()] =
-                    super::canonical_transport::ty(ty, string_seed)?;
+                    super::canonical_transport::ty(ty, transport.seed())?;
             }
-            if string_seed {
+            if transport.seed() {
                 // The table built above holds every row; drop the ones the
                 // producer projection already fixes. The MIR keeps them.
                 let table = metadata_json["value_types"].as_object_mut()
@@ -155,7 +152,7 @@ fn build_root_contents(
                 }
             }
         }
-        if !canonical_transport {
+        if !transport.canonical() {
             if let Ok(control_edge_args) = control_edge_args {
                 metadata_json["control_edge_args_v1"] = control_edge_args.to_json();
             }
@@ -225,10 +222,10 @@ fn build_root_contents(
             json!(collect_boxed_sum_abi_plan_values(module)),
         ),
     ];
-    if canonical_transport {
+    if transport.canonical() {
         root_metadata.push((
             "canonical_transport_v1",
-            super::canonical_transport::module(module, string_seed),
+            super::canonical_transport::module(module, transport.seed()),
         ));
     }
     let plugin_rows = plugin_declarations.public_rows()?;
@@ -247,7 +244,7 @@ fn build_root_contents(
         export_functions,
     );
     let serialized_export_document = mir_json_export_model::serialize_document(&export_document);
-    if canonical_transport {
+    if transport.canonical() {
         crate::runner::json_v1_bridge::validate_canonical_document_from_source(
             &serialized_export_document,
             plugin_declarations.selected_source(),

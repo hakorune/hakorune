@@ -13,6 +13,17 @@ pub(super) enum TransportV1 {
     Seed,
 }
 
+impl TransportV1 {
+    /// Canonical fallible rows; the seed is written in them too.
+    pub(super) fn canonical(self) -> bool {
+        self != Self::Generic
+    }
+
+    pub(super) fn seed(self) -> bool {
+        self == Self::Seed
+    }
+}
+
 pub(super) fn select(module: &MirModule) -> TransportV1 {
     if crate::mir::public_seed_profile::root(module).is_some() {
         TransportV1::Seed
