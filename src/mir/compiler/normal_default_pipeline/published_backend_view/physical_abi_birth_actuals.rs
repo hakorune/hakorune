@@ -107,14 +107,8 @@ impl PublishedMirBackendView<'_> {
                     })
                     .ok_or_else(|| fault("birth-actual-formal-missing"))?
                     .contract();
-                let object_formal = formal_contract.is_some_and(|contract| {
-                        contract.declares_exact_object()
-                        || matches!(
-                            contract.uses(),
-                            crate::mir::normal_callable_semantic_package
-                                ::BirthFormalUseCoverageV1::ObjectFieldStores { .. }
-                        )
-                    }) || birth_abi.dynamic_object_formal_source_v1(actual.source().ordinal())?.is_some();
+                // The bound formal is the same ABI formal contract.
+                let object_formal = birth_abi.takes_object_formal_v1(actual.source().ordinal())?;
                 let exact_i64_formal = formal_contract.is_some_and(|contract| contract.declaration()
                     == crate::mir::normal_callable_semantic_package::BirthFormalDeclarationClassV1::ExactI64);
                 let finite = if let Some(source) = entry.program().handoff().root_source() {

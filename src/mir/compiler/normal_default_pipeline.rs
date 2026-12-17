@@ -51,12 +51,15 @@ pub(crate) type FailedVerificationPresenterV1<'caller> =
 /// The ownership judgment every output applies to the final module it uses.
 /// A proven violation stops the lane before any success callback,
 /// publication, compatibility preparation or execution.
+/// `string_verified`: a source-bound final verify of this same module passed,
+/// so its String lifetime check may own the module's managed Text.
 fn reject_proven_ownership_violation(
     module: &MirModule,
     rows: &crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+    string_verified: bool,
     failed: &mut Option<FailedVerificationPresenterV1<'_>>,
 ) -> Result<(), String> {
-    let Err(errors) = crate::mir::verification::proven_object_exit_violations(module, rows) else {
+    let Err(errors) = crate::mir::verification::proven_object_exit_violations(module, rows, string_verified) else {
         return Ok(());
     };
     if let Some(present) = failed.as_mut() {
@@ -628,7 +631,7 @@ impl MirCompiler {
             |mut result, session, (retained_root, exit_rows)| {
                 bind_final_diagnostic_verification(&mut result, retained_root.as_ref());
                 if result.verification_result.is_ok() {
-                    reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
+                    reject_proven_ownership_violation(&result.module, &exit_rows, retained_root.is_some(), &mut failed)?;
                 }
                 result.ownership_coverage = OwnershipCoverageV1::for_module(&result.module, &exit_rows);
                 let prepared = session
@@ -738,7 +741,7 @@ impl MirCompiler {
                 artifact_verification.as_ref().map_err(|errors| {
                     errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
                 })?;
-                reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
+                reject_proven_ownership_violation(&result.module, &exit_rows, true, &mut failed)?;
                 // Every artifact route (physical output, object, EXE) is gated
                 // here once: no route keeps a Float value until FL-2.
                 crate::mir::backend_capability::enforce_float_execution_supported_v1(&result.module)?;
@@ -843,7 +846,7 @@ impl MirCompiler {
                 .map_err(|error| error.to_string())?;
                 if view.selected_consumer_v1() == published_backend_view::PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
-                    reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
+                    reject_proven_ownership_violation(&result.module, &exit_rows, false, &mut failed)?;
                     let prepared = session
                         .prepare_external_commit()
                         .map_err(|error| error.to_string())?;
@@ -868,7 +871,7 @@ impl MirCompiler {
                         .collect::<Vec<_>>()
                         .join("; ")
                 })?;
-                reject_proven_ownership_violation(&result.module, &exit_rows, &mut failed)?;
+                reject_proven_ownership_violation(&result.module, &exit_rows, true, &mut failed)?;
                 let prepared = session
                     .prepare_external_commit()
                     .map_err(|error| error.to_string())?;

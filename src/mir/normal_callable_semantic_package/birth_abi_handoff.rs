@@ -122,6 +122,16 @@ impl BirthAbiHandoffV1 {
         Ok(input)
     }
 
+    /// The one law of which formals take an object share at a Normal Birth:
+    /// an explicit `take`, object field stores, or an exact Dynamic object
+    /// field formal of the same construction plan.
+    pub(in crate::mir) fn takes_object_formal_v1(&self, ordinal: u32) -> Result<bool, String> {
+        let (_, formal) = self.checked_lane_and_formal_v1(ordinal)?;
+        Ok(formal.declares_exact_object()
+            || matches!(formal.uses(), super::super::BirthFormalUseCoverageV1::ObjectFieldStores { .. })
+            || self.dynamic_object_formal_source_v1(ordinal)?.is_some())
+    }
+
     /// Exact Dynamic Object field formal selected by the same construction
     /// plan. The child identity and nullable tag come from its source-issued
     /// DynamicValue contract, not the ABI carrier or physical value type.
