@@ -118,52 +118,10 @@ impl OrdinaryNewClaimLedgerV1 {
             if !row.is_complete() {
                 return Err(freeze("artifact-local-commit-incomplete"));
             }
-            let (birth_target, birth_abi, object, binding, emission) = match row {
-                LocalCommitV1::Ordinary(row) => (
-                    &row.birth_target,
-                    &row.birth_abi,
-                    row.object,
-                    Some(row.binding),
-                    &row.emission,
-                ),
-                // A return-position `new` is the same sealed Birth edge: it
-                // installs no local destination, so the site owner is the
-                // only owner authority.
-                LocalCommitV1::Result(row) => {
-                    if row.site != *site {
-                        return Err(freeze("artifact-birth-site-drift"));
-                    }
-                    (
-                        &row.birth_target,
-                        &row.birth_abi,
-                        row.object,
-                        None,
-                        &row.emission,
-                    )
-                }
-                LocalCommitV1::Map(_) | LocalCommitV1::CallReceived(_) | LocalCommitV1::OwnedArray(_) | LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_) | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => continue,
-            };
-            let Some(key) = birth_target else {
-                if birth_abi.is_some() {
-                    return Err(freeze("artifact-birth-abi-without-target"));
-                }
+            let Some((key, relation, binding, emission)) = local_birth_relation_v1(site, row)? else {
                 continue;
             };
             let key = key.clone();
-            let relation = birth_abi
-                .as_ref()
-                .ok_or_else(|| freeze("artifact-birth-abi-missing"))?;
-            if relation.target() != &key || relation.owner() == site.owner() {
-                return Err(freeze("artifact-birth-abi-drift"));
-            }
-            if let Some(binding) = binding {
-                if binding.owner() != site.owner() {
-                    return Err(freeze("artifact-birth-owner-drift"));
-                }
-            }
-            if relation.object() != object {
-                return Err(freeze("artifact-birth-object-drift"));
-            }
             if !construction_keys.contains(&key) {
                 return Err(freeze("artifact-birth-construction-missing"));
             }
@@ -395,4 +353,64 @@ impl FinalizedRootSourceHandoffV1 {
         }
         cohort.corroborates_root_array_caller_v1(&self.ledger, owner, caller)
     }
+}
+
+/// One local commit's Birth relation, with the owner, target and object
+/// drift checks of the final handoff: its canonical key, ABI relation, local
+/// destination and emission. A commit without a Birth target has none.
+pub(super) fn local_birth_relation_v1<'row>(
+    site: &OwnedExprSiteV1,
+    row: &'row LocalCommitV1,
+) -> Result<Option<(
+    &'row CanonicalSameModuleCallableKeyV1,
+    &'row super::super::birth_abi_handoff::BirthAbiHandoffV1,
+    Option<BindingRefV1>,
+    &'row NewEmissionProgress,
+)>, String> {
+    let (birth_target, birth_abi, object, binding, emission) = match row {
+        LocalCommitV1::Ordinary(row) => (
+            &row.birth_target,
+            &row.birth_abi,
+            row.object,
+            Some(row.binding),
+            &row.emission,
+        ),
+        // A return-position `new` is the same sealed Birth edge: it
+        // installs no local destination, so the site owner is the
+        // only owner authority.
+        LocalCommitV1::Result(row) => {
+            if row.site != *site {
+                return Err(freeze("artifact-birth-site-drift"));
+            }
+            (
+                &row.birth_target,
+                &row.birth_abi,
+                row.object,
+                None,
+                &row.emission,
+            )
+        }
+        LocalCommitV1::Map(_) | LocalCommitV1::CallReceived(_) | LocalCommitV1::OwnedArray(_) | LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_) | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => return Ok(None),
+    };
+    let Some(key) = birth_target else {
+        if birth_abi.is_some() {
+            return Err(freeze("artifact-birth-abi-without-target"));
+        }
+        return Ok(None);
+    };
+    let relation = birth_abi
+        .as_ref()
+        .ok_or_else(|| freeze("artifact-birth-abi-missing"))?;
+    if relation.target() != key || relation.owner() == site.owner() {
+        return Err(freeze("artifact-birth-abi-drift"));
+    }
+    if let Some(binding) = binding {
+        if binding.owner() != site.owner() {
+            return Err(freeze("artifact-birth-owner-drift"));
+        }
+    }
+    if relation.object() != object {
+        return Err(freeze("artifact-birth-object-drift"));
+    }
+    Ok(Some((key, relation, binding, emission)))
 }
