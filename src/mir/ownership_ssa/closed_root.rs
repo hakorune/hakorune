@@ -1,26 +1,33 @@
-//! A root that hands no ownership across its boundary can prove its counted
-//! Array Homes from the published MIR alone. This module alone issues that
-//! proof; the Home walk itself is the one shared with the source entry.
+//! A function that hands no ownership across its boundary can prove its
+//! Homes from the published MIR alone: a root's local counted Arrays, or the
+//! local user boxes a function allocates, births and ends itself. This module
+//! alone issues those proofs; the Home walk itself is the one shared with the
+//! source entry.
 
 use super::error::OwnershipSsaErrorV1 as Error;
 use super::model::OwnershipFunctionOwnerV1;
 use super::published_homes::{verify_homes, PublishedHomeVerdictV1};
 use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, InvokeOperation};
-use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirType};
 use std::collections::BTreeMap;
 
-/// Issued only by `verify_closed_array_homes`, after the closed conditions.
+/// Issued only by `verify_closed_homes`, after the closed Array conditions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct ClosedArrayRootV1(());
 
-/// No parameters, an i64 result, no external declarations or placement
-/// dependency, and local direct counted Arrays as the only managed values.
-/// Nothing here reads the source module or a source owner.
-pub(crate) fn verify_closed_array_homes(
+/// Issued only by `verify_closed_homes`, after the closed box conditions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct ClosedBoxRootV1(());
+
+/// Counted Arrays: no parameters, an i64 result, no external declarations or
+/// placement dependency, and local direct counted Arrays as the only managed
+/// values. User boxes: see `verify_closed_boxes`. Nothing here reads the
+/// source module or a source owner.
+pub(crate) fn verify_closed_homes(
     function: &MirFunction,
 ) -> Result<PublishedHomeVerdictV1, Error> {
     if !super::contains_counted_box_v1(function) {
-        return Ok(PublishedHomeVerdictV1::NoHomes);
+        return verify_closed_boxes(function);
     }
     let closed = function.has_nullary_i64_signature()
         && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
@@ -39,15 +46,53 @@ pub(crate) fn verify_closed_array_homes(
     Ok(verdict)
 }
 
+/// A function with any box lifecycle step must allocate its own boxes and
+/// end them on every exit: scalar parameters and result, no tagged carrier,
+/// only allocation, Birth, release, reclaim and scalar calls, and no take
+/// (empty transfer tables). A release or Birth without an allocation is
+/// refused here, since the walk sees no Home to check it against. The walk
+/// then starts every allocation unpublished: only the Normal edge of the
+/// Birth on that same Home publishes it, so dropping the Birth leaves the
+/// release unpublished, and nothing but `Verified` passes.
+fn verify_closed_boxes(function: &MirFunction) -> Result<PublishedHomeVerdictV1, Error> {
+    let operations = || function.blocks.values().filter_map(|block| match &block.terminator {
+        Some(MirInstruction::Invoke { operation, .. }) => Some(operation),
+        _ => None,
+    });
+    let lifecycle = |operation: &InvokeOperation| matches!(operation,
+        InvokeOperation::NewBox { .. } | InvokeOperation::Birth(_)
+            | InvokeOperation::HomeRelease { .. } | InvokeOperation::ReclaimUnpublished { .. });
+    if !operations().any(lifecycle) {
+        return Ok(PublishedHomeVerdictV1::NoHomes);
+    }
+    let scalar = |ty: &MirType| matches!(ty, MirType::Integer | MirType::Bool);
+    let closed = function.signature.params.iter().all(scalar)
+        && (scalar(&function.signature.return_type) || function.signature.return_type == MirType::Void)
+        && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
+        && operations().any(|operation| matches!(operation, InvokeOperation::NewBox { .. }))
+        && operations().all(|operation| lifecycle(operation) || matches!(operation, InvokeOperation::Call { .. }))
+        && function.blocks.values().flat_map(|block| &block.instructions).all(|row| !matches!(row,
+            MirInstruction::ObjectFieldGet { .. } | MirInstruction::CopyOwned { .. } | MirInstruction::DestroyOwned { .. }));
+    if !closed {
+        return Err(Error::UnsupportedManagedInstruction { block: function.entry_block });
+    }
+    let owner = OwnershipFunctionOwnerV1::ClosedBoxRoot(ClosedBoxRootV1(()));
+    match verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), None)? {
+        (PublishedHomeVerdictV1::Verified, _) => Ok(PublishedHomeVerdictV1::Verified),
+        _ => Err(Error::UnsupportedManagedInstruction { block: function.entry_block }),
+    }
+}
+
 fn local_array_operation(operation: &InvokeOperation) -> bool {
     operation.counted_container_new_target() == Some(CountedBoxTargetV1::Array)
         || matches!(operation, InvokeOperation::CountedBox(counted)
             if counted.target() == CountedBoxTargetV1::Array)
 }
 
-/// The closed root's Fault polarity, carried by the one Home walk. A Fault
-/// edge enters the failed state for the rest of the path: cleanup still runs,
-/// but nothing is acquired and the only exit is `return_fault`; a path that
+/// A closed root's Fault polarity, carried by the one Home walk. A Fault
+/// edge enters the failed state for the rest of the path, cleanup's Normal
+/// edges included: cleanup still runs, but nothing is acquired (no Array,
+/// retain or box allocation) and the only exit is `return_fault`; a path that
 /// never faulted cannot leave through `return_fault`. The first violation is
 /// reported only after the walk found no ownership error, as before.
 #[derive(Default)]
@@ -58,8 +103,7 @@ pub(super) struct ClosedFaultPolarityV1 {
 
 impl ClosedFaultPolarityV1 {
     pub(super) fn for_owner(owner: OwnershipFunctionOwnerV1, entry: BasicBlockId) -> Option<Self> {
-        matches!(owner, OwnershipFunctionOwnerV1::ClosedArrayRoot(_))
-            .then(|| Self { failed: BTreeMap::from([(entry, false)]), violation: None })
+        owner.is_closed().then(|| Self { failed: BTreeMap::from([(entry, false)]), violation: None })
     }
 
     /// Check one block's exit and record the failed state it hands each
@@ -71,8 +115,8 @@ impl ClosedFaultPolarityV1 {
             Some(MirInstruction::Invoke { operation, normal_landing, fault_landing, .. }) => {
                 if failed
                     && (operation.counted_container_new_target().is_some()
-                        || matches!(operation,
-                            InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { .. })))
+                        || matches!(operation, InvokeOperation::NewBox { .. }
+                            | InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain { .. })))
                 {
                     return self.reject(block);
                 }

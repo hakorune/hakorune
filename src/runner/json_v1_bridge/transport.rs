@@ -349,7 +349,7 @@ fn validate_function(
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
-    crate::mir::ownership_ssa::verify_closed_array_homes(&function)
+    crate::mir::ownership_ssa::verify_closed_homes(&function)
         .map_err(|issue| format!("{}: {issue:?}", error("closed-ownership")))?;
     Ok(function)
 }

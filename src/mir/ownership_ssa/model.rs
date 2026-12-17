@@ -22,8 +22,11 @@ pub(crate) enum OwnershipFunctionOwnerV1 {
     #[cfg(test)]
     Legacy(u64),
     Source(crate::mir::resolved_semantics::FunctionOwnerIdV1),
-    /// A source-free root proven closed by `verify_closed_array_homes`.
+    /// A source-free root proven closed by `verify_closed_homes`.
     ClosedArrayRoot(super::closed_root::ClosedArrayRootV1),
+    /// A source-free function proven closed by `verify_closed_homes` whose
+    /// local user boxes are allocated, born and ended within it.
+    ClosedBoxRoot(super::closed_root::ClosedBoxRootV1),
 }
 
 impl OwnershipFunctionOwnerV1 {
@@ -34,14 +37,20 @@ impl OwnershipFunctionOwnerV1 {
     pub(super) const fn is_source(self) -> bool { matches!(self, Self::Source(_)) }
 
     /// Every managed value of the function is accounted for: certified by the
-    /// source handoff, or proven closed with local counted Arrays only.
+    /// source handoff, or proven closed with local Arrays or local boxes only.
     pub(super) const fn accounts_all_homes(self) -> bool {
-        matches!(self, Self::Source(_) | Self::ClosedArrayRoot(_))
+        matches!(self, Self::Source(_) | Self::ClosedArrayRoot(_) | Self::ClosedBoxRoot(_))
+    }
+
+    /// Proven closed without source: every Home must verify (no outside
+    /// verdict), nothing starts published, and a Fault never heals.
+    pub(super) const fn is_closed(self) -> bool {
+        matches!(self, Self::ClosedArrayRoot(_) | Self::ClosedBoxRoot(_))
     }
 
     #[cfg(test)]
     pub(crate) const fn legacy_id(self) -> Option<u64> {
-        match self { Self::Legacy(value) => Some(value), Self::Source(_) | Self::ClosedArrayRoot(_) => None }
+        match self { Self::Legacy(value) => Some(value), Self::Source(_) | Self::ClosedArrayRoot(_) | Self::ClosedBoxRoot(_) => None }
     }
 }
 
