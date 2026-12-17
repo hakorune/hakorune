@@ -20,7 +20,6 @@ pub(crate) use model::{
 #[cfg(test)]
 pub(crate) use model::VerifiedOwnershipSsaV1;
 pub(crate) use published_homes::verify_published_object_homes_v1;
-#[cfg(test)]
 pub(crate) use published_homes::PublishedHomeVerdictV1;
 
 pub(in crate::mir) use published_homes::verify_array_edges;
