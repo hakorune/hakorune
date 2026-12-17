@@ -48,7 +48,7 @@ impl VerifiedSeedRootV1 {
 /// Independently validated executable transport. Legacy canonical
 /// documents still have their existing inspection-only contract.
 pub(crate) fn decode_string_seed(document: &Value) -> Result<VerifiedSeedRootV1, String> {
-    if document["canonical_transport_v1"]["version"] != 2 {
+    if !VersionV1::read(&document["canonical_transport_v1"]).is_ok_and(VersionV1::seed) {
         return Err(error("seed-version"));
     }
     let mut root = None;
