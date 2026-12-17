@@ -122,11 +122,13 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                     )
             });
             // A bare module is refused these; a dump that returns none keeps
-            // their witnesses on the root: the ledger's taken arguments, and
-            // named-array obligations the seal checks against the handoff.
+            // their witnesses on the root: the ledger's taken arguments and
+            // checked field reads, and named-array obligations the seal
+            // checks against the handoff.
             if (!bare && crate::mir::named_array_obligation::has_obligations(module))
                 || matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
-                if (!bare && ledger.has_taken_call_argument_sources_v1())
+                if (!bare && (ledger.has_taken_call_argument_sources_v1()
+                    || !ledger.checked_field_read_owners_v1().is_empty()))
                     || ledger.requires_dynamic_result_handoff_v1()
                     || ledger.requires_lexical_text_handoff_v1()
                     || crate::mir::verification::requires_borrowed_call_argument_source_uses(module)
