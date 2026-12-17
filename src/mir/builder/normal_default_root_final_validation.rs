@@ -103,15 +103,15 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         Ok(())
     }
 
-    pub(in crate::mir) fn into_parts(
-        self,
+    fn into_checked_parts(
+        self, witnesses: WitnessRetentionV1,
     ) -> (
         ModuleBuilderInvocationSessionV1,
         MirModule,
         impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
     ) {
         let validate = move |module: &MirModule| {
-            crate::mir::named_array_obligation::reject_unretained_module(module)?;
+            let keep_on_root = matches!(witnesses, WitnessRetentionV1::KeepOnRoot); if !keep_on_root { crate::mir::named_array_obligation::reject_unretained_module(module)?; }
             let mut root_validation = self.root_validation;
             // Retain original source evidence for the final diagnostic verifier
             // for borrowed arguments and Dynamic uses that require the existing source seal.
@@ -121,8 +121,13 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                         |row| matches!(row, crate::mir::MirInstruction::Compare { op, .. } if op.reads_dynamic()),
                     )
             });
-            if matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
-                if ledger.requires_dynamic_result_handoff_v1()
+            // Witnesses a bare module cannot carry, kept on the root.
+            if (keep_on_root && crate::mir::named_array_obligation::has_obligations(module))
+                || matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
+                if (keep_on_root && (ledger.has_taken_call_argument_sources_v1()
+                    || !ledger.checked_field_read_owners_v1().is_empty()
+                    || ledger.has_stored_receiver_sources_v1()))
+                    || ledger.requires_dynamic_result_handoff_v1()
                     || ledger.requires_lexical_text_handoff_v1()
                     || crate::mir::verification::requires_borrowed_call_argument_source_uses(module)
                     || tagged_comparison
@@ -158,6 +163,28 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             Ok((None, rows))
         };
         (self.session, self.module, validate)
+    }
+
+    /// The bare-module API: refuses what a bare module cannot carry.
+    pub(in crate::mir) fn into_parts(
+        self,
+    ) -> (
+        ModuleBuilderInvocationSessionV1,
+        MirModule,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
+    ) {
+        self.into_checked_parts(WitnessRetentionV1::RefuseOnBareModule)
+    }
+
+    /// A dump that returns no module keeps those witnesses on its root.
+    pub(in crate::mir) fn into_diagnostic_parts(
+        self,
+    ) -> (
+        ModuleBuilderInvocationSessionV1,
+        MirModule,
+        impl FnOnce(&MirModule) -> Result<SealedRootV1, String>,
+    ) {
+        self.into_checked_parts(WitnessRetentionV1::KeepOnRoot)
     }
 }
 
@@ -268,6 +295,10 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         (self.session, self.module, validate)
     }
 }
+
+/// Source witnesses a bare module cannot carry (taken arguments, named-array
+/// obligations, field reads): refused by the bare API, or sealed on the root.
+enum WitnessRetentionV1 { RefuseOnBareModule, KeepOnRoot }
 
 /// A sealed root: its finalized handoff and the exit rows carrying its take supply.
 type SealedRootV1 = (

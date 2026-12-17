@@ -592,6 +592,33 @@ impl NormalDefaultPublishedPipelineV1 {
 use crate::mir::verification::final_verification::FinalVerificationV1;
 use crate::mir::verification::ownership_coverage::OwnershipCoverageV1;
 
+/// The dump's final verification, ownership judgment and presentation of a
+/// finished module, read while the compile still borrows it.
+fn finish_diagnostic(
+    mut result: MirCompileResult,
+    session: ModuleBuilderInvocationSessionV1,
+    (retained_root, exit_rows): (
+        Option<crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+        crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1,
+    ),
+    failed: &mut Option<FailedVerificationPresenterV1<'_>>,
+    present: &mut Option<FinishedMirPresenterV1<'_>>,
+) -> Result<(crate::mir::builder::PreparedBuilderExternalCommitV1, MirCompileResult), String> {
+    // The pre-transform report is kept only as the rootless diagnostic's
+    // verdict; it is never a final pass.
+    let pre = std::mem::replace(&mut result.verification_result, Ok(()));
+    let verified = FinalVerificationV1::diagnostic(&result.module, retained_root.as_ref(), &exit_rows, pre);
+    reject_proven_ownership_violation(verified.module(), verified.proven_violations(), failed)?;
+    let coverage = verified.coverage();
+    let prepared = session.prepare_external_commit().map_err(|error| error.to_string())?;
+    if let Some(present) = present.as_mut() {
+        present(&verified, &coverage);
+    }
+    result.verification_result = verified.into_result();
+    result.ownership_coverage = coverage;
+    Ok((prepared, result))
+}
+
 impl MirCompiler {
     pub fn compile_normal(
         &mut self,
@@ -617,23 +644,29 @@ impl MirCompiler {
                 completed.require_bare_call_argument_sources_v1()?;
                 Ok(completed.into_parts())
             },
-            |mut result, session, (retained_root, exit_rows)| {
-                // The pre-transform report is kept only as the rootless
-                // diagnostic's verdict; it is never a final pass.
-                let pre = std::mem::replace(&mut result.verification_result, Ok(()));
-                let verified = FinalVerificationV1::diagnostic(&result.module, retained_root.as_ref(), &exit_rows, pre);
-                reject_proven_ownership_violation(verified.module(), verified.proven_violations(), &mut failed)?;
-                let coverage = verified.coverage();
-                let prepared = session
-                    .prepare_external_commit()
-                    .map_err(|error| error.to_string())?;
-                if let Some(present) = present.as_mut() {
-                    present(&verified, &coverage);
-                }
-                result.verification_result = verified.into_result();
-                result.ownership_coverage = coverage;
-                Ok((prepared, result))
-            },
+            |result, session, sealed| finish_diagnostic(result, session, sealed, &mut failed, &mut present),
+        )
+    }
+
+    /// The dump that returns no module: the same compile and final
+    /// verification, presented inside the borrow. No bare module leaves, so
+    /// the original transfer witnesses stay with the retained root instead
+    /// of being required of a bare module.
+    pub(crate) fn compile_normal_diagnostic(
+        &mut self,
+        request: NormalCompileRequestV1,
+        mut failed: Option<FailedVerificationPresenterV1<'_>>,
+        present: FinishedMirPresenterV1<'_>,
+    ) -> Result<(), String> {
+        super::validate_builder_operator_call_ingress_once_v1()
+            .map_err(|error| error.to_string())?;
+        let mut present = Some(present);
+        NormalDefaultPublishedPipelineV1::compile(
+            self,
+            request,
+            |completed| Ok(completed.into_diagnostic_parts()),
+            |result, session, sealed| finish_diagnostic(result, session, sealed, &mut failed, &mut present)
+                .map(|(prepared, _)| (prepared, ())),
         )
     }
 

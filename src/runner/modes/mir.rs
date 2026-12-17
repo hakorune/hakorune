@@ -234,6 +234,17 @@ impl NyashRunner {
                                coverage: &crate::mir::verification::ownership_coverage::OwnershipCoverageV1| {
                 present_mir(&groups, filename, verified.module(), verified.result(), Some(coverage));
             };
+            // A source dump with no later output returns no module: its
+            // original witnesses stay with the root it was proved under.
+            if source_backed && groups.emit.emit_mir_json.is_none()
+                && (groups.debug.dump_mir || groups.debug.verify_mir)
+            {
+                if let Err(e) = mir_compiler.compile_normal_diagnostic(request, Some(&mut failed), &mut present) {
+                    eprintln!("❌ MIR compilation error: {}", e);
+                    process::exit(1);
+                }
+                return;
+            }
             mir_compiler.compile_normal_presenting(request, Some(&mut failed), Some(&mut present))
         };
         let compile_result = match compilation {
