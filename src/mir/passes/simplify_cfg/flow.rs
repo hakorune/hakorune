@@ -12,31 +12,6 @@ pub(super) enum ThreadArm {
     Else,
 }
 
-fn preserve_emit_mir_string_phi_trampoline(
-    function: &MirFunction,
-    middle_block: &BasicBlock,
-) -> bool {
-    if !crate::config::env::stage1::emit_mir_json() {
-        return false;
-    }
-
-    middle_block.phi_instructions().any(|instruction| {
-        let MirInstruction::Phi { dst, type_hint, .. } = instruction else {
-            return false;
-        };
-        match type_hint
-            .as_ref()
-            .or_else(|| function.metadata.value_types.get(dst))
-        {
-            Some(crate::mir::MirType::String) => true,
-            Some(crate::mir::MirType::Box(box_name)) => {
-                matches!(box_name.as_str(), "StringBox" | "RuntimeDataBox")
-            }
-            _ => false,
-        }
-    })
-}
-
 pub(super) fn find_threadable_branch_jump(
     function: &MirFunction,
     reachable_blocks: &HashSet<BasicBlockId>,
@@ -319,9 +294,6 @@ pub(super) fn find_single_predecessor_jump_merge(
             continue;
         }
         if middle_block.predecessors.len() != 1 || !middle_block.predecessors.contains(&pred_id) {
-            continue;
-        }
-        if preserve_emit_mir_string_phi_trampoline(function, middle_block) {
             continue;
         }
         let Some(rewrites) = collect_trivial_phi_rewrites(middle_block, pred_id) else { continue };
