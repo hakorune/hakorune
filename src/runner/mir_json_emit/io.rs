@@ -45,22 +45,22 @@ pub fn emit_mir_json_for_harness_bin(
     emit_mir_json(module, path)
 }
 
-/// The EXE compiler's private copy may carry a process projection.
-/// Public MIR and object-only callers continue using the ordinary writer.
+/// The EXE compiler's private copy may carry a process projection. Its
+/// caller hands a finished module it already refreshed for the backend, so
+/// it is written as given, without a second export refresh.
 pub(crate) fn emit_mir_json_for_legacy_exe(
     module: &crate::mir::MirModule,
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    let refreshed = refreshed_export_module(module)?;
-    let module = refreshed.module();
     let root = super::root::build_legacy_exe_root(module, proven)?;
     write_mir_json_root(path, &root.with_process_result_projection(module))
 }
 
 /// The compatibility executable's input for a program that could also take
 /// the V4 route: its root, built once in the generic transport with the
-/// process result projection, or why it was not built.
+/// process result projection, or why it was not built. The module is the
+/// finished one its caller already refreshed for the backend.
 pub(crate) enum CompatExeRootV1 {
     Ready(serde_json::Value),
     Unsupported,
@@ -72,11 +72,6 @@ pub(crate) fn compat_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> CompatExeRootV1 {
     use super::emitters::MirJsonEmitErrorV1 as Error;
-    let refreshed = match refreshed_export_module(module) {
-        Ok(refreshed) => refreshed,
-        Err(error) => return CompatExeRootV1::Broken(error),
-    };
-    let module = refreshed.module();
     match super::root::build_compat_exe_root(module, proven) {
         Ok(root) => CompatExeRootV1::Ready(root.with_process_result_projection(module).value),
         Err(Error::Unsupported(_)) => CompatExeRootV1::Unsupported,
