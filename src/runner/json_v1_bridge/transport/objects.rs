@@ -1,6 +1,8 @@
 //! The v3 object declaration table: original declaration numbers, names and
 //! the fields of each box in declaration order. Every row must be referenced
-//! by the document; a reference outside the table is refused.
+//! by the document; a reference outside the table is refused. Reading and
+//! matching hold for 0 rows; whether a v3 table may be empty is decided once,
+//! at the version entry.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,12 +25,8 @@ pub(super) struct ObjectTable {
 
 impl ObjectTable {
     pub(super) fn read(module: &Value) -> Result<Self, String> {
-        let rows = array(module, "object_definitions")?;
-        if rows.is_empty() {
-            return Err(error("object-definitions-empty"));
-        }
         let mut table = Self::default();
-        for row in rows {
+        for row in array(module, "object_definitions")? {
             fields(row, &["object", "name", "destruction", "fields"], &[])?;
             let object = id(row, "object")?;
             if table.rows.last_key_value().is_some_and(|(last, _)| *last >= object) {

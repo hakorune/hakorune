@@ -105,6 +105,11 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
             if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
     // The executable seed stays v2 alone.
     assert!(decode_string_seed(&document).is_err());
+    // The table and its matching hold for 0 rows; only the version entry
+    // refuses an empty v3 table.
+    let empty = objects::ObjectTable::read(&json!({"object_definitions": []})).unwrap();
+    empty.verify_used().unwrap();
+    assert!(empty.owner("B").is_err());
 }
 
 #[test]
