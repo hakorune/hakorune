@@ -6,6 +6,11 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 };
 
 impl OrdinaryNewClaimLedgerV1 {
+    /// Original lexical calls whose receiver the source reads from a stored field.
+    pub(in crate::mir) fn has_stored_receiver_sources_v1(&self) -> bool {
+        matches!(&self.borrowed_formal_source, Some(Ok(source)) if source.has_original_stored_receivers_v1())
+    }
+
     /// Retained provider writers or selected typed-child sources require checked reads.
     /// This lends storage meaning only; the original Call still owns admission.
     pub(in crate::mir) fn stored_receiver_requires_checked_read_v1(

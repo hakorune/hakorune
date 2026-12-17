@@ -128,7 +128,8 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             if (!bare && crate::mir::named_array_obligation::has_obligations(module))
                 || matches!(&root_validation, RootValidation::OrdinaryNew { ledger, .. }
                 if (!bare && (ledger.has_taken_call_argument_sources_v1()
-                    || !ledger.checked_field_read_owners_v1().is_empty()))
+                    || !ledger.checked_field_read_owners_v1().is_empty()
+                    || ledger.has_stored_receiver_sources_v1()))
                     || ledger.requires_dynamic_result_handoff_v1()
                     || ledger.requires_lexical_text_handoff_v1()
                     || crate::mir::verification::requires_borrowed_call_argument_source_uses(module)

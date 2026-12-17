@@ -222,6 +222,11 @@ impl PreparedBorrowedFormalIngressV1 {
         Ok(row.accepts_fresh_take_source_v1(ordinal, construction, contracts))
     }
 
+    /// Whether an original lexical call reads its receiver from a stored field.
+    pub(in crate::mir::normal_callable_semantic_package) fn has_original_stored_receivers_v1(&self) -> bool {
+        self.source_incoming.source_rows_v1().any(|row| row.source.original_stored_receiver_v1().is_some())
+    }
+
     /// A SourceOnly row stays pending. This lends its original receiver source,
     /// not an instance ABI or a loan; executable selection remains with issuer.
     pub(in crate::mir::normal_callable_semantic_package) fn original_stored_receiver_for_target_v1(
