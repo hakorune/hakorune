@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::shape::{array, boolean, error, fields, id, id_value, string};
+use super::shape::{array, boolean, error, fields, handle_name, id, id_value, string};
 use crate::mir::{MirFunction, MirInstruction as MI, MirType, ValueId};
 use serde_json::Value;
 
@@ -61,11 +61,7 @@ impl ObjectTable {
 
     /// A declared box handle type, `{"kind":"handle","box_type":B}`.
     pub(super) fn handle(&self, value: &Value) -> Result<MirType, String> {
-        fields(value, &["kind", "box_type"], &[])?;
-        if value["kind"] != "handle" {
-            return Err(error("type-outside-profile"));
-        }
-        let name = string(value, "box_type")?;
+        let name = handle_name(value)?;
         self.owner(name)?;
         Ok(MirType::Box(name.to_owned()))
     }

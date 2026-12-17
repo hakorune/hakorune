@@ -68,6 +68,20 @@ pub(super) fn transport_type(value: &Value, strings: bool) -> Result<MirType, St
     }
 }
 
+/// `{"kind":"handle","box_type":B}`: the one spelling of a box handle type,
+/// read for plugin boxes (v2) and declared user boxes (v3) alike.
+pub(super) fn handle_name(value: &Value) -> Result<&str, String> {
+    fields(value, &["kind", "box_type"], &[])?;
+    if value["kind"] != "handle" {
+        return Err(error("type-outside-profile"));
+    }
+    let name = string(value, "box_type")?;
+    if name.is_empty() {
+        return Err(error("empty-handle-type"));
+    }
+    Ok(name)
+}
+
 /// The inner transport version, read before any other key of the module.
 /// v1 is the canonical document, v2 the executable seed, v3 a document with
 /// user boxes. v3 is not a superset of v2: it never carries seed permissions.
