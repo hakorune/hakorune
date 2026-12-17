@@ -821,7 +821,9 @@ impl MirCompiler {
                     {
                         return Err(crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1.to_owned());
                     }
-                    (None, false) => view,
+                    // An older owner keeps its unadmitted view; a retained
+                    // Script Array root reads the same Fit's input.
+                    (None, false) => view.bind_whole_program_fit_v1(fit),
                 };
                 let output = consume(&view, verified.result())?;
                 Ok((prepared, NormalPublishedCompileOutcome::Consumed(output)))

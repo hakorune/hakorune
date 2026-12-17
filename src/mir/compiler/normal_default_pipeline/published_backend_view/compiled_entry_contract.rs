@@ -300,6 +300,7 @@ impl<'module> CompiledEntryContractV1<'module> {
 }
 
 impl<'module> PublishedMirBackendView<'module> {
+    #[cfg(test)]
     pub(crate) fn issue_lifecycle_compiled_entry_contract(
         &self,
     ) -> Result<CompiledEntryContractV1<'module>, String> {

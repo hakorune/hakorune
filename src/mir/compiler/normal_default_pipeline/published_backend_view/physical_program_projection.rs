@@ -7,6 +7,7 @@ impl<'module> PublishedMirBackendView<'module> {
     /// The retained source handoff selects functions and ABI.  Final MIR supplies
     /// only their already-published physical bodies; names and JSON are never
     /// consulted to select, repair, or classify the program.
+    #[cfg(test)]
     pub(crate) fn issue_lifecycle_physical_program(
         &self,
     ) -> Result<PublishedLifecyclePhysicalProgramV1<'module>, String> {
