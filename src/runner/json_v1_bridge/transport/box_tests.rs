@@ -3,11 +3,11 @@
 use super::*;
 use serde_json::json;
 
-fn span() -> Value {
+pub(super) fn span() -> Value {
     json!({"start": 0, "end": 1, "line": 1, "column": 1})
 }
 
-fn function(name: &str, params: Value, ret: &str, declared: Value, blocks: Value, spans: Value, types: Value, next: u32) -> Value {
+pub(super) fn function(name: &str, params: Value, ret: &str, declared: Value, blocks: Value, spans: Value, types: Value, next: u32) -> Value {
     let ret = if ret.starts_with('{') { serde_json::from_str(ret).unwrap() } else { json!(ret) };
     let param_values: Vec<u32> = (0..params.as_array().unwrap().len() as u32).collect();
     json!({"name": name, "params": param_values, "blocks": blocks,
@@ -17,11 +17,11 @@ fn function(name: &str, params: Value, ret: &str, declared: Value, blocks: Value
                 "source_file": null, "line_number": null, "declared_params": declared, "block_spans": spans}}})
 }
 
-fn receiver() -> Value {
+pub(super) fn receiver() -> Value {
     json!([{"name": "me", "declared_type_name": null, "implicit_receiver": true}])
 }
 
-fn handle(name: &str) -> Value {
+pub(super) fn handle(name: &str) -> Value {
     json!({"kind": "handle", "box_type": name})
 }
 
@@ -64,7 +64,7 @@ fn main_fn() -> Value {
         json!({"0": "i64"}), 1)
 }
 
-fn key(namespace: &str, owner: &str, name: &str) -> Value {
+pub(super) fn key(namespace: &str, owner: &str, name: &str) -> Value {
     json!({"namespace": namespace, "owner": owner, "name": name, "arity": 0})
 }
 
@@ -82,7 +82,7 @@ fn document() -> Value {
         "functions": [birth("B", 1), birth("P", 0), to_string("B"), main_fn()]})
 }
 
-fn refused(document: &Value) -> String {
+pub(super) fn refused(document: &Value) -> String {
     let error = validate_canonical_document_transport_v1(document).unwrap_err();
     assert!(error.starts_with("[freeze:contract][json-v1/canonical-transport/"), "{error}");
     error
