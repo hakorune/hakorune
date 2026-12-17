@@ -184,11 +184,9 @@ pub(crate) fn collect_concat_corridor_plans(
                         {
                             continue;
                         }
-                        let mut remove_indices: BTreeSet<usize> = BTreeSet::new();
-                        remove_indices.insert(left_root_idx);
-                        remove_indices.insert(right_root_idx);
-                        remove_indices.extend(left_chain.copy_indices.iter().copied());
-                        remove_indices.extend(right_chain.copy_indices.iter().copied());
+                        // Only the outer use is rewritten. The original pieces and
+                        // their copies stay; the corridor DCE and the unused
+                        // substring sweep decide from the rewritten uses.
                         plans.push(ConcatCorridorPlan::InsertMidSubstring(
                             InsertMidSubstringPlan {
                                 outer_idx,
@@ -199,7 +197,6 @@ pub(crate) fn collect_concat_corridor_plans(
                                 start: resolve_value_origin(function, def_map, start),
                                 end: resolve_value_origin(function, def_map, end),
                                 effects,
-                                remove_indices: remove_indices.into_iter().collect(),
                             },
                         ));
                         continue;

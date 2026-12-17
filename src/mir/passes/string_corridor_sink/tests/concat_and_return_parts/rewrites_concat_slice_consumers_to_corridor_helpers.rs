@@ -1,8 +1,10 @@
 use super::super::*;
 use super::shared;
 
-#[test]
-fn rewrites_concat_slice_consumers_to_corridor_helpers() {
+/// One block: length, two complementary slices, a const middle, their
+/// concat, its length and an outer slice of the concat; `returned` is the
+/// value the function returns.
+fn concat_slice_module(returned: ValueId) -> MirModule {
     let mut module = MirModule::new("substring_concat_corridor".to_string());
     let mut function = crate::mir::test_support::pure_function(
         "main".to_string(),
@@ -92,7 +94,7 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         MirType::Box("RuntimeDataBox".to_string()),
     ));
     block.set_terminator(MirInstruction::Return {
-        value: Some(ValueId(10)),
+        value: Some(returned),
     });
 
     for (vid, ty) in [
@@ -111,6 +113,43 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         function.metadata.value_types.insert(vid, ty);
     }
     module.add_function(function);
+    module
+}
+
+/// Every value an instruction or the terminator reads has a definition.
+fn every_use_defined(function: &MirFunction) -> bool {
+    let mut defined: std::collections::BTreeSet<ValueId> = function.params.iter().copied().collect();
+    let mut used = Vec::new();
+    for block in function.blocks.values() {
+        for inst in block.all_instructions() {
+            defined.extend(inst.dst_value());
+            used.extend(inst.used_values());
+        }
+    }
+    used.iter().all(|value| defined.contains(value))
+}
+
+/// The outer slice is rewritten without retiring a piece another use still
+/// reads: the live outer result, the reused left piece and the reused concat
+/// all keep their definitions.
+#[test]
+fn concat_slice_rewrite_keeps_every_reused_definition() {
+    for returned in [ValueId(13), ValueId(5), ValueId(9)] {
+        let mut module = concat_slice_module(returned);
+        for function in module.functions.values_mut() {
+            apply_string_corridor_pre_dce_transforms(function);
+        }
+        let function = module.get_function("main").expect("main");
+        let block = function.blocks.get(&BasicBlockId(0)).expect("entry");
+        assert!(every_use_defined(function), "returned {returned:?}: a used value lost its definition: {:?}", block.instructions);
+        assert!(block.instructions.iter().any(|inst| inst.dst_value() == Some(returned)),
+            "returned {returned:?} keeps a producer: {:?}", block.instructions);
+    }
+}
+
+#[test]
+fn rewrites_concat_slice_consumers_to_corridor_helpers() {
+    let mut module = concat_slice_module(ValueId(10));
 
     let rewritten: usize = module
         .functions
@@ -159,19 +198,21 @@ fn rewrites_concat_slice_consumers_to_corridor_helpers() {
         "complementary substring_len_hii calls should fuse away: {:?}",
         block.instructions
     );
-    // The pipeline fully fuses the concat corridor: producer substrings and
-    // insert_hsi are eliminated entirely, leaving only const_len + source_len.
-    let substring_calls: Vec<_> = block
+    // The pipeline fully fuses the concat corridor: once only the length is
+    // returned, no producer call is left whose result nothing reads.
+    assert!(every_use_defined(function), "{:?}", block.instructions);
+    let used: std::collections::BTreeSet<ValueId> = block
+        .all_instructions()
+        .flat_map(|inst| inst.used_values())
+        .collect();
+    let dead_calls: Vec<_> = block
         .instructions
         .iter()
-        .filter(|inst| match inst {
-            _ => false,
-        })
+        .filter(|inst| matches!(inst, MirInstruction::Call(_)) && inst.dst_value().is_some_and(|dst| !used.contains(&dst)))
         .collect();
-    assert_eq!(
-        substring_calls.len(),
-        0,
-        "delete-oriented rewrite should retire all producer substring calls: {:?}",
+    assert!(
+        dead_calls.is_empty(),
+        "delete-oriented rewrite should retire every unread producer call: {:?}",
         block.instructions
     );
 }

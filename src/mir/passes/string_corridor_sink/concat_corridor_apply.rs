@@ -142,7 +142,6 @@ pub(crate) fn apply_concat_corridor_plans(
                     );
                 }
                 ConcatCorridorPlan::InsertMidSubstring(plan) => {
-                    remove_indices.extend(plan.remove_indices.iter().copied());
                     let insert_value = function.next_value_id();
                     function.metadata.value_types.insert(
                         insert_value,
