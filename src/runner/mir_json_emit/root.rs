@@ -27,8 +27,7 @@ fn export_surfaces_from_object(value: &Value) -> Vec<mir_json_export_model::MirJ
         .unwrap_or_default()
 }
 
-/// A built document and the transport chosen for it. A writer reads the
-/// notation from the transport, never back from the document.
+/// A built document and its transport; the writer's notation reads only this.
 pub(super) struct MirJsonRootV1 {
     pub(super) value: serde_json::Value,
     pub(super) transport: super::canonical_transport::TransportV1,

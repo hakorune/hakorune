@@ -31,18 +31,15 @@ pub(crate) fn emit_published_body(
     serialize_mir_json_root(&if for_process { root.with_process_result_projection(module) } else { root })
 }
 
+/// A harness module is not a finished one: it is refreshed for the export
+/// boundary before its document is built.
 pub fn emit_mir_json_for_harness(
-    module: &nyash_rust::mir::MirModule,
-    path: &std::path::Path,
-) -> Result<(), String> {
-    emit_mir_json(module, path)
-}
-
-pub fn emit_mir_json_for_harness_bin(
     module: &crate::mir::MirModule,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    emit_mir_json(module, path)
+    let refreshed = refreshed_export_module(module)?;
+    let root = build_mir_json_document(refreshed.module())?;
+    write_mir_json_root(path, &root)
 }
 
 /// The EXE compiler's private copy may carry a process projection. Its
@@ -151,15 +148,6 @@ fn emit_selected_dynamic_candidate(
     write_mir_json_root(path, &if for_process { root.with_process_result_projection(module) } else { root })
 }
 
-pub(super) fn emit_mir_json(
-    module: &crate::mir::MirModule,
-    path: &std::path::Path,
-) -> Result<(), String> {
-    let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_document(refreshed.module())?;
-    write_mir_json_root(path, &root)
-}
-
 fn refreshed_export_module(
     module: &crate::mir::MirModule,
 ) -> Result<crate::mir::semantic_refresh::OwnedRefreshedContractBundle, String> {
@@ -171,11 +159,7 @@ fn refreshed_export_module(
 
 /// The document as a string: compact, and the seed's ends with a line feed.
 pub(super) fn serialize_mir_json_root(root: &super::root::MirJsonRootV1) -> Result<String, String> {
-    let mut json = serde_json::to_string(&root.value).map_err(|e| format!("write mir json: {}", e))?;
-    if root.transport.seed() {
-        json.push('\n');
-    }
-    Ok(json)
+    notation(&root.value, false, root.transport.seed())
 }
 
 pub(super) fn write_mir_json_root(
@@ -185,33 +169,29 @@ pub(super) fn write_mir_json_root(
     write_json(path, &root.value, root.transport)
 }
 
-/// Write a document in the notation its transport fixes: the seed compact
-/// with one line feed, every other document pretty with one line feed.
+fn notation(root: &serde_json::Value, pretty: bool, line_feed: bool) -> Result<String, String> {
+    let json = if pretty { serde_json::to_string_pretty(root) } else { serde_json::to_string(root) };
+    let mut json = json.map_err(|e| format!("write mir json: {}", e))?;
+    if line_feed {
+        json.push('\n');
+    }
+    Ok(json)
+}
+
+/// Write a document in the notation its transport fixes: the seed compact,
+/// every other document pretty, each with one line feed.
 fn write_json(
     path: &std::path::Path,
     root: &serde_json::Value,
     transport: super::canonical_transport::TransportV1,
 ) -> Result<(), String> {
-    let file = std::fs::File::create(path).map_err(|e| format!("write mir json: {}", e))?;
-    let mut writer = std::io::BufWriter::new(file);
-    if transport.seed() {
-        let mut json = serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))?;
-        json.push('\n');
-        let bytes = json.as_bytes();
-        writer.write_all(bytes).and_then(|()| writer.flush())
-            .map_err(|e| format!("write mir json: {}", e))?;
-        if hakorune_runtime::config::env::cli_verbose_enabled() {
-            use sha2::{Digest, Sha256};
-            eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(bytes));
-        }
-        return Ok(());
+    let json = notation(root, !transport.seed(), true)?;
+    std::fs::write(path, json.as_bytes()).map_err(|e| format!("write mir json: {}", e))?;
+    if transport.seed() && hakorune_runtime::config::env::cli_verbose_enabled() {
+        use sha2::{Digest, Sha256};
+        eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(json.as_bytes()));
     }
-    serde_json::to_writer_pretty(&mut writer, &root)
-        .map_err(|e| format!("write mir json: {}", e))?;
-    writer
-        .write_all(b"\n")
-        .map_err(|e| format!("write mir json: {}", e))?;
-    writer.flush().map_err(|e| format!("write mir json: {}", e))
+    Ok(())
 }
 
 #[cfg(test)]
