@@ -27,9 +27,38 @@ fn export_surfaces_from_object(value: &Value) -> Vec<mir_json_export_model::MirJ
         .unwrap_or_default()
 }
 
+/// A built document and its transport; the writer's notation reads only this.
+pub(super) struct MirJsonRootV1 {
+    pub(super) value: serde_json::Value,
+    pub(super) transport: super::canonical_transport::TransportV1,
+}
+
+impl MirJsonRootV1 {
+    /// The EXE copy's process result projection, from the entry's declared
+    /// return type; added after the document was checked.
+    pub(super) fn with_process_result_projection(mut self, module: &crate::mir::MirModule) -> Self {
+        let entry = module.functions.get("main").or_else(|| module.functions.get("ny_main"));
+        let projection = entry.and_then(|entry| match &entry.signature.return_type {
+            crate::mir::MirType::Integer => Some("integer"),
+            crate::mir::MirType::Bool => Some("bool"),
+            crate::mir::MirType::Float => Some("float"),
+            _ => None,
+        });
+        if let Some(projection) = projection {
+            self.value["process_result_projection"] = projection.into();
+        }
+        self
+    }
+}
+
+#[cfg(test)]
 pub(super) fn build_mir_json_root(
     module: &crate::mir::MirModule,
 ) -> Result<serde_json::Value, String> {
+    build_mir_json_document(module).map(|root| root.value)
+}
+
+pub(super) fn build_mir_json_document(module: &crate::mir::MirModule) -> Result<MirJsonRootV1, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
     build_root_contents(module, None, None, None).map_err(String::from)
 }
@@ -38,7 +67,7 @@ pub(super) fn build_mir_json_root(
 pub(super) fn build_legacy_exe_root(
     module: &crate::mir::MirModule,
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-) -> Result<serde_json::Value, String> {
+) -> Result<MirJsonRootV1, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
     build_root_contents(module, None, Some(proven), None).map_err(String::from)
 }
@@ -50,7 +79,7 @@ pub(super) fn build_legacy_exe_root(
 pub(super) fn build_compat_exe_root(
     module: &crate::mir::MirModule,
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-) -> Result<serde_json::Value, super::emitters::MirJsonEmitErrorV1> {
+) -> Result<MirJsonRootV1, super::emitters::MirJsonEmitErrorV1> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
     build_root_contents(module, None, Some(proven), Some(super::canonical_transport::TransportV1::Generic))
 }
@@ -60,7 +89,7 @@ pub(super) fn build_compat_exe_root(
 pub(super) fn build_published_body_root(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
-) -> Result<serde_json::Value, String> {
+) -> Result<MirJsonRootV1, String> {
     view.validated_named_arrays()?;
     build_root_contents(view.module(), local_slot_writes, None, None).map_err(String::from)
 }
@@ -70,7 +99,7 @@ fn build_root_contents(
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
     proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
     fixed: Option<super::canonical_transport::TransportV1>,
-) -> Result<serde_json::Value, super::emitters::MirJsonEmitErrorV1> {
+) -> Result<MirJsonRootV1, super::emitters::MirJsonEmitErrorV1> {
     // The transport is chosen here once; only the compatibility copy fixes it.
     let transport = fixed.unwrap_or_else(|| super::canonical_transport::select(module));
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
@@ -254,7 +283,7 @@ fn build_root_contents(
     // (tools/hakorune_emit_mir.sh) rather than at raw MIR emit time. This keeps
     // pre-AotPrep MIR emission usable even when BoxCall(MatI64, mul_naive) is
     // still present.
-    Ok(serialized_export_document)
+    Ok(MirJsonRootV1 { value: serialized_export_document, transport })
 }
 
 #[cfg(test)]

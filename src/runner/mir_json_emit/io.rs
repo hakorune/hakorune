@@ -27,44 +27,37 @@ pub(crate) fn emit_published_body(
             }
         }
     }
-    let mut root = super::root::build_published_body_root(view, view.local_slot_writes())?;
-    if for_process {
-        annotate_process_result_projection(module, &mut root);
-    }
-    serialize_mir_json_root(&root)
+    let root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    serialize_mir_json_root(&if for_process { root.with_process_result_projection(module) } else { root })
 }
 
+/// A harness module is not a finished one: it is refreshed for the export
+/// boundary before its document is built.
 pub fn emit_mir_json_for_harness(
-    module: &nyash_rust::mir::MirModule,
-    path: &std::path::Path,
-) -> Result<(), String> {
-    emit_mir_json(module, path)
-}
-
-pub fn emit_mir_json_for_harness_bin(
     module: &crate::mir::MirModule,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    emit_mir_json(module, path)
+    let refreshed = refreshed_export_module(module)?;
+    let root = build_mir_json_document(refreshed.module())?;
+    write_mir_json_root(path, &root)
 }
 
-/// The EXE compiler's private copy may carry a process projection.
-/// Public MIR and object-only callers continue using the ordinary writer.
+/// The EXE compiler's private copy may carry a process projection. Its
+/// caller hands a finished module it already refreshed for the backend, so
+/// it is written as given, without a second export refresh.
 pub(crate) fn emit_mir_json_for_legacy_exe(
     module: &crate::mir::MirModule,
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    let refreshed = refreshed_export_module(module)?;
-    let module = refreshed.module();
-    let mut root = super::root::build_legacy_exe_root(module, proven)?;
-    annotate_process_result_projection(module, &mut root);
-    write_mir_json_root(path, &root)
+    let root = super::root::build_legacy_exe_root(module, proven)?;
+    write_mir_json_root(path, &root.with_process_result_projection(module))
 }
 
 /// The compatibility executable's input for a program that could also take
 /// the V4 route: its root, built once in the generic transport with the
-/// process result projection, or why it was not built.
+/// process result projection, or why it was not built. The module is the
+/// finished one its caller already refreshed for the backend.
 pub(crate) enum CompatExeRootV1 {
     Ready(serde_json::Value),
     Unsupported,
@@ -76,55 +69,28 @@ pub(crate) fn compat_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> CompatExeRootV1 {
     use super::emitters::MirJsonEmitErrorV1 as Error;
-    let refreshed = match refreshed_export_module(module) {
-        Ok(refreshed) => refreshed,
-        Err(error) => return CompatExeRootV1::Broken(error),
-    };
-    let module = refreshed.module();
     match super::root::build_compat_exe_root(module, proven) {
-        Ok(mut root) => {
-            annotate_process_result_projection(module, &mut root);
-            CompatExeRootV1::Ready(root)
-        }
+        Ok(root) => CompatExeRootV1::Ready(root.with_process_result_projection(module).value),
         Err(Error::Unsupported(_)) => CompatExeRootV1::Unsupported,
         Err(Error::Broken(error)) => CompatExeRootV1::Broken(error),
     }
 }
 
-/// Write a compatibility executable's prepared root.
+/// Write a compatibility executable's prepared root, always in the
+/// generic transport it was built in.
 pub(crate) fn write_compat_exe_root(
     root: &serde_json::Value,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    write_mir_json_root(path, root)
+    write_json(path, root, super::canonical_transport::TransportV1::Generic)
 }
 
-fn annotate_process_result_projection(
-    module: &crate::mir::MirModule,
-    root: &mut serde_json::Value,
-) {
-    use crate::mir::MirType;
-
-    let entry = module
-        .functions
-        .get("main")
-        .or_else(|| module.functions.get("ny_main"));
-    let Some(projection) = entry.and_then(|entry| match &entry.signature.return_type {
-        MirType::Integer => Some("integer"),
-        MirType::Bool => Some("bool"),
-        MirType::Float => Some("float"),
-        _ => None,
-    }) else {
-        return;
-    };
-    root["process_result_projection"] = projection.into();
-}
 
 pub fn emit_mir_json_string_for_harness_bin(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {
     let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_root(refreshed.module())?;
+    let root = build_mir_json_document(refreshed.module())?;
     serialize_mir_json_root(&root)
 }
 
@@ -150,7 +116,7 @@ pub(crate) fn emit_mir_json_for_published_view(
 pub(crate) fn emit_mir_json_string_for_unpublished_candidate(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {
-    let root = build_mir_json_root(module)?;
+    let root = build_mir_json_document(module)?;
     serialize_mir_json_root(&root)
 }
 
@@ -178,20 +144,8 @@ fn emit_selected_dynamic_candidate(
     path: &std::path::Path,
     for_process: bool,
 ) -> Result<(), String> {
-    let mut root = build_mir_json_root(module)?;
-    if for_process {
-        annotate_process_result_projection(module, &mut root);
-    }
-    write_mir_json_root(path, &root)
-}
-
-pub(super) fn emit_mir_json(
-    module: &crate::mir::MirModule,
-    path: &std::path::Path,
-) -> Result<(), String> {
-    let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_root(refreshed.module())?;
-    write_mir_json_root(path, &root)
+    let root = build_mir_json_document(module)?;
+    write_mir_json_root(path, &if for_process { root.with_process_result_projection(module) } else { root })
 }
 
 fn refreshed_export_module(
@@ -203,46 +157,41 @@ fn refreshed_export_module(
     )
 }
 
-pub(super) fn serialize_mir_json_root(root: &serde_json::Value) -> Result<String, String> {
-    if is_string_seed(root) {
-        return seed_json(root);
-    }
-    serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))
-}
-
-fn is_string_seed(root: &serde_json::Value) -> bool {
-    root["canonical_transport_v1"]["version"] == 2
-}
-
-fn seed_json(root: &serde_json::Value) -> Result<String, String> {
-    let mut json = serde_json::to_string(root).map_err(|e| format!("write mir json: {}", e))?;
-    json.push('\n');
-    Ok(json)
+/// The document as a string: compact, and the seed's ends with a line feed.
+pub(super) fn serialize_mir_json_root(root: &super::root::MirJsonRootV1) -> Result<String, String> {
+    notation(&root.value, false, root.transport.seed())
 }
 
 pub(super) fn write_mir_json_root(
     path: &std::path::Path,
-    root: &serde_json::Value,
+    root: &super::root::MirJsonRootV1,
 ) -> Result<(), String> {
-    let file = std::fs::File::create(path).map_err(|e| format!("write mir json: {}", e))?;
-    let mut writer = std::io::BufWriter::new(file);
-    if is_string_seed(root) {
-        let json = seed_json(root)?;
-        let bytes = json.as_bytes();
-        writer.write_all(bytes).and_then(|()| writer.flush())
-            .map_err(|e| format!("write mir json: {}", e))?;
-        if hakorune_runtime::config::env::cli_verbose_enabled() {
-            use sha2::{Digest, Sha256};
-            eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(bytes));
-        }
-        return Ok(());
+    write_json(path, &root.value, root.transport)
+}
+
+fn notation(root: &serde_json::Value, pretty: bool, line_feed: bool) -> Result<String, String> {
+    let json = if pretty { serde_json::to_string_pretty(root) } else { serde_json::to_string(root) };
+    let mut json = json.map_err(|e| format!("write mir json: {}", e))?;
+    if line_feed {
+        json.push('\n');
     }
-    serde_json::to_writer_pretty(&mut writer, &root)
-        .map_err(|e| format!("write mir json: {}", e))?;
-    writer
-        .write_all(b"\n")
-        .map_err(|e| format!("write mir json: {}", e))?;
-    writer.flush().map_err(|e| format!("write mir json: {}", e))
+    Ok(json)
+}
+
+/// Write a document in the notation its transport fixes: the seed compact,
+/// every other document pretty, each with one line feed.
+fn write_json(
+    path: &std::path::Path,
+    root: &serde_json::Value,
+    transport: super::canonical_transport::TransportV1,
+) -> Result<(), String> {
+    let json = notation(root, !transport.seed(), true)?;
+    std::fs::write(path, json.as_bytes()).map_err(|e| format!("write mir json: {}", e))?;
+    if transport.seed() && hakorune_runtime::config::env::cli_verbose_enabled() {
+        use sha2::{Digest, Sha256};
+        eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(json.as_bytes()));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

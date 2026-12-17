@@ -1,5 +1,4 @@
 use serde_json::json;
-use std::io::Write;
 
 mod a_prime_i64_capability;
 mod agg_local;
@@ -52,9 +51,11 @@ pub(crate) use io::{emit_mir_json_for_legacy_exe, emit_published_body};
 pub(crate) use io::{compat_exe_root, write_compat_exe_root, CompatExeRootV1};
 pub(crate) use io::emit_mir_json_for_published_view;
 pub use io::{
-    emit_mir_json_for_harness, emit_mir_json_for_harness_bin,
+    emit_mir_json_for_harness, emit_mir_json_for_harness as emit_mir_json_for_harness_bin,
     emit_mir_json_for_selected_dynamic_candidate, emit_mir_json_string_for_harness_bin,
 };
 #[cfg(test)]
 use order::ordered_harness_functions;
+#[cfg(test)]
 use root::build_mir_json_root;
+use root::build_mir_json_document;
