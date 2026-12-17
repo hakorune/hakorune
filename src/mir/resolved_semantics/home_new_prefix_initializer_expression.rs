@@ -254,6 +254,10 @@ pub(super) fn observe<E>(
     let lexical_carrier = |site: &SourceExprSiteV1| locals.current_dynamic_argument_read_v1(site, homes)
         .filter(CheckedExpressionReferenceV1::is_lexical_dynamic_carrier_v1);
     let root_carrier = root_reference.then(|| lexical_carrier(site)).flatten();
+    let direct_reads = (!locals.in_source_loop_v1())
+        .then(|| direct_comparison_reads_v1(&source, |read| locals.direct_local_read_v1(input.owner(), read, homes)))
+        .flatten()
+        .unwrap_or_default();
     if !prepared.has_core()
         && !prepared.has_owned_text_call()
         && !prepared.has_static_i64_call()
@@ -278,7 +282,9 @@ pub(super) fn observe<E>(
         &dynamic_reads,
         &checked_add_reads,
         &mut |read| {
-            if read == site {
+            if let Some(direct) = direct_reads.iter().find(|direct| direct.site == *read) {
+                Some(CheckedExpressionReferenceV1::Direct(direct.clone()))
+            } else if read == site {
                 root_carrier.clone()
             } else {
                 lexical_carrier(read)
@@ -358,6 +364,29 @@ pub(super) fn observe<E>(
         InitializerDestinationKindV1::TextResidence => locals.acquire_text_initializer(homes, frame),
     }
     Ok(true)
+}
+
+/// The direct Local reads a root comparison lends, only as a whole pair: two
+/// live Homes (`==`, `!=`), or a live Home or the stored null against the
+/// original null literal (`==`). Any other operand lends none.
+fn direct_comparison_reads_v1(
+    source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+    mut read: impl FnMut(&SourceExprSiteV1) -> Option<crate::mir::resolved_semantics::home_new_prefix::DirectLocalReadV1>,
+) -> Option<Vec<crate::mir::resolved_semantics::home_new_prefix::DirectLocalReadV1>> {
+    use crate::mir::resolved_semantics::ResolvedBinaryOperatorV1 as Op;
+    let binary = source.nodes().first()?.binary()?;
+    let null = |site| source.nodes().iter().any(|node| node.site() == site
+        && matches!(node.source(), ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null)));
+    let (lhs, rhs) = (binary.lhs(), binary.rhs());
+    match binary.operator() {
+        Op::Equal | Op::NotEqual if !null(lhs) && !null(rhs) => {
+            let pair = vec![read(lhs)?, read(rhs)?];
+            pair.iter().all(|read| read.acquisition.is_some()).then_some(pair)
+        }
+        Op::Equal if null(rhs) && !null(lhs) => Some(vec![read(lhs)?]),
+        Op::Equal if null(lhs) && !null(rhs) => Some(vec![read(rhs)?]),
+        _ => None,
+    }
 }
 
 /// Where a qualified initializer frame installs its result.

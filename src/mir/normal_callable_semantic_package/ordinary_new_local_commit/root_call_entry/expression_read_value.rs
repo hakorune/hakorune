@@ -75,6 +75,8 @@ pub(crate) enum BoxReferenceSupportV1 {
     Alias(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionOperationLoanV1>),
     DeclaredFrom(crate::mir::resolved_semantics::home_new_prefix::DeclaredReadValueV1),
     Field(Rc<crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1>),
+    /// A direct read of the one live Home of a Local.
+    DirectHome(crate::mir::resolved_semantics::home_new_prefix::DirectLocalReadV1),
 }
 impl EvaluatedBoxReferenceV1 {
     pub(in crate::mir) fn value(&self) -> ValueId {
@@ -102,6 +104,10 @@ impl EvaluatedExpressionValueV1 {
             Reference::NullableResult(NullableResultReferenceV1::DeclaredFrom(read)) => (
                 BoxReferenceSupportV1::DeclaredFrom(read.clone()),
                 BoxReferenceOriginV1::Call,
+            ),
+            Reference::Direct(read) if read.acquisition.is_some() => (
+                BoxReferenceSupportV1::DirectHome(read.clone()),
+                BoxReferenceOriginV1::Local,
             ),
             _ => return Err(freeze("expression/reference-source-node")),
         };
@@ -154,7 +160,7 @@ impl ExpressionReferenceReadV1 {
         if !reference.matches_node(frame.source(), node) {
             return Err(freeze("expression/reference-source-node"));
         }
-        if let Reference::Alias(_) = reference {
+        if let Reference::Alias(_) | Reference::Direct(_) = reference {
             let (initialized, _) = self
                 .exact_read_v1()
                 .loan_local_initializer_v1(reference.binding())?;

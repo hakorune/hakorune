@@ -92,22 +92,15 @@ impl<'source> PrefixLocalFlow<'source> {
         let node = (operands.other(), source.nodes()[operands.other()].source());
         match node.1 {
             Node::Literal(Literal::Integer(_) | Literal::Bool(_)) => {}
-            Node::Reference(ResolvedLexicalRefV1::Local(_))
-                if matches!(
-                    self.observe(source.nodes()[node.0].site()),
-                    Some(OrdinaryObservation::Null)
-                ) => {}
+            Node::Reference(ResolvedLexicalRefV1::Local(binding))
+                if self
+                    .direct_local_read_v1(source.owner(), source.nodes()[node.0].site(), homes)
+                    .is_some_and(|read| read.acquisition.is_none() || read.binding == *binding) => {}
             Node::Reference(ResolvedLexicalRefV1::Local(binding)) => {
-                let site = source.nodes()[node.0].site();
-                let fresh = self
-                    .direct_available_home(site)
-                    .is_some_and(|(root, acquisition)| {
-                        root == *binding && acquisition.owner() == source.owner()
-                    });
                 let nullable = self
                     .received_call_observation(*binding, calls, path_calls)
                     .is_some_and(|call| call.result() == LocalCallResultClassV1::Nullable);
-                if !(fresh || nullable)
+                if !nullable
                     || homes
                         .iter()
                         .filter(|home| home.is_stable_binding(*binding))
@@ -370,6 +363,31 @@ impl<'source> PrefixLocalFlow<'source> {
             StoredLocal::Home { acquisition, .. } => Some(acquisition),
             _ => None,
         }
+    }
+
+    /// The direct read this prefix proves at `site`: the binding's one stable
+    /// live Home acquired in `owner`, or the stored null. Only the prefix's own
+    /// Local state decides; names, type names and MIR numbers never do.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn direct_local_read_v1(
+        &self,
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        site: &SourceExprSiteV1,
+        homes: &[LiveHomeV1],
+    ) -> Option<super::super::DirectLocalReadV1> {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+            return None;
+        };
+        let acquisition = match self.locals.get(&binding)? {
+            StoredLocal::Null => None,
+            StoredLocal::Home { acquisition, .. }
+                if acquisition.owner() == owner
+                    && homes.iter().filter(|home| home.is_stable_binding(binding)).count() == 1 =>
+            {
+                Some(acquisition.clone())
+            }
+            _ => return None,
+        };
+        Some(super::super::DirectLocalReadV1 { site: site.clone(), binding, acquisition })
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn direct_available_home(

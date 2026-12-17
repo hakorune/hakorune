@@ -244,7 +244,7 @@ pub(crate) use expression_plan::{
     qualify_binding_rebind_expression_with_loop_dynamic_v1, qualify_condition_expression_v1,
     qualify_print_expression_v1, BindingRebindDestinationV1, CheckedArgumentExpressionFrameV1, CheckedStaticArgumentTransportV1,
     CheckedBindingRebindFrameV1, CheckedBoolConditionFrameV1, CheckedExpressionEvaluationV1,
-    ComparisonExecutionKindV1, ComparisonExecutionPlanV1,
+    ComparisonExecutionKindV1, ComparisonExecutionPlanV1, DirectLocalReadV1,
     attach_expression_entry_facts_v1, expression_entry_facts_at_v1, AcquireBoxShareV1, CountedArrayMapReadV1, CountedMapSlotReadV1, ExpressionOwnershipV1, ExpressionOwnershipStateV1, ExpressionCallEntryFactsV1,
     CheckedExpressionReferenceV1, CheckedExpressionOperationLoanV1, CheckedFieldWriteFrameV1, CheckedInitializerExpressionFrameV1,
     CheckedPrintExpressionFrameV1, CheckedScalarReferenceV1, ExpressionCallSourceV1,

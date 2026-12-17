@@ -10,6 +10,8 @@ pub(crate) enum ComparisonExecutionKindV1 {
     Scalar(super::super::super::SourceScalarKind),
     DynamicScalarEquality { dynamic_left: bool },
     Null,
+    /// Two live Homes compare by object identity (BoxRef `==`).
+    ObjectIdentity,
     Text,
     /// The recursive comparison writer checks the original borrowed formal.
     BorrowedInteger,
@@ -111,8 +113,12 @@ impl CheckedExpressionEvaluationV1 {
         if loan.nullable_field_null_v1().is_some()
             || loan.nullable_null_v1().is_some()
             || loan.nullable_alias_null_v1().is_some()
+            || loan.direct_null_v1().is_some()
         {
             return Ok(plan(Kind::Null));
+        }
+        if loan.object_identity_v1().is_some() {
+            return Ok(plan(Kind::ObjectIdentity));
         }
         let Some(envelope) = loan.single_envelope() else {
             return Ok(None);
@@ -451,7 +457,7 @@ impl ComparisonExecutionPlanV1 {
                 lhs,
                 rhs,
             }),
-            ComparisonExecutionKindV1::Scalar(_) => Some(crate::mir::MirInstruction::Compare {
+            ComparisonExecutionKindV1::Scalar(_) | ComparisonExecutionKindV1::ObjectIdentity => Some(crate::mir::MirInstruction::Compare {
                 dst,
                 op: self.operator,
                 lhs,

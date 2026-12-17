@@ -21,6 +21,19 @@ pub(crate) enum CheckedExpressionReferenceV1 {
         exclusion: Option<Rc<super::super::SourceNullExclusionV1>>,
     },
     Scalar(CheckedScalarReferenceV1),
+    /// A Local read the prefix proves directly (`DirectLocalReadV1`).
+    Direct(DirectLocalReadV1),
+}
+
+/// A Local read the prefix proves at its read site: the one stable live Home
+/// of the binding, acquired in this owner (`acquisition`), or the stored null
+/// (`None`). It lends identity or nullness only; no share moves, and it is
+/// never an Alias.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DirectLocalReadV1 {
+    pub(crate) site: crate::mir::resolved_semantics::SourceExprSiteV1,
+    pub(crate) binding: super::super::BindingRefV1,
+    pub(crate) acquisition: Option<crate::mir::resolved_semantics::OwnedExprSiteV1>,
 }
 impl CheckedExpressionReferenceV1 {
     pub(crate) fn is_lexical_dynamic_carrier_v1(&self) -> bool {
@@ -118,6 +131,7 @@ impl CheckedExpressionReferenceV1 {
             Self::LoopDynamic(read) => read.binding(),
             Self::FiniteEntry { read, .. } => read.requirement().binding(),
             Self::Scalar(read) => read.binding(),
+            Self::Direct(read) => read.binding,
         }
     }
     pub(crate) fn matches_node(&self, source: &Rc<ExpressionSourcePlanV1>, node: usize) -> bool {
@@ -187,6 +201,8 @@ impl CheckedExpressionReferenceV1 {
             Self::Scalar(read) => read
                 .original_read()
                 .is_none_or(|read| read.read() == original.site()),
+            Self::Direct(read) => read.site == *original.site()
+                && read.acquisition.as_ref().is_none_or(|acquisition| acquisition.owner() == source.owner()),
         }
     }
 }
@@ -305,6 +321,13 @@ fn seed_reference_v1(
             }
             Leaf::Value(Class::Dynamic)
         }
+        CheckedExpressionReferenceV1::Direct(read) => match &read.acquisition {
+            Some(acquisition) if acquisition.owner() == source.owner()
+                && prepared.prior_homes().iter().filter(|home| home.is_stable_binding(read.binding)).count() == 1 =>
+                Leaf::Value(Class::BoxReference),
+            Some(_) => return None,
+            None => Leaf::Value(Class::Null),
+        },
         CheckedExpressionReferenceV1::Scalar(read) => Leaf::Value(match read.kind() {
             super::super::SourceScalarKind::Integer => Class::I64,
             super::super::SourceScalarKind::Bool => Class::Bool,

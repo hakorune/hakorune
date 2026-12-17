@@ -29,6 +29,10 @@ pub(super) enum CheckedExpressionOperationProofV1 {
         null: usize,
         frame: NullableResultReferenceV1,
     },
+    /// Two direct live Home reads compare by object identity (left, right).
+    ObjectIdentity { left: usize, right: usize },
+    /// A direct live Home or stored-null read equals the original null literal.
+    DirectNull { reference: usize, null: usize },
 }
 impl CheckedExpressionOperationLoanV1 {
     pub(crate) fn scalar_copy_v1(&self) -> Option<(usize, super::super::SourceScalarKind)> {
@@ -76,9 +80,9 @@ impl CheckedExpressionOperationLoanV1 {
                     .all(|envelope| envelope.normal_result() == result)
                     .then_some(result)
             }
-            CheckedExpressionOperationProofV1::NullableAliasNull { .. } => {
-                Some(ResultKind::TrivialBool)
-            }
+            CheckedExpressionOperationProofV1::NullableAliasNull { .. }
+            | CheckedExpressionOperationProofV1::ObjectIdentity { .. }
+            | CheckedExpressionOperationProofV1::DirectNull { .. } => Some(ResultKind::TrivialBool),
             CheckedExpressionOperationProofV1::NullableNull { .. }
             | CheckedExpressionOperationProofV1::NullableFieldNull { .. } => None,
         }
@@ -104,6 +108,34 @@ impl CheckedExpressionOperationLoanV1 {
             && ((read.site() == binary.lhs() && empty.site() == binary.rhs())
                 || (read.site() == binary.rhs() && empty.site() == binary.lhs())))
             .then_some((*reference, *null))
+    }
+    /// The ordered operands of an object identity comparison: the plan's own
+    /// left and right Local reads under `==` or `!=`.
+    pub(crate) fn object_identity_v1(&self) -> Option<[usize; 2]> {
+        let CheckedExpressionOperationProofV1::ObjectIdentity { left, right } = self.proof else {
+            return None;
+        };
+        let binary = self.plan.nodes().get(self.node)?.binary()?;
+        let local = |node: usize, site| self.plan.nodes().get(node).is_some_and(|row| row.site() == site
+            && matches!(row.source(), ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(_))));
+        (matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual)
+            && local(left, binary.lhs()) && local(right, binary.rhs()))
+            .then_some([left, right])
+    }
+    /// The read and the original null literal of a direct null equality.
+    pub(crate) fn direct_null_v1(&self) -> Option<(usize, usize)> {
+        let CheckedExpressionOperationProofV1::DirectNull { reference, null } = self.proof else {
+            return None;
+        };
+        let binary = self.plan.nodes().get(self.node)?.binary()?;
+        let read = self.plan.nodes().get(reference)?;
+        let empty = self.plan.nodes().get(null)?;
+        (binary.operator() == ResolvedBinaryOperatorV1::Equal
+            && matches!(read.source(), ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(_)))
+            && matches!(empty.source(), ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null))
+            && ((read.site() == binary.lhs() && empty.site() == binary.rhs())
+                || (read.site() == binary.rhs() && empty.site() == binary.lhs())))
+            .then_some((reference, null))
     }
     pub(crate) fn nullable_field_null_v1(
         &self,
