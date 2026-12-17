@@ -332,7 +332,7 @@ fn proven_exit_violation_needs_a_lent_owner_and_an_unhanded_home() {
         let mut module = crate::mir::MirModule::new("vr-2a".into());
         module.functions.insert(name.clone(), function.clone());
         let rows: ExitOwnershipRowsV1 = if lent {
-            [(name, ExitOwnershipRowV1 { owner, birth_takes: None, exits: Ok(()) })].into_iter().collect()
+            [(name, ExitOwnershipRowV1 { owner, birth_takes: None, take: None, exits: Ok(()) })].into_iter().collect()
         } else {
             Default::default()
         };
