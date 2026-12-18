@@ -164,6 +164,12 @@ fn v3_document_refuses_tables_versions_and_references_outside_the_declarations()
         ("field-frame", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][0]["mode"] = json!("root_owned"))),
         ("field-fault-exit", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["fault"] = json!(8))),
         ("field-set-mode", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["mode"] = json!("dynamic"))),
+        // A v3 function's metadata has exactly its three rows: an empty
+        // contract list, an exit contract or a placement fact beside them
+        // is refused, not skipped.
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| functions(d)[0]["metadata"]["parameter_entry_contracts"] = json!([]))),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| functions(d)[0]["metadata"]["return_exit_contract"] = Value::Null)),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| functions(d)[0]["metadata"]["fastmem_regions"] = json!([]))),
         // Only a checked receiver rides the existing i64 lane, never tagged,
         // u64 or another formal; a function that is no instance or Birth
         // definition has no receiver, however it is named or flagged.

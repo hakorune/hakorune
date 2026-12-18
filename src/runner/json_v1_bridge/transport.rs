@@ -182,6 +182,12 @@ fn validate_function(
 ) -> Result<MirFunction, String> {
     let name = string(value, "name")?;
     let metadata = &value["metadata"];
+    // A v3 function carries only what its reader reads; any other row (an
+    // obligation written beside it, a placement fact) is refused, never
+    // skipped. v1 and v2 keep their open metadata.
+    if profile.objects.is_some() {
+        fields(metadata, &["canonical_transport_v1", "value_types", "declared_param_decls"], &[])?;
+    }
     let contract = &metadata["canonical_transport_v1"];
     fields(
         contract,
