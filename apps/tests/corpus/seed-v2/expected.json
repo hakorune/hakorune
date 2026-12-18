@@ -1,0 +1,321 @@
+{
+ "bounds-e0-framed.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "bounds-e0-free.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "bounds-e255-framed.json": {
+  "exit": 255,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 255\n"
+ },
+ "bounds-e255-free.json": {
+  "exit": 255,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 255\n"
+ },
+ "bounds-e256-framed.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=256,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "bounds-e256-free.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=256,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "bounds-em1-framed.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "bounds-em1-free.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "bx2-audit__in__q04.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "bx2-reaudit__in__m1.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "lower_newbox_constructor_direct_core_exec_canary_vm.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-audit-3a__inb__h02_local_indexof.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-audit-b4__inr__r05b_local_lit.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-canonical-alias-local-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-canonical-alias-local-root.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-canonical-alias-root-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-h01_return_indexof-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-h02_local_indexof-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-h08_return_length-local.json": {
+  "exit": 5,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 5\n"
+ },
+ "map-contract-b4__probes__b-h09_return_indexof_unicode-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-00-local-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-00-local-root.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-00-root-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-01-local-local.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-01-local-root.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-01-root-local.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-02-local-local.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-contract-b4__probes__b-value-02-local-root.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-contract-b4__probes__b-value-02-root-local.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-contract-b4__probes__b-value-03-local-local.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-contract-b4__probes__b-value-03-local-root.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-contract-b4__probes__b-value-03-root-local.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ },
+ "map-contract-b4__probes__b-value-04-local-local.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-04-local-root.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-04-root-local.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-05-local-local.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-05-local-root.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-05-root-local.json": {
+  "exit": 70,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n[fault:primary] reason=102 site=0 details=-1,0\n",
+  "stdout": "Result: 70\n"
+ },
+ "map-contract-b4__probes__b-value-06-local-local.json": {
+  "exit": 1,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 1\n"
+ },
+ "map-contract-b4__probes__b-value-06-local-root.json": {
+  "exit": 1,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 1\n"
+ },
+ "map-contract-b4__probes__b-value-06-root-local.json": {
+  "exit": 1,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 1\n"
+ },
+ "map-contract-b4__probes__b-value-07-local-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-07-local-root.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-07-root-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-08-local-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-08-local-root.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-08-root-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-09-local-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-09-local-root.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__b-value-09-root-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__corpus-extra-literal-return-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "map-contract-b4__probes__corpus-extra-q05-local.json": {
+  "exit": 3,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 3\n"
+ },
+ "map-contract-b4__probes__literal-alone-local.json": {
+  "exit": 2,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 2\n"
+ },
+ "old-v2.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "2\nResult: 0\n"
+ },
+ "rejects/double-release.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/closed-ownership]"
+ },
+ "rejects/healthy-return-fault.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/closed-ownership]"
+ },
+ "rejects/leak-release-to-ret.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/closed-ownership]"
+ },
+ "rejects/new-result-on-fault.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/structural-verification]"
+ },
+ "rejects/raw-array-new.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/missing-or-unknown-field]"
+ },
+ "rejects/release-builtin_target.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/counted-target]"
+ },
+ "rejects/release-end.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/counted-end]"
+ },
+ "rejects/release-fault-to-return.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/closed-ownership]"
+ },
+ "rejects/release-kind.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/invoke-outside-profile]"
+ },
+ "rejects/release-nullable.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/string-program-profile]"
+ },
+ "rejects/type-handle.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/type-outside-profile]"
+ },
+ "rejects/type-i64.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/projected-result-type]"
+ },
+ "rejects/type-unknown.json": {
+  "refusal": "[freeze:contract][json-v1/canonical-transport/projected-result-type]"
+ },
+ "tr__in6__c4.json": {
+  "exit": 3,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 3\n"
+ },
+ "z01.json": {
+  "exit": 0,
+  "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\n",
+  "stdout": "Result: 0\n"
+ }
+}
