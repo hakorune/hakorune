@@ -12,7 +12,6 @@ EXPECTED_FILES=(
   "README.md"
   "at_local_preexpand.sh"
   "dev_sugar_preexpand.sh"
-  "direct_loop_progression_sweep.sh"
   "hako_debug_run.sh"
   "hako_preinclude.sh"
   "phase29ch_program_json_compat_route_probe.sh"

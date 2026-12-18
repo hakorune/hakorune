@@ -1,11 +1,3 @@
-use serde_json::Value;
-
-pub(super) fn require_u64(node: &Value, key: &str, context: &str) -> Result<u64, String> {
-    node.get(key)
-        .and_then(Value::as_u64)
-        .ok_or_else(|| format!("{} missing field '{}'", context, key))
-}
-
 pub(super) fn parse_binop(op: &str) -> Result<crate::mir::types::BinaryOp, String> {
     use crate::mir::types::BinaryOp;
     BinaryOp::from_legacy_wire_word(op)

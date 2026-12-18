@@ -78,8 +78,6 @@ PHI_TRACE_RUN="$ROOT_DIR/tools/debug/phi/phi_trace_run.sh"
 TEST_SHLIB="$ROOT_DIR/tools/test/lib/shlib.sh"
 EMIT_MIR_ROUTE="$ROOT_DIR/tools/smokes/v2/lib/emit_mir_route.sh"
 STAGEB_HELPERS="$ROOT_DIR/tools/smokes/v2/lib/stageb_helpers.sh"
-GATE_C_V1_FILE_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/gate_c_v1_file_vm.sh"
-NYVM_WRAPPER_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/quick/core/nyvm_wrapper_module_json_vm.sh"
 FASTMEM_PARSER_PARITY_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/fastmem_parser_parity_smoke.sh"
 PARSER_OPT_ANNOTATIONS_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_opt_annotations_dual_route_noop.sh"
 PARSER_TRY_COMPAT_SMOKE="$ROOT_DIR/tools/smokes/v2/profiles/integration/parser/parser_try_compat_boundary.sh"
@@ -302,8 +300,6 @@ REQUIRED_FILES=(
   "$TEST_SHLIB"
   "$EMIT_MIR_ROUTE"
   "$STAGEB_HELPERS"
-  "$GATE_C_V1_FILE_SMOKE"
-  "$NYVM_WRAPPER_SMOKE"
   "$FASTMEM_PARSER_PARITY_SMOKE"
   "$PARSER_OPT_ANNOTATIONS_SMOKE"
   "$PARSER_TRY_COMPAT_SMOKE"
@@ -727,13 +723,6 @@ require_fixed "mode-B" "$STAGEB_HELPERS"
 if rg -n 'Stage-B' "$STAGEB_HELPERS"; then
   guard_fail "$TAG" "quick smoke helper diagnostics must say mode-B, not Stage-B"
 fi
-for gate_smoke in "$GATE_C_V1_FILE_SMOKE" "$NYVM_WRAPPER_SMOKE"; do
-  require_fixed 'HAKORUNE_BIN="$ROOT/target/release/hakorune"' "$gate_smoke"
-  require_fixed 'LEGACY_NYASH_BIN="$ROOT/target/release/nyash"' "$gate_smoke"
-  if rg -n '^\s*BIN="\$ROOT/target/release/nyash"' "$gate_smoke"; then
-    guard_fail "$TAG" "Gate-C/NyVM wrapper smokes must spell Hakorune-first binary resolver"
-  fi
-done
 for parser_smoke in "$FASTMEM_PARSER_PARITY_SMOKE" "$PARSER_OPT_ANNOTATIONS_SMOKE"; do
   require_fixed 'HAKORUNE_BIN="${HAKORUNE_BIN:-$NYASH_ROOT/target/release/hakorune}"' "$parser_smoke"
   require_fixed 'LEGACY_NYASH_BIN="$NYASH_ROOT/target/release/nyash"' "$parser_smoke"

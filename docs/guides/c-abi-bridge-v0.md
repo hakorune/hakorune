@@ -24,9 +24,9 @@ Toggles
 - `HAKO_V1_EXTERN_PROVIDER_C_ABI=1` — emit C‑ABI tags (default OFF).
 
 Verify
-- Use Hakorune primary path (`HAKO_VERIFY_PRIMARY=hakovm`)
-- Pass JSON via env: `NYASH_VERIFY_JSON`
-- rc extraction: last numeric line
+- Retired (2026-12-18): the `HAKO_VERIFY_PRIMARY=hakovm` / `NYASH_VERIFY_JSON`
+  in-process verify route is gone. A saved MIR JSON seed is only built with
+  `--mir-json-file <seed> --emit-exe <exe>`.
 
 Rollback/Disable
 - Unset `HAKO_V1_EXTERN_PROVIDER` (and `HAKO_V1_EXTERN_PROVIDER_C_ABI`) to restore pure stub behavior.

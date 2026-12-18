@@ -309,11 +309,11 @@ duplicate take rejects rather than returning to compatibility dispatch.
 Selected capability preflight rejects canonical Extern calls and residual
 extern routes before artifact generation. Selected C ingress rejects the
 legacy JSON opcode `call` before artifact generation.
-Direct `--mir-json-file` intake treats a declared `schema_version` as a v1
-claim: a v1 parse error is terminal and is never retried through the v0
-compatibility parser. A schema-absent document may select the existing MIR v0
-compatibility reader; this selection does not authorize declared-v1 legacy
-instructions or change the separate `Program(JSON v0)` intake.
+`--mir-json-file` requires `--emit-exe`: it reads a saved v2 seed with the
+strict seed reader and builds it into an executable. There is no loose MIR
+JSON intake (no v1 to v0 retry, no schema-absent v0 reader) and no in-process
+run of a MIR file (retired 2026-12-18); the separate `Program(JSON v0)`
+intake is unchanged.
 The selected pipeline retains the source-validated root's exact physical key
 through final verification and commit preparation, then binds its borrowed
 function reference on the same view. This identity does not enable lifecycle

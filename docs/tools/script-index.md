@@ -36,8 +36,6 @@ Scope: `tools/` 配下の頻用導線。履歴・実験スクリプトは原則�
   - emit route と主要 ENV の現状を一発で表示
 - `tools/checks/route_no_fallback_guard.sh`  
   - fallback/helper トグル混入を quick gate 前に fail-fast で検出
-- `tools/dev/direct_loop_progression_sweep.sh`
-  - direct route（`--emit-mir-json -> --mir-json-file`）の loop progression を profile 単位で監視
 - `tools/mir_tools.sh`
   - lint/解析導線
 - `tools/selfhost/mainline/build_stage1.sh`

@@ -83,7 +83,13 @@ pub fn build_command() -> Command {
                 ))
                 .help("Select GC mode (default: rc+cycle)"),
         )
-        .arg(Arg::new("mir-json-file").long("mir-json-file").value_name("FILE").help("[Diagnostic] Read MIR JSON v0 from a file and perform minimal validation/inspection (experimental)") )
+        .arg(
+            Arg::new("mir-json-file")
+                .long("mir-json-file")
+                .value_name("FILE")
+                .help("Read a saved MIR JSON seed, verify it without source and build it with --emit-exe")
+                .requires("emit-exe"),
+        )
         .arg(Arg::new("emit-mir-json").long("emit-mir-json").value_name("FILE").help("Emit MIR JSON v0 to file and exit"))
         .arg(
             Arg::new("emit-mir-json-minimal")

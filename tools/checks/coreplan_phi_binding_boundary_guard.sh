@@ -129,7 +129,6 @@ allowed_prefixes = (
     "src/mir/builder/emission/phi_lifecycle/",
     "src/mir/builder/ssa/phi_input_materializer/function_repair_tests.rs:",
     "src/mir/builder/record_helper_args.rs:",
-    "src/runner/json_v1_bridge/parse/instruction.rs:",
 )
 
 patterns = (

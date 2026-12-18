@@ -69,7 +69,7 @@ Box members
 - Design/task order:
   [box-member-field-method-surface-ssot.md](../../development/current/main/design/box-member-field-method-surface-ssot.md).
 
-MIR output for a source file uses `hakorune --emit-mir-json OUTPUT SOURCE`. A published MIR file uses the separate `--mir-json-file` diagnostic or linker entry.
+MIR output for a source file uses `hakorune --emit-mir-json OUTPUT SOURCE`. A saved v2 seed is built with `hakorune --mir-json-file SEED --emit-exe EXE`; `--mir-json-file` requires `--emit-exe` and never runs a MIR file in process.
 
 Examples
 

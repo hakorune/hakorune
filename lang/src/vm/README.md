@@ -85,8 +85,7 @@ Include Policy (quick)
 
 Core Route (Phase 20.34 final)
 - Canaryの一部（Loop 系）は暫定的に Core 実行へ切替（Mini‑VM の緑化は 20.36 で段階的に実施）。
-- verify_mir_rc は primary=core の場合、
-  - MIR(JSON) → `--mir-json-file`（v1→v0 順でローダが MirModule 復元）
+- 退役（2026-12-18）: MIR(JSON) を process 内で実行する道（`--mir-json-file` だけ、`NYASH_VERIFY_JSON`、`verify_mir_rc`）は無い。`--mir-json-file` は `--emit-exe` と組で、検証済みの v2 の種だけを EXE にする。下の Core Direct・OOB strict fail の項は、この退役した道の記録。
   - Rust 側の Program(JSON v0) intake は退役。phase-1 の .hako MirBuilder は Program(JSON v0) を引き続き読む。
 - 代表：
   - mirbuilder_internal_core_exec_canary_vm（rc=10）

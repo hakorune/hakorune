@@ -6,7 +6,7 @@
 #   bridge     - Bridge-only helpers (keep interpreter)
 #   phi_off    - PHI-less MIR (edge-copy) + verifier relax; harness on
 #   opbox      - Enable Operator Boxes (Stringify/Compare/Add) with adopt; VM tolerate void; AST using ON
-#   hako-only  - Buildless Hako dev (alias using, hv1 direct verify)
+#   hako-only  - Buildless Hako dev (alias using)
 #   hybrid     - Hako + Rust VM 両用（verifyはhakorune優先）
 #   prod       - Prod-like (path using error; minimal trace)
 #   reset      - Unset variables set by this script
@@ -62,13 +62,11 @@ activate_hako_only() {
   # Resolver (optional helpers kept quiet by default)
   : "${NYASH_RESOLVE_TRACE:=0}"
   : "${NYASH_RESOLVE_NORMALIZE:=0}"
-  # hv1 direct verify primary
   export HAKO_V1_DISPATCHER_FLOW=1
-  export HAKO_VERIFY_PRIMARY=hakovm
-  echo "[dev-env] Hako-only profile activated (buildless; hv1 direct verify)" >&2
+  echo "[dev-env] Hako-only profile activated (buildless)" >&2
 }
 
-# Hybrid: Hako + Rust VM（verifyはhakovm直行）
+# Hybrid: Hako + Rust
 activate_hybrid() {
   export NYASH_ENABLE_USING=1
   export NYASH_USING_AST=1
@@ -76,9 +74,7 @@ activate_hybrid() {
   : "${NYASH_RESOLVE_TRACE:=0}"
   : "${NYASH_RESOLVE_NORMALIZE:=0}"
   export HAKO_V1_DISPATCHER_FLOW=1
-  export HAKO_VERIFY_PRIMARY=hakovm
-  # Rust VM 側は特別扱い不要（通常通り）
-  echo "[dev-env] Hybrid profile activated (Hako + Rust VM; hv1 verify)" >&2
+  echo "[dev-env] Hybrid profile activated (Hako + Rust)" >&2
 }
 
 # Prod-like: Path using を ERROR にし、最小トレース
@@ -93,9 +89,6 @@ activate_prod() {
   # Quiet resolver by default
   export NYASH_RESOLVE_TRACE=0
   export NYASH_RESOLVE_NORMALIZE=0
-  # Do not force hv1 verify primary here
-  unset HAKO_VERIFY_PRIMARY || true
-  unset HAKO_ROUTE_HAKOVM || true
   echo "[dev-env] Prod profile activated (path using ERROR; quiet)" >&2
 }
 

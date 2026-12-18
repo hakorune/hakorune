@@ -1,26 +1,5 @@
 #!/bin/bash
 # test_runner_builder_helpers.sh - split from test_runner.sh
-json_artifact_file_is_mir_module() {
-    local json_path="$1"
-    grep -q '"functions"' "$json_path" 2>/dev/null && grep -q '"blocks"' "$json_path" 2>/dev/null
-}
-
-run_direct_mir_json_file_route() {
-    local json_path="$1"
-    "$NYASH_BIN" --mir-json-file "$json_path" >/dev/null 2>&1
-    return $?
-}
-
-verify_mir_rc() {
-    local json_path="$1"
-    if [ "${HAKO_VERIFY_V1_FORCE_HAKOVM:-0}" = "1" ] ||
-       { [ "${HAKO_VERIFY_PRIMARY:-}" = "hakovm" ] && [ "${HAKO_VERIFY_V1_FORCE_CORE:-0}" != "1" ]; }; then
-        echo "[force-hv1/retired]" >&2
-        return 1
-    fi
-    run_direct_mir_json_file_route "$json_path"
-}
-
 mir_builder_output_missing() {
     local mir_json="${1:-}"
     [ "$mir_json" = "Builder failed" ] || [ -z "$mir_json" ]
@@ -332,9 +311,13 @@ apply_verify_program_via_builder_common_env() {
     export NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1
 }
 
+# Running a MIR(JSON) file in process is retired: `--mir-json-file` only
+# builds a verified v2 seed with `--emit-exe`. The builder canaries that end
+# here fail explicitly instead of calling the retired route.
 run_built_mir_json_file_via_core_v0() {
     local mir_json_path="$1"
-    "$NYASH_BIN" --mir-json-file "$mir_json_path" >/dev/null 2>&1
+    echo "[retired] in-process MIR(JSON) run (--mir-json-file without --emit-exe): $mir_json_path" >&2
+    return 1
 }
 
 # Program(JSON v0) -> non-raw builder fallback
@@ -571,7 +554,6 @@ run_verify_program_via_core_default_to_core() {
     local _unused="${2:-0}"
 
     (
-        export HAKO_VERIFY_PRIMARY=core
         run_verify_program_via_builder_to_core_with_env "$prog_json_path" 0 0 0 0 0
     )
 }
@@ -581,7 +563,6 @@ run_verify_program_via_preferred_mirbuilder_core_to_core() {
     local builder_only="${2:-0}"
 
     (
-        export HAKO_VERIFY_PRIMARY=core
         if [ "$builder_only" = "1" ]; then
             run_verify_program_via_builder_to_core_with_env "$prog_json_path" 1 1 0 0 0
             return $?
@@ -600,14 +581,9 @@ run_verify_program_via_builder_only_to_core() {
 
 run_verify_program_via_internal_builder_to_core() {
     local prog_json_path="$1"
-    local verify_primary_core="${2:-0}"
+    local _unused="${2:-0}"
 
-    (
-        if [ "$verify_primary_core" = "1" ]; then
-            export HAKO_VERIFY_PRIMARY=core
-        fi
-        run_verify_program_via_builder_to_core_with_env "$prog_json_path" 0 0 0 1 0
-    )
+    run_verify_program_via_builder_to_core_with_env "$prog_json_path" 0 0 0 1 0
 }
 
 run_verify_program_via_internal_builder_no_methods_to_core() {
@@ -625,7 +601,6 @@ run_verify_program_via_registry_internal_to_core() {
     local _unused="${2:-0}"
 
     (
-        export HAKO_VERIFY_PRIMARY=core
         run_verify_program_via_builder_to_core_with_env "$prog_json_path" 0 0 0 1 1
     )
 }
