@@ -609,7 +609,7 @@ pub fn ny_llvmc_emit_obj_lib(
     }
     crate::mir::backend_capability::enforce_mir_backend_supported(module, "ny-llvmc-obj")?;
     let json_path = prepare_ny_llvmc_emit_json_path();
-    crate::runner::mir_json_emit::emit_mir_json_for_harness(module, &json_path)
+    crate::runner::mir_json_emit::emit_mir_json_for_legacy_obj(module, &json_path)
         .map_err(|e| format!("MIR JSON emit error: {}", e))?;
     let result = run_ny_llvmc_emit_obj(&json_path, obj_out);
     let _ = std::fs::remove_file(&json_path);

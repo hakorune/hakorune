@@ -24,8 +24,19 @@ impl TransportV1 {
     }
 }
 
-pub(super) fn select(module: &MirModule) -> TransportV1 {
-    if crate::mir::public_seed_profile::root(module).is_some() {
+/// Who reads the document. The old OBJ and EXE inputs keep the transports
+/// they had, and the compatibility copy is always generic.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ReaderV1 {
+    Public,
+    Internal,
+    Compat,
+}
+
+pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
+    if reader == ReaderV1::Compat {
+        TransportV1::Generic
+    } else if crate::mir::public_seed_profile::root(module).is_some() {
         TransportV1::Seed
     } else if invokes(module) {
         TransportV1::Canonical
