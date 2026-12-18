@@ -5,18 +5,7 @@ pub(super) fn insert_parameter_contract_metadata_json(
     obj: &mut serde_json::Map<String, serde_json::Value>,
     metadata: &FunctionMetadata,
 ) {
-    obj.insert(
-        "declared_param_decls".to_string(),
-        json!(metadata
-            .declared_param_decls
-            .iter()
-            .map(|declaration| json!({
-                "name": declaration.name,
-                "declared_type_name": declaration.declared_type_name,
-                "implicit_receiver": declaration.implicit_receiver,
-            }))
-            .collect::<Vec<_>>()),
-    );
+    obj.insert("declared_param_decls".to_string(), declared_param_rows(metadata));
     obj.insert(
         "parameter_entry_contracts".to_string(),
         json!(metadata
@@ -37,6 +26,20 @@ pub(super) fn insert_parameter_contract_metadata_json(
             }))
             .collect::<Vec<_>>()),
     );
+}
+
+/// The declared formals, one row each: the same rows the canonical contract
+/// repeats as `declared_params`, so its reader can compare the two.
+pub(super) fn declared_param_rows(metadata: &FunctionMetadata) -> serde_json::Value {
+    json!(metadata
+        .declared_param_decls
+        .iter()
+        .map(|declaration| json!({
+            "name": declaration.name,
+            "declared_type_name": declaration.declared_type_name,
+            "implicit_receiver": declaration.implicit_receiver,
+        }))
+        .collect::<Vec<_>>())
 }
 
 fn contract_kind_name(kind: ParameterEntryContractKind) -> &'static str {

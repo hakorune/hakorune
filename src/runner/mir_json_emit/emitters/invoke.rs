@@ -28,10 +28,10 @@ pub(super) fn call_payload(call: &crate::mir::definitions::MirCall) -> Result<Va
 
 pub(super) fn emit(
     inst: &MirInstruction,
-    selected: bool,
+    transport: super::super::canonical_transport::TransportV1,
     plugin_declarations: Option<&mut PluginWireDeclarations>,
 ) -> Result<Value, String> {
-    if !selected {
+    if !transport.canonical() {
         return Err("[freeze:contract][mir-json/invoke-requires-canonical-transport]".into());
     }
     Ok(match inst {
@@ -47,6 +47,7 @@ pub(super) fn emit(
                 InvokeOperation::PluginInvoke(call) => plugin_declarations.ok_or(outside)?.operation(call)?,
                 InvokeOperation::String(operation) =>
                     crate::mir::public_seed_profile::encode_string_invoke(operation).ok_or(outside)?,
+                operation if transport.boxes() => super::boxes::row(operation).ok_or(outside)?.to_json(),
                 operation => crate::mir::public_seed_profile::encode_array_invoke(operation).ok_or(outside)?,
             };
             json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),

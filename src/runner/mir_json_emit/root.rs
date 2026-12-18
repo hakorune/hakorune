@@ -90,9 +90,9 @@ pub(super) fn build_compat_exe_root(
 }
 
 /// Body projection of a published view: the public document, or the old
-/// OBJ input (`Internal`). It retains the borrowed published authority at
-/// its caller; it does not discharge the constructor capability or export
-/// an executable.
+/// OBJ input (`Internal`), which never gets v3. It retains the borrowed
+/// published authority at its caller; it does not discharge the
+/// constructor capability or export an executable.
 pub(super) fn build_published_body_root(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
@@ -116,7 +116,7 @@ fn build_root_contents(
     for (name, f) in ordered_harness_functions(module) {
         let control_edge_args = VerifiedExactNoneControlEdgeArgsV1::verify(f);
         if transport.canonical() {
-            super::canonical_transport::validate_source(f, transport.seed())?;
+            super::canonical_transport::validate_source(f, transport)?;
         }
         crate::mir::type_contracts::parameter_entry::validate_parameter_entry_contracts(f)?;
         crate::mir::type_contracts::return_exit::validate_return_exit_contract(f)?;
@@ -171,12 +171,16 @@ fn build_root_contents(
         let params: Vec<_> = f.params.iter().map(|v| v.as_u32()).collect();
 
         // Phase 131-11-F: Build metadata JSON from MIR metadata (SSOT)
-        let mut metadata_json = build_function_metadata_json(f)?;
+        let mut metadata_json = if transport.boxes() {
+            super::metadata::build_v3_function_metadata_json(f)?
+        } else {
+            build_function_metadata_json(f)?
+        };
         if transport.canonical() {
-            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, transport.seed())?;
+            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, transport)?;
             for (id, ty) in &f.metadata.value_types {
                 metadata_json["value_types"][id.as_u32().to_string()] =
-                    super::canonical_transport::ty(ty, transport.seed())?;
+                    super::canonical_transport::ty(ty, transport)?;
             }
             if transport.seed() {
                 // The table built above holds every row; drop the ones the
@@ -213,11 +217,18 @@ fn build_root_contents(
     // Phase 155: Extract CFG information for hako_check
     let cfg_info = nyash_rust::mir::cfg_extractor::extract_cfg_info(module);
 
+    // v3 declares its boxes once, in its own table: their older rows
+    // (declarations, layouts) are not written again.
+    let objects = transport.boxes().then(|| super::object_definitions::collect(module)).transpose()?;
+    let undeclared = |rows: Vec<Value>, key: &str| -> Vec<Value> {
+        rows.into_iter().filter(|row| row[key].as_str()
+            .is_none_or(|name| objects.as_ref().is_none_or(|objects| !objects.names.contains(name)))).collect()
+    };
     let mut root_metadata = vec![
         ("cfg", cfg_info),
         (
             "user_box_decls",
-            json!(collect_sorted_user_box_decl_values(module)),
+            json!(undeclared(collect_sorted_user_box_decl_values(module), "name")),
         ),
         (
             "weak_field_contract_specs",
@@ -229,7 +240,7 @@ fn build_root_contents(
         ),
         (
             "typed_object_plans",
-            json!(collect_typed_object_plan_values(module)),
+            json!(undeclared(collect_typed_object_plan_values(module), "box_name")),
         ),
         ("object_storage_plans", json!([])),
         (
@@ -261,7 +272,7 @@ fn build_root_contents(
     if transport.canonical() {
         root_metadata.push((
             "canonical_transport_v1",
-            super::canonical_transport::module(module, transport.seed()),
+            super::canonical_transport::module(module, transport, objects.as_ref()),
         ));
     }
     let plugin_rows = plugin_declarations.public_rows()?;

@@ -17,6 +17,7 @@ mod io;
 mod local_contracts;
 mod metadata;
 mod metadata_seed;
+mod object_definitions;
 mod order;
 #[cfg(test)]
 mod ownership_ssa;
