@@ -79,7 +79,18 @@ fn document() -> Value {
             "object_definitions": [
                 {"object": 0, "name": "P", "destruction": "numeric_no_hook", "fields": [{"name": "v", "type": "i64", "weak": false}]},
                 {"object": 1, "name": "B", "destruction": "numeric_no_hook", "fields": [{"name": "f", "type": "i64", "weak": false}]}]},
-        "functions": [birth("B", 1), birth("P", 0), to_string("B"), main_fn()]})
+        "functions": [with_receiver_lane(birth("B", 1)), birth("P", 0), with_receiver_lane(to_string("B")), main_fn()]})
+}
+
+/// The builder's carrier list: the implicit receiver rides the existing i64
+/// lane like every other formal (`builder_metadata.rs`).
+fn with_receiver_lane(mut function: Value) -> Value {
+    function["metadata"]["canonical_transport_v1"]["physical_param_carriers"] = json!(["existing_callable_i64"]);
+    function
+}
+
+fn carriers(document: &mut Value, at: usize) -> &mut Value {
+    &mut document["functions"][at]["metadata"]["canonical_transport_v1"]["physical_param_carriers"]
 }
 
 pub(super) fn refused(document: &Value) -> String {
@@ -153,6 +164,19 @@ fn v3_document_refuses_tables_versions_and_references_outside_the_declarations()
         ("field-frame", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][0]["mode"] = json!("root_owned"))),
         ("field-fault-exit", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["fault"] = json!(8))),
         ("field-set-mode", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["mode"] = json!("dynamic"))),
+        // Only a checked receiver rides the existing i64 lane, never tagged,
+        // u64 or another formal; a function that is no instance or Birth
+        // definition has no receiver, however it is named or flagged.
+        ("carrier-type", Box::new(|d: &mut Value| *carriers(d, 0) = json!(["borrowed_tagged_value"]))),
+        ("carrier-type", Box::new(|d: &mut Value| *carriers(d, 0) = json!(["u64_bits_on_i64"]))),
+        ("carrier-type", Box::new(|d: &mut Value| {
+            let flags = json!([{"name": "me", "declared_type_name": null, "implicit_receiver": false}]);
+            functions(d)[0]["metadata"]["declared_param_decls"] = flags.clone();
+            functions(d)[0]["metadata"]["canonical_transport_v1"]["declared_params"] = flags;
+        })),
+        ("carrier-type", Box::new(|d: &mut Value| {
+            d["canonical_transport_v1"]["callable_definitions"].as_array_mut().unwrap().pop();
+        })),
     ];
     for (reason, corrupt) in cases.drain(..) {
         let mut document = document();
