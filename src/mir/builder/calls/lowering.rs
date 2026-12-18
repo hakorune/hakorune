@@ -307,13 +307,15 @@ impl MirBuilder {
 
             // Keep per-function metadata complete before the function enters the
             // module so later canonicalization sees the same receiver facts on
-            // direct-lowered instance methods as it does on main.
-            f.metadata.value_types = self.function_state.type_ctx.value_types.clone();
-            let mut origin_callers = f.metadata.value_origin_callers.clone();
-            for (k, v) in &origin_caller_rows {
-                origin_callers.insert(*k, v.clone());
-            }
-            f.metadata.value_origin_callers = origin_callers;
+            // direct-lowered instance methods as it does on main: the one
+            // shared finalization merge, as on the module root path.
+            super::super::module_finalization_function_metadata::
+                PreparedModuleFinalizationFunctionMetadataV1::prepare(
+                    f,
+                    &self.function_state.type_ctx.value_types,
+                    origin_caller_rows,
+                )
+                .commit_into(f);
         }
 
         if let Some(function) = self.function_state.current_function.as_ref() {

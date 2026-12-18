@@ -413,6 +413,8 @@ mir::builder::emission::value_lifecycle_definition::tests::only_unretained_missi
 mir::builder::emission::value_lifecycle_definition::tests::prepared_stale_commit_removes_exactly_the_three_transient_lanes
 mir::builder::emission::value_lifecycle_definition::tests::referenced_pending_and_pinned_rows_are_not_stale_candidates
 mir::builder::emission::value_lifecycle_definition::tests::retention_priority_is_deterministic_and_preparation_cannot_publish_a_partial_product
+mir::builder::emission::value_origin_caller_tests::emission_records_the_caller_once_and_finalization_commits_it
+mir::builder::emission::value_origin_caller_tests::mid_emission_diagnostic_reads_the_recorded_caller
 mir::builder::entry_materialization::tests::normal_receipt_normalizes_required_script_and_keeps_exact_app_target
 mir::builder::entry_materialization::tests::raw_receipt_preserves_script_required_rejection_and_source_target
 mir::builder::enum_match_scopebox::raw_scopebox_route_tests::guard_let_failure_never_retries_ordinary_or_runs_success_cleanup

@@ -1,8 +1,12 @@
-//! Prepared function metadata for shared module finalization.
+//! Prepared function metadata for function finalization.
 //!
-//! This owner snapshots final value types and merges current diagnostic origin
-//! callers. It does not infer types, refresh module metadata, or publish a
-//! function.
+//! The one merge of a function's metadata at finalization, used by the module
+//! root path (`module_lifecycle`) and by the direct-lowered function draft
+//! (`calls/lowering`). It snapshots final value types and merges the current
+//! diagnostic origin callers (`FunctionValueOriginFactsV1`, the only place
+//! emission records them) into the function metadata, the current row winning
+//! on the same value. It does not infer types, refresh module metadata, or
+//! publish a function.
 
 use super::{MirFunction, MirType, ValueId};
 use std::collections::BTreeMap;
