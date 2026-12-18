@@ -13,7 +13,7 @@ run_requested_direct_exe() (
       emit_mir_json_from_source "$MIR_OUT" || return $?
     fi
     "$BIN" --backend mir --verify --emit-exe "$work/program" \
-      --emit-exe-nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" "$IN" || return $?
+      --emit-exe-nyrt "${NYRT_DIR_ARG:-${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}}" "$IN" || return $?
   fi
   selfhost_phase_start "selfhost.run"
   NYASH_QUIET=1 HAKO_QUIET=1 NYASH_CLI_VERBOSE=0 NYASH_NYRT_SILENT_RESULT=1 \

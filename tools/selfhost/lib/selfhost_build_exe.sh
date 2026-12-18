@@ -15,16 +15,16 @@ resolve_emit_exe_nyllvm() {
 }
 
 apply_emit_exe_env() {
-  local nyll="$1" nyrt_dir="$2"
+  local nyll="$1"
   export NYASH_NY_LLVM_COMPILER="$nyll"
-  export NYASH_EMIT_EXE_NYRT="$nyrt_dir"
 }
 
 resolve_emit_exe_context() {
   local nyll
   nyll="$(resolve_emit_exe_nyllvm)" || return $?
-  local nyrt_dir="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}"
-  apply_emit_exe_env "$nyll" "$nyrt_dir"
+  # The runtime directory reaches ny-llvmc as --nyrt, never through the env.
+  local nyrt_dir="${NYRT_DIR_ARG:-${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}}"
+  apply_emit_exe_env "$nyll"
 
   local mir_tmp
   mir_tmp="$(select_emit_exe_mir_tmp_path)"

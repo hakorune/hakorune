@@ -70,6 +70,7 @@ selfhost_build_main() {
   MIR_IN=""
   MIR_OUT=""
   EXE_OUT=""
+  NYRT_DIR_ARG=""
   DO_RUN=0
   KEEP_TMP=0
 
@@ -85,6 +86,7 @@ selfhost_build_main() {
       --mir-in) MIR_IN="$2"; shift 2;;
       --keep-tmp) KEEP_TMP=1; shift;;
       --exe) EXE_OUT="$2"; shift 2;;
+      --nyrt) NYRT_DIR_ARG="$2"; shift 2;;
       --strict) export NYASH_JOINIR_STRICT=1; shift;; # Phase 81: Fail-Fast mode
       --core) echo "[selfhost] --core is deprecated (JoinIR is always on); ignoring" >&2; shift;;
       *) echo "[selfhost] unknown arg: $1" >&2; exit 2;;

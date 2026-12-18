@@ -18,6 +18,8 @@
 #     --mir-out FILE Emit MIR(JSON) to FILE; MIR-only requests use the direct route
 #     --mir-in FILE Existing MIR(JSON) input for EXE/run routes; never re-emits source
 #     --exe FILE    Build native EXE via ny-llvmc
+#     --nyrt DIR    Runtime directory for --exe/--run (passed as ny-llvmc --nyrt
+#                   and hakorune --emit-exe-nyrt)
 #     --keep-tmp    Retired; archived Program(JSON v0) probe lives under tools/archive/legacy-selfhost/engineering/
 #     --core        Deprecated (JoinIR Core は常時 ON のため無視・警告のみ)
 #     --strict      Phase 81: Enable Strict mode (fail-fast, no fallback)

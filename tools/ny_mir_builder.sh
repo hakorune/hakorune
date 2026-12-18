@@ -11,7 +11,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: tools/ny_mir_builder.sh [--in <file>|--stdin] [--emit {obj|exe|json}] -o <out> [--target <triple>] [--nyrt <path>] [--quiet] [--verify-llvm]
+Usage: tools/ny_mir_builder.sh [--in <file>|--stdin] [--emit {obj|exe|json}] -o <out> [--target <triple>] [--nyrt <runtime dir with libnyash_kernel.a>] [--quiet] [--verify-llvm]
 
 Notes:
   - This wrapper defaults to the ny-llvmc mainline backend.
@@ -198,7 +198,8 @@ case "$EMIT" in
         fi
         # Produce exe directly via ny-llvmc (lets ny-llvmc link)
         # Run and surface linker diagnostics on failure
-        if ! "$BIN_NYLLVMC" --in "$INPUT_FOR_CRATE" --emit exe --nyrt target/release --out "$OUT"; then
+        # A runtime named with --nyrt reaches ny-llvmc as given.
+        if ! "$BIN_NYLLVMC" --in "$INPUT_FOR_CRATE" --emit exe --nyrt "${NYRT_DIR:-target/release}" --out "$OUT"; then
           echo "error: ny-llvmc failed to link exe" >&2; exit 4
         fi
         ;;
@@ -221,10 +222,14 @@ case "$EMIT" in
         fi
         if [[ ! -f "$OBJ" ]]; then echo "error: failed to produce object $OBJ" >&2; exit 4; fi
         # Link with NyRT (same as llvmlite branch)
-        NYRT_BASE=${NYRT_DIR:-"$PWD/crates/nyash_kernel"}
+        # A runtime named with --nyrt is the only search directory.
+        if [[ -n "$NYRT_DIR" ]]; then
+          NYRT_LINK_DIRS=(-L "$NYRT_DIR")
+        else
+          NYRT_LINK_DIRS=(-L target/release -L "$PWD/crates/nyash_kernel/target/release")
+        fi
         cc "$OBJ" \
-          -L target/release \
-          -L "$NYRT_BASE/target/release" \
+          "${NYRT_LINK_DIRS[@]}" \
           -Wl,--whole-archive -lnyash_kernel -Wl,--no-whole-archive \
           -lpthread -ldl -lm -o "$OUT"
         ;;
@@ -234,10 +239,14 @@ case "$EMIT" in
         fi
         if [[ ! -f "$OBJ" ]]; then echo "error: failed to produce object $OBJ" >&2; exit 4; fi
         # Link with NyRT
-        NYRT_BASE=${NYRT_DIR:-"$PWD/crates/nyash_kernel"}
+        # A runtime named with --nyrt is the only search directory.
+        if [[ -n "$NYRT_DIR" ]]; then
+          NYRT_LINK_DIRS=(-L "$NYRT_DIR")
+        else
+          NYRT_LINK_DIRS=(-L target/release -L "$PWD/crates/nyash_kernel/target/release")
+        fi
         cc "$OBJ" \
-          -L target/release \
-          -L "$NYRT_BASE/target/release" \
+          "${NYRT_LINK_DIRS[@]}" \
           -Wl,--whole-archive -lnyash_kernel -Wl,--no-whole-archive \
           -lpthread -ldl -lm -o "$OUT"
         ;;
