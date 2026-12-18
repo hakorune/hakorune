@@ -74,7 +74,6 @@
     {"transport_id":"mir_json_v1_public_emitter","path":"src/runner/mir_json_emit/io.rs","symbol":"emit_mir_json_string_for_harness_bin","classification":"selected_producer_boundary","lossiness":"conditional","reason":"future HMI facade must force V1 instead of environment-selected schema"},
     {"transport_id":"program_json_v0","path":"src/stage1/program_json_v0/authority.rs","symbol":"source_to_program_json_v0","classification":"forbidden_source_authority","lossiness":"wrong_layer","reason":"interpreter semantic authority must not flow from source AST"},
     {"transport_id":"raw_mir_module","path":"src/mir/mod.rs","symbol":"MirModule","classification":"forbidden_rust_internal","lossiness":"not_serialized","reason":".hako may not depend on Rust internal layout"},
-    {"transport_id":"rust_v1_to_mir_module","path":"src/runner/json_v1_bridge/parse/mod.rs","symbol":"try_parse_v1_to_module","classification":"forbidden_reconstruction","lossiness":"lossy","reason":"minimal opcode subset and first-block entry inference"},
     {"transport_id":"vm_hako_compact_payload","path":"src/runner/reference/vm_hako.rs","symbol":"extract_main_payload_json","classification":"forbidden_compatibility","lossiness":"lossy","reason":"selects main and strips module metadata"}
   ],
   "value_classes": [

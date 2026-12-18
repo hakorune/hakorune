@@ -18,7 +18,7 @@ Purpose
     produce or consume Program(JSON v0), but it is not a primary proof route.
   - Primary proof stays on MIR-first routes: `selfhost_build.sh --mir`,
     `selfhost_build.sh --run`, `selfhost_build.sh --exe`,
-    `--emit-mir-json`, and `--mir-json-file`.
+    `--emit-mir-json`, and `--mir-json-file … --emit-exe` (saved v2 seeds).
   - Bridge capsule:
     `tools/selfhost/lib/program_json_mir_bridge.sh`,
     `tools/dev/phase29cg_stage2_bootstrap_phi_verify.sh`.

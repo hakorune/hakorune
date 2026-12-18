@@ -26,7 +26,6 @@ those under `tools/archive/legacy-selfhost/engineering/`.
 | `README.md` | manifest | Active surface inventory. Keep in sync with `tools_dev_surface_inventory_guard.sh`. |
 | `at_local_preexpand.sh` | active dev helper | Local alias pre-expander. Keep with `dev_sugar_preexpand.sh` and `docs/guides/dev-local-alias.md`. |
 | `dev_sugar_preexpand.sh` | active dev helper | Composed dev sugar pre-expander repaired in P359A. |
-| `direct_loop_progression_sweep.sh` | active monitor | Direct-route loop progression monitor documented in `docs/tools/README.md` and current investigations. |
 | `hako_debug_run.sh` | active debug helper | Debug runner used by trace canaries and phase132x docs. |
 | `hako_preinclude.sh` | active smoke helper | Preinclude helper used by `tools/smokes/v2/lib/test_runner.sh`. |
 | `phase29ch_program_json_compat_route_probe.sh` | explicit compat keeper | Supplied Program(JSON) compat proof called by Stage1 exact emit contract smoke. |

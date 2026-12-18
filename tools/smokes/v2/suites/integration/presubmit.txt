@@ -2,4 +2,3 @@
 # Small, stable, daily-use cases only.
 apps/phase29cc_runtime_v0_adapter_fixtures_vm.sh
 apps/phase29x_runtime_data_dispatch_llvm_e2e_vm.sh
-core/phase2035/v1_extern_env_get_canary_vm.sh
