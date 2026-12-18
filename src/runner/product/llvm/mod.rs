@@ -157,7 +157,7 @@ impl NyashRunner {
                     if crate::host_providers::llvm_codegen::try_compile_published_view_object(
                         view,
                         out_path,
-                        self.runtime_directory.view(),
+                        &self.runtime_directory,
                     )? {
                         Ok(())
                     } else {
@@ -232,11 +232,11 @@ impl NyashRunner {
         if let Some(out_path) = object_output {
             pipeline_report.execution_backend = "obj_out";
             PipelineReportBox::emit_if_requested(&pipeline_report);
-            emit_requested_object_or_exit(&module, &out_path, selected_dynamic);
+            emit_requested_object_or_exit(&module, &out_path, selected_dynamic, &self.runtime_directory);
             return;
         }
 
-        match execute_via_harness_or_fallback(&module, selected_dynamic, self.runtime_directory.view()) {
+        match execute_via_harness_or_fallback(&module, selected_dynamic, &self.runtime_directory) {
             Ok(outcome) => {
                 pipeline_report.execution_backend = outcome.backend;
                 pipeline_report.llvm_fallback_used = outcome.fallback_used;
@@ -262,7 +262,7 @@ struct LlvmExecutionOutcome {
 fn execute_via_harness_or_fallback(
     module: &nyash_rust::mir::MirModule,
     selected_dynamic: bool,
-    runtime: crate::host_providers::llvm_codegen::RuntimeDirectoryV1<'_>,
+    runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
 ) -> Result<LlvmExecutionOutcome, LlvmRunError> {
     let runtime_dir = runtime.directory_with(
         crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
@@ -284,14 +284,12 @@ fn execute_via_harness_or_fallback(
         });
     }
     let policy = LlvmHarnessInvocationPolicyV1::capture();
-    // A harness whose runner-side precheck is bypassed may run without a
-    // runtime directory (ny-llvmc then refuses); otherwise none is an error.
+    // The harness takes the runner's resolution itself. Without its legacy
+    // archive it runs only when the runner-side precheck is bypassed
+    // (ny-llvmc then refuses); otherwise that is an error here.
     let harness = match runtime_dir {
-        Ok(dir) => harness_executor::HarnessExecutorBox::try_execute(module, &policy, Some(&dir)),
-        Err(_) if policy.child_nyrt_precheck_bypass => {
-            harness_executor::HarnessExecutorBox::try_execute(module, &policy, None)
-        }
-        Err(error) => Err(LlvmRunError::fatal(error)),
+        Err(error) if !policy.child_nyrt_precheck_bypass => Err(LlvmRunError::fatal(error)),
+        _ => harness_executor::HarnessExecutorBox::try_execute(module, &policy, runtime),
     };
     match harness {
         Ok(code) => Ok(LlvmExecutionOutcome {
@@ -321,6 +319,7 @@ fn emit_requested_object_or_exit(
     _module: &nyash_rust::mir::MirModule,
     _out_path: &str,
     selected_dynamic: bool,
+    _runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
 ) {
     if selected_dynamic {
         report::emit_error_and_exit(LlvmRunError::fatal(
@@ -330,7 +329,7 @@ fn emit_requested_object_or_exit(
     #[cfg(feature = "llvm-boundary")]
     {
         if let Err(e) =
-            crate::runner::modes::common_util::exec::ny_llvmc_emit_obj_lib(_module, _out_path)
+            crate::runner::modes::common_util::exec::ny_llvmc_emit_obj_lib(_module, _out_path, _runtime)
         {
             report::emit_error_and_exit(LlvmRunError::fatal(format!("{}", e)));
         }

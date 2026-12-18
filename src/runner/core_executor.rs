@@ -12,7 +12,7 @@
 pub(crate) fn emit_mir_json_seed(
     text: &str,
     output: &str,
-    runtime: crate::host_providers::llvm_codegen::RuntimeDirectoryV1<'_>,
+    runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
     libs: Option<&str>,
     file_time: std::time::Duration,
 ) -> Result<(), String> {

@@ -41,10 +41,10 @@ fn run_static_map_sources() {
                 assert!(body.contains("intrinsic_map"));
                 assert!(!body.contains("\"method\":\"set\""));
                 let executable = directory.path().join("direct");
-                assert!(emit_published_view_exe(view, executable.to_str().unwrap(), Some("target/quick"), None)?);
+                assert!(emit_published_view_exe(view, executable.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/quick")), None)?);
                 assert_eq!(std::process::Command::new(executable).status().unwrap().code(), Some(30));
                 let object = directory.path().join("separate.o");
-                assert!(try_compile_published_view_object(view, object.to_str().unwrap(), None)?);
+                assert!(try_compile_published_view_object(view, object.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None))?);
                 let linked = directory.path().join("linked");
                 super::super::link_object_capi_v2(&object, &linked,
                     Path::new("target/quick/libnyash_kernel.a"), None)?;

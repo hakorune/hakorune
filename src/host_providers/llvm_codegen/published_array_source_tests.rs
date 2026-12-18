@@ -90,7 +90,7 @@ fn intrinsic_array_untyped_source_exe_and_linked_object() {
                 assert!(emit_published_view_exe(
                     &view,
                     direct.to_str().unwrap(),
-                    Some("target/release"),
+                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
                     None
                 )
                 .unwrap());
@@ -335,7 +335,7 @@ fn numeric_typed_array_materialized_source_keeps_one_claim_and_backend_stop() {
         let error = emit_published_view_exe(
             &view,
             dir.join("source").to_str().unwrap(),
-            Some("target/release"),
+            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
             None,
         )
         .unwrap_err();
@@ -480,13 +480,13 @@ fn selected_typed_array_published_requires_runtime_before_artifacts() {
                                 let object_error = try_compile_published_view_object(
                                     view,
                                     directory.path().join("source.o").to_str().unwrap(),
-                                    None,
+                                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
                                 )
                                 .unwrap_err();
                                 let exe_error = emit_published_view_exe(
                                     view,
                                     directory.path().join("source").to_str().unwrap(),
-                                    None,
+                                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
                                     None,
                                 )
                                 .unwrap_err();

@@ -65,7 +65,7 @@ pub(super) fn build_mir_json_document(
     reader: ReaderV1,
 ) -> Result<MirJsonRootV1, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, None, reader).map_err(String::from)
+    build_root_contents(module, None, None, reader)
 }
 
 /// The legacy EXE copy transcribes the compiler's proven null comparisons.
@@ -74,19 +74,7 @@ pub(super) fn build_legacy_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> Result<MirJsonRootV1, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, Some(proven), ReaderV1::Internal).map_err(String::from)
-}
-
-/// The compatibility executable's copy for a program that could also take
-/// the V4 route: written in the generic transport only, never borrowing the
-/// seed's or the canonical document's permissions. An instruction the
-/// generic transport cannot represent is `Unsupported`.
-pub(super) fn build_compat_exe_root(
-    module: &crate::mir::MirModule,
-    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-) -> Result<MirJsonRootV1, super::emitters::MirJsonEmitErrorV1> {
-    crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, Some(proven), ReaderV1::Compat)
+    build_root_contents(module, None, Some(proven), ReaderV1::Internal)
 }
 
 /// Body projection of a published view: the public document, or the old
@@ -99,7 +87,7 @@ pub(super) fn build_published_body_root(
     reader: ReaderV1,
 ) -> Result<MirJsonRootV1, String> {
     view.validated_named_arrays()?;
-    build_root_contents(view.module(), local_slot_writes, None, reader).map_err(String::from)
+    build_root_contents(view.module(), local_slot_writes, None, reader)
 }
 
 fn build_root_contents(
@@ -107,7 +95,7 @@ fn build_root_contents(
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
     proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
     reader: ReaderV1,
-) -> Result<MirJsonRootV1, super::emitters::MirJsonEmitErrorV1> {
+) -> Result<MirJsonRootV1, String> {
     // The transport is chosen here once, for this reader.
     let transport = super::canonical_transport::select(module, reader);
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();

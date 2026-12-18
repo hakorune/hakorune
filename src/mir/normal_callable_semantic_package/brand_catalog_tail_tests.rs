@@ -341,7 +341,7 @@ fn birth_fixed_source_retains_definition_through_normal_publication() {
         let error = crate::host_providers::llvm_codegen::emit_published_static_method_exe(
             &result.module,
             exe.to_str().unwrap(),
-            None,
+            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
             None,
         )
         .expect_err("unimplemented Birth consumer must not retry compatibility");

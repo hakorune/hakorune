@@ -2354,9 +2354,9 @@
     },
     {
       "evidence": "| crate::mir::ConstValue::Void,",
-      "evidence_id": "src/runner/mir_json_emit/canonical_transport.rs:176:ConstValue::Void",
+      "evidence_id": "src/runner/mir_json_emit/canonical_transport.rs:172:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 176,
+      "line": 172,
       "source_path": "src/runner/mir_json_emit/canonical_transport.rs",
       "token": "ConstValue::Void"
     },
@@ -2378,17 +2378,17 @@
     },
     {
       "evidence": "let callee = crate::mir::Callee::Extern(\"nyash.env.get\".into());",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:332:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:301:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 332,
+      "line": 301,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
     {
       "evidence": "\"nyash.env.get\",",
-      "evidence_id": "src/runner/mir_json_emit/io.rs:387:env.get",
+      "evidence_id": "src/runner/mir_json_emit/io.rs:356:env.get",
       "evidence_kind": "provider_optional_or_missing",
-      "line": 387,
+      "line": 356,
       "source_path": "src/runner/mir_json_emit/io.rs",
       "token": "env.get"
     },
@@ -2827,7 +2827,7 @@
         "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:32:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
-        "src/runner/mir_json_emit/canonical_transport.rs:176:ConstValue::Void",
+        "src/runner/mir_json_emit/canonical_transport.rs:172:ConstValue::Void",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Void",
         "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null"
@@ -2852,7 +2852,7 @@
         "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:32:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
-        "src/runner/mir_json_emit/canonical_transport.rs:176:ConstValue::Void",
+        "src/runner/mir_json_emit/canonical_transport.rs:172:ConstValue::Void",
         "src/runner/mir_json_emit/emitters/basic.rs:52:ConstValue::Void"
       ],
       "layer": "implementation",
@@ -2878,8 +2878,8 @@
         "src/llvm_py/instructions/externcall.py:249:env.get",
         "src/llvm_py/instructions/externcall.py:252:env.get",
         "src/llvm_py/instructions/externcall.py:94:env.get",
-        "src/runner/mir_json_emit/io.rs:332:env.get",
-        "src/runner/mir_json_emit/io.rs:387:env.get",
+        "src/runner/mir_json_emit/io.rs:301:env.get",
+        "src/runner/mir_json_emit/io.rs:356:env.get",
         "src/stage1/program_json_v0/brand_checker.rs:272:env.get"
       ],
       "layer": "implementation",

@@ -11,7 +11,6 @@ use crate::mir::emit_lifecycle_physical_abi_json;
 use crate::mir::function::{PublishedConsumerV1, PublishedMirBackendView};
 #[cfg(test)]
 use crate::mir::function::PublishedStaticMethodRouteV1;
-use crate::mir::MirModule;
 
 use super::{
     boundary_default_object_opts, capi_transport, lifecycle_invocation::LifecycleInvocationInputV1,
@@ -23,24 +22,26 @@ use super::{
 /// Compile the published view when it contains a selected typed row.  A
 /// compatibility-only module returns `Ok(false)` so its explicit caller can
 /// remain in control; no semantic fallback is performed here.
+#[cfg(any(test, feature = "llvm-boundary"))]
 pub(crate) fn try_compile_published_static_method_object(
-    module: &MirModule,
+    module: &crate::mir::MirModule,
     obj_out: &str,
+    runtime: &RuntimeDirectoryV1,
 ) -> Result<bool, String> {
     let view = PublishedMirBackendView::try_new(module)
         .map_err(|error| format!("published MIR backend admission failed: {error}"))?;
-    try_compile_published_view_object(&view, obj_out, None)
+    try_compile_published_view_object(&view, obj_out, runtime)
 }
 
-pub(crate) fn try_compile_published_view_object<'r>(
+pub(crate) fn try_compile_published_view_object(
     view: &PublishedMirBackendView<'_>,
     obj_out: &str,
-    runtime: impl Into<RuntimeDirectoryV1<'r>>,
+    runtime: &RuntimeDirectoryV1,
 ) -> Result<bool, String> {
     if !select_published_route(view)? {
         return Ok(false);
     }
-    let session = select_lifecycle_session(view, runtime.into())?;
+    let session = select_lifecycle_session(view, runtime)?;
     compile_published_view_object(view, obj_out, session.as_ref())?;
     Ok(true)
 }
@@ -69,7 +70,7 @@ fn select_published_route(view: &PublishedMirBackendView<'_>) -> Result<bool, St
 
 fn select_lifecycle_session(
     view: &PublishedMirBackendView<'_>,
-    runtime: RuntimeDirectoryV1<'_>,
+    runtime: &RuntimeDirectoryV1,
 ) -> Result<Option<LifecycleRuntimeSessionV1>, String> {
     if view.selected_consumer_v1() != PublishedConsumerV1::LifecycleV4 {
         return Ok(None);
@@ -80,7 +81,7 @@ fn select_lifecycle_session(
 /// The lifecycle archive of the resolved directory, checked once for target,
 /// ABI and entry by the session; the same archive is then physicalized
 /// against and linked.
-fn required_lifecycle_session(runtime: RuntimeDirectoryV1<'_>) -> Result<LifecycleRuntimeSessionV1, String> {
+fn required_lifecycle_session(runtime: &RuntimeDirectoryV1) -> Result<LifecycleRuntimeSessionV1, String> {
     LifecycleRuntimeSessionV1::select(runtime.archive(
         LIFECYCLE_RUNTIME_ARCHIVE,
         "published lifecycle ingress requires an explicit runtime directory (--emit-exe-nyrt)",
@@ -105,13 +106,12 @@ fn compile_portable_string_object(
     capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts)
 }
 
-pub(crate) fn emit_portable_string_exe<'r>(
+pub(crate) fn emit_portable_string_exe(
     verified_root: &crate::runner::VerifiedSeedRootV1,
     exe_out: &str,
-    runtime: impl Into<RuntimeDirectoryV1<'r>>,
+    runtime: &RuntimeDirectoryV1,
     extra_libs: Option<&str>,
 ) -> Result<(Duration, Duration), String> {
-    let runtime = runtime.into();
     let object_path = format!("{exe_out}.published-static-method.o");
     let result = (|| {
         let physical_start = Instant::now();
@@ -212,15 +212,15 @@ fn compile_published_view_artifact<'session>(
     }
 }
 
-pub(crate) fn dump_published_view_exe_program<'r>(
+pub(crate) fn dump_published_view_exe_program(
     view: &PublishedMirBackendView<'_>,
     out: &Path,
-    runtime: impl Into<RuntimeDirectoryV1<'r>>,
+    runtime: &RuntimeDirectoryV1,
 ) -> Result<Option<&'static str>, String> {
     if !select_published_exe_route(view)? {
         return Ok(None);
     }
-    let (_, lifecycle_session) = prepare_published_exe_runtime(view, runtime.into())?;
+    let (_, lifecycle_session) = prepare_published_exe_runtime(view, runtime)?;
     let program = prepare_published_view_program(view, lifecycle_session.as_ref(), true)?;
     let (bytes, kind) = match &program {
         PublishedProgram::Lifecycle(input) => (input.serialize()?, "lifecycle-v4"),
@@ -250,7 +250,7 @@ fn select_published_exe_route(view: &PublishedMirBackendView<'_>) -> Result<bool
 /// and the executable of one program take the same archive.
 fn prepare_published_exe_runtime(
     view: &PublishedMirBackendView<'_>,
-    runtime: RuntimeDirectoryV1<'_>,
+    runtime: &RuntimeDirectoryV1,
 ) -> Result<(Option<PathBuf>, Option<LifecycleRuntimeSessionV1>), String> {
     let required = crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1;
     if view.selected_consumer_v1() == PublishedConsumerV1::LifecycleV4 {
@@ -263,10 +263,11 @@ fn prepare_published_exe_runtime(
 /// Emit and link one canonical published-call module. `false` means the
 /// module has no selected-family call and must use its explicit compatibility
 /// caller; `true` means the typed path owned the emission.
-pub(crate) fn emit_published_static_method_exe<'r>(
-    module: &MirModule,
+#[cfg(any(test, feature = "llvmlite-compat"))]
+pub(crate) fn emit_published_static_method_exe(
+    module: &crate::mir::MirModule,
     exe_out: &str,
-    runtime: impl Into<RuntimeDirectoryV1<'r>>,
+    runtime: &RuntimeDirectoryV1,
     extra_libs: Option<&str>,
 ) -> Result<bool, String> {
     let view = PublishedMirBackendView::try_new(module)
@@ -274,13 +275,12 @@ pub(crate) fn emit_published_static_method_exe<'r>(
     emit_published_view_exe(&view, exe_out, runtime, extra_libs)
 }
 
-pub(crate) fn emit_published_view_exe<'r>(
+pub(crate) fn emit_published_view_exe(
     view: &PublishedMirBackendView<'_>,
     exe_out: &str,
-    runtime: impl Into<RuntimeDirectoryV1<'r>>,
+    runtime: &RuntimeDirectoryV1,
     extra_libs: Option<&str>,
 ) -> Result<bool, String> {
-    let runtime = runtime.into();
     if !select_published_exe_route(view)? {
         return Ok(false);
     }

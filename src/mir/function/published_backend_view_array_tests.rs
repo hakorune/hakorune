@@ -155,6 +155,7 @@ fn published_array_write_typed_contract_rejects_before_object() {
     let error = crate::host_providers::llvm_codegen::try_compile_published_static_method_object(
         &module,
         output.to_str().expect("temporary path is UTF-8"),
+        &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
     )
     .expect_err("typed array must reject before object transport");
     assert!(error.contains(crate::mir::typed_array_backend_capability::BACKEND_UNSUPPORTED_TAG));
@@ -168,7 +169,7 @@ fn published_array_write_typed_contract_rejects_before_object() {
     let error = crate::host_providers::llvm_codegen::emit_published_static_method_exe(
         &module,
         exe_output.to_str().expect("temporary path is UTF-8"),
-        None,
+        &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
         None,
     )
     .expect_err("typed array must reject before executable transport");
@@ -253,6 +254,7 @@ static box Main {
     let result = crate::host_providers::llvm_codegen::try_compile_published_static_method_object(
         &module,
         out.to_str().expect("temporary path is valid UTF-8"),
+        &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
     );
     assert_eq!(
         result,
@@ -275,7 +277,7 @@ static box Main {
         let exe_result = crate::host_providers::llvm_codegen::emit_published_static_method_exe(
             &module,
             exe.to_str().expect("temporary path is valid UTF-8"),
-            Some("target/release"),
+            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
             None,
         );
         assert_eq!(
@@ -365,6 +367,7 @@ fn compile_array_element_writes_object_on_large_stack(target: crate::mir::Constr
     let result = crate::host_providers::llvm_codegen::try_compile_published_static_method_object(
         &module,
         out.to_str().expect("temporary path is valid UTF-8"),
+        &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
     );
     assert_eq!(
         result,
@@ -388,7 +391,7 @@ fn compile_array_element_writes_object_on_large_stack(target: crate::mir::Constr
         let exe_result = crate::host_providers::llvm_codegen::emit_published_static_method_exe(
             &module,
             exe.to_str().expect("temporary path is valid UTF-8"),
-            Some("target/release"),
+            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
             None,
         );
         assert_eq!(

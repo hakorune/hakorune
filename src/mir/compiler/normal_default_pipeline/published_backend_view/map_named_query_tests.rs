@@ -201,7 +201,7 @@ fn map_literal_actual_c_query_binds_before_same_invocation_compile_or_cancel() {
             // The real host now queries C and binds the same retained invocation.
             let public_object = dir.path().join("public-v2.o");
             assert!(crate::host_providers::llvm_codegen::try_compile_published_view_object(
-                &view, public_object.to_str().unwrap(), None,
+                &view, public_object.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
             ).unwrap());
             assert!(public_object.exists());
         }
