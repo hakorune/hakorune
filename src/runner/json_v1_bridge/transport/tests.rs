@@ -4,7 +4,7 @@ use crate::mir::instruction::{FaultFrameMode, InvokeCallResultKind, InvokeOperat
 use crate::mir::{ConstValue, MirInstruction as I, MirModule, MirType};
 use serde_json::json;
 
-fn fixture() -> MirModule {
+pub(super) fn fixture() -> MirModule {
     let mut module = MirModule::new("transport-data".into());
     let mut leaf = MirFunction::new(
         FunctionSignature {
@@ -102,7 +102,7 @@ fn fixture() -> MirModule {
     module
 }
 
-fn emit(module: &MirModule) -> Value {
+pub(super) fn emit(module: &MirModule) -> Value {
     // The emit reads the profile selectors from the process environment: pin them unset under
     // the shared test lock so a concurrent selector-mutation window cannot change the profile.
     let wire = hakorune_runtime::test_support::with_env_vars(

@@ -294,15 +294,19 @@ pub(super) fn function(function: &MirFunction, transport: TransportV1) -> Result
             "return_env": block.return_env.as_ref().map(|values| values.iter().map(|v| v.as_u32()).collect::<Vec<_>>()),
             "return_env_layout": block.return_env_layout.map(layout)}));
     }
-    Ok(
-        json!({"signature": {"name": function.signature.name, "params": params,
+    let mut row = json!({"signature": {"name": function.signature.name, "params": params,
             "return_type": ty(&function.signature.return_type, transport)?, "effects_bits": function.signature.effects.bits()},
         "entry_block": function.entry_block.as_u32(), "next_value_id": function.next_value_id,
         "locals": locals, "physical_param_carriers": function.metadata.physical_param_carrier_transport_tags_v1(),
         "source_file": if transport.seed() { seed_source_file(function.metadata.source_file.as_deref()) }
             else { function.metadata.source_file.clone() }, "line_number": null,
-        "declared_params": super::parameter_contracts::declared_param_rows(&function.metadata), "block_spans": spans}),
-    )
+        "declared_params": super::parameter_contracts::declared_param_rows(&function.metadata), "block_spans": spans});
+    // v3 keeps the source's return annotation, only when there is one: its
+    // reader rebuilds the exit contract from it. Never written as null.
+    if let (true, Some(declared)) = (transport.boxes(), function.metadata.declared_return_type_name.as_deref()) {
+        row["declared_return_type_name"] = json!(declared);
+    }
+    Ok(row)
 }
 
 // These are original neutral MIR options, not reconstructed PHI arguments.

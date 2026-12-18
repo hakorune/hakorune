@@ -12,6 +12,8 @@ mod box_tests;
 mod box_operation;
 mod correspondence;
 mod entry;
+mod exit;
+mod integers;
 mod instruction;
 mod objects;
 mod plugin;
@@ -202,7 +204,8 @@ fn validate_function(
             "declared_params",
             "block_spans",
         ],
-        &[],
+        // Only v3 keeps a source return annotation, and only when there is one.
+        if profile.objects.is_some() { &["declared_return_type_name"] } else { &[] },
     )?;
     let signature = &contract["signature"];
     fields(
@@ -362,6 +365,7 @@ fn validate_function(
     correspondence::validate_return_env(contract, &function)?;
     if let Some(objects) = &profile.objects {
         objects.validate_handles(&function, carriers.as_deref())?;
+        exit::restore_exit_contract(&mut function, contract, carriers.as_deref())?;
         objects.validate_text(&function)?;
     }
     if profile.version.seed() {
