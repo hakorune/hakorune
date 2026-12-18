@@ -91,7 +91,7 @@
     ],
     "anchors": [
      "src/mir/builder/module_lowering_invocation_resolved_loan.rs:46:pinned_text_backend_frame_contract",
-     "src/runner/mir_json_emit/metadata.rs:436:pinned_text_backend_frame_contract"
+     "src/runner/mir_json_emit/metadata.rs:473:pinned_text_backend_frame_contract"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -129,7 +129,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:436:pinned_text_backend_frame_contract"
+     "src/runner/mir_json_emit/metadata.rs:473:pinned_text_backend_frame_contract"
     ],
     "count": 1
    },
@@ -184,7 +184,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:26:selected_dynamic_metadata_observation()"
+     "src/runner/mir_json_emit/metadata.rs:29:selected_dynamic_metadata_observation()"
     ],
     "count": 1
    },
@@ -1054,7 +1054,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:39:record_state_field_access_plans"
+     "src/runner/mir_json_emit/metadata.rs:76:record_state_field_access_plans"
     ],
     "count": 1
    },
@@ -1624,7 +1624,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:59:effect_summaries"
+     "src/runner/mir_json_emit/metadata.rs:96:effect_summaries"
     ],
     "count": 1
    },
@@ -1679,7 +1679,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:79:receiver_snapshot_publication_plans"
+     "src/runner/mir_json_emit/metadata.rs:116:receiver_snapshot_publication_plans"
     ],
     "count": 1
    },
@@ -1732,7 +1732,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:97:hotcore_method_summaries"
+     "src/runner/mir_json_emit/metadata.rs:134:hotcore_method_summaries"
     ],
     "count": 1
    },
@@ -1809,7 +1809,7 @@
      "src/runner/mir_json_emit/root.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/root.rs:189:runes"
+     "src/runner/mir_json_emit/root.rs:201:runes"
     ],
     "count": 1
    },
@@ -2082,7 +2082,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:124:string_corridor_facts"
+     "src/runner/mir_json_emit/metadata.rs:161:string_corridor_facts"
     ],
     "count": 1
    },
@@ -2145,7 +2145,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:147:string_corridor_candidates"
+     "src/runner/mir_json_emit/metadata.rs:184:string_corridor_candidates"
     ],
     "count": 1
    },
@@ -2207,7 +2207,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:136:string_corridor_relations"
+     "src/runner/mir_json_emit/metadata.rs:173:string_corridor_relations"
     ],
     "count": 1
    },
@@ -2266,7 +2266,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:121:value_storage_classes"
+     "src/runner/mir_json_emit/metadata.rs:158:value_storage_classes"
     ],
     "count": 1
    },
@@ -2323,7 +2323,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:328:thin_entry_candidates"
+     "src/runner/mir_json_emit/metadata.rs:365:thin_entry_candidates"
     ],
     "count": 1
    },
@@ -2382,7 +2382,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:342:thin_entry_selections"
+     "src/runner/mir_json_emit/metadata.rs:379:thin_entry_selections"
     ],
     "count": 1
    },
@@ -2439,7 +2439,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:358:sum_placement_facts"
+     "src/runner/mir_json_emit/metadata.rs:395:sum_placement_facts"
     ],
     "count": 1
    },
@@ -2495,7 +2495,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:374:sum_placement_selections"
+     "src/runner/mir_json_emit/metadata.rs:411:sum_placement_selections"
     ],
     "count": 1
    },
@@ -2552,7 +2552,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:387:sum_placement_layouts"
+     "src/runner/mir_json_emit/metadata.rs:424:sum_placement_layouts"
     ],
     "count": 1
    },
@@ -2607,7 +2607,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:400:agg_local_scalarization_routes"
+     "src/runner/mir_json_emit/metadata.rs:437:agg_local_scalarization_routes"
     ],
     "count": 1
    },
@@ -2666,7 +2666,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:403:placement_effect_routes"
+     "src/runner/mir_json_emit/metadata.rs:440:placement_effect_routes"
     ],
     "count": 1
    },
@@ -2734,7 +2734,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:205:string_kernel_plans"
+     "src/runner/mir_json_emit/metadata.rs:242:string_kernel_plans"
     ],
     "count": 1
    },
@@ -2791,7 +2791,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:208:string_direct_set_window_routes"
+     "src/runner/mir_json_emit/metadata.rs:245:string_direct_set_window_routes"
     ],
     "count": 1
    },
@@ -2848,7 +2848,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:229:string_dead_text_region_plans"
+     "src/runner/mir_json_emit/metadata.rs:266:string_dead_text_region_plans"
     ],
     "count": 1
    },
@@ -2931,7 +2931,7 @@
      "src/runner/mir_json_emit/route_json.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:269:generic_method_routes",
+     "src/runner/mir_json_emit/metadata.rs:306:generic_method_routes",
      "src/runner/mir_json_emit/route_json.rs:7:generic_method_routes"
     ],
     "count": 2
@@ -3055,7 +3055,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:304:route_decisions"
+     "src/runner/mir_json_emit/metadata.rs:341:route_decisions"
     ],
     "count": 1
    },
@@ -4042,7 +4042,7 @@
      "src/runner/mir_json_emit/metadata_seed.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:327:exact_seed_backend_route",
+     "src/runner/mir_json_emit/metadata.rs:364:exact_seed_backend_route",
      "src/runner/mir_json_emit/metadata_seed.rs:1:exact_seed_backend_route"
     ],
     "count": 2
@@ -4104,7 +4104,7 @@
      "src/runner/mir_json_emit/parameter_contracts.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/parameter_contracts.rs:9:declared_param_decls"
+     "src/runner/mir_json_emit/parameter_contracts.rs:8:declared_param_decls"
     ],
     "count": 1
    },
@@ -4215,7 +4215,7 @@
      "src/runner/mir_json_emit/parameter_contracts.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/parameter_contracts.rs:21:parameter_entry_contracts"
+     "src/runner/mir_json_emit/parameter_contracts.rs:10:parameter_entry_contracts"
     ],
     "count": 1
    },
@@ -4274,7 +4274,7 @@
      "src/runner/mir_json_emit/metadata.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/metadata.rs:26:selected_dynamic_metadata_observation()"
+     "src/runner/mir_json_emit/metadata.rs:29:selected_dynamic_metadata_observation()"
     ],
     "count": 1
    },
@@ -5322,7 +5322,7 @@
      "src/runner/mir_json_emit/emitters/mod.rs"
     ],
     "anchors": [
-     "src/runner/mir_json_emit/emitters/mod.rs:517:exact_numeric_runtime_check_contracts"
+     "src/runner/mir_json_emit/emitters/mod.rs:522:exact_numeric_runtime_check_contracts"
     ],
     "count": 1
    },

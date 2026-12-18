@@ -102,7 +102,7 @@ fn decode_canonical_document(
         }
     }
     let mut definitions = BTreeMap::new();
-    let mut symbols = BTreeSet::new();
+    let mut symbols = BTreeMap::new();
     for row in array(module, "callable_definitions")? {
         fields(row, &["key", "symbol"], &[])?;
         let key = key(&row["key"])?;
@@ -123,7 +123,7 @@ fn decode_canonical_document(
                 return Err(error("receiver-type"));
             }
         }
-        if definitions.insert(key, *function).is_some() || !symbols.insert(symbol) {
+        if definitions.insert(key, *function).is_some() || symbols.insert(symbol, key).is_some() {
             return Err(error("duplicate-definition"));
         }
     }
@@ -137,7 +137,7 @@ fn decode_canonical_document(
     let mut plugin_table = plugin::PluginTable::bind(document, version.seed(), source)?;
     for function in functions {
         let name = string(function, "name")?;
-        let verified = validate_function(function, &definitions, &profile, plugin_table.as_mut())
+        let verified = validate_function(function, &definitions, &symbols, &profile, plugin_table.as_mut())
             .map_err(|reason| format!("{reason} function={name}"))?;
         consume(verified);
     }
@@ -167,10 +167,13 @@ impl ProfileV1 {
 }
 
 type Definitions<'a> = BTreeMap<(&'a str, &'a str, &'a str, u32), &'a Value>;
+/// Each defined function's checked canonical key, by its symbol.
+type Symbols<'a> = BTreeMap<&'a str, (&'a str, &'a str, &'a str, u32)>;
 
 fn validate_function(
     value: &Value,
     definitions: &Definitions<'_>,
+    symbols: &Symbols<'_>,
     profile: &ProfileV1,
     mut plugin_table: Option<&mut plugin::PluginTable>,
 ) -> Result<MirFunction, String> {
@@ -212,7 +215,13 @@ fn validate_function(
     if params.len() != types.len() {
         return Err(error("signature-arity"));
     }
-    validate_carriers(contract, &types)?;
+    // A v3 instance or Birth definition's implicit receiver, by the key
+    // checked for this very symbol: never by its name or a flag alone.
+    let receiver = profile.objects.as_ref()
+        .and(symbols.get(name))
+        .filter(|key| matches!(key.0, "instance_box_method" | "birth_constructor"))
+        .map(|key| key.1);
+    let carriers = validate_carriers(contract, &types, receiver)?;
     nullable_string(contract, "source_file")?;
     if profile.version.seed()
         && contract["source_file"].as_str().is_some_and(|path| {
@@ -336,7 +345,7 @@ fn validate_function(
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
     if let Some(objects) = &profile.objects {
-        objects.validate_handles(&function)?;
+        objects.validate_handles(&function, carriers.as_deref())?;
         objects.validate_text(&function)?;
     }
     if profile.version.seed() {
@@ -352,33 +361,51 @@ fn validate_function(
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
-    crate::mir::ownership_ssa::verify_closed_homes(&function)
+    crate::mir::ownership_ssa::verify_closed_homes(&function, carriers.as_deref())
         .map_err(|issue| format!("{}: {issue:?}", error("closed-ownership")))?;
     Ok(function)
 }
 
-fn validate_carriers(contract: &Value, types: &[crate::mir::MirType]) -> Result<(), String> {
+/// The checked carrier list, `None` when the document gives none (no
+/// information, never a proof). A carrier rides an integer or unknown formal
+/// or, in v3 only, the implicit receiver of an instance or Birth definition:
+/// its declared box handle on the existing i64 lane, the first formal and the
+/// only declaration marked as the receiver.
+fn validate_carriers(
+    contract: &Value,
+    types: &[crate::mir::MirType],
+    receiver: Option<&str>,
+) -> Result<Option<Vec<hakorune_mir_ir::PhysicalCallableLaneCarrierV1>>, String> {
+    use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Lane;
     let Some(carriers) = contract["physical_param_carriers"].as_array() else {
         if contract["physical_param_carriers"].is_null() {
-            return Ok(());
+            return Ok(None);
         }
         return Err(error("missing-physical-carriers"));
     };
     if carriers.len() != types.len() {
         return Err(error("carrier-arity"));
     }
-    for (carrier, ty) in carriers.iter().zip(types) {
-        if !matches!(
-            ty,
-            crate::mir::MirType::Integer | crate::mir::MirType::Unknown
-        ) || !matches!(
-            carrier.as_str(),
-            Some("existing_callable_i64" | "u64_bits_on_i64" | "borrowed_tagged_value")
-        ) {
+    let declared = array(contract, "declared_params")?;
+    let mut checked = Vec::with_capacity(carriers.len());
+    for (index, (carrier, ty)) in carriers.iter().zip(types).enumerate() {
+        let lane = match carrier.as_str() {
+            Some("existing_callable_i64") => Lane::ExistingCallableI64,
+            Some("u64_bits_on_i64") => Lane::U64BitsOnI64,
+            Some("borrowed_tagged_value") => Lane::BorrowedTaggedValue,
+            _ => return Err(error("carrier-type")),
+        };
+        let scalar = matches!(ty, crate::mir::MirType::Integer | crate::mir::MirType::Unknown);
+        let receiver_lane = index == 0
+            && lane == Lane::ExistingCallableI64
+            && receiver.is_some_and(|owner| *ty == crate::mir::MirType::Box(owner.to_owned()))
+            && declared.iter().enumerate().all(|(at, row)| row["implicit_receiver"] == (at == 0));
+        if !scalar && !receiver_lane {
             return Err(error("carrier-type"));
         }
+        checked.push(lane);
     }
-    Ok(())
+    Ok(Some(checked))
 }
 
 fn validate_spans(contract: &Value, function: &MirFunction) -> Result<(), String> {

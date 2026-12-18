@@ -1,0 +1,80 @@
+//! A module that writes user box fields is written as canonical v3 through
+//! the public route, and its written bytes are read again by the source-free
+//! reader: the report capsules of `hako_alloc` (two boxes, 25 and 29 i64
+//! fields, seven functions, 54 exact-slot writes, Text, receiver carriers).
+use crate::mir::{MirCompiler, NormalCompileRequestV1};
+use serde_json::Value;
+
+const SOURCE: &str = "lang/src/hako_alloc/memory/segment_allocation_modeled_ledger_report_box.hako";
+
+/// The bytes the CLI's `--emit-mir-json` writes for the source: the same
+/// materialization (macros on, which generate `equals` and `toString`) and
+/// the same public route.
+fn written_bytes() -> String {
+    use crate::runner::modes::common_util::normal_callable::{
+        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1 as Outcome,
+    };
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SOURCE)).unwrap();
+    let request = match materialize_normal_callable_program_v1(text, Default::default()).unwrap() {
+        Outcome::SourceBacked(source) =>
+            NormalCompileRequestV1::for_mir_mode_callable_source(source, Some(SOURCE), Default::default()),
+        Outcome::Compatibility(origin) =>
+            NormalCompileRequestV1::for_mir_mode_compatibility(origin, Some(SOURCE), Default::default()),
+    };
+    let output = tempfile::NamedTempFile::new().unwrap();
+    match MirCompiler::with_options(true)
+        .compile_normal_for_mir_json(request, None, |view, verification| {
+            assert!(verification.is_ok(), "{verification:?}");
+            crate::runner::mir_json_emit::emit_mir_json_for_published_view(view, output.path())
+        })
+        .unwrap()
+    {
+        crate::mir::NormalPublishedCompileOutcome::Consumed(()) => {}
+        crate::mir::NormalPublishedCompileOutcome::ExplicitCompatibility(result) => {
+            crate::runner::mir_json_emit::emit_mir_json_for_harness(&result.module, output.path()).unwrap()
+        }
+    }
+    std::fs::read_to_string(output.path()).unwrap()
+}
+
+#[test]
+fn box_field_writes_are_written_as_v3_and_read_again_from_their_bytes() {
+    let document = crate::runner::json_v1_bridge::parse_canonical_document_transport_v1(&written_bytes()).unwrap();
+    let module = &document["canonical_transport_v1"];
+    assert_eq!(module["version"], 3);
+    let tables: Vec<_> = module["object_definitions"].as_array().unwrap().iter()
+        .map(|row| (row["object"].as_u64().unwrap(), row["fields"].as_array().unwrap().len())).collect();
+    assert_eq!(tables, [(0, 25), (1, 29)]);
+    // The older tables do not repeat the two declared boxes.
+    assert_eq!(document["user_box_decls"], serde_json::json!([]));
+    assert_eq!(document["typed_object_plans"], serde_json::json!([]));
+    let functions = document["functions"].as_array().unwrap();
+    assert_eq!(functions.len(), 7);
+    let rows = || functions.iter().flat_map(|function| function["blocks"].as_array().unwrap())
+        .flat_map(|block| block["instructions"].as_array().unwrap());
+    assert_eq!(rows().filter(|row| row["operation"]["kind"] == "field_set").count(), 54);
+    assert_eq!(rows().filter(|row| row["op"] == "const" && row["value"]["type"] == "string").count(), 4);
+    for function in functions {
+        let metadata = function["metadata"].as_object().unwrap();
+        let mut keys: Vec<_> = metadata.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["canonical_transport_v1", "declared_param_decls", "value_types"]);
+        let contract = &metadata["canonical_transport_v1"];
+        let lanes = &contract["physical_param_carriers"];
+        let name = function["name"].as_str().unwrap();
+        // The builder's list, written whole: the receiver on the existing
+        // i64 lane, and `equals`'s other formal as issued.
+        match contract["signature"]["params"].as_array().unwrap().len() {
+            0 => assert!(lanes.is_null() || lanes == &serde_json::json!([]), "{name}: {lanes}"),
+            count => {
+                assert_eq!(lanes.as_array().map(Vec::len), Some(count), "{name}: {lanes}");
+                assert_eq!(lanes[0], "existing_callable_i64", "{name}");
+            }
+        }
+        if name.ends_with(".toString/0") {
+            assert_eq!(contract["signature"]["return_type"], "string");
+        }
+        let _: &Value = &metadata["value_types"];
+    }
+}

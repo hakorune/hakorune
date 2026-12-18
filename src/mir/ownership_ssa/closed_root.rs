@@ -21,13 +21,15 @@ pub(crate) struct ClosedBoxRootV1(());
 
 /// Counted Arrays: no parameters, an i64 result, no external declarations or
 /// placement dependency, and local direct counted Arrays as the only managed
-/// values. User boxes: see `verify_closed_boxes`. Nothing here reads the
-/// source module or a source owner.
+/// values. User boxes: see `verify_closed_boxes`, which reads the carrier
+/// list its caller checked (a document's list never reaches the function's
+/// metadata). Nothing here reads the source module or a source owner.
 pub(crate) fn verify_closed_homes(
     function: &MirFunction,
+    carriers: Option<&[hakorune_mir_ir::PhysicalCallableLaneCarrierV1]>,
 ) -> Result<PublishedHomeVerdictV1, Error> {
     if !super::contains_counted_box_v1(function) {
-        return verify_closed_boxes(function);
+        return verify_closed_boxes(function, carriers);
     }
     let closed = function.has_nullary_i64_signature()
         && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
@@ -54,7 +56,10 @@ pub(crate) fn verify_closed_homes(
 /// then starts every allocation unpublished: only the Normal edge of the
 /// Birth on that same Home publishes it, so dropping the Birth leaves the
 /// release unpublished, and nothing but `Verified` passes.
-fn verify_closed_boxes(function: &MirFunction) -> Result<PublishedHomeVerdictV1, Error> {
+fn verify_closed_boxes(
+    function: &MirFunction,
+    carriers: Option<&[hakorune_mir_ir::PhysicalCallableLaneCarrierV1]>,
+) -> Result<PublishedHomeVerdictV1, Error> {
     let operations = || function.blocks.values().filter_map(|block| match &block.terminator {
         Some(MirInstruction::Invoke { operation, .. }) => Some(operation),
         _ => None,
@@ -68,7 +73,7 @@ fn verify_closed_boxes(function: &MirFunction) -> Result<PublishedHomeVerdictV1,
     let scalar = |ty: &MirType| matches!(ty, MirType::Integer | MirType::Bool);
     let closed = function.signature.params.iter().all(scalar)
         && (scalar(&function.signature.return_type) || function.signature.return_type == MirType::Void)
-        && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
+        && carriers.is_none_or(<[_]>::is_empty)
         && operations().any(|operation| matches!(operation, InvokeOperation::NewBox { .. }))
         && operations().all(|operation| lifecycle(operation) || matches!(operation, InvokeOperation::Call { .. }))
         && function.blocks.values().flat_map(|block| &block.instructions).all(|row| !matches!(row,

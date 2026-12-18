@@ -31,6 +31,7 @@ mod record_contracts;
 mod return_contracts;
 mod static_table_contracts;
 mod string_corridor;
+mod v3_boxes;
 mod string_direct_set_routes;
 mod thin_entry;
 mod typed_object_exact_slot_routes;
@@ -190,7 +191,7 @@ fn null_observation_preserves_compat_wire_without_source_transport_admission() {
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(2)),
     });
-    assert!(super::canonical_transport::instruction(&null).is_err());
+    assert!(super::canonical_transport::instruction(&null, super::canonical_transport::TransportV1::Canonical).is_err());
     assert!(!crate::mir::contracts::backend_core_ops::is_supported_vm_instruction(&null));
     let mut module = crate::mir::MirModule::new("null_compat".into());
     module.add_function(function);

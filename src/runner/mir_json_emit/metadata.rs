@@ -21,9 +21,12 @@ use super::weak_field_contracts::insert_weak_field_contract_metadata_json;
 use crate::mir::MirFunction;
 use serde_json::json;
 
-pub(super) fn build_function_metadata_json(f: &MirFunction) -> Result<serde_json::Value, String> {
-    let metadata = &f.metadata;
-    let dynamic_observation = metadata.selected_dynamic_metadata_observation();
+/// The check every function's metadata passes before any document form
+/// is chosen for it; the full table also writes what it observed.
+fn checked_dynamic_observation(
+    f: &MirFunction,
+) -> Result<crate::mir::function::DynamicV2MetadataPairObservation, String> {
+    let dynamic_observation = f.metadata.selected_dynamic_metadata_observation();
     if matches!(
         dynamic_observation,
         crate::mir::function::DynamicV2MetadataPairObservation::Scrubbed
@@ -34,6 +37,40 @@ pub(super) fn build_function_metadata_json(f: &MirFunction) -> Result<serde_json
             f.signature.name
         ));
     }
+    Ok(dynamic_observation)
+}
+
+/// A v3 function's metadata is only what its reader reads: the declared
+/// formals here, `value_types` and `canonical_transport_v1` from the root.
+/// Placement and optimization facts are not written. A semantic obligation
+/// v3 cannot carry yet (entry or exit contract, declared return type, tagged
+/// formal, local, record, typed-Array or weak-field contracts) is refused,
+/// never dropped.
+pub(super) fn build_v3_function_metadata_json(f: &MirFunction) -> Result<serde_json::Value, String> {
+    checked_dynamic_observation(f)?;
+    let metadata = &f.metadata;
+    // The carrier list is written as the transport tags; a tagged formal is
+    // the one that names the borrowed tagged lane.
+    let tagged = metadata.physical_param_carrier_transport_tags_v1()
+        .is_some_and(|lanes| lanes.contains(&"borrowed_tagged_value"));
+    if tagged
+        || !metadata.parameter_entry_contracts.is_empty()
+        || metadata.declared_return_type_name.is_some()
+        || metadata.return_exit_contract.is_some()
+        || !metadata.local_slot_contracts.is_empty()
+        || !metadata.record_value_contracts.is_empty()
+        || !metadata.typed_array_element_contracts.is_empty()
+        || !metadata.weak_field_write_contracts.is_empty()
+    {
+        return Err("[freeze:contract][mir-json/canonical-transport/contract-outside-profile]".into());
+    }
+    Ok(json!({"declared_param_decls": super::parameter_contracts::declared_param_rows(metadata),
+        "value_types": {}}))
+}
+
+pub(super) fn build_function_metadata_json(f: &MirFunction) -> Result<serde_json::Value, String> {
+    let dynamic_observation = checked_dynamic_observation(f)?;
+    let metadata = &f.metadata;
     let mut metadata_json = json!({
         "span_access_plans": [],
         "record_state_field_access_plans": metadata.record_state_field_access_plans.iter().map(|plan| {

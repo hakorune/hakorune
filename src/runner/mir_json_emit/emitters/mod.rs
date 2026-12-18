@@ -1,5 +1,6 @@
 mod array_write;
 mod basic;
+pub(super) mod boxes;
 mod calls;
 mod control_flow;
 mod fastmem;
@@ -54,7 +55,7 @@ pub(crate) fn emit_phi_instructions(
             if let Some(mut value) = phi::emit_phi(inst, &func.metadata.value_types) {
                 if transport.canonical() {
                     value["type_hint"] = match type_hint {
-                        Some(hint) => super::canonical_transport::ty(hint, false)?,
+                        Some(hint) => super::canonical_transport::ty(hint, transport.hint_vocabulary())?,
                         None => serde_json::Value::Null,
                     };
                 }
@@ -105,8 +106,8 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
         }
         // A canonical row is checked as the source wrote it, before any
         // proven rewrite below replaces it.
-        if transport == TransportV1::Canonical {
-            super::canonical_transport::instruction(inst)?;
+        if transport.canonical() && !transport.seed() {
+            super::canonical_transport::instruction(inst, transport)?;
         }
         let copy = local_slot_writes
             .and_then(|proofs| proofs.copy_operands(func, block.id, instruction_index, inst))
@@ -139,8 +140,8 @@ pub(crate) fn emit_terminator(
     let Some(term) = terminator.as_ref() else {
         return Ok(None);
     };
-    if transport == TransportV1::Canonical {
-        super::canonical_transport::instruction(term)?;
+    if transport.canonical() && !transport.seed() {
+        super::canonical_transport::instruction(term, transport)?;
     }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
         return Err(MirJsonEmitErrorV1::Unsupported(format!(
@@ -148,7 +149,7 @@ pub(crate) fn emit_terminator(
             crate::mir::contracts::backend_core_ops::instruction_tag(term)
         )));
     }
-    Ok(Some(control_flow::emit_terminator(term, transport.canonical(), plugin_declarations)?))
+    Ok(Some(control_flow::emit_terminator(term, transport, plugin_declarations)?))
 }
 
 fn emit_instruction(
@@ -177,7 +178,7 @@ fn emit_instruction(
         )));
     }
     Ok(emit_supported_instruction(
-        func, block, instruction_index, inst, transport.canonical(),
+        func, block, instruction_index, inst, transport,
         boxed_sum_abi_plans, boxed_sum_site_plans,
     )?)
 }
@@ -187,13 +188,14 @@ fn emit_supported_instruction(
     block: crate::mir::BasicBlockId,
     instruction_index: usize,
     inst: &crate::mir::MirInstruction,
-    canonical_transport: bool,
+    transport: TransportV1,
     boxed_sum_abi_plans: &[crate::mir::boxed_sum_abi_plan::BoxedSumAbiPlanV1],
     boxed_sum_site_plans: &std::collections::BTreeMap<
         (crate::mir::BasicBlockId, usize),
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
 ) -> Result<serde_json::Value, String> {
+    let canonical_transport = transport.canonical();
 
     if canonical_transport {
         if let I::Call(call) = inst {
@@ -267,8 +269,11 @@ fn emit_supported_instruction(
         } if canonical_transport => Ok(
             serde_json::json!({"op": "const", "dst": dst.as_u32(), "value": {"type": "i1", "value": value}}),
         ),
+        I::Const { dst, value: crate::mir::ConstValue::String(text) } if transport.boxes() => {
+            Ok(boxes::text_constant(*dst, text))
+        }
         I::Const { dst, value } => Ok(basic::emit_const(dst, value)),
-        I::InvokeNormalResult { .. } => invoke::emit(inst, canonical_transport, None),
+        I::InvokeNormalResult { .. } => invoke::emit(inst, transport, None),
         I::StaticDataLoad {
             dst,
             source_name,
@@ -292,7 +297,7 @@ fn emit_supported_instruction(
             if canonical_transport {
                 row.as_object_mut().unwrap().remove("dst_type");
                 if let Some(ty) = func.metadata.value_types.get(dst) {
-                    row["dst_type"] = super::canonical_transport::ty(ty, false)?;
+                    row["dst_type"] = super::canonical_transport::ty(ty, transport.hint_vocabulary())?;
                 }
             }
             Ok(row)

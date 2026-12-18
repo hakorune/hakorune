@@ -5,33 +5,90 @@ use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableName
 use serde_json::{json, Value};
 
 /// How a module is written, chosen once: the executable seed (its one
-/// portable root), the canonical fallible document, or the generic document.
+/// portable root, version 2), the canonical fallible document (version 1),
+/// the canonical document with user boxes (version 3), or the generic
+/// document. The version is this value's, never re-derived from rows.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TransportV1 {
     Generic,
     Canonical,
     Seed,
+    Boxes,
 }
 
 impl TransportV1 {
-    /// Canonical fallible rows; the seed is written in them too.
+    /// Canonical fallible rows; the seed and v3 are written in them too.
     pub(super) fn canonical(self) -> bool {
         self != Self::Generic
     }
 
+    /// String operations, plugins, Arrays and the one executable root.
     pub(super) fn seed(self) -> bool {
         self == Self::Seed
     }
+
+    /// The declaration table, user box handles and box operations.
+    pub(super) fn boxes(self) -> bool {
+        self == Self::Boxes
+    }
+
+    /// The `"string"` type and the handle type: from v2. v3 has no seed rights.
+    fn strings(self) -> bool {
+        matches!(self, Self::Seed | Self::Boxes)
+    }
+
+    /// The vocabulary of Phi and BinOp type hints. v2 keeps v1's: its Text
+    /// comes from string invokes, never from a BinOp or a Phi hint.
+    pub(super) fn hint_vocabulary(self) -> Self {
+        if self == Self::Seed { Self::Canonical } else { self }
+    }
+
+    fn version(self) -> u8 {
+        match self {
+            Self::Generic | Self::Canonical => 1,
+            Self::Seed => 2,
+            Self::Boxes => 3,
+        }
+    }
 }
 
-pub(super) fn select(module: &MirModule) -> TransportV1 {
-    if crate::mir::public_seed_profile::root(module).is_some() {
+/// Who reads the document. Only a public reader may get v3; the old OBJ and
+/// EXE inputs keep the transports they had, and the compatibility copy is
+/// always generic.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ReaderV1 {
+    Public,
+    Internal,
+    Compat,
+}
+
+pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
+    if reader == ReaderV1::Compat {
+        TransportV1::Generic
+    } else if crate::mir::public_seed_profile::root(module).is_some() {
         TransportV1::Seed
     } else if invokes(module) {
-        TransportV1::Canonical
+        if reader == ReaderV1::Public && writes_box_fields(module) {
+            TransportV1::Boxes
+        } else {
+            TransportV1::Canonical
+        }
     } else {
         TransportV1::Generic
     }
+}
+
+/// A module that writes a user box's field in place: the v3 operation of
+/// this round. Its receivers are box handles; whether every other row is in
+/// v3 is checked where the row is written, and a row outside is refused.
+fn writes_box_fields(module: &MirModule) -> bool {
+    module.functions.values().flat_map(|function| function.blocks.values()).any(|block| {
+        matches!(block.terminator, Some(MirInstruction::Invoke {
+            operation: crate::mir::instruction::InvokeOperation::FieldSet {
+                mode: crate::mir::instruction::FieldSetModeV1::ExactSlot, ..
+            }, ..
+        }))
+    })
 }
 
 fn invokes(module: &MirModule) -> bool {
@@ -62,18 +119,27 @@ pub(super) fn key(key: &CanonicalSameModuleCallableKeyV1) -> Value {
     }, "owner": key.owner(), "name": key.name(), "arity": key.arity()})
 }
 
-pub(super) fn module(module: &MirModule, strings: bool) -> Value {
-    json!({"version": if strings { 2 } else { 1 }, "module_name": module.name,
+/// The module row; v3 also carries its declaration table.
+pub(super) fn module(
+    module: &MirModule,
+    transport: TransportV1,
+    objects: Option<&super::object_definitions::ObjectDefinitionsV1>,
+) -> Value {
+    let mut value = json!({"version": transport.version(), "module_name": module.name,
         "callable_definitions": module.canonical_callable_definitions.iter().map(|(id, symbol)| {
             json!({"key": key(id), "symbol": symbol})
-        }).collect::<Vec<_>>()})
+        }).collect::<Vec<_>>()});
+    if let Some(objects) = objects {
+        value["object_definitions"] = json!(objects.rows);
+    }
+    value
 }
 
 /// The refusals a canonical function reports before anything else: the
 /// seed's scalar operands, or an Invoke outside the canonical call profile.
 /// Every other row is checked where it is written (`instruction`, `ty`).
-pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(), String> {
-    if strings {
+pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) -> Result<(), String> {
+    if transport.seed() {
         return crate::mir::public_seed_profile::verify_scalar_operands(function);
     }
     // Generic MIR JSON has a narrow call transport. Reject lifecycle invoke
@@ -88,7 +154,7 @@ pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(
                 matches!(instruction, MirInstruction::Invoke { operation, .. }
                 if !matches!(operation, crate::mir::instruction::InvokeOperation::Call {
                     result: crate::mir::instruction::InvokeCallResultKind::I64, ..
-                }))
+                }) && !(transport.boxes() && super::emitters::boxes::row(operation).is_some()))
             })
     }) {
         return Err(
@@ -100,9 +166,11 @@ pub(super) fn validate_source(function: &MirFunction, strings: bool) -> Result<(
 }
 
 /// Whether one original row of a canonical (non-seed) function is in the
-/// profile; its Phi type is checked by `ty` where the row is written.
-pub(super) fn instruction(instruction: &MirInstruction) -> Result<(), String> {
+/// profile; its Phi type is checked by `ty` where the row is written. v3
+/// adds Text constants.
+pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) -> Result<(), String> {
     match instruction {
+        MirInstruction::Const { value: crate::mir::ConstValue::String(_), .. } if transport.boxes() => {}
         MirInstruction::Const {
             value:
                 crate::mir::ConstValue::Integer(_)
@@ -137,11 +205,11 @@ pub(super) fn instruction(instruction: &MirInstruction) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) fn ty(value: &MirType, strings: bool) -> Result<Value, String> {
+pub(super) fn ty(value: &MirType, transport: TransportV1) -> Result<Value, String> {
     Ok(match value {
         MirType::Integer => json!("i64"),
-        MirType::String if strings => json!("string"),
-        MirType::Box(name) if strings => json!({"kind":"handle", "box_type":name}),
+        MirType::String if transport.strings() => json!("string"),
+        MirType::Box(name) if transport.strings() => json!({"kind":"handle", "box_type":name}),
         MirType::Bool => json!("i1"),
         MirType::Void => json!("void"),
         MirType::Unknown => json!("unknown"),
@@ -191,17 +259,17 @@ fn seed_source_file(source: Option<&str>) -> Option<String> {
         })
 }
 
-pub(super) fn function(function: &MirFunction, strings: bool) -> Result<Value, String> {
+pub(super) fn function(function: &MirFunction, transport: TransportV1) -> Result<Value, String> {
     let params = function
         .signature
         .params
         .iter()
-        .map(|value| ty(value, strings))
+        .map(|value| ty(value, transport))
         .collect::<Result<Vec<_>, _>>()?;
     let locals = function
         .locals
         .iter()
-        .map(|value| ty(value, strings))
+        .map(|value| ty(value, transport))
         .collect::<Result<Vec<_>, _>>()?;
     let mut blocks = function.blocks.values().collect::<Vec<_>>();
     blocks.sort_by_key(|block| block.id);
@@ -230,14 +298,12 @@ pub(super) fn function(function: &MirFunction, strings: bool) -> Result<Value, S
     }
     Ok(
         json!({"signature": {"name": function.signature.name, "params": params,
-            "return_type": ty(&function.signature.return_type, strings)?, "effects_bits": function.signature.effects.bits()},
+            "return_type": ty(&function.signature.return_type, transport)?, "effects_bits": function.signature.effects.bits()},
         "entry_block": function.entry_block.as_u32(), "next_value_id": function.next_value_id,
         "locals": locals, "physical_param_carriers": function.metadata.physical_param_carrier_transport_tags_v1(),
-        "source_file": if strings { seed_source_file(function.metadata.source_file.as_deref()) }
+        "source_file": if transport.seed() { seed_source_file(function.metadata.source_file.as_deref()) }
             else { function.metadata.source_file.clone() }, "line_number": null,
-        "declared_params": function.metadata.declared_param_decls.iter().map(|param| json!({
-            "name": param.name, "declared_type_name": param.declared_type_name,
-            "implicit_receiver": param.implicit_receiver})).collect::<Vec<_>>(), "block_spans": spans}),
+        "declared_params": super::parameter_contracts::declared_param_rows(&function.metadata), "block_spans": spans}),
     )
 }
 

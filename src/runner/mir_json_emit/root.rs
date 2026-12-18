@@ -8,6 +8,7 @@ use super::decls::{
     collect_typed_object_plan_values, collect_verified_static_table_contract_values,
     collect_weak_field_contract_spec_values,
 };
+use super::canonical_transport::ReaderV1;
 use super::emitters;
 use super::metadata::build_function_metadata_json;
 use super::order::ordered_harness_functions;
@@ -55,12 +56,16 @@ impl MirJsonRootV1 {
 pub(super) fn build_mir_json_root(
     module: &crate::mir::MirModule,
 ) -> Result<serde_json::Value, String> {
-    build_mir_json_document(module).map(|root| root.value)
+    build_mir_json_document(module, ReaderV1::Public).map(|root| root.value)
 }
 
-pub(super) fn build_mir_json_document(module: &crate::mir::MirModule) -> Result<MirJsonRootV1, String> {
+/// A finished or harness module's document, for the reader its caller names.
+pub(super) fn build_mir_json_document(
+    module: &crate::mir::MirModule,
+    reader: ReaderV1,
+) -> Result<MirJsonRootV1, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, None, None).map_err(String::from)
+    build_root_contents(module, None, None, reader).map_err(String::from)
 }
 
 /// The legacy EXE copy transcribes the compiler's proven null comparisons.
@@ -69,7 +74,7 @@ pub(super) fn build_legacy_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> Result<MirJsonRootV1, String> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, Some(proven), None).map_err(String::from)
+    build_root_contents(module, None, Some(proven), ReaderV1::Internal).map_err(String::from)
 }
 
 /// The compatibility executable's copy for a program that could also take
@@ -81,34 +86,37 @@ pub(super) fn build_compat_exe_root(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
 ) -> Result<MirJsonRootV1, super::emitters::MirJsonEmitErrorV1> {
     crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    build_root_contents(module, None, Some(proven), Some(super::canonical_transport::TransportV1::Generic))
+    build_root_contents(module, None, Some(proven), ReaderV1::Compat)
 }
 
-/// Internal body projection retains the borrowed published authority at its caller.
-/// This does not discharge the constructor capability or export an executable.
+/// Body projection of a published view: the public document, or the old
+/// OBJ input (`Internal`), which never gets v3. It retains the borrowed
+/// published authority at its caller; it does not discharge the
+/// constructor capability or export an executable.
 pub(super) fn build_published_body_root(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
+    reader: ReaderV1,
 ) -> Result<MirJsonRootV1, String> {
     view.validated_named_arrays()?;
-    build_root_contents(view.module(), local_slot_writes, None, None).map_err(String::from)
+    build_root_contents(view.module(), local_slot_writes, None, reader).map_err(String::from)
 }
 
 fn build_root_contents(
     module: &crate::mir::MirModule,
     local_slot_writes: Option<&crate::mir::verification::local_slot_writes::VerifiedLocalSlotWrites<'_>>,
     proven: Option<&crate::mir::finalized_root_handoff::ProvenNullComparisonsV1>,
-    fixed: Option<super::canonical_transport::TransportV1>,
+    reader: ReaderV1,
 ) -> Result<MirJsonRootV1, super::emitters::MirJsonEmitErrorV1> {
-    // The transport is chosen here once; only the compatibility copy fixes it.
-    let transport = fixed.unwrap_or_else(|| super::canonical_transport::select(module));
+    // The transport is chosen here once, for this reader.
+    let transport = super::canonical_transport::select(module, reader);
     let mut plugin_declarations = crate::mir::instruction::plugin_wire::PluginWireDeclarations::default();
     let boxed_sum_abi_plans = crate::mir::boxed_sum_abi_plan::build_boxed_sum_abi_plans(module);
     let mut export_functions = Vec::new();
     for (name, f) in ordered_harness_functions(module) {
         let control_edge_args = VerifiedExactNoneControlEdgeArgsV1::verify(f);
         if transport.canonical() {
-            super::canonical_transport::validate_source(f, transport.seed())?;
+            super::canonical_transport::validate_source(f, transport)?;
         }
         crate::mir::type_contracts::parameter_entry::validate_parameter_entry_contracts(f)?;
         crate::mir::type_contracts::return_exit::validate_return_exit_contract(f)?;
@@ -163,12 +171,16 @@ fn build_root_contents(
         let params: Vec<_> = f.params.iter().map(|v| v.as_u32()).collect();
 
         // Phase 131-11-F: Build metadata JSON from MIR metadata (SSOT)
-        let mut metadata_json = build_function_metadata_json(f)?;
+        let mut metadata_json = if transport.boxes() {
+            super::metadata::build_v3_function_metadata_json(f)?
+        } else {
+            build_function_metadata_json(f)?
+        };
         if transport.canonical() {
-            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, transport.seed())?;
+            metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, transport)?;
             for (id, ty) in &f.metadata.value_types {
                 metadata_json["value_types"][id.as_u32().to_string()] =
-                    super::canonical_transport::ty(ty, transport.seed())?;
+                    super::canonical_transport::ty(ty, transport)?;
             }
             if transport.seed() {
                 // The table built above holds every row; drop the ones the
@@ -205,11 +217,18 @@ fn build_root_contents(
     // Phase 155: Extract CFG information for hako_check
     let cfg_info = nyash_rust::mir::cfg_extractor::extract_cfg_info(module);
 
+    // v3 declares its boxes once, in its own table: their older rows
+    // (declarations, layouts) are not written again.
+    let objects = transport.boxes().then(|| super::object_definitions::collect(module)).transpose()?;
+    let undeclared = |rows: Vec<Value>, key: &str| -> Vec<Value> {
+        rows.into_iter().filter(|row| row[key].as_str()
+            .is_none_or(|name| objects.as_ref().is_none_or(|objects| !objects.names.contains(name)))).collect()
+    };
     let mut root_metadata = vec![
         ("cfg", cfg_info),
         (
             "user_box_decls",
-            json!(collect_sorted_user_box_decl_values(module)),
+            json!(undeclared(collect_sorted_user_box_decl_values(module), "name")),
         ),
         (
             "weak_field_contract_specs",
@@ -221,7 +240,7 @@ fn build_root_contents(
         ),
         (
             "typed_object_plans",
-            json!(collect_typed_object_plan_values(module)),
+            json!(undeclared(collect_typed_object_plan_values(module), "box_name")),
         ),
         ("object_storage_plans", json!([])),
         (
@@ -253,7 +272,7 @@ fn build_root_contents(
     if transport.canonical() {
         root_metadata.push((
             "canonical_transport_v1",
-            super::canonical_transport::module(module, transport.seed()),
+            super::canonical_transport::module(module, transport, objects.as_ref()),
         ));
     }
     let plugin_rows = plugin_declarations.public_rows()?;

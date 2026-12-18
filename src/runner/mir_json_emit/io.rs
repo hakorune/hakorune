@@ -27,18 +27,37 @@ pub(crate) fn emit_published_body(
             }
         }
     }
-    let root = super::root::build_published_body_root(view, view.local_slot_writes())?;
+    let root = super::root::build_published_body_root(
+        view, view.local_slot_writes(), super::canonical_transport::ReaderV1::Internal,
+    )?;
     serialize_mir_json_root(&if for_process { root.with_process_result_projection(module) } else { root })
 }
 
 /// A harness module is not a finished one: it is refreshed for the export
-/// boundary before its document is built.
+/// boundary before its document is built. This is the public document.
 pub fn emit_mir_json_for_harness(
     module: &crate::mir::MirModule,
     path: &std::path::Path,
 ) -> Result<(), String> {
+    emit_refreshed(module, path, super::canonical_transport::ReaderV1::Public)
+}
+
+/// The same refreshed module as the old OBJ compiler's private input: it
+/// keeps the transport it had and never gets v3.
+pub(crate) fn emit_mir_json_for_legacy_obj(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    emit_refreshed(module, path, super::canonical_transport::ReaderV1::Internal)
+}
+
+fn emit_refreshed(
+    module: &crate::mir::MirModule,
+    path: &std::path::Path,
+    reader: super::canonical_transport::ReaderV1,
+) -> Result<(), String> {
     let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_document(refreshed.module())?;
+    let root = build_mir_json_document(refreshed.module(), reader)?;
     write_mir_json_root(path, &root)
 }
 
@@ -90,7 +109,7 @@ pub fn emit_mir_json_string_for_harness_bin(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {
     let refreshed = refreshed_export_module(module)?;
-    let root = build_mir_json_document(refreshed.module())?;
+    let root = build_mir_json_document(refreshed.module(), super::canonical_transport::ReaderV1::Public)?;
     serialize_mir_json_root(&root)
 }
 
@@ -105,7 +124,7 @@ pub(crate) fn emit_mir_json_for_published_view(
     view: &crate::mir::function::PublishedMirBackendView<'_>,
     path: &std::path::Path,
 ) -> Result<(), String> {
-    let root = super::root::build_published_body_root(view, None)?;
+    let root = super::root::build_published_body_root(view, None, super::canonical_transport::ReaderV1::Public)?;
     write_mir_json_root(path, &root)
 }
 
@@ -116,7 +135,7 @@ pub(crate) fn emit_mir_json_for_published_view(
 pub(crate) fn emit_mir_json_string_for_unpublished_candidate(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {
-    let root = build_mir_json_document(module)?;
+    let root = build_mir_json_document(module, super::canonical_transport::ReaderV1::Public)?;
     serialize_mir_json_root(&root)
 }
 
@@ -144,7 +163,10 @@ fn emit_selected_dynamic_candidate(
     path: &std::path::Path,
     for_process: bool,
 ) -> Result<(), String> {
-    let root = build_mir_json_document(module)?;
+    // The EXE's private input keeps its transport; the candidate is public.
+    use super::canonical_transport::ReaderV1;
+    let reader = if for_process { ReaderV1::Internal } else { ReaderV1::Public };
+    let root = build_mir_json_document(module, reader)?;
     write_mir_json_root(path, &if for_process { root.with_process_result_projection(module) } else { root })
 }
 

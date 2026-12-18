@@ -79,7 +79,18 @@ fn document() -> Value {
             "object_definitions": [
                 {"object": 0, "name": "P", "destruction": "numeric_no_hook", "fields": [{"name": "v", "type": "i64", "weak": false}]},
                 {"object": 1, "name": "B", "destruction": "numeric_no_hook", "fields": [{"name": "f", "type": "i64", "weak": false}]}]},
-        "functions": [birth("B", 1), birth("P", 0), to_string("B"), main_fn()]})
+        "functions": [with_receiver_lane(birth("B", 1)), birth("P", 0), with_receiver_lane(to_string("B")), main_fn()]})
+}
+
+/// The builder's carrier list: the implicit receiver rides the existing i64
+/// lane like every other formal (`builder_metadata.rs`).
+fn with_receiver_lane(mut function: Value) -> Value {
+    function["metadata"]["canonical_transport_v1"]["physical_param_carriers"] = json!(["existing_callable_i64"]);
+    function
+}
+
+fn carriers(document: &mut Value, at: usize) -> &mut Value {
+    &mut document["functions"][at]["metadata"]["canonical_transport_v1"]["physical_param_carriers"]
 }
 
 pub(super) fn refused(document: &Value) -> String {
@@ -153,6 +164,19 @@ fn v3_document_refuses_tables_versions_and_references_outside_the_declarations()
         ("field-frame", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][0]["mode"] = json!("root_owned"))),
         ("field-fault-exit", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["fault"] = json!(8))),
         ("field-set-mode", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["mode"] = json!("dynamic"))),
+        // Only a checked receiver rides the existing i64 lane, never tagged,
+        // u64 or another formal; a function that is no instance or Birth
+        // definition has no receiver, however it is named or flagged.
+        ("carrier-type", Box::new(|d: &mut Value| *carriers(d, 0) = json!(["borrowed_tagged_value"]))),
+        ("carrier-type", Box::new(|d: &mut Value| *carriers(d, 0) = json!(["u64_bits_on_i64"]))),
+        ("carrier-type", Box::new(|d: &mut Value| {
+            let flags = json!([{"name": "me", "declared_type_name": null, "implicit_receiver": false}]);
+            functions(d)[0]["metadata"]["declared_param_decls"] = flags.clone();
+            functions(d)[0]["metadata"]["canonical_transport_v1"]["declared_params"] = flags;
+        })),
+        ("carrier-type", Box::new(|d: &mut Value| {
+            d["canonical_transport_v1"]["callable_definitions"].as_array_mut().unwrap().pop();
+        })),
     ];
     for (reason, corrupt) in cases.drain(..) {
         let mut document = document();
@@ -169,4 +193,39 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     v1["canonical_transport_v1"]["version"] = json!(1);
     v1["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
     assert!(refused(&v1).contains("/type-outside-profile]"));
+}
+
+/// `B.birth` with one explicit i64 formal (value 9) that it writes to `f`.
+fn birth_writing_a_formal(formal: &str, lanes: Value) -> Value {
+    let mut document = document();
+    document["canonical_transport_v1"]["callable_definitions"][0]["key"]["arity"] = json!(1);
+    let birth = &mut functions(&mut document)[0];
+    birth["params"] = json!([0, 9]);
+    birth["blocks"][0]["instructions"][2]["operation"]["value"] = json!(9);
+    let declared = json!([{"name": "me", "declared_type_name": null, "implicit_receiver": true},
+        {"name": "x", "declared_type_name": "i64", "implicit_receiver": false}]);
+    birth["metadata"]["declared_param_decls"] = declared.clone();
+    birth["metadata"]["value_types"]["9"] = json!("i64");
+    let contract = &mut birth["metadata"]["canonical_transport_v1"];
+    contract["declared_params"] = declared;
+    contract["signature"]["params"] = json!([handle("B"), formal]);
+    contract["physical_param_carriers"] = lanes;
+    contract["next_value_id"] = json!(10);
+    document
+}
+
+#[test]
+fn v3_field_value_is_an_integer_only_when_backed() {
+    validate_canonical_document_transport_v1(&birth_writing_a_formal(
+        "i64", json!(["existing_callable_i64", "existing_callable_i64"]))).unwrap();
+    validate_canonical_document_transport_v1(&birth_writing_a_formal("i64", Value::Null)).unwrap();
+    // A tagged formal in place of a plain i64 one, and an unknown formal the
+    // value table calls i64: neither is an integer.
+    for document in [
+        birth_writing_a_formal("i64", json!(["existing_callable_i64", "borrowed_tagged_value"])),
+        birth_writing_a_formal("unknown", json!(["existing_callable_i64", "existing_callable_i64"])),
+    ] {
+        let error = refused(&document);
+        assert!(error.contains("/field-value-type]"), "{error}");
+    }
 }

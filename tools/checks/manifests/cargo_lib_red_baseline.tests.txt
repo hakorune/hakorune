@@ -4371,11 +4371,13 @@ runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_round_trip
 runner::json_v1_bridge::transport::array_seed_tests::local_array_writer_drops_the_matching_internal_row_and_restores_it
 runner::json_v1_bridge::transport::array_seed_tests::local_array_writer_refuses_a_contradicting_internal_row
 runner::json_v1_bridge::transport::box_life_tests::closed_box_entry_refuses_takes_shares_owned_results_and_unproven_aliases
+runner::json_v1_bridge::transport::box_life_tests::v3_local_box_entry_reads_the_checked_carrier_list
 runner::json_v1_bridge::transport::box_life_tests::v3_local_box_is_allocated_born_and_ended_on_every_path
 runner::json_v1_bridge::transport::box_life_tests::v3_local_box_refuses_missing_reversed_repeated_and_healed_steps
 runner::json_v1_bridge::transport::box_tests::v1_and_v2_documents_keep_their_vocabulary
 runner::json_v1_bridge::transport::box_tests::v3_document_reads_declarations_text_and_borrowed_field_writes
 runner::json_v1_bridge::transport::box_tests::v3_document_refuses_tables_versions_and_references_outside_the_declarations
+runner::json_v1_bridge::transport::box_tests::v3_field_value_is_an_integer_only_when_backed
 runner::json_v1_bridge::transport::tests::canonical_document_transport_checks_cross_surface_types_without_narrowing_tagged_args
 runner::json_v1_bridge::transport::tests::canonical_document_transport_preserves_original_size_class_published_image
 runner::json_v1_bridge::transport::tests::canonical_document_transport_rejects_independent_wire_corruption
@@ -4492,6 +4494,7 @@ runner::mir_json_emit::tests::string_direct_set_routes::build_mir_json_root_emit
 runner::mir_json_emit::tests::thin_entry::build_mir_json_root_emits_thin_entry_candidates
 runner::mir_json_emit::tests::thin_entry::build_mir_json_root_emits_thin_entry_selections
 runner::mir_json_emit::tests::typed_object_exact_slot_routes::build_mir_json_root_emits_typed_object_exact_slot_route_decisions
+runner::mir_json_emit::tests::v3_boxes::box_field_writes_are_written_as_v3_and_read_again_from_their_bytes
 runner::mir_json_emit::tests::weak_field_contracts::export_contains_refreshed_weak_field_spec_carrier_and_operation
 runner::mir_json_v0::checked_callout::tests::checked_callout_effect_overflow_and_unknown_bits_are_rejected
 runner::mir_json_v0::checked_callout::tests::missing_checked_callout_landing_is_rejected
