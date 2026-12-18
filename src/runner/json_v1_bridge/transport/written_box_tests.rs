@@ -130,3 +130,33 @@ fn ft0s_restores_the_entry_contracts_of_its_explicit_i64_birth_formals() {
         .collect();
     assert_eq!(fields, [(0, "P", 1), (1, "B", 1)]);
 }
+
+/// The other public documents v3 newly writes (a static call beside a local
+/// box whose Birth takes nothing): their saved bytes read again and agree
+/// with the original MIR row for row. One box is made and born; it is
+/// released on the call's Normal and Fault edges, and reclaimed unborn
+/// when Birth faults.
+#[test]
+fn every_other_new_v3_document_round_trips() {
+    for path in [
+        "apps/tests/corpus/static-route-survey/in/cn_in_after_u.hako",
+        "apps/tests/corpus/static-route-survey/in/cn_in_local_u.hako",
+    ] {
+        let (_, decoded) = round_trips(path);
+        let mut steps = BTreeMap::new();
+        for block in decoded["main"].blocks.values() {
+            if let Some(I::Invoke { operation, .. }) = &block.terminator {
+                let step = match operation {
+                    InvokeOperation::NewBox { .. } => "new_box",
+                    InvokeOperation::Birth(_) => "birth_call",
+                    InvokeOperation::HomeRelease { .. } => "home_release",
+                    InvokeOperation::ReclaimUnpublished { .. } => "reclaim_unpublished",
+                    _ => continue,
+                };
+                *steps.entry(step).or_insert(0) += 1;
+            }
+        }
+        assert_eq!(steps, BTreeMap::from([("birth_call", 1), ("home_release", 2), ("new_box", 1),
+            ("reclaim_unpublished", 1)]), "{path}");
+    }
+}
