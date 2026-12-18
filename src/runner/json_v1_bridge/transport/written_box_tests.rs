@@ -2,7 +2,8 @@
 //! Birth formals) compiled as the CLI does, written through the public
 //! route, and decoded again from their saved bytes without source. The
 //! decoded functions are compared with the original MIR: declarations,
-//! restored entry contracts, carriers, every row, and both Birth edges.
+//! restored entry and exit contracts, carriers, every row, and both Birth
+//! edges.
 use super::*;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::{MirCompiler, MirInstruction as I, NormalCompileRequestV1};
@@ -61,6 +62,8 @@ fn round_trips(path: &str) -> (Value, Functions) {
         let original = &originals[name];
         assert_eq!(function.metadata.declared_param_decls, original.metadata.declared_param_decls, "{name}");
         assert_eq!(function.metadata.parameter_entry_contracts, original.metadata.parameter_entry_contracts, "{name}");
+        assert_eq!(function.metadata.declared_return_type_name, original.metadata.declared_return_type_name, "{name}");
+        assert_eq!(function.metadata.return_exit_contract, original.metadata.return_exit_contract, "{name}");
         let row = document["functions"].as_array().unwrap().iter().find(|row| row["name"] == name.as_str()).unwrap();
         assert_eq!(row["metadata"]["canonical_transport_v1"]["physical_param_carriers"],
             serde_json::json!(original.metadata.physical_param_carrier_transport_tags_v1()), "{name}");
@@ -159,4 +162,40 @@ fn every_other_new_v3_document_round_trips() {
         assert_eq!(steps, BTreeMap::from([("birth_call", 1), ("home_release", 2), ("new_box", 1),
             ("reclaim_unpublished", 1)]), "{path}");
     }
+}
+
+/// Documents with a declared `i64` return, newly written in v3: each one's
+/// saved bytes read again rebuild every entry and exit contract of the
+/// original MIR. The key is kept only where the source annotates the
+/// return, so a saved document that loses or gains it no longer matches.
+#[test]
+fn declared_i64_returns_round_trip_with_their_exit_contracts() {
+    let base = "apps/tests/corpus/";
+    for path in ["audit-triage/in/r6.hako", "audit-triage/in/r7.hako", "mir-s2/in/h4.hako",
+        "static-route-survey/in/cn_ii_after_d.hako", "static-route-survey/in/cn_ii_local_d.hako",
+        "static-route-survey/in/cn_in_after_d.hako", "static-route-survey/in/cn_in_local_d.hako"]
+    {
+        let (_, decoded) = round_trips(&format!("{base}{path}"));
+        assert!(decoded.values().any(|function| function.metadata.return_exit_contract.is_some()), "{path}");
+    }
+    let key = |document: &Value, name: &str| document["functions"].as_array().unwrap().iter()
+        .find(|row| row["name"] == name).unwrap()["metadata"]["canonical_transport_v1"]["declared_return_type_name"].clone();
+    let (_, annotated) = written(&format!("{base}static-route-survey/in/cn_in_after_d.hako"));
+    let (original, bare) = written(&format!("{base}static-route-survey/in/cn_in_after_u.hako"));
+    let annotated = parse_canonical_document_transport_v1(&annotated).unwrap();
+    assert_eq!(key(&annotated, "Main.f/0"), "i64");
+    let mut bare: Value = serde_json::from_str(&bare).unwrap();
+    assert!(key(&bare, "Main.f/0").is_null());
+    // Gaining the key on the unannotated `Main.f/0` reads, but no longer
+    // matches its original MIR; losing it on the annotated one likewise.
+    let row = bare["functions"].as_array_mut().unwrap().iter_mut().find(|row| row["name"] == "Main.f/0").unwrap();
+    row["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = serde_json::json!("i64");
+    let (_, gained) = read_again(&serde_json::to_string(&bare).unwrap());
+    assert_ne!(gained["Main.f/0"].metadata.return_exit_contract, original["Main.f/0"].metadata.return_exit_contract);
+    let (original, bytes) = written(&format!("{base}static-route-survey/in/cn_in_after_d.hako"));
+    let mut lost: Value = serde_json::from_str(&bytes).unwrap();
+    let row = lost["functions"].as_array_mut().unwrap().iter_mut().find(|row| row["name"] == "Main.f/0").unwrap();
+    row["metadata"]["canonical_transport_v1"].as_object_mut().unwrap().remove("declared_return_type_name");
+    let (_, lost) = read_again(&serde_json::to_string(&lost).unwrap());
+    assert_ne!(lost["Main.f/0"].metadata.return_exit_contract, original["Main.f/0"].metadata.return_exit_contract);
 }

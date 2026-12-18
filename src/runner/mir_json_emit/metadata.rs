@@ -43,12 +43,13 @@ fn checked_dynamic_observation(
 /// A v3 function's metadata is only what its reader reads: the declared
 /// formals here, `value_types` and `canonical_transport_v1` from the root.
 /// Placement and optimization facts are not written. Entry contracts of
-/// explicit `i64` formals are not written either: the root checked them
-/// against the one rule its reader rebuilds them with from the declared
-/// formals. Any other semantic obligation v3 cannot carry yet (another
-/// numeric entry type, exit contract, declared return type, tagged formal,
-/// local, record, typed-Array or weak-field contracts) is refused, never
-/// dropped.
+/// explicit `i64` formals and the exit contract of an explicit `i64` return
+/// are not written either: the root checked them against the one rule their
+/// reader rebuilds them with from the declared formals and the declared
+/// return type (written in the canonical contract). Any other semantic
+/// obligation v3 cannot carry yet (another numeric entry or return type, a
+/// non-numeric return annotation, tagged formal, local, record, typed-Array
+/// or weak-field contracts) is refused, never dropped.
 pub(super) fn build_v3_function_metadata_json(f: &MirFunction) -> Result<serde_json::Value, String> {
     checked_dynamic_observation(f)?;
     let metadata = &f.metadata;
@@ -61,8 +62,12 @@ pub(super) fn build_v3_function_metadata_json(f: &MirFunction) -> Result<serde_j
             crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1::classify(&contract.declared_type_name)
                 .is_some_and(|abi| abi.is_i64())
         })
-        || metadata.declared_return_type_name.is_some()
-        || metadata.return_exit_contract.is_some()
+        || !metadata.declared_return_type_name.as_deref().is_none_or(|name| {
+            crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1::classify(name)
+                == Some(crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1::I64)
+                && metadata.return_exit_contract.is_some()
+        })
+        || (metadata.declared_return_type_name.is_none() && metadata.return_exit_contract.is_some())
         || !metadata.local_slot_contracts.is_empty()
         || !metadata.record_value_contracts.is_empty()
         || !metadata.typed_array_element_contracts.is_empty()
