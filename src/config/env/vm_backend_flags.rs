@@ -72,31 +72,3 @@ pub fn llvm_opt_level_envs() -> (Option<String>, Option<String>) {
 pub fn phi_verify_enabled() -> bool {
     env_bool("HAKO_PHI_VERIFY") || env_bool("NYASH_PHI_VERIFY")
 }
-
-pub fn nyvm_v1_downconvert() -> bool {
-    env_flag("HAKO_NYVM_V1_DOWNCONVERT")
-        .or_else(|| env_flag("NYASH_NYVM_V1_DOWNCONVERT"))
-        .unwrap_or(false)
-}
-
-/// Gate‑C(Core) strict OOB handling: when enabled, any observed OOB tag
-/// (emitted by runtime during ArrayBox get/set with HAKO_OOB_STRICT=1) should
-/// cause non‑zero exit at the end of JSON→VM execution.
-pub fn oob_strict_fail() -> bool {
-    env_flag("HAKO_OOB_STRICT_FAIL")
-        .or_else(|| env_flag("NYASH_OOB_STRICT_FAIL"))
-        .unwrap_or(false)
-}
-
-/// Primary verification route: return true when Hakorune VM is requested as primary.
-/// Accepts HAKO_VERIFY_PRIMARY=hakovm (preferred) or legacy HAKO_ROUTE_HAKOVM=1 (deprecated, warns).
-pub fn verify_primary_is_hakovm() -> bool {
-    if std::env::var("HAKO_VERIFY_PRIMARY").ok().as_deref() == Some("hakovm") {
-        return true;
-    }
-    if env_bool("HAKO_ROUTE_HAKOVM") {
-        warn_alias_once("HAKO_ROUTE_HAKOVM", "HAKO_VERIFY_PRIMARY=hakovm");
-        return true;
-    }
-    false
-}

@@ -66,24 +66,6 @@ fn main() {
     // Guarded by env to keep default behavior unchanged.
     maybe_enable_stack_overflow_backtrace();
 
-    let verify_json = env_config::verify_json_env();
-    if verify_json.is_some() && hakorune_runtime::config::env::env_bool("HAKO_VERIFY_V1_FORCE_HAKOVM") {
-        eprintln!("[force-hv1/retired]");
-        std::process::exit(1);
-    }
-    if let Some(json) = verify_json.filter(|_| env_config::verify_primary_is_hakovm()) {
-        // Minimal runner (no plugin init here); config parse is cheap and has no side effects.
-        let cfg = CliConfig::parse();
-        let runner = NyashRunner::new(cfg);
-        if hakorune_runtime::config::env::cli_verbose_enabled() {
-            let ring0 = hakorune_runtime::runtime::get_global_ring0();
-            ring0.log.debug("[hv1-direct] early-exit (main)");
-        }
-        let rc = nyash_rust::runner::core_executor::execute_json_artifact(&runner, &json);
-        println!("{}", rc);
-        std::process::exit(rc);
-    }
-
     // Bootstrap env overrides from hako.toml / nyash.toml [env] early (管理棟)
     env_config::bootstrap_from_toml_env();
     maybe_pin_program_json_from_file_env();

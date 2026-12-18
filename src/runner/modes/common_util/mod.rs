@@ -4,7 +4,6 @@
  * Minimal extraction to reduce duplication and prepare for full split.
  */
 
-pub mod core_bridge;
 pub mod diag;
 pub mod emit_direct;
 pub mod entry_selection;

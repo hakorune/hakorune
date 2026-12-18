@@ -13,7 +13,6 @@ use nyash_rust::cli::CliConfig;
 use std::{fs, process};
 mod box_index;
 mod build;
-pub(crate) mod child_env;
 mod cli_directives;
 mod demos;
 mod dispatch;
@@ -27,7 +26,6 @@ pub mod mir_json {
     pub(crate) mod ownership_witness;
 }
 pub mod core_executor;
-pub(crate) mod json_artifact;
 pub mod mir_json_emit;
 pub(crate) mod mir_json_export_model;
 mod mir_json_v0;
@@ -144,34 +142,27 @@ impl NyashRunner {
                 std::process::exit(1);
             }
         }
-        // Early direct MIR(JSON) handoff.
-        // This path bypasses artifact-family classification and goes straight to the core owner.
-        if let Some(path) = groups.parser.mir_json_file.as_ref() {
-            // Phase 90-A: fs 系移行
+        // The saved-seed route: a MIR JSON file is only ever a seed, read by
+        // the strict reader and built into an executable (`--mir-json-file`
+        // requires `--emit-exe` at the CLI). Nothing executes it in process.
+        if let (Some(path), Some(output)) =
+            (groups.parser.mir_json_file.as_ref(), groups.emit.emit_exe.as_deref())
+        {
             let ring0 = hakorune_runtime::runtime::ring0::get_global_ring0();
             let read_start = std::time::Instant::now();
             match ring0.fs.read_to_string(std::path::Path::new(path)) {
                 Ok(text) => {
-                    if let Some(output) = groups.emit.emit_exe.as_deref() {
-                        let result = crate::runner::core_executor::emit_mir_json_seed(
-                            &text,
-                            output,
-                            groups.emit.emit_exe_nyrt.as_deref(),
-                            groups.emit.emit_exe_libs.as_deref(),
-                            read_start.elapsed(),
-                        );
-                        match result {
-                            Ok(()) => std::process::exit(0),
-                            Err(error) => {
-                                eprintln!("❌ MIR JSON EXE error: {error}");
-                                std::process::exit(1);
-                            }
-                        }
-                    }
-                    match crate::runner::core_executor::execute_mir_json_text(self, &text, path) {
-                        Ok(rc) => std::process::exit(rc),
-                        Err(e) => {
-                            eprintln!("❌ MIR JSON parse error: {}", e);
+                    let result = crate::runner::core_executor::emit_mir_json_seed(
+                        &text,
+                        output,
+                        groups.emit.emit_exe_nyrt.as_deref(),
+                        groups.emit.emit_exe_libs.as_deref(),
+                        read_start.elapsed(),
+                    );
+                    match result {
+                        Ok(()) => std::process::exit(0),
+                        Err(error) => {
+                            eprintln!("❌ MIR JSON EXE error: {error}");
                             std::process::exit(1);
                         }
                     }

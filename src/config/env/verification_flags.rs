@@ -5,10 +5,6 @@
 
 use hakorune_runtime::config::env::env_bool;
 
-pub fn verify_json_env() -> Option<String> {
-    hakorune_runtime::config::env::env_string("NYASH_VERIFY_JSON")
-}
-
 /// Allow verifier to skip SSA/dominance/merge checks for PHI-less MIR.
 pub fn verify_allow_no_phi() -> bool {
     std::env::var("NYASH_VERIFY_ALLOW_NO_PHI").ok().as_deref() == Some("1") || super::mir_no_phi()
