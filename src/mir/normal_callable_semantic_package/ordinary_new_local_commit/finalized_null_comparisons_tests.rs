@@ -40,7 +40,7 @@ fn computed_null_comparison_refuses_foreign_child_swapped_missing_and_constant_r
         hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
             let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
             let request = crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
-                .with_explicit_runtime_v1(true);
+                .with_ready_to_lifecycle_v1(true);
             let mut checked = 0;
             crate::mir::MirCompiler::with_options(false).compile_normal_with_published(request, |view, verification| {
                 assert!(verification.is_ok(), "{text}: {verification:?}");

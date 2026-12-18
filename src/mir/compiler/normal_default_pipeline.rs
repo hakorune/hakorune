@@ -146,9 +146,11 @@ pub struct NormalCompileRequestV1 {
     /// reads its direct placement selectors; the artifact lane later places
     /// only what Resolve already selected.
     object_storage: Option<RuntimeObjectStorageV1>,
-    /// Whether the caller named the runtime for a closed artifact. Selection
-    /// reads it once; the Fit never reads the environment.
-    runtime_explicit: bool,
+    /// Whether a program the Fit makes Ready goes to V4. A closed executable
+    /// and its physical program always do (the runner resolved one runtime
+    /// directory for them); an object only when the caller named the runtime.
+    /// Selection reads it once; the Fit reads no path and no environment.
+    ready_to_lifecycle: bool,
 }
 
 /// The typed object store named by the runtime, captured once per compile
@@ -298,7 +300,7 @@ impl NormalCompileRequestV1 {
             physical_selection:
                 crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
             object_storage: None,
-            runtime_explicit: false,
+            ready_to_lifecycle: false,
         }
     }
 
@@ -320,7 +322,7 @@ impl NormalCompileRequestV1 {
                 compile_target_capability: None,
                 physical_selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
                 object_storage: None,
-            runtime_explicit: false,
+            ready_to_lifecycle: false,
             }),
             Err(ast) => Err(RejectedNormalProgramCompileRequestV1 {
                 _ast: ast,
@@ -356,10 +358,10 @@ impl NormalCompileRequestV1 {
         self
     }
 
-    /// The caller's condition for a closed artifact: whether it named the
-    /// runtime directory. A program the Fit makes Ready goes to V4 only then.
-    pub(crate) fn with_explicit_runtime_v1(mut self, explicit: bool) -> Self {
-        self.runtime_explicit = explicit;
+    /// The caller's condition for a closed artifact: whether a program the
+    /// Fit makes Ready goes to V4.
+    pub(crate) fn with_ready_to_lifecycle_v1(mut self, ready_to_lifecycle: bool) -> Self {
+        self.ready_to_lifecycle = ready_to_lifecycle;
         self
     }
 
@@ -712,7 +714,7 @@ impl MirCompiler {
         };
         let RuntimeObjectStorageV1 { profile, direct_requested } =
             request.object_storage.clone().expect("artifact lane storage condition");
-        let runtime_explicit = request.runtime_explicit;
+        let ready_to_lifecycle = request.ready_to_lifecycle;
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
@@ -777,23 +779,23 @@ impl MirCompiler {
                 // The whole-program Fit admits the lifecycle contract once, on
                 // a copy that adds only the profile and dispatch, so an older
                 // owner keeps the unadmitted view. Selection reads it once, with the caller's
-                // condition: a Ready program goes to V4 when the caller named
-                // the runtime. Any other program stays with the older owner the
+                // condition: a Ready program goes to V4 when the request says
+                // so. Any other program stays with the older owner the
                 // observed rows name, and that owner checks its own contract.
                 let (fit, admitted) = whole_program_fit::evaluate_v1(view.clone(), profile.as_ref());
-                let to_v4 = runtime_explicit && matches!(fit, whole_program_fit::FitV1::Ready(_));
+                let to_v4 = ready_to_lifecycle && matches!(fit, whole_program_fit::FitV1::Ready(_));
                 // A closed application whose caller named no runtime, for a
                 // program V4 can emit: an old route that also needs the
                 // runtime is not asked for its own capability first.
                 let asks_runtime = compat.is_some()
-                    && !runtime_explicit
+                    && !ready_to_lifecycle
                     && matches!(fit, whole_program_fit::FitV1::Ready(_));
                 if !to_v4 && view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =
                         proven_null_comparisons_v1(&result.module, retained_root.as_ref())?;
                     if let (Some(prepare), false, whole_program_fit::FitV1::Ready(_)) =
-                        (compat, runtime_explicit, &fit)
+                        (compat, ready_to_lifecycle, &fit)
                     {
                         match prepare(&result.module, &proven_null_comparisons) {
                             CompatPreparationV1::Prepared => {}
