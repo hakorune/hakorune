@@ -174,9 +174,6 @@ pub fn extern_provider_c_abi_env() -> Result<String, std::env::VarError> {
     std::env::var("HAKO_V1_EXTERN_PROVIDER_C_ABI")
 }
 
-pub fn emit_exe_nyrt_env() -> Result<String, std::env::VarError> {
-    std::env::var("NYASH_EMIT_EXE_NYRT")
-}
 
 pub fn llc_tool_env() -> Result<String, std::env::VarError> {
     std::env::var("NYASH_NY_LLVM_LLC_TOOL")

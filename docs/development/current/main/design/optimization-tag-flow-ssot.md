@@ -40,7 +40,7 @@ perf AOT lane の正本ルートは次だけ。
 | Language optimization annotations | `@rune Inline(prefer)`, `@rune Contract(pure)`, `@rune IntrinsicCandidate(...)` (`@hint/@contract/@intrinsic_candidate` plus `Hint(inline/noinline)` are compat aliases where applicable) | parser / Program(JSON) metadata + MIR verifier for narrow Contract rows + MIR `inline_plans` preservation + M11c-soft-leaf MIR inline | No | `Contract(no_alloc/no_safepoint)` is verifier-checked; `Inline(prefer)` can trigger narrow same-module MIR leaf inline but is not backend-active |
 | AotPrep / MIR shaping | `NYASH_AOT_COLLECTIONS_HOT`, `NYASH_MIR_LOOP_HOIST`, `NYASH_AOT_MAP_KEY_MODE`, `NYASH_AOT_NUMERIC_CORE`, `HAKO_APPLY_AOT_PREP` | `.hako` / MIR before `ny-llvmc` | No | valid pre-boundary shaping knobs |
 | Boundary compile request | `HAKO_BACKEND_COMPILE_RECIPE`, `HAKO_BACKEND_COMPAT_REPLAY` | Rust/C boundary transport | Yes | reaches compile/link boundary as explicit route/profile request |
-| LLVM opt / link contract | `HAKO_LLVM_OPT_LEVEL`, `NYASH_LLVM_OPT_LEVEL`, `NYASH_EMIT_EXE_NYRT`, `HAKO_AOT_LDFLAGS` | object / exe generation | Yes | valid post-boundary knobs |
+| LLVM opt / link contract | `HAKO_LLVM_OPT_LEVEL`, `NYASH_LLVM_OPT_LEVEL`, `--emit-exe-nyrt` (hakorune no longer reads `NYASH_EMIT_EXE_NYRT`; only the legacy four-argument C ABI link entry still does), `HAKO_AOT_LDFLAGS` | object / exe generation | Yes | valid post-boundary knobs |
 | FAST runtime/link assist | `NYASH_LLVM_FAST` | runtime hot path + link mode | Partially | not a pure LLVM tag; runtime/link helpers may read it after boundary |
 | Keep-lane selectors | `NYASH_LLVM_BACKEND=llvmlite|native`, `NYASH_LLVM_USE_HARNESS=1`, `HAKO_LLVM_EMIT_PROVIDER=llvmlite` | route selection only | No for perf AOT | invalid in perf AOT; fail-fast |
 | Perf orchestration | `PERF_AOT_SKIP_BUILD`, `PERF_VM_FORCE_NO_FALLBACK`, `PERF_AOT_DIRECT_ONLY`, `PERF_AOT_PREFER_HELPER` | benchmark runner | No | measurement-only; do not treat as backend optimization tags |
@@ -88,7 +88,7 @@ perf AOT lane の正本ルートは次だけ。
 - `HAKO_BACKEND_COMPAT_REPLAY`
 - `HAKO_LLVM_OPT_LEVEL`
 - `NYASH_LLVM_OPT_LEVEL`
-- `NYASH_EMIT_EXE_NYRT`
+- `--emit-exe-nyrt`（hakorune は `NYASH_EMIT_EXE_NYRT` を読まない。読むのは旧い 4 引数の C ABI の link 入口だけ）
 - `HAKO_AOT_LDFLAGS`
 
 これは Rust transport / C ABI / `ny-llvmc` / link に届く。

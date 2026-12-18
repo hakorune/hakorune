@@ -143,11 +143,10 @@ ExternCall (env.*) and println normalization: `docs/reference/runtime/externcall
 ### Minimal ENV (compat/proof vs LLVM harness)
 - Mainline selfhost route:
   - `tools/selfhost/run.sh --runtime --runtime-route mainline --input apps/examples/string_p0.hako`
-- LLVM harness: set three variables so the runner finds the harness and runtime.
+- LLVM harness: set two variables so the runner finds the harness. The runtime is the directory named with `--emit-exe-nyrt DIR`, else the directory of the running `hakorune` (no environment variable, project root or working directory is searched).
   - `NYASH_LLVM_USE_HARNESS=1`
   - `NYASH_NY_LLVM_COMPILER=$HAKO_ROOT/target/release/ny-llvmc`
-  - `NYASH_EMIT_EXE_NYRT=$HAKO_ROOT/target/release`
-  - Example: `NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc NYASH_EMIT_EXE_NYRT=target/release target/release/hakorune --backend llvm apps/ny-llvm-smoke/main.hako`
+  - Example: `NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc target/release/hakorune --backend llvm apps/ny-llvm-smoke/main.hako`
 
 ### DebugHub Quick Guide
 - Enable: `NYASH_DEBUG_ENABLE=1`
@@ -291,7 +290,6 @@ cargo build --release -p nyash-llvm-compiler && cargo build --release --features
 # Emit and run native executable via crate backend (ny-llvmc)
 NYASH_LLVM_USE_HARNESS=1 \
 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc \
-NYASH_EMIT_EXE_NYRT=target/release \
   target/release/hakorune --backend llvm --emit-exe myapp program.hako
 ./myapp
 
@@ -350,7 +348,7 @@ Key options (minimal)
 - `--target <triple>` (only when needed)
 
 Notes
-- Prepare the C ABI shim and runtime archives with the commands in the LLVM AOT section above. `--build` looks in `target/release` for the archives. Use `--emit-exe-nyrt <directory>` to select another runtime.
+- Prepare the C ABI shim and runtime archives with the commands in the LLVM AOT section above. Without `--emit-exe-nyrt`, the built `hakorune` links the archives next to itself (`target/release`); `--emit-exe-nyrt <directory>` names another runtime and is passed on as given.
 
 
 ## 📊 **Performance Benchmarks**

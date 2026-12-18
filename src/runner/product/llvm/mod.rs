@@ -147,7 +147,9 @@ impl NyashRunner {
                 Some(filename),
                 prepared_imports,
                 pipeline_plan.compile_options,
-                self.config.emit_exe_nyrt.is_some(),
+                // An object adds no link requirement: a Ready program goes to
+                // V4 only when the caller named the runtime.
+                self.runtime_directory.named().is_some(),
                 |view, _verification| {
                     if crate::runner::modes::common_util::exec::selected_dynamic_aot_metadata_present(view.module())? {
                         return Err("selected Dynamic object emission is not a live Boundary artifact route; request --emit-exe".to_owned());
@@ -155,7 +157,7 @@ impl NyashRunner {
                     if crate::host_providers::llvm_codegen::try_compile_published_view_object(
                         view,
                         out_path,
-                        self.config.emit_exe_nyrt.as_deref(),
+                        self.runtime_directory.view(),
                     )? {
                         Ok(())
                     } else {
@@ -234,8 +236,7 @@ impl NyashRunner {
             return;
         }
 
-        let runtime_dir = self.config.emit_exe_nyrt.as_deref();
-        match execute_via_harness_or_fallback(&module, selected_dynamic, runtime_dir) {
+        match execute_via_harness_or_fallback(&module, selected_dynamic, self.runtime_directory.view()) {
             Ok(outcome) => {
                 pipeline_report.execution_backend = outcome.backend;
                 pipeline_report.llvm_fallback_used = outcome.fallback_used;
@@ -256,17 +257,24 @@ struct LlvmExecutionOutcome {
     fallback_reason: &'static str,
 }
 
-/// `runtime_dir` is the caller's `--emit-exe-nyrt`: when named, both the
-/// selected Dynamic bundle and the compatibility harness link that directory.
+/// `runtime` is the runner's one resolution: both the selected Dynamic bundle
+/// and the compatibility harness link its legacy archive.
 fn execute_via_harness_or_fallback(
     module: &nyash_rust::mir::MirModule,
     selected_dynamic: bool,
-    runtime_dir: Option<&str>,
+    runtime: crate::host_providers::llvm_codegen::RuntimeDirectoryV1<'_>,
 ) -> Result<LlvmExecutionOutcome, LlvmRunError> {
+    let runtime_dir = runtime.directory_with(
+        crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
+        crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
+    );
     if selected_dynamic {
+        let runtime_dir = runtime_dir.map_err(|error| {
+            LlvmRunError::fatal(format!("selected Dynamic NyRt archive error: {error}"))
+        })?;
         let code = boundary_executor::BoundaryExecutorBox::try_execute_selected_dynamic(
             module,
-            runtime_dir,
+            &runtime_dir,
         )?;
         return Ok(LlvmExecutionOutcome {
             code,
@@ -276,7 +284,16 @@ fn execute_via_harness_or_fallback(
         });
     }
     let policy = LlvmHarnessInvocationPolicyV1::capture();
-    match harness_executor::HarnessExecutorBox::try_execute(module, &policy, runtime_dir) {
+    // A harness whose runner-side precheck is bypassed may run without a
+    // runtime directory (ny-llvmc then refuses); otherwise none is an error.
+    let harness = match runtime_dir {
+        Ok(dir) => harness_executor::HarnessExecutorBox::try_execute(module, &policy, Some(&dir)),
+        Err(_) if policy.child_nyrt_precheck_bypass => {
+            harness_executor::HarnessExecutorBox::try_execute(module, &policy, None)
+        }
+        Err(error) => Err(LlvmRunError::fatal(error)),
+    };
+    match harness {
         Ok(code) => Ok(LlvmExecutionOutcome {
             code,
             backend: "ny_llvmc_exe",

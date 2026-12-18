@@ -160,7 +160,7 @@ pub fn build_command() -> Command {
                     "emit-wat", "compile-wasm", "build", "run-task", "benchmark", "emit-cfg",
                 ]),
         )
-        .arg(Arg::new("emit-exe-nyrt").long("emit-exe-nyrt").value_name("DIR").help("Runtime directory for --emit-exe, --backend llvm execution, or selected lifecycle OBJ. Lifecycle uses libnyash_lifecycle_kernel.a; other EXE routes use libnyash_kernel.a."))
+        .arg(Arg::new("emit-exe-nyrt").long("emit-exe-nyrt").value_name("DIR").help("Runtime directory for --emit-exe, --dump-physical-program, --backend llvm execution, or selected lifecycle OBJ (default: the directory of the running hakorune). Lifecycle uses libnyash_lifecycle_kernel.a; other EXE routes use libnyash_kernel.a."))
         .arg(Arg::new("emit-exe-libs").long("emit-exe-libs").value_name("FLAGS").help("Extra linker flags for ny-llvmc when emitting executable"))
         .arg(Arg::new("allocator-hook-dry-run").long("allocator-hook-dry-run").help("[Diagnostic] Validate explicit allocator hook plan/proof TOML without activating hooks").action(clap::ArgAction::SetTrue))
         .arg(Arg::new("allocator-hook-plan").long("allocator-hook-plan").value_name("FILE").help("[Diagnostic] Allocator hook plan TOML for --allocator-hook-dry-run"))

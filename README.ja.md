@@ -207,7 +207,6 @@ cargo build --release -p nyash-llvm-compiler && cargo build --release --features
 # ny‑llvmc（クレート backend）で EXE を生成して実行（内部でハーネスを使用）
 NYASH_LLVM_USE_HARNESS=1 \
 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc \
-NYASH_EMIT_EXE_NYRT=target/release \
   $NYASH_BIN --backend llvm --emit-exe myapp program.hako
 ./myapp
 
@@ -276,11 +275,10 @@ $NYASH_BIN --run-task smoke_obj_array
 - 現状は最小機能（OS別/依存/並列は未対応）。
 
 ### LLVM クレートとハーネスの環境変数
-- LLVM（クレート/内部ハーネス）実行: 下記3つだけ設定してね。
+- LLVM（クレート/内部ハーネス）実行: 下記2つを設定してね。ランタイムは `--emit-exe-nyrt DIR` で指定した dir、無ければ動いている `hakorune` と同じ dir です（環境変数・プロジェクトの root・作業 dir は探しません）。
   - `NYASH_LLVM_USE_HARNESS=1`
   - `NYASH_NY_LLVM_COMPILER=$NYASH_ROOT/target/release/ny-llvmc`
-  - `NYASH_EMIT_EXE_NYRT=$NYASH_ROOT/target/release`
-  - 例: `NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc NYASH_EMIT_EXE_NYRT=target/release $NYASH_BIN --backend llvm apps/ny-llvm-smoke/main.hako`
+  - 例: `NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc $NYASH_BIN --backend llvm apps/ny-llvm-smoke/main.hako`
 
 ### DebugHub かんたんガイド
 - 有効化: `NYASH_DEBUG_ENABLE=1`
@@ -315,7 +313,7 @@ $NYASH_BIN --build hako.toml \
 - `--target <triple>`（必要時のみ）
 
 注意
-- C ABI shim と静的ランタイムは上の LLVM AOT の手順で準備します。`--build` は `target/release` からアーカイブを選びます。`--emit-exe-nyrt <directory>` で別のランタイムを指定できます。
+- C ABI shim と静的ランタイムは上の LLVM AOT の手順で準備します。`--emit-exe-nyrt` が無ければ、build した `hakorune` が自分と同じ dir（`target/release`）のアーカイブを使います。`--emit-exe-nyrt <directory>` で別のランタイムを指定すると、そのまま渡します。
 
 
 ## 📊 **パフォーマンスベンチマーク**

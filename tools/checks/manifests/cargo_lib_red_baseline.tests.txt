@@ -142,6 +142,9 @@ host_providers::llvm_codegen::runtime_abi_descriptor::tests::rejects_each_bad_op
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::rejects_layout_mismatch_before_session_use
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::rejects_nonzero_target_padding
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::selects_actual_lifecycle_archive_and_rejects_renamed_legacy
+host_providers::llvm_codegen::runtime_directory::tests::archives_are_taken_only_where_resolved
+host_providers::llvm_codegen::runtime_directory::tests::default_is_the_directory_of_the_running_compiler
+host_providers::llvm_codegen::runtime_directory::tests::named_relative_directory_becomes_absolute_on_receipt
 host_providers::llvm_codegen::transport_io::tests::input_survives_consumer_error_until_owner_drop
 host_providers::llvm_codegen::transport_io::tests::invocation_inputs_are_unique_and_drop_independently
 mir::a_prime_i64_physical_receipt::tests::receipt_slot_is_linear_and_clone_scrubs_capability

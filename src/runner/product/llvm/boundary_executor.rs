@@ -15,23 +15,17 @@ impl BoundaryExecutorBox {
     ///
     /// The selected route is Boundary-only: failures are terminal and never
     /// fall through to the compatibility harness or mock executor.
-    /// A runtime directory the caller named is used as given; only without
-    /// one does the selected lane fall back to its own directory.
+    /// `runtime_dir` is the runner's resolved runtime directory; the selected
+    /// lane has no directory of its own.
     #[cfg(feature = "llvm-boundary")]
     pub fn try_execute_selected_dynamic(
         module: &MirModule,
-        runtime_dir: Option<&str>,
+        runtime_dir: &str,
     ) -> Result<i32, LlvmRunError> {
         let exe_out = "tmp/nyash_llvm_run";
         let bundle = crate::runner::modes::common_util::selected_dynamic_artifact_bundle::
             selected_dynamic_bundle_path(exe_out);
-        let nyrt_dir = match runtime_dir {
-            Some(dir) => dir.to_owned(),
-            None => crate::runner::modes::common_util::exec::selected_dynamic_nyrt_dir()
-                .map_err(|error| {
-                    LlvmRunError::fatal(format!("selected Dynamic NyRt archive error: {error}"))
-                })?,
-        };
+        let nyrt_dir = runtime_dir.to_owned();
         let fence = crate::runner::modes::common_util::selected_dynamic_artifact_bundle::
             emit_selected_dynamic(
                 module,
@@ -53,7 +47,7 @@ impl BoundaryExecutorBox {
     #[cfg(not(feature = "llvm-boundary"))]
     pub fn try_execute_selected_dynamic(
         _module: &MirModule,
-        _runtime_dir: Option<&str>,
+        _runtime_dir: &str,
     ) -> Result<i32, LlvmRunError> {
         Err(LlvmRunError::fatal(
             "selected Dynamic Boundary requires the LLVM runner feature",

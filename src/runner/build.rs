@@ -32,13 +32,12 @@ pub(super) fn run_build_mvp_impl(runner: &NyashRunner, cfg_path: &str) -> Result
         || cwd.join(if cfg!(windows) { "app.exe" } else { "app" }),
         PathBuf::from,
     );
-    let runtime = runner.config.emit_exe_nyrt.as_deref().map_or_else(
-        || cwd.join("target").join("release"),
-        PathBuf::from,
-    );
+    // Only a runtime directory the caller named is passed on; otherwise the
+    // child that links resolves its own default (the directory it runs from).
+    let runtime = runner.runtime_directory.named();
     build_plugins(&cwd, &doc, profile, target)?;
     build_core(profile, target)?;
-    build_product::build_product_artifact(&cwd, profile, &app, &out, &runtime)?;
+    build_product::build_product_artifact(&cwd, profile, &app, &out, runtime)?;
 
     println!("✅ Success: {}", out.display());
     Ok(())

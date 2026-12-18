@@ -58,7 +58,7 @@ impl MirCompilerBox {
         filename: Option<&str>,
         imports: HashMap<String, String>,
         options: LlvmCompileOptions,
-        runtime_explicit: bool,
+        ready_to_lifecycle: bool,
         consume: impl for<'m> FnOnce(
             &crate::mir::function::PublishedMirBackendView<'m>,
             &Result<(), Vec<crate::mir::VerificationError>>,
@@ -68,7 +68,7 @@ impl MirCompilerBox {
             compiler.compile_normal_with_published(
                 request
                     .with_runtime_object_storage()
-                    .with_explicit_runtime_v1(runtime_explicit),
+                    .with_ready_to_lifecycle_v1(ready_to_lifecycle),
                 consume,
             )
         })

@@ -6,14 +6,15 @@ pub(super) fn build_product_artifact(
     profile: &str,
     app: &str,
     out: &Path,
-    runtime: &Path,
+    runtime: Option<&Path>,
 ) -> Result<(), String> {
     println!("[emit] LLVM executable → {}", out.display());
-    let status = std::process::Command::new(hakorune_cli_bin_path(cwd, profile))
-        .args(["--backend", "mir", "--verify", "--emit-exe"])
-        .arg(out)
-        .arg("--emit-exe-nyrt")
-        .arg(runtime)
+    let mut command = std::process::Command::new(hakorune_cli_bin_path(cwd, profile));
+    command.args(["--backend", "mir", "--verify", "--emit-exe"]).arg(out);
+    if let Some(runtime) = runtime {
+        command.arg("--emit-exe-nyrt").arg(runtime);
+    }
+    let status = command
         .arg(app)
         .status()
         .map_err(|e| format!("spawn hakorune LLVM EXE emit: {e}"))?;

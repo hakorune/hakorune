@@ -262,7 +262,7 @@ pub(super) fn initializer_core_i64_reaches_the_normal_compiler_with_original_rea
                 // physical input, not the CLI's choice without a runtime.
                 crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
                     .for_closed_app_executable()
-                    .with_explicit_runtime_v1(true),
+                    .with_ready_to_lifecycle_v1(true),
                 |view, verification| {
                     verification.as_ref().map_err(|errors| format!("{errors:?}"))?;
                     let input = view.issue_lifecycle_physical_abi_input()?;
