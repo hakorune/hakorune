@@ -501,30 +501,27 @@
    "class": "SemanticFacts",
    "producer": {
     "owners": [
-     "src/mir/builder/emission/phi_lifecycle.rs",
      "src/mir/builder/function_lowering_state.rs",
      "src/mir/builder/module_finalization_function_metadata.rs"
     ],
     "anchors": [
      "src/mir/builder/module_finalization_function_metadata.rs:38:value_origin_callers"
     ],
-    "count": 3,
+    "count": 2,
     "kind": "observed_mutation"
    },
    "production_consumer": {
     "owners": [
-     "src/mir/builder/builder_emit.rs",
-     "src/mir/builder/emission/phi_lifecycle.rs",
      "src/mir/builder/function_lowering_state.rs",
      "src/mir/builder/module_finalization_function_metadata.rs",
      "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_closure.rs",
      "src/mir/passes/string_corridor_sink/shared.rs"
     ],
     "anchors": [
-     "src/mir/builder/builder_emit.rs:428:value_origin_callers",
+     "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_closure.rs:198:value_origin_callers",
      "src/mir/passes/string_corridor_sink/shared.rs:651:value_origin_callers"
     ],
-    "count": 6
+    "count": 4
    },
    "backend_consumer": {
     "role": "none",

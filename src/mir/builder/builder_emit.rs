@@ -419,15 +419,6 @@ impl MirBuilder {
 
         if let Some(dst) = dst_value_for_metadata {
             self.record_value_origin_caller(dst, caller);
-            if let (Some(origin_caller), Some(function)) = (
-                self.value_origin_caller(dst).map(str::to_owned),
-                self.function_state.current_function.as_mut(),
-            ) {
-                function
-                    .metadata
-                    .value_origin_callers
-                    .insert(dst, origin_caller);
-            }
         }
 
         if let Some(prepared) = prepared_phi_completion {

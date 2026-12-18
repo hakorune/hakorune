@@ -84,12 +84,9 @@ pub(in crate::mir::builder) fn define_provisional_phi(
         .ok_or_else(|| format!("[freeze:contract][phi_lifecycle/define_no_function] tag={tag}"))?;
     let physical = builder.function_state.local_ssa_correspondence.prepare_provisional_phi_v1(function, block, dst)?;
     let span = builder.metadata_ctx.current_span();
-    let origin_caller = if crate::config::env::joinir_dev::debug_enabled() {
+    if crate::config::env::joinir_dev::debug_enabled() {
         builder.record_value_origin_caller(dst, std::panic::Location::caller());
-        builder.value_origin_caller(dst).map(str::to_owned)
-    } else {
-        None
-    };
+    }
     let func = builder
         .function_state
         .current_function
@@ -100,10 +97,6 @@ pub(in crate::mir::builder) fn define_provisional_phi(
                 tag
             )
         })?;
-
-    if let Some(loc) = origin_caller {
-        func.metadata.value_origin_callers.insert(dst, loc);
-    }
 
     if crate::config::env::joinir_dev::debug_enabled() {
         let ring0 = hakorune_runtime::runtime::get_global_ring0();
@@ -199,12 +192,9 @@ pub(in crate::mir::builder) fn define_final_from_prepared_completion(
     let mut inputs = prepared_completion.logical_inputs().to_vec();
 
     let span = builder.metadata_ctx.current_span();
-    let origin_caller = if crate::config::env::joinir_dev::debug_enabled() {
+    if crate::config::env::joinir_dev::debug_enabled() {
         builder.record_value_origin_caller(dst, std::panic::Location::caller());
-        builder.value_origin_caller(dst).map(str::to_owned)
-    } else {
-        None
-    };
+    }
     {
         let func = builder
             .function_state
@@ -221,10 +211,6 @@ pub(in crate::mir::builder) fn define_final_from_prepared_completion(
             *incoming = crate::mir::builder::ssa::phi_input_materializer::for_pred(
                 func, *pred, *incoming, tag, "phi",
             )?;
-        }
-
-        if let Some(loc) = origin_caller {
-            func.metadata.value_origin_callers.insert(dst, loc);
         }
 
         // Sort inputs by block ID (SSA invariant)
