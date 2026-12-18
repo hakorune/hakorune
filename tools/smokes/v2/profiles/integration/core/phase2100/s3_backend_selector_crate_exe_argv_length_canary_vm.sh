@@ -29,7 +29,7 @@ if ! NYASH_JSON_ONLY=1 bash "$ROOT/tools/smokes/v2/lib/emit_mir_route.sh" --rout
 fi
 
 if ! NYASH_LLVM_BACKEND=crate NYASH_EXE_ARGV=1 \
-     bash "$ROOT/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe -o "$EXE_OUT" --quiet >/dev/null 2>&1; then
+     bash "$ROOT/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe --nyrt "$ROOT/target/release" -o "$EXE_OUT" --quiet >/dev/null 2>&1; then
   echo "[SKIP] argv_len: failed to build EXE"; exit 0
 fi
 

@@ -211,8 +211,7 @@ build_with_stage1_cli_bootstrap() {
 
   if ! NYASH_LLVM_BACKEND=crate \
     NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-    NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe -o "$OUT" --quiet >/dev/null; then
+      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" -o "$OUT" --quiet >/dev/null; then
     echo "[stage1] stage1-cli bootstrap ny_mir_builder failed: $ENTRY" >&2
     cleanup_stage_temp_files "$tmp_prog_raw" "$tmp_prog" "$tmp_mir_raw" "$tmp_mir"
     return 1
@@ -235,8 +234,7 @@ build_with_launcher_bootstrap() {
 
   if ! NYASH_LLVM_BACKEND=crate \
     NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-    NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe -o "$OUT" --quiet >/dev/null; then
+      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" -o "$OUT" --quiet >/dev/null; then
     echo "[stage1] launcher bootstrap ny_mir_builder failed: $ENTRY" >&2
     return 1
   fi
@@ -432,8 +430,7 @@ if [ "$SKIPPED_BUILD" -ne 1 ]; then
         bash "$ROOT/tools/build_hako_llvmc_ffi.sh" >/dev/null
         if ! NYASH_LLVM_BACKEND=crate \
           NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-          NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe -o "$OUT" --quiet >/dev/null; then
+      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" -o "$OUT" --quiet >/dev/null; then
           echo "[stage1] stage1-cli bootstrap ny_mir_builder failed: $ENTRY" >&2
           exit 1
         fi
@@ -472,8 +469,7 @@ if [ "$SKIPPED_BUILD" -ne 1 ]; then
         bash "$ROOT/tools/build_hako_llvmc_ffi.sh" >/dev/null
         if ! NYASH_LLVM_BACKEND=crate \
           NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-          NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe -o "$OUT" --quiet >/dev/null; then
+      bash "$ROOT/tools/ny_mir_builder.sh" --in "$tmp_mir" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" -o "$OUT" --quiet >/dev/null; then
           echo "[stage1] launcher bootstrap ny_mir_builder failed: $ENTRY" >&2
           exit 1
         fi

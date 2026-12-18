@@ -150,8 +150,7 @@ echo "[emit] MIR JSON: $TMP_JSON ($(wc -c < "$TMP_JSON") bytes)"
 # 2) Build EXE via crate backend (ny-llvmc)
 NYASH_LLVM_BACKEND=crate \
 NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT_DIR/target/release/ny-llvmc}" \
-NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT_DIR/target/release}" \
-  bash "$ROOT_DIR/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe -o "$OUT" --quiet >/dev/null
+  bash "$ROOT_DIR/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT_DIR/target/release}" -o "$OUT" --quiet >/dev/null
 echo "[link] EXE: $OUT"
 
 if [[ "$DO_RUN" = "1" ]]; then
