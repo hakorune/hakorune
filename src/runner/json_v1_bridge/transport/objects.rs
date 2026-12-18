@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::shape::{array, boolean, error, fields, handle_name, id, id_value, string};
 use crate::mir::{MirFunction, MirInstruction as MI, MirType, ValueId};
+use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
 use serde_json::Value;
 
 struct ObjectRow {
@@ -71,23 +72,62 @@ impl ObjectTable {
         Ok(object)
     }
 
-    /// The box name and declared type of `{object, ordinal}`.
-    pub(super) fn field(&self, value: &Value) -> Result<(u32, u32, &str, &MirType), String> {
-        fields(value, &["object", "ordinal"], &[])?;
+    /// The declared box of a row's `object` number, and its name.
+    pub(super) fn object(&self, value: &Value) -> Result<(CanonicalObjectIdV1, &str), String> {
         let object = id(value, "object")?;
-        let ordinal = id_value(&value["ordinal"])?;
         let row = self.rows.get(&object).ok_or_else(|| error("undeclared-object"))?;
-        let ty = row.fields.get(ordinal as usize).ok_or_else(|| error("field-ordinal"))?;
         self.used.borrow_mut().insert(object);
-        Ok((object, ordinal, &row.name, ty))
+        Ok((CanonicalObjectIdV1::from_declaration_index(object as usize).ok_or_else(|| error("id-range"))?, &row.name))
     }
 
-    /// A box handle here is a borrowed parameter that only ever bases an
-    /// exact-slot write of its own box: it is not copied, passed, stored or
-    /// returned, so it is never counted as an acquired Home. Each write
-    /// stores an i64 under a Borrowed frame whose Fault edge only returns
-    /// that frame's Fault.
-    pub(super) fn validate_borrowed_writes(&self, function: &MirFunction) -> Result<(), String> {
+    /// A declared field `{object, ordinal}`.
+    pub(super) fn field(&self, value: &Value) -> Result<CanonicalFieldRefV1, String> {
+        fields(value, &["object", "ordinal"], &[])?;
+        let (object, _) = self.object(value)?;
+        let ordinal = id_value(&value["ordinal"])?;
+        if ordinal as usize >= self.rows[&object.declaration_index()].fields.len() {
+            return Err(error("field-ordinal"));
+        }
+        CanonicalFieldRefV1::from_declaration_ordinal(object, ordinal as usize).ok_or_else(|| error("id-range"))
+    }
+
+    /// The Homes of one function and their boxes: an allocation's Normal
+    /// result and the copies of it. Types follow the allocation, not the
+    /// value table, which is only compared against them.
+    fn homes<'a>(&'a self, function: &MirFunction) -> BTreeMap<ValueId, &'a str> {
+        use crate::mir::instruction::InvokeOperation;
+        let mut homes = BTreeMap::new();
+        for (block, row) in function.blocks.iter() {
+            let Some(MI::Invoke { operation: InvokeOperation::NewBox { object }, normal_landing, .. }) = &row.terminator else {
+                continue;
+            };
+            let Some(declared) = self.rows.get(&object.declaration_index()) else { continue };
+            for landed in function.blocks.get(normal_landing).into_iter().flat_map(|landing| &landing.instructions) {
+                if let MI::InvokeNormalResult { invoke_block, dst } = landed {
+                    if invoke_block == block {
+                        homes.insert(*dst, declared.name.as_str());
+                    }
+                }
+            }
+        }
+        let copies: Vec<_> = function.blocks.values().flat_map(|block| &block.instructions)
+            .filter_map(|row| match row { MI::Copy { dst, src } => Some((*dst, *src)), _ => None })
+            .collect();
+        while let Some((dst, name)) = copies.iter()
+            .find_map(|(dst, src)| (!homes.contains_key(dst)).then(|| homes.get(src).map(|name| (*dst, *name))).flatten())
+        {
+            homes.insert(dst, name);
+        }
+        homes
+    }
+
+    /// A box handle is a borrowed parameter or a Home. A borrowed one only
+    /// ever bases an exact-slot write of its own box: it is not copied,
+    /// passed, stored or returned, so it is never counted as an acquired
+    /// Home. Each write stores an i64 under a Borrowed frame whose Fault edge
+    /// only returns that frame's Fault. A Birth's receiver is a Home of its
+    /// own box and its actuals are i64. Every Home's path is the closed walk's.
+    pub(super) fn validate_handles(&self, function: &MirFunction) -> Result<(), String> {
         use crate::mir::instruction::{FaultFrameMode, InvokeOperation};
         let handles: BTreeMap<ValueId, &str> = function
             .params
@@ -98,9 +138,10 @@ impl ObjectTable {
                 _ => None,
             })
             .collect();
+        let homes = self.homes(function);
         for (value, ty) in &function.metadata.value_types {
             if let MirType::Box(name) = ty {
-                if handles.get(value) != Some(&name.as_str()) {
+                if handles.get(value).or_else(|| homes.get(value)) != Some(&name.as_str()) {
                     return Err(error("handle-definition"));
                 }
             }
@@ -117,8 +158,20 @@ impl ObjectTable {
                 }
             }
         }
+        let integer = |value: &ValueId| {
+            matches!(defining.get(value), Some(MI::Const { value: crate::mir::ConstValue::Integer(_), .. }))
+                || function.metadata.value_types.get(value) == Some(&MirType::Integer)
+        };
         for block in function.blocks.values() {
             for row in block.all_instructions() {
+                if let MI::Invoke { operation: InvokeOperation::Birth(birth), .. } = row {
+                    if homes.get(&birth.receiver) != Some(&birth.key.owner()) {
+                        return Err(error("birth-receiver"));
+                    }
+                    if !birth.arguments.iter().all(|argument| argument.value().as_ref().is_some_and(integer)) {
+                        return Err(error("birth-argument-type"));
+                    }
+                }
                 let write = match row {
                     MI::Invoke { operation: InvokeOperation::FieldSet { field, base, value, .. }, fault_frame, fault_landing, .. } =>
                         Some((field, *base, *value, *fault_frame, *fault_landing)),
@@ -134,9 +187,7 @@ impl ObjectTable {
                 if handles.get(&base) != Some(&row_object.name.as_str()) {
                     return Err(error("foreign-field"));
                 }
-                let integer = matches!(defining.get(&value), Some(MI::Const { value: crate::mir::ConstValue::Integer(_), .. }))
-                    || function.metadata.value_types.get(&value) == Some(&MirType::Integer);
-                if !integer {
+                if !integer(&value) {
                     return Err(error("field-value-type"));
                 }
                 if frames.get(&frame) != Some(&FaultFrameMode::Borrowed) {

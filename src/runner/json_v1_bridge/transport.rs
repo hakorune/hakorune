@@ -6,7 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 #[cfg(test)]
 mod array_seed_tests;
 #[cfg(test)]
+mod box_life_tests;
+#[cfg(test)]
 mod box_tests;
+mod box_operation;
 mod correspondence;
 mod instruction;
 mod objects;
@@ -333,7 +336,7 @@ fn validate_function(
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
     if let Some(objects) = &profile.objects {
-        objects.validate_borrowed_writes(&function)?;
+        objects.validate_handles(&function)?;
         objects.validate_text(&function)?;
     }
     if profile.version.seed() {
@@ -349,7 +352,7 @@ fn validate_function(
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
-    crate::mir::ownership_ssa::verify_closed_array_homes(&function)
+    crate::mir::ownership_ssa::verify_closed_homes(&function)
         .map_err(|issue| format!("{}: {issue:?}", error("closed-ownership")))?;
     Ok(function)
 }

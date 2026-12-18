@@ -158,8 +158,8 @@ pub(super) fn parse(
                 parse_array_operation(value)?
             } else if strings {
                 InvokeOperation::String(parse_string_operation(value)?)
-            } else if value["kind"] == "field_set" && profile.objects.is_some() {
-                parse_field_set(value, profile)?
+            } else if let Some(operation) = super::box_operation::parse(value, definitions, profile)? {
+                operation
             } else {
                 fields(value, &["kind", "result", "call"], &[])?;
                 if value["kind"] != "call" || value["result"] != "i64" {
@@ -285,26 +285,6 @@ fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> 
             }
         }
         _ => return Err(error("invoke-outside-profile")),
-    })
-}
-
-/// A v3 exact-slot write of a declared i64 field; its owner, value type and
-/// exits are checked once the function is read (`objects::validate_borrowed_writes`).
-fn parse_field_set(row: &Value, profile: &super::ProfileV1) -> Result<InvokeOperation, String> {
-    fields(row, &["kind", "mode", "field", "base", "value"], &[])?;
-    if row["mode"] != "exact_slot" {
-        return Err(error("field-set-mode"));
-    }
-    let objects = profile.objects.as_ref().ok_or_else(|| error("invoke-outside-profile"))?;
-    let (object, ordinal, _, _) = objects.field(&row["field"])?;
-    let object = hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(object as usize)
-        .ok_or_else(|| error("id-range"))?;
-    Ok(InvokeOperation::FieldSet {
-        mode: crate::mir::instruction::FieldSetModeV1::ExactSlot,
-        field: hakorune_mir_defs::CanonicalFieldRefV1::from_declaration_ordinal(object, ordinal as usize)
-            .ok_or_else(|| error("id-range"))?,
-        base: ValueId::new(id(row, "base")?),
-        value: ValueId::new(id(row, "value")?),
     })
 }
 

@@ -140,7 +140,8 @@ pub(super) fn verify_homes(
     let counted_slots: BTreeSet<_> = super::verify::counted::counted_operations(function)
         .map(crate::mir::instruction::CountedBoxInvokeOperation::value)
         .collect();
-    let strict = super::contains_counted_box_v1(function);
+    // Counted values and closed roots: every Home verifies, none starts published.
+    let strict = super::contains_counted_box_v1(function) || owner.is_closed();
     let outside = |verdict| {
         if strict {
             Err(Error::UnsupportedManagedInstruction { block: function.entry_block })

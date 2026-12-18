@@ -10,7 +10,7 @@ mod verify;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use closed_root::verify_closed_array_homes;
+pub(crate) use closed_root::verify_closed_homes;
 pub(crate) use error::OwnershipSsaErrorV1;
 #[cfg(test)]
 pub(crate) use model::OwnershipOperationKindV1;

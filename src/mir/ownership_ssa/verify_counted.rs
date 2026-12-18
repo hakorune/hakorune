@@ -129,7 +129,7 @@ pub(super) fn slots(
                 })
                 .ok_or_else(unsupported)?,
         ),
-        OwnershipFunctionOwnerV1::ClosedArrayRoot(_) => None,
+        OwnershipFunctionOwnerV1::ClosedArrayRoot(_) | OwnershipFunctionOwnerV1::ClosedBoxRoot(_) => None,
         #[cfg(test)]
         OwnershipFunctionOwnerV1::Legacy(_) => return Err(unsupported()),
     };
