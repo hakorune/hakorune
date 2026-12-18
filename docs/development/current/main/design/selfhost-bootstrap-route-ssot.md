@@ -138,6 +138,7 @@ Verified seed and minimum bootstrap version (2026-12-08、ユーザーの決定�
   - 生成した Stage2 自身で Stage3 を作り、Stage2 と Stage3 を作った公開 MIR がバイト一致する。許す差があるなら、意味の無い差だけを規則に書く。
   - 同じ固定コーパスを両世代に渡し、正例の出力・終了値、Fault、拒否例の診断が期待値と合う。
   - 空の作業場所で、ハッシュを照合した種から次の版を作り直せる。
+  - 回帰の確かめ(昇格の条件ではない、2026-12-18): `tools/checks/manifests/seed_v2_manifest.toml` が、保存した v2 の種(`apps/tests/corpus/seed-v2/`)の版・長さ・SHA-256 と期待値を持ち、`tools/checks/seed_v2_check.sh` がそれを照合してから、既存の種の道(`--mir-json-file … --emit-exe`)で空の作業場所に EXE を作って比べる。Stage2/3 の一致と次の版の作り直しは、selfhost の後のまま。
 - 置き場所: Git にはソース・作り直し方・小さな manifest(前の種、commit、entry、全 import と設定、MIR・runtime ABI の版、backend・LLVM・linker・runtime の版、target とビルド引数、成果物のハッシュ)・固定コーパスと期待値を置く。大きな MIR と OS ごとの EXE は、印の付いた GitHub Release に置く。
   - Rust の frontend を固める印には、Rust の toolchain の版(`rust-toolchain.toml`)と `Cargo.lock` も入れる。何年か後でも同じ Rust の版で作り直せるようにするため。依存 crate の取得が将来できなくなる心配があれば、その印の時に crate の控え(vendor)も Release に置く(2026-12-08 に、版の固定が無い事を見つけた)。
 - 公開 MIR と C 用の物理 JSON(2026-12-09、ユーザーの決定):
