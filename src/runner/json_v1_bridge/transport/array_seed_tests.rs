@@ -63,7 +63,7 @@ fn emit(module: &MirModule) -> Result<String, String> {
     )
 }
 
-fn seed() -> Value {
+pub(super) fn seed() -> Value {
     parse_wire_json(&emit(&local_array_root()).unwrap()).unwrap()
 }
 

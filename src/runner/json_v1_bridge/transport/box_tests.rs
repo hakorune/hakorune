@@ -299,3 +299,47 @@ fn v3_entry_contracts_are_restored_from_declared_i64_formals() {
     let error = refused(&short);
     assert!(error.contains("/declared-parameters]"), "{error}");
 }
+
+/// The exit contract of an explicit `i64` return is rebuilt from the saved
+/// `declared_return_type_name` by the writer's one rule; every Normal exit
+/// must give back a proven i64. Only v3 has the key.
+#[test]
+fn v3_exit_contract_is_restored_from_the_declared_i64_return() {
+    let declared = |value: Value| {
+        let mut document = document();
+        functions(&mut document)[3]["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = value;
+        document
+    };
+    let main = decoded(&declared(json!("i64")), "main");
+    assert_eq!(main.metadata.declared_return_type_name.as_deref(), Some("i64"));
+    let contract = main.metadata.return_exit_contract.unwrap();
+    assert_eq!((contract.declared_type_name.as_str(), contract.runtime_check_required, contract.proof_elision_allowed),
+        ("i64", true, false));
+    // No annotation, no key, no contract.
+    assert!(decoded(&document(), "main").metadata.return_exit_contract.is_none());
+    let mut cases: Vec<(&str, Value)> = vec![
+        ("exit-contract", declared(json!("usize"))),
+        ("exit-contract", declared(Value::Null)),
+        ("exit-contract", declared(json!(""))),
+    ];
+    let mut mismatched = declared(json!("i64"));
+    functions(&mut mismatched)[3]["metadata"]["canonical_transport_v1"]["signature"]["return_type"] = json!("unknown");
+    cases.push(("exit-contract", mismatched));
+    let mut valueless = declared(json!("i64"));
+    functions(&mut valueless)[3]["blocks"][0]["instructions"][1]["value"] = Value::Null;
+    cases.push(("exit-value", valueless));
+    for (reason, document) in cases {
+        let error = refused(&document);
+        assert!(error.contains(&format!("/{reason}]")), "{reason}: {error}");
+    }
+    // v1 and v2 keep their closed contract keys.
+    let mut v1 = super::tests::emit(&super::tests::fixture());
+    v1["functions"][0]["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = json!("i64");
+    let mut v2 = super::array_seed_tests::seed();
+    v2["functions"][0]["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = json!("i64");
+    for document in [v1, v2] {
+        assert_eq!(document["canonical_transport_v1"]["version"].as_u64().map(|v| v < 3), Some(true));
+        let error = validate_canonical_document_transport_v1(&document).unwrap_err();
+        assert!(error.contains("/missing-or-unknown-field]"), "{error}");
+    }
+}

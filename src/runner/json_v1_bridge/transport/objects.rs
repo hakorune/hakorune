@@ -151,36 +151,17 @@ impl ObjectTable {
             }
         }
         let mut frames = BTreeMap::new();
-        let mut defining = BTreeMap::new();
         for block in function.blocks.values() {
             for row in block.all_instructions() {
                 if let MI::FaultFrameEnter { dst, mode } = row {
                     frames.insert(*dst, *mode);
                 }
-                if let Some(dst) = row.dst_value() {
-                    defining.insert(dst, row);
-                }
             }
         }
-        // An integer is a constant, an i64 formal on the existing i64 lane
-        // (or with no list), or a copy of one. A value table row alone proves
-        // nothing, and a tagged formal or its copy is never an integer.
-        let backed: BTreeSet<ValueId> = function.params.iter().zip(&function.signature.params).enumerate()
-            .filter(|(at, (_, ty))| **ty == MirType::Integer && carriers.is_none_or(|lanes|
-                lanes.get(*at) == Some(&hakorune_mir_ir::PhysicalCallableLaneCarrierV1::ExistingCallableI64)))
-            .map(|(_, (value, _))| *value)
-            .collect();
-        let integer = |value: &ValueId| {
-            let mut value = *value;
-            for _ in 0..=defining.len() {
-                match defining.get(&value) {
-                    Some(MI::Const { value: crate::mir::ConstValue::Integer(_), .. }) => return true,
-                    Some(MI::Copy { src, .. }) => value = *src,
-                    _ => return backed.contains(&value),
-                }
-            }
-            false
-        };
+        // A field write or a Birth actual carries a constant, a backed i64
+        // formal, or a copy of one.
+        let integers = super::integers::IntegersV1::of(function, carriers);
+        let integer = |value: &ValueId| integers.proves(*value, super::integers::IntegerProofV1::Direct);
         for block in function.blocks.values() {
             for row in block.all_instructions() {
                 if let MI::Invoke { operation: InvokeOperation::Birth(birth), .. } = row {
