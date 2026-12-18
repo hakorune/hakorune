@@ -106,7 +106,7 @@ fn v3_local_box_is_allocated_born_and_ended_on_every_path() {
     validate_canonical_document_transport_v1(&document).unwrap();
     let main = main_of(&document);
     assert_eq!(
-        crate::mir::ownership_ssa::verify_closed_homes(&main).unwrap(),
+        crate::mir::ownership_ssa::verify_closed_homes(&main, None).unwrap(),
         crate::mir::ownership_ssa::PublishedHomeVerdictV1::Verified
     );
     assert!(matches!(main.blocks[&BasicBlockId::new(8)].terminator,
@@ -166,6 +166,29 @@ fn v3_local_box_refuses_missing_reversed_repeated_and_healed_steps() {
     }
 }
 
+/// The carrier list the reader checked reaches the closed entry: an i64
+/// formal is closed with no list, and its non-empty list is refused, as
+/// the entry's condition says, with the same function otherwise.
+#[test]
+fn v3_local_box_entry_reads_the_checked_carrier_list() {
+    let with_formal = |carriers: Value| {
+        let mut document = document_with(main_blocks(), 13);
+        let main = &mut document["functions"][1];
+        main["params"] = json!([0]);
+        let declared = json!([{"name": "x", "declared_type_name": "i64", "implicit_receiver": false}]);
+        main["metadata"]["declared_param_decls"] = declared.clone();
+        let contract = &mut main["metadata"]["canonical_transport_v1"];
+        contract["declared_params"] = declared;
+        contract["signature"]["params"] = json!(["i64"]);
+        contract["physical_param_carriers"] = carriers;
+        main["metadata"]["value_types"]["0"] = json!("i64");
+        document
+    };
+    validate_canonical_document_transport_v1(&with_formal(Value::Null)).unwrap();
+    let error = refused(&with_formal(json!(["existing_callable_i64"])));
+    assert!(error.contains("/closed-ownership]"), "{error}");
+}
+
 /// The closed entry itself refuses what the wire cannot spell yet: a take
 /// into Birth, a Shared share, an owned result, an unproven alias, and a
 /// Birth and release with no allocation, which the walk would never visit.
@@ -197,6 +220,6 @@ fn closed_box_entry_refuses_takes_shares_owned_results_and_unproven_aliases() {
     for edit in edits {
         let mut function = main.clone();
         edit(&mut function);
-        assert!(crate::mir::ownership_ssa::verify_closed_homes(&function).is_err());
+        assert!(crate::mir::ownership_ssa::verify_closed_homes(&function, None).is_err());
     }
 }

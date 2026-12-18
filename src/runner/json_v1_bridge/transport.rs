@@ -221,7 +221,7 @@ fn validate_function(
         .and(symbols.get(name))
         .filter(|key| matches!(key.0, "instance_box_method" | "birth_constructor"))
         .map(|key| key.1);
-    validate_carriers(contract, &types, receiver)?;
+    let carriers = validate_carriers(contract, &types, receiver)?;
     nullable_string(contract, "source_file")?;
     if profile.version.seed()
         && contract["source_file"].as_str().is_some_and(|path| {
@@ -361,7 +361,7 @@ fn validate_function(
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
-    crate::mir::ownership_ssa::verify_closed_homes(&function)
+    crate::mir::ownership_ssa::verify_closed_homes(&function, carriers.as_deref())
         .map_err(|issue| format!("{}: {issue:?}", error("closed-ownership")))?;
     Ok(function)
 }
