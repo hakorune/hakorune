@@ -14,8 +14,12 @@ mod defaults;
 mod lifecycle_invocation;
 mod published_mir_object;
 mod runtime_abi_descriptor;
+mod runtime_directory;
 mod transport_io;
 pub use defaults::boundary_default_object_opts;
+pub(crate) use runtime_directory::{
+    ResolvedRuntimeDirectoryV1, RuntimeDirectoryV1, LEGACY_RUNTIME_ARCHIVE,
+};
 
 pub(crate) use published_mir_object::{
     dump_published_view_exe_program, emit_portable_string_exe,

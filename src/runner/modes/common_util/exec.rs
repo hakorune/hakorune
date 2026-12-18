@@ -25,7 +25,7 @@ fn hint_ny_llvmc_missing(path: &std::path::Path) -> String {
 fn hint_nyrt_missing(dir: &str) -> String {
     let lib = Path::new(dir).join("libnyash_kernel.a");
     format!(
-        "nyrt runtime not found (missing: {}).\nHints:\n  - Build it: cargo build -p nyash_kernel --release\n  - Or set env NYASH_EMIT_EXE_NYRT=/path/to/nyash_kernel/target/release\n",
+        "nyrt runtime not found (missing: {}).\nHints:\n  - Build it: cargo build -p nyash_kernel --release\n  - Name the runtime directory with --emit-exe-nyrt DIR; without it, the directory of the running hakorune is used\n",
         lib.display()
     )
 }
@@ -45,36 +45,26 @@ fn ambient_skip_nyrt_precheck() -> bool {
     crate::config::env::llvm_harness_child_nyrt_precheck_bypass()
 }
 
-fn default_nyrt_dir() -> String {
-    crate::config::env::emit_exe_nyrt_env()
-        .ok()
-        .or_else(|| hakorune_runtime::config::env::hako_root().map(|r| format!("{}/target/release", r)))
-        .unwrap_or_else(|| "target/release".to_string())
-}
-
-/// Resolve and verify the runtime archive directory for the selected Boundary
-/// lane.  Unlike ordinary compatibility execution, this path must always
-/// pass an explicit `--nyrt` value to `ny-llvmc`; the harness environment must
-/// not suppress the link input.
-#[cfg(feature = "llvm-boundary")]
-pub(crate) fn selected_dynamic_nyrt_dir() -> Result<String, String> {
-    let dir = default_nyrt_dir();
-    verify_nyrt_dir(&dir)?;
-    Ok(dir)
-}
-
+/// `nyrt_dir` is the runner's one resolution of the runtime directory
+/// (`--emit-exe-nyrt`, else the directory of the running hakorune). No
+/// directory is refused here; nothing falls back to the environment, a
+/// project root or the working directory.
 fn apply_nyrt_arg(
     cmd: &mut std::process::Command,
     nyrt_dir: Option<&str>,
     skip_precheck: bool,
 ) -> Result<(), String> {
-    let default_nyrt = default_nyrt_dir();
-    let nyrt_dir_final = nyrt_dir.unwrap_or(&default_nyrt);
-    if !skip_precheck {
-        verify_nyrt_dir(nyrt_dir_final)?;
-        cmd.arg("--nyrt").arg(nyrt_dir_final);
-    } else if let Some(explicit_nyrt) = nyrt_dir {
-        cmd.arg("--nyrt").arg(explicit_nyrt);
+    match nyrt_dir {
+        Some(dir) => {
+            if !skip_precheck {
+                verify_nyrt_dir(dir)?;
+            }
+            cmd.arg("--nyrt").arg(dir);
+        }
+        None if !skip_precheck => {
+            return Err(crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1.to_owned());
+        }
+        None => {}
     }
     Ok(())
 }
@@ -254,7 +244,7 @@ fn spawn_ny_llvmc_emit_exe_command(
     })?;
     if !status.success() {
         return Err(format!(
-            "ny-llvmc failed with status: {:?}.\nTry adding --emit-exe-libs (e.g. \"-ldl -lpthread -lm\") or set --emit-exe-nyrt to NyRT dir (e.g. target/release).",
+            "ny-llvmc failed with status: {:?}.\nTry adding --emit-exe-libs (e.g. \"-ldl -lpthread -lm\") or name the NyRT directory with --emit-exe-nyrt DIR.",
             status.code()
         ));
     }

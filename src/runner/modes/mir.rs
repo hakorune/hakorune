@@ -195,18 +195,18 @@ impl NyashRunner {
                         ).join("\n"));
                     }
                     present_mir(&groups, filename, view.module(), verification, view.ownership_coverage());
-                    let nyrt = groups.emit.emit_exe_nyrt.as_deref();
+                    let runtime = self.runtime_directory.view();
                     match artifact {
                         ClosedArtifact::Exe(out) => {
                             if !crate::host_providers::llvm_codegen::emit_published_view_exe(
-                                view, out, nyrt, groups.emit.emit_exe_libs.as_deref(),
+                                view, out, runtime, groups.emit.emit_exe_libs.as_deref(),
                             )? {
                                 return Err("[freeze:contract][published-mir-backend-object] selected EXE lost typed route".to_owned());
                             }
                         }
                         ClosedArtifact::PhysicalProgram(out) => {
                             let kind = crate::host_providers::llvm_codegen::dump_published_view_exe_program(
-                                view, std::path::Path::new(out), nyrt,
+                                view, std::path::Path::new(out), runtime,
                             )?.ok_or("[freeze:contract][published-mir-backend-object] selected EXE lost typed route")?;
                             report_physical_program(kind, out);
                         }
@@ -310,20 +310,29 @@ impl NyashRunner {
             &compile_result.verification_result,
             "mir",
             false,
-            |exe_out| match compat_root.as_ref() {
-                Some(root) => crate::runner::modes::common_util::exec::emit_compat_exe_from_root(
-                    root,
-                    exe_out,
-                    groups.emit.emit_exe_nyrt.as_deref(),
-                    groups.emit.emit_exe_libs.as_deref(),
-                ),
-                None => crate::runner::modes::common_util::exec::ny_llvmc_emit_proven_exe_lib(
-                    &compile_result.module,
-                    &compile_result.proven_null_comparisons,
-                    exe_out,
-                    groups.emit.emit_exe_nyrt.as_deref(),
-                    groups.emit.emit_exe_libs.as_deref(),
-                ),
+            |exe_out| {
+                // The compatibility executable links the legacy archive of the
+                // runner's one resolution; a default without it asks for an
+                // explicit directory.
+                let runtime = self.runtime_directory.view().directory_with(
+                    crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
+                    crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
+                )?;
+                match compat_root.as_ref() {
+                    Some(root) => crate::runner::modes::common_util::exec::emit_compat_exe_from_root(
+                        root,
+                        exe_out,
+                        Some(&runtime),
+                        groups.emit.emit_exe_libs.as_deref(),
+                    ),
+                    None => crate::runner::modes::common_util::exec::ny_llvmc_emit_proven_exe_lib(
+                        &compile_result.module,
+                        &compile_result.proven_null_comparisons,
+                        exe_out,
+                        Some(&runtime),
+                        groups.emit.emit_exe_libs.as_deref(),
+                    ),
+                }
             },
         );
 

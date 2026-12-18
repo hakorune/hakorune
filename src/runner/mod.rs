@@ -50,6 +50,10 @@ use hakorune_runtime::runtime;
 /// Main execution coordinator
 pub struct NyashRunner {
     config: CliConfig,
+    /// The runtime directory, resolved once for every artifact this run
+    /// builds: `--emit-exe-nyrt` (made absolute here), else the directory of
+    /// the running hakorune. Outputs choose the archive they need from it.
+    runtime_directory: crate::host_providers::llvm_codegen::ResolvedRuntimeDirectoryV1,
 }
 
 /// Minimal task runner: read hako.toml (preferred) or nyash.toml [env]/[tasks], run the named task via shell
@@ -61,7 +65,10 @@ impl NyashRunner {
         // Phase 112: Ring0Context 初期化（グローバル、一度だけ）
         let _ = runtime::ring0::ensure_global_ring0_initialized();
 
-        Self { config }
+        let runtime_directory = crate::host_providers::llvm_codegen::ResolvedRuntimeDirectoryV1::resolve(
+            config.emit_exe_nyrt.as_deref(),
+        );
+        Self { config, runtime_directory }
     }
 
     pub(crate) fn parser_build_config(
@@ -155,7 +162,7 @@ impl NyashRunner {
                     let result = crate::runner::core_executor::emit_mir_json_seed(
                         &text,
                         output,
-                        groups.emit.emit_exe_nyrt.as_deref(),
+                        self.runtime_directory.view(),
                         groups.emit.emit_exe_libs.as_deref(),
                         read_start.elapsed(),
                     );
