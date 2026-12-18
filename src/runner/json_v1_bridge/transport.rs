@@ -11,12 +11,15 @@ mod box_life_tests;
 mod box_tests;
 mod box_operation;
 mod correspondence;
+mod entry;
 mod instruction;
 mod objects;
 mod plugin;
 mod shape;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod written_box_tests;
 mod unique_json;
 use shape::*;
 
@@ -179,6 +182,12 @@ fn validate_function(
 ) -> Result<MirFunction, String> {
     let name = string(value, "name")?;
     let metadata = &value["metadata"];
+    // A v3 function carries only what its reader reads; any other row (an
+    // obligation written beside it, a placement fact) is refused, never
+    // skipped. v1 and v2 keep their open metadata.
+    if profile.objects.is_some() {
+        fields(metadata, &["canonical_transport_v1", "value_types", "declared_param_decls"], &[])?;
+    }
     let contract = &metadata["canonical_transport_v1"];
     fields(
         contract,
@@ -234,15 +243,19 @@ fn validate_function(
     if !contract["line_number"].is_null() {
         id(contract, "line_number")?;
     }
+    let mut declarations = Vec::new();
     for declaration in array(contract, "declared_params")? {
         fields(
             declaration,
             &["name", "declared_type_name", "implicit_receiver"],
             &[],
         )?;
-        string(declaration, "name")?;
         nullable_string(declaration, "declared_type_name")?;
-        boolean(declaration, "implicit_receiver")?;
+        declarations.push(crate::mir::function::MirParamDecl {
+            name: string(declaration, "name")?.to_owned(),
+            declared_type_name: declaration["declared_type_name"].as_str().map(str::to_owned),
+            implicit_receiver: boolean(declaration, "implicit_receiver")?,
+        });
     }
     let entry = BasicBlockId::new(id(contract, "entry_block")?);
     let mut function = MirFunction::new(
@@ -256,6 +269,9 @@ fn validate_function(
     );
     function.blocks.clear();
     function.params = params.iter().copied().map(ValueId::new).collect();
+    if profile.objects.is_some() {
+        entry::restore_contracts(&mut function, declarations, receiver.is_some(), carriers.as_deref())?;
+    }
     function.next_value_id = id(contract, "next_value_id")?;
     function.locals = array(contract, "locals")?
         .iter()

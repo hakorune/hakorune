@@ -164,6 +164,12 @@ fn v3_document_refuses_tables_versions_and_references_outside_the_declarations()
         ("field-frame", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][0]["mode"] = json!("root_owned"))),
         ("field-fault-exit", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["fault"] = json!(8))),
         ("field-set-mode", Box::new(|d: &mut Value| functions(d)[0]["blocks"][0]["instructions"][2]["operation"]["mode"] = json!("dynamic"))),
+        // A v3 function's metadata has exactly its three rows: an empty
+        // contract list, an exit contract or a placement fact beside them
+        // is refused, not skipped.
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| functions(d)[0]["metadata"]["parameter_entry_contracts"] = json!([]))),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| functions(d)[0]["metadata"]["return_exit_contract"] = Value::Null)),
+        ("missing-or-unknown-field", Box::new(|d: &mut Value| functions(d)[0]["metadata"]["fastmem_regions"] = json!([]))),
         // Only a checked receiver rides the existing i64 lane, never tagged,
         // u64 or another formal; a function that is no instance or Birth
         // definition has no receiver, however it is named or flagged.
@@ -195,37 +201,101 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     assert!(refused(&v1).contains("/type-outside-profile]"));
 }
 
-/// `B.birth` with one explicit i64 formal (value 9) that it writes to `f`.
-fn birth_writing_a_formal(formal: &str, lanes: Value) -> Value {
+/// `B.birth` with explicit formals after its receiver (values `ids`,
+/// declared types `declared`, signature types `formals`), writing the last
+/// one to `f`.
+fn birth_with_formals(ids: &[u32], declared: &[Value], formals: &[&str], lanes: Value) -> Value {
     let mut document = document();
-    document["canonical_transport_v1"]["callable_definitions"][0]["key"]["arity"] = json!(1);
+    document["canonical_transport_v1"]["callable_definitions"][0]["key"]["arity"] = json!(ids.len());
     let birth = &mut functions(&mut document)[0];
-    birth["params"] = json!([0, 9]);
-    birth["blocks"][0]["instructions"][2]["operation"]["value"] = json!(9);
-    let declared = json!([{"name": "me", "declared_type_name": null, "implicit_receiver": true},
-        {"name": "x", "declared_type_name": "i64", "implicit_receiver": false}]);
-    birth["metadata"]["declared_param_decls"] = declared.clone();
-    birth["metadata"]["value_types"]["9"] = json!("i64");
+    birth["params"] = json!(std::iter::once(0).chain(ids.iter().copied()).collect::<Vec<_>>());
+    birth["blocks"][0]["instructions"][2]["operation"]["value"] = json!(ids.last().unwrap());
+    let rows = std::iter::once(json!({"name": "me", "declared_type_name": null, "implicit_receiver": true}))
+        .chain(declared.iter().enumerate().map(|(at, ty)|
+            json!({"name": format!("x{at}"), "declared_type_name": ty, "implicit_receiver": false})))
+        .collect::<Vec<_>>();
+    birth["metadata"]["declared_param_decls"] = json!(rows);
+    for id in ids {
+        birth["metadata"]["value_types"][id.to_string()] = json!("i64");
+    }
     let contract = &mut birth["metadata"]["canonical_transport_v1"];
-    contract["declared_params"] = declared;
-    contract["signature"]["params"] = json!([handle("B"), formal]);
+    contract["declared_params"] = json!(rows);
+    contract["signature"]["params"] = json!(std::iter::once(handle("B"))
+        .chain(formals.iter().map(|ty| json!(ty))).collect::<Vec<_>>());
     contract["physical_param_carriers"] = lanes;
-    contract["next_value_id"] = json!(10);
+    contract["next_value_id"] = json!(ids.iter().max().unwrap() + 1);
     document
+}
+
+fn birth_writing_a_formal(declared: Value, formal: &str, lanes: Value) -> Value {
+    birth_with_formals(&[9], &[declared], &[formal], lanes)
 }
 
 #[test]
 fn v3_field_value_is_an_integer_only_when_backed() {
-    validate_canonical_document_transport_v1(&birth_writing_a_formal(
-        "i64", json!(["existing_callable_i64", "existing_callable_i64"]))).unwrap();
-    validate_canonical_document_transport_v1(&birth_writing_a_formal("i64", Value::Null)).unwrap();
+    let lanes = || json!(["existing_callable_i64", "existing_callable_i64"]);
+    validate_canonical_document_transport_v1(&birth_writing_a_formal(json!("i64"), "i64", lanes())).unwrap();
+    // An unannotated i64 formal has no entry contract and may give no list.
+    validate_canonical_document_transport_v1(&birth_writing_a_formal(Value::Null, "i64", Value::Null)).unwrap();
     // A tagged formal in place of a plain i64 one, and an unknown formal the
     // value table calls i64: neither is an integer.
     for document in [
-        birth_writing_a_formal("i64", json!(["existing_callable_i64", "borrowed_tagged_value"])),
-        birth_writing_a_formal("unknown", json!(["existing_callable_i64", "existing_callable_i64"])),
+        birth_writing_a_formal(Value::Null, "i64", json!(["existing_callable_i64", "borrowed_tagged_value"])),
+        birth_writing_a_formal(Value::Null, "unknown", lanes()),
     ] {
         let error = refused(&document);
         assert!(error.contains("/field-value-type]"), "{error}");
     }
+}
+
+fn decoded(document: &Value, name: &str) -> crate::mir::MirFunction {
+    let mut found = None;
+    decode_canonical_document(document, None, |function| {
+        if function.signature.name == name {
+            found = Some(function);
+        }
+    })
+    .unwrap();
+    found.unwrap()
+}
+
+/// The entry contract of an explicit `i64` formal is rebuilt from the saved
+/// declarations by the writer's one rule; nothing else may claim one.
+#[test]
+fn v3_entry_contracts_are_restored_from_declared_i64_formals() {
+    let lane = "existing_callable_i64";
+    let birth = decoded(&birth_writing_a_formal(json!("i64"), "i64", json!([lane, lane])), "B.birth/0");
+    let rows: Vec<_> = birth.metadata.parameter_entry_contracts.iter()
+        .map(|row| (row.formal_parameter_index, row.source_parameter_index, row.parameter_value_id.as_u32(),
+            row.declared_type_name.as_str(), row.runtime_check_required, row.proof_elision_allowed))
+        .collect();
+    assert_eq!(rows, [(1, 0, 9, "i64", true, false)]);
+    // Shifted ids, and an unannotated explicit formal counted in source order.
+    let birth = decoded(&birth_with_formals(&[7, 9], &[Value::Null, json!("i64")], &["i64", "i64"],
+        json!([lane, lane, lane])), "B.birth/0");
+    let rows: Vec<_> = birth.metadata.parameter_entry_contracts.iter()
+        .map(|row| (row.formal_parameter_index, row.source_parameter_index, row.parameter_value_id.as_u32()))
+        .collect();
+    assert_eq!(rows, [(2, 1, 9)]);
+    // A new entry needs an i64 signature on the existing i64 lane; a
+    // declared numeric type other than i64 is outside v3.
+    for (reason, declared, formal, lanes) in [
+        ("entry-contract", json!("i64"), "i64", Value::Null),
+        ("carrier-arity", json!("i64"), "i64", json!([lane])),
+        ("entry-contract", json!("i64"), "i64", json!([lane, "borrowed_tagged_value"])),
+        ("entry-contract", json!("i64"), "i64", json!([lane, "u64_bits_on_i64"])),
+        ("entry-contract", json!("i64"), "unknown", json!([lane, lane])),
+        ("entry-contract", json!("i32"), "i64", json!([lane, lane])),
+        ("entry-contract", json!("usize"), "i64", json!([lane, lane])),
+    ] {
+        let error = refused(&birth_writing_a_formal(declared.clone(), formal, lanes.clone()));
+        assert!(error.contains(&format!("/{reason}]")), "{declared} {formal} {lanes}: {error}");
+    }
+    // Both copies of the declarations shortened together still miss a formal.
+    let mut short = birth_writing_a_formal(json!("i64"), "i64", json!([lane, lane]));
+    let only_receiver = json!([{"name": "me", "declared_type_name": null, "implicit_receiver": true}]);
+    functions(&mut short)[0]["metadata"]["declared_param_decls"] = only_receiver.clone();
+    functions(&mut short)[0]["metadata"]["canonical_transport_v1"]["declared_params"] = only_receiver;
+    let error = refused(&short);
+    assert!(error.contains("/declared-parameters]"), "{error}");
 }

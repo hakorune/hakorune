@@ -1,0 +1,162 @@
+//! `z09` (allocate, Birth, release or reclaim) and `ft0s` (explicit `i64`
+//! Birth formals) compiled as the CLI does, written through the public
+//! route, and decoded again from their saved bytes without source. The
+//! decoded functions are compared with the original MIR: declarations,
+//! restored entry contracts, carriers, every row, and both Birth edges.
+use super::*;
+use crate::mir::instruction::InvokeOperation;
+use crate::mir::{MirCompiler, MirInstruction as I, NormalCompileRequestV1};
+
+type Functions = BTreeMap<String, MirFunction>;
+
+/// The original functions and the bytes `--emit-mir-json` writes for them.
+fn written(path: &str) -> (Functions, String) {
+    use crate::runner::modes::common_util::normal_callable::{
+        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1 as Outcome,
+    };
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
+    let request = match materialize_normal_callable_program_v1(text, Default::default()).unwrap() {
+        Outcome::SourceBacked(source) =>
+            NormalCompileRequestV1::for_mir_mode_callable_source(source, Some(path), Default::default()),
+        Outcome::Compatibility(origin) =>
+            NormalCompileRequestV1::for_mir_mode_compatibility(origin, Some(path), Default::default()),
+    };
+    let output = tempfile::NamedTempFile::new().unwrap();
+    let originals = match MirCompiler::with_options(true)
+        .compile_normal_for_mir_json(request, None, |view, verification| {
+            assert!(verification.is_ok(), "{verification:?}");
+            crate::runner::mir_json_emit::emit_mir_json_for_published_view(view, output.path())?;
+            Ok(view.module().functions.clone())
+        })
+        .unwrap()
+    {
+        crate::mir::NormalPublishedCompileOutcome::Consumed(functions) => functions,
+        crate::mir::NormalPublishedCompileOutcome::ExplicitCompatibility(result) => {
+            crate::runner::mir_json_emit::emit_mir_json_for_harness(&result.module, output.path()).unwrap();
+            result.module.functions.clone()
+        }
+    };
+    (originals.into_iter().collect(), std::fs::read_to_string(output.path()).unwrap())
+}
+
+/// The saved bytes, read again by the source-free reader alone.
+fn read_again(bytes: &str) -> (Value, Functions) {
+    let document = parse_canonical_document_transport_v1(bytes).unwrap();
+    let mut functions = Functions::new();
+    decode_canonical_document(&document, None, |function| {
+        functions.insert(function.signature.name.clone(), function);
+    })
+    .unwrap();
+    (document, functions)
+}
+
+/// Declarations, entry contracts, carriers and every row agree.
+fn round_trips(path: &str) -> (Value, Functions) {
+    let (originals, bytes) = written(path);
+    let (document, decoded) = read_again(&bytes);
+    assert_eq!(document["canonical_transport_v1"]["version"], 3);
+    assert_eq!(decoded.keys().collect::<Vec<_>>(), originals.keys().collect::<Vec<_>>());
+    for (name, function) in &decoded {
+        let original = &originals[name];
+        assert_eq!(function.metadata.declared_param_decls, original.metadata.declared_param_decls, "{name}");
+        assert_eq!(function.metadata.parameter_entry_contracts, original.metadata.parameter_entry_contracts, "{name}");
+        let row = document["functions"].as_array().unwrap().iter().find(|row| row["name"] == name.as_str()).unwrap();
+        assert_eq!(row["metadata"]["canonical_transport_v1"]["physical_param_carriers"],
+            serde_json::json!(original.metadata.physical_param_carrier_transport_tags_v1()), "{name}");
+        for (id, block) in &function.blocks {
+            assert_eq!(block.instructions, original.blocks[id].instructions, "{name} {id:?}");
+            assert_eq!(block.terminator, original.blocks[id].terminator, "{name} {id:?}");
+        }
+    }
+    (document, decoded)
+}
+
+fn invoke(function: &MirFunction, block: u32) -> (&InvokeOperation, BasicBlockId, BasicBlockId) {
+    match &function.blocks[&BasicBlockId::new(block)].terminator {
+        Some(I::Invoke { operation, normal_landing, fault_landing, .. }) => (operation, *normal_landing, *fault_landing),
+        other => panic!("bb{block}: {other:?}"),
+    }
+}
+
+#[test]
+fn z09_allocates_births_and_ends_its_box_on_both_birth_edges() {
+    let (document, decoded) = round_trips("apps/tests/corpus/audit-repair/in/z09.hako");
+    let main = &decoded["main"];
+    // Recorded order of the four steps, by block.
+    let kinds: Vec<_> = main.blocks.values().filter_map(|block| match &block.terminator {
+        Some(I::Invoke { operation, .. }) => Some(match operation {
+            InvokeOperation::NewBox { .. } => "new_box",
+            InvokeOperation::Birth(_) => "birth_call",
+            InvokeOperation::HomeRelease { .. } => "home_release",
+            InvokeOperation::ReclaimUnpublished { .. } => "reclaim_unpublished",
+            _ => "other",
+        }),
+        _ => None,
+    }).collect();
+    assert_eq!(kinds, ["new_box", "reclaim_unpublished", "birth_call", "home_release"]);
+    // Executed paths: allocation, then Birth; its Normal edge releases the
+    // born alias, its Fault edge reclaims the unborn Home.
+    let (_, allocated, _) = invoke(main, 0);
+    let birth_block = allocated.as_u32();
+    let (InvokeOperation::Birth(birth), normal, fault) = invoke(main, birth_block) else { panic!() };
+    assert_eq!((birth.key.owner(), birth.key.arity(), birth.arguments.len()), ("P", 0, 0));
+    assert!(matches!(invoke(main, normal.as_u32()).0, InvokeOperation::HomeRelease { .. }));
+    assert!(matches!(invoke(main, fault.as_u32()).0,
+        InvokeOperation::ReclaimUnpublished { value, .. } if *value == birth.receiver));
+    // The call's effects and the definition's are kept apart.
+    assert_eq!(birth.effects.bits(), 32766);
+    assert_eq!(decoded["P.birth/0"].signature.effects.bits(), 16);
+    assert_eq!(document["canonical_transport_v1"]["object_definitions"],
+        serde_json::json!([{"object": 0, "name": "P", "destruction": "numeric_no_hook", "fields": []}]));
+}
+
+#[test]
+fn ft0s_restores_the_entry_contracts_of_its_explicit_i64_birth_formals() {
+    let (document, decoded) = round_trips("apps/tests/corpus/forms/in/ft0s.hako");
+    for name in ["B.birth/1", "P.birth/1"] {
+        let rows: Vec<_> = decoded[name].metadata.parameter_entry_contracts.iter()
+            .map(|row| (row.formal_parameter_index, row.source_parameter_index, row.declared_type_name.as_str()))
+            .collect();
+        assert_eq!(rows, [(1, 0, "i64")], "{name}");
+    }
+    let birth = decoded["main"].blocks.values().find_map(|block| match &block.terminator {
+        Some(I::Invoke { operation: InvokeOperation::Birth(birth), .. }) => Some(birth),
+        _ => None,
+    }).unwrap();
+    assert_eq!((birth.key.owner(), birth.key.arity(), birth.arguments.len()), ("B", 1, 1));
+    let fields: Vec<_> = document["canonical_transport_v1"]["object_definitions"].as_array().unwrap().iter()
+        .map(|row| (row["object"].as_u64().unwrap(), row["name"].as_str().unwrap(), row["fields"].as_array().unwrap().len()))
+        .collect();
+    assert_eq!(fields, [(0, "P", 1), (1, "B", 1)]);
+}
+
+/// The other public documents v3 newly writes (a static call beside a local
+/// box whose Birth takes nothing): their saved bytes read again and agree
+/// with the original MIR row for row. One box is made and born; it is
+/// released on the call's Normal and Fault edges, and reclaimed unborn
+/// when Birth faults.
+#[test]
+fn every_other_new_v3_document_round_trips() {
+    for path in [
+        "apps/tests/corpus/static-route-survey/in/cn_in_after_u.hako",
+        "apps/tests/corpus/static-route-survey/in/cn_in_local_u.hako",
+    ] {
+        let (_, decoded) = round_trips(path);
+        let mut steps = BTreeMap::new();
+        for block in decoded["main"].blocks.values() {
+            if let Some(I::Invoke { operation, .. }) = &block.terminator {
+                let step = match operation {
+                    InvokeOperation::NewBox { .. } => "new_box",
+                    InvokeOperation::Birth(_) => "birth_call",
+                    InvokeOperation::HomeRelease { .. } => "home_release",
+                    InvokeOperation::ReclaimUnpublished { .. } => "reclaim_unpublished",
+                    _ => continue,
+                };
+                *steps.entry(step).or_insert(0) += 1;
+            }
+        }
+        assert_eq!(steps, BTreeMap::from([("birth_call", 1), ("home_release", 2), ("new_box", 1),
+            ("reclaim_unpublished", 1)]), "{path}");
+    }
+}

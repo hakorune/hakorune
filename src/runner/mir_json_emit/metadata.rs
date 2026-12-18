@@ -25,7 +25,7 @@ use serde_json::json;
 /// is chosen for it; the full table also writes what it observed.
 fn checked_dynamic_observation(
     f: &MirFunction,
-) -> Result<crate::mir::function::DynamicV2MetadataPairObservation, String> {
+) -> Result<crate::mir::function::DynamicV2MetadataPairObservation<'_>, String> {
     let dynamic_observation = f.metadata.selected_dynamic_metadata_observation();
     if matches!(
         dynamic_observation,
@@ -42,10 +42,13 @@ fn checked_dynamic_observation(
 
 /// A v3 function's metadata is only what its reader reads: the declared
 /// formals here, `value_types` and `canonical_transport_v1` from the root.
-/// Placement and optimization facts are not written. A semantic obligation
-/// v3 cannot carry yet (entry or exit contract, declared return type, tagged
-/// formal, local, record, typed-Array or weak-field contracts) is refused,
-/// never dropped.
+/// Placement and optimization facts are not written. Entry contracts of
+/// explicit `i64` formals are not written either: the root checked them
+/// against the one rule its reader rebuilds them with from the declared
+/// formals. Any other semantic obligation v3 cannot carry yet (another
+/// numeric entry type, exit contract, declared return type, tagged formal,
+/// local, record, typed-Array or weak-field contracts) is refused, never
+/// dropped.
 pub(super) fn build_v3_function_metadata_json(f: &MirFunction) -> Result<serde_json::Value, String> {
     checked_dynamic_observation(f)?;
     let metadata = &f.metadata;
@@ -54,7 +57,10 @@ pub(super) fn build_v3_function_metadata_json(f: &MirFunction) -> Result<serde_j
     let tagged = metadata.physical_param_carrier_transport_tags_v1()
         .is_some_and(|lanes| lanes.contains(&"borrowed_tagged_value"));
     if tagged
-        || !metadata.parameter_entry_contracts.is_empty()
+        || !metadata.parameter_entry_contracts.iter().all(|contract| {
+            crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1::classify(&contract.declared_type_name)
+                .is_some_and(|abi| abi.is_i64())
+        })
         || metadata.declared_return_type_name.is_some()
         || metadata.return_exit_contract.is_some()
         || !metadata.local_slot_contracts.is_empty()
