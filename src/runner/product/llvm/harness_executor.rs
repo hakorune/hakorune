@@ -15,15 +15,18 @@ pub struct HarnessExecutorBox;
 
 impl HarnessExecutorBox {
     /// Execute via the explicit LLVM compatibility harness.
+    /// A named `runtime_dir` reaches the child `ny-llvmc` as `--nyrt` even
+    /// when the runner-side precheck is bypassed.
     #[cfg(feature = "llvmlite-compat")]
     pub fn try_execute(
         module: &MirModule,
         policy: &super::LlvmHarnessInvocationPolicyV1,
+        runtime_dir: Option<&str>,
     ) -> Result<i32, LlvmRunError> {
         log_harness_runtime_state(policy);
         ensure_harness_requested(policy)?;
         let exe_out = "tmp/nyash_llvm_run";
-        emit_executable_via_ny_llvmc(module, exe_out, policy)?;
+        emit_executable_via_ny_llvmc(module, exe_out, policy, runtime_dir)?;
         run_emitted_executable(exe_out)
     }
 
@@ -31,6 +34,7 @@ impl HarnessExecutorBox {
     pub fn try_execute(
         _module: &MirModule,
         _policy: &super::LlvmHarnessInvocationPolicyV1,
+        _runtime_dir: Option<&str>,
     ) -> Result<i32, LlvmRunError> {
         if hakorune_runtime::config::env::cli_verbose_enabled() {
             get_global_ring0()
@@ -80,11 +84,12 @@ fn emit_executable_via_ny_llvmc(
     module: &MirModule,
     exe_out: &str,
     policy: &super::LlvmHarnessInvocationPolicyV1,
+    runtime_dir: Option<&str>,
 ) -> Result<(), LlvmRunError> {
     crate::runner::modes::common_util::exec::ny_llvmc_emit_exe_lib_with_harness_policy(
         module,
         exe_out,
-        None,
+        runtime_dir,
         None,
         policy.child_nyrt_precheck_bypass,
     )

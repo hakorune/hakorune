@@ -234,7 +234,8 @@ impl NyashRunner {
             return;
         }
 
-        match execute_via_harness_or_fallback(&module, selected_dynamic) {
+        let runtime_dir = self.config.emit_exe_nyrt.as_deref();
+        match execute_via_harness_or_fallback(&module, selected_dynamic, runtime_dir) {
             Ok(outcome) => {
                 pipeline_report.execution_backend = outcome.backend;
                 pipeline_report.llvm_fallback_used = outcome.fallback_used;
@@ -255,12 +256,18 @@ struct LlvmExecutionOutcome {
     fallback_reason: &'static str,
 }
 
+/// `runtime_dir` is the caller's `--emit-exe-nyrt`: when named, both the
+/// selected Dynamic bundle and the compatibility harness link that directory.
 fn execute_via_harness_or_fallback(
     module: &nyash_rust::mir::MirModule,
     selected_dynamic: bool,
+    runtime_dir: Option<&str>,
 ) -> Result<LlvmExecutionOutcome, LlvmRunError> {
     if selected_dynamic {
-        let code = boundary_executor::BoundaryExecutorBox::try_execute_selected_dynamic(module)?;
+        let code = boundary_executor::BoundaryExecutorBox::try_execute_selected_dynamic(
+            module,
+            runtime_dir,
+        )?;
         return Ok(LlvmExecutionOutcome {
             code,
             backend: "ny_llvmc_selected_dynamic_exe",
@@ -269,7 +276,7 @@ fn execute_via_harness_or_fallback(
         });
     }
     let policy = LlvmHarnessInvocationPolicyV1::capture();
-    match harness_executor::HarnessExecutorBox::try_execute(module, &policy) {
+    match harness_executor::HarnessExecutorBox::try_execute(module, &policy, runtime_dir) {
         Ok(code) => Ok(LlvmExecutionOutcome {
             code,
             backend: "ny_llvmc_exe",
