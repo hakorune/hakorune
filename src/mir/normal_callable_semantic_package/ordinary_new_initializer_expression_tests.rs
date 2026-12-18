@@ -380,11 +380,6 @@ fn initializer_core_i64_reaches_the_normal_compiler_with_original_reads_and_clea
 }
 
 #[test]
-fn initializer_core_i64_without_a_runtime_asks_for_it() {
-    scalar_tests::initializer_core_i64_without_a_runtime_asks_for_it();
-}
-
-#[test]
 fn original_loop_header_body_break_and_backedge_keep_one_basis_and_exact_home_scopes() {
     scalar_tests::original_loop_header_body_break_and_backedge_keep_one_basis_and_exact_home_scopes();
 }

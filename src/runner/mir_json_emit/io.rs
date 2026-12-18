@@ -73,38 +73,6 @@ pub(crate) fn emit_mir_json_for_legacy_exe(
     write_mir_json_root(path, &root.with_process_result_projection(module))
 }
 
-/// The compatibility executable's input for a program that could also take
-/// the V4 route: its root, built once in the generic transport with the
-/// process result projection, or why it was not built. The module is the
-/// finished one its caller already refreshed for the backend.
-pub(crate) enum CompatExeRootV1 {
-    Ready(serde_json::Value),
-    Unsupported,
-    Broken(String),
-}
-
-pub(crate) fn compat_exe_root(
-    module: &crate::mir::MirModule,
-    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-) -> CompatExeRootV1 {
-    use super::emitters::MirJsonEmitErrorV1 as Error;
-    match super::root::build_compat_exe_root(module, proven) {
-        Ok(root) => CompatExeRootV1::Ready(root.with_process_result_projection(module).value),
-        Err(Error::Unsupported(_)) => CompatExeRootV1::Unsupported,
-        Err(Error::Broken(error)) => CompatExeRootV1::Broken(error),
-    }
-}
-
-/// Write a compatibility executable's prepared root, always in the
-/// generic transport it was built in.
-pub(crate) fn write_compat_exe_root(
-    root: &serde_json::Value,
-    path: &std::path::Path,
-) -> Result<(), String> {
-    write_json(path, root, super::canonical_transport::TransportV1::Generic)
-}
-
-
 pub fn emit_mir_json_string_for_harness_bin(
     module: &crate::mir::MirModule,
 ) -> Result<String, String> {

@@ -179,31 +179,6 @@ fn validate_published_ingress(
 pub(crate) const RUNTIME_DIRECTORY_REQUIRED_V1: &str =
     "published EXE requires an explicit runtime directory (--emit-exe-nyrt)";
 
-/// Whether the compatibility executable can take a refreshed module: every
-/// definition's contracts are validated first (a broken contract is `Err`),
-/// then the backend capability of the old route decides `Outside` for a
-/// correct contract it cannot execute.
-pub(crate) enum CompatCapabilityV1 {
-    Ready,
-    Outside,
-}
-
-pub(crate) fn compat_capability_v1(
-    module: &MirModule,
-    backend: &str,
-) -> Result<CompatCapabilityV1, String> {
-    crate::mir::named_array_obligation::reject_unretained_module(module)?;
-    let refreshed = crate::mir::semantic_refresh::refresh_owned_for_boundary(
-        module,
-        crate::mir::ContractRefreshBoundary::BackendPreflight,
-    )?;
-    crate::mir::semantic_refresh::validate_published_contracts(refreshed.module())?;
-    Ok(match enforce_refreshed_mir_backend_supported(refreshed.module(), backend, None) {
-        Ok(()) => CompatCapabilityV1::Ready,
-        Err(_) => CompatCapabilityV1::Outside,
-    })
-}
-
 pub(crate) fn enforce_mir_backend_supported(
     module: &MirModule,
     backend: &str,

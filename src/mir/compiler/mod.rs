@@ -35,7 +35,7 @@ pub use normal_default_pipeline::{
     RejectedNormalProgramCompileRequestV1,
 };
 pub(crate) use normal_default_pipeline::{
-    CompatPreparationV1, NormalPublishedCompileOutcome, RejectedPostMacroWholeFileProgramV1,
+    NormalPublishedCompileOutcome, RejectedPostMacroWholeFileProgramV1,
     VerifiedPostMacroWholeFileProgramV1,
 };
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

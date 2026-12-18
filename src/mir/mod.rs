@@ -220,7 +220,7 @@ pub(crate) mod weak_field_backend_capability; // extracted error types // Optimi
 pub use basic_block::BasicBlock;
 pub use builder::MirBuilder;
 pub(crate) use compiler::selected_dynamic_w6_activation::StaticArtifactReceiptConsumedFenceV1;
-pub(crate) use compiler::{CompatPreparationV1, NormalPublishedCompileOutcome};
+pub(crate) use compiler::NormalPublishedCompileOutcome;
 pub(crate) use compiler::{
     emit_lifecycle_physical_abi_json, issue_portable_string_input, PortableStringPhysicalInput,
     PublishedLifecyclePhysicalAbiInputV1,

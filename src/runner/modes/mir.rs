@@ -132,10 +132,6 @@ impl NyashRunner {
         } else {
             request
         };
-        // A Ready program the caller runs without naming the runtime takes the
-        // compatibility executable only when its input could be prepared; the
-        // lane asks this preparation once and the output below writes it.
-        let mut compat_root: Option<serde_json::Value> = None;
         // Whether the compile lane already presented its finished module.
         let mut presented = false;
         // A proven ownership violation ends the run; this presenter is the
@@ -179,16 +175,8 @@ impl NyashRunner {
                 Err(error) => Err(error),
             }
         } else if let Some(artifact) = closed_artifact {
-            let mut prepare = |module: &crate::mir::MirModule,
-                               proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1| {
-                let (preparation, root) =
-                    crate::runner::modes::common_util::exec::prepare_compat_exe_root(module, proven);
-                compat_root = root;
-                preparation
-            };
-            let emitted = mir_compiler.compile_normal_with_published_and_compat(
+            let emitted = mir_compiler.compile_normal_with_published_presenting(
                 request,
-                Some(&mut prepare),
                 Some(&mut failed),
                 |view, verification| {
                     if let Err(errors) = verification {
@@ -283,17 +271,11 @@ impl NyashRunner {
                 "mir",
                 verifier_gate::VM_DIRECT_EMIT_EXE_VERIFY_TAG,
             );
-            let dumped = match compat_root.as_ref() {
-                Some(root) => crate::runner::modes::common_util::exec::dump_compat_exe_root(
-                    root,
-                    std::path::Path::new(out),
-                ),
-                None => crate::runner::modes::common_util::exec::dump_exe_program(
-                    &compile_result.module,
-                    &compile_result.proven_null_comparisons,
-                    std::path::Path::new(out),
-                ),
-            };
+            let dumped = crate::runner::modes::common_util::exec::dump_exe_program(
+                &compile_result.module,
+                &compile_result.proven_null_comparisons,
+                std::path::Path::new(out),
+            );
             match dumped {
                 Ok(kind) => {
                     report_physical_program(kind, out);
@@ -321,21 +303,13 @@ impl NyashRunner {
                     crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
                     crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
                 )?;
-                match compat_root.as_ref() {
-                    Some(root) => crate::runner::modes::common_util::exec::emit_compat_exe_from_root(
-                        root,
-                        exe_out,
-                        Some(&runtime),
-                        groups.emit.emit_exe_libs.as_deref(),
-                    ),
-                    None => crate::runner::modes::common_util::exec::ny_llvmc_emit_proven_exe_lib(
-                        &compile_result.module,
-                        &compile_result.proven_null_comparisons,
-                        exe_out,
-                        Some(&runtime),
-                        groups.emit.emit_exe_libs.as_deref(),
-                    ),
-                }
+                crate::runner::modes::common_util::exec::ny_llvmc_emit_proven_exe_lib(
+                    &compile_result.module,
+                    &compile_result.proven_null_comparisons,
+                    exe_out,
+                    Some(&runtime),
+                    groups.emit.emit_exe_libs.as_deref(),
+                )
             },
         );
 

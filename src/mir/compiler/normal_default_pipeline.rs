@@ -34,15 +34,6 @@ pub(crate) enum NormalPublishedCompileOutcome<R> {
     ExplicitCompatibility(MirCompileResult),
 }
 
-/// The caller's preparation of the compatibility executable's input for a
-/// program the Fit made Ready: built once, a capability the old route lacks,
-/// or a broken contract.
-pub(crate) enum CompatPreparationV1 {
-    Prepared,
-    Outside,
-    Broken(String),
-}
-
 /// A diagnostic caller's one look at a module whose final verification
 /// failed: it may print the module, but no success path receives it.
 pub(crate) type FailedVerificationPresenterV1<'caller> =
@@ -81,13 +72,6 @@ fn require_published_pass(
     })?;
     reject_proven_ownership_violation(verified.module(), verified.proven_violations(), failed)
 }
-
-/// The caller's compatibility preparation, asked only when the runtime is
-/// not named; the lane imports no writer.
-pub(crate) type CompatPreparerV1<'caller> = &'caller mut dyn FnMut(
-    &MirModule,
-    &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-) -> CompatPreparationV1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NormalPreparedSourceCallerV1 {
@@ -686,18 +670,14 @@ impl MirCompiler {
             &Result<(), Vec<crate::mir::VerificationError>>,
         ) -> Result<R, String>,
     ) -> Result<NormalPublishedCompileOutcome<R>, String> {
-        self.compile_normal_with_published_and_compat(request, None, None, consume)
+        self.compile_normal_with_published_presenting(request, None, consume)
     }
 
-    /// The same lane. When the caller does not name the runtime and the Fit
-    /// makes a compatibility-observed program Ready, the caller's
-    /// preparation of the compatibility input decides once: prepared, it is
-    /// the compatibility result; a capability the old route lacks asks for
-    /// the runtime; a broken contract stops with its own diagnostic.
-    pub(crate) fn compile_normal_with_published_and_compat<R>(
+    /// The same lane, with a diagnostic caller's look at a module whose final
+    /// verification failed.
+    pub(crate) fn compile_normal_with_published_presenting<R>(
         &mut self,
         request: NormalCompileRequestV1,
-        compat: Option<CompatPreparerV1<'_>>,
         mut failed: Option<FailedVerificationPresenterV1<'_>>,
         consume: impl for<'module> FnOnce(
             &published_backend_view::PublishedMirBackendView<'module>,
@@ -784,27 +764,10 @@ impl MirCompiler {
                 // observed rows name, and that owner checks its own contract.
                 let (fit, admitted) = whole_program_fit::evaluate_v1(view.clone(), profile.as_ref());
                 let to_v4 = ready_to_lifecycle && matches!(fit, whole_program_fit::FitV1::Ready(_));
-                // A closed application whose caller named no runtime, for a
-                // program V4 can emit: an old route that also needs the
-                // runtime is not asked for its own capability first.
-                let asks_runtime = compat.is_some()
-                    && !ready_to_lifecycle
-                    && matches!(fit, whole_program_fit::FitV1::Ready(_));
                 if !to_v4 && view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =
                         proven_null_comparisons_v1(&result.module, retained_root.as_ref())?;
-                    if let (Some(prepare), false, whole_program_fit::FitV1::Ready(_)) =
-                        (compat, ready_to_lifecycle, &fit)
-                    {
-                        match prepare(&result.module, &proven_null_comparisons) {
-                            CompatPreparationV1::Prepared => {}
-                            CompatPreparationV1::Outside => {
-                                return Err(crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1.to_owned());
-                            }
-                            CompatPreparationV1::Broken(error) => return Err(error),
-                        }
-                    }
                     let ownership_coverage = verified.coverage();
                     return Ok((prepared, NormalPublishedCompileOutcome::ExplicitCompatibility(MirCompileResult { ownership_coverage, proven_null_comparisons, ..result })));
                 }
@@ -818,11 +781,6 @@ impl MirCompiler {
                     (None, true) => admitted?
                         .bind_whole_program_fit_v1(fit)
                         .bind_selected_consumer_v1(PublishedConsumerV1::LifecycleV4),
-                    (None, false) if asks_runtime
-                        && view.selected_consumer_v1() == PublishedConsumerV1::StaticV2 =>
-                    {
-                        return Err(crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1.to_owned());
-                    }
                     // An older owner keeps its unadmitted view; a retained
                     // Script Array root reads the same Fit's input.
                     (None, false) => view.bind_whole_program_fit_v1(fit),
