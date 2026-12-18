@@ -127,7 +127,11 @@ impl ObjectTable {
     /// Home. Each write stores an i64 under a Borrowed frame whose Fault edge
     /// only returns that frame's Fault. A Birth's receiver is a Home of its
     /// own box and its actuals are i64. Every Home's path is the closed walk's.
-    pub(super) fn validate_handles(&self, function: &MirFunction) -> Result<(), String> {
+    pub(super) fn validate_handles(
+        &self,
+        function: &MirFunction,
+        carriers: Option<&[hakorune_mir_ir::PhysicalCallableLaneCarrierV1]>,
+    ) -> Result<(), String> {
         use crate::mir::instruction::{FaultFrameMode, InvokeOperation};
         let handles: BTreeMap<ValueId, &str> = function
             .params
@@ -158,9 +162,24 @@ impl ObjectTable {
                 }
             }
         }
+        // An integer is a constant, an i64 formal on the existing i64 lane
+        // (or with no list), or a copy of one. A value table row alone proves
+        // nothing, and a tagged formal or its copy is never an integer.
+        let backed: BTreeSet<ValueId> = function.params.iter().zip(&function.signature.params).enumerate()
+            .filter(|(at, (_, ty))| **ty == MirType::Integer && carriers.is_none_or(|lanes|
+                lanes.get(*at) == Some(&hakorune_mir_ir::PhysicalCallableLaneCarrierV1::ExistingCallableI64)))
+            .map(|(_, (value, _))| *value)
+            .collect();
         let integer = |value: &ValueId| {
-            matches!(defining.get(value), Some(MI::Const { value: crate::mir::ConstValue::Integer(_), .. }))
-                || function.metadata.value_types.get(value) == Some(&MirType::Integer)
+            let mut value = *value;
+            for _ in 0..=defining.len() {
+                match defining.get(&value) {
+                    Some(MI::Const { value: crate::mir::ConstValue::Integer(_), .. }) => return true,
+                    Some(MI::Copy { src, .. }) => value = *src,
+                    _ => return backed.contains(&value),
+                }
+            }
+            false
         };
         for block in function.blocks.values() {
             for row in block.all_instructions() {

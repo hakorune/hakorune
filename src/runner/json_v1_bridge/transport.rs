@@ -345,7 +345,7 @@ fn validate_function(
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
     if let Some(objects) = &profile.objects {
-        objects.validate_handles(&function)?;
+        objects.validate_handles(&function, carriers.as_deref())?;
         objects.validate_text(&function)?;
     }
     if profile.version.seed() {
