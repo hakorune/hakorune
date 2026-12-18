@@ -69,6 +69,45 @@ Related:
 - checksums / provenance metadata
 - update-channel metadata if the package manager consumes the bundle directly
 
+## Per-Target Bundle Inventory (runtime next to the compiler)
+
+Each `dist/k2/<channel>/<triple>/bundle/` carries, in the same directory as the
+`hakorune` compiler binary, the files below. The release manifest records the
+SHA-256 fingerprint of every one of them for that triple.
+
+| file | role | fingerprint |
+|---|---|---|
+| `hakorune` | the compiler | SHA-256 in the release manifest |
+| `libnyash_lifecycle_kernel.a` | runtime archive linked by V4 executables, physical programs and lifecycle objects | SHA-256 in the release manifest |
+| `libnyash_kernel.a` | runtime archive linked by compatibility and static-v2 executables | SHA-256 in the release manifest |
+| `ny-llvmc` | backend driver of the live compatibility executable route | SHA-256 in the release manifest |
+| `libhako_llvmc_ffi.so` (Linux), `libhako_llvmc_ffi.dylib` (macOS), `hako_llvmc_ffi.dll` (Windows) | backend FFI library of the live V4 route | SHA-256 in the release manifest |
+
+Runtime directory rule (2026-12-18, RT-1b): an artifact links the runtime
+directory named with `--emit-exe-nyrt DIR` (a relative `DIR` is made absolute
+when received), else the directory of the running `hakorune`
+(`current_exe()`); with neither, an output that needs a runtime archive refuses
+and asks for an explicit directory. The runner resolves the directory once; the
+selected output chooses the archive it needs. No environment variable, project
+root, working directory or parent directory is searched, and a named directory
+that lacks the archive is refused where it points. A runtime named elsewhere
+does not move the host tools: `ny-llvmc` and the FFI library stay next to the
+compiler (their implicit lookup is retired separately, RT-1d).
+
+The two runtime archives come from feature-exclusive builds of
+`nyash_kernel` (`legacy-entry`, the default, and `lifecycle-core`, which
+`nyash_lifecycle_kernel` enables); one build invocation cannot hold both. Build
+each in its own output directory and copy only the finished archives next to
+the compiler, so a `lifecycle-core` build cannot overwrite the legacy
+`libnyash_kernel.a`:
+
+```bash
+cargo build --release -p nyash_kernel --target-dir <work>/legacy
+cargo build --release -p nyash_lifecycle_kernel --target-dir <work>/lifecycle
+cp <work>/legacy/release/libnyash_kernel.a <bundle>/
+cp <work>/lifecycle/release/libnyash_lifecycle_kernel.a <bundle>/
+```
+
 ## What Stays Out of the Default Bundle Contract
 
 - silent host LLVM discovery as a general-user requirement
