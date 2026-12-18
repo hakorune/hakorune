@@ -147,9 +147,6 @@ impl NyashRunner {
                 Some(filename),
                 prepared_imports,
                 pipeline_plan.compile_options,
-                // An object adds no link requirement: a Ready program goes to
-                // V4 only when the caller named the runtime.
-                self.runtime_directory.named().is_some(),
                 |view, _verification| {
                     if crate::runner::modes::common_util::exec::selected_dynamic_aot_metadata_present(view.module())? {
                         return Err("selected Dynamic object emission is not a live Boundary artifact route; request --emit-exe".to_owned());

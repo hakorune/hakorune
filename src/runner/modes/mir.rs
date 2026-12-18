@@ -125,10 +125,6 @@ impl NyashRunner {
             request
                 .for_closed_app_executable()
                 .with_runtime_object_storage()
-                // A Ready program goes to V4: the runner resolved one runtime
-                // directory, and the V4 output refuses there if its archive
-                // is missing.
-                .with_ready_to_lifecycle_v1(true)
         } else {
             request
         };

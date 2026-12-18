@@ -1711,6 +1711,7 @@ mir::compiler::normal_default_pipeline::tests::published_app_main_retains_static
 mir::compiler::normal_default_pipeline::tests::published_consumer_admits_lifecycle_only_after_final_artifact_preparation
 mir::compiler::normal_default_pipeline::tests::published_consumer_does_not_consume_explicit_compatibility
 mir::compiler::normal_default_pipeline::tests::published_consumer_runs_once_and_propagates_failure_without_retry
+mir::compiler::normal_default_pipeline::tests::published_consumer_takes_a_ready_compatibility_program_as_v4
 mir::compiler::normal_default_pipeline::tests::repl_program_fixes_source_and_empty_builder_imports
 mir::compiler::normal_default_pipeline::tests::runtime_inputs_tests::normal_ingress_snapshots_runtime_inputs_permissively_at_compile_time
 mir::compiler::normal_source_plan::compatibility_origin::tests::carrier_keeps_ast_and_reason_together
