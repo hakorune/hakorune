@@ -271,12 +271,12 @@ fn verify_callable_dynamic_field_reads_and_writes() {
 }
 
 #[test]
-#[ignore = "requires C FFI, LLVM and NYASH_EMIT_EXE_NYRT"]
+#[ignore = "requires C FFI, LLVM and the runtime archives in target/release"]
 fn execute_callable_dynamic_field_reads_and_writes() {
     let directory = tempfile::tempdir().expect("EXE test directory");
     for (fixture, source, exit, stdout) in DYNAMIC_FIELD_CASES {
         let path = directory.path().join(fixture).with_extension("exe");
-        let output = run_callable_source_exe(source, fixture, &path);
+        let output = run_callable_source_exe(source, fixture, &path, NATIVE_RUNTIME_FIXTURE_DIR);
         assert_eq!(output.status.code(), Some(exit), "{fixture}: {output:?}");
         assert_eq!(output.stdout, stdout.as_bytes(), "{fixture}");
     }

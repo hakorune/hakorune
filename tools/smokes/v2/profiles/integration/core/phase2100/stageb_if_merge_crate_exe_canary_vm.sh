@@ -43,8 +43,7 @@ fi
 if ! NYASH_LLVM_BACKEND=crate NYASH_LLVM_VERIFY=1 NYASH_LLVM_VERIFY_IR=1 \
       NYASH_LLVM_DUMP_IR="$IR_DUMP" \
       NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-      NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-      bash "$ROOT/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe -o "$EXE_OUT" --quiet >/dev/null 2>&1; then
+      bash "$ROOT/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" -o "$EXE_OUT" --quiet >/dev/null 2>&1; then
   echo "[SKIP] if_merge_canary: failed to build EXE (crate)"; exit 0
 fi
 

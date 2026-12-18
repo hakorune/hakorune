@@ -51,8 +51,8 @@ bench_hako() {
   NYASH_AOT_COLLECTIONS_HOT=1 NYASH_LLVM_FAST=1 NYASH_MIR_LOOP_HOIST=1 NYASH_AOT_MAP_KEY_MODE=auto \
   NYASH_ENABLE_USING=1 HAKO_ENABLE_USING=1 HAKO_USING_RESOLVER_FIRST=1 \
   NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-  NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
-  NYASH_LLVM_USE_HARNESS="${NYASH_LLVM_USE_HARNESS:-0}" "$BIN" --backend llvm "$file" >/dev/null 2>&1
+  NYASH_LLVM_USE_HARNESS="${NYASH_LLVM_USE_HARNESS:-0}" "$BIN" --backend llvm \
+    --emit-exe-nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" "$file" >/dev/null 2>&1
   end=$(date +%s%N)
   echo $(( (end - start)/1000000 ))
 }
@@ -141,9 +141,8 @@ if [[ "$EXE_MODE" = "1" ]]; then
   # Build EXE via helper (selects crate backend ny-llvmc under the hood)
   if ! NYASH_LLVM_BACKEND=crate NYASH_LLVM_SKIP_BUILD=1 \
        NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$ROOT/target/release/ny-llvmc}" \
-       NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" \
        NYASH_LLVM_VERIFY=1 NYASH_LLVM_VERIFY_IR=1 NYASH_LLVM_FAST=1 \
-       bash "$ROOT/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe -o "$HAKO_EXE" --quiet >/dev/null 2>&1; then
+       bash "$ROOT/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe --nyrt "${NYASH_EMIT_EXE_NYRT:-$ROOT/target/release}" -o "$HAKO_EXE" --quiet >/dev/null 2>&1; then
     echo "[FAIL] build Nyash EXE failed (crate backend). Ensure ny-llvmc exists or try NYASH_LLVM_BACKEND=crate." >&2; exit 3
   fi
 

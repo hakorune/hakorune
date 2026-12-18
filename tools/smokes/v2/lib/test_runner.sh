@@ -543,8 +543,8 @@ enable_exe_dev_env() {
     export NYASH_LLVM_BACKEND="${NYASH_LLVM_BACKEND:-crate}"
     # Tool locations (override when cross)
     export NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$NYASH_ROOT/target/release/ny-llvmc}"
-    # NyRT (kernel) lib search path for linking EXEs
-    export NYASH_EMIT_EXE_NYRT="${NYASH_EMIT_EXE_NYRT:-$NYASH_ROOT/target/release}"
+    # The NyRT (kernel) runtime directory is passed to each EXE link as an
+    # argument (--emit-exe-nyrt / --nyrt), not through the environment.
     # Verification toggles from env.sh (SSOT)
     export NYASH_LLVM_VERIFY="${NYASH_LLVM_VERIFY:-0}"
     export NYASH_LLVM_VERIFY_IR="${NYASH_LLVM_VERIFY_IR:-0}"

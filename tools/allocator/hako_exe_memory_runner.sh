@@ -151,9 +151,10 @@ NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
 python3 "$ROOT_DIR/tools/checks/pure_first_route_preflight.py" "$mir_json" >/dev/null
 
 NYASH_ROOT="$ROOT_DIR" NYASH_BIN="$hakorune" NYASH_NY_LLVM_COMPILER="$ny_llvmc" \
-NYASH_EMIT_EXE_NYRT="$artifact_dir" HAKO_AOT_FFI_LIB="$ffi" \
+HAKO_AOT_FFI_LIB="$ffi" \
 NYASH_DISABLE_PLUGINS="${NYASH_DISABLE_PLUGINS:-1}" \
-  "$ROOT_DIR/tools/selfhost/selfhost_build.sh" --mir-in "$mir_json" --exe "$exe_out" >/dev/null
+  "$ROOT_DIR/tools/selfhost/selfhost_build.sh" --mir-in "$mir_json" --exe "$exe_out" \
+    --nyrt "$artifact_dir" >/dev/null
 
 set +e
 (

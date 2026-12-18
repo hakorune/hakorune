@@ -32,19 +32,23 @@ fn verify_callable_source(source: &str, path: &str) {
         .expect("verify callable source");
 }
 
+/// The runtime directory the ignored EXE tests link: the repository's
+/// release runtime archives, named as the CLI's `--emit-exe-nyrt` would be.
+const NATIVE_RUNTIME_FIXTURE_DIR: &str = "target/release";
+
 fn run_callable_source_exe(
     source: &str,
     fixture: &str,
     executable: &std::path::Path,
+    runtime: &str,
 ) -> std::process::Output {
-    let runtime = crate::config::env::emit_exe_nyrt_env().expect("native runtime archive");
     let path = executable.to_str().expect("UTF-8 executable path");
     let request = callable_source_request(source, fixture).for_closed_app_executable();
     let result = MirCompiler::with_options(true)
         .compile_normal_with_published(request, |view, verification| {
             verification.as_ref().expect("verified MIR");
             assert!(crate::host_providers::llvm_codegen::emit_published_view_exe(
-                view, path, Some(&runtime), None,
+                view, path, Some(runtime), None,
             )?);
             Ok(())
         })

@@ -41,7 +41,7 @@ set -e
 
 # Build exe with FAST lowering ON
 if ! NYASH_LLVM_VERIFY=1 NYASH_LLVM_VERIFY_IR=1 NYASH_LLVM_FAST=1 \
-     timeout "${HAKO_BUILD_TIMEOUT:-10}" bash "$ROOT_DIR/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe -o "$EXE_OUT" --quiet >/dev/null 2>&1; then
+     timeout "${HAKO_BUILD_TIMEOUT:-10}" bash "$ROOT_DIR/tools/ny_mir_builder.sh" --in "$TMP_JSON" --emit exe --nyrt "$ROOT_DIR/target/release" -o "$EXE_OUT" --quiet >/dev/null 2>&1; then
   echo "[SKIP] failed to build EXE"; exit 0
 fi
 
