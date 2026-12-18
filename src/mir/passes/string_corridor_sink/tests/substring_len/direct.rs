@@ -86,6 +86,14 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
             .metadata
             .value_types
             .insert(length_value, MirType::Integer);
+        // Finalized diagnostic origin callers; the kept length result keeps
+        // its own row through the rewrite.
+        for value in [ValueId(3), length_value] {
+            function
+                .metadata
+                .value_origin_callers
+                .insert(value, format!("origin-of-{}", value.0));
+        }
         module.add_function(function);
 
         let rewritten: usize = module
@@ -96,6 +104,19 @@ fn single_use_substring_length_rewrites_with_or_without_copy_chain() {
         assert_eq!(rewritten, expected_rewritten);
 
         let function = module.get_function("main").expect("main");
+        // The removal follow-up keeps the caller rows in step with the value
+        // types: the direct rewrite deletes both rows of its inner result.
+        assert_eq!(
+            function.metadata.value_origin_callers.contains_key(&ValueId(3)),
+            function.metadata.value_types.contains_key(&ValueId(3))
+        );
+        if aliases.is_empty() {
+            assert_eq!(function.metadata.value_origin_callers.get(&ValueId(3)), None);
+        }
+        assert_eq!(
+            function.metadata.value_origin_callers.get(&length_value),
+            Some(&format!("origin-of-{}", length_value.0))
+        );
         let block = function.blocks.get(&BasicBlockId(0)).expect("entry");
         if check_instruction_spans {
             assert_eq!(block.instructions.len(), block.instruction_spans.len());
