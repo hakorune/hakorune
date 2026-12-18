@@ -126,6 +126,7 @@ hakorune run [options] <entry.hako> [-- script_args...]
 - 代わりに:
   1. Stage1 内で Program(JSON)/MIR(JSON) を構築。
   2. `NYASH_VERIFY_JSON` / `NYASH_JSON_ONLY` / `NYASH_SCRIPT_ARGS_JSON` など既存の ENV プロトコルを用いて Stage0 プロセスを呼び出す。
+     - このうち `NYASH_VERIFY_JSON` の道は 2026-12-18 に退役した（読み手は無い）。
 - これにより「Rust 側の VM/LLVM コアはそのまま」「CLI 表面だけ selfhost 化」という段階移行が可能になる。
 
 ## `build exe` コマンド

@@ -262,7 +262,7 @@ selfhost の入口は複数あっても、契約はこの表を SSOT として�
 | --- | --- | --- | --- | --- | --- |
 | `SH-GATE-STAGEB` | explicit proof/debug gate の Stage-B コンパイル | `tools/selfhost/proof/run_stageb_compiler_vm.sh --source-file <fixture>` | fixture source (`HAKO_SRC`) | Program(JSON v0) line on stdout | `tools/selfhost/run.sh --gate --planner-required 1` |
 | `SH-RUNTIME-SELFHOST` | ランナー経由 selfhost pipeline（opt-in） | `tools/selfhost/run.sh --runtime --runtime-route <compat|mainline>` | `.ny/.nyash` source file | Program(JSON v0) -> MIR/VM execution | runtime execution + fast gate |
-| `SH-DIRECT-MIR-RUN` | selfhost_build normal run route | `tools/selfhost/selfhost_build.sh --in <src.hako> --run` | Hako source | direct MIR(JSON) -> `--mir-json-file` exit code | quick selfhost return/binop smokes |
+| `SH-DIRECT-MIR-RUN` | selfhost_build normal run route | `tools/selfhost/selfhost_build.sh --in <src.hako> --run` | Hako source | closed EXE exit code | quick selfhost return/binop smokes |
 | `SH-JSONRUN` | JSON payload 実行 | `<nyash> --json-file <json>` | Program(JSON v0) or MIR(JSON) | VM exit code / stdout | gate stage2-mainline run step |
 
 運用ルール:

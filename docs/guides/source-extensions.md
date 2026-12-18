@@ -7,7 +7,7 @@ Intent
 
 Execution Mapping (unified)
 - `.hako` / `.nyash` → using のテキスト統合（merge_prelude_text）→ Hakorune Parser → MIR → VM 実行。
-- verify (MIR v1) → hv1 早期経路（NYASH_VERIFY_JSON + HAKO_VERIFY_V1_FORCE_HAKOVM=1）。
+- verify の hv1 早期経路（`NYASH_VERIFY_JSON`・`HAKO_VERIFY_V1_FORCE_HAKOVM`）は退役（2026-12-18）。保存した MIR JSON の種は `--mir-json-file … --emit-exe` で EXE にするだけ。
 
 Resolver/Include/Normalize
 - Using: 常にテキスト統合。AST プレリュード統合は任意（プロファイルによる）。
@@ -32,7 +32,6 @@ Migration Plan
 Best Practices (now)
 - パス using ではなく、hako.toml/nyash.toml の [modules]/[using.paths]/[aliases]/workspace を活用。
 - ソース内 include は避ける（必要時は preinclude を使ってテキスト展開）。
-- verify は JSON を env（`NYASH_VERIFY_JSON`）経由で渡し、末尾数値を rc として評価。
 
 Quick Example (alias using)
 ```

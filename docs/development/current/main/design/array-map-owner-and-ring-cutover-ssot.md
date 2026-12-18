@@ -90,7 +90,7 @@ Related:
     - `MapCoreBox` follows after `ArrayCoreBox`
     - `RuntimeDataCoreBox` is cleanup-only after `array/map`; do not grow it into a collection owner
   - caution:
-    - `verify_v1_inline_file()` / `HAKO_VERIFY_PRIMARY=hakovm` still routes through Rust `hv1_inline::run_json_v1_inline(...)`; those canaries are not `.hako` `MirCallV1HandlerBox` owner proofs
+    - `verify_v1_inline_file()` / `HAKO_VERIFY_PRIMARY=hakovm` (retired 2026-12-18 with the `NYASH_VERIFY_JSON` route) were never `.hako` `MirCallV1HandlerBox` owner proofs
   - current slices are not yet the final collection semantics owner, but they are the intended ring1 owner frontier for `array/map`.
 
 ### 2.4 Legacy residue
