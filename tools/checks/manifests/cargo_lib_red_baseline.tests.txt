@@ -4384,6 +4384,7 @@ runner::json_v1_bridge::transport::tests::canonical_document_transport_preserves
 runner::json_v1_bridge::transport::tests::canonical_document_transport_rejects_independent_wire_corruption
 runner::json_v1_bridge::transport::tests::canonical_document_transport_retains_flags_effects_bool_and_source_positions
 runner::json_v1_bridge::transport::tests::canonical_document_transport_retains_unknown_calls_edges_and_return_environment
+runner::json_v1_bridge::transport::written_box_tests::every_other_new_v3_document_round_trips
 runner::json_v1_bridge::transport::written_box_tests::ft0s_restores_the_entry_contracts_of_its_explicit_i64_birth_formals
 runner::json_v1_bridge::transport::written_box_tests::z09_allocates_births_and_ends_its_box_on_both_birth_edges
 runner::mir_json_emit::a_prime_i64_capability::tests::sealed_receipt_emits_strict_schema
