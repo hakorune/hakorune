@@ -69,7 +69,7 @@ fn issued_map_source_direct_exe_and_linked_object_exit_30() {
                         assert!(emit_published_view_exe(
                             view,
                             direct.to_str().unwrap(),
-                            runtime.to_str(),
+                            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()),
                             None
                         )?);
                         let session = LifecycleRuntimeSessionV1::select(
@@ -174,7 +174,7 @@ fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
                 assert!(emit_published_view_exe(
                     view,
                     direct.to_str().unwrap(),
-                    runtime.to_str(),
+                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()),
                     None,
                 )
                 .map_err(|error| format!("direct: {error}"))?);
@@ -257,7 +257,7 @@ fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
                 assert!(json.contains("home_release"));
                 let runtime = Path::new("target/lifecycle-kernel/release");
                 let direct = dir.join("direct");
-                emit_published_view_exe(view, direct.to_str().unwrap(), runtime.to_str(), None)
+                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), None)
                     .map_err(|error| format!("direct: {error}"))?;
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;
@@ -333,7 +333,7 @@ fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_3
                 assert!(emit_published_view_exe(
                     view,
                     direct.to_str().unwrap(),
-                    runtime.to_str(),
+                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()),
                     None,
                 )
                 .map_err(|error| format!("direct: {error}"))?);
@@ -409,7 +409,7 @@ fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
                 assert!(json.matches("ordinary_call").count() >= 2);
                 let runtime = Path::new("target/lifecycle-kernel/release");
                 let direct = dir.join("direct");
-                emit_published_view_exe(view, direct.to_str().unwrap(), runtime.to_str(), None)
+                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), None)
                     .map_err(|error| format!("direct: {error}"))?;
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;
@@ -485,7 +485,7 @@ fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
                 assert!(json.matches("ordinary_call").count() >= 2);
                 let runtime = Path::new("target/lifecycle-kernel/release");
                 let direct = dir.join("direct");
-                emit_published_view_exe(view, direct.to_str().unwrap(), runtime.to_str(), None)
+                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), None)
                     .map_err(|error| format!("direct: {error}"))?;
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;
@@ -563,7 +563,7 @@ fn issued_three_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() 
                 assert!(json.matches("ordinary_call").count() >= 3);
                 let runtime = Path::new("target/lifecycle-kernel/release");
                 let direct = dir.join("direct");
-                emit_published_view_exe(view, direct.to_str().unwrap(), runtime.to_str(), None)
+                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), None)
                     .map_err(|error| format!("direct: {error}"))?;
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;

@@ -136,7 +136,7 @@ fn accepted_variable_recurrence_fixtures_reach_exe_with_final_values() {
                                     let emitted = crate::host_providers::llvm_codegen::emit_published_view_exe(
                                         view,
                                         executable.to_str().expect("UTF-8 executable path"),
-                                        runtime.to_str(),
+                                        &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()),
                                         None,
                                     )
                                     .map_err(|error| format!("exe={error}"))?;

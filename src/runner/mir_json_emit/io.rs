@@ -44,6 +44,7 @@ pub fn emit_mir_json_for_harness(
 
 /// The same refreshed module as the old OBJ compiler's private input: it
 /// keeps the transport it had and never gets v3.
+#[cfg(feature = "llvm-boundary")]
 pub(crate) fn emit_mir_json_for_legacy_obj(
     module: &crate::mir::MirModule,
     path: &std::path::Path,

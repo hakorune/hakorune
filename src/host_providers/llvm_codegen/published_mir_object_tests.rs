@@ -62,7 +62,7 @@ fn issued_pair_v4_direct_exe_and_linked_object_exit_30() {
                         assert!(emit_published_view_exe(
                             view,
                             direct.to_str().unwrap(),
-                            runtime_dir.to_str(),
+                            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime_dir.to_str()),
                             None
                         )?);
                         let session = LifecycleRuntimeSessionV1::select(

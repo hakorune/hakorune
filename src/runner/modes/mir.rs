@@ -186,7 +186,7 @@ impl NyashRunner {
                         ).join("\n"));
                     }
                     present_mir(&groups, filename, view.module(), verification, view.ownership_coverage());
-                    let runtime = self.runtime_directory.view();
+                    let runtime = &self.runtime_directory;
                     match artifact {
                         ClosedArtifact::Exe(out) => {
                             if !crate::host_providers::llvm_codegen::emit_published_view_exe(
@@ -299,7 +299,7 @@ impl NyashRunner {
                 // The compatibility executable links the legacy archive of the
                 // runner's one resolution; a default without it asks for an
                 // explicit directory.
-                let runtime = self.runtime_directory.view().directory_with(
+                let runtime = self.runtime_directory.directory_with(
                     crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
                     crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
                 )?;

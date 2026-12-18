@@ -186,6 +186,7 @@ pub(crate) fn validate_selected_dynamic_boundary_route_request() -> Result<(), S
     )
 }
 
+#[cfg(feature = "llvm-boundary")]
 fn build_ny_llvmc_emit_obj_command(
     ny_llvmc: &std::path::Path,
     json_path: &std::path::Path,
@@ -251,6 +252,7 @@ fn spawn_ny_llvmc_emit_exe_command(
     Ok(())
 }
 
+#[cfg(feature = "llvm-boundary")]
 fn spawn_ny_llvmc_emit_obj_command(
     ny_llvmc: &std::path::Path,
     cmd: &mut std::process::Command,
@@ -303,6 +305,7 @@ fn run_ny_llvmc_emit_exe(
     spawn_ny_llvmc_emit_exe_command(&ny_llvmc, &mut cmd)
 }
 
+#[cfg(feature = "llvm-boundary")]
 fn run_ny_llvmc_emit_obj(json_path: &std::path::Path, obj_out: &str) -> Result<(), String> {
     let ny_llvmc = resolve_ny_llvmc();
     if !ny_llvmc.exists() {
@@ -427,16 +430,6 @@ fn run_ny_llvmc_emit_exe_with_bundle(
     spawn_ny_llvmc_emit_exe_command(&ny_llvmc, &mut cmd)
 }
 
-/// Emit native executable via ny-llvmc (lib-side MIR)
-pub fn ny_llvmc_emit_exe_lib(
-    module: &nyash_rust::mir::MirModule,
-    exe_out: &str,
-    nyrt_dir: Option<&str>,
-    extra_libs: Option<&str>,
-) -> Result<(), String> {
-    ny_llvmc_emit_exe_lib_with_nyrt_policy(module, &Default::default(), exe_out, nyrt_dir, extra_libs, None)
-}
-
 /// The compatibility result's EXE: the writer transcribes the compiler's
 /// proven null comparisons of that same module. The artifact lane already
 /// selected compatibility for it, so the module is not classified again.
@@ -451,39 +444,31 @@ pub(crate) fn ny_llvmc_emit_proven_exe_lib(
 }
 
 /// Emit through the ordinary compatibility harness with an already-captured
-/// child NyRT-precheck policy.
+/// child NyRT-precheck policy. `runtime` is the runner's one resolution: the
+/// published route takes it as resolved, and the legacy child takes the
+/// directory of its legacy archive, or none when the precheck is bypassed.
 #[cfg(feature = "llvmlite-compat")]
 pub(crate) fn ny_llvmc_emit_exe_lib_with_harness_policy(
     module: &nyash_rust::mir::MirModule,
     exe_out: &str,
-    nyrt_dir: Option<&str>,
+    runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
     extra_libs: Option<&str>,
     skip_precheck: bool,
 ) -> Result<(), String> {
-    ny_llvmc_emit_exe_lib_with_nyrt_policy(
-        module,
-        &Default::default(),
-        exe_out,
-        nyrt_dir,
-        extra_libs,
-        Some(skip_precheck),
-    )
-}
-
-fn ny_llvmc_emit_exe_lib_with_nyrt_policy(
-    module: &nyash_rust::mir::MirModule,
-    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-    exe_out: &str,
-    nyrt_dir: Option<&str>,
-    extra_libs: Option<&str>,
-    explicit_skip_precheck: Option<bool>,
-) -> Result<(), String> {
     if crate::host_providers::llvm_codegen::emit_published_static_method_exe(
-        module, exe_out, nyrt_dir, extra_libs,
+        module, exe_out, runtime, extra_libs,
     )? {
         return Ok(());
     }
-    emit_legacy_exe(module, proven, exe_out, nyrt_dir, extra_libs, explicit_skip_precheck)
+    let nyrt_dir = match runtime.directory_with(
+        crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
+        crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
+    ) {
+        Ok(directory) => Some(directory),
+        Err(_) if skip_precheck => None,
+        Err(error) => return Err(error),
+    };
+    emit_legacy_exe(module, &Default::default(), exe_out, nyrt_dir.as_deref(), extra_libs, Some(skip_precheck))
 }
 
 fn emit_legacy_exe(
@@ -535,13 +520,16 @@ fn write_legacy_exe_program(
         .map_err(|error| format!("MIR JSON emit error: {error}"))
 }
 
-/// Deprecated compatibility alias for older internal call sites.
-pub fn ny_llvmc_emit_obj_lib(
+/// The compatibility result's object. `runtime` is the runner's one
+/// resolution, which a published lifecycle row would read.
+#[cfg(feature = "llvm-boundary")]
+pub(crate) fn ny_llvmc_emit_obj_lib(
     module: &nyash_rust::mir::MirModule,
     obj_out: &str,
+    runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
 ) -> Result<(), String> {
     if crate::host_providers::llvm_codegen::try_compile_published_static_method_object(
-        module, obj_out,
+        module, obj_out, runtime,
     )? {
         return Ok(());
     }

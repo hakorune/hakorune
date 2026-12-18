@@ -17,15 +17,16 @@ mod runtime_abi_descriptor;
 mod runtime_directory;
 mod transport_io;
 pub use defaults::boundary_default_object_opts;
-pub(crate) use runtime_directory::{
-    ResolvedRuntimeDirectoryV1, RuntimeDirectoryV1, LEGACY_RUNTIME_ARCHIVE,
-};
+pub(crate) use runtime_directory::{RuntimeDirectoryV1, LEGACY_RUNTIME_ARCHIVE};
 
 pub(crate) use published_mir_object::{
-    dump_published_view_exe_program, emit_portable_string_exe,
-    emit_published_static_method_exe, emit_published_view_exe,
-    try_compile_published_static_method_object, try_compile_published_view_object,
+    dump_published_view_exe_program, emit_portable_string_exe, emit_published_view_exe,
+    try_compile_published_view_object,
 };
+#[cfg(any(test, feature = "llvmlite-compat"))]
+pub(crate) use published_mir_object::emit_published_static_method_exe;
+#[cfg(any(test, feature = "llvm-boundary"))]
+pub(crate) use published_mir_object::try_compile_published_static_method_object;
 /// Link a typed published-MIR object with an explicit runtime archive.
 pub fn link_object_capi_v2(
     obj_in: &Path,
