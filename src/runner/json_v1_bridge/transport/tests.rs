@@ -154,8 +154,10 @@ fn canonical_document_transport_retains_flags_effects_bool_and_source_positions(
         rows[2]["operation"]["call"]["flags"],
         json!({"tail_call":false,"no_return":false,"can_inline":true,"is_constructor":false})
     );
+    // A canonical document never opens the executable entry: only a v2 seed
+    // root does, through the strict seed reader.
     assert!(
-        crate::runner::json_v1_bridge::try_parse_v1_to_module(&document.to_string()).is_err(),
+        decode_string_seed(&document).is_err(),
         "transport does not open executable reader"
     );
 }
@@ -326,7 +328,7 @@ fn canonical_document_transport_preserves_original_size_class_published_image() 
                         }
                     }
                     assert!(invokes > 0, "must exercise the original target's fallible graph");
-                    assert!(crate::runner::json_v1_bridge::try_parse_v1_to_module(&wire).is_err());
+                    assert!(decode_string_seed(&parse_wire_json(&wire)?).is_err());
                     Ok(())
                 }).unwrap();
         });
@@ -624,7 +626,7 @@ fn canonical_document_transport_retains_unknown_calls_edges_and_return_environme
     let call = &mut caller(&mut conservative)["blocks"][0]["instructions"][2]["operation"]["call"];
     call["args"] = json!([1]);
     parse_canonical_document_transport_v1(&conservative.to_string()).unwrap();
-    assert!(crate::runner::json_v1_bridge::try_parse_v1_to_module(&document.to_string()).is_err());
+    assert!(decode_string_seed(&document).is_err());
     let mut allocated = document.clone();
     caller(&mut allocated)["metadata"]["value_types"]["3"] = json!("unknown");
     parse_canonical_document_transport_v1(&allocated.to_string()).unwrap();
