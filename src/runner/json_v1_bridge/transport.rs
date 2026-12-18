@@ -18,6 +18,8 @@ mod plugin;
 mod shape;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod written_box_tests;
 mod unique_json;
 use shape::*;
 

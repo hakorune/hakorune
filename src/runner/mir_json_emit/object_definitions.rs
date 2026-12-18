@@ -1,11 +1,10 @@
 //! The v3 declaration table, written one way from the finished module's
 //! object definitions: every box a published function names (a handle type,
-//! an instance or Birth owner, a written field), by its original declaration
+//! an instance or Birth owner, a box operation's object), by its original declaration
 //! number. A box outside the first profile (a destruction other than numeric
 //! no-hook, a field other than a non-weak i64) is a type outside the profile:
 //! refused, never rounded.
 use crate::mir::function::ObjectDestructionDispositionV1;
-use crate::mir::instruction::InvokeOperation;
 use crate::mir::{MirInstruction, MirModule, MirType};
 use hakorune_mir_defs::SameModuleCallableNamespaceV1 as Namespace;
 use serde_json::{json, Value};
@@ -47,8 +46,10 @@ pub(super) fn collect(module: &MirModule) -> Result<ObjectDefinitionsV1, String>
             }
         }
         for block in function.blocks.values() {
-            if let Some(MirInstruction::Invoke { operation: InvokeOperation::FieldSet { field, .. }, .. }) = &block.terminator {
-                objects.insert(field.object().declaration_index());
+            if let Some(MirInstruction::Invoke { operation, .. }) = &block.terminator {
+                if let Some(object) = super::emitters::boxes::row(operation).and_then(|row| row.object()) {
+                    objects.insert(object.declaration_index());
+                }
             }
         }
     }

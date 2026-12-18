@@ -68,7 +68,7 @@ pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
     } else if crate::mir::public_seed_profile::root(module).is_some() {
         TransportV1::Seed
     } else if invokes(module) {
-        if reader == ReaderV1::Public && writes_box_fields(module) {
+        if reader == ReaderV1::Public && spells_box_operations(module) {
             TransportV1::Boxes
         } else {
             TransportV1::Canonical
@@ -78,16 +78,14 @@ pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
     }
 }
 
-/// A module that writes a user box's field in place: the v3 operation of
-/// this round. Its receivers are box handles; whether every other row is in
-/// v3 is checked where the row is written, and a row outside is refused.
-fn writes_box_fields(module: &MirModule) -> bool {
+/// A module with any box operation v3 spells (an exact-slot field write,
+/// an allocation, a Birth, a release or a reclaim): the spelling owner
+/// decides. Whether every other row is in v3 is checked where the row is
+/// written, and a row outside is refused.
+fn spells_box_operations(module: &MirModule) -> bool {
     module.functions.values().flat_map(|function| function.blocks.values()).any(|block| {
-        matches!(block.terminator, Some(MirInstruction::Invoke {
-            operation: crate::mir::instruction::InvokeOperation::FieldSet {
-                mode: crate::mir::instruction::FieldSetModeV1::ExactSlot, ..
-            }, ..
-        }))
+        matches!(&block.terminator, Some(MirInstruction::Invoke { operation, .. })
+            if super::emitters::boxes::row(operation).is_some())
     })
 }
 
