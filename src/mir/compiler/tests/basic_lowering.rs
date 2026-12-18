@@ -142,12 +142,17 @@ fn compile_static_call_cohort_with_literal_and_computed_arguments() {
 }
 
 #[test]
-#[ignore = "requires C FFI, LLVM and NYASH_EMIT_EXE_NYRT"]
+#[ignore = "requires C FFI, LLVM and the runtime archives in target/release"]
 fn mixed_static_call_arguments_exe_exit_zero() {
     let directory = tempfile::tempdir().expect("EXE test directory");
     for (index, source) in mixed_static_call_arguments().enumerate() {
         let path = directory.path().join(format!("mixed-static-input-{index}"));
-        let output = run_callable_source_exe(&source, "mixed-static-input-cohort.hako", &path);
+        let output = run_callable_source_exe(
+            &source,
+            "mixed-static-input-cohort.hako",
+            &path,
+            NATIVE_RUNTIME_FIXTURE_DIR,
+        );
         assert_eq!(output.status.code(), Some(0), "{source}: {output:?}");
     }
 }
