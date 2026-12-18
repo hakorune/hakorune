@@ -11,6 +11,7 @@ mod box_life_tests;
 mod box_tests;
 mod box_operation;
 mod correspondence;
+mod entry;
 mod instruction;
 mod objects;
 mod plugin;
@@ -234,15 +235,19 @@ fn validate_function(
     if !contract["line_number"].is_null() {
         id(contract, "line_number")?;
     }
+    let mut declarations = Vec::new();
     for declaration in array(contract, "declared_params")? {
         fields(
             declaration,
             &["name", "declared_type_name", "implicit_receiver"],
             &[],
         )?;
-        string(declaration, "name")?;
         nullable_string(declaration, "declared_type_name")?;
-        boolean(declaration, "implicit_receiver")?;
+        declarations.push(crate::mir::function::MirParamDecl {
+            name: string(declaration, "name")?.to_owned(),
+            declared_type_name: declaration["declared_type_name"].as_str().map(str::to_owned),
+            implicit_receiver: boolean(declaration, "implicit_receiver")?,
+        });
     }
     let entry = BasicBlockId::new(id(contract, "entry_block")?);
     let mut function = MirFunction::new(
@@ -256,6 +261,9 @@ fn validate_function(
     );
     function.blocks.clear();
     function.params = params.iter().copied().map(ValueId::new).collect();
+    if profile.objects.is_some() {
+        entry::restore_contracts(&mut function, declarations, receiver.is_some(), carriers.as_deref())?;
+    }
     function.next_value_id = id(contract, "next_value_id")?;
     function.locals = array(contract, "locals")?
         .iter()

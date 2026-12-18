@@ -175,7 +175,8 @@ fn v3_local_box_entry_reads_the_checked_carrier_list() {
         let mut document = document_with(main_blocks(), 13);
         let main = &mut document["functions"][1];
         main["params"] = json!([0]);
-        let declared = json!([{"name": "x", "declared_type_name": "i64", "implicit_receiver": false}]);
+        // Unannotated: no entry contract, so the formal needs no list.
+        let declared = json!([{"name": "x", "declared_type_name": null, "implicit_receiver": false}]);
         main["metadata"]["declared_param_decls"] = declared.clone();
         let contract = &mut main["metadata"]["canonical_transport_v1"];
         contract["declared_params"] = declared;
