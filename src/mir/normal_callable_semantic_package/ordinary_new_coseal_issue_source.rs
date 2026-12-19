@@ -164,12 +164,7 @@ pub(super) fn append_source_claims(
                 validate_birth_take_v1(&site, &class, birth, argument_rows.as_deref().ok())?;
             }
         }
-        if claims
-            .iter()
-            .any(|claim: &OrdinaryNewAdmissionClaimV1| claim.core.site == site)
-        {
-            return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
-        }
+        refuse_repeated_claim_site_v1(claims, &[], &site)?;
         let home_prefix = home_prefixes.remove(&site).ok_or_else(|| {
             OrdinaryNewCoSealIssueV1::InitializerBindingMismatch { site: site.clone() }
         })?;
@@ -227,15 +222,7 @@ pub(super) fn append_source_claims(
                 validate_birth_take_v1(&site, &class, birth, argument_rows.as_deref().ok())?;
             }
         }
-        if claims
-            .iter()
-            .any(|claim: &OrdinaryNewAdmissionClaimV1| claim.core.site == site)
-            || result_claims
-                .iter()
-                .any(|claim: &OrdinaryNewResultClaimV1| claim.core.site == site)
-        {
-            return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site });
-        }
+        refuse_repeated_claim_site_v1(claims, result_claims, &site)?;
         // An unwalked return site stays truthfully unavailable — never
         // fabricate a covered prefix.
         let home_prefix = result_prefixes
@@ -267,6 +254,22 @@ pub(super) fn append_source_claims(
             },
             home_prefix,
         });
+    }
+    Ok(())
+}
+
+/// One claim per exact `new` site, refused where the claim would be added:
+/// a local site may not repeat a local claim; a return site may not repeat a
+/// local or a return claim. Never left to a later map's collect.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn refuse_repeated_claim_site_v1(
+    claims: &[OrdinaryNewAdmissionClaimV1],
+    result_claims: &[OrdinaryNewResultClaimV1],
+    site: &OwnedExprSiteV1,
+) -> Result<(), OrdinaryNewCoSealIssueV1> {
+    if claims.iter().any(|claim| &claim.core.site == site)
+        || result_claims.iter().any(|claim| &claim.core.site == site)
+    {
+        return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
     }
     Ok(())
 }

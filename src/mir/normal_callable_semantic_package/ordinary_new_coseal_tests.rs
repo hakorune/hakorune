@@ -621,3 +621,93 @@ fn birth_site_take_enforces_class_arity_and_is_affine() {
         "absence is never an error"
     );
 }
+
+#[test]
+fn repeated_claim_sites_are_refused_where_the_claim_would_be_added() {
+    use coseal_issue::source_claims::refuse_repeated_claim_site_v1 as refuse;
+    let site = test_site();
+    let other = OwnedExprSiteV1::new(
+        site.owner(),
+        SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(vec![
+            SourcePathSegmentV1::Body(1),
+            SourcePathSegmentV1::Initializer(0),
+        ])),
+    );
+    let local = claim(site.clone(), 0);
+    let result = OrdinaryNewResultClaimV1 {
+        core: claim(site.clone(), 0).core,
+        home_prefix: Err(HomePrefixUnavailableV1::SourceMismatch),
+    };
+    let refused = |outcome: Result<(), OrdinaryNewCoSealIssueV1>| {
+        matches!(outcome, Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: refused }) if refused == site)
+    };
+    // A local site repeating a local claim (a return site sees the same
+    // local claims), and a return site repeating a return claim.
+    assert!(refused(refuse(std::slice::from_ref(&local), &[], &site)));
+    assert!(refused(refuse(&[], std::slice::from_ref(&result), &site)));
+    // Another site is free in every family.
+    assert!(refuse(std::slice::from_ref(&local), std::slice::from_ref(&result), &other).is_ok());
+}
+
+#[test]
+fn late_constructor_plan_refusals_keep_every_claim_and_abi_row() {
+    let mut package = super::super::brand_catalog_tests::issue_with_brand_catalog(
+        "box Pair { a: i64 = 0 birth(x: i64) { me.a = x } }
+         static box Main { main() { local p = new Pair(1) local q = new Pair(2) return 0 } }",
+    )
+    .unwrap();
+    let row = package
+        .instance_constructors
+        .rows()
+        .iter()
+        .find(|row| row.box_name() == "Pair" && row.construction().is_ok())
+        .expect("executable Pair birth");
+    let plan = row.construction().as_ref().unwrap();
+    let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
+    let snapshot = |ledger: &OrdinaryNewClaimLedgerV1| {
+        format!(
+            "{:?}{:?}{:?}{:?}",
+            *ledger.pending_claims_for_test(),
+            *ledger.pending_result_claims_for_test(),
+            ledger.birth_abi_handoffs.borrow(),
+            ledger.birth_site_index.borrow()
+        )
+    };
+    let sites: Vec<_> = ledger.pending_claims_for_test().keys().cloned().collect();
+    assert_eq!(sites.len(), 2);
+    let (first, second) = (sites[0].clone(), sites[1].clone());
+    // The same plan again: accepted, nothing changes.
+    let before = snapshot(ledger);
+    ledger.install_late_constructor_plan_v1(row, plan).unwrap();
+    assert_eq!(snapshot(ledger), before);
+    // A matching claim without Birth; the first claim decides.
+    let birth = std::mem::replace(
+        &mut ledger.unacquired_new.local_mut_for_test().get_mut(&first).unwrap().core.constructor,
+        OrdinaryNewConstructorDispositionV1::NoBirthZero,
+    );
+    let before = snapshot(ledger);
+    assert_eq!(
+        ledger.install_late_constructor_plan_v1(row, plan).unwrap_err(),
+        "[freeze:contract][constructor-unit/new-birth-missing]"
+    );
+    assert_eq!(snapshot(ledger), before, "a refused plan rewrites no claim or ABI row");
+    ledger.unacquired_new.local_mut_for_test().get_mut(&first).unwrap().core.constructor = birth;
+    // A drifted second claim: refused before the first matching claim changes.
+    ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
+    let before = snapshot(ledger);
+    assert_eq!(
+        ledger.install_late_constructor_plan_v1(row, plan).unwrap_err(),
+        "[freeze:contract][constructor-unit/new-source-drift]"
+    );
+    assert_eq!(snapshot(ledger), before, "a refused plan rewrites no claim or ABI row");
+    ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity -= 1;
+    // After any take the plan is refused first, whatever the claims hold.
+    ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
+    ledger.try_take(&first, "Pair", 1).unwrap().expect("first Pair claim taken");
+    let before = snapshot(ledger);
+    assert_eq!(
+        ledger.install_late_constructor_plan_v1(row, plan).unwrap_err(),
+        "[freeze:contract][constructor-unit/late-after-take]"
+    );
+    assert_eq!(snapshot(ledger), before);
+}
