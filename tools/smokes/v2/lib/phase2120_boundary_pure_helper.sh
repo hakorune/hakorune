@@ -21,9 +21,9 @@ phase2120_boundary_pure_prepare() {
     exit 0
   fi
 
+  # ny-llvmc opens the FFI library next to itself (target/release).
   local ffi_candidates=(
     "$root/target/release/libhako_llvmc_ffi.so"
-    "$root/lib/libhako_llvmc_ffi.so"
   )
   local ffi_found=0
   local candidate

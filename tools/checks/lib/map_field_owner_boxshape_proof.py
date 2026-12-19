@@ -145,6 +145,11 @@ def run_mode(root: Path, mode: str, binary: Path) -> tuple[dict[str, int], Path]
         "NYASH_FEATURES": "rune",
         "NYASH_DISABLE_PLUGINS": "1",
     }
+    # The debug binary has no host tools next to it: name the release ones
+    # unless the caller already named tools.
+    for name, tool in (("NYASH_NY_LLVM_COMPILER", "ny-llvmc"), ("HAKO_AOT_FFI_LIB", "libhako_llvmc_ffi.so")):
+        if not os.environ.get(name):
+            env[name] = str(root / "target/release" / tool)
     exe_path = root / ARTIFACT_DIR / f"{mode}.exe"
     run(
         [str(binary), "--backend", "mir", "--verify", "--emit-exe", str(exe_path), str(APP)],
