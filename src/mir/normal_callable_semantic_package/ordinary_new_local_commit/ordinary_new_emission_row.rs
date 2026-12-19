@@ -10,27 +10,13 @@ impl OrdinaryNewClaimLedgerV1 {
         projection: Option<&super::super::physical_boundary::FinishedBindings>,
         context: crate::mir::normal_callable_semantic_package::CallValidationContextV1<'_>,
     ) -> Result<(), String> {
-        let (row_object, row_birth_target, row_construction, row_argument_rows) = match row {
-            LocalCommitV1::Ordinary(row) => (
-                row.object,
-                &row.birth_target,
-                &row.original.construction,
-                &row.original.argument_rows,
-            ),
-            LocalCommitV1::Result(row) => (
-                row.object,
-                &row.birth_target,
-                &row.original.construction,
-                &row.original.argument_rows,
-            ),
-            _ => return Err(freeze("ordinary-emission/row-kind")),
-        };
-        let row_emission = match row {
-            LocalCommitV1::Ordinary(row) => &row.emission,
-            LocalCommitV1::Result(row) => &row.emission,
-            LocalCommitV1::Map(_) | LocalCommitV1::CallReceived(_) | LocalCommitV1::OwnedArray(_) | LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_) | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => {
-                unreachable!("map and call-received rows returned above")
+        // Both New families lend the same R original and progress.
+        let (row_object, row_birth_target, row_construction, row_argument_rows, row_emission) = match row {
+            LocalCommitV1::Ordinary(NewLocalCommitV1 { object, birth_target, original, emission, .. })
+            | LocalCommitV1::Result(NewResultCommitV1 { object, birth_target, original, emission, .. }) => {
+                (*object, birth_target, &original.construction, &original.argument_rows, emission)
             }
+            _ => return Err(freeze("ordinary-emission/row-kind")),
         };
         match row_emission {
             NewEmissionProgress::RetainedUnavailable { .. } => {}
