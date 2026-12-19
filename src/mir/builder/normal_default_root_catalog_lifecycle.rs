@@ -302,7 +302,7 @@ impl ModuleBuilderInvocationSessionV1 {
                             session: self,
                             _source: None,
                             error: NormalDefaultRootCatalogLifecycleErrorV1::CallableSemanticSeal(
-                                error.call_diagnostic().unwrap_or_else(||
+                                error.table_diagnostic().unwrap_or_else(||
                                     format!("[mir/callable-semantic-package/issue] {error:?}")
                                 ).into(),
                             ),
@@ -413,7 +413,7 @@ impl ModuleBuilderInvocationSessionV1 {
                                 session: self,
                                 _source: None,
                                 error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                    error.call_diagnostic().unwrap_or_else(|| {
+                                    error.table_diagnostic().unwrap_or_else(|| {
                                         format!("[mir/script-static-lookup/preflight] {error:?}")
                                     }).into(),
                                 ),

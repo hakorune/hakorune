@@ -168,17 +168,17 @@ pub(in crate::mir) enum NormalCallableSemanticPackageIssueV1 {
 }
 
 impl NormalCallableSemanticPackageIssueV1 {
-    pub(in crate::mir) fn call_diagnostic(&self) -> Option<String> {
+    pub(in crate::mir) fn table_diagnostic(&self) -> Option<String> {
         match self {
             Self::PluginSource(error) => Some(error.clone()),
             Self::QualifiedStaticClaim {
                 _error: super::qualified_static_call_claim::QualifiedStaticCallClaimIndexIssueV1::TargetInventory(error),
-            } => error.call_diagnostic(),
+            } => error.table_diagnostic(),
             Self::Batch { _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject) } => {
                 use crate::mir::resolved_semantics::{ResolveFunctionErrorV1, ResolveOwnerForestErrorV1};
                 match reject.error() {
                     ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::Syntax(error)) => {
-                        error.call_diagnostic()
+                        error.table_diagnostic()
                     }
                     _ => None,
                 }

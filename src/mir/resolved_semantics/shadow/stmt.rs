@@ -224,10 +224,16 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
     ) -> Result<(), ShadowResolveErrorV0> {
         let ASTNode::Return { value, .. } = statement else {
             return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root Return admission source drift",
+                kind: "Return source drift",
                 site: path.stmt(),
             });
         };
+        // The only refusal of a Script-root `return`, final or not and in any
+        // nested block of the Script body (function-exit-and-entry-result.md,
+        // Statement Completion Table). Lambda bodies are their own root.
+        if self.is_script_root() {
+            return Err(ShadowResolveErrorV0::ReturnAtScriptRoot { site: path.stmt() });
+        }
         if let Some(value) = value {
             let value_path = Self::stmt_expr_path(statement, path, ExprChildRoleV1::ReturnValue);
             self.resolve_expr(value, &value_path)?;

@@ -21,6 +21,8 @@ impl ShadowTraversalProfileV1 {
             Self::FullFunctionV1 | Self::SelectedCallableV1 => true,
             Self::ScriptLexicalCoreV1 | Self::ScriptLambdaLeafV1 => match statement {
                 ASTNode::Print { .. } => true,
+                // Reaches `resolve_return`, which refuses it at the Script root (A46).
+                ASTNode::Return { .. } => matches!(self, Self::ScriptLexicalCoreV1),
                 ASTNode::Nowait { .. } => true,
                 ASTNode::ScopeBox { .. } => true,
                 ASTNode::TaskScope { .. } => true,
