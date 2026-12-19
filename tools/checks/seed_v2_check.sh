@@ -42,7 +42,7 @@ T="$(mktemp -d)"
 trap 'rm -rf "${T:?}"' EXIT
 
 python3 - "$ROOT" "$BIN" "$RUNTIME" "$T" <<'PY'
-import hashlib, json, os, re, shutil, subprocess, sys, tomllib
+import hashlib, json, os, re, shlex, shutil, subprocess, sys, tomllib
 
 root, binary, runtime, work = sys.argv[1:5]
 manifest = tomllib.load(open(os.path.join(root, "tools/checks/manifests/seed_v2_manifest.toml"), "rb"))
@@ -116,4 +116,55 @@ refused = sum("refusal" in expectations[os.path.join(root, row["expect"])][
     os.path.relpath(os.path.join(root, row["path"]), os.path.dirname(os.path.join(root, row["expect"])))]
     for row in rows)
 print(f"[seed-v2-check] ok rows={len(rows)} ran={len(rows) - refused} refused={refused}")
+
+# Fault regression: compare both links against the same fixed observations.
+fault = manifest["fault_injection"]
+fault_expected = json.load(open(os.path.join(root, fault["expect"])))
+observer = os.path.join(work, "array_fault.o")
+fault_env = {**env, "CC": "cc"}
+compiled = subprocess.run(
+    ["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I", os.path.join(root, "include"),
+     "-c", os.path.join(root, fault["probe"]), "-o", observer],
+    env=fault_env, capture_output=True, timeout=60)
+if compiled.returncode:
+    fail(f"Fault observer build (exit {compiled.returncode}): {compiled.stderr.decode(errors='replace')}")
+
+wrap = ("nyash.array.checked_new_v1", "nyash.array.checked_empty_end_v1",
+        "nyash.array.checked_text_end_v1", "free")
+link_flags = shlex.join([observer, *(f"-Wl,--wrap={symbol}" for symbol in wrap)])
+seeds = {row["path"]: row for row in rows}
+fault_runs = 0
+for path in fault["seeds"]:
+    row = seeds[path]
+    for route in ("direct", "seed"):
+        # The saved-byte route sees no source or checkout root in its build cwd.
+        seat = os.path.join(work, f"fault-{fault_runs}")
+        os.mkdir(seat)
+        if route == "seed":
+            shutil.copyfile(os.path.join(root, path), os.path.join(seat, "seed.json"))
+            source_args, build_cwd = ["--mir-json-file", "seed.json"], seat
+        else:
+            source_args = ["--backend", "mir", "--verify", os.path.join(root, row["source"])]
+            build_cwd = root
+        exe = os.path.join(seat, "fault.exe")
+        built = subprocess.run(
+            [binary, *source_args, "--emit-exe", exe, "--emit-exe-nyrt", runtime,
+             "--emit-exe-libs", link_flags],
+            cwd=build_cwd, env=fault_env, capture_output=True, timeout=60)
+        if built.returncode or not os.path.isfile(exe):
+            fail(f"{path}: {route} Fault build (exit {built.returncode}): "
+                 f"{built.stderr.decode(errors='replace').strip()[-500:]}")
+        for mode in ("new-first", "old-end"):
+            ran = subprocess.run([exe], cwd=seat, env={**env, "AB1_TEST_FAULT": mode},
+                                 capture_output=True, timeout=60)
+            actual = {"exit": ran.returncode, "stdout": ran.stdout.decode(errors="replace"),
+                      "stderr": ran.stderr.decode(errors="replace")}
+            for field in ("exit", "stdout", "stderr"):
+                expected = fault_expected[mode][field]
+                if actual[field] != expected:
+                    fail(f"{path}: {route} {mode}: {field} {actual[field]!r}, expected {expected!r}")
+            fault_runs += 1
+            print(f"[seed-v2-check] fault ok {os.path.basename(path)} {route} {mode} "
+                  f"{json.dumps(actual, ensure_ascii=False)}")
+print(f"[seed-v2-check] fault ok runs={fault_runs}")
 PY

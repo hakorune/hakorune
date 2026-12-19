@@ -619,3 +619,13 @@ transport_version = 2
 bytes = 7284
 sha256 = "25f35d9018a2782321658a37672646dd9fe679474720b363b9cfb8f87848e293"
 expect = "apps/tests/corpus/seed-v2/expected.json"
+
+# Link this observer only for the extra Fault runs. The seed paths above
+# supply both the checked bytes and their corresponding source paths.
+[fault_injection]
+probe = "tools/checks/fixtures/seed_v2/array_fault.c"
+expect = "tools/checks/fixtures/seed_v2/fault_expected.json"
+seeds = [
+  "apps/tests/corpus/seed-v2/z01.json",
+  "apps/tests/corpus/seed-v2/lower_newbox_constructor_direct_core_exec_canary_vm.json",
+]

@@ -1,0 +1,12 @@
+{
+  "new-first": {
+    "stdout": "Result: 70\n",
+    "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\nnew_fault 1\nfree 1\n[fault:primary] reason=100 site=0 details=0,0\n",
+    "exit": 70
+  },
+  "old-end": {
+    "stdout": "Result: 70\n",
+    "stderr": "[WARN] [plugin/init] plugins disabled by NYASH_DISABLE_PLUGINS=1\nnew 1\nend_empty 1 0\nfree 1\n[fault:primary] reason=100 site=1 details=0,0\n",
+    "exit": 70
+  }
+}
