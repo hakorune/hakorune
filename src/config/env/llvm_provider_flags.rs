@@ -10,6 +10,13 @@ pub fn aot_ffi_lib_path() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// Backend driver path (NYASH_NY_LLVM_COMPILER).
+pub fn ny_llvm_compiler_path() -> Option<String> {
+    std::env::var("NYASH_NY_LLVM_COMPILER")
+        .ok()
+        .filter(|s| !s.is_empty())
+}
+
 pub fn backend_compile_recipe_env() -> Result<String, std::env::VarError> {
     hakorune_runtime::config::env::unicode_env_value(backend_compile_recipe_os_env())
 }

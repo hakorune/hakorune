@@ -54,18 +54,19 @@ fn issued_four_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
                 assert!(json.matches("ordinary_call").count() >= 4);
                 let runtime = Path::new("target/lifecycle-kernel/release");
                 let direct = dir.join("direct");
-                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), None)
+                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;
                 let object = dir.join("four-map-owners.o");
-                compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                     .map_err(|error| format!("object: {error}"))?;
                 let linked = dir.join("linked");
                 super::super::link_object_capi_v2(
                     &object,
                     &linked,
                     session.runtime_archive(),
+                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                     None,
                 )?;
                 for exe in [direct, linked] {
@@ -227,18 +228,19 @@ fn issued_five_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
                 assert!(json.matches("ordinary_call").count() >= 5);
                 let runtime = Path::new("target/lifecycle-kernel/release");
                 let direct = dir.join("direct");
-                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), None)
+                emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;
                 let object = dir.join("five-map-owners.o");
-                compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                     .map_err(|error| format!("object: {error}"))?;
                 let linked = dir.join("linked");
                 super::super::link_object_capi_v2(
                     &object,
                     &linked,
                     session.runtime_archive(),
+                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                     None,
                 )?;
                 for exe in [direct, linked] {

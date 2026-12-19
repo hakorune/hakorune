@@ -102,7 +102,9 @@ config::env::stage1::tests::nyrt_gc_metrics_helpers_track_shared_cluster_values
 config::env::stage1::tests::nyrt_silent_result_helper_tracks_presence_and_truthiness
 config::env::stage1::tests::nyrt_startup_mode_helpers_parse_auto_and_off_contracts
 host_providers::llvm_codegen::defaults::tests::boundary_default_object_opts_is_explicit_boundary
-host_providers::llvm_codegen::defaults::tests::ffi_library_default_candidates_cover_release_and_lib_dirs
+host_providers::llvm_codegen::host_tools::tests::default_is_the_directory_of_the_running_compiler
+host_providers::llvm_codegen::host_tools::tests::named_relative_tool_becomes_absolute_on_receipt
+host_providers::llvm_codegen::host_tools::tests::tools_are_taken_only_where_resolved
 host_providers::llvm_codegen::published_mir_object::array_source_tests::instance_declaration_only_retains_unit_completion
 host_providers::llvm_codegen::published_mir_object::array_source_tests::intrinsic_and_named_source_construction_stay_distinct
 host_providers::llvm_codegen::published_mir_object::array_source_tests::intrinsic_array_untyped_source_exe_and_linked_object

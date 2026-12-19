@@ -22,13 +22,11 @@ pub(crate) fn selected_dynamic_bundle_path(exe_out: &str) -> PathBuf {
 pub(crate) fn emit_selected_dynamic(
     module: &crate::mir::MirModule,
     artifact_bundle: &str,
-    nyrt_dir: Option<&str>,
+    nyrt_dir: &str,
+    tools: &crate::host_providers::llvm_codegen::HostToolsV1,
     extra_libs: Option<&str>,
 ) -> Result<VerifiedStaticArtifactBundleLaunchFenceV1, String> {
     exec::validate_selected_dynamic_boundary_route_request()?;
-    let nyrt_dir = nyrt_dir.ok_or_else(|| {
-        "selected Dynamic Boundary requires an explicit --nyrt archive directory".to_owned()
-    })?;
     crate::mir::backend_capability::enforce_mir_backend_supported(
         module,
         "ny-llvmc-selected-dynamic-exe",
@@ -43,6 +41,7 @@ pub(crate) fn emit_selected_dynamic(
         artifact_bundle,
         Some(nyrt_dir),
         extra_libs,
+        tools,
     )
 }
 

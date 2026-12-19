@@ -55,7 +55,7 @@ fn issued_map_consumer_exe_probe_observes_returned_map_and_fault_release() {
                 let session =
                     LifecycleRuntimeSessionV1::select(runtime.join("libnyash_lifecycle_kernel.a"))?;
                 let object = dir.join("map-consumer.o");
-                compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                     .map_err(|error| format!("object: {error}"))?;
                 assert_map_consumer_probe(&object, session.runtime_archive(), &dir)
             },

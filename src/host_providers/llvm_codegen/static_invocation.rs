@@ -8,6 +8,7 @@ pub(in crate::host_providers::llvm_codegen) fn compile_published_static_v2(
     body: &str,
     output: &Path,
     opts: &Opts,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
     use crate::mir::function::{NamedAllocationConsumer as Consumer, PublishedStaticFrameHeaderV2};
     use std::os::raw::{c_char, c_int, c_void};
@@ -61,7 +62,7 @@ pub(in crate::host_providers::llvm_codegen) fn compile_published_static_v2(
         }
     }
     unsafe {
-        let library = load_ffi_library()?;
+        let library = load_ffi_library(tools)?;
         let open: Open = *library
             .get(b"hako_llvmc_static_open_v2_with_options\0")
             .map_err(|e| e.to_string())?;
@@ -139,6 +140,7 @@ pub(in crate::host_providers::llvm_codegen) fn compile_published_static_v2(
     _body: &str,
     _output: &Path,
     _opts: &Opts,
+    _tools: &HostToolsV1,
 ) -> Result<(), String> {
     Err("capi not available (plugins feature disabled)".into())
 }

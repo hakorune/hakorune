@@ -69,12 +69,14 @@ fn retained_script_inputs_reach_native_c_and_reject_physical_mutations() {
                             view,
                             object.to_str().unwrap(),
                             &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some(runtime)),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                         )?);
                         let direct = directory.join(format!("{index}.host-exe"));
                         assert!(emit_published_view_exe(
                             view,
                             direct.to_str().unwrap(),
                             &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some(runtime)),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                             None,
                         )?);
                         let expected = if index >= 31 {

@@ -54,6 +54,10 @@ pub struct NyashRunner {
     /// builds: `--emit-exe-nyrt` (made absolute here), else the directory of
     /// the running hakorune. Outputs choose the archive they need from it.
     runtime_directory: crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    /// The host tools (`ny-llvmc`, the FFI library), resolved once for every
+    /// artifact this run builds: the developer's explicit path, else the one
+    /// next to the running hakorune. A child `ny-llvmc` is given the same FFI.
+    host_tools: crate::host_providers::llvm_codegen::HostToolsV1,
 }
 
 /// Minimal task runner: read hako.toml (preferred) or nyash.toml [env]/[tasks], run the named task via shell
@@ -68,7 +72,8 @@ impl NyashRunner {
         let runtime_directory = crate::host_providers::llvm_codegen::RuntimeDirectoryV1::resolve(
             config.emit_exe_nyrt.as_deref(),
         );
-        Self { config, runtime_directory }
+        let host_tools = crate::host_providers::llvm_codegen::HostToolsV1::resolve();
+        Self { config, runtime_directory, host_tools }
     }
 
     pub(crate) fn parser_build_config(
@@ -163,6 +168,7 @@ impl NyashRunner {
                         &text,
                         output,
                         &self.runtime_directory,
+                        &self.host_tools,
                         groups.emit.emit_exe_libs.as_deref(),
                         read_start.elapsed(),
                     );

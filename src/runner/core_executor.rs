@@ -13,6 +13,7 @@ pub(crate) fn emit_mir_json_seed(
     text: &str,
     output: &str,
     runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    tools: &crate::host_providers::llvm_codegen::HostToolsV1,
     libs: Option<&str>,
     file_time: std::time::Duration,
 ) -> Result<(), String> {
@@ -24,7 +25,7 @@ pub(crate) fn emit_mir_json_seed(
     let verification_time = start.elapsed();
     drop(document);
     let (physical_time, link_time) =
-        crate::host_providers::llvm_codegen::emit_portable_string_exe(&root, output, runtime, libs)?;
+        crate::host_providers::llvm_codegen::emit_portable_string_exe(&root, output, runtime, tools, libs)?;
     if hakorune_runtime::config::env::cli_verbose_enabled() {
         eprintln!(
             "MIR seed timing ms: read={:.3} parse={:.3} verify={:.3} physical_codegen={:.3} link={:.3}",

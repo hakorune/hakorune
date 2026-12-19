@@ -207,6 +207,7 @@ fn issued_map_read_source_exe_probe_observes_get_contract_and_end() {
                             view,
                             object.to_str().unwrap(),
                             Some(&session),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                         )
                         .map_err(|error| format!("object: {error}"))?;
                         assert_map_read_probe_with_mode(
@@ -306,6 +307,7 @@ fn issued_map_argument_source_exe_probe_observes_borrowed_read_and_caller_end() 
                             view,
                             object.to_str().unwrap(),
                             Some(&session),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                         )
                         .map_err(|error| format!("object: {error}"))?;
                         assert_map_read_probe_with_mode(
