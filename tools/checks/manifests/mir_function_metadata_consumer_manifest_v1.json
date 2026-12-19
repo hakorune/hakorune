@@ -560,7 +560,7 @@
     ],
     "anchors": [
      "src/mir/string_direct_set_window_plan.rs:418:value_consumer_facts",
-     "src/mir/value_consumer.rs:203:value_consumer_facts"
+     "src/mir/value_consumer.rs:83:value_consumer_facts"
     ],
     "count": 2,
     "kind": "observed_mutation"
@@ -572,7 +572,7 @@
     ],
     "anchors": [
      "src/mir/string_direct_set_window_plan.rs:276:value_consumer_facts",
-     "src/mir/value_consumer.rs:203:value_consumer_facts"
+     "src/mir/value_consumer.rs:83:value_consumer_facts"
     ],
     "count": 2
    },
