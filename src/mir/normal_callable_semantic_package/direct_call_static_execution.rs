@@ -157,7 +157,7 @@ impl DirectCallDispositionLoansV1 {
             owners.insert(declaration.owner(), (declaration.batch_slot(), main.catalog_key().clone()));
         }
         for &owner in owners.keys() {
-            if !ledger.call_relations_for_owner(owner).is_empty() || ledger.requires_new_context_v1(owner) { context.insert(owner); }
+            if !ledger.call_relations_for_owner(owner).is_empty() || ledger.unacquired_new.has_owner_v1(owner) { context.insert(owner); }
             if let Some(flow) = ledger.completion_for_owner(owner).and_then(|completion| completion.cleanup().root_flow()) {
                 let prefixes = flow.lifecycle_prefixes(&[]).map_err(reject)?;
                 if !flow.maps().is_empty() || !flow.named_arrays().is_empty()

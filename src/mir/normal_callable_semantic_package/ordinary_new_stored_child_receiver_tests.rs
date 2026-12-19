@@ -605,13 +605,13 @@ fn local_new_stored_roots_keep_original_acquisition_and_incoming() {
         assert!(receiver.local_new_root_in_input_v1(input, *slot).is_err(), "caller slot must remain exact");
     }).unwrap();
     let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let mut claims = ledger.claims.borrow_mut();
+    let mut claims = ledger.unacquired_new.local_mut_for_test();
     let foreign_declaration = claims.values().find(|row| row.destination == roots[1].2.binding()).unwrap().declaration.clone();
     let original = claims.values_mut().find(|row| row.destination == root.binding()).unwrap();
     let retained = std::mem::replace(&mut original.declaration, foreign_declaration);
     drop(claims);
     assert!(root.recheck(ledger).is_err(), "an equal-class New cannot lend a different original declaration");
-    ledger.claims.borrow_mut().values_mut().find(|row| row.destination == root.binding()).unwrap().declaration = retained;
+    ledger.unacquired_new.local_mut_for_test().values_mut().find(|row| row.destination == root.binding()).unwrap().declaration = retained;
     ledger.recheck_stored_local_new_parent_v1(target).unwrap();
     ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap()
         .source_incoming.replace_stored_origin_for_test(target.call_site());

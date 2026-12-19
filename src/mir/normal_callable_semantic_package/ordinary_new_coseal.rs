@@ -304,18 +304,38 @@ pub(crate) enum OrdinaryNewClaimTakeErrorV1 {
 #[path = "external_home_calls.rs"]
 mod external_home_calls;
 
+/// Lower's table of the claims not yet taken, kept beside the claim types.
+/// Its rows are reachable only through the operations in its child module.
+mod unacquired_claims {
+    use super::*;
+
+    /// Lower's unacquired ordinary `new` claims.
+    ///
+    /// Resolve issues every local and return-position claim once; Lower takes
+    /// each at most once. Before its take a row is here; after it the pending
+    /// commit in the ledger's local commits follows it, so a taken claim is never
+    /// seen as unacquired. There is no separate Taken set and no route back to
+    /// the ledger: readers get questions and read-only loans inside a closure.
+    #[derive(Debug)]
+    pub(in crate::mir) struct UnacquiredNewClaimsV1 {
+        local: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>>,
+        result: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>>,
+    }
+
+    mod operations;
+}
+
+
 #[derive(Debug)]
 pub(crate) struct OrdinaryNewClaimLedgerV1 {
     physical_validation_scope: RefCell<Option<Rc<local_commit::PhysicalValidationState>>>,
     branch_source_scope: RefCell<Option<branch_source_index::BranchSourceScope>>,
-    claims: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>>,
+    /// Lower's unacquired local and return-position claims. A take removes
+    /// the row; the pending commit in `local_commits` then follows it.
+    pub(in crate::mir) unacquired_new: unacquired_claims::UnacquiredNewClaimsV1,
     /// Lower's scalar-operation and null-comparison emission table. It lends
     /// operations only: recording stays inside this package.
     pub(in crate::mir) scalar_emissions: scalar_operations::ScalarEmissionTableV1,
-    // Return-position `new` claims keyed by the exact `new` site — the
-    // bounded transfer-to-caller family inside this same ledger, not a
-    // parallel issuer.
-    result_claims: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>>,
     ordinary_box_names: Box<[Box<str>]>,
     original_object_sources: Option<
         Rc<

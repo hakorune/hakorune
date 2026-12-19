@@ -96,7 +96,7 @@ fn original_main_and_real_children_document_handoff_survive_contraction() {
                     .iter()
                     .flat_map(|row| row.witnesses())
                 {
-                    assert!(!ledger.result_claims.borrow().contains_key(witness.site()));
+                    assert!(!ledger.unacquired_new.result_for_test().contains_key(witness.site()));
                     assert!(ledger
                         .checked_object_return_leaf_v1(&maker_key, witness)
                         .unwrap_or_else(|error| panic!("{label}: {error}"))
@@ -210,7 +210,7 @@ fn original_main_and_real_children_document_handoff_survive_contraction() {
     assert!(Rc::ptr_eq(&ledger, &same));
     let target = CanonicalSameModuleCallableKeyV1::instance_box_method("Maker", "make", 0);
     let witness = Rc::clone(&ledger.callable_result_classes.outcomes(&target).unwrap()[0].witnesses()[0]);
-    assert!(!ledger.result_claims.borrow().contains_key(witness.site()));
+    assert!(!ledger.unacquired_new.result_for_test().contains_key(witness.site()));
     ledger.with_result_new_source_v1(witness.site(), |source| {
         let prefix = source.prefix.as_ref().unwrap();
         assert_eq!(prefix.prior_homes().len(), 2, "Fault retains the owned child and sibling");
@@ -474,7 +474,7 @@ fn checked_finished_leaf_source_failures() {
         let key = CanonicalSameModuleCallableKeyV1::instance_box_method("Maker", "make", 1);
         let witness =
             Rc::clone(&ledger.callable_result_classes.outcomes(&key).unwrap()[0].witnesses()[0]);
-        assert!(!ledger.result_claims.borrow().contains_key(witness.site()));
+        assert!(!ledger.unacquired_new.result_for_test().contains_key(witness.site()));
         assert!(ledger
             .checked_object_return_leaf_v1(&key, &witness)
             .unwrap()
@@ -534,24 +534,24 @@ fn checked_finished_leaf_source_failures() {
                 ).unwrap();
                 let mut claim = foreign
                     .ordinary_new_claim_ledger
-                    .result_claims
-                    .borrow_mut()
+                    .unacquired_new
+                    .result_mut_for_test()
                     .pop_first()
                     .unwrap()
                     .1;
                 // Corrupt exact duplicate: take must not overwrite the held Result.
                 claim.core.site = witness.site().clone();
                 ledger
-                    .result_claims
-                    .borrow_mut()
+                    .unacquired_new
+                    .result_mut_for_test()
                     .insert(witness.site().clone(), claim);
                 let held = format!("{:?}", ledger.local_commits.borrow());
                 let births = format!("{:?}", ledger.birth_abi_handoffs.borrow());
-                let claims = ledger.result_claims.borrow().len();
+                let claims = ledger.unacquired_new.result_for_test().len();
                 assert!(ledger.try_take_result(witness.site(), "Token", 0).is_err());
                 assert_eq!(format!("{:?}", ledger.local_commits.borrow()), held);
                 assert_eq!(format!("{:?}", ledger.birth_abi_handoffs.borrow()), births);
-                assert_eq!(ledger.result_claims.borrow().len(), claims);
+                assert_eq!(ledger.unacquired_new.result_for_test().len(), claims);
                 Some("result-source/duplicate-store")
             }
             _ => unreachable!(),

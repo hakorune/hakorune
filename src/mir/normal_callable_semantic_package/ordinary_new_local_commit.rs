@@ -649,7 +649,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("foreign-or-duplicate-local"));
             }
         }
-        if self.claims.borrow().values().any(|claim| {
+        if self.unacquired_new.any_local_v1(|claim| {
             super::coseal_helpers::is_direct_local_initializer(claim.core().site().site().node().segments())
                 && claim.destination.owner() == owner
                 && matches!(&claim.declaration,

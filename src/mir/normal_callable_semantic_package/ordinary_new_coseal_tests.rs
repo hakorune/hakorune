@@ -198,6 +198,27 @@ fn pending_construction_retains_constructor_identity_after_target_take() {
     assert_eq!(plan.stores().len(), 1);
 }
 
+#[test]
+fn take_moves_the_row_from_unacquired_to_its_commit() {
+    let (site, ledger) = ordinary_page_claim_at_test_site();
+    assert!(ledger.unacquired_new.has_local_v1(&site));
+    assert!(ledger.unacquired_new.has_owner_v1(site.owner()));
+    assert_eq!(
+        ledger.try_take(&site, "Page", 1),
+        Err(OrdinaryNewClaimTakeErrorV1::Mismatch)
+    );
+    assert!(ledger.unacquired_new.has_local_v1(&site), "a refused take keeps the row");
+    assert!(ledger.local_commits.borrow().get(&site).is_none());
+    assert!(ledger.try_take(&site, "Page", 0).unwrap().is_some());
+    assert!(!ledger.unacquired_new.has_local_v1(&site));
+    assert!(!ledger.unacquired_new.has_owner_v1(site.owner()));
+    assert!(ledger.has_local_new_commit_v1(&site), "its commit follows it");
+    assert_eq!(
+        ledger.try_take(&site, "Page", 0),
+        Err(OrdinaryNewClaimTakeErrorV1::Unavailable)
+    );
+}
+
 fn ordinary_page_claim_at_test_site() -> (OwnedExprSiteV1, OrdinaryNewClaimLedgerV1) {
     let site = test_site();
     let ledger = OrdinaryNewClaimLedgerV1::issue(

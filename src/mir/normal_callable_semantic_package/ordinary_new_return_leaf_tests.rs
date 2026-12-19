@@ -33,7 +33,7 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
         let package = issue_with_brand_catalog(text).unwrap();
         let (key, witness) = fresh(&package);
         let ledger = &package.ordinary_new_claim_ledger;
-        let claims = ledger.result_claims.borrow();
+        let claims = ledger.unacquired_new.result_for_test();
         let original = &claims[witness.site()];
         let teardown = ObjectReturnTeardownDescriptorV1::from_exact_claim(original);
         let arguments = original.core.argument_rows.as_ref().unwrap().clone();
@@ -59,7 +59,7 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
             );
         }
         if arguments.iter().any(|argument| !argument.child_relations().is_empty()) {
-            let mut claims = ledger.result_claims.borrow_mut();
+            let mut claims = ledger.unacquired_new.result_mut_for_test();
             let rows = claims.get_mut(witness.site()).unwrap().core.argument_rows.as_mut().unwrap();
             let index = rows.iter().position(|argument| !argument.child_relations().is_empty()).unwrap();
             let original = rows[index].clone();
@@ -67,7 +67,7 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
             drop(claims);
             assert!(ledger.checked_object_return_leaf_v1(&key, &witness).unwrap_err()
                 .contains("leaf-child-relation-identity"), "erased loan cannot erase the original relation");
-            ledger.result_claims.borrow_mut().get_mut(witness.site()).unwrap()
+            ledger.unacquired_new.result_mut_for_test().get_mut(witness.site()).unwrap()
                 .core.argument_rows.as_mut().unwrap()[index] = original;
             assert!(ledger.checked_object_return_leaf_v1(&key, &witness).unwrap().is_some());
         }
@@ -88,16 +88,16 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
         ], false).unwrap();
         assert_eq!(end.descriptor().is_none(), end_requires_residence,
             "source-supported child cannot activate owning-only teardown");
-        assert_eq!(ledger.result_claims.borrow().len(), original_count);
+        assert_eq!(ledger.unacquired_new.result_for_test().len(), original_count);
         assert_eq!(
-            ledger.result_claims.borrow()[witness.site()]
+            ledger.unacquired_new.result_for_test()[witness.site()]
                 .home_prefix()
                 .unwrap()
                 .prior_homes()
                 .len(),
             fault_count
         );
-        assert_eq!(ledger.result_claims.borrow()[witness.site()].home_prefix().unwrap().normal_homes(), expected_normal.as_slice());
+        assert_eq!(ledger.unacquired_new.result_for_test()[witness.site()].home_prefix().unwrap().normal_homes(), expected_normal.as_slice());
     }
 }
 
@@ -107,13 +107,13 @@ fn same_class_other_claim_cannot_replace_missing_exact_returned_leaf() {
     let (key, witness) = fresh(&package);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     ledger
-        .result_claims
-        .borrow_mut()
+        .unacquired_new
+        .result_mut_for_test()
         .remove(witness.site())
         .unwrap();
     assert!(ledger
-        .result_claims
-        .borrow()
+        .unacquired_new
+        .result_for_test()
         .values()
         .any(|claim| claim.core().class() == "Token"));
     assert_eq!(
@@ -152,7 +152,7 @@ fn foreign_facts_leaf_and_missing_completion_cannot_corroborate() {
 fn unavailable_exact_prefix_cannot_borrow_another_successful_claim() {
     let package = package();
     let (key, witness) = fresh(&package);
-    package.ordinary_new_claim_ledger.result_claims.borrow_mut().get_mut(witness.site()).unwrap().home_prefix = Err(
+    package.ordinary_new_claim_ledger.unacquired_new.result_mut_for_test().get_mut(witness.site()).unwrap().home_prefix = Err(
         crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::TerminalNotCovered,
     );
     assert_eq!(
@@ -181,7 +181,7 @@ fn exact_null_leaf_retains_nullable_class_without_issuing_a_fresh_home() {
         ledger.checked_object_return_leaf_v1(&key, witness).unwrap(),
         Some(VerifiedObjectReturnLeafV1::Null)
     );
-    assert!(!ledger.result_claims.borrow().contains_key(witness.site()));
+    assert!(!ledger.unacquired_new.result_for_test().contains_key(witness.site()));
 }
 
 #[test]
@@ -229,7 +229,7 @@ fn another_claims_successful_prefix_cannot_replace_exact_returned_prefix() {
     let package = package();
     let (key, witness) = fresh(&package);
     let ledger = &package.ordinary_new_claim_ledger;
-    let mut claims = ledger.result_claims.borrow_mut();
+    let mut claims = ledger.unacquired_new.result_mut_for_test();
     let other_prefix = claims
         .iter()
         .find(|(site, claim)| *site != witness.site() && claim.home_prefix().is_ok())

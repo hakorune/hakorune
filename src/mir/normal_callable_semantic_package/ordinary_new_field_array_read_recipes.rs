@@ -64,12 +64,10 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             Ok(())
         };
-        for row in self.claims.borrow().values() {
-            if let Ok(rows) = &row.core.argument_rows { arguments(rows)?; }
-        }
-        for row in self.result_claims.borrow().values() {
-            if let Ok(rows) = &row.core.argument_rows { arguments(rows)?; }
-        }
+        self.unacquired_new.visit_cores_v1(|core| match &core.argument_rows {
+            Ok(rows) => arguments(rows),
+            Err(_) => Ok(()),
+        })?;
         for row in self.local_commits.borrow().values() {
             if let Some(Ok(rows)) = row.new_argument_rows() { arguments(rows)?; }
         }
