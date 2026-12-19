@@ -254,7 +254,7 @@ cmd = ["bash", "tools/checks/mir_ir_defs_unit_tests.sh"]
 
 [[rows]]
 id = "mir-owner-count"
-label = "MIR owner syntax count ratchet and RULES §8 shape ratchet"
+label = "MIR owner syntax count ratchet, RULES §8 shape ratchet and down-only structure rows"
 profiles = ["quick-static"]
 cmd = ["bash", "tools/checks/mir_owner_count_guard.sh"]
 

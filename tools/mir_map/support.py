@@ -38,6 +38,9 @@ def build_env(work):
         'RUST_MIN_STACK': '67108864'}
 
 
+RETIRED_RUNTIME_VARS = ('NYASH_EMIT_EXE_NYRT', 'HAKO_LIFECYCLE_NYRT')
+
+
 def configured_env(template, binary, work):
     settings = json.loads(Path(template).read_text())
     # Retain the frozen language/runtime settings without copying account secrets.
@@ -45,6 +48,10 @@ def configured_env(template, binary, work):
                         if k.startswith(('HAKO_', 'NYASH_')) or k in ('PATH', 'LD_LIBRARY_PATH')}
     env.update(HAKO_ROOT=str(ROOT), NYASH_ROOT=str(ROOT), NYASH_BIN=str(binary),
                RUST_MIN_STACK='67108864', TMPDIR=str(work / 'tmp'))
+    # The runtime directory reaches the compiler only as --emit-exe-nyrt; the
+    # retired environment names are not passed to measured programs.
+    for key in RETIRED_RUNTIME_VARS:
+        env.pop(key, None)
     (work / 'tmp').mkdir(parents=True, exist_ok=True)
     return env
 

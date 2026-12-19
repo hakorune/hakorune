@@ -2,7 +2,7 @@
 # Measure-1b entry: no HIR/THIR dump is executed.
 # python3 tools/mir_map/run.py --work <work> \
 #  --reuse <reuse> --stage all \
-#  --manifest <manifest> --template <template> \
+#  --manifest <manifest> --template <template> --runtime <runtime-dir> \
 #  --expected-failures <expected-failures> --write-docs
 # Existing SHA-verified coverage CLI and its 200-input equivalence receipt are reused.
 # Resource watch starts before child commands: MemAvailable6GiB/RSS16GiB/disk20GB.
@@ -53,6 +53,7 @@ def main():
     from support import CORPUS_MANIFEST
     p.add_argument('--manifest', type=Path, default=CORPUS_MANIFEST)
     p.add_argument('--template', type=Path)
+    p.add_argument('--runtime', type=Path, help='runtime directory passed as --emit-exe-nyrt to EXE inputs')
     p.add_argument('--expected-failures', type=Path)
     p.add_argument('--baseline-results', type=Path)
     p.add_argument('--write-docs', action='store_true')
@@ -77,7 +78,8 @@ def main():
             from batch import collect
             for group in ['A', 'B']:
                 watch.stage = 'M1-' + group
-                result = collect(work, binary, a.manifest, a.template, group, deadline, a.baseline_results, normal_binary=reuse / 'hakorune.base')
+                result = collect(work, binary, a.manifest, a.template, group, deadline, a.baseline_results, normal_binary=reuse / 'hakorune.base',
+                                 runtime=a.runtime)
                 if not result['full']:
                     finish(work, reuse, a.write_docs)
                     return

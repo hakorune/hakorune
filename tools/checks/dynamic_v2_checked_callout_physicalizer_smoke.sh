@@ -4,16 +4,18 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TAG="dynamic-v2-checked-callout-physicalizer"
 BASE="$ROOT_DIR/crates/nyash-llvm-compiler/src/link_driver/static_artifact_publication/selected_dynamic_fixture.json"
-FFI="$ROOT_DIR/target/release/libhako_llvmc_ffi.so"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/$TAG.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
+# Build the FFI library into this run's own directory and name it explicitly:
+# a copy left next to target/release/hakorune would become that compiler's tool.
+FFI="$TMP_DIR/ffi/libhako_llvmc_ffi.so"
 
 if [[ ! -f "$BASE" ]]; then
   echo "[$TAG] missing fixture: ${BASE#$ROOT_DIR/}" >&2
   exit 1
 fi
 
-bash "$ROOT_DIR/tools/build_hako_llvmc_ffi.sh" >/dev/null
+bash "$ROOT_DIR/tools/build_hako_llvmc_ffi.sh" --out-dir "$TMP_DIR/ffi" >/dev/null
 
 python3 - "$BASE" "$TMP_DIR" <<'PY'
 import copy

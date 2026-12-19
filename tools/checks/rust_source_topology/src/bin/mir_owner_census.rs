@@ -8,6 +8,9 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Expr, Meta, Token};
 
+#[path = "mir_owner_census/structure.rs"]
+mod structure;
+
 // All counted patterns live here. Macro/scan candidates are explicitly separate
 // from confirmed expression constructors and function-call sites.
 const PATTERNS: &[(&str, &str)] = &[
@@ -1633,11 +1636,14 @@ fn run() -> Result<(), String> {
     paths.sort();
     let mut totals: BTreeMap<_, usize> = PATTERNS.iter().map(|(key, _)| (*key, 0)).collect();
     let mut aliases = Aliases::default();
+    let mut ledger = structure::LedgerFacts::default();
     for path in &paths {
         let source = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         let file = syn::parse_file(&source).map_err(|e| format!("{}: {e}", path.display()))?;
         aliases.visit_file(&file);
+        ledger.collect(path, &file);
     }
+    let mut structure_rows = structure::StructureCensus::new(ledger);
     for path in paths {
         let source =
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -1651,6 +1657,7 @@ fn run() -> Result<(), String> {
             details: Vec::new(),
         };
         scan.visit_file(&file);
+        structure_rows.scan(&root, &path, &file, details);
         for (key, count) in scan.counts {
             *totals.get_mut(key).unwrap() += count;
         }
@@ -1673,5 +1680,9 @@ fn run() -> Result<(), String> {
     for (key, pattern) in PATTERNS {
         println!("{key}\t{}\t{pattern}", totals[key]);
     }
+    if details {
+        structure_rows.print_details();
+    }
+    structure_rows.print();
     Ok(())
 }

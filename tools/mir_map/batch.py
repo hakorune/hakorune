@@ -26,7 +26,7 @@ def result_kind(run_result, text):
                 terminal=line)
 
 
-def one(work, binary, template, folder, index, row, emit_exe, timeout=600, baseline=None, normal_binary=None):
+def one(work, binary, template, folder, index, row, emit_exe, timeout=600, baseline=None, normal_binary=None, runtime=None):
     destination = folder / f'{index:04d}'
     destination.mkdir(parents=True, exist_ok=True)
     record = destination / 'result.json'
@@ -62,8 +62,10 @@ def one(work, binary, template, folder, index, row, emit_exe, timeout=600, basel
     emitted = False
     if emit_exe:
         exe = destination / 'program.exe'
+        if runtime is None:
+            raise ValueError('EXE inputs need the runtime directory (--runtime)')
         commands.append(run([binary, '--backend', 'mir', '--emit-exe', exe, '--emit-exe-nyrt',
-                             env['NYASH_EMIT_EXE_NYRT'], row['path']], destination / 'compile.log', env, timeout))
+                             runtime, row['path']], destination / 'compile.log', env, timeout))
         emitted = exe.exists()
         exe.unlink(missing_ok=True)
     counts, lines, universe = {}, {}, {}
@@ -89,7 +91,7 @@ def one(work, binary, template, folder, index, row, emit_exe, timeout=600, basel
     return result
 
 
-def collect(work, binary, manifest, template, group, deadline, baseline_path=None, normal_binary=None):
+def collect(work, binary, manifest, template, group, deadline, baseline_path=None, normal_binary=None, runtime=None):
     rows, exes = fixed_inputs(manifest)
     baseline = {r['source']:r for r in json.loads(Path(baseline_path).read_text())} if baseline_path else None
     if group == 'B':
@@ -110,7 +112,7 @@ def collect(work, binary, manifest, template, group, deadline, baseline_path=Non
             while len(pending) < 4 and next_index < len(rows) and time.time() < deadline:
                 row = rows[next_index]
                 future = pool.submit(one, work, binary, template, folder, next_index, row,
-                                     group == 'A' and row['path'] in exes, 600, baseline, normal_binary)
+                                     group == 'A' and row['path'] in exes, 600, baseline, normal_binary, runtime)
                 pending[future] = next_index
                 next_index += 1
             if not pending:
