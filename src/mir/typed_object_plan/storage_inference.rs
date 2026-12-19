@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 mod canonical_layout;
+#[cfg(test)]
 mod collection_storage;
 mod field_origin_inference;
 mod merge;
@@ -16,11 +17,10 @@ use crate::mir::function::{
 };
 use crate::mir::value_origin::build_value_def_map;
 use crate::mir::{MirInstruction, MirModule, UserBoxFieldDecl};
-use collection_storage::infer_collection_element_storages;
 use field_origin_inference::infer_untyped_field_box_origins;
 use merge::merge_storage_observation;
 use param_inference::infer_param_storages;
-use state::{FieldKey, FieldStorageInference};
+use state::{CollectionElementStorageMap, FieldKey, FieldStorageInference};
 use type_facts::storage_for_mir_type;
 use value_analysis::{box_name_for_value, storage_for_value};
 
@@ -205,12 +205,7 @@ fn infer_untyped_field_storages(module: &MirModule) -> BTreeMap<FieldKey, FieldS
     for _ in 0..4 {
         let mut changed = false;
         let param_storages = infer_param_storages(module, &inferred, &field_box_origins);
-        let collection_element_storages = infer_collection_element_storages(
-            module,
-            &inferred,
-            &field_box_origins,
-            &param_storages,
-        );
+        let collection_element_storages = CollectionElementStorageMap::new();
         for function in module.functions.values() {
             let def_map = build_value_def_map(function);
             for block in function.blocks.values() {

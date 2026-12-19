@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 use crate::mir::value_origin::{build_value_def_map, ValueDefMap};
 use crate::mir::{Callee, MirFunction, MirInstruction, MirModule};
 
-use super::collection_storage::infer_collection_element_storages_with_def_maps;
 use super::merge::{merge_box_origin_observation, merge_param_storage_observation};
 use super::state::{
     CollectionElementStorageMap, FieldBoxOriginMap, FieldKey, FieldStorageInference,
@@ -151,13 +150,7 @@ pub(super) fn infer_param_storages(
     let mut param_storages = BTreeMap::new();
     for _ in 0..4 {
         let current = param_storages.clone();
-        let collection_element_storages = infer_collection_element_storages_with_def_maps(
-            module,
-            inferred,
-            field_box_origins,
-            &current,
-            &function_def_maps,
-        );
+        let collection_element_storages = CollectionElementStorageMap::new();
         let mut changed = false;
         changed |= infer_birth_param_storages(
             module,

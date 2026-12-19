@@ -17,10 +17,12 @@ use super::scalar_known_typed_direct_closeout_contract::{
 };
 use super::{GenericMethodRouteDecision, GenericMethodRouteKind, GenericMethodRouteProof};
 
+#[cfg(test)]
 pub(super) fn mapstore_i64_shadow_consumed_decision() -> GenericMethodRouteDecision {
     mapstore_i64_hako_route_authority_pilot_decision()
 }
 
+#[cfg(test)]
 pub(super) fn mapstore_i64_hako_route_authority_pilot_decision() -> GenericMethodRouteDecision {
     let policy = super::mapstore_route_policy_validator::mapstore_policy(
         GenericMethodRouteKind::MapStoreI64,
@@ -115,10 +117,12 @@ pub(super) fn write_push_hako_route_authority_pilot_decision() -> GenericMethodR
     hako_decision
 }
 
+#[cfg(test)]
 pub(super) fn mapstore_any_shadow_consumed_decision() -> GenericMethodRouteDecision {
     mapstore_any_hako_route_authority_pilot_decision()
 }
 
+#[cfg(test)]
 pub(super) fn mapstore_any_hako_route_authority_pilot_decision() -> GenericMethodRouteDecision {
     let policy = super::mapstore_route_policy_validator::mapstore_policy(
         GenericMethodRouteKind::MapStoreAny,

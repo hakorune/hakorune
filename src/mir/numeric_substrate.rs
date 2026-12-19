@@ -7,13 +7,14 @@
  * width/range/overflow semantics.
  */
 
+#[cfg(test)]
 mod checked_ops;
 use hakorune_runtime::numeric_contract::target::{classify_numeric_kind_for_target, NumericTarget};
 
 #[cfg(test)]
 mod tests;
 
-// staged exact-op API; later verifier/backend rows consume the facade.
+#[cfg(test)]
 pub(crate) use checked_ops::{
     exact_numeric_checked_arithmetic, exact_numeric_compare, exact_numeric_logical_shr,
     ExactNumericArithmeticError, ExactNumericArithmeticOp, ExactNumericCompareError,

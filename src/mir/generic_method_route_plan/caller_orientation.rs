@@ -2,9 +2,11 @@ use super::generated::write_push_arrayappendany_caller_orientation_contract::{
     HakoWritePushArrayAppendAnyCallerOrientationContract,
     WRITE_PUSH_ARRAYAPPENDANY_CALLER_ORIENTATION_CONTRACT,
 };
+#[cfg(test)]
 use super::generated::write_set_mapstore_any_caller_orientation_contract::{
     HakoMapStoreAnyCallerOrientationContract, WRITE_SET_MAPSTORE_ANY_CALLER_ORIENTATION_CONTRACT,
 };
+#[cfg(test)]
 use super::generated::write_set_mapstore_i64_caller_orientation_contract::{
     HakoMapStoreI64CallerOrientationContract, WRITE_SET_MAPSTORE_I64_CALLER_ORIENTATION_CONTRACT,
 };
@@ -14,6 +16,7 @@ const SINGLE_SURFACE: &str = "SingleSurface";
 const FORBIDDEN: &str = "Forbidden";
 const FAIL_FAST: &str = "FailFast";
 
+#[cfg(test)]
 pub(super) fn assert_mapstore_i64_policy_row(policy_row_id: &str) {
     let policy = super::mapstore_route_policy_validator::mapstore_policy(
         super::GenericMethodRouteKind::MapStoreI64,
@@ -31,6 +34,7 @@ pub(super) fn assert_mapstore_i64_policy_row(policy_row_id: &str) {
     assert_mapstore_i64_contract_metadata(&contract);
 }
 
+#[cfg(test)]
 fn assert_mapstore_i64_contract_metadata(contract: &HakoMapStoreI64CallerOrientationContract) {
     assert_eq!(contract.orientation_kind, METADATA_ONLY);
     assert_eq!(contract.scope, SINGLE_SURFACE);
@@ -62,6 +66,7 @@ fn assert_push_arrayappendany_contract_metadata(
     assert_eq!(contract.mismatch_policy, FAIL_FAST);
 }
 
+#[cfg(test)]
 pub(super) fn assert_mapstore_any_policy_row(policy_row_id: &str) {
     let policy = super::mapstore_route_policy_validator::mapstore_policy(
         super::GenericMethodRouteKind::MapStoreAny,
@@ -75,6 +80,7 @@ pub(super) fn assert_mapstore_any_policy_row(policy_row_id: &str) {
     assert_mapstore_any_contract_metadata(&contract);
 }
 
+#[cfg(test)]
 fn assert_mapstore_any_contract_metadata(contract: &HakoMapStoreAnyCallerOrientationContract) {
     assert_eq!(contract.orientation_kind, METADATA_ONLY);
     assert_eq!(contract.scope, SINGLE_SURFACE);

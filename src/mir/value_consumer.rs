@@ -60,131 +60,11 @@ fn record_instruction_uses(
 
 fn value_consumer_used_values(inst: &MirInstruction) -> Vec<ValueId> {
     match inst {
-        MirInstruction::Invoke { .. }
-        | MirInstruction::InvokeNormalResult { .. }
-        | MirInstruction::FaultFrameEnter { .. }
-        | MirInstruction::StringLength { .. } | MirInstruction::StringIndexOf { .. } | MirInstruction::StringSearch { .. } | MirInstruction::StringCompare { .. }
-        | MirInstruction::ReturnFault { .. } => inst.used_values(),
-        MirInstruction::Const { .. } | MirInstruction::Safepoint => Vec::new(),
-        MirInstruction::MapLiteralEntryWrite {
-            receiver,
-            key,
-            value,
-        } => vec![*receiver, *key, *value],
-        MirInstruction::ArrayElementWrite {
-            receiver,
-            index,
-            value,
-            ..
-        } => {
-            let mut values = vec![*receiver];
-            values.extend(index.iter().copied());
-            values.push(*value);
-            values
-        }
-        MirInstruction::ArrayRead {
-            receiver, operation, ..
-        } => {
-            let mut values = vec![*receiver];
-            values.extend(operation.used_values());
-            values
-        },
-        MirInstruction::ArrayStateContractClaim { array, .. } => vec![*array],
-        MirInstruction::UnaryOp { operand, .. }
-        | MirInstruction::Load { ptr: operand, .. }
-        | MirInstruction::StaticDataLoad { index: operand, .. }
-        | MirInstruction::TypeOp { value: operand, .. }
-        | MirInstruction::Copy { src: operand, .. }
-        | MirInstruction::CopyOwned { src: operand, .. }
-        | MirInstruction::LocalContractWrite { src: operand, .. }
-        | MirInstruction::RecordFieldContractCheck { value: operand, .. }
-        | MirInstruction::Debug { value: operand, .. }
-        | MirInstruction::VariantTag { value: operand, .. }
-        | MirInstruction::VariantProject { value: operand, .. } => vec![*operand],
-        MirInstruction::BinOp { lhs, rhs, .. }
-        | MirInstruction::Compare { lhs, rhs, .. } | MirInstruction::NullCompare { lhs, rhs, .. }
-        | MirInstruction::Store {
-            value: lhs,
-            ptr: rhs,
-            ..
-        } => vec![*lhs, *rhs],
-        MirInstruction::MemOp { operands, .. } => operands.clone(),
-        MirInstruction::FieldGet { base, .. } | MirInstruction::ObjectFieldGet { base, .. } => {
-            vec![*base]
-        }
-        MirInstruction::FieldSet { base, value, .. } => vec![*base, *value],
-        MirInstruction::WeakFieldWrite { base, value, .. } => vec![*base, *value],
-        MirInstruction::VariantMake { payload, .. } => payload.iter().copied().collect(),
-        MirInstruction::Call(_) => inst.used_values(),
-        MirInstruction::Phi { inputs, .. } => inputs.iter().map(|(_, value)| *value).collect(),
-        MirInstruction::Branch {
-            condition,
-            then_edge_args,
-            else_edge_args,
-            ..
-        } => {
-            let mut used = vec![*condition];
-            if let Some(args) = then_edge_args {
-                used.extend(args.values.iter().copied());
-            }
-            if let Some(args) = else_edge_args {
-                used.extend(args.values.iter().copied());
-            }
-            used
-        }
-        MirInstruction::Jump { edge_args, .. } => edge_args
-            .as_ref()
-            .map(|args| args.values.clone())
-            .unwrap_or_default(),
-        MirInstruction::Return { value, .. } => value.iter().copied().collect(),
-        MirInstruction::CheckedCallOut {
-            receiver,
-            arguments,
-            ..
-        } => {
-            let mut values = vec![*receiver];
-            values.extend(arguments.iter().copied());
-            values
-        }
-        MirInstruction::CheckedCallOutNormalResult { .. } => Vec::new(),
-        MirInstruction::CheckedCallOutEnd { .. } | MirInstruction::CheckedCallOutFault { .. } => {
-            Vec::new()
-        }
-        MirInstruction::NewBox { args, .. } => args.clone(),
-        MirInstruction::RecordValuePublish { base, fields, .. } => {
-            let mut used = base.iter().copied().collect::<Vec<_>>();
-            used.extend(fields.iter().copied());
-            used
-        }
-        MirInstruction::KeepAlive { values } => values.clone(),
-        MirInstruction::DestroyOwned { value }
-        | MirInstruction::ArrayResidenceRelease { value } => vec![*value],
-            MirInstruction::StringResidenceInstall { value, replaces, .. } => std::iter::once(*value).chain(*replaces).collect(),
-        MirInstruction::ReleaseStrong { values } => values.clone(),
-        MirInstruction::Throw { exception, .. } => vec![*exception],
+        // Consumer facts also count the handler's exception slot as an observation.
         MirInstruction::Catch {
             exception_value, ..
         } => vec![*exception_value],
-        MirInstruction::RefNew { box_val, .. } => vec![*box_val],
-        MirInstruction::WeakRef { value, .. } => vec![*value],
-        MirInstruction::Barrier { ptr, .. } => vec![*ptr],
-        MirInstruction::FutureNew { value, .. } => vec![*value],
-        MirInstruction::FutureSet { future, value } => vec![*future, *value],
-        MirInstruction::Await { future, .. } => vec![*future],
-        MirInstruction::NewClosure { captures, me, .. } => {
-            let mut used = Vec::with_capacity(captures.len() + usize::from(me.is_some()));
-            used.extend(captures.iter().map(|(_, value)| *value));
-            if let Some(me) = me {
-                used.push(*me);
-            }
-            used
-        }
-        MirInstruction::Select {
-            cond,
-            then_val,
-            else_val,
-            ..
-        } => vec![*cond, *then_val, *else_val],
+        _ => inst.used_values(),
     }
 }
 
@@ -301,6 +181,16 @@ mod tests {
             .metadata
             .value_consumer_facts
             .contains_key(&ValueId::new(2)));
+
+        let mut counts = BTreeMap::new();
+        let handler = MirInstruction::Catch {
+            exception_type: None,
+            exception_value: ValueId::new(2),
+            handler_bb: BasicBlockId::new(0),
+        };
+        assert!(handler.used_values().is_empty());
+        record_instruction_uses(&mut counts, &handler);
+        assert_eq!(counts[&ValueId::new(2)].other_uses, 1);
     }
 
     #[test]
