@@ -155,5 +155,3 @@ fn neutral_window_does_not_rebind_a_field_assignment_target() {
         ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::BindingRebind(_))
     ));
 }
-
-

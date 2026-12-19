@@ -133,4 +133,3 @@ fn retained_script_inputs_reach_native_c_and_reject_physical_mutations() {
         );
     });
 }
-
