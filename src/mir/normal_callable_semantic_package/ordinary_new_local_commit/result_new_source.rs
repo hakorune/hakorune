@@ -283,7 +283,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         destruction: claim.core.destruction(),
                         construction: claim.core().construction(),
                         prefix: &claim.home_prefix,
-                        arguments: &claim.core.argument_rows,
+                        arguments: &claim.core.original().argument_rows,
                         children: claim.core.children(),
                     }
                 }
@@ -297,9 +297,9 @@ impl OrdinaryNewClaimLedgerV1 {
                         arity: row.arity,
                         object: row.object,
                         destruction: row.destruction,
-                        construction: &row.construction,
+                        construction: &row.original.construction,
                         prefix: &row.home_prefix,
-                        arguments: &row.argument_rows,
+                        arguments: &row.original.argument_rows,
                         children: row.children.as_deref(),
                     }
                 }
@@ -353,22 +353,22 @@ impl OrdinaryNewClaimLedgerV1 {
                             claim.destination,
                             &claim.core.box_source,
                             claim.core.object,
-                            &claim.core.construction,
+                            claim.core.construction(),
                             &claim.core.construction_source,
                             claim.core.allocation_execution.as_ref(),
                             &claim.declaration,
-                            claim.core.destruction(), &claim.home_prefix, &claim.core.argument_rows, claim.core.children(),
+                            claim.core.destruction(), &claim.home_prefix, &claim.core.original().argument_rows, claim.core.children(),
                         )
                     }
                     (None, Some(LocalCommitV1::Ordinary(row))) => (
                         row.binding,
                         &row.box_source,
                         row.object,
-                        &row.construction,
+                        &row.original.construction,
                         &row.construction_source,
                         row.allocation_execution.as_ref(),
                         &row.declaration,
-                        row.destruction, &row.home_prefix, &row.argument_rows, row.children.as_deref(),
+                        row.destruction, &row.home_prefix, &row.original.argument_rows, row.children.as_deref(),
                     ),
                     (None, Some(_)) => return Err(freeze("home-source/commit-kind")),
                     (None, None) => return Ok(None),

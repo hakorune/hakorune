@@ -204,7 +204,7 @@ impl super::OrdinaryNewClaimLedgerV1 {
         self.unacquired_new.visit_cores_v1(|core| {
             validate_selected_new_argument_contracts_v1(
                 &core.site,
-                &core.argument_rows,
+                &core.original().argument_rows,
                 births.get(&core.site),
             )
         })
@@ -389,7 +389,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let matches = |core: &OrdinaryNewClaimCoreV1| -> Result<bool, String> {
             if !core.box_source.same_source_as(row.box_source_v1())
-                || &core.construction != row.construction()
+                || core.construction() != row.construction()
             {
                 return Ok(false);
             }
@@ -410,9 +410,7 @@ impl OrdinaryNewClaimLedgerV1 {
             Ok(true)
         };
         // Preflight both maps before either mutates.
-        for core in self.unacquired_new.cores_mut() {
-            matches(core)?;
-        }
+        self.unacquired_new.visit_cores_v1(|core| matches(core).map(|_| ()))?;
         // Providers retain another early handoff in their destination-less
         // index. Prepare every replacement before mutating any claim or index.
         let handoffs = self
@@ -439,11 +437,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 ))
             })
             .collect::<Result<Vec<_>, String>>()?;
-        for core in self.unacquired_new.cores_mut() {
-            if matches(core)? {
-                core.construction = Ok(plan.clone());
-            }
-        }
+        self.unacquired_new.install_construction_plan_v1(matches, plan)?;
         for (site, handoff) in handoffs {
             *self
                 .birth_abi_handoffs

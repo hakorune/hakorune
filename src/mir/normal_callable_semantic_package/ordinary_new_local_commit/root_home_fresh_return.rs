@@ -130,9 +130,9 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         }
         if &row.site != site
-            || !matches!(&row.construction, Ok(plan) if plan.object() == row.object)
+            || !matches!(&row.original.construction, Ok(plan) if plan.object() == row.object)
             || row.home_prefix.is_err()
-            || row.argument_rows.is_err()
+            || row.original.argument_rows.is_err()
         {
             return Err(freeze("fresh-result-cleanup/construction"));
         }

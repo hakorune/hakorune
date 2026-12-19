@@ -25,11 +25,39 @@ impl UnacquiredNewClaimsV1 {
         }
     }
 
-    /// Resolve's late updates while it still holds the ledger exclusively:
-    /// every claim core, local claims first.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn cores_mut(
+    /// R's argument loans before the seal: per claim, local first, `loans`
+    /// reads the core and `attach` writes its argument rows.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn install_argument_loans_v1<L, E>(
         &mut self,
-    ) -> impl Iterator<Item = &mut OrdinaryNewClaimCoreV1> {
+        mut loans: impl FnMut(&OrdinaryNewClaimCoreV1) -> Result<Option<L>, E>,
+        mut attach: impl FnMut(&mut [OrdinaryNewTrivialArgumentV1], L),
+    ) -> Result<(), E> {
+        for core in self.cores_mut() {
+            if let Some(loan) = loans(core)? {
+                if let Ok(rows) = &mut core.original_mut().argument_rows {
+                    attach(rows, loan);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// R's late construction plan before the seal, for every claim `matches`
+    /// accepts, local first.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn install_construction_plan_v1<E>(
+        &mut self,
+        mut matches: impl FnMut(&OrdinaryNewClaimCoreV1) -> Result<bool, E>,
+        plan: &super::super::super::instance_construction::ConstructionPlanV1,
+    ) -> Result<(), E> {
+        for core in self.cores_mut() {
+            if matches(core)? {
+                core.original_mut().construction = Ok(plan.clone());
+            }
+        }
+        Ok(())
+    }
+
+    fn cores_mut(&mut self) -> impl Iterator<Item = &mut OrdinaryNewClaimCoreV1> {
         self.local
             .get_mut()
             .values_mut()

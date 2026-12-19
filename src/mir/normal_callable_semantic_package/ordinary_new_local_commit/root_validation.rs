@@ -144,7 +144,7 @@ impl OrdinaryNewClaimLedgerV1 {
                                 "{:?} decl={:?} construction={:?} home_prefix_err={} children={}",
                                 row.emission,
                                 row.declaration,
-                                row.construction,
+                                &row.original.construction,
                                 row.home_prefix.is_err(),
                                 row.children.is_some()
                             )

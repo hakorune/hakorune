@@ -3,7 +3,7 @@ use super::*;
 
 impl OrdinaryNewClaimCoreV1 {
     pub(crate) fn execution_profile(&self) -> Result<NewExecutionProfileRefV1<'_>, ConstructionUnavailableV1> {
-        new_execution_profile_v1(&self.construction, self.allocation_execution.as_ref(), self.object)
+        new_execution_profile_v1(&self.original.construction, self.allocation_execution.as_ref(), self.object)
     }
 
     pub(crate) fn object(&self) -> CanonicalObjectIdV1 {
@@ -15,7 +15,18 @@ impl OrdinaryNewClaimCoreV1 {
     }
 
     pub(crate) fn construction(&self) -> &ConstructionEligibilityV1 {
-        &self.construction
+        &self.original.construction
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn original(&self) -> &NewClaimOriginalV1 {
+        &self.original
+    }
+
+    /// R's write before the seal; an untaken claim holds its original alone.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn original_mut(
+        &mut self,
+    ) -> &mut NewClaimOriginalV1 {
+        Rc::get_mut(&mut self.original).expect("an untaken claim holds its original alone")
     }
 
     pub(crate) fn construction_source(&self) -> &ConstructionSourceEligibilityV1 {
@@ -48,7 +59,7 @@ impl OrdinaryNewClaimCoreV1 {
         &[super::OrdinaryNewTrivialArgumentV1],
         &crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
     > {
-        self.argument_rows.as_deref()
+        self.original.argument_rows.as_deref()
     }
 
     /// Sealed owned field residences in declaration order. `Some` only

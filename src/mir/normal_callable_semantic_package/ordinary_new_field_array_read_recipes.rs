@@ -64,7 +64,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             Ok(())
         };
-        self.unacquired_new.visit_cores_v1(|core| match &core.argument_rows {
+        self.unacquired_new.visit_cores_v1(|core| match &core.original().argument_rows {
             Ok(rows) => arguments(rows),
             Err(_) => Ok(()),
         })?;

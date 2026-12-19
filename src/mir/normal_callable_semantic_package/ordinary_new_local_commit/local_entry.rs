@@ -275,8 +275,8 @@ impl LocalCommitV1 {
         >,
     > {
         match self {
-            Self::Ordinary(row) => Some(&row.argument_rows),
-            Self::Result(row) => Some(&row.argument_rows),
+            Self::Ordinary(row) => Some(&row.original.argument_rows),
+            Self::Result(row) => Some(&row.original.argument_rows),
             Self::Map(_)
             | Self::CallReceived(_)
             | Self::OwnedArray(_)
@@ -518,7 +518,7 @@ impl LocalCommitV1 {
         &self,
     ) -> &crate::mir::normal_callable_semantic_package::ConstructionEligibilityV1 {
         match self {
-            Self::Ordinary(row) => (&row.construction),
+            Self::Ordinary(row) => &row.original.construction,
             Self::Result(row) => row.construction(),
             Self::Map(_) => panic!("map row has no construction eligibility"),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_) => {

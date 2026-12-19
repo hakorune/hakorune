@@ -585,7 +585,7 @@ pub(super) fn retain_argument_reads(
     claims: &mut [OrdinaryNewAdmissionClaimV1], results: &mut [OrdinaryNewResultClaimV1],
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
     for core in claims.iter_mut().map(|row| &mut row.core).chain(results.iter_mut().map(|row| &mut row.core)) {
-        let Ok(arguments) = &mut core.argument_rows else { continue };
+        let Ok(arguments) = &mut core.original_mut().argument_rows else { continue };
         for argument in arguments.iter_mut() {
             retain_argument_read(batch, selected, constructors, original, census, argument)
                 .map_err(|detail| OrdinaryNewCoSealIssueV1::FieldArrayArgumentSource {
