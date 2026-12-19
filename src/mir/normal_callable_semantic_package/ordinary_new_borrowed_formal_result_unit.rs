@@ -226,9 +226,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let row = LexicalInstanceCallDispositionRowV1 { source, result: Some(result),
             scalar_result: None, unit_completion: Some(completion), map_receiver: None, borrowed_completion: None, object_packet: None, mixed_result: None };
         self.corroborate_unit_discard_v1(&row)?;
-        if self.lexical_instance_calls.borrow_mut().insert(site.clone(), LexicalInstanceCallDispositionSlotV1::Ready(row)).is_some() {
-            return Err(freeze("unit-call/duplicate"));
-        }
+        self.lexical_instance_calls.insert(site.clone(), LexicalInstanceCallDispositionSlotV1::Ready(row))
+            .map_err(|()| freeze("unit-call/duplicate"))?;
         self.record_lifecycle_local_call_site(site, LocalRouteWriterV1::UnitResult)
     }
 
@@ -237,7 +236,7 @@ impl OrdinaryNewClaimLedgerV1 {
         source: &Rc<crate::mir::normal_callable_semantic_package::instance_construction::ConstructionSourceStructureV1>,
         site: &OwnedExprSiteV1,
     ) -> Result<bool, String> {
-        let slots = self.lexical_instance_calls.borrow();
+        let slots = self.lexical_instance_calls.slots();
         let Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) = slots.get(site) else {
             return Ok(false);
         };

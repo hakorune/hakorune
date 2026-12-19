@@ -15,7 +15,7 @@ fn borrowed_source_error_demands_parameter_target_but_not_strict_sibling() {
     let ledger = &package.ordinary_new_claim_ledger;
     // Final issuance consumes the preparation; its Ready rows retain the
     // identical source targets. Borrow those rows without another resolver.
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     let targets: super::super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1 = Ok(slots.values().filter_map(|slot| match slot {
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some(Ok(Some(row.source_target().clone()))),
         _ => None,

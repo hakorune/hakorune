@@ -2,7 +2,6 @@
 //! Publication proves the result; it does not replace entry or actual proof.
 use super::*;
 use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1;
-use crate::mir::normal_callable_semantic_package::PreparedStaticTerminalRootRouteV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1;
 use std::rc::Rc;
@@ -217,32 +216,19 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         original: &Rc<StaticIncomingSourceV1>,
     ) -> Result<(), String> {
-        self.prepare_static_terminal_root_route_v1(original)?
-            .commit_prechecked();
-        Ok(())
-    }
-
-    pub(crate) fn prepare_static_terminal_root_route_v1(
-        &self,
-        original: &Rc<StaticIncomingSourceV1>,
-    ) -> Result<PreparedStaticTerminalRootRouteV1<'_>, String> {
         let selected = self
             .selected_static_local_source_v1(original.call_site())?
             .ok_or_else(|| freeze("static-terminal/route-missing"))?;
         if !Rc::ptr_eq(&selected, original) {
             return Err(freeze("static-terminal/route-drift"));
         }
-        if !self
-            .lifecycle_local_call_sites
-            .borrow()
-            .is_local(original.call_site())
-        {
+        if !self.lifecycle_local_call_sites.borrow().is_local(original.call_site()) {
             return Err(freeze("static-terminal/local-route-missing"));
         }
-        Ok(PreparedStaticTerminalRootRouteV1 {
-            ledger: self,
-            site: original.call_site().clone(),
-        })
+        crate::mir::normal_callable_semantic_package::ordinary_new_coseal::CallRouteTableV1::hand_to_root_packet(
+            &self.lifecycle_local_call_sites,
+            original.call_site(),
+        )
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn verify_original_static_packet_source_v1(

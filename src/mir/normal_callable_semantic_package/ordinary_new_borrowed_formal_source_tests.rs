@@ -242,7 +242,7 @@ fn source_contract_identity_corruption_is_not_profile_outside() {
     let slots = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow();
+        .slots();
     let prepared = Ok(slots
         .values()
         .filter_map(|slot| match slot {
@@ -338,7 +338,7 @@ fn final_corroboration_rejects_changed_incoming_argument_ordinal() {
     let slots = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow();
+        .slots();
     let source_rows = slots.values().filter_map(|slot| match slot {
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some(Ok(Some(row.source_target().clone()))),
         _ => None,

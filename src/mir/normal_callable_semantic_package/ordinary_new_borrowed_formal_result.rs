@@ -646,7 +646,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             Ok(())
         }
-        let rows = self.lexical_instance_calls.borrow();
+        let rows = self.lexical_instance_calls.slots();
         for relation in self
             .terminal_relation
             .values()

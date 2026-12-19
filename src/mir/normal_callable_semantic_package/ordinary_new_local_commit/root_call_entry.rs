@@ -210,7 +210,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(false);
         }
         use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1;
-        let slots = self.lexical_instance_calls.borrow();
+        let slots = self.lexical_instance_calls.slots();
         match slots.get(site) {
             Some(LexicalInstanceCallDispositionSlotV1::Ready(row))
                 if row

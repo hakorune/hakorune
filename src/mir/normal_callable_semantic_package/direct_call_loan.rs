@@ -174,10 +174,8 @@ impl DirectCallDispositionRowV1 {
 
 }
 
-type DirectCallDispositionSlotV1 =
-    crate::mir::normal_callable_semantic_package::disposition_slot::DispositionSlotV1<
-        DirectCallDispositionRowV1,
-    >;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::CallSlotV1;
+type DirectCallDispositionSlotV1 = CallSlotV1<std::convert::Infallible, DirectCallDispositionRowV1>;
 
 /// A private affine inventory for one exact callable owner.
 #[must_use]

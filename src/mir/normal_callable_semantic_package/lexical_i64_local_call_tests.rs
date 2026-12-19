@@ -670,3 +670,32 @@ fn lexical_i64_call_follows_locals_to_their_initializer_class() {
             .all(|call| call.result() != LocalCallResultClassV1::I64));
     }
 }
+
+/// A Ready lexical row is taken once: the second take is refused by name,
+/// coverage ends with the take, and a site never issued takes nothing.
+#[test]
+fn lexical_instance_call_take_is_affine() {
+    let package = issue(
+        "box Pool {
+            birth() { }
+            allocate(size: i64): i64 { return size }
+        }
+        static box Main { main() {
+            local pool = new Pool()
+            local r = pool.allocate(8)
+            return r
+        } }",
+    )
+    .expect("literal-argument package");
+    let ledger = &package.ordinary_new_claim_ledger;
+    let (owner, site) = call_site_of(&package, "allocate");
+    assert!(ledger.lexical_instance_call_covered(owner, &site));
+    ledger.take_lexical_instance_call(owner, &site).unwrap().expect("first take");
+    assert!(!ledger.lexical_instance_call_covered(owner, &site));
+    let error = ledger.take_lexical_instance_call(owner, &site).unwrap_err();
+    assert!(error.contains("lexical-instance-call/already-taken"), "{error}");
+    let completion = ledger.root_completion_for_test();
+    let unissued = completion.explicit_sites().iter().next().expect("root return site").node().clone();
+    let unissued = crate::mir::resolved_semantics::SourceExprSiteV1::from_node(unissued);
+    assert!(ledger.take_lexical_instance_call(owner, &unissued).unwrap().is_none());
+}

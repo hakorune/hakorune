@@ -150,7 +150,7 @@ fn guarded_receiver_packet_never_retries_old_protocol_after_guard_loss() {
             })
             .expect("original unqualified guarded receiver input");
         assert!(
-            matches!(ledger.lexical_instance_calls.borrow().get(target.call_site()),
+            matches!(ledger.lexical_instance_calls.slots().get(target.call_site()),
         Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) if row.object_packet.is_some())
         );
         let consumed = if after_take {

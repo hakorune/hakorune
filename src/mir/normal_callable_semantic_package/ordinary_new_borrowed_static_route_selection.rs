@@ -285,11 +285,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if row.is_ok() { *row = Err(error); }
             }
         }
-        let mut routes = self.lifecycle_local_call_sites.borrow().clone();
-        for site in routed {
-            routes.route_local(site, LocalRouteWriterV1::StaticPacket)?;
-        }
-        *self.lifecycle_local_call_sites.get_mut() = routes;
+        self.lifecycle_local_call_sites.get_mut().route_local_all(routed, LocalRouteWriterV1::StaticPacket)?;
         if let Some(Ok(StaticLocalSourceSelectionV1::Sealed { root_routes: target, .. })) = &mut self.borrowed_static_source_sites {
             *target = root_routes;
         }

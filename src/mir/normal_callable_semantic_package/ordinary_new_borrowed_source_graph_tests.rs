@@ -699,7 +699,7 @@ fn source_graph_partial_scan_preserves_global_loan_fault_before_orphan_check() {
 fn source_graph_final_instance_correspondence_rejects_owned_source_mutation() {
     let mut package = package(INSTANCE);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let prepared = ledger.lexical_instance_calls.borrow().values().filter_map(|slot| {
+    let prepared = ledger.lexical_instance_calls.slots().values().filter_map(|slot| {
         match slot {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some(Ok(Some(row.source_target().clone()))),
             _ => None,

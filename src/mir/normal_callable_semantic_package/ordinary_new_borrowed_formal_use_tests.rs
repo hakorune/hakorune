@@ -637,7 +637,7 @@ fn exact_lexical_forward_join_retains_both_formal_identities() {
     let slots = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow();
+        .slots();
     let calls = slots.iter().filter_map(|(site, slot)| {
         match slot {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some((site.clone(), BorrowedIncomingCallLoanV1::Instance(row.source_target()))),
@@ -663,7 +663,7 @@ fn finite_mutual_forward_join_does_not_assume_unvisited_owner_success() {
     let slots = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow();
+        .slots();
     let calls = slots.iter().filter_map(|(site, slot)| {
         match slot {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some((site.clone(), BorrowedIncomingCallLoanV1::Instance(row.source_target()))),
@@ -698,7 +698,7 @@ fn all_incoming_edges_must_be_exact_and_in_the_same_ordinary_scope() {
     let slots = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow();
+        .slots();
     let calls = slots.iter().filter_map(|(site, slot)| match slot {
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some((site.clone(), row.source_target())),
         _ => None,
@@ -752,7 +752,7 @@ fn ignored_formal_without_any_incoming_edge_does_not_authorize_an_abi_change() {
     let slots = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow();
+        .slots();
     let calls = slots.iter().filter_map(|(site, slot)| match slot {
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some((site.clone(), row.source_target())),
         _ => None,

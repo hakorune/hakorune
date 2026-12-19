@@ -468,7 +468,7 @@ fn final_terminal_coverage_refuses_missing_outer_inner_and_foreign_argument_site
             panic!("inner")
         };
         {
-            let mut slots = ledger.lexical_instance_calls.borrow_mut();
+            let mut slots = ledger.lexical_instance_calls.slots_mut_for_test();
             match corruption {
                 0 => {
                     slots.remove(&outer);
@@ -526,7 +526,7 @@ fn final_terminal_result_gate_refuses_real_unit_float_missing_and_foreign_contra
     let float_source = text.replace("recv.unit(1) ", "");
     let package = issue_fixture(&float_source);
     let ledger = &package.ordinary_new_claim_ledger;
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     {
         let source = slots
             .values()
@@ -598,7 +598,7 @@ fn final_terminal_ready_closure_uses_the_same_index_priority_as_source_accessors
         panic!("call")
     };
     {
-        let mut slots = ledger.lexical_instance_calls.borrow_mut();
+        let mut slots = ledger.lexical_instance_calls.slots_mut_for_test();
         slots.remove(&OwnedExprSiteV1::new(owner, stale_call.call_site().clone()));
         for argument in stale_call.arguments() {
             if let TerminalCallArgumentV1::Lexical(LocalCallArgumentV1::CallResult(inner)) =

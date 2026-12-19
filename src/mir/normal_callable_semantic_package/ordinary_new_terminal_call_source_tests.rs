@@ -157,7 +157,7 @@ fn terminal_call_source_legacy_input_refusal_precedes_corrupt_result() {
         .unwrap()
         .unwrap();
     let key = row.call_site().clone();
-    ledger.lexical_instance_calls.borrow_mut().insert(
+    ledger.lexical_instance_calls.slots_mut_for_test().insert(
         key.clone(),
         LexicalInstanceCallDispositionSlotV1::Ready(
             row.with_result_for_test(Some(InvokeCallResultKind::Handle)),

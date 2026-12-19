@@ -83,9 +83,7 @@ impl RootInstanceCallDispositionRowV1 {
 }
 
 pub(super) type RootInstanceCallDispositionSlotV1 =
-    crate::mir::normal_callable_semantic_package::disposition_slot::DispositionSlotV1<
-        RootInstanceCallDispositionRowV1,
-    >;
+    super::CallSlotV1<std::convert::Infallible, RootInstanceCallDispositionRowV1>;
 
 impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn issue_root_instance_call_dispositions(
@@ -342,9 +340,8 @@ impl OrdinaryNewClaimLedgerV1 {
                         | crate::mir::instruction::InvokeCallResultKind::NullableText
                         | crate::mir::instruction::InvokeCallResultKind::OwnedDynamicCarrier)))?
                 .ok_or_else(|| freeze("root-instance-call-result-kind-unavailable"))?;
-            let mut rows = self.root_instance_calls.borrow_mut();
             let call_site = OwnedExprSiteV1::new(owner, site.clone());
-            if rows
+            self.root_instance_calls
                 .insert(
                     call_site.clone(),
                     RootInstanceCallDispositionSlotV1::Ready(RootInstanceCallDispositionRowV1 {
@@ -365,10 +362,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         result: call_result,
                     }),
                 )
-                .is_some()
-            {
-                return Err(freeze("root-instance-call-duplicate"));
-            }
+                .map_err(|()| freeze("root-instance-call-duplicate"))?;
         }
         Ok(())
     }
@@ -378,17 +372,12 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         site: &SourceExprSiteV1,
     ) -> Result<Option<RootInstanceCallDispositionRowV1>, String> {
-        let key = OwnedExprSiteV1::new(owner, site.clone());
-        let mut rows = self.root_instance_calls.borrow_mut();
-        let Some(slot) = rows.get_mut(&key) else {
-            return Ok(None);
-        };
-        match std::mem::replace(slot, RootInstanceCallDispositionSlotV1::Taken) {
-            RootInstanceCallDispositionSlotV1::Ready(row) => Ok(Some(row)),
-            RootInstanceCallDispositionSlotV1::Taken => {
-                Err(freeze("root-instance-call-already-taken"))
-            }
-        }
+        self.root_instance_calls.take(
+            &OwnedExprSiteV1::new(owner, site.clone()),
+            |_| Ok(()),
+            |never| match *never {},
+            || freeze("root-instance-call-already-taken"),
+        )
     }
 
     pub(crate) fn take_root_instance_call_for_return(
@@ -413,7 +402,7 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(crate) fn root_instance_call_is_empty(&self) -> bool {
         self.root_instance_calls
-            .borrow()
+            .slots()
             .values()
             .all(|slot| matches!(slot, RootInstanceCallDispositionSlotV1::Taken))
     }

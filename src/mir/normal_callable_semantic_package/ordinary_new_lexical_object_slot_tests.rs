@@ -23,7 +23,7 @@ fn package(
     issue_with_brand_catalog(&format!("box Token {{}} box Maker {{ make({formal}) {{ {body} }} relay() {{ {relay} }} }} static box Main {{ main() {{ return 0 }} }}")).unwrap()
 }
 fn rearm_pending(ledger: &OrdinaryNewClaimLedgerV1) -> Vec<OwnedExprSiteV1> {
-    let mut slots = ledger.lexical_instance_calls.borrow_mut();
+    let mut slots = ledger.lexical_instance_calls.slots_mut_for_test();
     let mut sites = Vec::new();
     for (site, slot) in slots.iter_mut() {
         if let LexicalInstanceCallDispositionSlotV1::Ready(row) = slot {
@@ -47,7 +47,7 @@ fn receiver_source_identity(
     package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow()
+        .slots()
         .iter()
         .find_map(|(site, slot)| match slot {
             LexicalInstanceCallDispositionSlotV1::Ready(row) => {
@@ -80,7 +80,7 @@ fn object_receiver_selection_refuses_foreign_locator_before_affine_take() {
         .unwrap_err()
         .contains("source-identity"));
     assert!(matches!(
-        ledger.lexical_instance_calls.borrow().get(&site),
+        ledger.lexical_instance_calls.slots().get(&site),
         Some(LexicalInstanceCallDispositionSlotV1::Ready(_))
     ));
     assert!(ledger
@@ -105,7 +105,7 @@ fn object_receiver_selection_keeps_pending_and_duplicate_source_failures() {
         package
             .ordinary_new_claim_ledger
             .lexical_instance_calls
-            .borrow()
+            .slots()
             .get(&site),
         Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_))
     ));
@@ -125,7 +125,7 @@ fn object_receiver_selection_keeps_pending_and_duplicate_source_failures() {
         .unwrap_err()
         .contains("source-duplicate"));
     assert!(matches!(
-        ledger.lexical_instance_calls.borrow().get(&site),
+        ledger.lexical_instance_calls.slots().get(&site),
         Some(LexicalInstanceCallDispositionSlotV1::Ready(_))
     ));
 }
@@ -140,7 +140,7 @@ fn object_receiver_selection_retains_unavailable_original_nullable_source() {
     let (site, original) = package
         .ordinary_new_claim_ledger
         .lexical_instance_calls
-        .borrow()
+        .slots()
         .iter()
         .find_map(|(site, slot)| match slot {
             LexicalInstanceCallDispositionSlotV1::Ready(row) => {
@@ -160,7 +160,7 @@ fn object_receiver_selection_retains_unavailable_original_nullable_source() {
             .unwrap_err(),
         "original-input-unavailable"
     );
-    assert!(matches!(ledger.lexical_instance_calls.borrow().get(&site),
+    assert!(matches!(ledger.lexical_instance_calls.slots().get(&site),
         Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) if row.source == original));
 }
 
@@ -170,7 +170,7 @@ fn object_receiver_selection_does_not_hide_duplicate_original_legacy_sources() {
     let (site, key) = receiver_source_identity(&package);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     assert!(
-        matches!(ledger.lexical_instance_calls.borrow().get(&site), Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) if !row.source.has_object_source_requirement())
+        matches!(ledger.lexical_instance_calls.slots().get(&site), Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) if !row.source.has_object_source_requirement())
     );
     ledger
         .borrowed_formal_source
@@ -193,7 +193,7 @@ fn object_slot_production_closes_typed_opaque_direct_received_handle_nullable() 
             for nullable in [false, true] {
                 let package = package(received, opaque, nullable);
                 let ledger = &package.ordinary_new_claim_ledger;
-                let slots = ledger.lexical_instance_calls.borrow();
+                let slots = ledger.lexical_instance_calls.slots();
                 let rows: Vec<_> = slots
                     .values()
                     .filter_map(|slot| match slot {
@@ -237,7 +237,7 @@ fn object_slot_pending_take_preserves_source_and_ready_is_affine() {
             .contains("source-pending"));
         assert!(!ledger.lexical_instance_call_covered(site.owner(), site.site()));
         assert!(
-            matches!(ledger.lexical_instance_calls.borrow().get(site), Some(LexicalInstanceCallDispositionSlotV1::SourcePending(source)) if source.call_site() == site)
+            matches!(ledger.lexical_instance_calls.slots().get(site), Some(LexicalInstanceCallDispositionSlotV1::SourcePending(source)) if source.call_site() == site)
         );
     }
     let mut package = package;
@@ -276,7 +276,7 @@ fn object_slot_missing_input_stays_pending_and_foreign_signature_still_refuses()
         )
         .unwrap();
     assert!(matches!(
-        ledger.lexical_instance_calls.borrow().get(&sites[0]),
+        ledger.lexical_instance_calls.slots().get(&sites[0]),
         Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_))
     ));
     assert!(ledger
@@ -313,7 +313,7 @@ fn object_slot_late_input_refusal_leaves_all_upgrades_and_routes_uninstalled() {
     );
     for site in sites {
         assert!(matches!(
-            ledger.lexical_instance_calls.borrow().get(&site),
+            ledger.lexical_instance_calls.slots().get(&site),
             Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_))
         ));
     }
@@ -324,7 +324,7 @@ fn object_slot_late_input_refusal_leaves_all_upgrades_and_routes_uninstalled() {
 fn object_slot_nested_unqualified_producer_retains_dependencies_and_closes() {
     let package = issue_with_brand_catalog("box Token {} box Maker { make(size: i64) { if size > 0 { return new Token() } return null } relay() { return me.make(7) } ignored() { local item = me.relay() return 0 } } static box Main { main() { return 0 } }").unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     let row = slots
         .values()
         .find_map(|slot| match slot {
@@ -352,7 +352,7 @@ fn object_slot_nested_unqualified_producer_retains_dependencies_and_closes() {
 fn object_slot_received_call_checks_all_original_return_qualifications() {
     let package = issue_with_brand_catalog("box Token {} box Maker { make(size: i64) { return new Token() } relay() { local item = me.make(7) if 1 > 0 { return item } return item } } static box Main { main() { return 0 } }").unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     let row = slots
         .values()
         .find_map(|slot| match slot {
@@ -375,7 +375,7 @@ fn object_slot_plural_drift_refuses_even_with_missing_input_or_completion() {
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let sites = rearm_pending(ledger);
     let site = &sites[0];
-    let mut slots = ledger.lexical_instance_calls.borrow_mut();
+    let mut slots = ledger.lexical_instance_calls.slots_mut_for_test();
     let Some(LexicalInstanceCallDispositionSlotV1::SourcePending(source)) = slots.get_mut(site)
     else {
         panic!("pending")
@@ -401,7 +401,7 @@ fn object_slot_plural_drift_refuses_even_with_missing_input_or_completion() {
         .unwrap_err()
         .contains("caller-qualification-identity"));
     assert!(matches!(
-        ledger.lexical_instance_calls.borrow().get(site),
+        ledger.lexical_instance_calls.slots().get(site),
         Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_))
     ));
 }
@@ -414,7 +414,7 @@ fn object_slot_formal_ordinal_and_binding_drift_refuse() {
         let sites = rearm_pending(ledger);
         let owner = match ledger
             .lexical_instance_calls
-            .borrow()
+            .slots()
             .get(&sites[0])
             .unwrap()
         {

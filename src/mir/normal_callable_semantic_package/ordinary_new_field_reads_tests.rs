@@ -431,7 +431,7 @@ fn returned_field_argument_descriptor_retains_exact_use_and_refuses_source_loss(
     {
         let ledger = &package.ordinary_new_claim_ledger;
         let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
-        let slots = ledger.lexical_instance_calls.borrow();
+        let slots = ledger.lexical_instance_calls.slots();
         let wrappers: Vec<_> = slots.values().filter_map(|slot| match slot {
             LexicalInstanceCallDispositionSlotV1::Ready(row) if row.source_target().target().name() == "wrap" => Some(row.source_target()),
             _ => None,
@@ -479,7 +479,7 @@ fn returned_field_argument_descriptor_retains_exact_use_and_refuses_source_loss(
             "passive capsule cannot hide loss of the current field writer");
     }
     {
-        let slots = ledger.lexical_instance_calls.borrow();
+        let slots = ledger.lexical_instance_calls.slots();
         assert!(matches!(slots.get(&call), Some(LexicalInstanceCallDispositionSlotV1::Ready(_))),
             "original field input must finish the real Call disposition");
     }

@@ -25,7 +25,6 @@ mod direct_call_lifecycle_tests;
 mod direct_call_loan;
 #[cfg(test)]
 mod direct_call_owner_loan_tests;
-mod disposition_slot;
 mod dynamic_admission;
 mod install;
 mod original_call_source;
@@ -205,7 +204,7 @@ pub(in crate::mir) use ordinary_new_coseal::{
 };
 pub(crate) use ordinary_new_coseal::{
     HomeCleanupActionV1, PendingChildPhysicalValidationV1, PreparedRootLexicalCallBindingGroupV1, RootHomeReleaseSubjectV1,
-    PreparedStaticTerminalPacketV1, PreparedStaticTerminalRootRouteV1, RootHomeFaultSequencesV1,
+    PreparedStaticTerminalPacketV1, RootHomeFaultSequencesV1,
     RootHomeReleaseOriginV1,
 };
 pub(crate) use physical_signature::{
