@@ -202,6 +202,7 @@ fn map_literal_actual_c_query_binds_before_same_invocation_compile_or_cancel() {
             let public_object = dir.path().join("public-v2.o");
             assert!(crate::host_providers::llvm_codegen::try_compile_published_view_object(
                 &view, public_object.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+&crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
             ).unwrap());
             assert!(public_object.exists());
         }

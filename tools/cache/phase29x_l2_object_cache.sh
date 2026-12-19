@@ -147,6 +147,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The host tools are named (the release build's), so the object does not
+# depend on the working directory or on what sits next to NYASH_BIN.
 set +e
 env -i \
   PATH="$PATH" \
@@ -155,6 +157,8 @@ env -i \
   NYASH_DISABLE_PLUGINS=1 \
   NYASH_LLVM_OBJ_OUT="$tmp_obj" \
   NYASH_LLVM_USE_HARNESS=1 \
+  NYASH_NY_LLVM_COMPILER="$ROOT_DIR/target/release/ny-llvmc" \
+  HAKO_AOT_FFI_LIB="$ROOT_DIR/target/release/libhako_llvmc_ffi.so" \
   "$NYASH_BIN_PATH" --backend llvm "$INPUT_PATH" >/dev/null 2>&1
 emit_rc=$?
 set -e

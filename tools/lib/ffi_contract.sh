@@ -2,15 +2,14 @@
 # ffi_contract.sh — Shared helpers for libhako_llvmc_ffi freshness checks.
 # Library only; source from harness, perf, or gate scripts.
 
+# The official file name per host OS, where tools/build_hako_llvmc_ffi.sh
+# writes it (next to the release hakorune). The compiler does not look in lib/.
 ffi_contract_artifact_candidates() {
   local root_dir=$1
   printf '%s\n' \
     "${root_dir}/target/release/libhako_llvmc_ffi.so" \
     "${root_dir}/target/release/libhako_llvmc_ffi.dylib" \
-    "${root_dir}/target/release/hako_llvmc_ffi.dll" \
-    "${root_dir}/lib/libhako_llvmc_ffi.so" \
-    "${root_dir}/lib/libhako_llvmc_ffi.dylib" \
-    "${root_dir}/lib/hako_llvmc_ffi.dll"
+    "${root_dir}/target/release/hako_llvmc_ffi.dll"
 }
 
 ffi_contract_source_files() {

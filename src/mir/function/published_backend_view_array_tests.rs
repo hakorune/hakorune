@@ -156,6 +156,7 @@ fn published_array_write_typed_contract_rejects_before_object() {
         &module,
         output.to_str().expect("temporary path is UTF-8"),
         &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+        &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
     )
     .expect_err("typed array must reject before object transport");
     assert!(error.contains(crate::mir::typed_array_backend_capability::BACKEND_UNSUPPORTED_TAG));
@@ -170,6 +171,7 @@ fn published_array_write_typed_contract_rejects_before_object() {
         &module,
         exe_output.to_str().expect("temporary path is UTF-8"),
         &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+        &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
         None,
     )
     .expect_err("typed array must reject before executable transport");
@@ -255,6 +257,7 @@ static box Main {
         &module,
         out.to_str().expect("temporary path is valid UTF-8"),
         &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+        &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
     );
     assert_eq!(
         result,
@@ -268,8 +271,8 @@ static box Main {
     // Same archive-gated optional exe smoke as the write twin: the
     // canonical legacy-entry archive supplies `main` -> `ny_main`.
     let runtime_archive = std::path::Path::new("target/release/libnyash_kernel.a");
-    let ffi_library = std::path::Path::new("target/release/libhako_llvmc_ffi.so");
-    if runtime_archive.exists() && ffi_library.exists() {
+    let tools = crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test();
+    if runtime_archive.exists() && tools.ffi_library().is_ok() {
         let exe = std::env::temp_dir().join(format!(
             "hakorune-array-read-object-{}",
             std::process::id()
@@ -278,6 +281,7 @@ static box Main {
             &module,
             exe.to_str().expect("temporary path is valid UTF-8"),
             &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
+            &tools,
             None,
         );
         assert_eq!(
@@ -368,6 +372,7 @@ fn compile_array_element_writes_object_on_large_stack(target: crate::mir::Constr
         &module,
         out.to_str().expect("temporary path is valid UTF-8"),
         &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+        &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
     );
     assert_eq!(
         result,
@@ -382,8 +387,8 @@ fn compile_array_element_writes_object_on_large_stack(target: crate::mir::Constr
     // release runtime/FFI archive is a build prerequisite for this optional
     // local smoke; object generation above remains the always-on focused gate.
     let runtime_archive = std::path::Path::new("target/release/libnyash_kernel.a");
-    let ffi_library = std::path::Path::new("target/release/libhako_llvmc_ffi.so");
-    if runtime_archive.exists() && ffi_library.exists() {
+    let tools = crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test();
+    if runtime_archive.exists() && tools.ffi_library().is_ok() {
         let exe = std::env::temp_dir().join(format!(
             "hakorune-array-write-object-{}",
             std::process::id()
@@ -392,6 +397,7 @@ fn compile_array_element_writes_object_on_large_stack(target: crate::mir::Constr
             &module,
             exe.to_str().expect("temporary path is valid UTF-8"),
             &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
+            &tools,
             None,
         );
         assert_eq!(

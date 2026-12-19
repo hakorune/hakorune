@@ -1,7 +1,8 @@
 use std::ffi::{CStr, CString};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::defaults;
+use super::host_tools::HostToolsV1;
 use super::lifecycle_invocation::LifecycleInvocationInputV1;
 use super::transport_io;
 use super::Opts;
@@ -189,19 +190,6 @@ struct LifecycleOptionsCRowV1 {
     opt_level: u32,
 }
 
-#[cfg(feature = "plugins")]
-fn resolve_ffi_library_path() -> Result<PathBuf, String> {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Some(p) = crate::config::env::aot_ffi_lib_path() {
-        candidates.push(PathBuf::from(p));
-    }
-    candidates.extend(defaults::ffi_library_default_candidates());
-    candidates
-        .into_iter()
-        .find(|p| p.exists())
-        .ok_or_else(|| "FFI library not found (set HAKO_AOT_FFI_LIB)".to_string())
-}
-
 /// Test builds only: one process-wide C session at a time. Tests start several
 /// C compile sessions on parallel threads in one process; concurrent sessions
 /// into the shim fail with an empty `no_lowering_variant` diagnostic that no
@@ -233,11 +221,12 @@ impl std::ops::Deref for FfiLibrary {
     }
 }
 
+/// Open the runner's FFI library; it is never searched for here.
 #[cfg(feature = "plugins")]
-fn load_ffi_library() -> Result<FfiLibrary, String> {
+fn load_ffi_library(tools: &HostToolsV1) -> Result<FfiLibrary, String> {
     #[cfg(test)]
     let session = c_compile_session_guard();
-    let lib_path = resolve_ffi_library_path()?;
+    let lib_path = tools.ffi_library()?;
     let library = unsafe {
         libloading::Library::new(lib_path).map_err(|e| format!("dlopen failed: {}", e))?
     };
@@ -253,6 +242,7 @@ pub(super) fn compile_published_lifecycle_physical_v4(
     input: &LifecycleInvocationInputV1<'_, '_>,
     obj_out: &Path,
     opts: &Opts,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
     use std::os::raw::{c_char, c_int, c_void};
     extern "C" {
@@ -297,7 +287,7 @@ pub(super) fn compile_published_lifecycle_physical_v4(
     let json_in = transport_io::prepare_backend_input_json_file(&input.serialize()?)?;
     transport_io::ensure_backend_output_parent(obj_out);
     let result = (|| unsafe {
-        let lib = load_ffi_library()?;
+        let lib = load_ffi_library(tools)?;
         type CompileFn = unsafe extern "C" fn(
             *const c_char,
             *const LifecycleTargetSessionCRowV2,
@@ -338,6 +328,7 @@ pub(super) fn compile_published_lifecycle_physical_v4(
     _input: &LifecycleInvocationInputV1<'_, '_>,
     _obj_out: &Path,
     _opts: &Opts,
+    _tools: &HostToolsV1,
 ) -> Result<(), String> {
     Err("capi not available (plugins feature disabled)".into())
 }
@@ -347,6 +338,7 @@ pub(super) fn link_via_capi_v2(
     obj_in: &Path,
     exe_out: &Path,
     runtime_archive: &Path,
+    tools: &HostToolsV1,
     extra_ldflags: Option<&str>,
 ) -> Result<(), String> {
     use std::os::raw::{c_char, c_int, c_void};
@@ -356,7 +348,7 @@ pub(super) fn link_via_capi_v2(
     }
 
     unsafe {
-        let lib = load_ffi_library()?;
+        let lib = load_ffi_library(tools)?;
         type LinkFn = unsafe extern "C" fn(
             *const c_char,
             *const c_char,
@@ -404,6 +396,7 @@ pub(super) fn link_via_capi_v2(
     _obj_in: &Path,
     _exe_out: &Path,
     _runtime_archive: &Path,
+    _tools: &HostToolsV1,
     _extra_ldflags: Option<&str>,
 ) -> Result<(), String> {
     Err("capi not available (plugins feature disabled)".into())

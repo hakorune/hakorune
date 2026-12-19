@@ -320,7 +320,8 @@ NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
 | `HAKO_BIN` | `./target/release/hakorune` | hakorune バイナリのパス。`hakorune_runtime::config::env::hako_root` 経由で読み、空文字は unset 扱い |
 | `NYASH_BIN` | `./target/release/hakorune` | `HAKO_BIN` の互換 alias。`HAKO_BIN` が非空ならそちらが優先 |
 | `NYASH_LLVM_COMPILER` | `crate` | `tools/build_llvm.sh` のローカル mode selector。`harness` または `crate`。mainline backend boundary の ny-llvmc path truth には使わない |
-| `NYASH_NY_LLVM_COMPILER` | `target/release/ny-llvmc` | ny-llvmc バイナリのパス。backend-zero thin boundary / selfhost / phase-1 compatibility helper で使う path truth |
+| `NYASH_NY_LLVM_COMPILER` | 動いている `hakorune` の隣の `ny-llvmc` | ny-llvmc バイナリのパス(開発者の明示)。backend-zero thin boundary / selfhost / phase-1 compatibility helper で使う path truth。無い file を指すとそこで拒否し、隣や PATH・作業 dir は探さない |
+| `HAKO_AOT_FFI_LIB` | 動いている `hakorune`(単独の `ny-llvmc` なら自分)の隣の FFI library | backend FFI library のパス(開発者の明示)。無い file を指すとそこで拒否する。`hakorune` は子の `ny-llvmc` に、決めた FFI の絶対 path をこの名前で渡す |
 | `NYASH_LLVM_FEATURE` | `llvm` | Cargo LLVM feature used by the build tools. `llvm` selects the Boundary backend. |
 | `NYASH_LLVM_OBJ_OUT` | `target/aot_objects/<stem>.o` | オブジェクトファイル出力パス |
 | `NYASH_CLI_VERBOSE` | `0` | 詳細ビルド出力を有効化 |

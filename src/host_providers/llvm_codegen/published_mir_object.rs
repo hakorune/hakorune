@@ -13,7 +13,8 @@ use crate::mir::function::{PublishedConsumerV1, PublishedMirBackendView};
 use crate::mir::function::PublishedStaticMethodRouteV1;
 
 use super::{
-    boundary_default_object_opts, capi_transport, lifecycle_invocation::LifecycleInvocationInputV1,
+    boundary_default_object_opts, capi_transport, host_tools::HostToolsV1,
+    lifecycle_invocation::LifecycleInvocationInputV1,
     runtime_abi_descriptor::LifecycleRuntimeSessionV1,
     runtime_directory::{RuntimeDirectoryV1, LEGACY_RUNTIME_ARCHIVE, LIFECYCLE_RUNTIME_ARCHIVE},
     transport_io,
@@ -27,22 +28,24 @@ pub(crate) fn try_compile_published_static_method_object(
     module: &crate::mir::MirModule,
     obj_out: &str,
     runtime: &RuntimeDirectoryV1,
+    tools: &HostToolsV1,
 ) -> Result<bool, String> {
     let view = PublishedMirBackendView::try_new(module)
         .map_err(|error| format!("published MIR backend admission failed: {error}"))?;
-    try_compile_published_view_object(&view, obj_out, runtime)
+    try_compile_published_view_object(&view, obj_out, runtime, tools)
 }
 
 pub(crate) fn try_compile_published_view_object(
     view: &PublishedMirBackendView<'_>,
     obj_out: &str,
     runtime: &RuntimeDirectoryV1,
+    tools: &HostToolsV1,
 ) -> Result<bool, String> {
     if !select_published_route(view)? {
         return Ok(false);
     }
     let session = select_lifecycle_session(view, runtime)?;
-    compile_published_view_object(view, obj_out, session.as_ref())?;
+    compile_published_view_object(view, obj_out, session.as_ref(), tools)?;
     Ok(true)
 }
 
@@ -100,29 +103,32 @@ fn compile_portable_string_object(
     root: &crate::mir::MirFunction,
     output: &Path,
     session: &LifecycleRuntimeSessionV1,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
     let input = prepare_portable_string_program(root, session)?;
     let opts = boundary_default_object_opts(None, None, None, None);
-    capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts)
+    capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts, tools)
 }
 
 pub(crate) fn emit_portable_string_exe(
     verified_root: &crate::runner::VerifiedSeedRootV1,
     exe_out: &str,
     runtime: &RuntimeDirectoryV1,
+    tools: &HostToolsV1,
     extra_libs: Option<&str>,
 ) -> Result<(Duration, Duration), String> {
     let object_path = format!("{exe_out}.published-static-method.o");
     let result = (|| {
         let physical_start = Instant::now();
         let session = required_lifecycle_session(runtime)?;
-        compile_portable_string_object(verified_root.function(), Path::new(&object_path), &session)?;
+        compile_portable_string_object(verified_root.function(), Path::new(&object_path), &session, tools)?;
         let physical_time = physical_start.elapsed();
         let link_start = Instant::now();
         super::link_object_capi_v2(
             Path::new(&object_path),
             Path::new(exe_out),
             session.runtime_archive(),
+            tools,
             extra_libs,
         )?;
         Ok((physical_time, link_start.elapsed()))
@@ -135,8 +141,9 @@ fn compile_published_view_object<'session>(
     view: &PublishedMirBackendView<'_>,
     obj_out: &str,
     lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
+    tools: &HostToolsV1,
 ) -> Result<Option<&'session Path>, String> {
-    compile_published_view_artifact(view, obj_out, lifecycle_session, false)
+    compile_published_view_artifact(view, obj_out, lifecycle_session, false, tools)
 }
 
 enum PublishedProgram<'module, 'session> {
@@ -195,18 +202,19 @@ fn compile_published_view_artifact<'session>(
     obj_out: &str,
     lifecycle_session: Option<&'session LifecycleRuntimeSessionV1>,
     for_process: bool,
+    tools: &HostToolsV1,
 ) -> Result<Option<&'session Path>, String> {
     let output = Path::new(obj_out);
     match prepare_published_view_program(view, lifecycle_session, for_process)? {
         PublishedProgram::Lifecycle(input) => {
             let opts = boundary_default_object_opts(None, None, None, None);
-            capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts)?;
+            capi_transport::compile_published_lifecycle_physical_v4(&input, output, &opts, tools)?;
             Ok(Some(input.runtime_archive()))
         }
         PublishedProgram::StaticV2(body) => {
             transport_io::ensure_backend_output_parent(output);
             let opts = boundary_default_object_opts(Some(output.to_path_buf()), None, None, None);
-            capi_transport::compile_published_static_v2(view, &body, output, &opts)?;
+            capi_transport::compile_published_static_v2(view, &body, output, &opts, tools)?;
             Ok(None)
         }
     }
@@ -268,17 +276,19 @@ pub(crate) fn emit_published_static_method_exe(
     module: &crate::mir::MirModule,
     exe_out: &str,
     runtime: &RuntimeDirectoryV1,
+    tools: &HostToolsV1,
     extra_libs: Option<&str>,
 ) -> Result<bool, String> {
     let view = PublishedMirBackendView::try_new(module)
         .map_err(|error| format!("published MIR backend admission failed: {error}"))?;
-    emit_published_view_exe(&view, exe_out, runtime, extra_libs)
+    emit_published_view_exe(&view, exe_out, runtime, tools, extra_libs)
 }
 
 pub(crate) fn emit_published_view_exe(
     view: &PublishedMirBackendView<'_>,
     exe_out: &str,
     runtime: &RuntimeDirectoryV1,
+    tools: &HostToolsV1,
     extra_libs: Option<&str>,
 ) -> Result<bool, String> {
     if !select_published_exe_route(view)? {
@@ -288,7 +298,7 @@ pub(crate) fn emit_published_view_exe(
     let result = (|| {
         let (legacy_archive, lifecycle_session) = prepare_published_exe_runtime(view, runtime)?;
         let compiled =
-            compile_published_view_artifact(view, &object_path, lifecycle_session.as_ref(), true)?;
+            compile_published_view_artifact(view, &object_path, lifecycle_session.as_ref(), true, tools)?;
         let archive = compiled
             .or(legacy_archive.as_deref())
             .ok_or("[freeze:contract][published-mir-backend-object] executable route has no runtime archive")?;
@@ -296,6 +306,7 @@ pub(crate) fn emit_published_view_exe(
             Path::new(&object_path),
             Path::new(exe_out),
             archive,
+            tools,
             extra_libs,
         )?;
         Ok(true)

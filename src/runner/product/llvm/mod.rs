@@ -155,6 +155,7 @@ impl NyashRunner {
                         view,
                         out_path,
                         &self.runtime_directory,
+                        &self.host_tools,
                     )? {
                         Ok(())
                     } else {
@@ -229,11 +230,22 @@ impl NyashRunner {
         if let Some(out_path) = object_output {
             pipeline_report.execution_backend = "obj_out";
             PipelineReportBox::emit_if_requested(&pipeline_report);
-            emit_requested_object_or_exit(&module, &out_path, selected_dynamic, &self.runtime_directory);
+            emit_requested_object_or_exit(
+                &module,
+                &out_path,
+                selected_dynamic,
+                &self.runtime_directory,
+                &self.host_tools,
+            );
             return;
         }
 
-        match execute_via_harness_or_fallback(&module, selected_dynamic, &self.runtime_directory) {
+        match execute_via_harness_or_fallback(
+            &module,
+            selected_dynamic,
+            &self.runtime_directory,
+            &self.host_tools,
+        ) {
             Ok(outcome) => {
                 pipeline_report.execution_backend = outcome.backend;
                 pipeline_report.llvm_fallback_used = outcome.fallback_used;
@@ -254,24 +266,18 @@ struct LlvmExecutionOutcome {
     fallback_reason: &'static str,
 }
 
-/// `runtime` is the runner's one resolution: both the selected Dynamic bundle
-/// and the compatibility harness link its legacy archive.
+/// `runtime` and `tools` are the runner's one resolution: both the selected
+/// Dynamic bundle and the compatibility harness link its legacy archive with
+/// its `ny-llvmc` and FFI library.
 fn execute_via_harness_or_fallback(
     module: &nyash_rust::mir::MirModule,
     selected_dynamic: bool,
     runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    tools: &crate::host_providers::llvm_codegen::HostToolsV1,
 ) -> Result<LlvmExecutionOutcome, LlvmRunError> {
-    let runtime_dir = runtime.directory_with(
-        crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
-        crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
-    );
     if selected_dynamic {
-        let runtime_dir = runtime_dir.map_err(|error| {
-            LlvmRunError::fatal(format!("selected Dynamic NyRt archive error: {error}"))
-        })?;
         let code = boundary_executor::BoundaryExecutorBox::try_execute_selected_dynamic(
-            module,
-            &runtime_dir,
+            module, runtime, tools,
         )?;
         return Ok(LlvmExecutionOutcome {
             code,
@@ -284,9 +290,13 @@ fn execute_via_harness_or_fallback(
     // The harness takes the runner's resolution itself. Without its legacy
     // archive it runs only when the runner-side precheck is bypassed
     // (ny-llvmc then refuses); otherwise that is an error here.
+    let runtime_dir = runtime.directory_with(
+        crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
+        crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
+    );
     let harness = match runtime_dir {
         Err(error) if !policy.child_nyrt_precheck_bypass => Err(LlvmRunError::fatal(error)),
-        _ => harness_executor::HarnessExecutorBox::try_execute(module, &policy, runtime),
+        _ => harness_executor::HarnessExecutorBox::try_execute(module, &policy, runtime, tools),
     };
     match harness {
         Ok(code) => Ok(LlvmExecutionOutcome {
@@ -317,6 +327,7 @@ fn emit_requested_object_or_exit(
     _out_path: &str,
     selected_dynamic: bool,
     _runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    _tools: &crate::host_providers::llvm_codegen::HostToolsV1,
 ) {
     if selected_dynamic {
         report::emit_error_and_exit(LlvmRunError::fatal(
@@ -326,7 +337,9 @@ fn emit_requested_object_or_exit(
     #[cfg(feature = "llvm-boundary")]
     {
         if let Err(e) =
-            crate::runner::modes::common_util::exec::ny_llvmc_emit_obj_lib(_module, _out_path, _runtime)
+            crate::runner::modes::common_util::exec::ny_llvmc_emit_obj_lib(
+                _module, _out_path, _runtime, _tools,
+            )
         {
             report::emit_error_and_exit(LlvmRunError::fatal(format!("{}", e)));
         }

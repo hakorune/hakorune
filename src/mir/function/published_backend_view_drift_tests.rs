@@ -242,6 +242,7 @@ fn published_same_module_instance_is_unsupported_before_object() {
         &module,
         exe_path.to_str().expect("temporary path is valid UTF-8"),
         &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+        &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
         None,
     )
     .expect_err("unsupported canonical call must stop before object emission");
@@ -345,6 +346,7 @@ fn intrinsic_map_substrate_stops_before_v1_object_without_compatibility() {
                 &module,
                 object.to_str().unwrap(),
                 &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+                &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
             );
         assert!(result.is_err());
         assert_eq!(std::fs::read_dir(output.path()).unwrap().count(), 0);

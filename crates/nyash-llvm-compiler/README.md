@@ -62,6 +62,7 @@ does not use `dlopen`, `dlsym`, provider reselection, fallback, or retry.
 ## Current Implementation Note
 
 - current `ny-llvmc` default route first enters the boundary-owned C ABI lane
+- the Boundary lane opens the FFI library named by `HAKO_AOT_FFI_LIB` (the developer's path, or the absolute path a parent `hakorune` pinned), else `libhako_llvmc_ffi.so` (`.dylib` / `hako_llvmc_ffi.dll`) next to this `ny-llvmc`; a named file that does not exist is refused, and `PATH` and the working directory are not searched
 - daily boundary selection now defaults to `recipe=pure-first` plus `compat_replay=none`; explicit keep callers must opt into `compat_replay=harness`
 - default Boundary compile now passes one captured `hako_llvmc_physical_contract_v1` row to `hako_llvmc_compile_json_with_options_v1`; the public generic/pure-first/harness exports remain compatibility surfaces, while supported pure-first seeds stay on the mainline
 - unsupported shapes replay from `lang/c-abi/shims/hako_llvmc_ffi.c -> ny-llvmc --driver harness` only when the caller explicitly sets `HAKO_BACKEND_COMPAT_REPLAY=harness`; without that replay selector, pure-first reports the unsupported shape and stops

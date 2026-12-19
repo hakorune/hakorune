@@ -1,25 +1,19 @@
 use std::path::Path;
 
-/// Resolve ny-llvmc executable path with env/PATH fallbacks
-fn resolve_ny_llvmc() -> std::path::PathBuf {
-    std::env::var("NYASH_NY_LLVM_COMPILER")
-        .ok()
-        .and_then(|s| {
-            if !s.is_empty() {
-                Some(std::path::PathBuf::from(s))
-            } else {
-                None
-            }
-        })
-        .or_else(|| which::which("ny-llvmc").ok())
-        .unwrap_or_else(|| std::path::PathBuf::from("target/release/ny-llvmc"))
-}
+use crate::host_providers::llvm_codegen::HostToolsV1;
 
 fn hint_ny_llvmc_missing(path: &std::path::Path) -> String {
     format!(
-        "ny-llvmc not found (tried: {}).\nHints:\n  - Build it: cargo build -p nyash-llvm-compiler --release\n  - Use the built binary: target/release/ny-llvmc\n  - Or set env NYASH_NY_LLVM_COMPILER=/full/path/to/ny-llvmc\n  - Or add it to PATH\n",
+        "ny-llvmc not found (tried: {}).\nHints:\n  - Build it: cargo build -p nyash-llvm-compiler --release\n  - Place it next to the running hakorune\n  - Or name it with NYASH_NY_LLVM_COMPILER=/full/path/to/ny-llvmc\n",
         path.display()
     )
+}
+
+/// A child `ny-llvmc` opens the FFI library this run resolved, given as an
+/// absolute path, so parent and child never use different libraries.
+fn pin_ffi_library(cmd: &mut std::process::Command, tools: &HostToolsV1) -> Result<(), String> {
+    cmd.env("HAKO_AOT_FFI_LIB", tools.ffi_library()?);
+    Ok(())
 }
 
 fn hint_nyrt_missing(dir: &str) -> String {
@@ -287,11 +281,9 @@ fn run_ny_llvmc_emit_exe(
     extra_libs: Option<&str>,
     receipt_json: Option<&std::path::Path>,
     explicit_skip_precheck: Option<bool>,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
-    let ny_llvmc = resolve_ny_llvmc();
-    if !ny_llvmc.exists() {
-        return Err(hint_ny_llvmc_missing(&ny_llvmc));
-    }
+    let ny_llvmc = tools.ny_llvmc()?;
     let mut cmd = build_ny_llvmc_emit_exe_command(
         &ny_llvmc,
         json_path,
@@ -302,20 +294,23 @@ fn run_ny_llvmc_emit_exe(
         None,
         explicit_skip_precheck.unwrap_or_else(ambient_skip_nyrt_precheck),
     )?;
+    pin_ffi_library(&mut cmd, tools)?;
     spawn_ny_llvmc_emit_exe_command(&ny_llvmc, &mut cmd)
 }
 
 #[cfg(feature = "llvm-boundary")]
-fn run_ny_llvmc_emit_obj(json_path: &std::path::Path, obj_out: &str) -> Result<(), String> {
-    let ny_llvmc = resolve_ny_llvmc();
-    if !ny_llvmc.exists() {
-        return Err(hint_ny_llvmc_missing(&ny_llvmc));
-    }
+fn run_ny_llvmc_emit_obj(
+    json_path: &std::path::Path,
+    obj_out: &str,
+    tools: &HostToolsV1,
+) -> Result<(), String> {
+    let ny_llvmc = tools.ny_llvmc()?;
     if let Some(parent) = Path::new(obj_out).parent() {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("[llvmemit/ny-llvmc/out-parent-failed] {}", e))?;
     }
     let mut cmd = build_ny_llvmc_emit_obj_command(&ny_llvmc, json_path, obj_out)?;
+    pin_ffi_library(&mut cmd, tools)?;
     spawn_ny_llvmc_emit_obj_command(&ny_llvmc, &mut cmd, obj_out)
 }
 
@@ -330,6 +325,7 @@ fn emit_json_and_run_ny_llvmc_emit_exe(
     extra_libs: Option<&str>,
     receipt_json: Option<&std::path::Path>,
     explicit_skip_precheck: Option<bool>,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
     emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
         emit_json,
@@ -338,6 +334,7 @@ fn emit_json_and_run_ny_llvmc_emit_exe(
         extra_libs,
         receipt_json,
         explicit_skip_precheck,
+        tools,
     )
     .map(|_| ())
 }
@@ -353,6 +350,7 @@ fn emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
     extra_libs: Option<&str>,
     receipt_json: Option<&std::path::Path>,
     explicit_skip_precheck: Option<bool>,
+    tools: &HostToolsV1,
 ) -> Result<Option<crate::mir::StaticArtifactReceiptConsumedFenceV1>, String> {
     let json_path = prepare_ny_llvmc_emit_json_path();
     emit_json(&json_path)?;
@@ -363,6 +361,7 @@ fn emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
         extra_libs,
         receipt_json,
         explicit_skip_precheck,
+        tools,
     );
     match result {
         Ok(()) => {
@@ -388,10 +387,11 @@ pub(crate) fn emit_json_and_run_ny_llvmc_emit_exe_with_bundle(
     bundle_path: &str,
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
+    tools: &HostToolsV1,
 ) -> Result<crate::runner::modes::common_util::static_artifact_receipt::VerifiedStaticArtifactBundleLaunchFenceV1, String>{
     let json_path = prepare_ny_llvmc_emit_json_path();
     emit_json(&json_path)?;
-    let result = run_ny_llvmc_emit_exe_with_bundle(&json_path, bundle_path, nyrt_dir, extra_libs);
+    let result = run_ny_llvmc_emit_exe_with_bundle(&json_path, bundle_path, nyrt_dir, extra_libs, tools);
     match result {
         Ok(()) => {
             let fence = crate::runner::modes::common_util::static_artifact_receipt::consume_static_artifact_bundle(
@@ -412,11 +412,9 @@ fn run_ny_llvmc_emit_exe_with_bundle(
     bundle_path: &str,
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
-    let ny_llvmc = resolve_ny_llvmc();
-    if !ny_llvmc.exists() {
-        return Err(hint_ny_llvmc_missing(&ny_llvmc));
-    }
+    let ny_llvmc = tools.ny_llvmc()?;
     let mut cmd = build_ny_llvmc_emit_exe_command(
         &ny_llvmc,
         json_path,
@@ -427,6 +425,7 @@ fn run_ny_llvmc_emit_exe_with_bundle(
         Some(std::path::Path::new(bundle_path)),
         ambient_skip_nyrt_precheck(),
     )?;
+    pin_ffi_library(&mut cmd, tools)?;
     spawn_ny_llvmc_emit_exe_command(&ny_llvmc, &mut cmd)
 }
 
@@ -438,9 +437,10 @@ pub(crate) fn ny_llvmc_emit_proven_exe_lib(
     proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
     exe_out: &str,
     nyrt_dir: Option<&str>,
+    tools: &HostToolsV1,
     extra_libs: Option<&str>,
 ) -> Result<(), String> {
-    emit_legacy_exe(module, proven, exe_out, nyrt_dir, extra_libs, None)
+    emit_legacy_exe(module, proven, exe_out, nyrt_dir, extra_libs, None, tools)
 }
 
 /// Emit through the ordinary compatibility harness with an already-captured
@@ -452,11 +452,12 @@ pub(crate) fn ny_llvmc_emit_exe_lib_with_harness_policy(
     module: &nyash_rust::mir::MirModule,
     exe_out: &str,
     runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    tools: &HostToolsV1,
     extra_libs: Option<&str>,
     skip_precheck: bool,
 ) -> Result<(), String> {
     if crate::host_providers::llvm_codegen::emit_published_static_method_exe(
-        module, exe_out, runtime, extra_libs,
+        module, exe_out, runtime, tools, extra_libs,
     )? {
         return Ok(());
     }
@@ -468,7 +469,7 @@ pub(crate) fn ny_llvmc_emit_exe_lib_with_harness_policy(
         Err(_) if skip_precheck => None,
         Err(error) => return Err(error),
     };
-    emit_legacy_exe(module, &Default::default(), exe_out, nyrt_dir.as_deref(), extra_libs, Some(skip_precheck))
+    emit_legacy_exe(module, &Default::default(), exe_out, nyrt_dir.as_deref(), extra_libs, Some(skip_precheck), tools)
 }
 
 fn emit_legacy_exe(
@@ -478,6 +479,7 @@ fn emit_legacy_exe(
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
     explicit_skip_precheck: Option<bool>,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
     let backend_ready = prepare_legacy_exe_program(module)?;
     emit_json_and_run_ny_llvmc_emit_exe(
@@ -487,6 +489,7 @@ fn emit_legacy_exe(
         extra_libs,
         None,
         explicit_skip_precheck,
+        tools,
     )
 }
 
@@ -527,9 +530,10 @@ pub(crate) fn ny_llvmc_emit_obj_lib(
     module: &nyash_rust::mir::MirModule,
     obj_out: &str,
     runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    tools: &HostToolsV1,
 ) -> Result<(), String> {
     if crate::host_providers::llvm_codegen::try_compile_published_static_method_object(
-        module, obj_out, runtime,
+        module, obj_out, runtime, tools,
     )? {
         return Ok(());
     }
@@ -537,7 +541,7 @@ pub(crate) fn ny_llvmc_emit_obj_lib(
     let json_path = prepare_ny_llvmc_emit_json_path();
     crate::runner::mir_json_emit::emit_mir_json_for_legacy_obj(module, &json_path)
         .map_err(|e| format!("MIR JSON emit error: {}", e))?;
-    let result = run_ny_llvmc_emit_obj(&json_path, obj_out);
+    let result = run_ny_llvmc_emit_obj(&json_path, obj_out, tools);
     let _ = std::fs::remove_file(&json_path);
     result
 }

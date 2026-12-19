@@ -48,7 +48,8 @@ fn run_callable_source_exe(
         .compile_normal_with_published(request, |view, verification| {
             verification.as_ref().expect("verified MIR");
             assert!(crate::host_providers::llvm_codegen::emit_published_view_exe(
-                view, path, &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some(runtime)), None,
+                view, path, &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some(runtime)),
+&crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None,
             )?);
             Ok(())
         })

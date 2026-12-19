@@ -541,8 +541,10 @@ can_run_llvm() {
 enable_exe_dev_env() {
     # LLVM backend already configured by env.sh (SSOT), fallback to crate
     export NYASH_LLVM_BACKEND="${NYASH_LLVM_BACKEND:-crate}"
-    # Tool locations (override when cross)
+    # Tool locations (override when cross). Both are named, so a NYASH_BIN
+    # that is not the release one still uses the release tools.
     export NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$NYASH_ROOT/target/release/ny-llvmc}"
+    export HAKO_AOT_FFI_LIB="${HAKO_AOT_FFI_LIB:-$NYASH_ROOT/target/release/libhako_llvmc_ffi.so}"
     # The NyRT (kernel) runtime directory is passed to each EXE link as an
     # argument (--emit-exe-nyrt / --nyrt), not through the environment.
     # Verification toggles from env.sh (SSOT)

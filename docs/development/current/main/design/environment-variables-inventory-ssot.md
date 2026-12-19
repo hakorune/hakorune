@@ -198,7 +198,8 @@
 | `HAKO_LLVM_EMIT_PROVIDER` | enum | - | Explicit compat provider (`llvmlite` or `ny-llvmc`) | 中 |
 | `NYASH_LLVM_USE_CAPI` | bool | false | Enable the CAPI route | 中 |
 | `HAKO_V1_EXTERN_PROVIDER_C_ABI` | bool | false | Enable the extern C-ABI bridge used by CAPI | 中 |
-| `NYASH_NY_LLVM_COMPILER` | path | - | `ny-llvmc` binary path override | 低 |
+| `NYASH_NY_LLVM_COMPILER` | path | next to `hakorune` | `ny-llvmc` binary path (explicit; a missing file is refused, nothing else is searched) | 低 |
+| `HAKO_AOT_FFI_LIB` | path | next to `hakorune` / `ny-llvmc` | backend FFI library path (explicit; a missing file is refused); `hakorune` pins it for a child `ny-llvmc` | 低 |
 | `NYASH_LLVM_DUMP_IR` | string | - | Dump LLVM IR path | 低 |
 | `NYASH_LLVM_VERIFY` | bool | true | Verify LLVM IR | 低 |
 | `NYASH_LLVM_OPT_LEVEL` | string | ? | LLVM optimization level | 低 |

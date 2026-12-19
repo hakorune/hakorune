@@ -84,7 +84,7 @@ fn issued_borrowed_array_source_reaches_obj_normal_and_prepare_fault() {
                         runtime.join("libnyash_lifecycle_kernel.a"),
                     )?;
                     let object = dir.join("borrowed-array.o");
-                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                         .map_err(|error| format!("object: {error}"))?;
                     let linked = dir.join("linked");
                     link_borrowed_array_probe(&object, &linked, session.runtime_archive())?;
@@ -173,7 +173,7 @@ fn issued_empty_params_length_source_reaches_obj_normal_and_prepare_fault() {
                         runtime.join("libnyash_lifecycle_kernel.a"),
                     )?;
                     let object = dir.join("empty-params-length.o");
-                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                         .map_err(|error| format!("object: {error}"))?;
                     let linked = dir.join("linked");
                     link_borrowed_array_probe(&object, &linked, session.runtime_archive())?;
@@ -266,7 +266,7 @@ fn issued_borrowed_blocks_kind_source_reaches_obj_normal_and_prepare_fault() {
                         runtime.join("libnyash_lifecycle_kernel.a"),
                     )?;
                     let object = dir.join("blocks-kind.o");
-                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                         .map_err(|error| format!("object: {error}"))?;
                     let linked = dir.join("linked");
                     link_borrowed_array_probe(&object, &linked, session.runtime_archive())?;
@@ -359,7 +359,7 @@ fn issued_borrowed_blocks_length_source_reaches_obj_normal_and_prepare_fault() {
                         runtime.join("libnyash_lifecycle_kernel.a"),
                     )?;
                     let object = dir.join("blocks-length.o");
-                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                         .map_err(|error| format!("object: {error}"))?;
                     let linked = dir.join("linked");
                     link_borrowed_array_probe(&object, &linked, session.runtime_archive())?;
@@ -453,7 +453,7 @@ fn issued_aggregate_map_read_source_reaches_obj_fault_matrix() {
                         runtime.join("libnyash_lifecycle_kernel.a"),
                     )?;
                     let object = dir.join("aggregate-map-read.o");
-                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session))
+                    compile_published_view_object(view, object.to_str().unwrap(), Some(&session), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                         .map_err(|error| format!("object: {error}"))?;
                     let linked = dir.join("linked");
                     link_borrowed_array_probe(&object, &linked, session.runtime_archive())?;

@@ -15,22 +15,32 @@ impl BoundaryExecutorBox {
     ///
     /// The selected route is Boundary-only: failures are terminal and never
     /// fall through to the compatibility harness or mock executor.
-    /// `runtime_dir` is the runner's resolved runtime directory; the selected
-    /// lane has no directory of its own.
+    /// `runtime` and `tools` are the runner's one resolution; the selected
+    /// lane has no directory or tool of its own. Its child `ny-llvmc` takes
+    /// the directory of the legacy archive.
     #[cfg(feature = "llvm-boundary")]
-    pub fn try_execute_selected_dynamic(
+    pub(crate) fn try_execute_selected_dynamic(
         module: &MirModule,
-        runtime_dir: &str,
+        runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+        tools: &crate::host_providers::llvm_codegen::HostToolsV1,
     ) -> Result<i32, LlvmRunError> {
+        let nyrt_dir = runtime
+            .directory_with(
+                crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
+                crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
+            )
+            .map_err(|error| {
+                LlvmRunError::fatal(format!("selected Dynamic NyRt archive error: {error}"))
+            })?;
         let exe_out = "tmp/nyash_llvm_run";
         let bundle = crate::runner::modes::common_util::selected_dynamic_artifact_bundle::
             selected_dynamic_bundle_path(exe_out);
-        let nyrt_dir = runtime_dir.to_owned();
         let fence = crate::runner::modes::common_util::selected_dynamic_artifact_bundle::
             emit_selected_dynamic(
                 module,
                 bundle.to_string_lossy().as_ref(),
-                Some(nyrt_dir.as_str()),
+                &nyrt_dir,
+                tools,
                 None,
             )
             .map_err(|error| {
@@ -45,9 +55,10 @@ impl BoundaryExecutorBox {
     }
 
     #[cfg(not(feature = "llvm-boundary"))]
-    pub fn try_execute_selected_dynamic(
+    pub(crate) fn try_execute_selected_dynamic(
         _module: &MirModule,
-        _runtime_dir: &str,
+        _runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+        _tools: &crate::host_providers::llvm_codegen::HostToolsV1,
     ) -> Result<i32, LlvmRunError> {
         Err(LlvmRunError::fatal(
             "selected Dynamic Boundary requires the LLVM runner feature",

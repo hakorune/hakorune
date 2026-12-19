@@ -91,15 +91,17 @@ fn intrinsic_array_untyped_source_exe_and_linked_object() {
                     &view,
                     direct.to_str().unwrap(),
                     &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
+                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                     None
                 )
                 .unwrap());
-                compile_published_view_object(&view, object.to_str().unwrap(), None).unwrap();
+                compile_published_view_object(&view, object.to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test()).unwrap();
                 let linked = dir.join("linked");
                 super::super::link_object_capi_v2(
                     &object,
                     &linked,
                     Path::new("target/release/libnyash_kernel.a"),
+                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                     None,
                 )
                 .unwrap();
@@ -326,7 +328,7 @@ fn numeric_typed_array_materialized_source_keeps_one_claim_and_backend_stop() {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let error =
-            compile_published_view_object(&view, dir.join("source.o").to_str().unwrap(), None)
+            compile_published_view_object(&view, dir.join("source.o").to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                 .unwrap_err();
         assert!(
             error.contains("typed_array_contract_backend_unsupported"),
@@ -336,6 +338,7 @@ fn numeric_typed_array_materialized_source_keeps_one_claim_and_backend_stop() {
             &view,
             dir.join("source").to_str().unwrap(),
             &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
+            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
             None,
         )
         .unwrap_err();
@@ -376,7 +379,7 @@ fn typed_array_source_lifecycle_consumes_real_prefix_and_stops_unknown_children(
             let view = crate::mir::function::PublishedMirBackendView::try_new(&result.module).unwrap();
             let dir = std::env::temp_dir().join(format!("hako-array-prefix-stop-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
-            let error = compile_published_view_object(&view, dir.join("source.o").to_str().unwrap(), None).unwrap_err();
+            let error = compile_published_view_object(&view, dir.join("source.o").to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test()).unwrap_err();
             assert!(error.contains("typed_array_contract_backend_unsupported"), "{error}");
             assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
             std::fs::remove_dir(dir).unwrap();
@@ -429,7 +432,7 @@ fn typed_array_real_source_requires_explicit_root_completion() {
                 std::env::temp_dir().join(format!("hako-array-bare-root-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let error =
-                compile_published_view_object(&view, dir.join("root.o").to_str().unwrap(), None)
+                compile_published_view_object(&view, dir.join("root.o").to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
                     .unwrap_err();
             assert!(
                 error.contains("typed_array_contract_backend_unsupported"),
@@ -481,12 +484,14 @@ fn selected_typed_array_published_requires_runtime_before_artifacts() {
                                     view,
                                     directory.path().join("source.o").to_str().unwrap(),
                                     &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+                                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                                 )
                                 .unwrap_err();
                                 let exe_error = emit_published_view_exe(
                                     view,
                                     directory.path().join("source").to_str().unwrap(),
                                     &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+                                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                                     None,
                                 )
                                 .unwrap_err();

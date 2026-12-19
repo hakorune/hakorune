@@ -157,7 +157,7 @@
     ],
     "anchors": [
      "src/mir/function/dynamic_metadata_observation.rs:27:self.dynamic_v2_aot_metadata.observe()",
-     "src/runner/modes/common_util/exec.rs:115:selected_dynamic_metadata_observation()"
+     "src/runner/modes/common_util/exec.rs:109:selected_dynamic_metadata_observation()"
     ],
     "count": 2
    },
@@ -4239,7 +4239,7 @@
     ],
     "anchors": [
      "src/mir/function/dynamic_metadata_observation.rs:26:self.a_prime_i64_physical_receipt.observe()",
-     "src/runner/modes/common_util/exec.rs:115:selected_dynamic_metadata_observation()"
+     "src/runner/modes/common_util/exec.rs:109:selected_dynamic_metadata_observation()"
     ],
     "count": 2
    },

@@ -63,6 +63,7 @@ fn issued_pair_v4_direct_exe_and_linked_object_exit_30() {
                             view,
                             direct.to_str().unwrap(),
                             &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime_dir.to_str()),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                             None
                         )?);
                         let session = LifecycleRuntimeSessionV1::select(
@@ -74,11 +75,13 @@ fn issued_pair_v4_direct_exe_and_linked_object_exit_30() {
                             view,
                             object.to_str().unwrap(),
                             Some(&session),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                         )?;
                         super::super::link_object_capi_v2(
                             &object,
                             &linked,
                             session.runtime_archive(),
+                            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                             None,
                         )?;
                         for exe in [direct, linked] {
@@ -285,13 +288,11 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
         runtime_archive.display()
     );
     let record = workspace.path().join("lifecycle-record");
-    let ffi_text = ffi_path.to_string_lossy().into_owned();
     let record_text = record.to_string_lossy().into_owned();
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("1")),
-            ("HAKO_AOT_FFI_LIB", Some(ffi_text.as_str())),
             ("HAKO_LIFECYCLE_RECORD_PATH", Some(record_text.as_str())),
             ("HAKO_LIFECYCLE_MODE", Some("success")),
             ("HAKO_LLVM_OPT_LEVEL", Some("2")),
@@ -332,6 +333,7 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
                         &input,
                         &success_output,
                         &opts,
+                        &super::super::HostToolsV1::for_test(None, Some(ffi_path.as_path())),
                     )?;
                     assert_eq!(
                         fs::read_to_string(&success_output).unwrap(),
@@ -352,6 +354,7 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
                             &input,
                             &output,
                             &default_opts,
+                            &super::super::HostToolsV1::for_test(None, Some(ffi_path.as_path())),
                         )?;
                         assert_eq!(
                             fs::read_to_string(output).unwrap(),
@@ -367,6 +370,7 @@ int hako_llvmc_compile_published_lifecycle_physical_v4_with_options(
                             &input,
                             &failure_output,
                             &opts,
+                            &super::super::HostToolsV1::for_test(None, Some(ffi_path.as_path())),
                         )
                         .expect_err("controlled lifecycle C failure must return");
                     assert!(error.contains("controlled lifecycle failure"), "{error}");

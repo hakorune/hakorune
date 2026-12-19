@@ -186,7 +186,7 @@ impl NyashRunner {
                     match artifact {
                         ClosedArtifact::Exe(out) => {
                             if !crate::host_providers::llvm_codegen::emit_published_view_exe(
-                                view, out, runtime, groups.emit.emit_exe_libs.as_deref(),
+                                view, out, runtime, &self.host_tools, groups.emit.emit_exe_libs.as_deref(),
                             )? {
                                 return Err("[freeze:contract][published-mir-backend-object] selected EXE lost typed route".to_owned());
                             }
@@ -304,6 +304,7 @@ impl NyashRunner {
                     &compile_result.proven_null_comparisons,
                     exe_out,
                     Some(&runtime),
+                    &self.host_tools,
                     groups.emit.emit_exe_libs.as_deref(),
                 )
             },

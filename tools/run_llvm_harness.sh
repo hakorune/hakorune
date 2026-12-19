@@ -97,4 +97,10 @@ if [[ ! -x "$BIN" ]]; then
 fi
 
 echo "[5/5] Running top-level LLVM compatibility runner..."
-NYASH_LLVM_USE_HARNESS=1 "$BIN" --backend llvm "$INPUT" "$@"
+# Name the tools this script built and checked: with a custom CARGO_TARGET_DIR
+# or NYASH_BIN they are not next to the compiler binary.
+FFI_LIB="$(ffi_contract_artifact_path "$ROOT_DIR")"
+NYASH_LLVM_USE_HARNESS=1 \
+  NYASH_NY_LLVM_COMPILER="${NYASH_NY_LLVM_COMPILER:-$CARGO_TARGET_DIR_EFFECTIVE/release/ny-llvmc}" \
+  HAKO_AOT_FFI_LIB="${HAKO_AOT_FFI_LIB:-$FFI_LIB}" \
+  "$BIN" --backend llvm "$INPUT" "$@"

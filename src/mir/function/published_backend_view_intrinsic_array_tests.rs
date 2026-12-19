@@ -61,6 +61,7 @@ fn intrinsic_array_alone_selects_rows_and_emits_object() {
                     &module,
                     output.to_str().unwrap(),
                     &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
+                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
                 );
             assert_eq!(result, Ok(true));
             assert!(std::fs::metadata(&output).unwrap().len() > 0);

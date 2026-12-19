@@ -23,11 +23,12 @@ impl HarnessExecutorBox {
         module: &MirModule,
         policy: &super::LlvmHarnessInvocationPolicyV1,
         runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+        tools: &crate::host_providers::llvm_codegen::HostToolsV1,
     ) -> Result<i32, LlvmRunError> {
         log_harness_runtime_state(policy);
         ensure_harness_requested(policy)?;
         let exe_out = "tmp/nyash_llvm_run";
-        emit_executable_via_ny_llvmc(module, exe_out, policy, runtime)?;
+        emit_executable_via_ny_llvmc(module, exe_out, policy, runtime, tools)?;
         run_emitted_executable(exe_out)
     }
 
@@ -36,6 +37,7 @@ impl HarnessExecutorBox {
         _module: &MirModule,
         _policy: &super::LlvmHarnessInvocationPolicyV1,
         _runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+        _tools: &crate::host_providers::llvm_codegen::HostToolsV1,
     ) -> Result<i32, LlvmRunError> {
         if hakorune_runtime::config::env::cli_verbose_enabled() {
             get_global_ring0()
@@ -86,11 +88,13 @@ fn emit_executable_via_ny_llvmc(
     exe_out: &str,
     policy: &super::LlvmHarnessInvocationPolicyV1,
     runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
+    tools: &crate::host_providers::llvm_codegen::HostToolsV1,
 ) -> Result<(), LlvmRunError> {
     crate::runner::modes::common_util::exec::ny_llvmc_emit_exe_lib_with_harness_policy(
         module,
         exe_out,
         runtime,
+        tools,
         None,
         policy.child_nyrt_precheck_bypass,
     )
