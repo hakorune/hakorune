@@ -263,7 +263,76 @@ def observe(root: Path, spec: BaselineSpec) -> Observation:
     return Observation(summary, inventory, failures, tested.returncode)
 
 
-def run(root: Path, manifest_path: Path) -> int:
+def name_changes(
+    before: tuple[str, ...], after: tuple[str, ...]
+) -> tuple[list[str], list[str]]:
+    old_names, new_names = set(before), set(after)
+    return sorted(new_names - old_names), sorted(old_names - new_names)
+
+
+def observation_report(
+    observation: Observation,
+    expected_inventory: tuple[str, ...],
+    expected_failures: tuple[str, ...],
+) -> dict:
+    added, removed = name_changes(expected_inventory, observation.inventory)
+    new_red, resolved_red = name_changes(expected_failures, observation.failures)
+
+    # A unique unchanged leaf is evidence of a possible move. Ambiguous leaves
+    # and renamed leaves remain in the added/removed lists for manual review.
+    def by_leaf(names: list[str]) -> dict[str, list[str]]:
+        grouped: dict[str, list[str]] = {}
+        for name in names:
+            grouped.setdefault(name.rsplit("::", 1)[-1], []).append(name)
+        return grouped
+
+    old_leaves, new_leaves = by_leaf(removed), by_leaf(added)
+    rename_candidates = [
+        {"before": old_leaves[leaf][0], "after": new_leaves[leaf][0]}
+        for leaf in sorted(old_leaves.keys() & new_leaves.keys())
+        if len(old_leaves[leaf]) == len(new_leaves[leaf]) == 1
+    ]
+    return {
+        "inventory": {
+            "expected": len(expected_inventory),
+            "observed": len(observation.inventory),
+            "added": added,
+            "removed": removed,
+            "rename_candidates": rename_candidates,
+            "refresh_needed": bool(added or removed),
+        },
+        "failures": {
+            "expected": len(expected_failures),
+            "observed": len(observation.failures),
+            "names_match": observation.failures == expected_failures,
+            "known_red": sorted(set(expected_failures) & set(observation.failures)),
+            "new_red": new_red,
+            "resolved_red": resolved_red,
+        },
+    }
+
+
+def validate_complete_observation(observation: Observation, action: str) -> None:
+    summary = observation.summary
+    if summary.filtered or len(observation.inventory) != summary.total:
+        raise BaselineError(f"{action} requires the complete unfiltered lib inventory")
+    if not set(observation.failures) <= set(observation.inventory):
+        raise BaselineError(f"{action} found a failure outside the lib test inventory")
+    expected_result = ("FAILED", 101) if summary.failed else ("ok", 0)
+    if (summary.status, observation.exit_code) != expected_result:
+        raise BaselineError(f"{action} observed an invalid Cargo status and exit-code pair")
+
+
+def print_report(
+    observation: Observation,
+    expected_inventory: tuple[str, ...],
+    expected_failures: tuple[str, ...],
+) -> None:
+    payload = observation_report(observation, expected_inventory, expected_failures)
+    print(f"[cargo-lib-red-baseline] REPORT {json.dumps(payload)}")
+
+
+def run(root: Path, manifest_path: Path, *, report: bool = False) -> int:
     try:
         spec = load_manifest(manifest_path)
         expected_inventory = read_receipt_lines(
@@ -277,6 +346,9 @@ def run(root: Path, manifest_path: Path) -> int:
         if canonical_sha256(expected_failures) != spec.failures_sha256:
             raise BaselineError("checked-in failure-name hash is stale")
         observation = observe(root, spec)
+        if report:
+            validate_complete_observation(observation, "report")
+            print_report(observation, expected_inventory, expected_failures)
         compare_observation(observation, spec, expected_inventory, expected_failures)
     except BaselineError as exc:
         print(f"[cargo-lib-red-baseline] ERROR: {exc}", file=sys.stderr)
@@ -291,7 +363,7 @@ def run(root: Path, manifest_path: Path) -> int:
     return 0
 
 
-def refresh(root: Path, manifest_path: Path) -> int:
+def refresh(root: Path, manifest_path: Path, *, report: bool = False) -> int:
     spec = load_manifest(manifest_path)
     inventory_path = root / spec.inventory_path
     failures_path = root / spec.failures_path
@@ -303,13 +375,9 @@ def refresh(root: Path, manifest_path: Path) -> int:
 
     observation = observe(root, spec)
     summary = observation.summary
-    if summary.filtered or len(observation.inventory) != summary.total:
-        raise BaselineError("refresh requires the complete unfiltered lib inventory")
-    if not set(observation.failures) <= set(observation.inventory):
-        raise BaselineError("refresh found a failure outside the lib test inventory")
-    expected_result = ("FAILED", 101) if summary.failed else ("ok", 0)
-    if (summary.status, observation.exit_code) != expected_result:
-        raise BaselineError("refresh observed an invalid Cargo status and exit-code pair")
+    validate_complete_observation(observation, "refresh")
+    if report:
+        print_report(observation, old_inventory, old_failures)
 
     values = {
         "expected_status": summary.status,
@@ -348,16 +416,16 @@ def refresh(root: Path, manifest_path: Path) -> int:
         for temporary, _ in staged:
             temporary.unlink(missing_ok=True)
 
-    new_inventory = set(observation.inventory)
-    new_failures = set(observation.failures)
+    inventory_added, inventory_removed = name_changes(old_inventory, observation.inventory)
+    failures_added, failures_removed = name_changes(old_failures, observation.failures)
     for label, names in (
-        ("inventory added", new_inventory - set(old_inventory)),
-        ("inventory removed", set(old_inventory) - new_inventory),
-        ("failures added", new_failures - set(old_failures)),
-        ("failures removed", set(old_failures) - new_failures),
+        ("inventory added", inventory_added),
+        ("inventory removed", inventory_removed),
+        ("failures added", failures_added),
+        ("failures removed", failures_removed),
     ):
         print(f"[cargo-lib-red-baseline] {label}: {len(names)}")
-        for name in sorted(names):
+        for name in names:
             print(name)
     return 0
 
@@ -367,16 +435,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--refresh", action="store_true", help="record fresh results from the fixed commands")
+    parser.add_argument("--report", action="store_true", help="print a JSON inventory and known-red diff")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     manifest = args.manifest if args.manifest.is_absolute() else root / args.manifest
     if args.refresh:
         try:
-            return refresh(root, manifest)
+            return refresh(root, manifest, report=args.report)
         except (BaselineError, OSError) as exc:
             print(f"[cargo-lib-red-baseline] ERROR: {exc}", file=sys.stderr)
             return 1
-    return run(root, manifest)
+    return run(root, manifest, report=args.report)
 
 
 if __name__ == "__main__":
