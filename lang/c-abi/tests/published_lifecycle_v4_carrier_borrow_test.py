@@ -77,9 +77,13 @@ def graph(kind, integer_view=False, spent=False, scalar_forgery=False,
 
 
 def main():
+    ffi = os.environ.get('HAKO_AOT_FFI_LIB')
+    if not ffi or not Path(ffi).is_file():
+        raise SystemExit('carrier borrow test: HAKO_AOT_FFI_LIB must name the built FFI library '
+                         f'(the release driver links against its directory); got {ffi!r}')
     with TemporaryDirectory(prefix='hako carrier borrow ') as directory:
         work = Path(directory)
-        driver = release_driver(work, Path(os.environ['HAKO_AOT_FFI_LIB']).resolve().parent)
+        driver = release_driver(work, Path(ffi).resolve().parent)
         runtime = env(NYASH_DISABLE_PLUGINS='1')
         probe = TESTS / 'published_lifecycle_v4_carrier_borrow_probe.c'
         generator, llvm, reader = [work / name for name in ('generator', 'text.ll', 'text.o')]
