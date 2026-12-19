@@ -6,12 +6,12 @@ list_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quic
 environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0" }
 expected_status = "FAILED"
 expected_exit_code = 101
-expected_passed = 4925
+expected_passed = 4926
 expected_failed = 54
 expected_ignored = 43
 expected_measured = 0
 expected_filtered = 0
 inventory_file = "tools/checks/manifests/cargo_lib_red_baseline.tests.txt"
-inventory_sha256 = "2d6c2e65dacc1a39739b72373713e1a603775206cf27d55ca523e512efd05229"
+inventory_sha256 = "7b9de7d673dcd57ccc0fbcade30cda896593bc0edf7669315a7b78532e3178a7"
 failures_file = "tools/checks/manifests/cargo_lib_red_baseline.failures.txt"
 failures_sha256 = "229f83b5215abae0459b3d943d9c587f9014487fd2169fd941546eb156543067"

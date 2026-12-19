@@ -20,12 +20,27 @@ trait NewClaimTakeV1 {
         birth_target: Option<CanonicalSameModuleCallableKeyV1>,
         birth_abi: Option<BirthAbiHandoffV1>,
     ) -> local_commit::LocalCommitV1;
+    fn take_unacquired<E>(
+        claims: &unacquired_claims::UnacquiredNewClaimsV1,
+        site: &OwnedExprSiteV1,
+        accept: impl FnOnce(&Self) -> Result<(), E>,
+    ) -> Option<Result<Self, E>>
+    where
+        Self: Sized;
 }
 
 impl NewClaimTakeV1 for OrdinaryNewAdmissionClaimV1 {
     const MISSING: Option<OrdinaryNewClaimTakeErrorV1> = Some(OrdinaryNewClaimTakeErrorV1::Unavailable);
 
     const RESULT_SITE: bool = false;
+
+    fn take_unacquired<E>(
+        claims: &unacquired_claims::UnacquiredNewClaimsV1,
+        site: &OwnedExprSiteV1,
+        accept: impl FnOnce(&Self) -> Result<(), E>,
+    ) -> Option<Result<Self, E>> {
+        claims.take_local_v1(site, accept)
+    }
 
     fn core(&self) -> &OrdinaryNewClaimCoreV1 {
         &self.core
@@ -73,6 +88,14 @@ impl NewClaimTakeV1 for OrdinaryNewResultClaimV1 {
     const MISSING: Option<OrdinaryNewClaimTakeErrorV1> = None;
 
     const RESULT_SITE: bool = true;
+
+    fn take_unacquired<E>(
+        claims: &unacquired_claims::UnacquiredNewClaimsV1,
+        site: &OwnedExprSiteV1,
+        accept: impl FnOnce(&Self) -> Result<(), E>,
+    ) -> Option<Result<Self, E>> {
+        claims.take_result_v1(site, accept)
+    }
 
     fn core(&self) -> &OrdinaryNewClaimCoreV1 {
         &self.core
@@ -134,21 +157,6 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Option<&lexical_instance_call::PreparedBorrowedFormalIngressV1> {
         self.borrowed_formal_source.as_ref()?.as_ref().ok()
     }
-
-    /// An original New requires lifecycle context even while its execution
-    /// premise is unavailable. Keep that failure in the claim for its consumer;
-    /// neither membership nor this query grants construction permission.
-    pub(in crate::mir::normal_callable_semantic_package) fn requires_new_context_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-    ) -> bool {
-        self.claims
-            .borrow()
-            .keys()
-            .chain(self.result_claims.borrow().keys())
-            .any(|site| site.owner() == owner)
-    }
-
 
     // Catch an unrepresentable declared Text parameter before lowering asks
     // for a Text ABI frame. Use only calls selected for Dynamic execution.
@@ -264,14 +272,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn pending_claims_for_test(
         &self,
     ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>> {
-        self.claims.borrow()
+        self.unacquired_new.local_for_test()
     }
 
     #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn pending_result_claims_for_test(
         &self,
     ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>> {
-        self.result_claims.borrow()
+        self.unacquired_new.result_for_test()
     }
 
     /// The sealed `ArrayBox` element-integer census for one box — the
@@ -327,20 +335,7 @@ impl OrdinaryNewClaimLedgerV1 {
         original_parameter_contracts: Rc<super::super::model::OwnedCallableParameterContractsV1>,
     ) -> Self {
         Self {
-            claims: RefCell::new(
-                claims
-                    .into_vec()
-                    .into_iter()
-                    .map(|claim| (claim.core().site().clone(), claim))
-                    .collect(),
-            ),
-            result_claims: RefCell::new(
-                result_claims
-                    .into_vec()
-                    .into_iter()
-                    .map(|claim| (claim.core.site.clone(), claim))
-                    .collect(),
-            ),
+            unacquired_new: unacquired_claims::UnacquiredNewClaimsV1::issue(claims, result_claims),
             ordinary_box_names,
             original_object_sources: None,
             original_parameter_contracts,
@@ -447,7 +442,7 @@ impl OrdinaryNewClaimLedgerV1 {
         class: &str,
         arity: usize,
     ) -> Result<Option<OrdinaryNewAdmissionClaimV1>, OrdinaryNewClaimTakeErrorV1> {
-        self.take_claim(site, class, arity, &self.claims)
+        self.take_claim(site, class, arity)
     }
 
     /// Whether the callee's result-position claim either still awaits
@@ -455,11 +450,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// `Construction` call result uses it as the transfer proof. The
     /// claim row itself stays affine; this peek consumes nothing.
     pub(crate) fn result_transfer_proven(&self, site: &OwnedExprSiteV1) -> bool {
-        self.result_claims.borrow().contains_key(site) || self.has_result_new_commit(site)
-    }
-
-    pub(crate) fn has_pending_local_new_v1(&self, site: &OwnedExprSiteV1) -> bool {
-        self.claims.borrow().contains_key(site)
+        self.unacquired_new.has_result_v1(site) || self.has_result_new_commit(site)
     }
 
     pub(crate) fn has_local_new_commit_v1(&self, site: &OwnedExprSiteV1) -> bool {
@@ -469,9 +460,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn binding_write_destination_v1(
         &self, site: &OwnedExprSiteV1,
     ) -> Option<(BindingRefV1, SourceExprSiteV1)> {
-        if let Some(claim) = self.claims.borrow().get(site) {
-            let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
-            return Some((claim.destination, target));
+        // An unacquired local claim decides alone, even without a target.
+        if let Some(destination) = self.unacquired_new.with_local_v1(site, |claim| {
+            claim.map(|claim| {
+                let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
+                Some((claim.destination, target))
+            })
+        }) {
+            return destination;
         }
         let write = self.plugin_call_v1(site.owner(), site.site())?.0.write.as_ref()?;
         Some((write.binding, write.target.clone()?))
@@ -497,15 +493,18 @@ impl OrdinaryNewClaimLedgerV1 {
         class: &str,
         arity: usize,
     ) -> Result<Option<OrdinaryNewResultClaimV1>, OrdinaryNewClaimTakeErrorV1> {
-        self.take_claim(site, class, arity, &self.result_claims)
+        self.take_claim(site, class, arity)
     }
 
+    /// The one take of a claim: out of scope is `Ok(None)`; a missing row is
+    /// the claim kind's `MISSING`. In order: prior homes, the Birth ABI is
+    /// taken out, the target is checked, the pending commit is inserted, and
+    /// only then is the unacquired row removed.
     fn take_claim<C: NewClaimTakeV1>(
         &self,
         site: &OwnedExprSiteV1,
         class: &str,
         arity: usize,
-        claims: &RefCell<BTreeMap<OwnedExprSiteV1, C>>,
     ) -> Result<Option<C>, OrdinaryNewClaimTakeErrorV1> {
         if !self
             .ordinary_box_names
@@ -514,46 +513,46 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Ok(None);
         }
-        let available = claims.borrow();
-        let Some(claim) = available.get(site) else {
-            return C::MISSING.map_or(Ok(None), Err);
-        };
-        let core = claim.core();
-        if core.class() != class
-            || core.arity() != arity
-            || C::RESULT_SITE && (core.site() != site || core.class() != core.box_source().name())
-        {
-            return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
+        let taken = C::take_unacquired(&self.unacquired_new, site, |claim| {
+            let core = claim.core();
+            if core.class() != class
+                || core.arity() != arity
+                || C::RESULT_SITE
+                    && (core.site() != site || core.class() != core.box_source().name())
+            {
+                return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
+            }
+            let commits = self.local_commits.borrow();
+            if claim
+                .prior_homes(site, C::RESULT_SITE && commits.contains_key(site))?
+                .iter()
+                .any(|binding| {
+                    self.source_home_installed_v1(&commits, binding)
+                        .map_or(true, |ready| !ready)
+                })
+            {
+                return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
+            }
+            let birth_target = match &core.constructor {
+                OrdinaryNewConstructorDispositionV1::NoBirthZero => None,
+                OrdinaryNewConstructorDispositionV1::Birth(recipe) => {
+                    Some(recipe.target_ref().clone())
+                }
+            };
+            let birth_abi = self.birth_abi_handoffs.borrow_mut().remove(site);
+            if birth_abi.as_ref().map(BirthAbiHandoffV1::target) != birth_target.as_ref() {
+                return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
+            }
+            drop(commits);
+            self.local_commits
+                .borrow_mut()
+                .insert(site.clone(), claim.pending(site, birth_target, birth_abi));
+            Ok(())
+        });
+        match taken {
+            None => C::MISSING.map_or(Ok(None), Err),
+            Some(taken) => taken.map(Some),
         }
-        let commits = self.local_commits.borrow();
-        if claim
-            .prior_homes(site, C::RESULT_SITE && commits.contains_key(site))?
-            .iter()
-            .any(|binding| {
-                self.source_home_installed_v1(&commits, binding)
-                    .map_or(true, |ready| !ready)
-            })
-        {
-            return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
-        }
-        let birth_target = match &core.constructor {
-            OrdinaryNewConstructorDispositionV1::NoBirthZero => None,
-            OrdinaryNewConstructorDispositionV1::Birth(recipe) => Some(recipe.target_ref().clone()),
-        };
-        let birth_abi = self.birth_abi_handoffs.borrow_mut().remove(site);
-        if birth_abi.as_ref().map(BirthAbiHandoffV1::target) != birth_target.as_ref() {
-            return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
-        }
-        drop(commits);
-        self.local_commits.borrow_mut().insert(
-            site.clone(),
-            claim.pending(site, birth_target, birth_abi),
-        );
-        drop(available);
-        Ok(Some(
-            claims.borrow_mut().remove(site)
-                .expect("claim remained present after the checked lookup"),
-        ))
     }
 
     /// Affine take of a verified `Birth` recipe for a non-`[Body,

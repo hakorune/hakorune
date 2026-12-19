@@ -213,7 +213,7 @@ fn field_array_result_retains_one_read_and_all_original_returns() {
         assert_eq!(read.is_count(), body.contains("length()"));
         assert_eq!(read.provider().owner(), "Page");
         if body.contains("new Handle") {
-            let claims = ledger.claims.borrow();
+            let claims = ledger.unacquired_new.local_for_test();
             let arguments: Vec<_> = claims.values().flat_map(|claim| claim.core.argument_rows.as_ref().into_iter().flatten())
                 .filter_map(|argument| argument.field_array_read().map(|source| (argument, source))).collect();
             assert_eq!(arguments.len(), 2, "both New uses retain the original Array read");

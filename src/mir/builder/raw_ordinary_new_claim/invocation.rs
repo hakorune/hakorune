@@ -720,7 +720,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
                 crate::mir::resolved_semantics::SourcePathSegmentV1::Body(_),
                 crate::mir::resolved_semantics::SourcePathSegmentV1::Initializer(_)
             ]
-        ) && !ledger.has_pending_local_new_v1(&site) {
+        ) && !ledger.unacquired_new.has_local_v1(&site) {
             return Ok(None);
         }
         ledger

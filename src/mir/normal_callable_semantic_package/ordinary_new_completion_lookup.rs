@@ -121,28 +121,22 @@ impl OrdinaryNewClaimLedgerV1 {
         visitor: &mut impl FnMut(&OrdinaryNewTrivialArgumentV1) -> Result<bool, String>,
     ) -> Result<bool, String> {
         use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1;
-        let local = self.claims.borrow();
-        let returned = self.result_claims.borrow();
-        let taken = self.local_commits.borrow();
         let mut sites = std::collections::BTreeSet::new();
-        for (site, rows) in local
-            .values()
-            .map(|claim| (claim.core().site(), claim.core().argument_rows()))
-            .chain(
-                returned
-                    .values()
-                    .map(|claim| (claim.core().site(), claim.core().argument_rows())),
-            )
-            .chain(taken.iter().filter_map(|(site, row)| {
-                row.new_argument_rows().map(|rows| (site, rows.as_deref()))
-            }))
-            .filter(|(site, _)| site.owner() == owner)
-        {
-            if !sites.insert(site) {
+        // One New row's arguments; `Ok(false)` stops the whole visit.
+        let mut row = |site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+                       rows: Result<
+            &[OrdinaryNewTrivialArgumentV1],
+            &crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
+        >|
+         -> Result<bool, String> {
+            if site.owner() != owner {
+                return Ok(true);
+            }
+            if !sites.insert(site.clone()) {
                 return Err(freeze("static-input/qualified-use-identity"));
             }
             let Ok(rows) = rows else {
-                continue;
+                return Ok(true);
             };
             for (index, argument) in rows.iter().enumerate() {
                 if argument.owner() != owner
@@ -172,6 +166,29 @@ impl OrdinaryNewClaimLedgerV1 {
                     }
                 }
                 if !visitor(argument)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        };
+        // Unacquired local claims, then unacquired return-position claims, then
+        // taken commits: each row once, nothing merged.
+        let mut stopped = false;
+        self.unacquired_new.visit_cores_v1(|core| match row(core.site(), core.argument_rows()) {
+            Ok(true) => Ok(()),
+            Ok(false) => {
+                stopped = true;
+                Err(None)
+            }
+            Err(error) => Err(Some(error)),
+        })
+        .or_else(|error| error.map_or(Ok(()), Err))?;
+        if stopped {
+            return Ok(false);
+        }
+        for (site, rows) in self.local_commits.borrow().iter() {
+            if let Some(rows) = rows.new_argument_rows() {
+                if !row(site, rows.as_deref())? {
                     return Ok(false);
                 }
             }

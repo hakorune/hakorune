@@ -169,12 +169,15 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn canonical_received_object_v1(
         &self, class: &str,
     ) -> Result<CanonicalObjectIdV1, String> {
-        let claims = self.result_claims.borrow();
+        let mut pending = Vec::new();
+        self.unacquired_new.visit_results_v1(|claim| {
+            if claim.core().class() == class {
+                pending.push(claim.core().object());
+            }
+        });
         let commits = self.local_commits.borrow();
-        let mut objects = claims
-            .values()
-            .filter(|claim| claim.core().class() == class)
-            .map(|claim| claim.core().object())
+        let mut objects = pending
+            .into_iter()
             .chain(commits.values().filter_map(|row| match row {
                 LocalCommitV1::Result(result) if result.box_source.name() == class => {
                     Some(result.object())
@@ -330,10 +333,8 @@ impl OrdinaryNewClaimLedgerV1 {
         if let Some(LocalCommitV1::Result(row)) = self.local_commits.borrow().get(site) {
             return Some(row.object());
         }
-        self.result_claims
-            .borrow()
-            .get(site)
-            .map(|claim| claim.core().object())
+        self.unacquired_new
+            .with_result_v1(site, |claim| claim.map(|claim| claim.core().object()))
     }
 
     /// Begin emission for a handle-result local `Call`: the sealed

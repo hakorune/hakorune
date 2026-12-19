@@ -200,21 +200,14 @@ impl super::OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn validate_new_argument_contracts_v1(
         &self,
     ) -> Result<(), OrdinaryNewCoSealIssueV1> {
-        let claims = self.claims.borrow();
-        let results = self.result_claims.borrow();
         let births = self.birth_abi_handoffs.borrow();
-        for core in claims
-            .values()
-            .map(|claim| &claim.core)
-            .chain(results.values().map(|claim| &claim.core))
-        {
+        self.unacquired_new.visit_cores_v1(|core| {
             validate_selected_new_argument_contracts_v1(
                 &core.site,
                 &core.argument_rows,
                 births.get(&core.site),
-            )?;
-        }
-        Ok(())
+            )
+        })
     }
 }
 
@@ -417,11 +410,8 @@ impl OrdinaryNewClaimLedgerV1 {
             Ok(true)
         };
         // Preflight both maps before either mutates.
-        for claim in self.claims.get_mut().values() {
-            matches(&claim.core)?;
-        }
-        for claim in self.result_claims.get_mut().values() {
-            matches(&claim.core)?;
+        for core in self.unacquired_new.cores_mut() {
+            matches(core)?;
         }
         // Providers retain another early handoff in their destination-less
         // index. Prepare every replacement before mutating any claim or index.
@@ -449,14 +439,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 ))
             })
             .collect::<Result<Vec<_>, String>>()?;
-        for claim in self.claims.get_mut().values_mut() {
-            if matches(&claim.core)? {
-                claim.core.construction = Ok(plan.clone());
-            }
-        }
-        for claim in self.result_claims.get_mut().values_mut() {
-            if matches(&claim.core)? {
-                claim.core.construction = Ok(plan.clone());
+        for core in self.unacquired_new.cores_mut() {
+            if matches(core)? {
+                core.construction = Ok(plan.clone());
             }
         }
         for (site, handoff) in handoffs {

@@ -11,11 +11,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     ledger: &mut OrdinaryNewClaimLedgerV1,
     facts: result_class_claim::OrdinaryNewResultClassClaimsV1,
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
-    for claim in ledger.claims.get_mut().values_mut() {
-        retain_argument_loans(&mut claim.core, &facts)?;
-    }
-    for claim in ledger.result_claims.get_mut().values_mut() {
-        retain_argument_loans(&mut claim.core, &facts)?;
+    for core in ledger.unacquired_new.cores_mut() {
+        retain_argument_loans(core, &facts)?;
     }
     ledger.callable_result_classes = facts;
     Ok(())
@@ -166,7 +163,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) {
         let facts = &self.callable_result_classes;
-        let mut claims = self.result_claims.borrow_mut();
+        let mut claims = self.unacquired_new.result_mut_for_test();
         let core = &mut claims
             .get_mut(site)
             .expect("original pending returned-New")

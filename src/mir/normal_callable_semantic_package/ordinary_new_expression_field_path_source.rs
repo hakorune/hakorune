@@ -374,14 +374,14 @@ mod tests {
                         panic!("this fixture's alias is rooted in an owned Home")
                     }
                 };
-                let foreign_source = foreign.ordinary_new_claim_ledger.claims.borrow().values()
+                let foreign_source = foreign.ordinary_new_claim_ledger.unacquired_new.local_for_test().values()
                     .find(|row| row.core().class() == "Outer").unwrap().core().box_source().clone();
                 let retained = {
-                    let mut rows = ledger.claims.borrow_mut();
+                    let mut rows = ledger.unacquired_new.local_mut_for_test();
                     std::mem::replace(&mut rows.get_mut(acquisition).unwrap().core.box_source, foreign_source)
                 };
                 assert!(root.recheck(ledger).is_err(), "alias cannot borrow a replacement New source anchor");
-                ledger.claims.borrow_mut().get_mut(acquisition).unwrap().core.box_source = retained;
+                ledger.unacquired_new.local_mut_for_test().get_mut(acquisition).unwrap().core.box_source = retained;
             } else {
                 let mut changed = root.as_ref().clone();
                 changed.root = foreign.ordinary_new_claim_ledger.local_field_reads.borrow().values()

@@ -154,11 +154,9 @@ impl OrdinaryNewClaimLedgerV1 {
             };
             let homes = exit_row.homes();
             {
-                let claims = self.claims.borrow();
                 let unreleasable = homes.iter().any(|binding| {
-                    claims
-                        .values()
-                        .find(|claim| claim.destination == binding.binding())
+                    self.unacquired_new
+                        .with_first_local_v1(|claim| claim.destination == binding.binding(), |claim| claim
                         .is_some_and(|claim| {
                             // Parity with `LocalCommitV1::end_available`: a
                             // Plain home releases directly; an owned-field
@@ -169,7 +167,7 @@ impl OrdinaryNewClaimLedgerV1 {
                             !releasable
                                 || claim.core().construction().is_err()
                                 || claim.home_prefix().is_err()
-                        })
+                        }))
                 });
                 if unreleasable {
                     continue;
@@ -219,12 +217,14 @@ impl OrdinaryNewClaimLedgerV1 {
                     .ok_or_else(|| freeze("root-instance-call-initializer-absent"))?
             };
             let owned_initializer = OwnedExprSiteV1::new(owner, initializer_site.clone());
-            let claims = self.claims.borrow();
-            let (receiver_class, receiver_object) = if let Some(claim) = claims.get(&owned_initializer) {
-                if claim.destination != origin {
+            let unacquired = self.unacquired_new.with_local_v1(&owned_initializer, |claim| {
+                claim.map(|claim| (claim.destination, claim.core().class().to_owned(), claim.core().object()))
+            });
+            let (receiver_class, receiver_object) = if let Some((destination, class, object)) = unacquired {
+                if destination != origin {
                     return Err(freeze("root-instance-call-new-binding"));
                 }
-                (claim.core().class().to_owned(), claim.core().object())
+                (class, object)
             } else {
                 // A sealed Map construction is a Map Home, not an ordinary object:
                 // a method call on it that no shared Core operation covers is the
@@ -342,7 +342,6 @@ impl OrdinaryNewClaimLedgerV1 {
                         | crate::mir::instruction::InvokeCallResultKind::NullableText
                         | crate::mir::instruction::InvokeCallResultKind::OwnedDynamicCarrier)))?
                 .ok_or_else(|| freeze("root-instance-call-result-kind-unavailable"))?;
-            drop(claims);
             let mut rows = self.root_instance_calls.borrow_mut();
             let call_site = OwnedExprSiteV1::new(owner, site.clone());
             if rows
