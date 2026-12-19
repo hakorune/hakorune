@@ -81,7 +81,7 @@ fn original_main_object_packet_matrix_borrows_same_executable_storage_and_affine
                         )
                     )
                     .is_none());
-                let slots = ledger.lexical_instance_calls.borrow();
+                let slots = ledger.lexical_instance_calls.slots();
                 let (site, ready) = slots
                     .iter()
                     .find_map(|(site, slot)| match slot {
@@ -178,7 +178,7 @@ fn take(package: &VerifiedNormalCallableSemanticPackageV1) -> LexicalInstanceCal
     let ledger = &package.ordinary_new_claim_ledger;
     let site = ledger
         .lexical_instance_calls
-        .borrow()
+        .slots()
         .iter()
         .find_map(|(site, slot)| match slot {
             LexicalInstanceCallDispositionSlotV1::Ready(row)
@@ -495,7 +495,7 @@ fn object_packet_extra_original_incoming_refuses() {
 fn object_packet_ready_row_cannot_lend_before_affine_take() {
     let package = package(false, false, false, false);
     let ledger = &package.ordinary_new_claim_ledger;
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     let row = slots
         .values()
         .find_map(|slot| match slot {
@@ -554,7 +554,7 @@ fn object_packet_unqualified_nested_producer_lends_completed_zero_inputs() {
             assert!(std::ptr::eq(ingress.original_array_producer_source_v1(producer.source()).unwrap().unwrap(), producer));
             continue;
         }
-        let site = ledger.lexical_instance_calls.borrow().iter()
+        let site = ledger.lexical_instance_calls.slots().iter()
             .find_map(|(site, slot)| match slot {
                 LexicalInstanceCallDispositionSlotV1::Ready(row)
                     if if array {
@@ -606,7 +606,7 @@ fn object_packet_field_support_joins_original_callee_formal_and_actual_storage()
             nullRelay() { return me.make(7, null) } }
         static box Main { main() { return 0 } }").unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let targets: Vec<_> = ledger.lexical_instance_calls.borrow().values().filter_map(|slot| match slot {
+    let targets: Vec<_> = ledger.lexical_instance_calls.slots().values().filter_map(|slot| match slot {
         LexicalInstanceCallDispositionSlotV1::Ready(row) if row.target().name() == "make" => Some(row.source_target().clone()),
         LexicalInstanceCallDispositionSlotV1::SourcePending(source) if source.target().name() == "make" => Some(source.clone()),
         _ => None,

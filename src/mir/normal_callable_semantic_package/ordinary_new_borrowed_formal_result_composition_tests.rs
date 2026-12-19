@@ -597,7 +597,7 @@ fn bool_source_composition_keeps_exact_class_without_i64_or_invoke_permission() 
                 "Bool never acquires I64 source law"
             );
         }
-        for slot in ledger.lexical_instance_calls.borrow().values() {
+        for slot in ledger.lexical_instance_calls.slots().values() {
             if let LexicalInstanceCallDispositionSlotV1::Ready(row) = slot {
                 assert_eq!(
                     row.result(),
@@ -726,7 +726,7 @@ fn direct_map_receiver_numeric_writes_close_the_original_callee_effects() {
             static box Main {{ main() {{ return 0 }} }}");
         let package = issue_fixture(&program);
         let ledger = &package.ordinary_new_claim_ledger;
-        let targets: Vec<_> = ledger.lexical_instance_calls.borrow().values().filter_map(|slot| match slot {
+        let targets: Vec<_> = ledger.lexical_instance_calls.slots().values().filter_map(|slot| match slot {
             LexicalInstanceCallDispositionSlotV1::Ready(row) => Some(row.source_target()),
             LexicalInstanceCallDispositionSlotV1::SourcePending(source) => Some(source),
             _ => None,

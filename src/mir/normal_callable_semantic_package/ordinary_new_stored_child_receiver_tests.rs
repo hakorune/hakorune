@@ -83,7 +83,7 @@ fn stored_child_receiver_corroboration_rejects_identity_drift() {
             original.call_site().owner(), terminal.return_site(),
         ).unwrap().unwrap();
         let expected = terminal.source_scalar().expect("stored scalar result loan");
-        let mut slots = ledger.lexical_instance_calls.borrow_mut();
+        let mut slots = ledger.lexical_instance_calls.slots_mut_for_test();
         let LexicalInstanceCallDispositionSlotV1::Ready(row) = slots.get_mut(original.call_site()).unwrap()
         else { panic!("ready original I64 row"); };
         assert_eq!(row.scalar_result_source_v1(), Some(expected));

@@ -331,7 +331,7 @@ impl<'a> CallValidationContextV1<'a> {
         ) -> Result<R, String>,
     ) -> Result<R, String> {
         use super::super::lexical_instance_call::LexicalInstanceCallDispositionSlotV1 as Slot;
-        let rows = self.ledger().lexical_instance_calls.borrow();
+        let rows = self.ledger().lexical_instance_calls.slots();
         match rows.get(site) {
             Some(Slot::SourcePending(source)) => check(source),
             Some(Slot::Ready(row)) => check(row.source_target()),

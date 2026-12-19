@@ -341,7 +341,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<&'a [crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1], String>
     {
         if !matches!(
-            self.lexical_instance_calls.borrow().get(row.call_site()),
+            self.lexical_instance_calls.slots().get(row.call_site()),
             Some(LexicalInstanceCallDispositionSlotV1::Taken)
         ) {
             return Err(freeze("borrowed-call/disposition-not-owned-and-taken"));

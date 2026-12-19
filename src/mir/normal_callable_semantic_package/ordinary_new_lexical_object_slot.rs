@@ -346,11 +346,11 @@ impl OrdinaryNewClaimLedgerV1 {
         let owned = crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, site.clone());
         // A selected borrower cannot retry the owning receiver protocol or raw
         // emission. The shared affine take preserves its exact pending source.
-        let borrowed_pending = matches!(self.lexical_instance_calls.borrow().get(&owned),
+        let borrowed_pending = matches!(self.lexical_instance_calls.slots().get(&owned),
             Some(LexicalInstanceCallDispositionSlotV1::SourcePending(source))
                 if source.borrowed_nullable_call_source().is_some());
         if borrowed_pending { return self.take_lexical_instance_call(owner, site); }
-        let object_slot = match self.lexical_instance_calls.borrow().get(&owned) {
+        let object_slot = match self.lexical_instance_calls.slots().get(&owned) {
             Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_)) => true,
             Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) => {
                 row.object_packet.is_some()
@@ -378,7 +378,7 @@ impl OrdinaryNewClaimLedgerV1 {
             _ => None,
         };
         let Some(original) = original else {
-            let slots = self.lexical_instance_calls.borrow();
+            let slots = self.lexical_instance_calls.slots();
             return match slots.get(&owned) {
                 Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_)) => {
                     Err(freeze("receiver-object/source-missing"))

@@ -64,7 +64,7 @@ impl OrdinaryNewClaimLedgerV1 {
             self.completion_source_for_owner_v1(loan.callee_owner()).map(Rc::clone)
                 .ok_or_else(|| freeze("borrowed-completion-missing"))
         };
-        let slots = self.lexical_instance_calls.borrow();
+        let slots = self.lexical_instance_calls.slots();
         match slots.get(loan.call()) {
             Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) => return check(row).map(Some),
             Some(LexicalInstanceCallDispositionSlotV1::Taken) => {},

@@ -143,7 +143,7 @@ fn conflicting_conditional_classes_do_not_depend_on_wrapper_order() {
             ledger.borrowed_i64_results.iter().all(|(_, result)| result.is_err()),
             "refused source rows must not mint any result permission"
         );
-        let calls = ledger.lexical_instance_calls.borrow();
+        let calls = ledger.lexical_instance_calls.slots();
         let mut lexical = 0;
         for row in calls.values() {
             if let crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) = row {

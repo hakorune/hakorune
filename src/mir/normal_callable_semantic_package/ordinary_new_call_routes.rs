@@ -122,3 +122,106 @@ impl CallRouteTableV1 {
         self.routes.remove(site);
     }
 }
+
+/// One affine call row: issued pending or ready, taken once.
+#[derive(Debug)]
+pub(crate) enum CallSlotV1<P, R> {
+    SourcePending(P),
+    Ready(R),
+    Taken,
+}
+
+/// The rows of one call family by exact site. Only these operations write;
+/// readers borrow the rows.
+#[derive(Debug)]
+pub(crate) struct CallSlotTableV1<P, R> {
+    slots: std::cell::RefCell<BTreeMap<OwnedExprSiteV1, CallSlotV1<P, R>>>,
+}
+
+impl<P, R> Default for CallSlotTableV1<P, R> {
+    fn default() -> Self {
+        Self { slots: Default::default() }
+    }
+}
+
+impl<P: Clone + PartialEq, R> CallSlotTableV1<P, R> {
+    pub(crate) fn slots(&self) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, CallSlotV1<P, R>>> {
+        self.slots.borrow()
+    }
+
+    /// Insert one issued row at a free site; an occupied site is refused.
+    pub(crate) fn insert(&self, site: OwnedExprSiteV1, slot: CallSlotV1<P, R>) -> Result<(), ()> {
+        match self.slots.borrow_mut().entry(site) {
+            std::collections::btree_map::Entry::Vacant(free) => {
+                free.insert(slot);
+                Ok(())
+            }
+            std::collections::btree_map::Entry::Occupied(_) => Err(()),
+        }
+    }
+
+    /// Prepare every pending row `belongs` selects, in site order, then
+    /// publish them all once each is still held and `route` accepts the sites
+    /// a preparation routes; otherwise nothing is published.
+    pub(crate) fn upgrade_pending(
+        &self,
+        belongs: impl Fn(&P) -> bool,
+        mut prepare: impl FnMut(&OwnedExprSiteV1, &P) -> Result<Option<(R, bool)>, String>,
+        drift: impl FnOnce() -> String,
+        route: impl FnOnce(Vec<OwnedExprSiteV1>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let pending: Vec<_> = self.slots.borrow().iter().filter_map(|(site, slot)| match slot {
+            CallSlotV1::SourcePending(source) if belongs(source) => Some((site.clone(), source.clone())),
+            _ => None,
+        }).collect();
+        let (mut routed, mut ready) = (Vec::new(), Vec::new());
+        for (site, source) in &pending {
+            if let Some((row, routes)) = prepare(site, source)? {
+                if routes { routed.push(site.clone()); }
+                ready.push((site.clone(), CallSlotV1::Ready(row)));
+            }
+        }
+        let mut slots = self.slots.borrow_mut();
+        if pending.iter().any(|(site, source)| {
+            !matches!(slots.get(site), Some(CallSlotV1::SourcePending(held)) if held == source)
+        }) {
+            return Err(drift());
+        }
+        route(routed)?;
+        slots.extend(ready);
+        Ok(())
+    }
+
+    /// Take one Ready row once `check` accepts it; a pending row and a second
+    /// take are refused. A site never issued takes nothing.
+    pub(crate) fn take(
+        &self,
+        site: &OwnedExprSiteV1,
+        check: impl FnOnce(&R) -> Result<(), String>,
+        pending: impl FnOnce(&P) -> String,
+        taken: impl FnOnce() -> String,
+    ) -> Result<Option<R>, String> {
+        let mut slots = self.slots.borrow_mut();
+        let Some(slot) = slots.get_mut(site) else {
+            return Ok(None);
+        };
+        match slot {
+            CallSlotV1::SourcePending(source) => return Err(pending(source)),
+            CallSlotV1::Ready(row) => check(row)?,
+            CallSlotV1::Taken => return Err(taken()),
+        }
+        let CallSlotV1::Ready(row) = std::mem::replace(slot, CallSlotV1::Taken) else {
+            unreachable!("ready checked before the take")
+        };
+        Ok(Some(row))
+    }
+}
+
+#[cfg(test)]
+impl<P, R> CallSlotTableV1<P, R> {
+    pub(crate) fn slots_mut_for_test(
+        &self,
+    ) -> std::cell::RefMut<'_, BTreeMap<OwnedExprSiteV1, CallSlotV1<P, R>>> {
+        self.slots.borrow_mut()
+    }
+}

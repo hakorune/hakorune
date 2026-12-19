@@ -225,7 +225,7 @@ impl OrdinaryNewClaimLedgerV1 {
             |ledger, site, source| {
                 let loan = source.borrowed_call_receiver_source_v1().expect("selected borrowed receiver");
                 {
-                    let slots = ledger.lexical_instance_calls.borrow();
+                    let slots = ledger.lexical_instance_calls.slots();
                     let Some(LexicalInstanceCallDispositionSlotV1::Ready(producer)) = slots.get(loan.call()) else { return Ok(None); };
                     ledger.corroborate_borrowed_nullable_call_v1(producer)?;
                     if producer.source_target().borrowed_nullable_local_source() != Some(loan) {

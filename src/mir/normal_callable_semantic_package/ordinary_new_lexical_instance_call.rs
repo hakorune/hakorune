@@ -190,12 +190,8 @@ impl LexicalInstanceCallDispositionRowV1 {
     }
 }
 
-#[derive(Debug)]
-pub(crate) enum LexicalInstanceCallDispositionSlotV1 {
-    SourcePending(LexicalInstanceCallSourceTargetV1),
-    Ready(LexicalInstanceCallDispositionRowV1),
-    Taken,
-}
+pub(crate) type LexicalInstanceCallDispositionSlotV1 =
+    super::CallSlotV1<LexicalInstanceCallSourceTargetV1, LexicalInstanceCallDispositionRowV1>;
 
 #[path = "ordinary_new_lexical_object_slot.rs"]
 mod object_slot;
@@ -365,39 +361,9 @@ impl OrdinaryNewClaimLedgerV1 {
         ) -> Result<Option<(LexicalInstanceCallDispositionRowV1, bool)>, String>,
         slot_error: &str,
     ) -> Result<(), String> {
-        let pending: Vec<_> = self.lexical_instance_calls.get_mut().iter().filter_map(|(site, slot)| {
-            match slot {
-                LexicalInstanceCallDispositionSlotV1::SourcePending(source) if belongs(source) => {
-                    Some((site.clone(), source.clone()))
-                }
-                _ => None,
-            }
-        }).collect();
-        let mut upgrades = Vec::new();
-        for (site, source) in &pending {
-            if let Some((row, routes_local)) = prepare(self, site, source)? {
-                upgrades.push((site.clone(), row, routes_local));
-            }
-        }
-        let slots = self.lexical_instance_calls.get_mut();
-        for (site, source) in &pending {
-            if !matches!(slots.get(site), Some(LexicalInstanceCallDispositionSlotV1::SourcePending(held)) if held == source) {
-                return Err(freeze(slot_error));
-            }
-        }
-        if upgrades.iter().any(|(_, _, routes)| *routes) {
-            let mut routes = self.lifecycle_local_call_sites.get_mut().clone();
-            for (site, _, routes_local) in &upgrades {
-                if *routes_local {
-                    routes.route_local(site.clone(), LocalRouteWriterV1::ObjectSlot)?;
-                }
-            }
-            *self.lifecycle_local_call_sites.get_mut() = routes;
-        }
-        for (site, row, _) in upgrades {
-            slots.insert(site, LexicalInstanceCallDispositionSlotV1::Ready(row));
-        }
-        Ok(())
+        self.lexical_instance_calls.upgrade_pending(belongs, |site, source| prepare(self, site, source),
+            || freeze(slot_error),
+            |routed| self.lifecycle_local_call_sites.borrow_mut().route_local_all(routed, LocalRouteWriterV1::ObjectSlot))
     }
 
 
@@ -464,17 +430,9 @@ impl OrdinaryNewClaimLedgerV1 {
                             || self.nullable_call_source(&call_site).is_some())) {
                     self.record_lifecycle_local_call_site(call_site.clone(), LocalRouteWriterV1::LexicalInstance)?;
                 }
-                if self
-                    .lexical_instance_calls
-                    .borrow_mut()
-                    .insert(
-                        call_site,
-                        LexicalInstanceCallDispositionSlotV1::SourcePending(source),
-                    )
-                    .is_some()
-                {
-                    return Err(freeze("lexical-instance-call/duplicate"));
-                }
+                self.lexical_instance_calls
+                    .insert(call_site, LexicalInstanceCallDispositionSlotV1::SourcePending(source))
+                    .map_err(|()| freeze("lexical-instance-call/duplicate"))?;
                 continue;
             }
             let terminal_selected = self.terminal_lexical_call_selected_v1(&call_site);
@@ -609,26 +567,12 @@ impl OrdinaryNewClaimLedgerV1 {
                 (false, false, other) => other,
             };
             let scalar_result = retained_scalar;
-            let mut rows = self.lexical_instance_calls.borrow_mut();
-            if rows
-                .insert(
-                    call_site.clone(),
-                    LexicalInstanceCallDispositionSlotV1::Ready(
-                        LexicalInstanceCallDispositionRowV1 {
-                            source,
-                            result,
-                            scalar_result,
-                            unit_completion: None,
-                            map_receiver: direct_scalar.then_some(MapReceiverBorrowV1::Direct),
-                            borrowed_completion: None,
-                            object_packet: None, mixed_result: None,
-                        },
-                    ),
-                )
-                .is_some()
-            {
-                return Err(freeze("lexical-instance-call/duplicate"));
-            }
+            let row = LexicalInstanceCallDispositionRowV1 { source, result, scalar_result,
+                unit_completion: None, map_receiver: direct_scalar.then_some(MapReceiverBorrowV1::Direct),
+                borrowed_completion: None, object_packet: None, mixed_result: None };
+            self.lexical_instance_calls
+                .insert(call_site.clone(), LexicalInstanceCallDispositionSlotV1::Ready(row))
+                .map_err(|()| freeze("lexical-instance-call/duplicate"))?;
         }
         self.validate_terminal_lexical_ready_v1()?;
         Ok(())
@@ -643,7 +587,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &SourceExprSiteV1,
     ) -> bool {
         self.lexical_instance_calls
-            .borrow()
+            .slots()
             .get(&OwnedExprSiteV1::new(owner, site.clone()))
             .is_some_and(|slot| matches!(slot, LexicalInstanceCallDispositionSlotV1::Ready(_)))
     }
@@ -657,38 +601,26 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<LexicalInstanceCallDispositionRowV1>, String> {
         let key = OwnedExprSiteV1::new(owner, site.clone());
         {
-            let rows = self.lexical_instance_calls.borrow();
+            let rows = self.lexical_instance_calls.slots();
             if let Some(LexicalInstanceCallDispositionSlotV1::Ready(row)) = rows.get(&key) {
                 if let Ok(binding) = row.receiver_binding() { self.require_root_nullable_receiver_v1(binding)?; }
                 if row.source_target().mixed_local_source().is_some() { self.corroborate_mixed_call_v1(row)?; }
             }
         }
-        let mut rows = self.lexical_instance_calls.borrow_mut();
-        let Some(slot) = rows.get_mut(&key) else {
-            return Ok(None);
-        };
-        if let LexicalInstanceCallDispositionSlotV1::SourcePending(source) = slot {
-            return Err(format!(
+        self.lexical_instance_calls.take(
+            &key,
+            |row| {
+                if row.result() == Some(InvokeCallResultKind::Unit) { self.corroborate_unit_discard_v1(row)?; }
+                if row.source_target().borrowed_nullable_call_source().is_some() { self.corroborate_borrowed_nullable_call_v1(row)?; }
+                Ok(())
+            },
+            |source| format!(
                 "{}: call={:?}, target={:?}, callee={:?}",
                 freeze("lexical-instance-call/source-pending"),
-                source.call_site(),
-                source.target(),
-                source.callee_owner()
-            ));
-        }
-        if let LexicalInstanceCallDispositionSlotV1::Ready(row) = slot {
-            if row.result() == Some(InvokeCallResultKind::Unit) { self.corroborate_unit_discard_v1(row)?; }
-            if row.source_target().borrowed_nullable_call_source().is_some() { self.corroborate_borrowed_nullable_call_v1(row)?; }
-        }
-        match std::mem::replace(slot, LexicalInstanceCallDispositionSlotV1::Taken) {
-            LexicalInstanceCallDispositionSlotV1::Ready(row) => Ok(Some(row)),
-            LexicalInstanceCallDispositionSlotV1::Taken => {
-                Err(freeze("lexical-instance-call/already-taken"))
-            }
-            LexicalInstanceCallDispositionSlotV1::SourcePending(_) => {
-                unreachable!("pending checked before consumption")
-            }
-        }
+                source.call_site(), source.target(), source.callee_owner()
+            ),
+            || freeze("lexical-instance-call/already-taken"),
+        )
     }
 }
 

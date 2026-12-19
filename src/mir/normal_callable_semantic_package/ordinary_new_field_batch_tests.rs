@@ -501,7 +501,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                 let homes: Vec<_> = candidates.iter().map(|row| LiveHomeV1::Stable(row.destination)).collect();
                 assert_eq!(homes.len(), if expression.contains("run(h)") { 2 } else { 1 }, "real pre-Print fresh local Homes");
                 let prepared: super::super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1 =
-                    Ok(ledger.lexical_instance_calls.borrow().values().map(|slot| {
+                    Ok(ledger.lexical_instance_calls.slots().values().map(|slot| {
                         use super::super::super::lexical_instance_call::LexicalInstanceCallDispositionSlotV1 as Slot;
                         match slot {
                             Slot::Ready(row) => Ok(Some(row.source_target().clone())),

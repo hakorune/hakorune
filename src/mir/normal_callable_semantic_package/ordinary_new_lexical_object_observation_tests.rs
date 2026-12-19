@@ -13,7 +13,7 @@ fn object_slot_indexed_caller_missing_or_refused_cannot_use_root_copy() {
         };
         let mut package = issue_with_brand_catalog(source).unwrap();
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-        let mut slots = ledger.lexical_instance_calls.borrow_mut();
+        let mut slots = ledger.lexical_instance_calls.slots_mut_for_test();
         let (site, slot) = slots.iter_mut().find(|(_, slot)| matches!(slot,
             LexicalInstanceCallDispositionSlotV1::Ready(row) if if array { row.source.target().name() == "make" } else { row.source.object_producer_dependencies().is_some() })).unwrap();
         let site = site.clone();
@@ -38,7 +38,7 @@ fn object_slot_indexed_caller_missing_or_refused_cannot_use_root_copy() {
             result.unwrap();
         }
         assert!(matches!(
-            ledger.lexical_instance_calls.borrow().get(&site),
+            ledger.lexical_instance_calls.slots().get(&site),
             Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_))
         ));
     }
@@ -49,7 +49,7 @@ fn object_slot_indexed_caller_missing_or_refused_cannot_use_root_copy() {
 fn object_slot_original_observation_result_identity_and_duplicates_are_checked() {
     let package = issue_with_brand_catalog("box Token {} box Maker { make() { return new Token() } relay() { local item = me.make() return item } } static box Main { main() { return 0 } }").unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     let row = slots
         .values()
         .find_map(|slot| match slot {

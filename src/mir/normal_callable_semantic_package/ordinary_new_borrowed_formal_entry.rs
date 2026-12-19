@@ -531,7 +531,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<&[PreparedBorrowedFormalActualV1]>, String> {
         context.require_ledger(self)?;
         if !matches!(
-            self.lexical_instance_calls.borrow().get(row.call_site()),
+            self.lexical_instance_calls.slots().get(row.call_site()),
             Some(super::LexicalInstanceCallDispositionSlotV1::Taken)
         ) {
             return Err(freeze("borrowed-call/disposition-not-owned-and-taken"));

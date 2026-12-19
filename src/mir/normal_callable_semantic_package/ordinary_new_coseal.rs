@@ -72,7 +72,7 @@ use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableName
 
 #[path = "ordinary_new_call_routes.rs"]
 mod call_routes;
-pub(crate) use call_routes::{CallRouteTableV1, LocalRouteWriterV1};
+pub(crate) use call_routes::{CallRouteTableV1, CallSlotTableV1, CallSlotV1, LocalRouteWriterV1};
 #[path = "ordinary_new_claim_access.rs"]
 mod claim_access;
 #[path = "ordinary_new_arguments.rs"]
@@ -432,7 +432,7 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
         >,
     >,
     root_instance_calls:
-        RefCell<BTreeMap<OwnedExprSiteV1, root_instance_call::RootInstanceCallDispositionSlotV1>>,
+        CallSlotTableV1<std::convert::Infallible, root_instance_call::RootInstanceCallDispositionRowV1>,
     lexical_source_targets:
         Option<lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1>,
     // Original package-wide Dynamic member-call source rows. Loop source
@@ -456,8 +456,9 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     borrowed_entry_values: RefCell<
         BTreeMap<FunctionOwnerIdV1, lexical_instance_call::BorrowedOrdinaryEntryPhysicalV1>,
     >,
-    lexical_instance_calls: RefCell<
-        BTreeMap<OwnedExprSiteV1, lexical_instance_call::LexicalInstanceCallDispositionSlotV1>,
+    lexical_instance_calls: CallSlotTableV1<
+        lexical_instance_call::LexicalInstanceCallSourceTargetV1,
+        lexical_instance_call::LexicalInstanceCallDispositionRowV1,
     >,
     root_instance_call_expected: RefCell<BTreeSet<FunctionOwnerIdV1>>,
     // Argument-position `receiver.field` reads keyed by the exact

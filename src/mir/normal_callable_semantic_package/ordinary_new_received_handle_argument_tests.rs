@@ -25,7 +25,7 @@ fn original(
     let completion = ledger.root_completion.as_ref().unwrap().as_ref().unwrap();
     let flow = completion.cleanup().root_flow().unwrap();
     let observation = &flow.local_calls()[0];
-    let target = ledger.lexical_instance_calls.borrow().get(observation.site()).and_then(|slot| match slot {
+    let target = ledger.lexical_instance_calls.slots().get(observation.site()).and_then(|slot| match slot {
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::Ready(row) => Some(row.source_target().clone()),
             crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::LexicalInstanceCallDispositionSlotV1::SourcePending(target) => Some(target.clone()),
             _ => None,

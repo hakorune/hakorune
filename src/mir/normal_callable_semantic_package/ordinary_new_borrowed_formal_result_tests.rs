@@ -245,7 +245,7 @@ fn borrowed_call_refuses_changed_nonopaque_site_target_slot_and_receiver() {
 fn borrowed_call_refuses_unconsumed_ready_row() {
     let package = package("p", ": i64", "return 0", "0");
     let ledger = &package.ordinary_new_claim_ledger;
-    let slots = ledger.lexical_instance_calls.borrow();
+    let slots = ledger.lexical_instance_calls.slots();
     let row = slots
         .values()
         .find_map(|slot| match slot {
@@ -645,7 +645,7 @@ fn scalar_source_loan_requires_same_live_original_result_without_execution_permi
         static box Main { main() { local recv = new Parent() return recv.run(true) } }";
     let mut package = issue_fixture(source);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let site = ledger.lexical_instance_calls.borrow().iter().find_map(|(site, slot)| {
+    let site = ledger.lexical_instance_calls.slots().iter().find_map(|(site, slot)| {
         match slot {
             super::super::LexicalInstanceCallDispositionSlotV1::Ready(row)
                 if row.result() == Some(InvokeCallResultKind::Bool) => Some(site.clone()),
