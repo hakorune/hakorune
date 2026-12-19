@@ -143,10 +143,9 @@ ExternCall (env.*) and println normalization: `docs/reference/runtime/externcall
 ### Minimal ENV (compat/proof vs LLVM harness)
 - Mainline selfhost route:
   - `tools/selfhost/run.sh --runtime --runtime-route mainline --input apps/examples/string_p0.hako`
-- LLVM harness: set two variables so the runner finds the harness. The runtime is the directory named with `--emit-exe-nyrt DIR`, else the directory of the running `hakorune` (no environment variable, project root or working directory is searched).
-  - `NYASH_LLVM_USE_HARNESS=1`
-  - `NYASH_NY_LLVM_COMPILER=$HAKO_ROOT/target/release/ny-llvmc`
-  - Example: `NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc target/release/hakorune --backend llvm apps/ny-llvm-smoke/main.hako`
+- LLVM harness: set `NYASH_LLVM_USE_HARNESS=1`. The runtime is the directory named with `--emit-exe-nyrt DIR`, else the directory of the running `hakorune` (no environment variable, project root or working directory is searched).
+  - `ny-llvmc` and the FFI library are also the ones next to the running `hakorune`; name others with `NYASH_NY_LLVM_COMPILER` and `HAKO_AOT_FFI_LIB` (PATH and the working directory are not searched).
+  - Example: `NYASH_LLVM_USE_HARNESS=1 target/release/hakorune --backend llvm apps/ny-llvm-smoke/main.hako`
 
 ### DebugHub Quick Guide
 - Enable: `NYASH_DEBUG_ENABLE=1`

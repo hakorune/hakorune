@@ -92,7 +92,22 @@ selected output chooses the archive it needs. No environment variable, project
 root, working directory or parent directory is searched, and a named directory
 that lacks the archive is refused where it points. A runtime named elsewhere
 does not move the host tools: `ny-llvmc` and the FFI library stay next to the
-compiler (their implicit lookup is retired separately, RT-1d).
+compiler.
+
+Host tool rule (2026-12-19, RT-1d): `hakorune` takes `ny-llvmc` from
+`NYASH_NY_LLVM_COMPILER` and the FFI library from `HAKO_AOT_FFI_LIB` when the
+developer names them (a relative path is made absolute when received), else
+the file with the official name above in the directory of the running
+`hakorune`; with neither, an output that needs the tool refuses. The runner
+resolves both once. A named file that does not exist is refused where it
+points; `PATH`, the working directory (`target/release`, `lib`) and project
+roots are not searched. A child `ny-llvmc` is given the FFI library the parent
+resolved, as an absolute `HAKO_AOT_FFI_LIB`, so parent and child never open
+different libraries. A standalone `ny-llvmc` takes `HAKO_AOT_FFI_LIB`, else
+the FFI library next to itself. The C entry points a C program calls directly
+(`hako_aot_*`, `hako_llvmc_compile_json_compat_harness`) keep their older
+lookup; it is listed in `lang/c-abi/shims/README.md` as the legacy C
+compatibility remainder.
 
 Output owner rule (2026-12-19, RT-1c2): the compiler chooses the owner once, on
 the finished MIR. A program the whole-program Fit makes `Ready` is built by V4

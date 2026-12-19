@@ -301,6 +301,25 @@ link dlsym remain separate compatibility owners.
   and passes it as an argument; this path never asks the C shim to rediscover
   `NYASH_EMIT_EXE_NYRT` or a fallback directory. The legacy four-argument
   symbol remains a compatibility owner only.
+- Legacy C compatibility remainder (RT-1d): `hakorune` and `ny-llvmc` never
+  ask the shim to find a tool; they open the FFI library they resolved
+  (explicit path, else next to themselves) and pass every path as an argument.
+  Entry points a C program calls directly keep the older lookup, because a
+  library loaded into an arbitrary program has no compiler directory to be
+  next to:
+  - `hako_aot_open_ffi_lib` (`hako_aot_*` API): `HAKO_AOT_FFI_LIB`, else the
+    working directory's `target/release/libhako_llvmc_ffi.so`, else
+    `lib/libhako_llvmc_ffi.so`.
+  - `hako_aot_compile_json_direct_harness` and
+    `hako_llvmc_capture_harness_compiler`
+    (`hako_llvmc_compile_json_compat_harness`): `NYASH_NY_LLVM_COMPILER`,
+    else the working directory's `target/release/ny-llvmc`.
+  - the four-argument link: `NYASH_EMIT_EXE_NYRT`, else working-directory
+    runtime directories.
+  - every link (also `_v2`): when an optional `libhako_kernel_shim` sits next
+    to the runtime archive, `-L<dir> -Wl,-rpath,<dir> -lhako_kernel_shim` is
+    added. The repository builds no such shim.
+  They go when the legacy C ABI is retired, which needs its own approval.
 - `hako_llvmc_ffi_dynamic_v2_artifact_descriptor.inc` is the sole selected
   object-descriptor emitter. It copies the already validated candidate
   metadata into the fixed layout from

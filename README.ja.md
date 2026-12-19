@@ -275,10 +275,9 @@ $NYASH_BIN --run-task smoke_obj_array
 - 現状は最小機能（OS別/依存/並列は未対応）。
 
 ### LLVM クレートとハーネスの環境変数
-- LLVM（クレート/内部ハーネス）実行: 下記2つを設定してね。ランタイムは `--emit-exe-nyrt DIR` で指定した dir、無ければ動いている `hakorune` と同じ dir です（環境変数・プロジェクトの root・作業 dir は探しません）。
-  - `NYASH_LLVM_USE_HARNESS=1`
-  - `NYASH_NY_LLVM_COMPILER=$NYASH_ROOT/target/release/ny-llvmc`
-  - 例: `NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc $NYASH_BIN --backend llvm apps/ny-llvm-smoke/main.hako`
+- LLVM（クレート/内部ハーネス）実行: `NYASH_LLVM_USE_HARNESS=1` を設定してね。ランタイムは `--emit-exe-nyrt DIR` で指定した dir、無ければ動いている `hakorune` と同じ dir です（環境変数・プロジェクトの root・作業 dir は探しません）。
+  - `ny-llvmc` と FFI library も、動いている `hakorune` の隣の物を使います。別の物を使う時だけ `NYASH_NY_LLVM_COMPILER` と `HAKO_AOT_FFI_LIB` で明示します（PATH・作業 dir は探しません）。
+  - 例: `NYASH_LLVM_USE_HARNESS=1 target/release/hakorune --backend llvm apps/ny-llvm-smoke/main.hako`
 
 ### DebugHub かんたんガイド
 - 有効化: `NYASH_DEBUG_ENABLE=1`

@@ -31,9 +31,16 @@ source cutover remain subsequent consumers of this session input.
   - explicit `MIR(JSON text) -> object path` backend boundary
   - Rust-side text object emission chokepoint for monitor-only proof lanes
   - normalizes input once, then delegates route selection without owning MIR acceptance
+- `host_tools.rs`
+  - the runner's one resolution of `ny-llvmc` and the FFI library: the
+    developer's explicit path (`NYASH_NY_LLVM_COMPILER`, `HAKO_AOT_FFI_LIB`),
+    else the official name next to the running `hakorune`, else a refusal
+  - a named file that does not exist is refused where it points; `PATH` and
+    the working directory are never searched
 - `capi_transport.rs`
   - explicit CAPI helper split from the legacy transport helper surface
-  - compile/link CAPI helpers only
+  - compile/link CAPI helpers only; they open the FFI library the runner
+    resolved and never search for one
   - the published Static V2 caller builds one invocation-owned physical-options
     contract and passes it to `hako_llvmc_static_open_v2_with_options`; it does
     not mutate or restore process environment settings
