@@ -145,7 +145,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 let MirInstruction::BinOp { lhs, rhs, .. } = append.1 else { return Err("[freeze:contract][field-write-rhs/binary-kind]".into()) };
                 let inputs = (scope.borrow().value_at(binary.lhs())?, scope.borrow().value_at(binary.rhs())?);
                 let mut scalar = None;
-                ledger.visit_scalar_operation_originals_v1(|original| {
+                ledger.scalar_emissions.visit_originals_v1(|original| {
                     if Rc::ptr_eq(original.source().plan(), source) && original.source().binary().site() == &site {
                         if scalar.replace(Rc::clone(original)).is_some() { return Err("[freeze:contract][field-write-rhs/duplicate-scalar]".into()); }
                     }

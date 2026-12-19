@@ -498,7 +498,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             })?;
                             if let Some(scalar) = loan.scalar_source_v1() {
                                 let original =
-                                    context.ledger().scalar_operation_original_v1(scalar)?;
+                                    context.ledger().scalar_emissions.original_v1(scalar)?;
                                 original.validate_expression_operands_v1(
                                     (lhs, rhs),
                                     *dst,

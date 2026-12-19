@@ -762,7 +762,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             else {
                 continue;
             };
-            let original = context.ledger().scalar_operation_original_v1(scalar)?;
+            let original = context.ledger().scalar_emissions.original_v1(scalar)?;
             for relation in original.operand_relations() {
                 let mut observed = Vec::new();
                 relation.append_observed_bindings_v1(&mut observed);

@@ -309,14 +309,9 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     physical_validation_scope: RefCell<Option<Rc<local_commit::PhysicalValidationState>>>,
     branch_source_scope: RefCell<Option<branch_source_index::BranchSourceScope>>,
     claims: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>>,
-    scalar_operation_appends: RefCell<BTreeMap<OwnedExprSiteV1, Rc<OriginalScalarAppendV1>>>,
-    /// The original NullCompare emitted at a condition site with Resolve's
-    /// null-equality evidence. A site emitted twice differently keeps none,
-    /// which the final check refuses as a conflict.
-    pub(super) null_comparison_emissions:
-        RefCell<BTreeMap<OwnedExprSiteV1, Option<(crate::mir::BasicBlockId, crate::mir::MirInstruction)>>>,
-    scalar_operation_consumers:
-        RefCell<BTreeMap<FunctionOwnerIdV1, scalar_operations::ScalarConsumerGroupV1>>,
+    /// Lower's scalar-operation and null-comparison emission table. It lends
+    /// operations only: recording stays inside this package.
+    pub(in crate::mir) scalar_emissions: scalar_operations::ScalarEmissionTableV1,
     // Return-position `new` claims keyed by the exact `new` site — the
     // bounded transfer-to-caller family inside this same ledger, not a
     // parallel issuer.

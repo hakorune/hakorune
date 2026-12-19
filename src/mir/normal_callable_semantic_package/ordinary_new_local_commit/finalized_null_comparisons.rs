@@ -19,7 +19,7 @@ impl FinalizedRootSourceHandoffV1 {
             SourceScalarKind as Kind,
         };
         let mut proven = crate::mir::finalized_root_handoff::ProvenNullComparisonsV1::default();
-        let emitted = self.ledger.null_comparison_emissions.borrow().clone();
+        let emitted = self.ledger.scalar_emissions.null_comparisons_v1();
         let mut geometries = std::collections::BTreeMap::new();
         let mut finished_operations = None;
         for (site, original) in emitted {

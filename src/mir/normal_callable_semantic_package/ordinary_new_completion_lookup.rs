@@ -270,20 +270,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if self.null_comparison_evidence_v1(&site).is_none() {
             return;
         }
-        let mut emitted = self.null_comparison_emissions.borrow_mut();
-        let same = match emitted.get(&site) {
-            None => None,
-            Some(previous) => Some(previous.as_ref() == Some(&original)),
-        };
-        match same {
-            None => {
-                emitted.insert(site, Some(original));
-            }
-            Some(true) => {}
-            Some(false) => {
-                emitted.insert(site, None);
-            }
-        }
+        self.scalar_emissions.record_null_comparison_v1(site, original);
     }
 
     pub(in crate::mir) fn completion_for_owner(
