@@ -1,4 +1,3 @@
-use super::callable_declaration_catalog::VerifiedSelectedNormalCallableSourceInventoryV1;
 use super::instance_box_constructor_batch::PreparedInstanceBoxConstructorBatchV1;
 use super::instance_box_declaration_lifecycle::PreparedInstanceBoxDeclarationLifecycleV1;
 use super::module_lifecycle::RootCallableCapturePortV1;
@@ -9,19 +8,11 @@ use super::normal_instance_constructor_admission::{
 use super::normal_instance_constructor_admission::{
     NormalInstanceConstructorSourceBatchV1, VerifiedInstanceConstructorPhysicalSourceCohortV1,
 };
-#[cfg(test)]
-use super::normal_script_instance_box_transfer::VerifiedScriptInstanceBoxTransferCohortV1;
-#[cfg(test)]
-use super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
 use super::normal_script_program_item_admission::NormalScriptProgramItemAdmissionV1;
 use super::normal_script_root_demand_window::PreparedScriptRootAdmissionV1;
-#[cfg(test)]
-use super::normal_script_root_demand_window::ScriptRootDemandWindowBuilderV1;
 use super::normal_script_runtime_work::{
     PreparedNormalScriptRuntimeInputV1, PreparedNormalScriptRuntimeWorkV1,
 };
-#[cfg(test)]
-use super::normal_script_selected_occurrence::SelectedScriptProgramOccurrenceV1;
 use super::MirBuilder;
 use crate::ast::{ASTNode, DeclarationAttrs, FieldDecl, ParamDecl};
 
@@ -197,35 +188,6 @@ enum ProgramRootStatementDispositionV1 {
     RuntimeOnly(PreparedProgramRootRuntimeStatementV1),
 }
 impl PreparedProgramRootWorkPlanV1 {
-    #[cfg(test)]
-    pub(super) fn prepare_with_instance_box_transfers_and_constructor_sources(
-        statements: Vec<ASTNode>,
-        selected_callable_sources: &VerifiedSelectedNormalCallableSourceInventoryV1,
-        instance_box_transfers: Option<&VerifiedScriptInstanceBoxTransferCohortV1>,
-        constructor_source_cohort: &VerifiedInstanceConstructorPhysicalSourceCohortV1,
-    ) -> Result<Self, String> {
-        let mut window =
-            ScriptRootDemandWindowBuilderV1::for_program_statement_count(statements.len());
-        for (index, statement) in statements.iter().enumerate() {
-            let kind = classify_normal_script_program_item_v1(statement);
-            let mut occurrence = SelectedScriptProgramOccurrenceV1::new(index, statement, kind);
-            if instance_box_transfers.is_some_and(|transfers| transfers.contains_statement_ordinal(index)) {
-                occurrence = occurrence.with_instance_box_transfer();
-            }
-            window
-                .record_selected_work_item(statement, occurrence)
-                .expect("selected Script demand-window source contract");
-        }
-        Self::prepare_with_script_root_admission_and_constructor_sources(
-            statements,
-            false,
-            ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-            Some(selected_callable_sources),
-            Some(constructor_source_cohort),
-            Some(window.seal().expect("selected Script demand window")),
-        )
-    }
-
     pub(super) fn into_parts(self) -> PreparedProgramRootWorkPlanPartsV1 {
         PreparedProgramRootWorkPlanPartsV1 {
             immediate: self.immediate,

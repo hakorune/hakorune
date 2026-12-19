@@ -119,9 +119,14 @@ impl ScriptDeferredResidualRegistryBuilderV1 {
 mod tests {
     use super::*;
     use crate::ast::{ASTNode, DeclarationAttrs, Span};
-    use crate::mir::builder::normal_script_root_admission_witness::ScriptRootSemanticDecisionV1;
-    use crate::mir::builder::normal_script_selected_occurrence::SelectedScriptProgramOccurrenceV1;
+    use crate::mir::resolved_semantics::ScriptDeferredBoundaryV1;
     use std::collections::HashMap;
+
+    /// The registry reads only the statement, its admission and whether the
+    /// root semantic is Deferred; it never decides that semantic itself.
+    fn deferred() -> ScriptRootSemanticDispositionV1 {
+        ScriptRootSemanticDispositionV1::Deferred(ScriptDeferredBoundaryV1::ExistingRuntimeResponsibility)
+    }
 
     use crate::mir::test_support::ast::integer;
 
@@ -133,17 +138,12 @@ mod tests {
             arguments: Vec::new(),
             span: Span::unknown(),
         };
-        let decision = ScriptRootSemanticDecisionV1::decide(
-            4,
+        registry.record(
+            3,
             &call,
-            SelectedScriptProgramOccurrenceV1::new(
-                3,
-                &call,
-                NormalScriptProgramItemAdmissionV1::DirectPortAwareExpression,
-            ),
-        )
-        .expect("call decision");
-        registry.record(3, &call, decision.admission(), decision.semantic());
+            NormalScriptProgramItemAdmissionV1::DirectPortAwareExpression,
+            deferred(),
+        );
         let entries = registry.seal();
         assert_eq!(entries.entries().len(), 1);
         assert_eq!(entries.entries()[0].source_statement_index, 3);
@@ -285,16 +285,8 @@ mod tests {
             ),
         ];
         let mut registry = ScriptDeferredResidualRegistryBuilderV1::new();
-        let statement_count = cases.len() + 1;
-
         for (index, (statement, admission, _)) in cases.iter().enumerate() {
-            let decision = ScriptRootSemanticDecisionV1::decide(
-                statement_count,
-                statement,
-                SelectedScriptProgramOccurrenceV1::new(index, statement, *admission),
-            )
-            .expect("residual decision");
-            registry.record(index, statement, decision.admission(), decision.semantic());
+            registry.record(index, statement, *admission, deferred());
         }
 
         let entries = registry.seal();

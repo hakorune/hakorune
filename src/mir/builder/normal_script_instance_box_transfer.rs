@@ -165,13 +165,6 @@ impl VerifiedScriptInstanceBoxTransferCohortV1 {
         self.source_rows.iter().any(|row| *row == source_row)
     }
 
-    #[cfg(test)]
-    pub(super) fn contains_statement_ordinal(&self, statement_ordinal: usize) -> bool {
-        self.source_rows
-            .iter()
-            .any(|row| usize::try_from(row.position()).ok() == Some(statement_ordinal))
-    }
-
     pub(super) fn invocation_witness(&self) -> &ParserInvocationWitnessV1 {
         &self.invocation
     }
@@ -199,6 +192,27 @@ mod tests {
         ScriptTransferredBoundaryV1,
     };
 
+    /// The production work plan: the neutral window's admission and its
+    /// constructor source cohort, as the selected Script root uses them.
+    fn production_work_plan(package: &VerifiedNormalCallableSemanticPackageV1) -> PreparedProgramRootWorkPlanV1 {
+        let neutral = crate::mir::builder::normal_script_neutral_window::PreparedCanonicalScriptNeutralProgramWindowV1::issue(package)
+            .expect("neutral source window");
+        let (admission, remainder) = neutral.split_for_pre_effect();
+        let (_transfers, constructor_source_cohort) = remainder.into_parts();
+        let ASTNode::Program { statements, .. } = package.source_ast().clone() else {
+            panic!("Program source")
+        };
+        PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
+            statements,
+            false,
+            crate::mir::builder::program_root_work_plan::ProgramRootWorkPlanAdmissionV1::SelectedNormal,
+            Some(package.selected_callable_sources()),
+            Some(&constructor_source_cohort),
+            Some(admission),
+        )
+        .expect("physical source transfer")
+    }
+
     #[test]
     fn exact_instance_box_coverage_becomes_one_transferred_script_boundary() {
         let source = r#"
@@ -217,24 +231,15 @@ box Holder {
             source,
         )
         .expect("semantic package");
-        let cohort =
+        let _cohort =
             VerifiedScriptInstanceBoxTransferCohortV1::issue(package.source_ast(), &package)
                 .expect("exact transfer cohort");
-        let constructor_source_cohort = VerifiedInstanceConstructorPhysicalSourceCohortV1::issue(
+        let _constructor_source_cohort = VerifiedInstanceConstructorPhysicalSourceCohortV1::issue(
             package.source_ast(),
             &package,
         )
         .expect("exact constructor source cohort");
-        let ASTNode::Program { statements, .. } = package.source_ast().clone() else {
-            panic!("Program source")
-        };
-        let plan = PreparedProgramRootWorkPlanV1::prepare_with_instance_box_transfers_and_constructor_sources(
-            statements,
-            package.selected_callable_sources(),
-            Some(&cohort),
-            &constructor_source_cohort,
-        )
-        .expect("physical source transfer");
+        let plan = production_work_plan(&package);
         assert!(matches!(
             plan.into_parts()
                 .script_root_admission
@@ -299,21 +304,12 @@ box Holder {
             source,
         )
         .expect("semantic package");
-            let physical = VerifiedInstanceConstructorPhysicalSourceCohortV1::issue(
+            let _physical = VerifiedInstanceConstructorPhysicalSourceCohortV1::issue(
                 package.source_ast(),
                 &package,
             )
             .expect("physical source cohort");
-            let ASTNode::Program { statements, .. } = package.source_ast().clone() else {
-                panic!("Program source")
-            };
-            let plan = PreparedProgramRootWorkPlanV1::prepare_with_instance_box_transfers_and_constructor_sources(
-            statements,
-            package.selected_callable_sources(),
-            None,
-            &physical,
-        )
-        .expect("physical source transfer");
+            let plan = production_work_plan(&package);
             let parts = plan.into_parts();
             let PreparedProgramRootImmediateWorkV1::InstanceBox(immediate) = &parts.immediate[0]
             else {
