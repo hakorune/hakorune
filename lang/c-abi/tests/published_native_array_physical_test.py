@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consume Rust-captured Script inputs; malformed mutations are physical evidence only."""
+"""Consume the saved Rust-captured Script inputs; malformed mutations are physical evidence only."""
 import copy
 import hashlib
 import time
@@ -16,7 +16,13 @@ work = Path(sys.argv[1])
 string_only = len(sys.argv) > 2 and sys.argv[2] == "--checked-string"
 owned_only = len(sys.argv) > 2 and sys.argv[2] == "--owned-array"
 work.mkdir(parents=True, exist_ok=True)
-inputs = [] if string_only or owned_only else [json.loads(path.read_text()) for path in sorted(work.glob("*.json"), key=lambda p: int(p.stem))]
+# The 39 retained Script inputs, saved from the Rust generator as fixed
+# physical input; `work` only receives this run's outputs.
+FIXTURES = ROOT / "apps/tests/corpus/script-native-array"
+inputs = [] if string_only or owned_only else [
+    json.loads(path.read_text())
+    for path in sorted(FIXTURES.glob("*.physical.json"), key=lambda p: int(p.name.split(".")[0]))
+]
 assert string_only or owned_only or len(inputs) == 39
 
 

@@ -267,47 +267,32 @@ mod tests {
 
     #[test]
     fn selected_script_admission_consumes_provider_transfer_without_resolving_call() {
-        use crate::mir::builder::normal_script_program_item_admission::classify_normal_script_program_item_v1;
-        use crate::mir::builder::normal_script_root_admission_witness::ScriptRootSemanticDecisionV1;
-        use crate::mir::builder::normal_script_selected_occurrence::SelectedScriptProgramOccurrenceV1;
+        use crate::mir::builder::normal_script_neutral_window::PreparedCanonicalScriptNeutralProgramWindowV1;
         use crate::mir::resolved_semantics::{
-            ScriptRootRuntimeDispositionV1, ScriptRootSemanticDispositionV1,
-            ScriptTransferredBoundaryV1,
+            FunctionSemanticResolverSessionV1, ScriptRootRuntimeDispositionV1,
+            ScriptRootSemanticDispositionV1, ScriptTransferredBoundaryV1,
         };
 
-        let source = final_source(
-            "static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)",
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
+            "static box Helpers { run(value) { return value } }\nHelpers.run(1)",
+            crate::parser::ParserBuildConfig::default(),
         );
-        let disposition = CanonicalScriptCompositeProgramPartitionIssuerV1::issue(&source);
-        let CanonicalScriptCompositeProgramPartitionDispositionV1::Ready(partition) = disposition
-        else {
-            panic!("bounded source must issue Ready")
-        };
-        let ASTNode::Program { statements, .. } = source.ast() else {
-            panic!("final source must remain a Program")
-        };
-        let occurrence = SelectedScriptProgramOccurrenceV1::new(
-            0,
-            &statements[0],
-            classify_normal_script_program_item_v1(&statements[0]),
-        );
-        let decision = ScriptRootSemanticDecisionV1::decide_with_composite_partition(
-            statements.len(),
-            &statements[0],
-            occurrence,
-            Some(&partition),
+        let mut resolver = FunctionSemanticResolverSessionV1::new(171).expect("resolver session");
+        let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
+            &mut resolver,
+            source,
         )
-        .expect("provider transfer decision");
+        .expect("semantic package");
+        let neutral = PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package)
+            .expect("bounded neutral Script window");
+        let entry = neutral.window().entry_at(0).expect("provider entry");
         assert_eq!(
-            decision.semantic(),
+            entry.semantic(),
             ScriptRootSemanticDispositionV1::Transferred(
                 ScriptTransferredBoundaryV1::StaticCallableCatalogTransfer,
             )
         );
-        assert_eq!(
-            decision.runtime(),
-            ScriptRootRuntimeDispositionV1::RetainedExistingTerminal
-        );
+        assert_eq!(entry.runtime(), ScriptRootRuntimeDispositionV1::RetainedExistingTerminal);
     }
 
     #[test]

@@ -841,6 +841,24 @@ fn diagnostic_finishing_accepts_the_same_optimized_pair_cleanup() {
 }
 
 #[test]
+fn const_f64_bits_row_preserves_signed_zero_and_nan_payload_bits() {
+    // Encoder-only evidence: this does not admit NaN or unary minus in source.
+    for bits in [
+        0u64,
+        0x8000_0000_0000_0000,
+        0x7ff8_0000_0000_0042,
+        0xfff8_0000_0000_0123,
+        0x7ff0_0000_0000_0001,
+    ] {
+        let row = const_f64_bits_row(&ValueId::new(3), f64::from_bits(bits));
+        let decoded: Value = serde_json::from_str(&serde_json::to_string(&row).unwrap()).unwrap();
+        assert_eq!(decoded["op"], "const_f64_bits");
+        assert_eq!(decoded["dst"].as_u64(), Some(3));
+        assert_eq!(decoded["bits"].as_u64(), Some(bits));
+    }
+}
+
+#[test]
 fn native_float_wire_preserves_signed_zero_and_nan_payload_bits() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {

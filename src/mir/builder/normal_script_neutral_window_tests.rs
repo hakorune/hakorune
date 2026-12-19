@@ -118,3 +118,40 @@ fn parser_scan_loop_box_catalog_transfer() {
         "all cataloged method rows stay source-owned"
     );
 }
+
+fn semantic_at(source: &str, session_id: u32, index: usize) -> ScriptRootSemanticDispositionV1 {
+    let package = package(source, session_id);
+    let neutral = PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package)
+        .expect("neutral source window");
+    neutral.window().entry_at(index).expect("window entry").semantic()
+}
+
+#[test]
+fn neutral_window_issues_index_write_if_control_and_binding_rebind_receipts() {
+    let source = "local xs = [1]\nxs[0] = 2\nif true { }\nlocal x = 0\nx = 1";
+    assert!(matches!(
+        semantic_at(source, 160, 1),
+        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::IndexWrite(_))
+    ));
+    assert!(matches!(
+        semantic_at(source, 161, 2),
+        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::IfControl(_))
+    ));
+    assert!(matches!(
+        semantic_at(source, 162, 4),
+        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::BindingRebind(_))
+    ));
+}
+
+#[test]
+fn neutral_window_does_not_rebind_a_field_assignment_target() {
+    let field = semantic_at(
+        "box Point { field: i64 = 0 }\nlocal point = new Point()\npoint.field = 1",
+        164,
+        2,
+    );
+    assert!(!matches!(
+        field,
+        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::BindingRebind(_))
+    ));
+}

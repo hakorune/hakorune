@@ -211,58 +211,15 @@ fn native_array_inventory_requires_exact_single_external_function_definitions() 
 
 #[test]
 fn native_array_availability_reads_defined_symbols_from_actual_archives() {
-    let directory =
-        std::env::temp_dir().join(format!("nyash-array-symbols-{}", std::process::id()));
-    std::fs::create_dir_all(&directory).unwrap();
-    struct Cleanup(PathBuf);
-    impl Drop for Cleanup {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-    let _cleanup = Cleanup(directory.clone());
-    let mut objects = Vec::new();
-    for (index, name) in NATIVE_ARRAY_SYMBOLS.iter().enumerate() {
-        let source = directory.join(format!("{index}.c"));
-        let object = source.with_extension("o");
-        std::fs::write(
-            &source,
-            format!(
-                "void function_{index}(void) __asm__(\"{name}\"); void function_{index}(void) {{}}"
-            ),
-        )
-        .unwrap();
-        assert!(Command::new("cc")
-            .arg("-c")
-            .arg(&source)
-            .arg("-o")
-            .arg(&object)
-            .status()
-            .unwrap()
-            .success());
-        objects.push(object);
-    }
+    let (_cleanup, directory, objects) = native_array_symbol_objects("symbols");
     for missing in 0..=NATIVE_ARRAY_SYMBOLS.len() {
-        let archive = directory.join(format!("missing-{missing}.a"));
-        assert!(Command::new("ar")
-            .arg("crs")
-            .arg(&archive)
-            .args(
-                objects
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, path)| (index != missing).then_some(path))
-            )
-            .status()
-            .unwrap()
-            .success());
+        let archive = native_array_archive_without(&directory, &objects, missing);
         let result = require_native_array_symbols(&archive);
         assert_eq!(
             result.is_ok(),
             missing == NATIVE_ARRAY_SYMBOLS.len(),
             "{result:?}"
         );
-        assert_script_input_binding(&archive, missing == NATIVE_ARRAY_SYMBOLS.len());
     }
     let source = directory.join("undefined.c");
     let object = source.with_extension("o");
@@ -374,6 +331,70 @@ fn bound_pair_input_checks_runtime_before_serialization_and_ignores_array_symbol
 }
 
 // These archive fixtures prove availability/binding, not runtime call behavior.
+
+/// One object per required native-array symbol, in a directory removed on drop.
+fn native_array_symbol_objects(label: &str) -> (impl Drop, PathBuf, Vec<PathBuf>) {
+    let directory = std::env::temp_dir()
+        .join(format!("nyash-array-{label}-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    let cleanup = Cleanup(directory.clone());
+    let mut objects = Vec::new();
+    for (index, name) in NATIVE_ARRAY_SYMBOLS.iter().enumerate() {
+        let source = directory.join(format!("{index}.c"));
+        let object = source.with_extension("o");
+        std::fs::write(
+            &source,
+            format!(
+                "void function_{index}(void) __asm__(\"{name}\"); void function_{index}(void) {{}}"
+            ),
+        )
+        .unwrap();
+        assert!(Command::new("cc")
+            .arg("-c")
+            .arg(&source)
+            .arg("-o")
+            .arg(&object)
+            .status()
+            .unwrap()
+            .success());
+        objects.push(object);
+    }
+    (cleanup, directory, objects)
+}
+
+/// An archive of every symbol object except `missing` (none when out of range).
+fn native_array_archive_without(directory: &Path, objects: &[PathBuf], missing: usize) -> PathBuf {
+    let archive = directory.join(format!("missing-{missing}.a"));
+    assert!(Command::new("ar")
+        .arg("crs")
+        .arg(&archive)
+        .args(
+            objects
+                .iter()
+                .enumerate()
+                .filter_map(|(index, path)| (index != missing).then_some(path))
+        )
+        .status()
+        .unwrap()
+        .success());
+    archive
+}
+
+#[test]
+fn native_array_script_input_binds_only_a_complete_archive() {
+    let (_cleanup, directory, objects) = native_array_symbol_objects("binding");
+    for missing in 0..=NATIVE_ARRAY_SYMBOLS.len() {
+        let archive = native_array_archive_without(&directory, &objects, missing);
+        assert_script_input_binding(&archive, missing == NATIVE_ARRAY_SYMBOLS.len());
+    }
+}
+
 fn assert_script_input_binding(archive: &Path, available: bool) {
     use super::super::lifecycle_invocation::LifecycleInvocationInputV1;
     use crate::mir::{MirCompiler, NormalCompileRequestV1};

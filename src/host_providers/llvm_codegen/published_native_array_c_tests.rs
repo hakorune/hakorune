@@ -4,6 +4,34 @@ use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use std::path::PathBuf;
 use std::process::Command;
 
+/// The 39 retained Script inputs (source, optimize) in their fixture order.
+fn retained_script_cases() -> Vec<(String, bool)> {
+    let mut cases = Vec::new();
+    for spec in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"] {
+        for optimize in [false, true] {
+            for terminal in ["return 30", "return"] {
+                let source = format!("local before = 9\nlocal a: Array<{spec}> = [10, 20]\nlocal alias = a\nlocal b: Array<{spec}> = []\n{terminal}");
+                cases.push((source, optimize));
+            }
+        }
+    }
+    for values in ["true, 22", "1.25, 22", "128, 22"] {
+        cases.push((
+            format!("local prior: Array<i8> = [7]\nlocal a: Array<i8> = [{values}]\nreturn 30"),
+            true,
+        ));
+    }
+    for result in [0i64, 255, 256, i64::MAX] {
+        for optimize in [false, true] {
+            cases.push((
+                format!("local a: Array<i64> = [10, 20]\nlocal alias = a\nlocal b: Array<u8> = []\nreturn {result}"),
+                optimize,
+            ));
+        }
+    }
+    cases
+}
+
 #[test]
 #[ignore = "requires selected C FFI and llc-18"]
 fn retained_script_inputs_reach_native_c_and_reject_physical_mutations() {
@@ -19,29 +47,7 @@ fn retained_script_inputs_reach_native_c_and_reject_physical_mutations() {
             }
         }
         let _cleanup = Cleanup(directory.clone());
-        let mut cases = Vec::new();
-        for spec in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"] {
-            for optimize in [false, true] {
-                for terminal in ["return 30", "return"] {
-                    let source = format!("local before = 9\nlocal a: Array<{spec}> = [10, 20]\nlocal alias = a\nlocal b: Array<{spec}> = []\n{terminal}");
-                    cases.push((source, optimize));
-                }
-            }
-        }
-        for values in ["true, 22", "1.25, 22", "128, 22"] {
-            cases.push((
-                format!("local prior: Array<i8> = [7]\nlocal a: Array<i8> = [{values}]\nreturn 30"),
-                true,
-            ));
-        }
-        for result in [0i64, 255, 256, i64::MAX] {
-            for optimize in [false, true] {
-                cases.push((
-                    format!("local a: Array<i64> = [10, 20]\nlocal alias = a\nlocal b: Array<u8> = []\nreturn {result}"),
-                    optimize,
-                ));
-            }
-        }
+        let cases = retained_script_cases();
         for (index, (source, optimize)) in cases.iter().enumerate() {
             let parsed =
                 crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
@@ -98,12 +104,17 @@ fn retained_script_inputs_reach_native_c_and_reject_physical_mutations() {
                             Some(expected),
                             "case {index}: {result:?}"
                         );
+                        // The C test reads the saved input; it must stay this
+                        // generator's exact output.
                         let input = view.issue_lifecycle_physical_abi_input()?;
-                        std::fs::write(
-                            directory.join(format!("{index}.json")),
+                        let saved = root.join(format!(
+                            "apps/tests/corpus/script-native-array/{index:02}.physical.json"
+                        ));
+                        assert_eq!(
                             crate::mir::emit_lifecycle_physical_abi_json(&input)?,
-                        )
-                        .unwrap();
+                            std::fs::read_to_string(&saved).unwrap(),
+                            "case {index}: saved physical input drifted"
+                        );
                         Ok(())
                     },
                 )

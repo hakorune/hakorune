@@ -62,7 +62,7 @@ fn script_transport_dispositions(source: &str, owner: u32) -> (usize, usize) {
 #[test]
 fn no_direct_arm_retains_each_explicit_non_direct_source_row() {
     assert_eq!(
-        script_transport_dispositions("return 1.run()", 9120),
+        script_transport_dispositions("1.run()", 9120),
         (0, 1)
     );
 }
@@ -71,7 +71,7 @@ fn no_direct_arm_retains_each_explicit_non_direct_source_row() {
 fn direct_arm_retains_candidate_rows_without_a_second_lookup() {
     assert_eq!(
         script_transport_dispositions(
-            "static box Helpers { run(value) { return 7 } }\nreturn Helpers.run(1)",
+            "static box Helpers { run(value) { return 7 } }\nHelpers.run(1)",
             9122
         ),
         (1, 0)

@@ -266,13 +266,9 @@ mod normal_script_deferred_residual_registry; // named selected-Script residual 
 mod normal_script_direct_statement_owner; // Selected Script direct statement terminals
 mod normal_script_program_item_admission; // Selected Script Program-item source admission
 mod normal_script_resolution; // typed Script resolver outcome transport
-#[cfg(test)]
-mod normal_script_root_admission_witness; // selected Script root shape/disposition proof
 mod normal_script_root_demand_window; // Selected Script source-only semantic demand receipt
 mod normal_script_runtime_block_port;
 mod normal_script_runtime_work; // Selected Script runtime Box callable admission
-#[cfg(test)]
-mod normal_script_selected_occurrence; // typed selected-Script work-plan-to-semantics handoff
 pub(in crate::mir) mod ops;
 mod phi;
 mod phi_completion; // PHI0-S0: disconnected semantic completion vocabulary
