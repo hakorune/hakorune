@@ -305,8 +305,7 @@ static box Main {
 "#;
     let request = callable_source_request(source, "v4_unused_return_contract.hako")
         .for_closed_app_executable()
-        .with_runtime_object_storage()
-        .with_ready_to_lifecycle_v1(true);
+        .with_runtime_object_storage();
     let outcome = MirCompiler::with_options(false)
         .compile_normal_with_published(request, |view, verification| {
             verification.as_ref().expect("strict final Verify");

@@ -130,11 +130,6 @@ pub struct NormalCompileRequestV1 {
     /// reads its direct placement selectors; the artifact lane later places
     /// only what Resolve already selected.
     object_storage: Option<RuntimeObjectStorageV1>,
-    /// Whether a program the Fit makes Ready goes to V4. A closed executable
-    /// and its physical program always do (the runner resolved one runtime
-    /// directory for them); an object only when the caller named the runtime.
-    /// Selection reads it once; the Fit reads no path and no environment.
-    ready_to_lifecycle: bool,
 }
 
 /// The typed object store named by the runtime, captured once per compile
@@ -284,7 +279,6 @@ impl NormalCompileRequestV1 {
             physical_selection:
                 crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
             object_storage: None,
-            ready_to_lifecycle: false,
         }
     }
 
@@ -306,7 +300,6 @@ impl NormalCompileRequestV1 {
                 compile_target_capability: None,
                 physical_selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
                 object_storage: None,
-            ready_to_lifecycle: false,
             }),
             Err(ast) => Err(RejectedNormalProgramCompileRequestV1 {
                 _ast: ast,
@@ -339,13 +332,6 @@ impl NormalCompileRequestV1 {
     /// selectors reach Resolve). A compile condition, not an output.
     pub(crate) fn with_runtime_object_storage(mut self) -> Self {
         self.object_storage = Some(RuntimeObjectStorageV1::from_environment());
-        self
-    }
-
-    /// The caller's condition for a closed artifact: whether a program the
-    /// Fit makes Ready goes to V4.
-    pub(crate) fn with_ready_to_lifecycle_v1(mut self, ready_to_lifecycle: bool) -> Self {
-        self.ready_to_lifecycle = ready_to_lifecycle;
         self
     }
 
@@ -694,7 +680,6 @@ impl MirCompiler {
         };
         let RuntimeObjectStorageV1 { profile, direct_requested } =
             request.object_storage.clone().expect("artifact lane storage condition");
-        let ready_to_lifecycle = request.ready_to_lifecycle;
         NormalDefaultPublishedPipelineV1::compile(
             self,
             request,
@@ -758,12 +743,13 @@ impl MirCompiler {
                     .bind_verified_local_slot_writes()?;
                 // The whole-program Fit admits the lifecycle contract once, on
                 // a copy that adds only the profile and dispatch, so an older
-                // owner keeps the unadmitted view. Selection reads it once, with the caller's
-                // condition: a Ready program goes to V4 when the request says
-                // so. Any other program stays with the older owner the
-                // observed rows name, and that owner checks its own contract.
+                // owner keeps the unadmitted view. Selection reads it once:
+                // a Ready program goes to V4 for every artifact (physical
+                // output, EXE, object), whatever names the runtime. Any other
+                // program stays with the older owner the observed rows name,
+                // and that owner checks its own contract.
                 let (fit, admitted) = whole_program_fit::evaluate_v1(view.clone(), profile.as_ref());
-                let to_v4 = ready_to_lifecycle && matches!(fit, whole_program_fit::FitV1::Ready(_));
+                let to_v4 = matches!(fit, whole_program_fit::FitV1::Ready(_));
                 if !to_v4 && view.selected_consumer_v1() == PublishedConsumerV1::Compatibility {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     let proven_null_comparisons =

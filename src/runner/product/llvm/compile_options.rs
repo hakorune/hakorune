@@ -58,14 +58,13 @@ impl CompileOptionsBox {
         filename: Option<&str>,
         imports: HashMap<String, String>,
         options: LlvmCompileOptions,
-        ready_to_lifecycle: bool,
         consume: impl for<'m> FnOnce(
             &crate::mir::function::PublishedMirBackendView<'m>,
             &Result<(), Vec<crate::mir::VerificationError>>,
         ) -> Result<R, String>,
     ) -> Result<crate::mir::NormalPublishedCompileOutcome<R>, String> {
         MirCompilerBox::compile_normal_callable_with_published(
-            outcome, filename, imports, options, ready_to_lifecycle, consume,
+            outcome, filename, imports, options, consume,
         )
     }
 

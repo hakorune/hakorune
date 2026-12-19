@@ -99,10 +99,13 @@ the generated program requires dynamically loaded runtime plugins.
   transport does not inherit this permission. This capability check does not
   prove Text lifetime or checked mutation-Fault propagation.
   Module-only typed lifecycle admission remains fenced. Real OBJ and EXE
-  callers pass the explicit `--emit-exe-nyrt` directory into one runtime session
-  selecting `libnyash_lifecycle_kernel.a`. CLI EXE uses `--backend mir --emit-exe`;
-  OBJ uses `--backend llvm` and `NYASH_LLVM_OBJ_OUT`. Both require the selected
-  runtime directory for lifecycle inputs.
+  callers pass the runner's resolved runtime directory (`--emit-exe-nyrt`, else
+  the running compiler's directory) into one runtime session selecting
+  `libnyash_lifecycle_kernel.a`. CLI EXE uses `--backend mir --emit-exe`;
+  OBJ uses `--backend llvm` and `NYASH_LLVM_OBJ_OUT`. A `Ready` program goes to
+  V4 for both, whether or not the directory was named; both refuse a lifecycle
+  input when the resolved directory lacks the archive. A static-v2 OBJ needs
+  no archive.
   The same archive traversal also imports an optional unique target-compiled
   `.nyash.object_field_abi.v1` record. Target-session revision3 preserves the
   revision2 prefix and transports field value, opaque outcome and End descriptor

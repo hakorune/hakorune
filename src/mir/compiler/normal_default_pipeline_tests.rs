@@ -148,9 +148,13 @@ fn published_consumer_does_not_consume_explicit_compatibility() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
+        // A compatibility program the whole-program Fit does not make Ready
+        // keeps its observed owner.
         let result = compiler
             .compile_normal_with_published(
-                published_request("static box Main { main() { return 0 } }"),
+                published_request(
+                    "static box Main { main() { if \"あい\".length() > 2 { return 7 } return 0 } }",
+                ),
                 |_, _| -> Result<(), String> {
                     panic!("compatibility must not enter selected consumer")
                 },
@@ -159,6 +163,27 @@ fn published_consumer_does_not_consume_explicit_compatibility() {
         assert!(matches!(
             result,
             NormalPublishedCompileOutcome::ExplicitCompatibility(_)
+        ));
+    });
+}
+
+#[test]
+fn published_consumer_takes_a_ready_compatibility_program_as_v4() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let mut compiler = MirCompiler::with_options(false);
+        // The same request with a Ready program: V4 owns it, whoever asked.
+        let result = compiler
+            .compile_normal_with_published(
+                published_request("static box Main { main() { return 0 } }"),
+                |view, _| -> Result<_, String> { Ok(view.selected_consumer_v1()) },
+            )
+            .expect("Ready program reaches the selected consumer");
+        assert!(matches!(
+            result,
+            NormalPublishedCompileOutcome::Consumed(
+                published_backend_view::PublishedConsumerV1::LifecycleV4
+            )
         ));
     });
 }

@@ -94,6 +94,16 @@ that lacks the archive is refused where it points. A runtime named elsewhere
 does not move the host tools: `ny-llvmc` and the FFI library stay next to the
 compiler (their implicit lookup is retired separately, RT-1d).
 
+Output owner rule (2026-12-19, RT-1c2): the compiler chooses the owner once, on
+the finished MIR. A program the whole-program Fit makes `Ready` is built by V4
+for every output (physical program, executable and standalone object, whether
+or not a runtime was named); V4 opens `libnyash_lifecycle_kernel.a` and checks
+it before writing. A standalone object that stays with static-v2 is written
+without a runtime archive. Only static-v2 executables and physical programs
+check that `libnyash_kernel.a` exists; the compatibility object keeps its own
+conditions. A V4 object must be linked with an ABI-compatible lifecycle
+archive, not the legacy one.
+
 The two runtime archives come from feature-exclusive builds of
 `nyash_kernel` (`legacy-entry`, the default, and `lifecycle-core`, which
 `nyash_lifecycle_kernel` enables); one build invocation cannot hold both. Build
