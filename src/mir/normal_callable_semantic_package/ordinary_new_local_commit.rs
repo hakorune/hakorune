@@ -649,13 +649,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("foreign-or-duplicate-local"));
             }
         }
-        if self.unacquired_new.any_local_v1(|claim| {
+        if self.unacquired_new.with_first_local_v1(|claim| {
             super::coseal_helpers::is_direct_local_initializer(claim.core().site().site().node().segments())
                 && claim.destination.owner() == owner
                 && matches!(&claim.declaration,
                 SourceBindingSiteV1::Local { statement: expected, .. }
                     if expected.node() == statement)
-        }) {
+        }, |claim| claim.is_some()) {
             return Err(freeze("local-before-target-take"));
         }
         let mut rows = self.local_commits.borrow_mut();
