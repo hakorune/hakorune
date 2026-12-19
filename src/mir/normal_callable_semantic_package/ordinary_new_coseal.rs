@@ -72,9 +72,7 @@ use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableName
 
 #[path = "ordinary_new_call_routes.rs"]
 mod call_routes;
-pub(crate) use call_routes::{
-    CallRouteTableV1, LocalRouteWriterV1, PreparedStaticTerminalRootRouteV1,
-};
+pub(crate) use call_routes::{CallRouteTableV1, LocalRouteWriterV1};
 #[path = "ordinary_new_claim_access.rs"]
 mod claim_access;
 #[path = "ordinary_new_arguments.rs"]

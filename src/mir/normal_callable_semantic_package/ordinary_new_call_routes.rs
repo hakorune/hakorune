@@ -61,36 +61,53 @@ impl CallRouteTableV1 {
         }
     }
 
+    /// Route every site by one writer, all or none.
+    pub(crate) fn route_local_all(
+        &mut self,
+        sites: impl IntoIterator<Item = OwnedExprSiteV1>,
+        writer: LocalRouteWriterV1,
+    ) -> Result<(), String> {
+        let mut routes = self.clone();
+        for site in sites {
+            routes.route_local(site, writer)?;
+        }
+        *self = routes;
+        Ok(())
+    }
+
     pub(crate) fn is_local(&self, site: &OwnedExprSiteV1) -> bool {
         matches!(self.routes.get(site), Some(CallRouteV1::LocalLifecycle(_)))
     }
 
-    pub(crate) fn local_sites(&self) -> impl Iterator<Item = &OwnedExprSiteV1> {
-        self.routes
-            .iter()
-            .filter(|(_, route)| matches!(route, CallRouteV1::LocalLifecycle(_)))
-            .map(|(site, _)| site)
-    }
-
     pub(crate) fn local_sites_for(&self, owner: FunctionOwnerIdV1) -> Vec<OwnedExprSiteV1> {
-        self.local_sites()
-            .filter(|site| site.owner() == owner)
-            .cloned()
+        self.routes.iter()
+            .filter(|(site, route)| site.owner() == owner && matches!(route, CallRouteV1::LocalLifecycle(_)))
+            .map(|(site, _)| site.clone())
             .collect()
     }
 
-    /// The root packet takes this site's Invoke from the lifecycle lane.
-    pub(crate) fn hand_to_root_packet(&mut self, site: &OwnedExprSiteV1) -> Result<(), String> {
-        match self.routes.get_mut(site) {
-            Some(route @ CallRouteV1::LocalLifecycle(_)) => {
-                let CallRouteV1::LocalLifecycle(writer) = *route else {
-                    unreachable!()
-                };
-                *route = CallRouteV1::RootPacket(writer);
+    /// The root packet takes this site's Invoke from the lifecycle lane, once;
+    /// the move stays this table's write.
+    pub(crate) fn hand_to_root_packet(
+        routes: &std::cell::RefCell<Self>,
+        site: &OwnedExprSiteV1,
+    ) -> Result<(), String> {
+        let mut table = routes.borrow_mut();
+        match table.routes.get(site) {
+            Some(&CallRouteV1::LocalLifecycle(writer)) => {
+                table.routes.insert(site.clone(), CallRouteV1::RootPacket(writer));
                 Ok(())
             }
             _ => Err("[freeze:contract][call-route/root-handoff-without-local-route]".into()),
         }
+    }
+
+}
+
+#[cfg(test)]
+impl CallRouteTableV1 {
+    pub(crate) fn local_sites(&self) -> impl Iterator<Item = &OwnedExprSiteV1> {
+        self.routes.iter().filter(|(_, route)| matches!(route, CallRouteV1::LocalLifecycle(_))).map(|(site, _)| site)
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -101,27 +118,7 @@ impl CallRouteTableV1 {
         self.routes.clear();
     }
 
-    #[cfg(test)]
     pub(crate) fn remove_for_test(&mut self, site: &OwnedExprSiteV1) {
         self.routes.remove(site);
-    }
-}
-
-use super::OrdinaryNewClaimLedgerV1;
-
-/// One original terminal Static route, checked before selected draft admission.
-/// The shared ledger changes only after the collector accepts the draft.
-pub(crate) struct PreparedStaticTerminalRootRouteV1<'ledger> {
-    pub(super) ledger: &'ledger OrdinaryNewClaimLedgerV1,
-    pub(super) site: OwnedExprSiteV1,
-}
-
-impl PreparedStaticTerminalRootRouteV1<'_> {
-    pub(crate) fn commit_prechecked(self) {
-        self.ledger
-            .lifecycle_local_call_sites
-            .borrow_mut()
-            .hand_to_root_packet(&self.site)
-            .expect("preflighted terminal route remains installed");
     }
 }

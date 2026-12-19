@@ -1,7 +1,8 @@
 //! Original Main terminal observation and checked tagged packet admission.
 use super::*;
 use crate::mir::ValueId;
-use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::LocalRouteWriterV1;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::{CallRouteTableV1, LocalRouteWriterV1};
+use std::cell::RefCell;
 use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1;
 
 fn closed_package(
@@ -500,7 +501,7 @@ fn static_terminal_route_moves_to_the_root_packet_once() {
     let second = ledger.claim_static_terminal_root_route_v1(&original).unwrap_err();
     assert!(second.contains("static-terminal/local-route-missing"), "{second}");
     let mut table = routes.clone();
-    let error = table.hand_to_root_packet(&site).unwrap_err();
+    let error = CallRouteTableV1::hand_to_root_packet(&RefCell::new(table.clone()), &site).unwrap_err();
     assert!(error.contains("call-route/root-handoff-without-local-route"), "{error}");
     for writer in [LocalRouteWriterV1::DirectStatic, LocalRouteWriterV1::StaticPacket] {
         let error = table.route_local(site.clone(), writer).unwrap_err();
@@ -524,7 +525,8 @@ fn local_route_admits_only_its_lane_continuation() {
     let site = routed_static_terminal(&package).call_site().clone();
     let mut table = package.ordinary_new_claim_ledger.lifecycle_local_call_sites.borrow().clone();
     table.remove_for_test(&site);
-    assert!(table.hand_to_root_packet(&site).unwrap_err().contains("root-handoff-without-local-route"));
+    assert!(CallRouteTableV1::hand_to_root_packet(&RefCell::new(table.clone()), &site)
+        .unwrap_err().contains("root-handoff-without-local-route"));
     for (origin, continuation, admitted) in [
         (LocalRouteWriterV1::LexicalInstance, LocalRouteWriterV1::ObjectSlot, true),
         (LocalRouteWriterV1::DirectStatic, LocalRouteWriterV1::StaticPacket, true),
@@ -541,7 +543,9 @@ fn local_route_admits_only_its_lane_continuation() {
             assert!(result.unwrap_err().contains("call-route/routed-twice"));
         }
         assert!(routes.is_local(&site));
-        routes.hand_to_root_packet(&site).unwrap();
+        let cell = RefCell::new(routes);
+        CallRouteTableV1::hand_to_root_packet(&cell, &site).unwrap();
+        let mut routes = cell.into_inner();
         assert!(!routes.is_local(&site));
         assert!(routes.route_local(site.clone(), continuation).is_err());
     }
