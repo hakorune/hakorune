@@ -153,3 +153,48 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
             .contains("duplicate-original"));
     }
 }
+
+#[test]
+fn emission_table_keeps_one_consumer_handoff_and_a_null_comparison_conflict() {
+    use crate::mir::resolved_semantics::{
+        FunctionOwnerIssuerV1, SourcePathSegmentV1, SourcePathV1,
+    };
+    let mut owners = FunctionOwnerIssuerV1::new_for_compilation().unwrap();
+    let (owner, other) = (owners.issue().unwrap(), owners.issue().unwrap());
+    let table = ScalarEmissionTableV1::default();
+    let mut visited = 0;
+    let mut count = |_: &Rc<OriginalScalarAppendV1>, _: &Rc<LocalSsaPhysicalRelationV1>| {
+        visited += 1;
+        Ok(())
+    };
+    // Never handed off: the caller decides from its sources.
+    assert!(table.visit_consumers_v1(owner, &mut count).is_none());
+    // Expected sources with no consumer register an empty set once.
+    table.record_consumers_v1(owner, Vec::new()).unwrap();
+    assert!(matches!(table.visit_consumers_v1(owner, &mut count), Some(Ok(()))));
+    let error = table.record_consumers_v1(owner, Vec::new()).unwrap_err();
+    assert!(error.contains("duplicate-consumer-handoff"), "{error}");
+    assert!(matches!(table.visit_consumers_v1(owner, &mut count), Some(Ok(()))));
+    assert!(table.visit_consumers_v1(other, &mut count).is_none());
+    assert_eq!(visited, 0);
+
+    // The same NullCompare again is accepted; a different one conflicts for good.
+    let site = OwnedExprSiteV1::new(
+        owner,
+        SourcePathV1::program_body()
+            .child(SourcePathSegmentV1::ProgramBody(0))
+            .expr(),
+    );
+    let row = |dst| {
+        (
+            BasicBlockId::new(0),
+            MirInstruction::Const { dst: ValueId::new(dst), value: ConstValue::Integer(0) },
+        )
+    };
+    table.record_null_comparison_v1(site.clone(), row(1));
+    table.record_null_comparison_v1(site.clone(), row(1));
+    assert_eq!(table.null_comparisons_v1().get(&site), Some(&Some(row(1))));
+    table.record_null_comparison_v1(site.clone(), row(2));
+    table.record_null_comparison_v1(site.clone(), row(1));
+    assert_eq!(table.null_comparisons_v1().get(&site), Some(&None));
+}

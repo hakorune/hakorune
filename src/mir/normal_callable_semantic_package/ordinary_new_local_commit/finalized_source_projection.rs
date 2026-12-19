@@ -47,7 +47,7 @@ impl FinalizedRootSourceHandoffV1 {
             &std::rc::Rc<crate::mir::normal_callable_semantic_package::OriginalScalarAppendV1>,
         ) -> Result<(), String>,
     ) -> Result<(), String> {
-        self.ledger.visit_scalar_operation_originals_v1(visit)
+        self.ledger.scalar_emissions.visit_originals_v1(visit)
     }
 
     /// Preserve unissued class views separately from explicitly unproven ownership.

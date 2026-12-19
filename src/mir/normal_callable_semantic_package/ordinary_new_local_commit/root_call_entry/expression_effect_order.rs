@@ -146,7 +146,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             .find(|loan| loan.node() == index)
                             .and_then(|loan| loan.scalar_source_v1());
                         if let Some(scalar) = scalar {
-                            let original = context.ledger().scalar_operation_original_v1(scalar)?;
+                            let original = context.ledger().scalar_emissions.original_v1(scalar)?;
                             for relation in original.operand_relations() {
                                 relation.append_materialization_chain_v1(&mut ordered);
                             }

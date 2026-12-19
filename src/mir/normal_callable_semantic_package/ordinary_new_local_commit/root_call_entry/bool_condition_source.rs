@@ -482,7 +482,7 @@ impl EmittedBoolConditionProjectionV1 {
                         return Err(freeze("bool-condition/ordered-operands"));
                     }
                     if let Some(scalar) = loan.scalar_source_v1() {
-                        let original = ledger.scalar_operation_original_v1(scalar)?;
+                        let original = ledger.scalar_emissions.original_v1(scalar)?;
                         original.validate_expression_operands_v1(
                             (lhs, rhs),
                             node.value,

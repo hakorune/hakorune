@@ -10,7 +10,7 @@ impl FinalizedRootSourceHandoffV1 {
     ) -> Result<(), String> {
         let mut owners = std::collections::BTreeSet::new();
         self.ledger
-            .visit_scalar_operation_originals_v1(|original| {
+            .scalar_emissions.visit_originals_v1(|original| {
                 owners.insert(original.source().owner());
                 Ok(())
             })?;
@@ -41,7 +41,7 @@ impl FinalizedRootSourceHandoffV1 {
                         visit(function, &finished, original)
                     };
                     self.ledger
-                        .visit_scalar_operation_originals_v1(|original| {
+                        .scalar_emissions.visit_originals_v1(|original| {
                             if original.source().owner() == owner {
                                 lend(original, original.original())?;
                             }

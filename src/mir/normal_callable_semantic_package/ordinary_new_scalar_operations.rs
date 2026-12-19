@@ -11,10 +11,117 @@ type Binding = (BasicBlockId, MirInstruction);
 pub(super) type ScalarConsumerObservationV1 =
     (Rc<OriginalScalarAppendV1>, Rc<LocalSsaPhysicalRelationV1>);
 
-/// The existing physical-consumer handoff, retained once at its affine seal.
+/// Lower's emission table for scalar operations and fixed null comparisons:
+/// each original Binary append, the same-frame consumers of one owner, and the
+/// NullCompare emitted where Resolve fixed the result. The callers validate
+/// source, SSA and positions before recording; the table keeps the rows and
+/// their one-time rules and never reaches back to the ledger.
 #[derive(Debug, Default)]
-pub(super) struct ScalarConsumerGroupV1 {
-    derived: Option<Vec<ScalarConsumerObservationV1>>,
+pub(in crate::mir) struct ScalarEmissionTableV1 {
+    appends: RefCell<BTreeMap<OwnedExprSiteV1, Rc<OriginalScalarAppendV1>>>,
+    /// An owner with a row was handed off once (possibly with no consumer);
+    /// an owner without a row was not.
+    consumers: RefCell<BTreeMap<FunctionOwnerIdV1, Vec<ScalarConsumerObservationV1>>>,
+    /// A site emitted twice differently keeps `None`, which the final check
+    /// refuses as a conflict.
+    null_comparisons: RefCell<BTreeMap<OwnedExprSiteV1, Option<Binding>>>,
+}
+
+impl ScalarEmissionTableV1 {
+    /// The already recorded append of this exact source law. No MIR search or
+    /// equal-shaped source can substitute for the original affine receipt.
+    pub(in crate::mir) fn original_v1(
+        &self,
+        source: &Rc<Source>,
+    ) -> Result<Rc<OriginalScalarAppendV1>, String> {
+        let site = OwnedExprSiteV1::new(source.owner(), source.binary().site().clone());
+        let rows = self.appends.borrow();
+        let row = rows.get(&site).ok_or_else(|| reject("append-missing"))?;
+        if !Rc::ptr_eq(row.source(), source) {
+            return Err(reject("source-membership"));
+        }
+        Ok(Rc::clone(row))
+    }
+
+    pub(in crate::mir) fn visit_originals_v1(
+        &self,
+        mut visit: impl FnMut(&Rc<OriginalScalarAppendV1>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        for row in self.appends.borrow().values() {
+            visit(row)?;
+        }
+        Ok(())
+    }
+
+    fn holds_append_v1(&self, site: &OwnedExprSiteV1, row: &Rc<OriginalScalarAppendV1>) -> bool {
+        self.appends
+            .borrow()
+            .get(site)
+            .is_some_and(|recorded| Rc::ptr_eq(recorded, row))
+    }
+
+    fn record_append_v1(
+        &self,
+        site: OwnedExprSiteV1,
+        row: OriginalScalarAppendV1,
+    ) -> Result<Rc<OriginalScalarAppendV1>, String> {
+        let mut appends = self.appends.borrow_mut();
+        if appends.contains_key(&site) {
+            return Err(reject("duplicate-original"));
+        }
+        let row = Rc::new(row);
+        appends.insert(site, Rc::clone(&row));
+        Ok(row)
+    }
+
+    fn record_consumers_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        rows: Vec<ScalarConsumerObservationV1>,
+    ) -> Result<(), String> {
+        let mut consumers = self.consumers.borrow_mut();
+        if consumers.contains_key(&owner) {
+            return Err(reject("duplicate-consumer-handoff"));
+        }
+        consumers.insert(owner, rows);
+        Ok(())
+    }
+
+    /// `None` when this owner was never handed off.
+    fn visit_consumers_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        visit: &mut impl FnMut(
+            &Rc<OriginalScalarAppendV1>,
+            &Rc<LocalSsaPhysicalRelationV1>,
+        ) -> Result<(), String>,
+    ) -> Option<Result<(), String>> {
+        let consumers = self.consumers.borrow();
+        let rows = consumers.get(&owner)?;
+        Some(rows.iter().try_for_each(|(original, relation)| visit(original, relation)))
+    }
+
+    /// Record one emitted NullCompare. The same row again is accepted; a
+    /// different row turns the site into a conflict for good.
+    pub(super) fn record_null_comparison_v1(&self, site: OwnedExprSiteV1, original: Binding) {
+        let mut emitted = self.null_comparisons.borrow_mut();
+        let same = emitted
+            .get(&site)
+            .map(|previous| previous.as_ref() == Some(&original));
+        match same {
+            None => {
+                emitted.insert(site, Some(original));
+            }
+            Some(true) => {}
+            Some(false) => {
+                emitted.insert(site, None);
+            }
+        }
+    }
+
+    pub(super) fn null_comparisons_v1(&self) -> BTreeMap<OwnedExprSiteV1, Option<Binding>> {
+        self.null_comparisons.borrow().clone()
+    }
 }
 
 #[derive(Debug)]
@@ -132,21 +239,6 @@ impl OriginalScalarAppendV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// The already recorded append of this exact source law. No MIR search or
-    /// equal-shaped source can substitute for the original affine receipt.
-    pub(in crate::mir) fn scalar_operation_original_v1(
-        &self,
-        source: &Rc<Source>,
-    ) -> Result<Rc<OriginalScalarAppendV1>, String> {
-        let site = OwnedExprSiteV1::new(source.owner(), source.binary().site().clone());
-        let rows = self.scalar_operation_appends.borrow();
-        let row = rows.get(&site).ok_or_else(|| reject("append-missing"))?;
-        if !Rc::ptr_eq(row.source(), source) {
-            return Err(reject("source-membership"));
-        }
-        Ok(Rc::clone(row))
-    }
-
     pub(in crate::mir) fn record_scalar_operation_append_v1(
         &self,
         source: Rc<Source>,
@@ -203,19 +295,16 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 None => None,
             };
-            let mut appends = self.scalar_operation_appends.borrow_mut();
-            if appends.contains_key(&site) {
-                return Err(reject("duplicate-original"));
-            }
-            let row = Rc::new(OriginalScalarAppendV1 {
-                source,
-                children,
-                original: original.clone(),
-                operand_relations: relations,
-                divisor,
-            });
-            appends.insert(site, Rc::clone(&row));
-            Ok(row)
+            self.scalar_emissions.record_append_v1(
+                site,
+                OriginalScalarAppendV1 {
+                    source,
+                    children,
+                    original: original.clone(),
+                    operand_relations: relations,
+                    divisor,
+                },
+            )
         })
     }
 
@@ -232,7 +321,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if originals.len() != expected.len() {
                 return Err(reject("original-coverage"));
             }
-            let recorded = self.scalar_operation_appends.borrow();
+            let recorded = &self.scalar_emissions;
             let mut sites = BTreeSet::new();
             for original in originals {
                 let source = original.source();
@@ -240,11 +329,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     return Err(reject("source-membership"));
                 }
                 let site = OwnedExprSiteV1::new(owner, source.binary().site().clone());
-                if !sites.insert(site.clone())
-                    || !recorded
-                        .get(&site)
-                        .is_some_and(|row| Rc::ptr_eq(row, original))
-                {
+                if !sites.insert(site.clone()) || !recorded.holds_append_v1(&site, original) {
                     return Err(reject("original-membership"));
                 }
                 let value = original
@@ -265,11 +350,7 @@ impl OrdinaryNewClaimLedgerV1 {
             for (original, relation) in index.scalar_observations() {
                 let source = original.source();
                 let site = OwnedExprSiteV1::new(owner, source.binary().site().clone());
-                if source.owner() != owner
-                    || !recorded
-                        .get(&site)
-                        .is_some_and(|row| Rc::ptr_eq(row, original))
-                {
+                if source.owner() != owner || !recorded.holds_append_v1(&site, original) {
                     return Err(reject("derived-source-membership"));
                 }
                 index.require_member(relation)?;
@@ -292,13 +373,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if expected.is_empty() && collected.is_empty() {
                 return Ok(());
             }
-            let mut consumers = self.scalar_operation_consumers.borrow_mut();
-            let group = consumers.entry(owner).or_default();
-            if group.derived.is_some() {
-                return Err(reject("duplicate-consumer-handoff"));
-            }
-            group.derived = Some(collected);
-            Ok(())
+            self.scalar_emissions.record_consumers_v1(owner, collected)
         })
     }
 
@@ -307,7 +382,7 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<Binding>, String> {
         let mut bindings = Vec::new();
-        self.visit_scalar_operation_originals_v1(|original| {
+        self.scalar_emissions.visit_originals_v1(|original| {
             if original.source().owner() == owner {
                 bindings.push(original.original().clone());
                 for relation in original.operand_relations() {
@@ -330,7 +405,7 @@ impl OrdinaryNewClaimLedgerV1 {
         mut project: impl FnMut(&Binding) -> Result<Option<Binding>, String>,
     ) -> Result<(), String> {
         self.with_function_geometry_v1(function, |geometry| {
-            self.visit_scalar_operation_originals_v1(|original| {
+            self.scalar_emissions.visit_originals_v1(|original| {
                 if original.source().owner() == owner {
                     let Some(mapped) = project(original.original())? else {
                         return Err(reject("mandatory-original-removed"));
@@ -362,28 +437,12 @@ impl OrdinaryNewClaimLedgerV1 {
             &Rc<LocalSsaPhysicalRelationV1>,
         ) -> Result<(), String>,
     ) -> Result<(), String> {
-        let consumers = self.scalar_operation_consumers.borrow();
-        let Some(rows) = consumers
-            .get(&owner)
-            .and_then(|group| group.derived.as_ref())
-        else {
-            if self.has_scalar_operation_source_v1(owner)? {
-                return Err(reject("consumer-handoff-missing"));
-            }
-            return Ok(());
-        };
-        for (original, relation) in rows {
-            visit(original, relation)?;
+        if let Some(visited) = self.scalar_emissions.visit_consumers_v1(owner, &mut visit) {
+            return visited;
         }
-        Ok(())
-    }
-
-    pub(in crate::mir) fn visit_scalar_operation_originals_v1(
-        &self,
-        mut visit: impl FnMut(&Rc<OriginalScalarAppendV1>) -> Result<(), String>,
-    ) -> Result<(), String> {
-        for row in self.scalar_operation_appends.borrow().values() {
-            visit(row)?;
+        // Only an owner that was never handed off looks at its sources.
+        if self.has_scalar_operation_source_v1(owner)? {
+            return Err(reject("consumer-handoff-missing"));
         }
         Ok(())
     }

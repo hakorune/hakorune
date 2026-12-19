@@ -31,7 +31,7 @@ pub(in super::super) fn initializer_value(
             )
         }
         Producer::Operation(source) => {
-            let original = context.ledger().scalar_operation_original_v1(source)?;
+            let original = context.ledger().scalar_emissions.original_v1(source)?;
             Some(
                 original
                     .original()
