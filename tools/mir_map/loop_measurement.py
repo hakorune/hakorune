@@ -79,11 +79,11 @@ class MeasurementIdentityChanged(ValueError):
     """A completed observation belongs to a different measured configuration."""
 
 
-def measurement_configuration(binary, template, work):
+def measurement_configuration(binary, template, work, runtime):
     env = configured_env(template, binary, work)
-    runtime = Path(env["NYASH_EMIT_EXE_NYRT"])
+    runtime = Path(runtime).resolve()
     artifacts = {"compiler": binary, "kernel": runtime / "libnyash_kernel.a",
-                 "lifecycle": Path(env.get("HAKO_LIFECYCLE_NYRT", str(runtime))) / "libnyash_lifecycle_kernel.a",
+                 "lifecycle": runtime / "libnyash_lifecycle_kernel.a",
                  "ffi": Path(env["HAKO_AOT_FFI_LIB"]), "llvm": Path(env["NYASH_NY_LLVM_COMPILER"])}
     return env, runtime, artifacts
 
@@ -92,10 +92,10 @@ def artifact_hashes(artifacts):
     return {str(path): sha(path) for path in artifacts.values()}
 
 
-def collect(binary, rows, template, work, jobs, ast=False, watch=None, *, exe_baseline=None):
+def collect(binary, rows, template, work, jobs, ast=False, watch=None, *, runtime, exe_baseline=None):
     binary, work = binary.resolve(), work.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    env, runtime, artifacts = measurement_configuration(binary, template, work)
+    env, runtime, artifacts = measurement_configuration(binary, template, work, runtime)
     hashes = artifact_hashes(artifacts)
     identity = dict(artifacts=hashes, rows=rows, ast=ast,
                     cli_sha256=hashes[str(binary)], execution_env=env_fingerprint(env),

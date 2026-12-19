@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Compare corpus receipts from standalone MIR, public JSON, and the closed EXE route.
 
-Run with the compiler and runtime environment used for the suite, in a scoped
-process. The input plan contains a list of {path, sha256, settings?} rows. Prior
+Run with the compiler environment used for the suite, in a scoped process; the
+runtime directory is given with --runtime and reaches the compiler only as
+--emit-exe-nyrt. The input plan contains a list of {path, sha256, settings?} rows. Prior
 receipts and their artifacts must remain available. See --help for the comparison
 and executable reuse inputs.
 """
@@ -27,12 +28,11 @@ sys.path.insert(0, str(ROOT / 'tools/mir_map'))
 from comparison_policy import env_fingerprint
 from loop_measurement import measurement_configuration, parse_evidence
 from loop_mir_text import extract, normalize
-from support import write
+from support import RETIRED_RUNTIME_VARS, write
 
 STAGES = ('dump', 'public_json', 'executable_mir')
 TOOL_ENV = ('PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD', 'CC', 'CFLAGS', 'LDFLAGS')
-ARTIFACT_VARS = {'HAKO_ROOT', 'NYASH_ROOT', 'NYASH_BIN', 'NYASH_EMIT_EXE_NYRT',
-                 'HAKO_LIFECYCLE_NYRT', 'HAKO_AOT_FFI_LIB', 'NYASH_NY_LLVM_COMPILER'}
+ARTIFACT_VARS = {'HAKO_ROOT', 'NYASH_ROOT', 'NYASH_BIN', 'HAKO_AOT_FFI_LIB', 'NYASH_NY_LLVM_COMPILER'}
 PHYSICAL_ROUTE = re.compile(r'^\[physical-program\] route=([a-z0-9-]+)$', re.MULTILINE)
 CACHEABLE_ROUTES = {'lifecycle-v4', 'compat-process'}
 FREEZE = re.compile(r'\[(?:freeze:contract|plan/freeze(?::[^]]+)?)\]\[([^\]\n]+)\]')
@@ -462,6 +462,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--inputs', type=Path, required=True, help='JSON input plan')
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
+    parser.add_argument('--runtime', type=Path, required=True,
+                        help='runtime directory, passed to the compiler only as --emit-exe-nyrt')
     parser.add_argument('--baseline', type=Path, help='prior evidence directory; omit to record fresh evidence')
     parser.add_argument('--base-root', type=Path, help='checkout root in prior receipts')
     parser.add_argument('--base-revision', help='Git revision of the prior binary')
@@ -486,8 +488,9 @@ def main():
     work = args.output.resolve()
     work.mkdir(parents=True, exist_ok=False)
     settings = work / 'environment.json'
-    write(settings, {key: val for key, val in os.environ.items() if key.startswith(('HAKO_', 'NYASH_'))})
-    env, runtime, artifacts = measurement_configuration(binary, settings, work)
+    write(settings, {key: val for key, val in os.environ.items()
+                     if key.startswith(('HAKO_', 'NYASH_')) and key not in RETIRED_RUNTIME_VARS})
+    env, runtime, artifacts = measurement_configuration(binary, settings, work, args.runtime)
     # A transient systemd scope identifier changes on each sweep. Keep it
     # out of the measured programs as well as their environment fingerprint.
     env.pop('INVOCATION_ID', None)
@@ -508,6 +511,8 @@ def main():
     if not inventory or len(inventory) != len(rows):
         raise ValueError('empty or duplicate candidate inputs')
     for row in rows:
+        if row.get('settings', {}).keys() & set(RETIRED_RUNTIME_VARS):
+            raise ValueError(f"runtime directory comes from --runtime, not input settings: {row['path']}")
         if Path(row['path']).resolve() != Path(row['path']) or sha(row['path']) != row['sha256']:
             raise ValueError(f"invalid or modified input: {row['path']}")
         if args.baseline and row['path'] not in baseline and not row.get('new_expected'):

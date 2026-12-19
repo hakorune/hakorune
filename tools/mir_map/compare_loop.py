@@ -168,6 +168,8 @@ def main():
     parser.add_argument("--all-inputs", action="store_true", help="include the future coverage group")
     parser.add_argument("--template", type=Path, required=True,
                         help="JSON runtime settings used for both binaries")
+    parser.add_argument("--runtime", type=Path, required=True,
+                        help="runtime directory passed to both binaries as --emit-exe-nyrt")
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--before", type=Path, required=True)
     parser.add_argument("--after", type=Path)
@@ -196,7 +198,8 @@ def main():
             # spread of the selected manifest before setting the concurrency.
             ordered = sorted(manifest, key=lambda row: Path(row['path']).stat().st_size, reverse=True)
             sample = {row['path']: row for row in ordered[:6] + manifest[::max(1, len(manifest)//6)]}
-            collect(args.before, list(sample.values()), args.template, args.work / "rss-pilot", 1, watch=watch)
+            collect(args.before, list(sample.values()), args.template, args.work / "rss-pilot", 1, watch=watch,
+                    runtime=args.runtime)
             rss_log = args.work / "commands.jsonl"
         jobs, peak = auto_jobs(rss_log, available_memory_kib())
     else:
@@ -205,7 +208,7 @@ def main():
 
     start = time.monotonic()
     try:
-        old = collect(args.before, manifest, args.template, old_work, jobs, args.ast, watch)
+        old = collect(args.before, manifest, args.template, old_work, jobs, args.ast, watch, runtime=args.runtime)
     except MeasurementIdentityChanged:
         if args.before_baseline is None:
             raise
@@ -213,7 +216,7 @@ def main():
         # this comparison's execution configuration.
         old_work = args.work / "before-current"
         print("Baseline configuration differs; measuring again in the current work directory.", flush=True)
-        old = collect(args.before, manifest, args.template, old_work, jobs, args.ast, watch)
+        old = collect(args.before, manifest, args.template, old_work, jobs, args.ast, watch, runtime=args.runtime)
     before_seconds = time.monotonic() - start
     if args.after is None:
         write(args.work / "collection-summary.json", dict(jobs=jobs, seconds=before_seconds, rows=len(old)))
@@ -224,7 +227,8 @@ def main():
     if not args.no_exe_skip:
         skip_policy = "git downstream change or unverified revision"
         if downstream_unchanged(args.before_commit, args.after_commit):
-            env, _, artifact_paths = measurement_configuration(args.after.resolve(), args.template, new_work)
+            env, _, artifact_paths = measurement_configuration(args.after.resolve(), args.template, new_work,
+                                                                  args.runtime)
             hashes = artifact_hashes(artifact_paths)
             roles = {name: hashes[str(path)] for name, path in artifact_paths.items()}
             after_identity = dict(cli_sha256=roles['compiler'], artifact_roles=roles,
@@ -236,7 +240,7 @@ def main():
                 skip_policy = "reuse existing execution only on identical verified MIR"
     start = time.monotonic()
     new = collect(args.after, manifest, args.template, new_work, jobs, args.ast, watch,
-                  exe_baseline=exe_baseline)
+                  runtime=args.runtime, exe_baseline=exe_baseline)
     after_seconds = time.monotonic() - start
     results = []
     for lrow, rrow in zip(old, new, strict=True):
