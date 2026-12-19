@@ -376,14 +376,9 @@ fn validate_candidate_terminal(
     continuation: &crate::mir::builder::normal_script_source_continuation::
         VerifiedScriptSourceContinuationRowV1,
 ) -> Result<(), CanonicalScriptAIssueV1> {
-    let statement = match continuation.terminal() {
-        crate::mir::builder::normal_script_source_continuation::ScriptSourceContinuationTerminalV1::Sequence(
-            statement,
-        )
-        | crate::mir::builder::normal_script_source_continuation::ScriptSourceContinuationTerminalV1::Return(
-            statement,
-        ) => statement,
-    };
+    let crate::mir::builder::normal_script_source_continuation::ScriptSourceContinuationTerminalV1::Sequence(
+        statement,
+    ) = continuation.terminal();
     validate_terminal_relation(
         continuation.terminal(),
         statement,

@@ -42,7 +42,6 @@ pub(super) fn dispatch_resolved_script_root_statement<'ast, 'schema>(
             };
             resolver.resolve_if(statement, condition, then_body, else_body.as_deref(), path)
         }
-        ScriptRootResolvedDemandV1::ReturnExit(_) => resolver.resolve_return(statement, path),
         ScriptRootResolvedDemandV1::BindingRebind(_) => {
             resolver.resolve_binding_rebind(statement, path)
         }

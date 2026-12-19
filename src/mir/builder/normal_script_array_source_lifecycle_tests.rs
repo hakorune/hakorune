@@ -17,11 +17,7 @@ pub(super) fn source(
         .iter()
         .enumerate()
         .map(|(index, statement)| {
-            let demand = if matches!(statement, crate::ast::ASTNode::Return { .. }) {
-                ScriptRootResolvedDemandV1::ReturnExit(
-                    crate::mir::resolved_semantics::ScriptRootReturnExitAdmissionV1::new(),
-                )
-            } else if matches!(
+            let demand = if matches!(
                 statement,
                 crate::ast::ASTNode::Assignment { .. }
                     | crate::ast::ASTNode::CompoundAssignment { .. }

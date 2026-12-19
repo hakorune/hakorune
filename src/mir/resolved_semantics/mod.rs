@@ -230,7 +230,7 @@ pub(crate) use shadow::{
     ScriptRootDemandWindowSealErrorV1, ScriptRootIfControlAdmissionV1,
     ScriptRootIndexWriteAdmissionV1, ScriptRootMatchControlAdmissionV1,
     ScriptRootQMarkPropagationAdmissionV1, ScriptRootResolvedDemandV1,
-    ScriptRootReturnExitAdmissionV1, ScriptRootRuntimeDispositionV1,
+    ScriptRootRuntimeDispositionV1,
     ScriptRootSemanticDispositionV1, ScriptTransferredBoundaryV1, ScriptTransparentBoundaryV1,
     SourceResolverDeferredV1, VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };

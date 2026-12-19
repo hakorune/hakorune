@@ -26,7 +26,6 @@ pub(crate) enum ScriptRootResolvedDemandV1 {
     QMarkPropagation(ScriptRootQMarkPropagationAdmissionV1),
     MatchControl(ScriptRootMatchControlAdmissionV1),
     IfControl(ScriptRootIfControlAdmissionV1),
-    ReturnExit(ScriptRootReturnExitAdmissionV1),
     BindingRebind(ScriptRootBindingRebindAdmissionV1),
     IndexWrite(ScriptRootIndexWriteAdmissionV1),
 }
@@ -57,16 +56,6 @@ impl ScriptRootMatchControlAdmissionV1 {
 pub(crate) struct ScriptRootIfControlAdmissionV1(());
 
 impl ScriptRootIfControlAdmissionV1 {
-    pub(crate) const fn new() -> Self {
-        Self(())
-    }
-}
-
-/// Receipt for a terminating root Return at the final Program ordinal.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ScriptRootReturnExitAdmissionV1(());
-
-impl ScriptRootReturnExitAdmissionV1 {
     pub(crate) const fn new() -> Self {
         Self(())
     }

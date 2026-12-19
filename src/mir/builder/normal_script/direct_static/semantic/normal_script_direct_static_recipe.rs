@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use crate::mir::resolved_semantics::{
-    BodyShapeRelationV1, FunctionOwnerIdV1, SourceExprSiteV1, SourcePathSegmentV1,
-    SourceStmtSiteV1, VerifiedScriptRootDemandWindowV1,
+    BodyShapeRelationV1, FunctionOwnerIdV1, SourceExprSiteV1, SourceStmtSiteV1,
+    VerifiedScriptRootDemandWindowV1,
 };
 
 use super::normal_script_direct_static_result_publication_owner::VerifiedScriptDirectStaticResultPublicationOwnerV1;
@@ -22,8 +22,6 @@ use crate::mir::callable_result_representation::VerifiedCallableResultRepresenta
 pub(super) enum ScriptDirectStaticRecipeIssueV1 {
     SourceOwnerMismatch,
     NonFinalTerminal(SourceStmtSiteV1),
-    MissingFinalValueRelation(SourceExprSiteV1),
-    DuplicateFinalValueRelation(SourceExprSiteV1),
     TerminalRelationMismatch(SourceExprSiteV1),
 }
 
@@ -42,7 +40,6 @@ impl ScriptDirectStaticRecipeKeyV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ScriptDirectStaticRecipeDestinationV1 {
     FinalSequence { statement: SourceStmtSiteV1 },
-    RootReturn { statement: SourceStmtSiteV1 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,10 +160,7 @@ impl VerifiedScriptDirectStaticRecipeV1 {
                 return Err(ScriptDirectStaticRecipeIssueV1::SourceOwnerMismatch);
             }
             let terminal = demand.terminal();
-            let statement = match terminal {
-                ScriptSourceContinuationTerminalV1::Sequence(statement)
-                | ScriptSourceContinuationTerminalV1::Return(statement) => statement,
-            };
+            let ScriptSourceContinuationTerminalV1::Sequence(statement) = terminal;
             let Some((statement_ordinal, _)) = window
                 .entries()
                 .iter()
@@ -193,17 +187,8 @@ impl VerifiedScriptDirectStaticRecipeV1 {
             let key = ScriptDirectStaticRecipeKeyV1(
                 u32::try_from(ordinal).expect("Script Recipe row count fits u32"),
             );
-            let destination = match terminal {
-                ScriptSourceContinuationTerminalV1::Sequence(_) => {
-                    ScriptDirectStaticRecipeDestinationV1::FinalSequence {
-                        statement: statement.clone(),
-                    }
-                }
-                ScriptSourceContinuationTerminalV1::Return(_) => {
-                    ScriptDirectStaticRecipeDestinationV1::RootReturn {
-                        statement: statement.clone(),
-                    }
-                }
+            let destination = ScriptDirectStaticRecipeDestinationV1::FinalSequence {
+                statement: statement.clone(),
             };
             let row = VerifiedScriptDirectStaticRecipeDemandV1 {
                 key,
@@ -274,49 +259,19 @@ pub(in crate::mir::builder) fn validate_terminal_relation(
     call_site: &SourceExprSiteV1,
     parent_relations: &[BodyShapeRelationV1],
 ) -> Result<(), ScriptDirectStaticRecipeIssueV1> {
-    let terminal_statement = match terminal {
-        ScriptSourceContinuationTerminalV1::Sequence(statement)
-        | ScriptSourceContinuationTerminalV1::Return(statement) => statement,
-    };
+    let ScriptSourceContinuationTerminalV1::Sequence(terminal_statement) = terminal;
     if terminal_statement != statement {
         return Err(ScriptDirectStaticRecipeIssueV1::TerminalRelationMismatch(
             call_site.clone(),
         ));
     }
 
-    match terminal {
-        ScriptSourceContinuationTerminalV1::Sequence(_) => {
-            if call_site.node() == statement.node() && parent_relations.is_empty() {
-                Ok(())
-            } else {
-                Err(ScriptDirectStaticRecipeIssueV1::TerminalRelationMismatch(
-                    call_site.clone(),
-                ))
-            }
-        }
-        ScriptSourceContinuationTerminalV1::Return(_) => {
-            if parent_relations.is_empty() {
-                return Err(ScriptDirectStaticRecipeIssueV1::MissingFinalValueRelation(
-                    call_site.clone(),
-                ));
-            }
-            if parent_relations.len() != 1 {
-                return Err(
-                    ScriptDirectStaticRecipeIssueV1::DuplicateFinalValueRelation(call_site.clone()),
-                );
-            }
-            let relation = &parent_relations[0];
-            if relation.parent() == statement.node()
-                && relation.role() == &SourcePathSegmentV1::Value
-                && relation.child() == call_site
-            {
-                Ok(())
-            } else {
-                Err(ScriptDirectStaticRecipeIssueV1::TerminalRelationMismatch(
-                    call_site.clone(),
-                ))
-            }
-        }
+    if call_site.node() == statement.node() && parent_relations.is_empty() {
+        Ok(())
+    } else {
+        Err(ScriptDirectStaticRecipeIssueV1::TerminalRelationMismatch(
+            call_site.clone(),
+        ))
     }
 }
 

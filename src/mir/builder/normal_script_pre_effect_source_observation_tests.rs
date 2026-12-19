@@ -100,31 +100,3 @@ fn foreign_neutral_window_is_rejected_before_resolver_observation() {
         Err(NormalScriptPreEffectSourceObservationIssueV1::IntegrityInvalid { .. })
     ));
 }
-
-#[test]
-fn final_return_admission_moves_with_the_source_window() {
-    let package = package("return 42", 2608);
-    let window =
-        PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package).expect("return window");
-    let (lookup, facts) = inputs(&package, &window);
-    let (source_window, _post_install) = window.split_for_pre_effect();
-    let mut resolver = FunctionSemanticResolverSessionV1::new(2609).expect("resolver");
-
-    let observation = NormalScriptPreEffectSourceObservationIssuerV1::issue(
-        &package,
-        source_window,
-        lookup,
-        &facts,
-        &mut resolver,
-    )
-    .expect("return pre-effect observation");
-    let (source_window, _invocation, _parts, _lookup) = observation.into_a_parts();
-    assert!(matches!(
-        source_window
-            .window()
-            .entry_at(0)
-            .expect("return admission")
-            .semantic(),
-        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::ReturnExit(_))
-    ));
-}

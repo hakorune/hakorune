@@ -18,9 +18,9 @@ fn package(source: &str, session_id: u32) -> VerifiedNormalCallableSemanticPacka
 }
 
 #[test]
-fn neutral_issuer_co_seals_composite_provider_and_root_return_window() {
+fn neutral_issuer_co_seals_composite_provider_and_root_call_window() {
     let package = package(
-        "static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)",
+        "static box Helpers { run(value) { return value } }\nprint(Helpers.run(1))",
         152,
     );
     let neutral = PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package)
@@ -47,9 +47,9 @@ fn neutral_issuer_co_seals_composite_provider_and_root_return_window() {
         admission
             .window()
             .entry_at(1)
-            .expect("return entry")
+            .expect("call entry")
             .semantic(),
-        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::ReturnExit(_))
+        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::LexicalCore)
     ));
 }
 

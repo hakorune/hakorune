@@ -15,8 +15,7 @@ pub(crate) use array_lifecycle::root_terminal::RootResult;
 pub(super) use array_lifecycle::ArraySourceLifecycleRows;
 
 use crate::mir::resolved_semantics::{
-    BodyShapeRelationV1, BodyStatementShapeV1, FunctionOwnerIdV1, ScriptRootResolvedDemandV1,
-    ScriptRootSemanticDispositionV1, SourceExprSiteV1, SourceNodeSiteV1, SourceStmtSiteV1,
+    BodyShapeRelationV1, BodyStatementShapeV1, FunctionOwnerIdV1, ScriptRootSemanticDispositionV1, SourceExprSiteV1, SourceNodeSiteV1, SourceStmtSiteV1,
     VerifiedScriptRootDemandWindowV1, VerifiedSemanticOwnerForestV1,
     VerifiedSemanticOwnerProductV1,
 };
@@ -28,8 +27,6 @@ pub(super) enum ScriptSourceContinuationIssueV1 {
     RootOwnerMismatch,
     MissingStatementWindow(SourceStmtSiteV1),
     WindowStatementNotInBodyShape(SourceStmtSiteV1),
-    ReturnNotFinal(SourceStmtSiteV1),
-    ReturnAdmissionMismatch(SourceStmtSiteV1),
     MissingParent(SourceExprSiteV1),
     UnsupportedMapEntryCall(SourceExprSiteV1),
     DuplicateParent(SourceExprSiteV1),
@@ -42,7 +39,6 @@ pub(super) enum ScriptSourceContinuationIssueV1 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ScriptSourceContinuationTerminalV1 {
     Sequence(SourceStmtSiteV1),
-    Return(SourceStmtSiteV1),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -193,35 +189,17 @@ fn validate_statement_window(
     window: &VerifiedScriptRootDemandWindowV1,
 ) -> Result<(), ScriptSourceContinuationIssueV1> {
     let mut covered = BTreeSet::new();
-    for (index, statement) in statements.iter().enumerate() {
-        let Some((window_index, entry)) = window
+    for statement in statements {
+        if !window
             .entries()
             .iter()
-            .enumerate()
-            .find(|(_, entry)| entry.site().node() == statement.site().node())
-        else {
+            .any(|entry| entry.site().node() == statement.site().node())
+        {
             return Err(ScriptSourceContinuationIssueV1::MissingStatementWindow(
                 statement.site().clone(),
             ));
-        };
-        covered.insert(statement.site().node().clone());
-        if statement.is_return() {
-            if !window.is_final_ordinal(window_index) || index + 1 != statements.len() {
-                return Err(ScriptSourceContinuationIssueV1::ReturnNotFinal(
-                    statement.site().clone(),
-                ));
-            }
-            if !matches!(
-                entry.semantic(),
-                ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::ReturnExit(
-                    _
-                ))
-            ) {
-                return Err(ScriptSourceContinuationIssueV1::ReturnAdmissionMismatch(
-                    statement.site().clone(),
-                ));
-            }
         }
+        covered.insert(statement.site().node().clone());
     }
     for entry in window.entries() {
         // Complete Script windows also retain transparent/transferred and
@@ -270,36 +248,16 @@ fn find_terminal(
             .iter()
             .find(|statement| statement.site().node() == &current)
         {
-            let (index, entry) = window
+            if !window
                 .entries()
                 .iter()
-                .enumerate()
-                .find(|(_, entry)| entry.site().node() == &current)
-                .ok_or_else(|| {
-                    ScriptSourceContinuationIssueV1::MissingStatementWindow(
-                        statement.site().clone(),
-                    )
-                })?;
-            let terminal = if statement.is_return() {
-                if !window.is_final_ordinal(index) {
-                    return Err(ScriptSourceContinuationIssueV1::ReturnNotFinal(
-                        statement.site().clone(),
-                    ));
-                }
-                if !matches!(
-                    entry.semantic(),
-                    ScriptRootSemanticDispositionV1::Resolved(
-                        ScriptRootResolvedDemandV1::ReturnExit(_)
-                    )
-                ) {
-                    return Err(ScriptSourceContinuationIssueV1::ReturnAdmissionMismatch(
-                        statement.site().clone(),
-                    ));
-                }
-                ScriptSourceContinuationTerminalV1::Return(statement.site().clone())
-            } else {
-                ScriptSourceContinuationTerminalV1::Sequence(statement.site().clone())
-            };
+                .any(|entry| entry.site().node() == &current)
+            {
+                return Err(ScriptSourceContinuationIssueV1::MissingStatementWindow(
+                    statement.site().clone(),
+                ));
+            }
+            let terminal = ScriptSourceContinuationTerminalV1::Sequence(statement.site().clone());
             return Ok((path.into_boxed_slice(), terminal));
         }
         if !expression_sites.contains(&SourceExprSiteV1::from_node(current.clone())) {

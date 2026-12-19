@@ -16,7 +16,7 @@ use crate::mir::resolved_semantics::{FunctionSyntaxViewV1, SemanticOwnerRootProf
 use super::path::ShadowSourcePathV0;
 use super::script_root_dispatch::dispatch_resolved_script_root_statement;
 use super::script_root_window::{
-    ScriptRootResolvedDemandV1, ScriptRootSemanticDispositionV1, VerifiedScriptRootDemandWindowV1,
+    ScriptRootSemanticDispositionV1, VerifiedScriptRootDemandWindowV1,
 };
 use super::traversal_profile::ShadowTraversalProfileV1;
 
@@ -228,16 +228,6 @@ impl<'ast, 'schema> ShadowRootTraversalInputV1<'ast, 'schema> {
                                     },
                                 );
                             };
-                            if matches!(demand, ScriptRootResolvedDemandV1::ReturnExit(_))
-                                && !window.is_final_ordinal(*index as usize)
-                            {
-                                return Err(
-                                    super::product::ShadowResolveErrorV0::UnsupportedStatement {
-                                        kind: "non-final Script root Return receipt",
-                                        site: entry.site().clone(),
-                                    },
-                                );
-                            }
                             resolver.record_statement_shape(statement, entry.site().clone());
                             dispatch_resolved_script_root_statement(
                                 resolver,

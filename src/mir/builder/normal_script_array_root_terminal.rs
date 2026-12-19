@@ -2,8 +2,7 @@
 //! Return admission alone proves neither the outgoing value nor cleanup.
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyStatementShapeV1, FunctionOwnerIdV1, RegionId, ResolvedControlTransferV1,
-    ResolvedExitOriginV1, ResolvedExitSiteV1, ResolvedLiteralSourceV1, ScopeId,
-    ScriptRootResolvedDemandV1, ScriptRootSemanticDispositionV1, SourceExprSiteV1,
+    ResolvedExitOriginV1, ResolvedExitSiteV1, ResolvedLiteralSourceV1, ScopeId, SourceExprSiteV1,
     SourcePathSegmentV1, SourceStmtSiteV1, VerifiedResolvedScriptV1,
     VerifiedScriptRootDemandWindowV1,
 };
@@ -85,12 +84,6 @@ fn issue(
         return Err("root-return-not-final");
     }
     let entry = window.entries().get(ordinal).ok_or("root-return-missing")?;
-    if !matches!(
-        entry.semantic(),
-        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::ReturnExit(_))
-    ) {
-        return Err("root-return-admission");
-    }
     let core = product.core().data();
     let shape = product.body_shape();
     let Some(BodyStatementShapeV1::Return { site, value }) = shape.statements().last() else {
