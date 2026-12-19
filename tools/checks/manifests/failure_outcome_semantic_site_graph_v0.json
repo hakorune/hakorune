@@ -1129,22 +1129,6 @@
       "token": "ConstValue::Void"
     },
     {
-      "evidence": "(\"return\", MirType::Void, ConstValue::Void),",
-      "evidence_id": "src/mir/builder/normal_script_root_return_tests.rs:96:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 96,
-      "source_path": "src/mir/builder/normal_script_root_return_tests.rs",
-      "token": "ConstValue::Void"
-    },
-    {
-      "evidence": "(\"\", MirType::Void, ConstValue::Void),",
-      "evidence_id": "src/mir/builder/normal_script_root_return_tests.rs:97:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 97,
-      "source_path": "src/mir/builder/normal_script_root_return_tests.rs",
-      "token": "ConstValue::Void"
-    },
-    {
       "evidence": "value: crate::mir::ConstValue::Null,",
       "evidence_id": "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:348:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
@@ -1337,42 +1321,34 @@
       "token": "ConstValue::Void"
     },
     {
-      "evidence": "| ConstValue::Void,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:654:ConstValue::Void",
-      "evidence_kind": "mir_constant_carrier",
-      "line": 654,
-      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
-      "token": "ConstValue::Void"
-    },
-    {
       "evidence": "| ConstValue::Null",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:691:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:657:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 691,
+      "line": 657,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "| ConstValue::Void,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:692:ConstValue::Void",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:658:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 692,
+      "line": 658,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs",
       "token": "ConstValue::Void"
     },
     {
       "evidence": "value: ConstValue::Null,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:418:ConstValue::Null",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:404:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 418,
+      "line": 404,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:422:ConstValue::Void",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:408:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 422,
+      "line": 408,
       "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs",
       "token": "ConstValue::Void"
     },
@@ -2967,8 +2943,8 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:2:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:9:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:691:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:418:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:657:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:404:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Null",
@@ -3052,11 +3028,10 @@
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses_null_compare.rs:9:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:654:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:691:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:692:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:418:ConstValue::Null",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:422:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:657:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:658:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:404:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:408:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Null",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Null",
@@ -3136,9 +3111,8 @@
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
         "src/mir/builder/port_aware_function_draft_impl/implicit_end.rs:55:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:654:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:692:ConstValue::Void",
-        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:422:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:658:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:408:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_i64_body/refine.rs:21:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_body_analysis/value_transfer.rs:32:ConstValue::Void",
         "src/mir/global_call_route_plan/generic_string_guards.rs:64:ConstValue::Void",
@@ -3769,8 +3743,6 @@
       "evidence_refs": [
         "src/host_providers/llvm_codegen/published_array_source_tests.rs:220:ConstValue::Void",
         "src/mir/builder/calls/method_call_terminal_tests.rs:355:ConstValue::Void",
-        "src/mir/builder/normal_script_root_return_tests.rs:96:ConstValue::Void",
-        "src/mir/builder/normal_script_root_return_tests.rs:97:ConstValue::Void",
         "src/mir/builder/stmts/block_driver_tests.rs:111:ConstValue::Void",
         "src/mir/builder/stmts/if_statement_raw_tests.rs:169:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/borrowed_source_publication_call_result_tests.rs:743:ConstValue::Null",
@@ -3847,8 +3819,6 @@
       "evidence_refs": [
         "src/host_providers/llvm_codegen/published_array_source_tests.rs:220:ConstValue::Void",
         "src/mir/builder/calls/method_call_terminal_tests.rs:355:ConstValue::Void",
-        "src/mir/builder/normal_script_root_return_tests.rs:96:ConstValue::Void",
-        "src/mir/builder/normal_script_root_return_tests.rs:97:ConstValue::Void",
         "src/mir/builder/stmts/block_driver_tests.rs:111:ConstValue::Void",
         "src/mir/builder/stmts/if_statement_raw_tests.rs:169:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection_tests.rs:18:ConstValue::Void",

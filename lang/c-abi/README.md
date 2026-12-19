@@ -332,13 +332,15 @@ Lifecycle invocation ownership
   Fault merges compare live identities; claim capability is unusable there.
   LLVM emission preserves Float bits, narrows proved Bool only at its i32 ABI,
   and disposes Unit roots before exit0. Source/Recipe still owns cleanup order.
-  Rust's real OBJ/EXE callers bind the explicit runtime session and admit exact
-  retained Script carrier/claim coverage; generic and unselected Stops remain.
+  Since SR-1m no Rust caller issues NativeArray input (the Script typed-array
+  root is refused in Resolve); the generic typed-Array Stop remains.
 - Native consumer reproduction: after rebuilding C and the lifecycle archive,
-  run the ignored Rust test `retained_script_inputs_reach_native_c_and_reject_physical_mutations`.
-  It supplies real retained Script JSON to `published_native_array_physical_test.py`;
-  the V4 driver checks physical mutations while the runtime probe links actual
-  production host objects and observes mutation/release/report/dispose calls.
+  run `python3 lang/c-abi/tests/published_native_array_physical_test.py <work>`
+  with `HAKO_TEST_FFI_DIR` and `HAKO_TEST_LIFECYCLE_ARCHIVE`. It reads the 39
+  saved inputs in `apps/tests/corpus/script-native-array/` (from the retired
+  Rust generator); the V4 driver checks physical mutations while the runtime
+  probe links the driver's own objects and observes mutation/release/report/
+  dispose calls.
   It covers final-result range Fault after cleanup and test-injected returned
   allocation Fault at the first/second allocation, including skipped successors.
   Injection proves generated Fault control, not recovery from fatal OOM. Physical

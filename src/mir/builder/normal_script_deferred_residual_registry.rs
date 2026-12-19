@@ -23,7 +23,6 @@ pub(super) enum ScriptDeferredResidualKindV1 {
     Box(NormalScriptProgramItemAdmissionV1),
     TryCatch,
     Throw,
-    NonfinalReturn,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,11 +86,6 @@ impl ScriptDeferredResidualRegistryBuilderV1 {
             ASTNode::RecordUpdate { .. } => Some(ScriptDeferredResidualKindV1::RecordUpdate),
             ASTNode::TryCatch { .. } => Some(ScriptDeferredResidualKindV1::TryCatch),
             ASTNode::Throw { .. } => Some(ScriptDeferredResidualKindV1::Throw),
-            ASTNode::Return { .. }
-                if matches!(semantic, ScriptRootSemanticDispositionV1::Deferred(_)) =>
-            {
-                Some(ScriptDeferredResidualKindV1::NonfinalReturn)
-            }
             ASTNode::BoxDeclaration { .. }
                 if matches!(semantic, ScriptRootSemanticDispositionV1::Deferred(_)) =>
             {
@@ -274,14 +268,6 @@ mod tests {
                 },
                 Admission::DirectPortAwareExpression,
                 Kind::Throw,
-            ),
-            (
-                ASTNode::Return {
-                    value: None,
-                    span: Span::unknown(),
-                },
-                Admission::DirectPortAwareExpression,
-                Kind::NonfinalReturn,
             ),
         ];
         let mut registry = ScriptDeferredResidualRegistryBuilderV1::new();

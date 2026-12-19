@@ -139,10 +139,6 @@ impl LifecycleRuntimeSessionV1 {
             PublishedLifecycleRuntimeRequirementsV1::TypedObject { .. } => {
                 Err("lifecycle input has unsupported object storage profile".into())
             }
-            PublishedLifecycleRuntimeRequirementsV1::NativeArray => {
-                let mut archive = self.archive_reader.lock().expect("runtime archive reader poisoned");
-                validate_native_array_symbols(&mut archive, &self.runtime_archive)
-            }
         }
     }
 
@@ -186,6 +182,7 @@ use archive_reader::RuntimeArchive;
 mod map_symbols;
 use map_symbols::require_checked_map_symbols;
 
+#[cfg(test)]
 const NATIVE_ARRAY_SYMBOLS: [&str; 6] = [
     "nyash.array.checked_new_v1",
     "nyash.array.checked_claim_v1",
@@ -195,6 +192,10 @@ const NATIVE_ARRAY_SYMBOLS: [&str; 6] = [
     "nyrt_handle_release_h",
 ];
 
+// No physical input requires the native Array runtime since the Script
+// typed-array root retired; the fixed C inputs still need these symbols, and
+// the archive test keeps the inventory reader honest.
+#[cfg(test)]
 fn validate_native_array_symbols(reader: &mut RuntimeArchive, archive: &Path) -> Result<(), String> {
     require_native_array_symbol_inventory(&reader.defined_symbol_rows(archive, &NATIVE_ARRAY_SYMBOLS)?)
 }
@@ -204,6 +205,7 @@ fn require_native_array_symbols(archive: &Path) -> Result<(), String> {
     validate_native_array_symbols(&mut RuntimeArchive::open(archive)?, archive)
 }
 
+#[cfg(test)]
 fn require_native_array_symbol_inventory(text: &str) -> Result<(), String> {
     let mut counts = [0usize; NATIVE_ARRAY_SYMBOLS.len()];
     for line in text.lines() {

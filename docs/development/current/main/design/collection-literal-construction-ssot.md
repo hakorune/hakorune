@@ -80,6 +80,16 @@ admission. Earlier-terminal or AST-only evidence cannot close that requirement.
 
 ## Source lifecycle and terminal ownership
 
+> **SR-1m (2026-12-20):** every explicit Script-root `return` is refused in
+> Resolve as `control/return-at-script-root` (A46), so no Script typed-array
+> root can issue its terminal. The Recipe, the emission bindings, the root
+> Return and `FinalizedRootHandoffV1::ScriptArray` are retired. Only the source
+> scan in `src/mir/builder/normal_script_array_source_lifecycle.rs` remains: no root
+> typed-array local means not selected; otherwise the first unavailable local
+> (`source-lifecycle-unavailable <reason>`) or else
+> `source-lifecycle-root-terminal-unissued` is refused before emission. The
+> obligations below record the retired route and the scan's reasons.
+
 The existing shadow resolver records ArrayLiteral cardinality and exact Element
 relations; body-shape sealing verifies count, ordinals, endpoints and unique
 parent/child roles. Zero elements require source-issued count0. Path prefixes,
@@ -121,70 +131,16 @@ Array, arbitrary call result, reassignment, scope-crossing alias, String/Null/
 Void and Loop remain explicit unavailable obligations. They are not language-
 invalid, retired by a smaller fixture or supplied with fabricated cleanup.
 
-### Root-neutral finalized artifact retention slice
+### Retired Script Array retention and physical mapping (SR-1m)
 
-One completed-root validation slot distinguishes absent, ordinary-New and
-completed Script Array ownership. Script scope moves its completed source and
-exact emitted bindings through both diagnostic and artifact finishing into
-`FinalizedRootHandoffV1::ScriptArray`. There is no parallel optional Script
-receipt, copied lowering ledger, source-to-None drop or fake NoBirth handoff.
-
-The root anchor comes from the actual module creation/entry and is bound during
-finalization. Lookup by the retained physical key validates that same root;
-spelling main and another catalog cannot recover source identity. Bind emitted
-allocation/claim/write/primitive/Local/Return identities at their original
-emitters; MIR lookup validates retained correspondence and never discovers it.
-
-Both finishing consumers validate exact frame/control/value/source and operation
-order, then require Finished before artifact handoff. DCE may remove a dead
-Local Copy only when its issued destination has no remaining uses; indices can
-shift while retained live identities/order remain exact. No unrestricted alias
-chase, rename/reorder, constant re-inference or optimizer skip is allowed.
-The normal finalization invocation owns the product; view borrows it. Callable
-root-source/result/Birth projections remain unavailable for Script. Its own
-input/admission branch consumes the retained Script cohort.
-
-## Script Array physical lifecycle mapping
-
-`ScriptSemanticLoweringState` issues one private `ScriptArrayLifecycleRecipeV1`
-from already co-sealed cutpoints, prior Homes and RootTerminal before emission.
-Recipe alone selects control; the source owner receives no Recipe keys/physical
-IDs. Selected Local and Return inputs move the exact recipe to their existing
-emitters. Missing selected recipe rejects instead of standalone compatibility.
-`FunctionFaultFrameV1` supplies shared physical mechanics; the Script recipe
-owns RootOwned selection and initializes one frame, without fake AppMain identity.
-
-| Emitted operation | Normal | Returned Fault |
-| --- | --- | --- |
-| IntrinsicArrayNew Invoke | Exact Normal-only result, then claim | Prior Homes only. |
-| ArrayStateContractClaim Invoke | First child or Local commit | Incomplete residence, then prior Homes. |
-| Primitive literal / ArrayElementWrite Invoke | Exact value, then next child or commit | No invented literal-evaluation Fault; failed write releases incomplete residence, then prior Homes. |
-| Local commit | One destination Home | No fabricated Fault for a nonfallible binding. |
-| Root Return | Reverse issued Home release, exact saved result | Preserve an existing first Fault; ReturnFault remains distinct. |
-
-Selected writes are LiteralAppend/Literal/index=None, with Unit result and no
-embedded dst/projection. Shared write vocabulary does not admit other families.
-Allocation alone produces InvokeNormalResult, tied to its exact Normal landing.
-Write-site issuance includes Invoke terminators so successive writes cannot
-reuse a standalone-only counter. No standalone-MIR-to-Invoke reconstruction.
-
-`ArrayResidenceRelease` is WRITE/non-pure with one value and no frame/result/
-source-Fault successor. Native `nyrt_handle_release_h` returns void, does not run
-source fini and cannot overwrite the first Fault. Incomplete residence and
-committed Home stay distinct in source/control even though they use this one
-primitive. Object HomeRelease/Reclaim, DestroyOwned and alias-group ReleaseStrong
-retain their own meanings. Pins/Arc/cache references may defer final destruction;
-residence release is not proof that every reference was freed. A noop shim is
-not native runtime evidence.
-
-Visitors, Invoke verifier, claim/write metadata refresh and DCE consume the same
-operations. Normal dominance/frame rules remain mandatory. The dedicated Script
-validator covers its complete frame/Invoke/release/ReturnFault inventory instead
-of borrowing ordinary-New coverage. Any permitted SimplifyCFG contraction must
-match its retained graph; it cannot infer obligations from optimized MIR.
-Selected standalone allocation/claim/write/direct Return and their competing
-binding schema are retired. Other backend/compatibility readers keep explicit
-unsupported behavior; no parity work is implied.
+The completed-root slot keeps absent, ordinary-New and Script roots; a Script
+root carries no Array artifact. The retained Script Array handoff, its private
+`ScriptArrayLifecycleRecipeV1`, the dedicated control validator, the selected
+LiteralAppend emission and the root Return were retired with the Script-root
+`return` (A46). A typed-array literal in a Script never reaches emission: the
+source scan refuses first, and the Local descent still refuses a missing
+selected recipe instead of compatibility emission. Function and Main typed
+arrays keep the generic typed-Array backend Stop.
 
 ## Checked Array runtime premise audit and task order
 
@@ -251,12 +207,14 @@ layout compatibility alone cannot imply these symbol capabilities.
 
 ## Final input and native C execution
 
-The existing physical input **contains** `CompiledEntryContractV1` and borrows
-retained Script source/emission/Return correspondence. Normalize result to I64/
-Unit once; retain exact claims, primitive lanes, supplied successors and cleanup.
-Script has NativeArray requirements and no object profile/layout/Births. Pair's
-callable branch retains its own required formals/layout/profile checks. Never
-forge a constructor profile or empty semantic receipt for Script.
+Since SR-1m no Rust route issues a NativeArray physical input: the Script
+cohort that owned it is refused in Resolve, and the physical input keeps only
+the callable branch (TypedObject requirements, formals/layout/profile checks).
+The C ABI is not retired: the 39 saved inputs in
+`apps/tests/corpus/script-native-array/` stay fixed C input, and
+`lang/c-abi/tests/published_native_array_physical_test.py` compiles them with
+the V4 driver and links the driver's own object for the runtime checks. The
+paragraphs below describe that C consumer and the retired Rust producer.
 
 Float transport preserves u64 payload bits, signed zero and NaN payloads; C uses
 bitcast without arithmetic. Bool remains distinct and narrows only at its checked

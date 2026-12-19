@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Consume the saved Rust-captured Script inputs; malformed mutations are physical evidence only."""
+"""Consume the 39 saved Script native-array inputs; malformed mutations are physical evidence only.
+
+The Rust generator retired with the Script typed-array root (SR-1m): each
+input is compiled by this C driver, and the runtime checks link the driver's
+own object.
+"""
 import copy
 import hashlib
 import time
@@ -16,7 +21,7 @@ work = Path(sys.argv[1])
 string_only = len(sys.argv) > 2 and sys.argv[2] == "--checked-string"
 owned_only = len(sys.argv) > 2 and sys.argv[2] == "--owned-array"
 work.mkdir(parents=True, exist_ok=True)
-# The 39 retained Script inputs, saved from the Rust generator as fixed
+# The 39 Script inputs, saved from the retired Rust generator as fixed
 # physical input; `work` only receives this run's outputs.
 FIXTURES = ROOT / "apps/tests/corpus/script-native-array"
 inputs = [] if string_only or owned_only else [
@@ -852,9 +857,9 @@ wraps = ["nyash.array.checked_new_v1", "nyash.array.checked_claim_v1",
 exe = work / "native"
 for index, data in enumerate(inputs):
     compile_input(data, True)
-    host_obj = work / f"{index}.host.o"
-    assert host_obj.is_file(), "production host object required"
-    checked(["cc", host_obj, ROOT / "lang/c-abi/tests/published_native_array_runtime_probe.c",
+    driver_obj = work / f"{index}.driver.o"
+    driver_obj.write_bytes(obj.read_bytes())
+    checked(["cc", driver_obj, ROOT / "lang/c-abi/tests/published_native_array_runtime_probe.c",
              archive, *["-Wl,--wrap=" + name for name in wraps],
              "-lpthread", "-ldl", "-lm", "-o", exe])
     result = subprocess.run([str(exe)], text=True, capture_output=True,
@@ -877,10 +882,10 @@ for index, data in enumerate(inputs):
         assert lines[-4:] == ["RELEASE 2 0 0", "RELEASE 1 2 10",
                               f"FAULT 102 {actual} 0", "DISPOSE 2 2 2 1"], lines
 
-# Use untouched production objects for optimized/unoptimized I64 and Unit roots.
+# Use the driver objects of the optimized/unoptimized I64 and Unit roots.
 for index in range(4):
     for failed_attempt in [1, 2]:
-        checked(["cc", work / f"{index}.host.o",
+        checked(["cc", work / f"{index}.driver.o",
                  ROOT / "lang/c-abi/tests/published_native_array_runtime_probe.c",
                  f"-DTEST_FAIL_NEW_AT={failed_attempt}", archive,
                  *["-Wl,--wrap=" + name for name in wraps],
@@ -978,4 +983,4 @@ for bits in [-1, 2**64, "0", 1.25]:
     data = copy.deepcopy(inputs[29])
     next(row for row in instructions(data) if row["op"] == "const_f64_bits")["bits"] = bits
     compile_input(data, False)
-print("native C: 39 production host objects; 8 returned-allocation Fault probes; ordered runtime observations, malformed wire/cleanup rejection, Float bit inputs")
+print("native C: 39 driver objects; 8 returned-allocation Fault probes; ordered runtime observations, malformed wire/cleanup rejection, Float bit inputs")

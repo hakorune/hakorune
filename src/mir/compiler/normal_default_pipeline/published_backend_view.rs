@@ -510,9 +510,6 @@ impl<'module> PublishedMirBackendView<'module> {
         match self.route() {
             PublishedStaticMethodRouteV1::ExplicitCompatibility => PublishedConsumerV1::Compatibility,
             PublishedStaticMethodRouteV1::CanonicalTyped => physical,
-            // A retained Script Array root is admitted by its own completed
-            // physical input, not by the callable lifecycle admission.
-            PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.retained_script_array().is_some() => physical,
             PublishedStaticMethodRouteV1::UnsupportedBeforeObject if self.is_lifecycle_admission_candidate_v1() =>
                 PublishedConsumerV1::AwaitingLifecycleAdmission,
             PublishedStaticMethodRouteV1::UnsupportedBeforeObject => PublishedConsumerV1::NoConsumer,
@@ -549,12 +546,10 @@ impl<'module> PublishedMirBackendView<'module> {
         }
     }
 
-    /// A callable lifecycle admission candidate: lifecycle rows, no retained
-    /// Script Array root, not yet admitted. Both the selection and the
-    /// admission read this one fact.
+    /// A callable lifecycle admission candidate: lifecycle rows, not yet
+    /// admitted. Both the selection and the admission read this one fact.
     pub(crate) fn is_lifecycle_admission_candidate_v1(&self) -> bool {
         self.has_lifecycle_instructions
-            && self.retained_script_array().is_none()
             && self.lifecycle_storage_profile.is_none()
     }
 
@@ -736,9 +731,6 @@ fn validate_free_function_call<'module>(
     debug_assert_eq!(symbol, &key.mir_symbol_projection());
     Ok((published_key, function))
 }
-
-#[cfg(test)]
-mod script_physical_input_tests;
 
 pub(crate) use c_transport_v2::{
     FrameHeader as PublishedStaticFrameHeaderV2, PublishedStaticMethodCFrameV2,

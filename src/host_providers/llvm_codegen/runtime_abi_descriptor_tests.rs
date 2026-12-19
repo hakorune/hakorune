@@ -315,9 +315,6 @@ fn bound_pair_input_checks_runtime_before_serialization_and_ignores_array_symbol
                     assert!(LifecycleInvocationInputV1::bind(physical.clone(), &bad).is_err());
                 }
                 assert!(session
-                    .require_input(PublishedLifecycleRuntimeRequirementsV1::NativeArray, 1)
-                    .is_err());
-                assert!(session
                     .require_input(
                         PublishedLifecycleRuntimeRequirementsV1::TypedObject { storage_profile: 0 },
                         1
@@ -384,88 +381,6 @@ fn native_array_archive_without(directory: &Path, objects: &[PathBuf], missing: 
         .unwrap()
         .success());
     archive
-}
-
-#[test]
-fn native_array_script_input_binds_only_a_complete_archive() {
-    let (_cleanup, directory, objects) = native_array_symbol_objects("binding");
-    for missing in 0..=NATIVE_ARRAY_SYMBOLS.len() {
-        let archive = native_array_archive_without(&directory, &objects, missing);
-        assert_script_input_binding(&archive, missing == NATIVE_ARRAY_SYMBOLS.len());
-    }
-}
-
-fn assert_script_input_binding(archive: &Path, available: bool) {
-    use super::super::lifecycle_invocation::LifecycleInvocationInputV1;
-    use crate::mir::{MirCompiler, NormalCompileRequestV1};
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        for terminal in ["return 30", "return"] {
-            let parsed =
-                crate::parser::NyashParser::parse_normal_callable_program_with_build_config(
-                    &format!("local a: Array<i64> = [10, 20]\n{terminal}"),
-                    crate::parser::ParserBuildConfig::default(),
-                )
-                .unwrap();
-            let crate::r#macro::NormalCallableTransformOutcomeV1::SourceBacked(source) =
-                crate::r#macro::transform_normal_callable_program_v1(parsed).unwrap()
-            else {
-                panic!("source must be retained")
-            };
-            MirCompiler::with_options(true)
-                .compile_normal_with_published(
-                    NormalCompileRequestV1::for_mir_mode_callable_source(
-                        source,
-                        None,
-                        Default::default(),
-                    ),
-                    |view, verification| -> Result<(), String> {
-                        assert!(verification.is_ok());
-                        let physical = view.issue_lifecycle_physical_abi_input()?;
-                        assert_eq!(
-                            physical.runtime_requirements(),
-                            PublishedLifecycleRuntimeRequirementsV1::NativeArray
-                        );
-                        let mut descriptor = decode_descriptor(&descriptor_bytes())?;
-                        descriptor.target_triple = "x86_64-unknown-linux-gnu".into();
-                        let session = LifecycleRuntimeSessionV1 {
-                            archive_reader: Arc::new(Mutex::new(RuntimeArchive::open(archive)?)),
-                            runtime_archive: archive.to_owned(),
-                            descriptor,
-                            field_descriptor: None,
-                            counted_map_array_profile: false,
-                            counted_map_residence: false,
-                        };
-                        let bound = LifecycleInvocationInputV1::bind(physical.clone(), &session);
-                        assert_eq!(bound.is_ok(), available);
-                        if let Ok(bound) = bound {
-                            assert_eq!(bound.runtime_archive(), archive);
-                            let json: serde_json::Value =
-                                serde_json::from_str(&bound.serialize()?).unwrap();
-                            assert_eq!(json["runtime_requirements"]["kind"], "native_array");
-                            assert_eq!(
-                                json["functions"][0]["role"],
-                                if terminal == "return" {
-                                    "root_unit"
-                                } else {
-                                    "root_i64"
-                                }
-                            );
-                            let mut wrong = session.clone();
-                            wrong.descriptor.fault_abi_version += 1;
-                            assert!(
-                                LifecycleInvocationInputV1::bind(physical.clone(), &wrong).is_err()
-                            );
-                            wrong = session.clone();
-                            wrong.descriptor.target_triple = "other".into();
-                            assert!(LifecycleInvocationInputV1::bind(physical, &wrong).is_err());
-                        }
-                        Ok(())
-                    },
-                )
-                .unwrap();
-        }
-    });
 }
 
 #[test]

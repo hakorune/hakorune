@@ -241,22 +241,10 @@ pub(super) fn encode_invoke(
             encode_array_new(*placement),
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
-        InvokeOperation::ArrayStateContractClaim { contract_id, array } => {
-            let input = require_native_input(abi_input)?;
-            let mut rows = input
-                .entry()
-                .array_claims()
-                .iter()
-                .filter(|row| row.array == *array && row.contract_id == contract_id);
-            let issued = rows.next().ok_or_else(|| fault("array-claim-unissued"))?;
-            if rows.next().is_some() {
-                return Err(fault("array-claim-duplicate"));
-            }
-            with_site(
-                json!({"kind": "array_claim", "array": value(array),
-                "element_tag": super::super::physical_abi::array_element_tag(issued.spec)}),
-                required_site(diagnostic_site, true)?,
-            )?
+        // No entry issues an array claim: the Script typed-array root that
+        // owned them is refused in Resolve.
+        InvokeOperation::ArrayStateContractClaim { .. } => {
+            return Err(fault("array-claim-unissued"));
         }
         InvokeOperation::ArrayElementWrite {
             site_id,
@@ -267,15 +255,8 @@ pub(super) fn encode_invoke(
             value: operand,
         } => {
             let input = abi_input.ok_or_else(|| fault("array-write-input-missing"))?;
-            let native = input.program().is_native_array();
-            if native { require_native_input(abi_input)?; }
-            let shape = if native {
-                *kind == crate::mir::ArrayElementWriteKind::LiteralAppend
-                    && *producer == crate::mir::ArrayWriteProducerKind::Literal
-            } else {
-                *kind == crate::mir::ArrayElementWriteKind::Push
-                    && *producer == crate::mir::ArrayWriteProducerKind::MethodCall
-            };
+            let shape = *kind == crate::mir::ArrayElementWriteKind::Push
+                && *producer == crate::mir::ArrayWriteProducerKind::MethodCall;
             if !shape || index.is_some() { return Err(fault("array-write-shape")); }
             let (_, caller, (block, instruction)) = call_context.ok_or_else(|| fault("array-write-coordinate-missing"))?;
             call_transport::corroborate_function(caller, caller_function_index, input)?;
@@ -288,15 +269,12 @@ pub(super) fn encode_invoke(
             if rows.next().is_some() {
                 return Err(fault("array-write-duplicate"));
             }
-            use super::super::compiled_entry_contract::{CompiledEntryArrayValueKindV1 as Kind, CompiledEntryArrayWriteValueV1 as Payload};
+            use super::super::compiled_entry_contract::CompiledEntryArrayWriteValueV1 as Payload;
             if !operand.valid_for(*kind, *producer, *index) { return Err(fault("array-write-shape")); }
             let (representation, payload) = match &issued.value {
-                Payload::Scalar { value: scalar, kind } => {
-                    if !native && *kind != Kind::I64 { return Err(fault("field-array-write-representation")); }
-                    (match kind { Kind::I64 => "i64", Kind::Bool => "bool", Kind::F64 => "f64" }, json!(value(scalar)))
-                }
-                Payload::Text(value) if !native && value.is_text() => ("text", json!(value)),
-                Payload::DynamicCarrier(carrier) if !native => ("dynamic", json!(value(carrier))),
+                Payload::Scalar(scalar) => ("i64", json!(value(scalar))),
+                Payload::Text(value) if value.is_text() => ("text", json!(value)),
+                Payload::DynamicCarrier(carrier) => ("dynamic", json!(value(carrier))),
                 _ => return Err(fault("field-array-write-representation")),
             };
             with_site(
@@ -462,14 +440,6 @@ pub(super) fn encode_invoke(
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
     })
-}
-
-fn require_native_input<'input, 'module>(
-    input: Option<&'input PublishedLifecyclePhysicalAbiInputV1<'module>>,
-) -> Result<&'input PublishedLifecyclePhysicalAbiInputV1<'module>, String> {
-    input
-        .filter(|input| input.program().is_native_array())
-        .ok_or_else(|| fault("native-array-input-missing"))
 }
 
 fn with_site(mut operation: Value, site: Option<u64>) -> Result<Value, String> {

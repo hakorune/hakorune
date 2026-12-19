@@ -1,7 +1,7 @@
 use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
 
 use super::{
-    FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1, RegionKindV1,
+    records::RegionKindV1, FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1,
     ResolvedControlTransferV1, ResolvedExitOriginV1, ResolvedExitSiteV1, SemanticOwnerSourceKindV1,
     SourceBindingSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1,
 };

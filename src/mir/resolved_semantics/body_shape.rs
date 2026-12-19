@@ -36,10 +36,6 @@ impl BodyStatementShapeV1 {
             Self::SequenceItem { site } | Self::Return { site, .. } | Self::Print { site, .. } => site,
         }
     }
-
-    pub(crate) const fn is_return(&self) -> bool {
-        matches!(self, Self::Return { .. })
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

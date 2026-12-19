@@ -84,10 +84,6 @@ impl<'source> ParserCompositeSourceLoanV1<'source> {
         self.source.terminal().statement() as usize
     }
 
-    pub(crate) fn terminal_is_root_return(&self) -> bool {
-        self.source.terminal().is_root_return()
-    }
-
     pub(crate) fn items(&self) -> ParserCompositeProgramItemCursorV1<'source> {
         ParserCompositeProgramItemCursorV1 {
             statements: self.statements.iter(),

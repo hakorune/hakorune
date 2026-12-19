@@ -15,8 +15,6 @@ use crate::mir::resolved_semantics::{
 };
 use crate::mir::{MirBuilder, ValueId};
 use std::borrow::Cow;
-use std::cell::RefCell;
-use std::rc::Rc;
 use super::super::ordinary_new_admission::selected::initializer_expression::PendingInitializerExpressionV1;
 
 use super::super::recursive_child_lowering::{
@@ -28,7 +26,6 @@ use super::variable_stmt::{
 
 pub(in crate::mir::builder) struct RawLegacyLocalInputV1 {
     statement: ASTNode,
-    initializer_observer: Option<LocalInitializerObservationSinkV1>,
     annotation_source: LocalAnnotationSourceV1,
     selected_initializers: Vec<PendingInitializerExpressionV1>,
 }
@@ -38,29 +35,13 @@ enum LocalAnnotationSourceV1 {
     RawCompatibility,
     Script {
         relation: ResolvedInitializerRelationV1,
-        array_recipe: Option<
-            super::super::collection_literals::array_emission::control::ArrayLocalEmissionInput,
-        >,
     },
 }
-
-#[derive(Debug, Clone)]
-pub(in crate::mir::builder) struct LocalInitializerObservationV1 {
-    pub(in crate::mir::builder) ordinal: u32,
-    pub(in crate::mir::builder) source: PreparedRawChildSourceV1,
-    pub(in crate::mir::builder) value: ValueId,
-    pub(in crate::mir::builder) array:
-        Option<super::super::collection_literals::array_emission::ArrayLiteralEmission>,
-}
-
-pub(in crate::mir::builder) type LocalInitializerObservationSinkV1 =
-    Rc<RefCell<Vec<LocalInitializerObservationV1>>>;
 
 impl RawLegacyLocalInputV1 {
     pub(in crate::mir::builder) const fn new(statement: ASTNode) -> Self {
         Self {
             statement,
-            initializer_observer: None,
             annotation_source: LocalAnnotationSourceV1::RawCompatibility,
             selected_initializers: Vec::new(),
         }
@@ -71,9 +52,6 @@ impl RawLegacyLocalInputV1 {
         relation: ResolvedInitializerRelationV1,
         active_site: &SourceNodeSiteV1,
         initializer_source: Option<&PreparedRawChildSourceV1>,
-        array_recipe: Option<
-            super::super::collection_literals::array_emission::control::ArrayLocalEmissionInput,
-        >,
     ) -> Result<Self, String> {
         let drift = || "[freeze:contract][script-lexical/local-source-drift]".to_owned();
         let SourceBindingSiteV1::Local {
@@ -109,7 +87,7 @@ impl RawLegacyLocalInputV1 {
             _ => return Err(drift()),
         }
         Ok(Self {
-            annotation_source: LocalAnnotationSourceV1::Script { relation, array_recipe },
+            annotation_source: LocalAnnotationSourceV1::Script { relation },
             ..Self::new(statement)
         })
     }
@@ -118,35 +96,6 @@ impl RawLegacyLocalInputV1 {
         &self.statement
     }
 
-    pub(in crate::mir::builder) fn observe_into(
-        mut self,
-        sink: LocalInitializerObservationSinkV1,
-    ) -> Self {
-        self.initializer_observer = Some(sink);
-        self
-    }
-
-    fn observe_initializer(
-        &self,
-        ordinal: usize,
-        source: PreparedRawChildSourceV1,
-        value: ValueId,
-        array: Option<super::super::collection_literals::array_emission::ArrayLiteralEmission>,
-    ) -> Result<(), String> {
-        let Some(observer) = self.initializer_observer.as_ref() else {
-            return Ok(());
-        };
-        let ordinal = u32::try_from(ordinal).map_err(|_| {
-            "[freeze:contract][local-descent/initializer-ordinal-overflow]".to_owned()
-        })?;
-        observer.borrow_mut().push(LocalInitializerObservationV1 {
-            ordinal,
-            source,
-            value,
-            array,
-        });
-        Ok(())
-    }
 }
 
 pub(in crate::mir::builder) struct LocalStatementSyntaxViewV1<'input> {
@@ -259,11 +208,9 @@ where
             input.statement(),
             ExprChildRoleV1::LocalInitializer(index),
         )?;
-        let observation_source = source.clone();
         if let Some(emission) = self.lower_checked_local_initializer_v1(builder, &source, input.statement(), index)? {
             let value = emission.value();
             take_initializer(input, index as usize)?;
-            input.observe_initializer(index as usize, observation_source, value, None)?;
             input.selected_initializers.push(emission);
             return Ok(value);
         }
@@ -271,7 +218,6 @@ where
         let mut scoped = RawStructuredChildScopePortV1::new(self, vec![source], Vec::new());
         let value = drive_legacy_expression_v1(builder, &mut scoped, initializer)?;
         scoped.complete_exact_demands_v1()?;
-        input.observe_initializer(index as usize, observation_source, value, None)?;
         Ok(value)
     }
 
@@ -289,7 +235,6 @@ where
             input.statement(),
             ExprChildRoleV1::LocalInitializer(local_initializer_index(index)?),
         )?;
-        let observation_source = initializer_source.clone();
         let sources = prepare_nested_expression_sources(
             &initializer_source,
             initializer,
@@ -300,40 +245,14 @@ where
             unreachable!("typed-array shape checked before taking initializer")
         };
         let mut scoped = RawStructuredChildScopePortV1::new(self, sources, Vec::new());
-        let array_recipe = match &mut input.annotation_source {
-            LocalAnnotationSourceV1::RawCompatibility => None,
-            LocalAnnotationSourceV1::Script {
-                relation,
-                array_recipe,
-            } => {
-                let recipe = array_recipe.take().ok_or_else(|| {
-                    "[freeze:contract][script-array/selected-recipe-missing]".to_owned()
-                })?;
-                if recipe.recipe.relation() != relation {
-                    return Err("[freeze:contract][script-array/selected-recipe-drift]".into());
-                }
-                Some(recipe)
-            }
-        };
-        let (value, contract, emission) = match array_recipe {
-            Some(input) => {
-                let (value, contract, emission) =
-                    super::super::collection_literals::array_emission::control::emit_literal(
-                        builder,
-                        &mut scoped,
-                        elements,
-                        input,
-                    )?;
-                (value, contract, Some(emission))
-            }
-            None => {
-                let (value, contract) =
-                    builder.build_typed_array_literal_with_port_v1(&mut scoped, elements)?;
-                (value, contract, None)
-            }
-        };
+        // A Script typed-array local is refused before lowering; none issues
+        // a selected recipe any more.
+        if matches!(input.annotation_source, LocalAnnotationSourceV1::Script { .. }) {
+            return Err("[freeze:contract][script-array/selected-recipe-missing]".to_owned());
+        }
+        let (value, contract) =
+            builder.build_typed_array_literal_with_port_v1(&mut scoped, elements)?;
         scoped.complete_exact_demands_v1()?;
-        input.observe_initializer(index, observation_source, value, emission)?;
         Ok((value, contract))
     }
 
@@ -352,7 +271,6 @@ where
             input.statement(),
             ExprChildRoleV1::LocalInitializer(local_initializer_index(index)?),
         )?;
-        let observation_source = initializer_source.clone();
         let sources = prepare_nested_expression_sources(
             &initializer_source,
             initializer,
@@ -369,7 +287,6 @@ where
             arguments,
         )?;
         scoped.complete_exact_demands_v1()?;
-        input.observe_initializer(index, observation_source, value, None)?;
         Ok(value)
     }
 }

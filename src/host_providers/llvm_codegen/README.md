@@ -49,9 +49,10 @@ source cutover remain subsequent consumers of this session input.
     `libnyash_kernel.a` ELF member section
   - validates fixed-width wire structure, target/layout agreement and requirements
     when the lifecycle invocation binds its issued input
-  - NativeArray requires six exact defined external function symbols from the
-    selected archive; undefined/local/data/prefix matches and duplicates reject.
-    Typed-object Pair does not require Array symbols.
+  - no physical input requires NativeArray since SR-1m (the Script typed-array
+    root is refused in Resolve); the native-array symbol inventory reader stays
+    under test for the fixed C inputs. Typed-object Pair does not require Array
+    symbols.
 - `lifecycle_invocation.rs`
   - owns the issued physical input and borrows the selected runtime session once
   - binding precedes serialization or artifact creation; source meaning remains

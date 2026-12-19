@@ -52,8 +52,10 @@ impl RawInvocationChildPortV1<'_, '_> {
             (Script(_), ASTNode::Outbox { variables, .. }, _) => {
                 self.lower_script_outbox_v1(builder, variables)
             }
+            // No Script-root return reaches here (Resolve refuses it); any other
+            // Script-scope return lowers as an ordinary expression, as before.
             (Script(_), node @ ASTNode::Return { .. }, _) if expression => {
-                self.lower_script_return_v1(builder, node)
+                super::lower_raw_expression_with_recursion_guard_v1(builder, self, node)
             }
             (Script(_), node, Some(role)) => {
                 self.lower_script_binding_rebind_v1(builder, node, role)

@@ -53,17 +53,12 @@ impl<'module> PublishedMirBackendView<'module> {
         // argument is a sealed `ExactI64` call row emitted inside the birth
         // caller, so its callee joins `ordinary_sites` through the same
         // membership proof and the birth carries its own call set.
-        let births: &[crate::mir::normal_callable_semantic_package::BirthAbiHandoffV1] =
-            if handoff.script_array().is_none() {
-                if !self.is_lifecycle_admitted_v1() {
-                    return Err(fault("not-final-lifecycle-view"));
-                }
-                handoff
-                    .births()
-                    .ok_or_else(|| fault("birth-handoff-missing"))?
-            } else {
-                &[][..]
-            };
+        if !self.is_lifecycle_admitted_v1() {
+            return Err(fault("not-final-lifecycle-view"));
+        }
+        let births: &[crate::mir::normal_callable_semantic_package::BirthAbiHandoffV1] = handoff
+            .births()
+            .ok_or_else(|| fault("birth-handoff-missing"))?;
         let participants = self.retained_borrowed_participants_v1()?;
         let mut call_sets: std::collections::BTreeMap<&str, Vec<OrdinaryCallSite>> =
             std::collections::BTreeMap::new();
@@ -71,7 +66,7 @@ impl<'module> PublishedMirBackendView<'module> {
             hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
             OrdinaryCallSite,
         > = std::collections::BTreeMap::new();
-        if handoff.script_array().is_none() {
+        {
             let mut visited = BTreeSet::from([root.signature.name.as_str()]);
             let mut pending = std::collections::VecDeque::from([root]);
             for birth in births {
@@ -132,23 +127,9 @@ impl<'module> PublishedMirBackendView<'module> {
                 call_sets.insert(function.signature.name.as_str(), sites);
             }
         }
-        let root_result = if let Some(script) = handoff.script_array() {
-            script.validate_root_binding(root)?;
-            match script.root_result()? {
-                crate::mir::builder::ScriptArrayRootResultV1::Integer { .. } => {
-                    CompiledEntryRootResultV1::I64
-                }
-                crate::mir::builder::ScriptArrayRootResultV1::Unit => {
-                    CompiledEntryRootResultV1::Unit
-                }
-            }
-        } else {
-            match handoff.root_result(self.module())? {
-                Some(result) => {
-                    super::super::compiled_entry_contract::root_result_category(result)?
-                }
-                None => return Err(fault("root-result-missing")),
-            }
+        let root_result = match handoff.root_result(self.module())? {
+            Some(result) => super::super::compiled_entry_contract::root_result_category(result)?,
+            None => return Err(fault("root-result-missing")),
         };
         let mut names = BTreeSet::new();
         let mut functions = Vec::with_capacity(births.len() + ordinary_sites.len() + 1);
@@ -159,7 +140,6 @@ impl<'module> PublishedMirBackendView<'module> {
             PublishedLifecyclePhysicalFunctionRoleV1::Root {
                 result: root_result,
             },
-            handoff.script_array().is_some(),
             call_sets
                 .get(root.signature.name.as_str())
                 .map(Vec::as_slice)
@@ -321,7 +301,6 @@ impl<'module> PublishedMirBackendView<'module> {
                 Some(self.module()),
                 function,
                 role,
-                false,
                 call_sets.get(symbol).map(Vec::as_slice).unwrap_or(&[]),
                 Some(self),
                 gaps.as_mut().map(|gaps| &mut **gaps),
@@ -351,7 +330,6 @@ impl<'module> PublishedMirBackendView<'module> {
                 Some(self.module()),
                 function,
                 PublishedLifecyclePhysicalFunctionRoleV1::BirthUnit { abi: birth.clone() },
-                false,
                 call_sets.get(symbol).map(Vec::as_slice).unwrap_or(&[]),
                 Some(self),
                 gaps.as_mut().map(|gaps| &mut **gaps),

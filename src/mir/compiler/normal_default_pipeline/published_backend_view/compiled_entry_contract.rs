@@ -198,23 +198,10 @@ impl CompiledEntryBirthV1 {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct CompiledEntryArrayClaimV1<'module> {
-    pub(crate) array: ValueId,
-    pub(crate) contract_id: &'module str,
-    pub(crate) spec: hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CompiledEntryArrayValueKindV1 {
-    I64,
-    Bool,
-    F64,
-}
-
+/// An issued Array append payload: an I64 scalar, text or a dynamic carrier.
 #[derive(Debug, Clone)]
 pub(crate) enum CompiledEntryArrayWriteValueV1 {
-    Scalar { value: ValueId, kind: CompiledEntryArrayValueKindV1 },
+    Scalar(ValueId),
     Text(crate::mir::instruction::StringInvokeOperand),
     DynamicCarrier(ValueId),
 }
@@ -222,7 +209,7 @@ impl CompiledEntryArrayWriteValueV1 {
     pub(crate) fn operand(&self) -> crate::mir::instruction::ArrayElementWriteValueV1 {
         use crate::mir::instruction::ArrayElementWriteValueV1 as Operand;
         match self {
-            Self::Scalar { value, .. } => Operand::Scalar(*value),
+            Self::Scalar(value) => Operand::Scalar(*value),
             Self::Text(value) => Operand::Text(value.clone()),
             Self::DynamicCarrier(value) => Operand::DynamicCarrier(*value),
         }
@@ -247,7 +234,6 @@ pub(crate) struct CompiledEntryContractV1<'module> {
     birth_calls: Box<[CompiledEntryBirthCallV1]>,
     ordinary_calls: Box<[CompiledEntryOrdinaryCallV1<'module>]>,
     cleanup: Box<[CompiledEntryCleanupCoordinateV1]>,
-    array_claims: Box<[CompiledEntryArrayClaimV1<'module>]>,
     array_writes: Box<[CompiledEntryArrayWriteV1]>,
     /// Entries closed by the same borrowed-use verifier: function index ->
     /// formal object views. An empty inner map still retains entry admission.
@@ -255,9 +241,6 @@ pub(crate) struct CompiledEntryContractV1<'module> {
 }
 
 impl<'module> CompiledEntryContractV1<'module> {
-    pub(crate) fn array_claims(&self) -> &[CompiledEntryArrayClaimV1<'module>] {
-        &self.array_claims
-    }
     pub(crate) fn array_writes(&self) -> &[CompiledEntryArrayWriteV1] {
         &self.array_writes
     }
@@ -513,15 +496,11 @@ impl<'module> PublishedMirBackendView<'module> {
                 &referenced_ordinary_keys,
                 &ordinary_function_indices,
             )?;
-            let birth_calls = if program.is_native_array() {
-                Vec::new()
-            } else {
-                let actuals = program
-                    .handoff()
-                    .birth_actuals()
-                    .ok_or_else(|| fault("compiled-entry-actual-source-missing"))?;
-                issue_birth_calls_for_program(&program, &birth_functions, actuals)?
-            };
+            let actuals = program
+                .handoff()
+                .birth_actuals()
+                .ok_or_else(|| fault("compiled-entry-actual-source-missing"))?;
+            let birth_calls = issue_birth_calls_for_program(&program, &birth_functions, actuals)?;
             let cleanup = issue_cleanup_coordinates(program.functions())?;
             (
                 *result,
@@ -531,7 +510,7 @@ impl<'module> PublishedMirBackendView<'module> {
                 cleanup,
             )
         };
-        let (array_claims, array_writes) = array_writes::issue(self, &program)?;
+        let array_writes = array_writes::issue(self, &program)?;
         Ok(CompiledEntryContractV1 {
             program,
             root_result,
@@ -539,7 +518,6 @@ impl<'module> PublishedMirBackendView<'module> {
             births: contract_births.into_boxed_slice(),
             birth_calls: birth_calls.into_boxed_slice(),
             cleanup: cleanup.into_boxed_slice(),
-            array_claims: array_claims.into_boxed_slice(),
             array_writes: array_writes.into_boxed_slice(),
             borrowed_entries,
         })

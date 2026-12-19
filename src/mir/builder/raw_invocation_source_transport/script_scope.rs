@@ -26,26 +26,6 @@ impl RawInvocationChildPortV1<'_, '_> {
         Ok(value)
     }
 
-    pub(super) fn lower_script_return_v1(
-        &mut self,
-        builder: &mut MirBuilder,
-        input: ASTNode,
-    ) -> Result<ValueId, String> {
-        let site = self
-            .current_source_context_v1()
-            .and_then(|context| context.site().cloned())
-            .ok_or_else(|| "[freeze:contract][script-array/return-source-site]".to_owned())?;
-        let ledger = self
-            .source_ledger.script()
-            .expect("selected Script return ledger")
-            .clone();
-        let recipe = ledger.borrow_mut().take_array_return_recipe(&site)?;
-        if let Some(recipe) = recipe {
-            return ledger.borrow_mut().emit_array_root_return(builder, recipe);
-        }
-        lower_raw_expression_with_recursion_guard_v1(builder, self, input)
-    }
-
     pub(in crate::mir::builder) fn with_script_semantic_source_v1<R>(
         &mut self,
         source: CanonicalScriptCPreparedLoweringSourceV1<'_>,

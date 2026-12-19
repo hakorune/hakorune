@@ -293,7 +293,6 @@ impl PublishedLifecyclePhysicalObjectLayoutV1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PublishedLifecycleRuntimeRequirementsV1 {
     TypedObject { storage_profile: u32 },
-    NativeArray,
 }
 
 /// One final-view-issued exact-numeric runtime-check obligation at an exact
@@ -430,7 +429,6 @@ impl<'module> PublishedLifecyclePhysicalAbiInputV1<'module> {
             PublishedLifecycleRuntimeRequirementsV1::TypedObject { storage_profile } => {
                 Some(if self.layouts.iter().any(|row| row.direct_placement().is_some()) { 3 } else { storage_profile })
             }
-            PublishedLifecycleRuntimeRequirementsV1::NativeArray => None,
         }
     }
 }
@@ -452,9 +450,7 @@ impl<'module> PublishedMirBackendView<'module> {
         entry: CompiledEntryContractV1<'module>,
     ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitRefusalV1> {
         use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitRefusalV1, FitSiteV1};
-        if !entry.program().is_native_array()
-            && entry.root_result() != CompiledEntryRootResultV1::I64
-        {
+        if entry.root_result() != CompiledEntryRootResultV1::I64 {
             let root = entry.program().functions().first().map(|root| root.function().signature.name.clone()).unwrap_or_default();
             return Err(FitRefusalV1::Outside(FitGapV1 {
                 site: FitSiteV1 { function: root, block: None, instruction_index: None },
@@ -531,20 +527,6 @@ impl<'module> PublishedMirBackendView<'module> {
         let process_result_site = u64::try_from(diagnostic_sites.len())
             .map_err(|_| fault("process-result-site-overflow"))?;
         let usize_returns = issue_usize_returns(entry.program(), process_result_site)?.into_boxed_slice();
-        if entry.program().is_native_array() {
-            return Ok(PublishedLifecyclePhysicalAbiInputV1 {
-                entry,
-                layouts: Box::new([]),
-                diagnostic_sites: diagnostic_sites.into_boxed_slice(),
-                exact_numeric_checks: exact_numeric_checks.into_boxed_slice(),
-                usize_returns,
-                borrowed_birth_actuals,
-                object_birth_actuals,
-                process_result_site,
-                fault_abi_version: 1,
-                runtime_requirements: PublishedLifecycleRuntimeRequirementsV1::NativeArray,
-            });
-        }
         let storage_profile = self
             .lifecycle_storage_profile()
             .ok_or_else(|| fault("storage-profile-missing"))?.wire_id();
@@ -716,22 +698,6 @@ impl<'module> PublishedMirBackendView<'module> {
 
 fn fault(reason: &str) -> String {
     format!("[freeze:contract][published-lifecycle-physical-abi/{reason}]")
-}
-
-/// Explicit physical ABI mapping; source enum discriminants are not wire tags.
-pub(super) fn array_element_tag(
-    spec: hakorune_runtime::typed_array_contract_spec::ArrayElementContractSpec,
-) -> u32 {
-    use hakorune_runtime::typed_array_contract_spec::ExactArrayElementType;
-    match spec.element {
-        ExactArrayElementType::I8 => 1,
-        ExactArrayElementType::I16 => 2,
-        ExactArrayElementType::I32 => 3,
-        ExactArrayElementType::I64 => 4,
-        ExactArrayElementType::U8 => 5,
-        ExactArrayElementType::U16 => 6,
-        ExactArrayElementType::U32 => 7,
-    }
 }
 
 /// Sole source-kind to physical-tag projection for this bounded input.

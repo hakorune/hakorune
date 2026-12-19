@@ -81,6 +81,9 @@ pub(in crate::mir::resolved_semantics) struct ShadowResolverV0<'ast, 'schema> {
     receiver_policy: ReceiverPolicyV1,
     method_call_observation_mode: ShadowMethodCallObservationModeV0,
     implicit_qualified_receivers: bool,
+    /// Which root this traversal resolves. A `return` leaves this root, so
+    /// a Script root refuses it (blueprint §23 A46).
+    root_profile: crate::mir::resolved_semantics::SemanticOwnerRootProfileV1,
     traversal_profile: ShadowTraversalProfileV1,
     method_call_observations: BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>,
     pub(super) record_schema_demand: Option<&'schema dyn RecordSchemaDemandV1>,
@@ -113,6 +116,7 @@ pub(super) fn traverse_shadow_root_v1<'ast, 'schema>(
         receiver_policy,
         method_call_observation_mode,
         implicit_qualified_receivers,
+        input.root_profile(),
         input.traversal_profile(),
         input.record_schema_demand(),
         input.enum_variant_demand(),
@@ -174,6 +178,13 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         }
     }
 
+    pub(super) const fn is_script_root(&self) -> bool {
+        matches!(
+            self.root_profile,
+            crate::mir::resolved_semantics::SemanticOwnerRootProfileV1::Script
+        )
+    }
+
     pub(super) const fn is_script_lexical_core(&self) -> bool {
         matches!(
             self.traversal_profile,
@@ -188,6 +199,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         receiver_policy: ReceiverPolicyV1,
         method_call_observation_mode: ShadowMethodCallObservationModeV0,
         implicit_qualified_receivers: bool,
+        root_profile: crate::mir::resolved_semantics::SemanticOwnerRootProfileV1,
         traversal_profile: ShadowTraversalProfileV1,
         record_schema_demand: Option<&'schema dyn RecordSchemaDemandV1>,
         enum_variant_demand: Option<&'schema dyn EnumVariantDemandV1>,
@@ -256,6 +268,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             receiver_policy,
             method_call_observation_mode,
             implicit_qualified_receivers,
+            root_profile,
             traversal_profile,
             method_call_observations: BTreeMap::new(),
             record_schema_demand,

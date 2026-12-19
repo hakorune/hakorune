@@ -27,10 +27,10 @@ pub(super) enum NormalScriptDirectStaticLookupIssueV1 {
 }
 
 impl NormalScriptDirectStaticLookupIssueV1 {
-    pub(super) fn call_diagnostic(&self) -> Option<String> {
+    pub(super) fn table_diagnostic(&self) -> Option<String> {
         match self {
             Self::Lookup(ScriptDirectStaticCallLookupErrorV1::MethodObservation(error)) => {
-                error.call_diagnostic()
+                error.table_diagnostic()
             }
             _ => None,
         }

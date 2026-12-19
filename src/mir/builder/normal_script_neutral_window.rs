@@ -22,7 +22,7 @@ use crate::mir::resolved_semantics::{
     ScriptRootDemandWindowSealErrorV1, ScriptRootIfControlAdmissionV1,
     ScriptRootIndexWriteAdmissionV1, ScriptRootMatchControlAdmissionV1,
     ScriptRootQMarkPropagationAdmissionV1, ScriptRootResolvedDemandV1,
-    ScriptRootReturnExitAdmissionV1, ScriptRootRuntimeDispositionV1,
+    ScriptRootRuntimeDispositionV1,
     ScriptRootSemanticDispositionV1, ScriptTransferredBoundaryV1, ScriptTransparentBoundaryV1,
     SourcePathSegmentV1, SourcePathV1, VerifiedScriptRootDemandEntryV1,
     VerifiedScriptRootDemandWindowV1,
@@ -345,22 +345,6 @@ impl NeutralScriptRootDecisionV1 {
                     )
                 }
                 Admission::DirectPortAwareExpression
-                    if matches!(statement, ASTNode::Return { .. }) =>
-                {
-                    (
-                        if statement_index + 1 == statement_count {
-                            Semantic::Resolved(ScriptRootResolvedDemandV1::ReturnExit(
-                                ScriptRootReturnExitAdmissionV1::new(),
-                            ))
-                        } else {
-                            Semantic::Deferred(
-                                ScriptDeferredBoundaryV1::ExistingRuntimeResponsibility,
-                            )
-                        },
-                        Runtime::RetainedExistingTerminal,
-                    )
-                }
-                Admission::DirectPortAwareExpression
                     if is_variable_target_binding_rebind(statement) =>
                 {
                     (
@@ -568,7 +552,6 @@ fn validate_source_boundary(
         Semantic::Resolved(Resolved::MatchControl(_)) => {
             matches!(statement, ASTNode::MatchExpr { .. })
         }
-        Semantic::Resolved(Resolved::ReturnExit(_)) => matches!(statement, ASTNode::Return { .. }),
         Semantic::Resolved(Resolved::BindingRebind(_)) => {
             is_variable_target_binding_rebind(statement)
         }

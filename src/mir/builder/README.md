@@ -1255,50 +1255,17 @@ MethodCall ancestry through EntryValue still rejects before direct/NonDirect
 classification, with UnsupportedMapEntryCall instead of an accidental missing
 structure parent. No Map ownership, carrier transfer or call admission is issued
 by these passive facts.
-Numeric Array LocalInit also consumes private source lifecycle rows once: the
-existing resolver seals explicit Array cardinality and exact Element edges,
-then the continuation proves primitive children and the preceding Home prefix.
-Unknown child/prefix capability stops before Local lowering; aliases add no
-Home. Explicit final Integer/bare Return must also match the same Script
-resolved exit, body Sequence region, function target and scope chain. Missing
-terminal coverage is not implicit Unit. Local start and successful completion
-are distinct; the source row remains intact with completed progress. Scope
-finish checks the full reverse Home list, including the last Array, against
-completed locals. Missing, foreign, drifted, reused or unconsumed rows reject.
-The Script scope moves its completed state into the existing completed-root
-finite validation slot; both diagnostic and artifact finishing retain and check
-that source with the exact finalized root key/entry. The slot cannot contain
-both Script and ordinary-New ownership. Artifact finishing moves only the
-completed Array source and emitted bindings into `FinalizedRootHandoffV1::ScriptArray`;
-it does not expose the lowering ledger or invent a Birth artifact handoff. Actual Local/element/Return emission retains allocation,
-claim, write, primitive value and Local slot identities beside the source rows.
-Both finishing consumers validate these bindings and operation order, including
-default optimization that removes dead Local Copies. MIR lookup checks retained
-identities; it never reconstructs source correspondence. Final handoff creation
-requires Finished progress; Array-unissued Script remains absent. The pipeline
-owns this moved product and the published view borrows it. Callable Birth/result
-projections are unavailable for Script and constructor admission rejects it.
-`function_fault_frame.rs::FunctionFaultFrameV1` owns shared physical frame
-materialization/validation; source entry wrappers retain role selection.
-Script selects RootOwned from its pre-emission Array Recipe and materializes
-one frame. `script_array_control_emission.rs` replaces selected standalone
-allocation/claim/write with direct Invoke chains and source-ordered Fault cleanup.
-The existing Local owner still commits once; aliases add no Home. The Script
-Return consumer emits exact reverse Home cleanup before the saved result Return.
-`normal_script_array_control_validation.rs` replaces the old standalone schema,
-checking every lifecycle site and terminator against retained source bindings.
-Both finishing consumers accept DCE index shifts without skipping validation;
-Home Copies remain live through cleanup. Artifact coverage includes only the
-source-selected Script root after this dedicated validation succeeds.
-FinalizedScriptArray lends its existing result Recipe, claim specs and exact
-write/definition snapshots to the common compiled-entry physical input after
-root correspondence validation. One bound input/runtime session reaches V4
-from both actual OBJ/EXE callers; the selected typed host Stop and C pending
-restriction are retired. Shared module-only/unselected-family fences remain.
-The native checked runtime uses the sole ArrayStateCell contract/storage owner;
-I64/Unit roots, seven numeric specs, primitive children and returned-Fault cleanup
-have bounded execution evidence in the collection owner. This does not admit
-arbitrary alias mutations, implicit completion, nested Arrays or Script Loop.
+Numeric Array LocalInit keeps only its source scan
+(`normal_script_array_source_lifecycle.rs`): the existing resolver seals explicit
+Array cardinality and exact Element edges, and the scan proves primitive
+children and the preceding prefix. Since SR-1m every Script-root `return` is
+refused in Resolve (A46), so no typed-array Script root can complete: before
+emission the scan refuses the first unavailable local, else the unissued root
+terminal; no typed-array local means not selected. The Recipe, Return
+consumer, emission bindings, control validation and
+`FinalizedRootHandoffV1::ScriptArray` are retired; the completed-root slot
+keeps only the Script root's frame check (no FaultFrameEnter) and its Module
+callables.
 Transparent, transferred, and diagnostic root entries are explicit boundaries
 and do not receive guessed body rows. `VerifiedScriptSemanticLoweringInputV1`
 transports this continuation together with the existing lowering projection and

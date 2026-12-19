@@ -1,6 +1,3 @@
-#[path = "array_literal_emission.rs"]
-pub(super) mod array_emission;
-
 use crate::ast::ASTNode;
 use crate::mir::builder::observe::types as type_trace;
 use crate::mir::builder::recursive_child_lowering::{

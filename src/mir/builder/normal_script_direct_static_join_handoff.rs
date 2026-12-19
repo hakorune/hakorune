@@ -246,14 +246,7 @@ fn destination_matches(
             crate::mir::builder::normal_script_source_continuation::ScriptSourceContinuationTerminalV1::Sequence(
                 owner_statement,
             ),
-        )
-        | (
-            ScriptDirectStaticRecipeDestinationV1::RootReturn { statement },
-            crate::mir::builder::normal_script_source_continuation::ScriptSourceContinuationTerminalV1::Return(
-                owner_statement,
-            ),
         ) => statement == owner_statement,
-        _ => false,
     }
 }
 

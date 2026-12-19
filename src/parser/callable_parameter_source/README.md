@@ -61,7 +61,8 @@ bounded Script composite cohort. `ParserCompositeSourceIssuerV1` is called once
 inside `ParsedProgramWithCallableParameterSourceV1::new`; its non-`Clone`
 `ParserCompositeSourcePreservationV1` token co-seals one non-`Main`, non-sync
 static Box method with one final root MethodCall and its terminal form
-(`FinalSequence` or `RootReturn`).
+(`FinalSequence`; a Script-root `return` is outside the cohort and Resolve
+refuses it as A46).
 
 The token stores only parser witness, declaration/source placement, result
 syntax, receiver syntax, ordered argument coverage, and the call-result/terminal

@@ -66,17 +66,6 @@ impl<'module> PublishedMirBackendView<'module> {
             self.retained_handoff = Some(handoff);
             return Ok(self);
         }
-        if let Some(array) = handoff.script_array() {
-            let root = self
-                .retained_root
-                .ok_or_else(|| fault("retained-root-missing"))?;
-            if Some(root.signature.name.as_str()) != handoff.root_key() {
-                return Err(fault("retained-root-key-drift"));
-            }
-            array.validate_root_binding(root)?;
-            self.retained_handoff = Some(handoff);
-            return Ok(self);
-        }
         let births = handoff
             .births()
             .ok_or_else(|| fault("retained-callable-missing"))?;
@@ -153,13 +142,6 @@ impl<'module> PublishedMirBackendView<'module> {
         self.retained_handoff.and_then(|handoff| handoff.births())
     }
 
-    pub(crate) fn retained_script_array(
-        &self,
-    ) -> Option<&'module crate::mir::builder::FinalizedScriptArrayV1> {
-        self.retained_handoff
-            .and_then(|handoff| handoff.script_array())
-    }
-
     pub(crate) fn retained_root_result(
         &self,
     ) -> Result<
@@ -234,9 +216,6 @@ impl PublishedObjectStorageProfileV1 {
 #[path = "lifecycle_profile_tests.rs"]
 mod profile_tests;
 
-#[cfg(test)]
-#[path = "script_artifact_tests.rs"]
-mod script_artifact_tests;
 
 impl PublishedMirBackendView<'_> {
     /// Same retained source/catalog correspondence for admission and projection.

@@ -49,14 +49,11 @@ pub(crate) fn try_compile_published_view_object(
     Ok(true)
 }
 
-/// Read the compiler's one consumer selection. A retained Script Array root
-/// is admitted by its completed physical input below; a callable lifecycle
-/// consumer first passes the typed Array capability.
+/// Read the compiler's one consumer selection. A callable lifecycle consumer
+/// first passes the typed Array capability.
 fn select_published_route(view: &PublishedMirBackendView<'_>) -> Result<bool, String> {
     let consumer = view.selected_consumer_v1();
-    if matches!(consumer, PublishedConsumerV1::LifecycleV4 | PublishedConsumerV1::AwaitingLifecycleAdmission)
-        && view.retained_script_array().is_none()
-    {
+    if matches!(consumer, PublishedConsumerV1::LifecycleV4 | PublishedConsumerV1::AwaitingLifecycleAdmission) {
         crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
             view.module(),
             "ny-llvmc-obj",
@@ -157,12 +154,10 @@ fn prepare_published_view_program<'module, 'session>(
     for_process: bool,
 ) -> Result<PublishedProgram<'module, 'session>, String> {
     if view.selected_consumer_v1() == PublishedConsumerV1::LifecycleV4 {
-        if view.retained_script_array().is_none() {
-            crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
-                view.module(),
-                "ny-llvmc-obj",
-            )?;
-        }
+        crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
+            view.module(),
+            "ny-llvmc-obj",
+        )?;
         let session = lifecycle_session
             .ok_or("published lifecycle object ingress requires an explicit runtime session")?;
         // The portable root has no layout obligations. Other source cohorts
@@ -322,10 +317,6 @@ mod tests;
 #[cfg(test)]
 #[path = "published_array_source_tests.rs"]
 mod array_source_tests;
-
-#[cfg(all(test, feature = "plugins"))]
-#[path = "published_native_array_c_tests.rs"]
-mod native_array_c_tests;
 
 #[cfg(all(test, feature = "plugins"))]
 #[path = "published_map_source_tests.rs"]

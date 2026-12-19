@@ -278,7 +278,7 @@ fn callable_source_requests_preserve_program_and_caller() {
 fn callable_source_request_carries_parser_composite_ready_token() {
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = crate::mir::test_support::callable_source(
-            "static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)",
+            "static box Helpers { run(value) { return value } }\nHelpers.run(1)",
             crate::parser::ParserBuildConfig::default(),
         );
         assert!(source.composite_source_is_ready());

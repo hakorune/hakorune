@@ -169,7 +169,6 @@ fn map_cleanup_coordinates_follow_physical_block_contraction() {
             PublishedLifecyclePhysicalFunctionRoleV1::Root {
                 result: CompiledEntryRootResultV1::I64,
             },
-            false,
             &[],
             None,
             None,

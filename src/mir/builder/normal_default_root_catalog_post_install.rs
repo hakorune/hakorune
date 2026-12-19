@@ -146,7 +146,7 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
                                     "[freeze:contract][script-source/root-owner-drift]".into()
                                 );
                             }
-                            source.bind_array_root(function)?;
+                            source.bind_script_root(function)?;
                             RootValidation::Script {
                                 key: function.signature.name.clone(),
                                 entry,

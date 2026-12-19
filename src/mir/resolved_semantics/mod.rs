@@ -197,8 +197,8 @@ pub(crate) use record_schema_demand::{
     FullyExplicitRecordLiteralAdmissionV1, RecordSchemaDemandV1,
 };
 pub use records::{
-    BindingKindV1, BindingOriginV1, RegionKindV1, RegionOriginV1, ResolvedAssignmentTargetV1,
-    ResolvedBindingRecordV1, ResolvedControlTransferV1, ResolvedExitOriginV1, ResolvedExitRecordV1,
+    BindingKindV1, BindingOriginV1, RegionOriginV1, ResolvedAssignmentTargetV1,
+    ResolvedControlTransferV1, ResolvedExitOriginV1, ResolvedExitRecordV1,
     ResolvedLexicalRefV1, ScopeKindV1, ScopeOriginV1,
 };
 pub(crate) use resolver::{
@@ -230,7 +230,7 @@ pub(crate) use shadow::{
     ScriptRootDemandWindowSealErrorV1, ScriptRootIfControlAdmissionV1,
     ScriptRootIndexWriteAdmissionV1, ScriptRootMatchControlAdmissionV1,
     ScriptRootQMarkPropagationAdmissionV1, ScriptRootResolvedDemandV1,
-    ScriptRootReturnExitAdmissionV1, ScriptRootRuntimeDispositionV1,
+    ScriptRootRuntimeDispositionV1,
     ScriptRootSemanticDispositionV1, ScriptTransferredBoundaryV1, ScriptTransparentBoundaryV1,
     SourceResolverDeferredV1, VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };

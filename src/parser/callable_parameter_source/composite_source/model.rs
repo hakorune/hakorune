@@ -38,7 +38,6 @@ pub(crate) enum ParserCompositeIncompleteV1 {
     ProgramBodyMissing,
     ProgramStatementOrdinalOverflow,
     ProviderDeclarationMissing,
-    RootTerminalValueMissing,
     ReceiverMissing,
     ArgumentOrdinalOverflow,
 }
@@ -81,10 +80,6 @@ pub(super) enum ParserCompositeResultSyntaxV1 {
 #[derive(Debug)]
 pub(super) enum ParserCompositeRootTerminalV1 {
     FinalSequence {
-        statement: u32,
-        call: ParserCompositeRootMethodCallV1,
-    },
-    RootReturn {
         statement: u32,
         call: ParserCompositeRootMethodCallV1,
     },
@@ -179,20 +174,14 @@ impl ParserCompositeStaticProviderV1 {
 impl ParserCompositeRootTerminalV1 {
     pub(super) const fn statement(&self) -> u32 {
         match self {
-            Self::FinalSequence { statement, .. } | Self::RootReturn { statement, .. } => {
-                *statement
-            }
+            Self::FinalSequence { statement, .. } => *statement,
         }
     }
 
     pub(super) fn call(&self) -> &ParserCompositeRootMethodCallV1 {
         match self {
-            Self::FinalSequence { call, .. } | Self::RootReturn { call, .. } => call,
+            Self::FinalSequence { call, .. } => call,
         }
-    }
-
-    pub(super) const fn is_root_return(&self) -> bool {
-        matches!(self, Self::RootReturn { .. })
     }
 }
 

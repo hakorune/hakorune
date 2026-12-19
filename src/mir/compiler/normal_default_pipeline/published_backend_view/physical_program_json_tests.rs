@@ -858,51 +858,6 @@ fn const_f64_bits_row_preserves_signed_zero_and_nan_payload_bits() {
     }
 }
 
-#[test]
-fn native_float_wire_preserves_signed_zero_and_nan_payload_bits() {
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        MirCompiler::with_options(true)
-            .compile_normal_with_published(
-                request("local a: Array<i64> = [0.0]\nreturn 30"),
-                |view, _| -> Result<(), String> {
-                    let input = view.issue_lifecycle_physical_abi_input()?;
-                    // Encoder-only evidence: this does not admit NaN or unary minus in source.
-                    for bits in [
-                        0u64,
-                        0x8000_0000_0000_0000,
-                        0x7ff8_0000_0000_0042,
-                        0xfff8_0000_0000_0123,
-                        0x7ff0_0000_0000_0001,
-                    ] {
-                        let instruction = MirInstruction::Const {
-                            dst: ValueId::new(0),
-                            value: ConstValue::Float(f64::from_bits(bits)),
-                        };
-                        let encoded = encode_instruction(
-                            None,
-                            &instruction,
-                            &BTreeMap::new(),
-                            0,
-                            None,
-                            Some(&input),
-                            &BTreeMap::new(),
-                            None,
-                            &mut PluginWireDeclarations::default(),
-                        )?;
-                        let decoded: Value =
-                            serde_json::from_str(&serde_json::to_string(&encoded).unwrap())
-                                .unwrap();
-                        assert_eq!(decoded["op"], "const_f64_bits");
-                        assert_eq!(decoded["bits"].as_u64(), Some(bits));
-                    }
-                    Ok(())
-                },
-            )
-            .unwrap();
-    });
-}
-
 include!("physical_program_json_composite_tests.rs");
 
 include!("physical_program_json_owned_fields_tests.rs");

@@ -208,6 +208,10 @@ pub(crate) enum ShadowResolveErrorV0 {
         kind: &'static str,
         site: SourceStmtSiteV1,
     },
+    /// Blueprint §23 A46 `control/return-at-script-root`.
+    ReturnAtScriptRoot {
+        site: SourceStmtSiteV1,
+    },
     UnsupportedStatement {
         kind: &'static str,
         site: SourceStmtSiteV1,
@@ -286,9 +290,13 @@ impl ShadowResolveErrorV0 {
         })
     }
 
-    pub(crate) fn call_diagnostic(&self) -> Option<String> {
+    /// A user diagnostic named by the blueprint §23 table, when the error is one.
+    pub(crate) fn table_diagnostic(&self) -> Option<String> {
         if let Self::UnsupportedBareProvider { provider, arity } = self {
             return Some(provider.diagnostic(*arity));
+        }
+        if let Self::ReturnAtScriptRoot { site } = self {
+            return Some(format!("[control/return-at-script-root] at {:?}", site.node()));
         }
         let Self::BareCallTargetMissing { name, site, suggest_me } = self else {
             return None;

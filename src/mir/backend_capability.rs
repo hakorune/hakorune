@@ -41,7 +41,11 @@ pub(crate) fn enforce_published_lifecycle_backend_supported(
         view.module(),
         input,
     )?;
-    crate::mir::typed_array_backend_capability::enforce_lifecycle_input(view, input)?;
+    // No physical input discharges the global typed-Array Stop.
+    crate::mir::typed_array_backend_capability::enforce_typed_array_backend_supported(
+        view.module(),
+        "ny-llvmc-obj",
+    )?;
     enforce_after_typed_array_backend_supported(view.module(), "ny-llvmc-obj")
 }
 
