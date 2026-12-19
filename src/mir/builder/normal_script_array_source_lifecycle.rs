@@ -1,61 +1,22 @@
-//! Private source acquisition rows issued only by the Script continuation seal.
-//! Numeric storage owns no element Homes. Unknown source capability is explicit;
-//! neither MIR nor runtime handles can manufacture an empty cleanup prefix.
+//! Script typed-array source rows, kept for their first refusal only.
+//! A Script-root `return` is refused in Resolve, so no typed-array Script
+//! completes its root terminal: the rows name the first unavailable local in
+//! source order, else the missing root terminal. No recipe, consumption state
+//! or physical instruction is issued.
 
 use crate::mir::resolved_semantics::{
-    BindingRefV1, BodyExpressionShapeV1, ResolvedInitializerRelationV1, ResolvedLexicalRefV1,
+    BodyExpressionShapeV1, ResolvedInitializerRelationV1, ResolvedLexicalRefV1,
     ResolvedLiteralSourceV1, ScriptRootSemanticDispositionV1, SourceBindingSiteV1,
-    SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, VerifiedResolvedScriptV1,
+    SourceNodeSiteV1, SourcePathSegmentV1, VerifiedResolvedScriptV1,
     VerifiedScriptRootDemandWindowV1,
 };
-use hakorune_runtime::typed_array_contract_spec::{parse_annotation, ArrayElementContractSpec};
+use hakorune_runtime::typed_array_contract_spec::parse_annotation;
 use std::collections::{BTreeMap, BTreeSet};
-#[path = "normal_script_array_root_terminal.rs"]
-pub(super) mod root_terminal;
-use root_terminal::RootTerminalCoverage;
-#[path = "normal_script_array_lifecycle_recipe.rs"]
-pub(in crate::mir::builder) mod recipe;
-
-#[derive(Debug, PartialEq, Eq)]
-enum LocalProgress {
-    Pending,
-    InFlight,
-    Completed,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum Cutpoint {
-    BeforeAllocation,
-    AcquiredBeforeClaim,
-    Claimed,
-    ChildEvaluating(SourceExprSiteV1),
-    ChildReady(SourceExprSiteV1),
-    Written(SourceExprSiteV1),
-    FaultUnwind,
-    LocalCommit,
-    CallerExit,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-struct ArraySourceLifecycle {
-    initializer: ResolvedInitializerRelationV1,
-    spec: ArrayElementContractSpec,
-    cutpoints: Box<[Cutpoint]>,
-    // Each row names one actual Home, in release order. Aliases add none.
-    caller_homes: Box<[BindingRefV1]>,
-    progress: LocalProgress,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum ArraySourceCoverage {
-    Available(ArraySourceLifecycle),
-    Unavailable(&'static str),
-}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(in crate::mir::builder) struct ArraySourceLifecycleRows {
-    rows: BTreeMap<SourceNodeSiteV1, ArraySourceCoverage>,
-    terminal: RootTerminalCoverage,
+    /// Each root typed-array local and its unavailable reason, if any.
+    rows: BTreeMap<SourceNodeSiteV1, Option<&'static str>>,
 }
 
 impl ArraySourceLifecycleRows {
@@ -64,22 +25,10 @@ impl ArraySourceLifecycleRows {
         window: &VerifiedScriptRootDemandWindowV1,
     ) -> Result<Self, &'static str> {
         let mut result = Self::default();
-        let mut homes = Vec::new();
         let mut aliases = BTreeSet::new();
         let mut prefix_available = true;
         let source = &product.core().data().expression_source;
-        for (ordinal, entry) in window.entries().iter().enumerate() {
-            if product
-                .body_shape()
-                .statements()
-                .iter()
-                .any(|row| row.site() == entry.site() && row.is_return())
-            {
-                result.terminal =
-                    RootTerminalCoverage::issue(product, window, ordinal, prefix_available, &homes);
-                prefix_available = false;
-                continue;
-            }
+        for entry in window.entries() {
             if matches!(
                 entry.semantic(),
                 ScriptRootSemanticDispositionV1::Transparent(_)
@@ -110,31 +59,21 @@ impl ArraySourceLifecycleRows {
                 .transpose()
                 .map_err(|_| "invalid-array-annotation")?
                 .flatten();
-            if let Some(spec) = spec {
-                let coverage = if !prefix_available {
-                    ArraySourceCoverage::Unavailable("caller-prefix-capability")
+            if spec.is_some() {
+                let unavailable = if !prefix_available {
+                    Some("caller-prefix-capability")
                 } else {
-                    match array_cutpoints(product, relation) {
-                        Ok(cutpoints) => ArraySourceCoverage::Available(ArraySourceLifecycle {
-                            initializer: (*relation).clone(),
-                            spec,
-                            cutpoints,
-                            caller_homes: homes.iter().rev().copied().collect(),
-                            progress: LocalProgress::Pending,
-                        }),
-                        Err(reason) => ArraySourceCoverage::Unavailable(reason),
-                    }
+                    array_capability(product, relation).err()
                 };
-                let available = matches!(coverage, ArraySourceCoverage::Available(_));
+                let available = unavailable.is_none();
                 if result
                     .rows
-                    .insert(entry.site().node().clone(), coverage)
+                    .insert(entry.site().node().clone(), unavailable)
                     .is_some()
                 {
                     return Err("duplicate-array-local");
                 }
                 if available {
-                    homes.push(relation.binding());
                     aliases.insert(relation.binding());
                 } else {
                     prefix_available = false;
@@ -158,14 +97,29 @@ impl ArraySourceLifecycleRows {
                 }
             }
         }
-        if result.rows.is_empty() {
-            result.terminal = RootTerminalCoverage::NotSelected;
-        }
         Ok(result)
     }
 
-    pub(super) fn consume(
-        &mut self,
+    /// The first refusal of a Script with root typed-array locals: the first
+    /// unavailable local in source order, else the root terminal that no
+    /// Script-root `return` can issue. No typed-array local: Ok.
+    pub(super) fn refuse_selected(&self) -> Result<(), String> {
+        if let Some(reason) = self.rows.values().find_map(|reason| *reason) {
+            return Err(format!(
+                "[freeze:contract][script-array/source-lifecycle-unavailable] {reason}"
+            ));
+        }
+        if self.rows.is_empty() {
+            Ok(())
+        } else {
+            Err(freeze("root-terminal-unissued"))
+        }
+    }
+
+    /// A Script local reaching lowering: an untyped local passes; a typed one
+    /// has no root row (a selected Script was refused before lowering).
+    pub(super) fn refuse_unselected_local(
+        &self,
         relation: &ResolvedInitializerRelationV1,
     ) -> Result<(), String> {
         let spec = relation
@@ -180,145 +134,15 @@ impl ArraySourceLifecycleRows {
         else {
             return Err(freeze("local-site"));
         };
-        let completed_homes = self
-            .rows
-            .values()
-            .filter_map(|row| match row {
-                ArraySourceCoverage::Available(row) if row.progress == LocalProgress::Completed => {
-                    Some(row.initializer.binding())
-                }
-                _ => None,
-            })
-            .collect::<BTreeSet<_>>();
-        let slot = self.rows.get_mut(statement.node());
-        let Some(spec) = spec else {
-            return if slot.is_none() {
-                Ok(())
-            } else {
-                Err(freeze("annotation-drift"))
-            };
-        };
-        let Some(slot) = slot else {
-            return Err(freeze("missing-row"));
-        };
-        match slot {
-            ArraySourceCoverage::Available(row) => {
-                if row.initializer != *relation || row.spec != spec {
-                    return Err(freeze("source-drift"));
-                }
-                if row.progress != LocalProgress::Pending {
-                    return Err(freeze("duplicate-consume"));
-                }
-                if row
-                    .caller_homes
-                    .iter()
-                    .any(|binding| !completed_homes.contains(binding))
-                {
-                    return Err(freeze("prior-home-not-completed"));
-                }
-                row.progress = LocalProgress::InFlight;
-                Ok(())
-            }
-            ArraySourceCoverage::Unavailable(reason) => Err(format!(
+        match (spec, self.rows.get(statement.node())) {
+            (None, None) => Ok(()),
+            (None, Some(_)) => Err(freeze("annotation-drift")),
+            (Some(_), None) => Err(freeze("missing-row")),
+            (Some(_), Some(Some(reason))) => Err(format!(
                 "[freeze:contract][script-array/source-lifecycle-unavailable] {reason}"
             )),
+            (Some(_), Some(None)) => Err(freeze("root-terminal-unissued")),
         }
-    }
-
-    pub(super) fn require_root_for(
-        &self,
-        relation: &ResolvedInitializerRelationV1,
-    ) -> Result<(), String> {
-        if let SourceBindingSiteV1::Local { statement, .. } = relation.declaration_site() {
-            if self.rows.contains_key(statement.node()) {
-                return self.require_root();
-            }
-        }
-        Ok(())
-    }
-
-    pub(super) fn require_root(&self) -> Result<(), String> {
-        if matches!(self.terminal, RootTerminalCoverage::NotSelected) {
-            return if self.rows.is_empty() {
-                Ok(())
-            } else {
-                Err(freeze("root-selection-drift"))
-            };
-        }
-        self.terminal.require().map(|_| ()).map_err(freeze)
-    }
-
-    pub(super) fn complete(
-        &mut self,
-        relation: &ResolvedInitializerRelationV1,
-    ) -> Result<(), String> {
-        let SourceBindingSiteV1::Local { statement, .. } = relation.declaration_site() else {
-            return Err(freeze("local-site"));
-        };
-        let Some(coverage) = self.rows.get_mut(statement.node()) else {
-            return Ok(());
-        };
-        let ArraySourceCoverage::Available(row) = coverage else {
-            return Err(freeze("incomplete-local"));
-        };
-        if row.initializer != *relation || row.progress != LocalProgress::InFlight {
-            return Err(freeze("incomplete-local"));
-        }
-        row.progress = LocalProgress::Completed;
-        Ok(())
-    }
-
-    pub(in crate::mir::builder) fn terminal(
-        &self,
-    ) -> Result<Option<&root_terminal::RootTerminal>, String> {
-        match &self.terminal {
-            RootTerminalCoverage::NotSelected => Ok(None),
-            terminal => terminal.require().map(Some).map_err(freeze),
-        }
-    }
-
-    pub(in crate::mir::builder) fn bindings(&self) -> Result<Vec<BindingRefV1>, String> {
-        self.finish_root()?;
-        self.rows
-            .values()
-            .map(|row| match row {
-                ArraySourceCoverage::Available(row) => Ok(row.initializer.binding()),
-                _ => Err(freeze("incomplete-local")),
-            })
-            .collect()
-    }
-
-    pub(in crate::mir::builder) fn finish_root(&self) -> Result<(), String> {
-        self.require_root()?;
-        self.finish()?;
-        if matches!(self.terminal, RootTerminalCoverage::NotSelected) {
-            return Ok(());
-        }
-        let terminal = self.terminal.require().map_err(freeze)?;
-        let homes = self
-            .rows
-            .values()
-            .rev()
-            .map(|row| match row {
-                ArraySourceCoverage::Available(row) => Ok(row.initializer.binding()),
-                _ => Err(freeze("incomplete-local")),
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        if terminal.homes() != homes.as_slice() {
-            return Err(freeze("terminal-home-drift"));
-        }
-        Ok(())
-    }
-
-    fn finish(&self) -> Result<(), String> {
-        if self
-            .rows
-            .values()
-            .any(|row| !matches!(row, ArraySourceCoverage::Available(row) if row.progress == LocalProgress::Completed))
-        {
-            return Err(freeze("unconsumed-row"));
-        }
-        Ok(())
     }
 }
 
@@ -333,10 +157,12 @@ fn primitive(literal: Option<&ResolvedLiteralSourceV1>) -> bool {
     )
 }
 
-fn array_cutpoints(
+/// Whether a typed-array initializer is a literal of primitive elements in
+/// source order; the first failed condition names the unavailable reason.
+fn array_capability(
     product: &VerifiedResolvedScriptV1,
     relation: &ResolvedInitializerRelationV1,
-) -> Result<Box<[Cutpoint]>, &'static str> {
+) -> Result<(), &'static str> {
     let site = relation.initializer_site().ok_or("missing-initializer")?;
     let shape = product.body_shape();
     let element_count = shape
@@ -359,11 +185,6 @@ fn array_cutpoints(
         return Err("element-cardinality");
     }
     elements.sort_by_key(|row| row.role());
-    let mut cutpoints = vec![
-        Cutpoint::BeforeAllocation,
-        Cutpoint::AcquiredBeforeClaim,
-        Cutpoint::Claimed,
-    ];
     for (index, element) in elements.iter().enumerate() {
         if element.role() != &SourcePathSegmentV1::Element(index as u32) {
             return Err("element-order");
@@ -377,20 +198,8 @@ fn array_cutpoints(
         ) {
             return Err("child-capability");
         }
-        // Integer/Bool/Float proves no child Home. It does not prove a numeric
-        // write succeeds: range/type checking remains an explicit Fault cutpoint.
-        cutpoints.extend([
-            Cutpoint::ChildEvaluating(element.child().clone()),
-            Cutpoint::ChildReady(element.child().clone()),
-            Cutpoint::Written(element.child().clone()),
-        ]);
     }
-    cutpoints.extend([
-        Cutpoint::FaultUnwind,
-        Cutpoint::LocalCommit,
-        Cutpoint::CallerExit,
-    ]);
-    Ok(cutpoints.into_boxed_slice())
+    Ok(())
 }
 
 fn freeze(reason: &str) -> String {

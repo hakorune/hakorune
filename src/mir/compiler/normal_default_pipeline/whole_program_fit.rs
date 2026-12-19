@@ -110,20 +110,15 @@ fn whole_program_fit_v1<'module>(view: &PublishedMirBackendView<'module>) -> Fit
 }
 
 /// The Fit of the final view of the placed module, and that view once its
-/// lifecycle contract is admitted (the contract runs here once). A Script
-/// Array root keeps its own contract and is not admitted again. The storage
+/// lifecycle contract is admitted (the contract runs here once). The storage
 /// profile is read only by the contract that needs it.
 pub(super) fn evaluate_v1<'module>(
     view: PublishedMirBackendView<'module>,
     profile: Result<&'module PublishedObjectStorageProfileV1, &String>,
 ) -> (FitV1<'module>, Result<PublishedMirBackendView<'module>, String>) {
-    let admitted = if view.retained_script_array().is_some() {
-        Ok(view)
-    } else {
-        match profile {
-            Ok(profile) => super::lifecycle_admission::admit_lifecycle_contract(view, profile),
-            Err(error) => Err(FitRefusalV1::Broken(error.clone())),
-        }
+    let admitted = match profile {
+        Ok(profile) => super::lifecycle_admission::admit_lifecycle_contract(view, profile),
+        Err(error) => Err(FitRefusalV1::Broken(error.clone())),
     };
     match admitted {
         Ok(view) => (whole_program_fit_v1(&view), Ok(view)),

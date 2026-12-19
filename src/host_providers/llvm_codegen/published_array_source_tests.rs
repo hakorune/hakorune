@@ -157,12 +157,12 @@ fn unsupported_typed_array_and_loop_sources_keep_their_pre_effect_stop() {
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
     for (source, kind) in [
-        ("local a: Array<String> = []\nreturn 30", "Local"),
-        ("local a: PackedArray<i64> = []\nreturn 30", "Local"),
-        ("local a: Array<i64>\nreturn 30", "Local"),
-        ("local a = []\nlocal b: Array<i64> = a\nreturn 30", "Local"),
+        ("local a: Array<String> = []", "Local"),
+        ("local a: PackedArray<i64> = []", "Local"),
+        ("local a: Array<i64>", "Local"),
+        ("local a = []\nlocal b: Array<i64> = a", "Local"),
         (
-            "local i = 0\nloop(i < 2) { local a = [10, 20] i = i + 1 }\nreturn 30",
+            "local i = 0\nloop(i < 2) { local a = [10, 20] i = i + 1 }",
             "Loop",
         ),
     ] {
@@ -227,288 +227,60 @@ fn instance_declaration_only_retains_unit_completion() {
 }
 
 #[test]
-fn numeric_typed_array_materialized_source_keeps_one_claim_and_backend_stop() {
-    use crate::mir::function::{TypedArrayContractBoundary, TypedArrayContractSourceIdentity};
+fn typed_array_source_lifecycle_keeps_its_first_refusal_without_a_root_return() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for element in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"] {
-        let source = format!("local a: Array<{element}> = [10, 20]\nreturn 30");
-        let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
-            materialize_normal_callable_program_v1(
-                source,
-                crate::parser::ParserBuildConfig::default(),
-            )
-            .unwrap()
-        else {
-            panic!("source identity required")
-        };
-        let result = MirCompiler::with_options(false)
-            .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
-                source,
-                None,
-                Default::default(),
-            ))
-            .unwrap_or_else(|error| panic!("{element}: {error}"));
-        assert!(
-            result.verification_result.is_ok(),
-            "{element}: {:?}",
-            result.verification_result
-        );
-        let root = result.module.functions.get("main").unwrap();
-        use crate::mir::instruction::InvokeOperation;
-        let instructions: Vec<_> = root
-            .blocks
-            .values()
-            .flat_map(|b| b.all_instructions())
-            .collect();
-        let allocations: Vec<_> = instructions
-            .iter()
-            .filter_map(|i| match i {
-                MirInstruction::InvokeNormalResult { dst, .. } => Some(*dst),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(allocations.len(), 1);
-        let claims: Vec<_> = instructions
-            .iter()
-            .filter_map(|i| match i {
-                MirInstruction::Invoke {
-                    operation: InvokeOperation::ArrayStateContractClaim { contract_id, array },
-                    ..
-                } => Some((contract_id, *array)),
-                _ => None,
-            })
-            .collect();
-        let [(claim_id, array)] = claims.as_slice() else {
-            panic!("one preclaim")
-        };
-        assert_eq!(*array, allocations[0]);
-        assert_eq!(
-            instructions
-                .iter()
-                .filter(|i| matches!(
-                    i,
-                    MirInstruction::Invoke {
-                        operation: InvokeOperation::ArrayElementWrite { .. },
-                        ..
-                    }
-                ))
-                .count(),
-            2
-        );
-        assert!(!instructions.iter().any(|i| matches!(
-            i,
-            MirInstruction::ArrayElementWrite { .. }
-                | MirInstruction::ArrayStateContractClaim { .. }
-                | MirInstruction::NewBox { .. }
-        )));
-        let [source_row] = root.metadata.typed_array_contract_sources.as_slice() else {
-            panic!("one source claim")
-        };
-        assert_eq!(&source_row.contract_id, *claim_id);
-        assert_eq!(source_row.boundary, TypedArrayContractBoundary::LocalInit);
-        assert!(matches!(
-            source_row.source_identity,
-            TypedArrayContractSourceIdentity::LocalSlot(_)
-        ));
-        assert_eq!(source_row.element_spec.element.source_name(), element);
-        let [carrier] = root.metadata.typed_array_element_contracts.as_slice() else {
-            panic!("one refreshed carrier")
-        };
-        assert_eq!(carrier.contract_id, source_row.contract_id);
-        assert_eq!(carrier.source_identity, source_row.source_identity);
-        assert_eq!(carrier.element_spec, source_row.element_spec);
-        assert!(carrier.runtime_check_required);
-        let view = crate::mir::function::PublishedMirBackendView::try_new(&result.module).unwrap();
-        let dir = std::env::temp_dir().join(format!(
-            "hako-typed-source-{element}-{}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        let error =
-            compile_published_view_object(&view, dir.join("source.o").to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
-                .unwrap_err();
-        assert!(
-            error.contains("typed_array_contract_backend_unsupported"),
-            "{error}"
-        );
-        let error = emit_published_view_exe(
-            &view,
-            dir.join("source").to_str().unwrap(),
-            &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(Some("target/release")),
-            &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
-            None,
-        )
-        .unwrap_err();
-        assert!(
-            error.contains("typed_array_contract_backend_unsupported"),
-            "{error}"
-        );
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
-        std::fs::remove_dir(dir).unwrap();
-    }
-}
-
-#[test]
-fn typed_array_source_lifecycle_consumes_real_prefix_and_stops_unknown_children() {
-    use crate::runner::modes::common_util::normal_callable::{
-        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
-    };
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for (text, expected_error) in [
-        ("local n = 30\nlocal a: Array<i64> = [10]\nlocal alias = a\nlocal b: Array<u8> = [20]\nreturn 30", None),
-        ("local s = \"x\"\nlocal a: Array<i64> = []\nreturn 30", Some("caller-prefix-capability")),
-        ("local a: Array<i64> = [[10]]\nreturn 30", Some("child-capability")),
-        ("local a: Array<i64> = [\"x\"]\nreturn 30", Some("child-capability")),
+    for (text, expected) in [
+        (
+            "local n = 30\nlocal a: Array<i64> = [10]\nlocal alias = a\nlocal b: Array<u8> = [20]",
+            "[freeze:contract][script-array/source-lifecycle-root-terminal-unissued]",
+        ),
+        ("local a: Array<i64> = []", "[freeze:contract][script-array/source-lifecycle-root-terminal-unissued]"),
+        ("local s = \"x\"\nlocal a: Array<i64> = []", "[script-array/source-lifecycle-unavailable] caller-prefix-capability"),
+        ("local a: Array<i64> = [[10]]", "[script-array/source-lifecycle-unavailable] child-capability"),
+        ("local a: Array<i64> = [\"x\"]", "[script-array/source-lifecycle-unavailable] child-capability"),
     ] {
         let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
             materialize_normal_callable_program_v1(text, Default::default()).unwrap()
         else { panic!("source-backed required") };
-        let result = MirCompiler::with_options(false).compile_normal(
-            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
-        );
-        if let Some(reason) = expected_error {
-            let error = match result { Err(error) => error, Ok(_) => panic!("expected stop: {text}") };
-            assert!(error.contains("[script-array/source-lifecycle-unavailable]"), "{error}");
-            assert!(error.contains(reason), "{error}");
-        } else {
-            let result = result.unwrap();
-            assert!(result.verification_result.is_ok(), "{:?}", result.verification_result);
-            let view = crate::mir::function::PublishedMirBackendView::try_new(&result.module).unwrap();
-            let dir = std::env::temp_dir().join(format!("hako-array-prefix-stop-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
-            let error = compile_published_view_object(&view, dir.join("source.o").to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test()).unwrap_err();
-            assert!(error.contains("typed_array_contract_backend_unsupported"), "{error}");
-            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
-            std::fs::remove_dir(dir).unwrap();
-        }
+        let error = MirCompiler::with_options(false)
+            .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()))
+            .map(|_| ())
+            .expect_err(text);
+        assert!(error.contains(expected), "{text}: {error}");
     }
 }
 
 #[test]
-fn typed_array_real_source_requires_explicit_root_completion() {
+fn typed_array_script_root_return_is_refused_in_resolve() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for (text, reason) in [
-        ("local a: Array<i64> = []", Some("root-terminal-unissued")),
-        (
-            "local a: Array<i64> = []\nlocal s = \"x\"\nreturn 30",
-            Some("root-prefix-capability"),
-        ),
-        (
-            "local a: Array<i64> = []\nreturn true",
-            Some("root-result-capability"),
-        ),
-        ("local a: Array<i64> = []\nreturn", None),
+    for text in [
+        "local a: Array<i64> = []\nreturn 30",
+        "local a: Array<i64> = []\nreturn",
+        "local a: Array<i64> = []\nlocal s = \"x\"\nreturn 30",
+        "local a: Array<i64> = []\nreturn true",
+        "local a: Array<i64> = [10, 20]\nlocal alias = a\nlocal b: Array<u8> = []\nreturn 30",
     ] {
-        let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
-            materialize_normal_callable_program_v1(text, Default::default()).unwrap()
-        else {
-            panic!("source-backed")
-        };
-        let result = MirCompiler::with_options(false).compile_normal(
-            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
-        );
-        if let Some(reason) = reason {
-            let error = match result {
-                Err(error) => error,
-                Ok(_) => panic!("expected capability stop"),
+        for optimize in [false, true] {
+            let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
+                materialize_normal_callable_program_v1(text, Default::default()).unwrap()
+            else {
+                panic!("source-backed")
             };
-            assert!(error.contains(reason), "{error}");
-        } else {
-            let result = result.unwrap();
-            assert!(
-                result.verification_result.is_ok(),
-                "{:?}",
-                result.verification_result
-            );
-            let view =
-                crate::mir::function::PublishedMirBackendView::try_new(&result.module).unwrap();
-            let dir =
-                std::env::temp_dir().join(format!("hako-array-bare-root-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
-            let error =
-                compile_published_view_object(&view, dir.join("root.o").to_str().unwrap(), None, &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test())
-                    .unwrap_err();
-            assert!(
-                error.contains("typed_array_contract_backend_unsupported"),
-                "{error}"
-            );
-            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
-            std::fs::remove_dir(dir).unwrap();
+            let error = MirCompiler::with_options(optimize)
+                .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
+                    source,
+                    None,
+                    Default::default(),
+                ))
+                .map(|_| ())
+                .expect_err(text);
+            assert!(error.contains("[control/return-at-script-root]"), "{text}: {error}");
         }
     }
-}
-
-#[test]
-fn selected_typed_array_published_requires_runtime_before_artifacts() {
-    use crate::runner::modes::common_util::normal_callable::{
-        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
-    };
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    hakorune_runtime::test_support::with_env_var(
-        "HAKO_TYPED_OBJECT_STORE",
-        "not-a-selected-script-profile",
-        || {
-            for optimize in [false, true] {
-                for terminal in ["return 30", "return"] {
-                    let text = format!("local a: Array<i64> = [10, 20]\nlocal alias = a\nlocal b: Array<u8> = []\n{terminal}");
-                    let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
-                        materialize_normal_callable_program_v1(text, Default::default()).unwrap()
-                    else {
-                        panic!("source-backed")
-                    };
-                    let directory = tempfile::tempdir().unwrap();
-                    let mut calls = 0;
-                    MirCompiler::with_options(optimize)
-                        .compile_normal_with_published(
-                            NormalCompileRequestV1::for_mir_mode_callable_source(
-                                source,
-                                None,
-                                Default::default(),
-                            ),
-                            |view, verification| {
-                                calls += 1;
-                                assert!(verification.is_ok());
-                                assert!(view.retained_script_array().is_some());
-                                assert_eq!(
-                                    view.route(),
-                                    PublishedStaticMethodRouteV1::UnsupportedBeforeObject
-                                );
-                                assert!(view.lifecycle_storage_profile().is_none());
-                                let object_error = try_compile_published_view_object(
-                                    view,
-                                    directory.path().join("source.o").to_str().unwrap(),
-                                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
-                                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
-                                )
-                                .unwrap_err();
-                                let exe_error = emit_published_view_exe(
-                                    view,
-                                    directory.path().join("source").to_str().unwrap(),
-                                    &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(None),
-                                    &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(),
-                                    None,
-                                )
-                                .unwrap_err();
-                                for error in [object_error, exe_error] {
-                                    assert!(
-                                        error.contains("requires an explicit runtime directory"),
-                                        "{error}"
-                                    );
-                                }
-                                assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
-                                Ok(())
-                            },
-                        )
-                        .unwrap();
-                    assert_eq!(calls, 1);
-                }
-            }
-        },
-    );
 }

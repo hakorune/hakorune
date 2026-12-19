@@ -166,7 +166,6 @@ pub(crate) fn issue_portable_string_input(
         PublishedLifecyclePhysicalFunctionRoleV1::Root {
             result: CompiledEntryRootResultV1::I64,
         },
-        false,
         &[],
         None,
         None,
@@ -225,59 +224,52 @@ pub(crate) fn emit_lifecycle_physical_abi_json(
         json!(input.process_result_site()),
     );
     object.insert("fault_abi_version".into(), json!(input.fault_abi_version()));
-    if input.program().is_native_array() {
-        object.insert(
-            "runtime_requirements".into(),
-            json!({"kind": "native_array", "abi_version": 1}),
-        );
-    } else {
-        object.insert(
-            "storage_profile".into(),
-            json!(input
-                .storage_profile()
-                .ok_or_else(|| fault("storage-profile-missing"))?),
-        );
-        object.insert(
-            "layouts".into(),
-            Value::Array(
-                input
-                    .layouts()
-                    .iter()
-                    .map(|layout| {
-                        let mut row = json!({
-                            "object_id": layout.object_id(),
-                            "runtime_type_id": layout.runtime_type_id(),
-                            "field_count": layout.field_count(),
-                            "fields": layout.fields().iter().map(|field| json!({
-                                "declaration_ordinal": field.declaration_ordinal(),
-                                "runtime_slot": field.runtime_slot(),
-                                "storage_kind": field.storage_kind(),
-                            })).collect::<Vec<_>>(),
-                            "owned_residences": layout.owned_residences(),
-                            "owned_object_residences": layout.owned_object_residences().iter()
-                                .map(|(ordinal, child)| json!({"field_ordinal": ordinal, "child_object_id": child}))
-                                .collect::<Vec<_>>(),
-                        });
-                        if let Some(plan) = layout.direct_placement() {
-                            let mut end: Vec<_> = plan.children.iter().rev().map(|(field, child)| json!({
-                                "kind": "object_field", "field_ordinal": field,
-                                "child_object_id": child.declaration_index(),
-                            })).collect();
-                            end.push(json!({"kind": "release_outer"}));
-                            row.as_object_mut().expect("object row").insert("placement".into(), json!({
-                                "kind": "direct_v0", "representation": "unique_pointer_word_v0",
-                                "target_layout": crate::mir::function::DirectObjectPlacementV1::TARGET,
-                                "descriptor_object_id": layout.object_id(), "size": plan.size, "align": plan.align,
-                                "parent_offset": 0, "cursor_offset": 8, "field_offsets": plan.field_offsets,
-                                "end": end,
-                            }));
-                        }
-                        row
-                    })
-                    .collect(),
-            ),
-        );
-    }
+    object.insert(
+        "storage_profile".into(),
+        json!(input
+            .storage_profile()
+            .ok_or_else(|| fault("storage-profile-missing"))?),
+    );
+    object.insert(
+        "layouts".into(),
+        Value::Array(
+            input
+                .layouts()
+                .iter()
+                .map(|layout| {
+                    let mut row = json!({
+                        "object_id": layout.object_id(),
+                        "runtime_type_id": layout.runtime_type_id(),
+                        "field_count": layout.field_count(),
+                        "fields": layout.fields().iter().map(|field| json!({
+                            "declaration_ordinal": field.declaration_ordinal(),
+                            "runtime_slot": field.runtime_slot(),
+                            "storage_kind": field.storage_kind(),
+                        })).collect::<Vec<_>>(),
+                        "owned_residences": layout.owned_residences(),
+                        "owned_object_residences": layout.owned_object_residences().iter()
+                            .map(|(ordinal, child)| json!({"field_ordinal": ordinal, "child_object_id": child}))
+                            .collect::<Vec<_>>(),
+                    });
+                    if let Some(plan) = layout.direct_placement() {
+                        let mut end: Vec<_> = plan.children.iter().rev().map(|(field, child)| json!({
+                            "kind": "object_field", "field_ordinal": field,
+                            "child_object_id": child.declaration_index(),
+                        })).collect();
+                        end.push(json!({"kind": "release_outer"}));
+                        row.as_object_mut().expect("object row").insert("placement".into(), json!({
+                            "kind": "direct_v0", "representation": "unique_pointer_word_v0",
+                            "target_layout": crate::mir::function::DirectObjectPlacementV1::TARGET,
+                            "descriptor_object_id": layout.object_id(), "size": plan.size, "align": plan.align,
+                            "parent_offset": 0, "cursor_offset": 8, "field_offsets": plan.field_offsets,
+                            "end": end,
+                        }));
+                    }
+                    row
+                })
+                .collect(),
+        ),
+    );
     serde_json::to_string(&root).map_err(|error| fault(&format!("serialize:{error}")))
 }
 
@@ -399,12 +391,6 @@ fn encode_instruction(
             dst,
             value: ConstValue::Bool(boolean),
         } => json!({ "op": "const_bool", "dst": value(dst), "value": boolean }),
-        MirInstruction::Const {
-            dst,
-            value: ConstValue::Float(float),
-        } if abi_input.is_some_and(|input| input.program().is_native_array()) => {
-            const_f64_bits_row(dst, *float)
-        }
         MirInstruction::Const {
             dst,
             value: ConstValue::Integer(integer),
@@ -684,8 +670,10 @@ fn required_site(site: Option<u64>, required: bool) -> Result<Option<u64>, Strin
     Ok(site)
 }
 
-/// A native float constant as its exact bit pattern: signed zero and NaN
-/// payloads survive the wire.
+/// A float constant as its exact bit pattern: signed zero and NaN payloads
+/// survive the wire. The C reader keeps `const_f64_bits` (fixed native-array
+/// inputs); no Rust route emits it since the Script typed-array root retired.
+#[cfg(test)]
 fn const_f64_bits_row(dst: &ValueId, float: f64) -> Value {
     json!({ "op": "const_f64_bits", "dst": value(dst), "bits": float.to_bits() })
 }

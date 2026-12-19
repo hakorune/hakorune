@@ -5,7 +5,7 @@ use crate::mir::resolved_semantics::{
     VerifiedScriptRootDemandEntryV1,
 };
 
-pub(super) fn source(
+fn source(
     text: &str,
     unit: u32,
 ) -> (VerifiedResolvedScriptV1, VerifiedScriptRootDemandWindowV1) {
@@ -46,198 +46,104 @@ pub(super) fn source(
     (product, window)
 }
 
+fn unavailable(error: String, reason: &str) {
+    assert_eq!(
+        error,
+        format!("[freeze:contract][script-array/source-lifecycle-unavailable] {reason}")
+    );
+}
+
+const ROOT_TERMINAL_UNISSUED: &str =
+    "[freeze:contract][script-array/source-lifecycle-root-terminal-unissued]";
+
 #[test]
-fn all_numeric_specs_preserve_cutpoints_and_consume_exactly_once() {
+fn all_numeric_specs_select_an_available_row_without_a_root_terminal() {
     for spec in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"] {
         let (product, window) = source(&format!("local a: Array<{spec}> = [10, 20]"), 0);
-        let mut rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
+        let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
         let relation = product.expression_source().initializers().next().unwrap();
-        let ArraySourceCoverage::Available(row) = rows.rows.values().next().unwrap() else {
-            panic!("available: {:?}", rows)
-        };
-        assert_eq!(row.spec.element.source_name(), spec);
-        assert!(row.caller_homes.is_empty());
-        assert_eq!(row.cutpoints.len(), 12);
-        assert!(matches!(row.cutpoints[0], Cutpoint::BeforeAllocation));
-        assert!(matches!(row.cutpoints[1], Cutpoint::AcquiredBeforeClaim));
-        assert!(matches!(row.cutpoints[2], Cutpoint::Claimed));
-        for (index, group) in row.cutpoints[3..9].chunks_exact(3).enumerate() {
-            let Cutpoint::ChildEvaluating(site) = &group[0] else {
-                panic!("child")
-            };
-            assert_eq!(group[1], Cutpoint::ChildReady(site.clone()));
-            assert_eq!(group[2], Cutpoint::Written(site.clone()));
-            assert_eq!(
-                site.node(),
-                SourcePathV1::from_node(relation.initializer_site().unwrap().node())
-                    .child(SourcePathSegmentV1::Element(index as u32))
-                    .expr()
-                    .node()
-            );
-        }
+        assert_eq!(rows.rows.values().collect::<Vec<_>>(), [&None]);
+        assert_eq!(rows.refuse_selected().unwrap_err(), ROOT_TERMINAL_UNISSUED);
         assert_eq!(
-            &row.cutpoints[9..],
-            &[
-                Cutpoint::FaultUnwind,
-                Cutpoint::LocalCommit,
-                Cutpoint::CallerExit
-            ]
+            rows.refuse_unselected_local(relation).unwrap_err(),
+            ROOT_TERMINAL_UNISSUED
         );
-        assert!(rows.finish().unwrap_err().contains("unconsumed-row"));
-        rows.consume(relation).unwrap();
-        rows.complete(relation).unwrap();
-        rows.finish().unwrap();
-        assert!(rows
-            .consume(relation)
-            .unwrap_err()
-            .contains("duplicate-consume"));
     }
 }
 
 #[test]
-fn committed_homes_unwind_in_reverse_and_aliases_do_not_duplicate_them() {
+fn no_typed_array_local_is_not_selected() {
+    for text in ["local n = 30\nprint(n)", "local x = []", "30"] {
+        let (product, window) = source(text, 0);
+        let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
+        assert!(rows.rows.is_empty(), "{text}");
+        rows.refuse_selected().unwrap();
+        for relation in product.expression_source().initializers() {
+            rows.refuse_unselected_local(relation).unwrap();
+        }
+    }
+}
+
+#[test]
+fn aliases_keep_later_typed_rows_available() {
     let (product, window) = source(
         "local n = 30\nlocal a: Array<i64> = []\nlocal alias = a\nlocal b: Array<u8> = [10]\nlocal alias2 = alias\nlocal c: Array<i64> = [20]", 0);
-    let mut rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
-    let relations: Vec<_> = product.expression_source().initializers().collect();
-    let SourceBindingSiteV1::Local { statement, .. } = relations[5].declaration_site() else {
-        panic!("Local")
-    };
-    let ArraySourceCoverage::Available(row) = &rows.rows[statement.node()] else {
-        panic!("available")
-    };
-    assert_eq!(
-        &*row.caller_homes,
-        &[relations[3].binding(), relations[1].binding()]
-    );
-    for relation in relations {
-        rows.consume(relation).unwrap();
-        rows.complete(relation).unwrap();
-    }
-    rows.finish().unwrap();
+    let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
+    assert_eq!(rows.rows.values().collect::<Vec<_>>(), [&None, &None, &None]);
+    assert_eq!(rows.refuse_selected().unwrap_err(), ROOT_TERMINAL_UNISSUED);
 }
 
 #[test]
-fn unknown_or_invalidated_source_never_manufactures_empty_obligations() {
-    for text in [
-        "local a: Array<i64> = [[10]]",
-        "local a: Array<i64> = [\"x\"]",
-        "local a: Array<i64> = [null]",
-        "local s = \"x\"\nlocal a: Array<i64> = []",
-        "local x = []\nlocal a: Array<i64> = []",
-        "local a: Array<i64> = []\na = []\nlocal b: Array<i64> = []",
-        "local n = 1\nn += 1\nlocal b: Array<i64> = []",
+fn unknown_or_invalidated_source_names_the_first_unavailable_reason() {
+    for (text, reason) in [
+        ("local a: Array<i64> = [[10]]", "child-capability"),
+        ("local a: Array<i64> = [\"x\"]", "child-capability"),
+        ("local a: Array<i64> = [null]", "child-capability"),
+        ("local s = \"x\"\nlocal a: Array<i64> = []", "caller-prefix-capability"),
+        ("local x = []\nlocal a: Array<i64> = []", "caller-prefix-capability"),
+        ("local a: Array<i64> = []\na = []\nlocal b: Array<i64> = []", "caller-prefix-capability"),
+        ("local n = 1\nn += 1\nlocal b: Array<i64> = []", "caller-prefix-capability"),
+        ("local a: Array<i64> = [[10]]\nlocal b: Array<i64> = []", "child-capability"),
     ] {
         let (product, window) = source(text, 0);
-        let mut rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
+        let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
         let relation = product.expression_source().initializers().last().unwrap();
+        unavailable(rows.refuse_selected().unwrap_err(), reason);
         assert!(
-            rows.consume(relation)
+            rows.refuse_unselected_local(relation)
                 .unwrap_err()
                 .contains("source-lifecycle-unavailable"),
             "{text}"
         );
-        assert!(rows.finish().is_err());
     }
 }
 
 #[test]
-fn primitive_child_ownership_does_not_claim_numeric_write_success() {
+fn primitive_children_do_not_claim_numeric_write_success() {
     for text in [
         "local a: Array<u8> = [true]",
         "local a: Array<u8> = [1.5]",
         "local a: Array<u8> = [256]",
     ] {
         let (product, window) = source(text, 0);
-        let mut rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
-        let relation = product.expression_source().initializers().next().unwrap();
-        rows.consume(relation).unwrap();
-        rows.complete(relation).unwrap();
-        rows.finish().unwrap();
+        let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
+        assert_eq!(rows.rows.values().collect::<Vec<_>>(), [&None], "{text}");
+        assert_eq!(rows.refuse_selected().unwrap_err(), ROOT_TERMINAL_UNISSUED);
     }
 }
 
 #[test]
-fn missing_foreign_spec_and_annotation_drift_reject_without_consumption() {
+fn missing_row_and_annotation_drift_keep_their_names() {
     let (product, window) = source("local a: Array<i64> = []", 0);
     let relation = product.expression_source().initializers().next().unwrap();
     assert!(ArraySourceLifecycleRows::default()
-        .consume(relation)
+        .refuse_unselected_local(relation)
         .unwrap_err()
         .contains("missing-row"));
-    let mut rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
-    for (text, unit, error) in [
-        ("local a: Array<i64> = []", 1, "source-drift"),
-        ("local a: Array<u8> = []", 0, "source-drift"),
-        ("local a = []", 0, "annotation-drift"),
-    ] {
-        let (other, _) = source(text, unit);
-        assert!(rows
-            .consume(other.expression_source().initializers().next().unwrap())
-            .unwrap_err()
-            .contains(error));
-    }
-    rows.consume(relation).unwrap();
-    rows.complete(relation).unwrap();
-    rows.finish().unwrap();
-}
-
-#[test]
-fn root_completion_preserves_payload_and_checks_last_home_and_commit() {
-    for spec in ["i8", "i16", "i32", "i64", "u8", "u16", "u32"] {
-        for terminal in ["return 30", "return"] {
-            let text = format!("local n = 1\nlocal a: Array<{spec}> = []\nlocal alias = a\nlocal b: Array<{spec}> = [20]\n{terminal}");
-            let (product, window) = source(&text, 0);
-            let mut rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
-            rows.require_root().unwrap();
-            let relations = product
-                .expression_source()
-                .initializers()
-                .collect::<Vec<_>>();
-            assert_eq!(
-                rows.terminal.require().unwrap().homes(),
-                &[relations[3].binding(), relations[1].binding()]
-            );
-            assert!(rows.complete(relations[1]).is_err());
-            assert!(rows
-                .consume(relations[3])
-                .unwrap_err()
-                .contains("prior-home-not-completed"));
-            for relation in &relations {
-                rows.consume(relation).unwrap();
-                assert!(rows.finish_root().is_err());
-                rows.complete(relation).unwrap();
-            }
-            rows.finish_root().unwrap();
-            for coverage in rows.rows.values() {
-                let ArraySourceCoverage::Available(row) = coverage else {
-                    panic!("source payload retained")
-                };
-                assert_eq!(row.progress, LocalProgress::Completed);
-                assert!(!row.cutpoints.is_empty());
-            }
-            assert!(rows.complete(relations[1]).is_err());
-            rows.rows.clear();
-            assert!(rows
-                .finish_root()
-                .unwrap_err()
-                .contains("terminal-home-drift"));
-        }
-    }
-}
-
-#[test]
-fn root_unclassified_suffix_or_result_is_not_implicit_unit() {
-    for text in [
-        "local a: Array<i64> = []",
-        "local a: Array<i64> = []\nlocal s = \"x\"\nreturn 30",
-        "local a: Array<i64> = []\nreturn true",
-        "local a: Array<i64> = []\nlocal alias = a\nreturn alias",
-        "local a: Array<i64> = []\na = []\nreturn 30",
-    ] {
-        let (product, window) = source(text, 0);
-        let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
-        assert!(rows.require_root().is_err(), "{text}");
-        assert!(rows.finish_root().is_err(), "{text}");
-    }
+    let rows = ArraySourceLifecycleRows::issue(&product, &window).unwrap();
+    let (other, _) = source("local a = []", 0);
+    assert!(rows
+        .refuse_unselected_local(other.expression_source().initializers().next().unwrap())
+        .unwrap_err()
+        .contains("annotation-drift"));
 }

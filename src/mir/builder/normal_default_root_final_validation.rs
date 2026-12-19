@@ -63,7 +63,7 @@ impl RootValidation {
                 if root.entry_block != *entry {
                     return Err(fault("script-root-owner-drift"));
                 }
-                source.validate_finished_array_root(root)?;
+                source.validate_finished_script_root(root)?;
                 Ok(BTreeSet::new())
             }
         }
@@ -220,13 +220,6 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             covered.extend(child_symbols);
             if let Some(key) = &retained_root {
                 covered.insert(key.clone());
-            }
-            // Only the source-selected Script Array whose full control coverage
-            // just passed can own lifecycle sites. Other Script roots stay unowned.
-            if let RootValidation::Script { key, source, .. } = &root_validation {
-                if source.has_array_lifecycle() {
-                    covered.insert(key.clone());
-                }
             }
             let mut birth_keys = BTreeSet::new();
             for (key, validation) in &self.construction {
@@ -415,13 +408,13 @@ fn seal_root_handoff(
     use crate::mir::finalized_root_handoff::{
         validate_named_array_handoff_inputs, FinalizedRootHandoffV1,
     };
-    let (key, array) = match root {
+    match root {
         RootValidation::OrdinaryNew { key, ledger } => {
             return ledger
                 .seal_finalized_root_birth_handoff(key, module, birth_keys, callables, construction)
                 .map(Some);
         }
-        RootValidation::Script { key, entry, source } => {
+        RootValidation::Script { source, .. } => {
             if construction.iter().any(|(_, row)| row.has_provider_calls_v1()) {
                 return Err(fault("provider-call-root-source-missing"));
             }
@@ -433,7 +426,7 @@ fn seal_root_handoff(
                     .map_or(&[][..], |cohort| cohort.named_array_emissions()),
                 &mut |_, _| Ok(false),
             )?;
-            (Some(key), source.into_array_artifact(entry)?)
+            source.require_finished_script_root()?;
         }
         RootValidation::Absent => {
             if construction.iter().any(|(_, row)| row.has_provider_calls_v1()) {
@@ -447,25 +440,16 @@ fn seal_root_handoff(
                     .map_or(&[][..], |cohort| cohort.named_array_emissions()),
                 &mut |_, _| Ok(false),
             )?;
-            (None, None)
         }
-    };
+    }
     let named_arrays = callables.as_mut().map_or_else(
         || Box::new([]) as Box<[_]>,
         |cohort| cohort.take_named_array_emissions(),
     );
-    Ok(match array {
-        Some(array) => Some(FinalizedRootHandoffV1::ScriptArray {
-            root_key: key.expect("Script source owns the Array root"),
-            named_arrays,
-            callables,
-            array,
-        }),
-        None => callables.map(|callables| FinalizedRootHandoffV1::Module {
-            callables: Some(callables),
-            named_arrays,
-        }),
-    })
+    Ok(callables.map(|callables| FinalizedRootHandoffV1::Module {
+        callables: Some(callables),
+        named_arrays,
+    }))
 }
 
 fn has_lifecycle(function: &crate::mir::MirFunction) -> bool {

@@ -1,7 +1,5 @@
 //! Lower an already located local declaration and publish its completed binding.
 
-use std::{cell::RefCell, rc::Rc};
-
 use crate::ast::ASTNode;
 use crate::mir::resolved_semantics::ExprChildRoleV1;
 
@@ -48,19 +46,14 @@ impl RawInvocationChildPortV1<'_, '_> {
             } else {
                 None
             };
-            let observations = Rc::new(RefCell::new(Vec::new()));
-            let array_recipe = ledger
-                .borrow_mut()
-                .prepare_array_local_emission(builder, &relation)?;
+            ledger.borrow().check_array_local(&relation)?;
             let input = RawLegacyLocalInputV1::from_script_relation(
                 input,
                 relation.clone(),
                 &site,
                 initializer_source.as_ref(),
-                array_recipe,
-            )?
-            .observe_into(Rc::clone(&observations));
-            (input, Some((ledger, relation, observations)))
+            )?;
+            (input, Some((ledger, relation)))
         } else {
             (RawLegacyLocalInputV1::new(input), None)
         };
@@ -76,15 +69,8 @@ impl RawInvocationChildPortV1<'_, '_> {
                 _ => Ok(LocalValuePlacement::Copy),
             },
         )?;
-        if let Some((ledger, relation, observations)) = script_local {
-            let value = completed.result();
-            let observations = Rc::try_unwrap(observations)
-                .map_err(|_| "[freeze:contract][script-array/observer-alias]")?
-                .into_inner();
-            let mut ledger = ledger.borrow_mut();
-            ledger.record_array_local_emission(builder, &relation, value, observations)?;
-            ledger.record(relation.binding(), value)?;
-            ledger.complete_array_local(&relation)?;
+        if let Some((ledger, relation)) = script_local {
+            ledger.borrow_mut().record(relation.binding(), completed.result())?;
             return Ok(completed);
         }
         let ledger = callable.expect("callable local lowering has a source ledger");

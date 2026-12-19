@@ -15,9 +15,6 @@ use std::collections::BTreeSet;
 /// The selection gate of lifecycle admission: the view must be a lifecycle
 /// candidate. The contract itself is admitted once, by the whole-program Fit.
 pub(super) fn admit_lifecycle_gate(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
-    if view.retained_script_array().is_some() {
-        return Err(fault("script-root-not-callable"));
-    }
     if !view.is_lifecycle_admission_candidate_v1()
         || view.has_non_lifecycle_unsupported
     {

@@ -8,11 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "normal_script_array_source_lifecycle.rs"]
 mod array_lifecycle;
-pub(in crate::mir::builder) use array_lifecycle::recipe::{
-    ArrayLocalRecipeV1, ArrayReleaseRoleV1, ArrayReturnRecipeV1, ScriptArrayLifecycleRecipeV1,
-};
-pub(crate) use array_lifecycle::root_terminal::RootResult;
-pub(super) use array_lifecycle::ArraySourceLifecycleRows;
 
 use crate::mir::resolved_semantics::{
     BodyShapeRelationV1, BodyStatementShapeV1, FunctionOwnerIdV1, ScriptRootSemanticDispositionV1, SourceExprSiteV1, SourceNodeSiteV1, SourceStmtSiteV1,
@@ -133,37 +128,17 @@ impl VerifiedScriptSourceContinuationV1 {
         })
     }
 
-    pub(super) fn array_recipe(&self) -> Result<ScriptArrayLifecycleRecipeV1, String> {
-        self.arrays.lowering_recipe()
+    /// The first refusal of a Script with root typed-array locals.
+    pub(super) fn refuse_array_lifecycle(&self) -> Result<(), String> {
+        self.arrays.refuse_selected()
     }
 
-    pub(super) fn into_array_parts(self) -> (FunctionOwnerIdV1, ArraySourceLifecycleRows) {
-        (self.owner, self.arrays)
-    }
-
-    pub(super) fn consume_array_local(
-        &mut self,
-        relation: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
-    ) -> Result<(), String> {
-        self.arrays.consume(relation)?;
-        self.arrays.require_root_for(relation)
-    }
-
-    pub(super) fn complete_array_local(
-        &mut self,
-        relation: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
-    ) -> Result<(), String> {
-        self.arrays.complete(relation)
-    }
-
-    pub(super) fn array_bindings(
+    /// A Script local reaching lowering: a typed-array local is refused.
+    pub(super) fn check_array_local(
         &self,
-    ) -> Result<Vec<crate::mir::resolved_semantics::BindingRefV1>, String> {
-        self.arrays.bindings()
-    }
-
-    pub(super) fn finish_array_locals(&self) -> Result<(), String> {
-        self.arrays.finish_root()
+        relation: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+    ) -> Result<(), String> {
+        self.arrays.refuse_unselected_local(relation)
     }
 
     pub(super) const fn owner(&self) -> FunctionOwnerIdV1 {

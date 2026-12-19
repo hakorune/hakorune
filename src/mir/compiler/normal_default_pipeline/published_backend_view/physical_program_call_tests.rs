@@ -37,12 +37,12 @@ fn non_unit_call_stays_before_physical_export() {
             result: InvokeCallResultKind::I64,
         };
         if ordinary {
-            assert!(validate_instruction_with_context(None, &instruction, false, std::slice::from_ref(&expected_site), false).is_ok());
-            assert!(validate_instruction_with_context(None, &instruction, false, &[], false)
+            assert!(validate_instruction_with_context(None, &instruction, std::slice::from_ref(&expected_site), false).is_ok());
+            assert!(validate_instruction_with_context(None, &instruction, &[], false)
                 .unwrap_err()
                 .contains("instruction-unsupported"));
         } else {
-            assert!(validate_instruction_with_context(None, &instruction, false, &[], false)
+            assert!(validate_instruction_with_context(None, &instruction, &[], false)
                 .unwrap_err()
                 .contains("instruction-unsupported"));
         }
@@ -105,7 +105,6 @@ fn broken_call_evidence_wins_over_a_capability_gap_in_either_order() {
             None,
             &function,
             PublishedLifecyclePhysicalFunctionRoleV1::Root { result: CompiledEntryRootResultV1::I64 },
-            false,
             &[],
             None,
             Some(&mut gaps),

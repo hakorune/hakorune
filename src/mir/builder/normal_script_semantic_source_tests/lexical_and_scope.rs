@@ -259,7 +259,7 @@ fn lexical_container_scopes_preserve_canonical_body_source() {
 }
 
 #[test]
-fn task_scope_nested_script_return_stays_deferred() {
+fn task_scope_nested_script_return_is_refused_at_its_site() {
     let program = ASTNode::Program {
         statements: vec![ASTNode::TaskScope {
             body: vec![ASTNode::Return {
@@ -279,12 +279,28 @@ fn task_scope_nested_script_return_stays_deferred() {
         .expect("TaskScope window");
     let mut resolver = FunctionSemanticResolverSessionV1::new(0).expect("resolver");
     let view = ScriptSyntaxViewV1::from_program(source.source_ast()).expect("Script view");
-    assert!(matches!(
-        resolver
-            .resolve_script(view, &window)
-            .expect("TaskScope resolve"),
-        ResolveScriptOutcomeV1::Deferred(_)
-    ));
+    // A46 reaches a return nested in a TaskScope and names its own site.
+    let outcome = resolver.resolve_script(view, &window);
+    let Err(crate::mir::resolved_semantics::ResolveFunctionErrorV1::ScriptInvariant(error)) =
+        outcome
+    else {
+        panic!("nested Script-root return must be refused in Resolve: {outcome:?}")
+    };
+    let crate::mir::resolved_semantics::ShadowResolveErrorV0::ReturnAtScriptRoot { site } = &error
+    else {
+        panic!("A46 expected: {error:?}")
+    };
+    assert_eq!(
+        site,
+        &crate::mir::resolved_semantics::SourcePathV1::program_body()
+            .child(crate::mir::resolved_semantics::SourcePathSegmentV1::ProgramBody(0))
+            .child(crate::mir::resolved_semantics::SourcePathSegmentV1::TaskScopeBody(0))
+            .stmt()
+    );
+    assert!(error
+        .table_diagnostic()
+        .unwrap()
+        .starts_with("[control/return-at-script-root] at "));
 }
 
 /// The existing co preflight refuses an early exit inside a function body.

@@ -206,10 +206,6 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
         self.handoff
     }
 
-    pub(crate) fn is_native_array(&self) -> bool {
-        self.handoff.script_array().is_some()
-    }
-
     pub(crate) fn functions(&self) -> &[PublishedLifecyclePhysicalFunctionV1<'module>] {
         &self.functions
     }
@@ -387,7 +383,6 @@ pub(super) fn issue_function_with_module<'module>(
     module: Option<&'module MirModule>,
     function: &'module MirFunction,
     role: PublishedLifecyclePhysicalFunctionRoleV1,
-    script: bool,
     ordinary_calls: &[OrdinaryCallSite],
     selected_view: Option<&PublishedMirBackendView<'module>>,
     mut gaps: Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
@@ -541,7 +536,7 @@ pub(super) fn issue_function_with_module<'module>(
                 .iter()
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
             {
-                if let Err(refusal) = validate_instruction_with_context(field_ref, instruction, script, ordinary_calls, received_field_binding(id, instruction)) {
+                if let Err(refusal) = validate_instruction_with_context(field_ref, instruction, ordinary_calls, received_field_binding(id, instruction)) {
                     admission_gap(&mut gaps, &refusal, function, block.id, index, format!(
                         "{} function={} role={} block={:?} instruction_index={index} instruction={instruction:?}",
                         fault(&refusal), function.signature.name, role.wire_name(), block.id,
@@ -565,7 +560,6 @@ pub(super) fn issue_function_with_module<'module>(
             if let Err(refusal) = validate_instruction_with_context(
                 terminator_field_ref,
                 terminator,
-                script,
                 ordinary_calls,
                 received_field_binding(id, terminator),
             ) {
@@ -640,37 +634,9 @@ pub(super) fn issue_function_with_module<'module>(
 fn validate_instruction_with_context(
     field_ref: Option<CanonicalFieldRefV1>,
     instruction: &MirInstruction,
-    script: bool,
     ordinary_calls: &[OrdinaryCallSite],
     received_field: bool,
 ) -> Result<(), InstructionRefusalV1> {
-    if script {
-        return if matches!(
-            instruction,
-            MirInstruction::Const {
-                value: ConstValue::Integer(_)
-                    | ConstValue::Bool(_)
-                    | ConstValue::Float(_)
-                    | ConstValue::Void,
-                ..
-            } | MirInstruction::Copy { .. }
-                | MirInstruction::FaultFrameEnter { .. }
-                | MirInstruction::Invoke {
-                    operation: InvokeOperation::RAW_ARRAY_NEW
-                        | InvokeOperation::ArrayStateContractClaim { .. }
-                        | InvokeOperation::ArrayElementWrite { .. },
-                    ..
-                }
-                | MirInstruction::InvokeNormalResult { .. }
-                | MirInstruction::ArrayResidenceRelease { .. }
-                | MirInstruction::ReturnFault { .. }
-                | MirInstruction::Return { .. }
-        ) {
-            Ok(())
-        } else {
-            Err(InstructionRefusalV1 { capability: true, reason: "script-instruction-unsupported" })
-        };
-    }
     let ordinary_call = ordinary_call_site_v1(instruction);
     let ordinary = ordinary_call.is_some_and(|(call, result)|
         ordinary_calls.iter().any(|expected| expected.call == *call && expected.result == result));
