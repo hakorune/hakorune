@@ -36,7 +36,7 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
         let claims = ledger.unacquired_new.result_for_test();
         let original = &claims[witness.site()];
         let teardown = ObjectReturnTeardownDescriptorV1::from_exact_claim(original);
-        let arguments = original.core.argument_rows.as_ref().unwrap().clone();
+        let arguments = original.core.original().argument_rows.as_ref().unwrap().clone();
         assert_eq!(arguments.iter().map(|argument| argument.child_relations().len()).sum::<usize>(),
             relation_count, "nonempty source loans are required for the erasure negative");
         assert_eq!(original.home_prefix().unwrap().prior_homes().len(), fault_count);
@@ -60,7 +60,7 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
         }
         if arguments.iter().any(|argument| !argument.child_relations().is_empty()) {
             let mut claims = ledger.unacquired_new.result_mut_for_test();
-            let rows = claims.get_mut(witness.site()).unwrap().core.argument_rows.as_mut().unwrap();
+            let rows = claims.get_mut(witness.site()).unwrap().core.original_mut().argument_rows.as_mut().unwrap();
             let index = rows.iter().position(|argument| !argument.child_relations().is_empty()).unwrap();
             let original = rows[index].clone();
             rows[index].retain_child_relations(Box::new([]));
@@ -68,7 +68,7 @@ fn exact_fresh_leaf_corroborates_without_consuming_claim_or_sibling_home() {
             assert!(ledger.checked_object_return_leaf_v1(&key, &witness).unwrap_err()
                 .contains("leaf-child-relation-identity"), "erased loan cannot erase the original relation");
             ledger.unacquired_new.result_mut_for_test().get_mut(witness.site()).unwrap()
-                .core.argument_rows.as_mut().unwrap()[index] = original;
+                .core.original_mut().argument_rows.as_mut().unwrap()[index] = original;
             assert!(ledger.checked_object_return_leaf_v1(&key, &witness).unwrap().is_some());
         }
         let leaf = ledger.checked_object_return_leaf_v1(&key, &witness).unwrap().unwrap();

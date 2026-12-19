@@ -80,8 +80,8 @@ mod claim_access;
 #[path = "ordinary_new_arguments.rs"]
 mod ordinary_new_arguments;
 pub(crate) use ordinary_new_arguments::{
-    ArgumentFieldArrayReadSourceV1, SelectedNewArgumentKindV1, OrdinaryNewTrivialArgumentV1,
-    QualifiedStaticCallArgumentKindV1,
+    ArgumentFieldArrayReadSourceV1, NewClaimOriginalV1, SelectedNewArgumentKindV1,
+    OrdinaryNewTrivialArgumentV1, QualifiedStaticCallArgumentKindV1,
 };
 #[path = "ordinary_new_branch_source_index.rs"]
 mod branch_source_index;
@@ -264,12 +264,12 @@ pub(crate) struct OrdinaryNewClaimCoreV1 {
     class: Box<str>,
     arity: usize,
     constructor: OrdinaryNewConstructorDispositionV1,
-    construction: ConstructionEligibilityV1,
+    /// R's argument rows and construction plan; the take shares it read only.
+    original: Rc<NewClaimOriginalV1>,
     construction_source: ConstructionSourceEligibilityV1,
     allocation_execution: Option<AllocationOnlyNewExecutionV1>,
     object: CanonicalObjectIdV1,
     destruction: ObjectDestructionDispositionV1,
-    argument_rows: Result<Box<[OrdinaryNewTrivialArgumentV1]>, SelectedNewArgumentUnavailableV1>,
     /// Owned field residences in declaration order; `Some` only when
     /// every residence-capable field's birth-side provider is sealed.
     children: Option<Box<[OwnedFieldChildV1]>>,

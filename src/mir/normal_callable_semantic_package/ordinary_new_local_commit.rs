@@ -133,7 +133,8 @@ pub(super) struct ProviderBirthRecordV1 {
 #[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package) struct NewLocalCommitV1 {
     box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
-    construction: super::ConstructionEligibilityV1,
+    /// R's original, shared read only with the claim it was taken from.
+    original: std::rc::Rc<super::NewClaimOriginalV1>,
     construction_source: super::ConstructionSourceEligibilityV1,
     allocation_execution: Option<super::AllocationOnlyNewExecutionV1>,
     object: hakorune_mir_defs::CanonicalObjectIdV1,
@@ -144,10 +145,6 @@ pub(in crate::mir::normal_callable_semantic_package) struct NewLocalCommitV1 {
     declaration: SourceBindingSiteV1,
     home_prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
     replacement_placement: Option<(BasicBlockId, MirInstruction)>,
-    argument_rows: Result<
-        Box<[super::OrdinaryNewTrivialArgumentV1]>,
-        crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
-    >,
     /// Sealed owned field children in declaration order for
     /// owned-field-disposition objects; `None` means the disposition does
     /// not apply or the proof failed — `end_available` rejects the latter.
@@ -165,16 +162,13 @@ pub(in crate::mir::normal_callable_semantic_package) struct NewResultCommitV1 {
     site: OwnedExprSiteV1,
     arity: usize,
     box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
-    construction: super::ConstructionEligibilityV1,
+    /// R's original, shared read only with the claim it was taken from.
+    original: std::rc::Rc<super::NewClaimOriginalV1>,
     object: hakorune_mir_defs::CanonicalObjectIdV1,
     destruction: super::ObjectDestructionDispositionV1,
     birth_target: Option<CanonicalSameModuleCallableKeyV1>,
     birth_abi: Option<BirthAbiHandoffV1>,
     home_prefix: Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    argument_rows: Result<
-        Box<[super::OrdinaryNewTrivialArgumentV1]>,
-        crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
-    >,
     /// Same sealed residence plan as `NewLocalCommitV1` — the
     /// construction-fault reclaim releases these children before storage.
     children: Option<Box<[super::OwnedFieldChildV1]>>,
@@ -355,22 +349,18 @@ impl NewLocalCommitV1 {
         declaration: SourceBindingSiteV1,
         home_prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
         box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
-        construction: super::ConstructionEligibilityV1,
+        original: std::rc::Rc<super::NewClaimOriginalV1>,
         construction_source: super::ConstructionSourceEligibilityV1,
         allocation_execution: Option<super::AllocationOnlyNewExecutionV1>,
         object: hakorune_mir_defs::CanonicalObjectIdV1,
         destruction: super::ObjectDestructionDispositionV1,
         birth_target: Option<CanonicalSameModuleCallableKeyV1>,
         birth_abi: Option<BirthAbiHandoffV1>,
-        argument_rows: Result<
-            Box<[super::OrdinaryNewTrivialArgumentV1]>,
-            crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
-        >,
         children: Option<Box<[super::OwnedFieldChildV1]>>,
     ) -> Self {
         Self {
             box_source,
-            construction,
+            original,
             construction_source,
             allocation_execution,
             object,
@@ -381,7 +371,6 @@ impl NewLocalCommitV1 {
             declaration,
             home_prefix,
             replacement_placement: None,
-            argument_rows,
             children,
             emission: NewEmissionProgress::Unprepared,
         }
@@ -405,28 +394,23 @@ impl NewResultCommitV1 {
         arity: usize,
         home_prefix: Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
         box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
-        construction: super::ConstructionEligibilityV1,
+        original: std::rc::Rc<super::NewClaimOriginalV1>,
         object: hakorune_mir_defs::CanonicalObjectIdV1,
         destruction: super::ObjectDestructionDispositionV1,
         birth_target: Option<CanonicalSameModuleCallableKeyV1>,
         birth_abi: Option<BirthAbiHandoffV1>,
-        argument_rows: Result<
-            Box<[super::OrdinaryNewTrivialArgumentV1]>,
-            crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
-        >,
         children: Option<Box<[super::OwnedFieldChildV1]>>,
     ) -> Self {
         Self {
             site,
             arity,
             box_source,
-            construction,
+            original,
             object,
             destruction,
             birth_target,
             birth_abi,
             home_prefix,
-            argument_rows,
             children,
             emission: NewEmissionProgress::Unprepared,
         }
@@ -438,7 +422,7 @@ impl NewResultCommitV1 {
 
     #[cfg(test)]
     pub(super) fn construction(&self) -> &super::ConstructionEligibilityV1 {
-        &self.construction
+        &self.original.construction
     }
 
     pub(super) fn is_complete(&self) -> bool {

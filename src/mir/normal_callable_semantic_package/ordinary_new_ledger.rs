@@ -71,14 +71,13 @@ impl NewClaimTakeV1 for OrdinaryNewAdmissionClaimV1 {
             self.declaration.clone(),
             self.home_prefix.clone(),
             self.core.box_source().clone(),
-            self.core.construction.clone(),
+            Rc::clone(&self.core.original),
             self.core.construction_source.clone(),
             self.core.allocation_execution.clone(),
             self.core.object,
             self.core.destruction,
             birth_target,
             birth_abi,
-            self.core.argument_rows.clone(),
             self.core.children.clone(),
         ))
     }
@@ -129,12 +128,11 @@ impl NewClaimTakeV1 for OrdinaryNewResultClaimV1 {
             self.core.arity(),
             self.home_prefix.clone(),
             self.core.box_source().clone(),
-            self.core.construction.clone(),
+            Rc::clone(&self.core.original),
             self.core.object,
             self.core.destruction,
             birth_target,
             birth_abi,
-            self.core.argument_rows.clone(),
             self.core.children.clone(),
         ))
     }

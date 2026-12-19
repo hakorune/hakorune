@@ -111,8 +111,8 @@ impl OrdinaryNewClaimLedgerV1 {
             let Some(LocalCommitV1::Result(row)) = rows.get(site) else { return Err(freeze("shared-fresh/construction-missing")); };
             if row.home_prefix.as_ref().ok().map(|prefix| prefix.purpose()) !=
                 Some(&ResultNewPurposeV1::SharedPayload { shared_site: shared_site.clone(), binding })
-                || !matches!(&row.construction, Ok(plan) if plan.object() == row.object)
-                || row.argument_rows.is_err() || row.destruction != crate::mir::function::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
+                || !matches!(&row.original.construction, Ok(plan) if plan.object() == row.object)
+                || row.original.argument_rows.is_err() || row.destruction != crate::mir::function::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
                 return Err(freeze("shared-fresh/source-drift"));
             }
             let NewEmissionProgress::Emitted { result, progress, .. } = &row.emission else { return Err(freeze("shared-fresh/not-emitted")); };

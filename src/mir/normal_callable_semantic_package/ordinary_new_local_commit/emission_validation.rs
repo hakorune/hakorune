@@ -33,9 +33,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             let (parent_owner, parent_object, argument_rows) = match parent {
                 LocalCommitV1::Ordinary(row) => {
-                    (row.binding.owner(), row.object, &row.argument_rows)
+                    (row.binding.owner(), row.object, &row.original.argument_rows)
                 }
-                LocalCommitV1::Result(row) => (row.site.owner(), row.object, &row.argument_rows),
+                LocalCommitV1::Result(row) => (row.site.owner(), row.object, &row.original.argument_rows),
                 LocalCommitV1::Map(_)
                 | LocalCommitV1::OwnedArray(_)
                 | LocalCommitV1::CallReceived(_)

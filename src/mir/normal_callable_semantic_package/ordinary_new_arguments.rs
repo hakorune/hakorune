@@ -132,3 +132,16 @@ impl OrdinaryNewTrivialArgumentV1 {
         Ok(())
     }
 }
+
+/// Resolve's one original for a claimed `new`: its argument rows (zero and
+/// unavailable stay distinct) and its construction plan, decided together.
+/// The claim holds it alone until the package seals; the take shares it read
+/// only. Only `OrdinaryNewClaimCoreV1::original_mut` lends it for writing.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct NewClaimOriginalV1 {
+    pub(in crate::mir::normal_callable_semantic_package) argument_rows: Result<
+        Box<[OrdinaryNewTrivialArgumentV1]>,
+        crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
+    >,
+    pub(in crate::mir::normal_callable_semantic_package) construction: super::ConstructionEligibilityV1,
+}

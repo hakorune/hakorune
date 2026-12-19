@@ -14,14 +14,14 @@ impl OrdinaryNewClaimLedgerV1 {
             LocalCommitV1::Ordinary(row) => (
                 row.object,
                 &row.birth_target,
-                &row.construction,
-                &row.argument_rows,
+                &row.original.construction,
+                &row.original.argument_rows,
             ),
             LocalCommitV1::Result(row) => (
                 row.object,
                 &row.birth_target,
-                &row.construction,
-                &row.argument_rows,
+                &row.original.construction,
+                &row.original.argument_rows,
             ),
             _ => return Err(freeze("ordinary-emission/row-kind")),
         };

@@ -3,38 +3,40 @@
 use super::*;
 use crate::mir::normal_callable_semantic_package::instance_construction::ConstructionStoreRhsV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewConstructorDispositionV1;
-#[cfg(test)]
 use crate::mir::normal_callable_semantic_package::OrdinaryNewTrivialArgumentV1;
+use result_class_claim::SourceConstructionChildRelationV1;
 use std::rc::Rc;
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue) fn install_result_classes_with_argument_loans_v1(
     ledger: &mut OrdinaryNewClaimLedgerV1,
     facts: result_class_claim::OrdinaryNewResultClassClaimsV1,
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
-    for core in ledger.unacquired_new.cores_mut() {
-        retain_argument_loans(core, &facts)?;
-    }
+    ledger.unacquired_new.install_argument_loans_v1(
+        |core| argument_loans(core, &facts),
+        |arguments, retained| attach_argument_loans(arguments, &retained),
+    )?;
     ledger.callable_result_classes = facts;
     Ok(())
 }
 
-fn retain_argument_loans(
-    core: &mut OrdinaryNewClaimCoreV1,
+/// The child-relation loans one claim's arguments take, read only.
+fn argument_loans(
+    core: &OrdinaryNewClaimCoreV1,
     facts: &result_class_claim::OrdinaryNewResultClassClaimsV1,
-) -> Result<(), OrdinaryNewCoSealIssueV1> {
+) -> Result<Option<Vec<Rc<SourceConstructionChildRelationV1>>>, OrdinaryNewCoSealIssueV1> {
     let relations: Vec<_> = facts
         .construction_child_relation_loans()
         .filter(|relation| relation.outer() == &core.site && relation.requires_argument_loan_v1())
         .collect();
     if relations.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     // Passive child identity can ride an original New actual before its
     // physical construction plan is executable. Dynamic fields are sealed
     // against the retained source structure; typed fields still require the
     // executable plan below.
-    let Ok(arguments) = &mut core.argument_rows else {
-        return Ok(());
+    let Ok(arguments) = core.argument_rows() else {
+        return Ok(None);
     };
     let mismatch = || OrdinaryNewCoSealIssueV1::ConstructorRelationMismatch {
         site: core.site.clone(),
@@ -69,7 +71,7 @@ fn retain_argument_loans(
             retained_relations.push(*relation);
             continue;
         }
-        let Ok(plan) = &core.construction else {
+        let Ok(plan) = core.construction() else {
             continue;
         };
         let (source, owner) = plan.constructor().ok_or_else(mismatch)?;
@@ -84,7 +86,7 @@ fn retain_argument_loans(
         retained_relations.push(*relation);
     }
     if retained_relations.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     for relation in &retained_relations {
         let matches = arguments
@@ -100,14 +102,34 @@ fn retain_argument_loans(
             return Err(mismatch());
         }
     }
+    Ok(Some(retained_relations.into_iter().cloned().collect()))
+}
+
+fn attach_argument_loans(
+    arguments: &mut [OrdinaryNewTrivialArgumentV1],
+    retained: &[Rc<SourceConstructionChildRelationV1>],
+) {
     for argument in arguments.iter_mut() {
-        let retained = retained_relations
+        let retained = retained
             .iter()
             .filter(|relation| relation.formal_ordinal() == Some(argument.ordinal()))
-            .map(|relation| Rc::clone(relation))
+            .map(Rc::clone)
             .collect::<Vec<_>>()
             .into_boxed_slice();
         argument.retain_child_relations(retained);
+    }
+}
+
+/// One claim's loans, read then written, for the checks below.
+#[cfg(test)]
+fn retain_argument_loans(
+    core: &mut OrdinaryNewClaimCoreV1,
+    facts: &result_class_claim::OrdinaryNewResultClassClaimsV1,
+) -> Result<(), OrdinaryNewCoSealIssueV1> {
+    if let Some(retained) = argument_loans(core, facts)? {
+        if let Ok(arguments) = &mut core.original_mut().argument_rows {
+            attach_argument_loans(arguments, &retained);
+        }
     }
     Ok(())
 }
@@ -119,26 +141,26 @@ fn check_unavailable_argument_loans_v1(
     facts: &result_class_claim::OrdinaryNewResultClassClaimsV1,
 ) {
     use crate::mir::normal_callable_semantic_package::instance_construction::ConstructionUnavailableV1;
-    let before_arguments = core.argument_rows.clone();
+    let before_arguments = core.original().argument_rows.clone();
     let original_plan = std::mem::replace(
-        &mut core.construction,
+        &mut core.original_mut().construction,
         Err(ConstructionUnavailableV1::OverrideUnsupported),
     );
     assert!(retain_argument_loans(core, facts).is_ok());
     assert_eq!(
-        core.construction,
+        *core.construction(),
         Err(ConstructionUnavailableV1::OverrideUnsupported)
     );
-    assert_eq!(core.argument_rows, before_arguments);
-    core.construction = original_plan;
+    assert_eq!(core.original().argument_rows, before_arguments);
+    core.original_mut().construction = original_plan;
     let unavailable = SelectedNewArgumentUnavailableV1::SourceMismatch {
         new_site: core.site.clone(),
     };
-    let original_arguments = std::mem::replace(&mut core.argument_rows, Err(unavailable.clone()));
+    let original_arguments = std::mem::replace(&mut core.original_mut().argument_rows, Err(unavailable.clone()));
     assert!(retain_argument_loans(core, facts).is_ok());
-    assert_eq!(core.argument_rows, Err(unavailable));
-    core.argument_rows = original_arguments;
-    let arguments = core.argument_rows.as_mut().unwrap();
+    assert_eq!(core.original().argument_rows, Err(unavailable));
+    core.original_mut().argument_rows = original_arguments;
+    let arguments = core.original_mut().argument_rows.as_mut().unwrap();
     let index = arguments
         .iter()
         .position(|argument| !argument.child_relations().is_empty())
@@ -153,7 +175,7 @@ fn check_unavailable_argument_loans_v1(
     );
     let original = std::mem::replace(&mut arguments[index], wrong);
     assert!(retain_argument_loans(core, facts).is_err());
-    core.argument_rows.as_mut().unwrap()[index] = original;
+    core.original_mut().argument_rows.as_mut().unwrap()[index] = original;
 }
 
 #[cfg(test)]
@@ -169,7 +191,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .expect("original pending returned-New")
             .core;
         let mut retained = 0;
-        for argument in core.argument_rows.as_ref().unwrap().iter() {
+        for argument in core.argument_rows().unwrap().iter() {
             for loan in argument.child_relations() {
                 assert_eq!(loan.outer(), site);
                 assert_eq!(loan.formal_ordinal(), Some(argument.ordinal()));
