@@ -120,7 +120,7 @@ impl CanonicalScriptCompositeProgramPartitionIssuerV1 {
                 },
             );
         }
-        if !is_bounded_terminal(items[1].statement(), loan.terminal_is_root_return()) {
+        if !matches!(items[1].statement(), ASTNode::MethodCall { .. }) {
             return Err(
                 CanonicalScriptCompositeProgramPartitionDispositionV1::IntegrityInvalid {
                     _reason: ParserCompositeIntegrityIssueV1::CallTreeContradiction,
@@ -204,20 +204,6 @@ fn is_bounded_static_provider(statement: &ASTNode) -> bool {
     )
 }
 
-fn is_bounded_terminal(statement: &ASTNode, root_return: bool) -> bool {
-    if root_return {
-        matches!(
-            statement,
-            ASTNode::Return {
-                value: Some(value),
-                ..
-            } if matches!(value.as_ref(), ASTNode::MethodCall { .. })
-        )
-    } else {
-        matches!(statement, ASTNode::MethodCall { .. })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,9 +218,9 @@ mod tests {
     }
 
     #[test]
-    fn bounded_root_return_issues_one_two_axis_partition() {
+    fn bounded_root_call_issues_one_two_axis_partition() {
         let source = final_source(
-            "static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)",
+            "static box Helpers { run(value) { return value } }\nHelpers.run(1)",
         );
         let disposition = CanonicalScriptCompositeProgramPartitionIssuerV1::issue(&source);
         let CanonicalScriptCompositeProgramPartitionDispositionV1::Ready(partition) = disposition

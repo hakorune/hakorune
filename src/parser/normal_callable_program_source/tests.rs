@@ -201,13 +201,14 @@ fn main_with_argument_remains_app_source_relation_until_policy() {
 }
 
 #[test]
-fn composite_source_ready_moves_through_final_source_for_root_return_call() {
+fn root_return_call_stays_outside_the_composite_cohort() {
+    // A Script-root `return` is refused in Resolve (A46), not carried here.
     let final_source = transform(
         parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
         |_| {},
     )
-    .expect("bounded composite source");
-    assert!(final_source.composite_source_is_ready());
+    .expect("ordinary callable source remains transportable");
+    assert!(!final_source.composite_source_is_ready());
     final_source.discard_at_named_root_execution_terminal();
 }
 
@@ -226,7 +227,7 @@ fn composite_source_ready_covers_final_sequence_call() {
 fn composite_source_ready_covers_ordered_multi_argument_call() {
     let final_source = transform(
         parse(
-            "static box Helpers { run(first, second) { return first } }\nreturn Helpers.run(1, 2)",
+            "static box Helpers { run(first, second) { return first } }\nHelpers.run(1, 2)",
         ),
         |_| {},
     )
@@ -246,18 +247,12 @@ fn instance_provider_stays_outside_composite_first_cohort() {
 #[test]
 fn composite_source_rejects_root_receiver_drift() {
     let result = transform(
-        parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
+        parse("static box Helpers { run(value) { return value } }\nHelpers.run(1)"),
         |ast| {
             let ASTNode::Program { statements, .. } = ast else {
                 unreachable!()
             };
-            let ASTNode::Return {
-                value: Some(value), ..
-            } = &mut statements[1]
-            else {
-                unreachable!()
-            };
-            let ASTNode::MethodCall { object, .. } = value.as_mut() else {
+            let ASTNode::MethodCall { object, .. } = &mut statements[1] else {
                 unreachable!()
             };
             *object = Box::new(ASTNode::Variable {
@@ -277,18 +272,12 @@ fn composite_source_rejects_root_receiver_drift() {
 #[test]
 fn composite_source_rejects_root_argument_drift() {
     let result = transform(
-        parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
+        parse("static box Helpers { run(value) { return value } }\nHelpers.run(1)"),
         |ast| {
             let ASTNode::Program { statements, .. } = ast else {
                 unreachable!()
             };
-            let ASTNode::Return {
-                value: Some(value), ..
-            } = &mut statements[1]
-            else {
-                unreachable!()
-            };
-            let ASTNode::MethodCall { arguments, .. } = value.as_mut() else {
+            let ASTNode::MethodCall { arguments, .. } = &mut statements[1] else {
                 unreachable!()
             };
             arguments[0] = ASTNode::Literal {
@@ -310,7 +299,7 @@ fn composite_source_rejects_root_argument_drift() {
 #[test]
 fn composite_source_rejects_provider_result_syntax_drift() {
     let result = transform(
-        parse("static box Helpers { run(): i64 { return 1 } }\nreturn Helpers.run()"),
+        parse("static box Helpers { run(): i64 { return 1 } }\nHelpers.run()"),
         |ast| {
             let ASTNode::Program { statements, .. } = ast else {
                 unreachable!()
@@ -343,18 +332,12 @@ fn composite_source_rejects_provider_result_syntax_drift() {
 #[test]
 fn composite_source_rejects_root_method_drift() {
     let result = transform(
-        parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
+        parse("static box Helpers { run(value) { return value } }\nHelpers.run(1)"),
         |ast| {
             let ASTNode::Program { statements, .. } = ast else {
                 unreachable!()
             };
-            let ASTNode::Return {
-                value: Some(value), ..
-            } = &mut statements[1]
-            else {
-                unreachable!()
-            };
-            let ASTNode::MethodCall { method, .. } = value.as_mut() else {
+            let ASTNode::MethodCall { method, .. } = &mut statements[1] else {
                 unreachable!()
             };
             *method = "other".to_owned();
@@ -371,18 +354,12 @@ fn composite_source_rejects_root_method_drift() {
 #[test]
 fn composite_source_rejects_root_argument_cardinality_drift() {
     let result = transform(
-        parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
+        parse("static box Helpers { run(value) { return value } }\nHelpers.run(1)"),
         |ast| {
             let ASTNode::Program { statements, .. } = ast else {
                 unreachable!()
             };
-            let ASTNode::Return {
-                value: Some(value), ..
-            } = &mut statements[1]
-            else {
-                unreachable!()
-            };
-            let ASTNode::MethodCall { arguments, .. } = value.as_mut() else {
+            let ASTNode::MethodCall { arguments, .. } = &mut statements[1] else {
                 unreachable!()
             };
             arguments.push(ASTNode::Literal {
@@ -405,7 +382,7 @@ fn composite_source_rejects_root_argument_cardinality_drift() {
 #[test]
 fn composite_source_rejects_root_terminal_drift() {
     let result = transform(
-        parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
+        parse("static box Helpers { run(value) { return value } }\nHelpers.run(1)"),
         |ast| {
             let ASTNode::Program { statements, .. } = ast else {
                 unreachable!()
@@ -702,7 +679,7 @@ fn added_or_changed_callable_rejects_without_compatibility_fallback() {
 #[test]
 fn parser_program_source_authority_lends_one_paired_body_cursor() {
     let final_source = transform(
-        parse("static box Helpers { run(value) { return value } }\nreturn Helpers.run(1)"),
+        parse("static box Helpers { run(value) { return value } }\nHelpers.run(1)"),
         |_| {},
     )
     .expect("exact source transform");

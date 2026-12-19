@@ -220,26 +220,7 @@ fn issue_root_terminal(
             let call = issue_root_call(object, method, arguments)?;
             Ok(ParserCompositeRootTerminalV1::FinalSequence { statement, call })
         }
-        ASTNode::Return { value, .. } => {
-            let Some(value) = value.as_deref() else {
-                return Err(ParserCompositeSourceDispositionV1::Incomplete(
-                    ParserCompositeIncompleteV1::RootTerminalValueMissing,
-                ));
-            };
-            let ASTNode::MethodCall {
-                object,
-                method,
-                arguments,
-                ..
-            } = value
-            else {
-                return Err(ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-                    ParserCompositeOutsideReasonV1::TerminalOutsideBoundedCohort,
-                ));
-            };
-            let call = issue_root_call(object, method, arguments)?;
-            Ok(ParserCompositeRootTerminalV1::RootReturn { statement, call })
-        }
+        // A Script-root `return` is outside the cohort: Resolve refuses it (A46).
         _ => Err(ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
             ParserCompositeOutsideReasonV1::TerminalOutsideBoundedCohort,
         )),

@@ -161,23 +161,7 @@ fn locate_terminal_call<'ast>(
         return None;
     }
     let statement = statements.get(usize::try_from(terminal.statement()).ok()?)?;
-    match (terminal.is_root_return(), statement) {
-        (false, ASTNode::MethodCall { .. }) => Some(statement),
-        (
-            true,
-            ASTNode::Return {
-                value: Some(value), ..
-            },
-        ) => match value.as_ref() {
-            ASTNode::MethodCall { .. } => Some(value.as_ref()),
-            _ => None,
-        },
-        (false, ASTNode::Return { .. })
-        | (true, ASTNode::MethodCall { .. })
-        | (true, ASTNode::Return { value: None, .. })
-        | (false, _)
-        | (true, _) => None,
-    }
+    matches!(statement, ASTNode::MethodCall { .. }).then_some(statement)
 }
 
 fn call_shape(call: &ASTNode) -> Option<(&str, &ASTNode, &[ASTNode])> {
