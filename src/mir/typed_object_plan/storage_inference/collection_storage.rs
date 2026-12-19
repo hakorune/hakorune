@@ -1,54 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
-use crate::mir::{MirFunction, MirInstruction, MirModule, ValueId};
+use crate::mir::value_origin::{resolve_value_origin, ValueDefMap};
+use crate::mir::{MirFunction, MirInstruction, ValueId};
 
-use super::state::{
-    CollectionElementStorageMap, FieldBoxOriginMap, FieldKey,
-    FieldStorageInference, ParamKey,
-};
+use super::state::FieldKey;
 use super::value_analysis::box_name_for_value;
-
-pub(super) fn infer_collection_element_storages(
-    module: &MirModule,
-    inferred: &BTreeMap<FieldKey, FieldStorageInference>,
-    field_box_origins: &FieldBoxOriginMap,
-    param_storages: &BTreeMap<ParamKey, FieldStorageInference>,
-) -> CollectionElementStorageMap {
-    let function_def_maps: BTreeMap<String, ValueDefMap> = module
-        .functions
-        .iter()
-        .map(|(name, function)| (name.clone(), build_value_def_map(function)))
-        .collect();
-    infer_collection_element_storages_with_def_maps(
-        module,
-        inferred,
-        field_box_origins,
-        param_storages,
-        &function_def_maps,
-    )
-}
-
-pub(super) fn infer_collection_element_storages_with_def_maps(
-    module: &MirModule,
-    inferred: &BTreeMap<FieldKey, FieldStorageInference>,
-    field_box_origins: &FieldBoxOriginMap,
-    param_storages: &BTreeMap<ParamKey, FieldStorageInference>,
-    function_def_maps: &BTreeMap<String, ValueDefMap>,
-) -> CollectionElementStorageMap {
-    let mut element_storages = CollectionElementStorageMap::new();
-    for function in module.functions.values() {
-        let Some(def_map) = function_def_maps.get(&function.signature.name) else {
-            continue;
-        };
-        for block in function.blocks.values() {
-            for inst in &block.instructions {
-                continue;
-            }
-        }
-    }
-    element_storages
-}
 
 fn typed_object_collection_field_key(
     function: &MirFunction,
@@ -97,6 +53,7 @@ fn typed_object_collection_field_key_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mir::value_origin::build_value_def_map;
     use crate::mir::{BasicBlock, BasicBlockId, MirType};
 
     #[test]

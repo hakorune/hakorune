@@ -104,7 +104,7 @@ ordinary_new_claim_ledger_methods	831
 # ordinary_new_claim_ledger_writer_files: src/mir production files that write a ledger field inside normal_callable_semantic_package, or call a ledger method that writes a field (directly or through other ledger methods; names no other src/mir fn shares); test code excluded.
 ordinary_new_claim_ledger_writer_files	143
 # src_largest_dependency_cycle_files: largest strongly connected component of the src/ file graph from the module tree, use trees and paths, following pub use (tools/checks/lib/src_file_dependency_scc.py).
-src_largest_dependency_cycle_files	1158
+src_largest_dependency_cycle_files	1157
 # resolve_instruction_constructor_files: production files under resolved_semantics, resolved_control_flow and normal_callable_semantic_package that build a MirInstruction::X value in expression position (patterns and matches! patterns excluded).
 resolve_instruction_constructor_files	15
 # lowering_entries_expression: src/mir/builder matches whose arms lower at least three value-expression ASTNode kinds (blueprint §22).
