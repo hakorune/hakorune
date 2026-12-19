@@ -139,6 +139,7 @@ host_providers::llvm_codegen::runtime_abi_descriptor::tests::bound_pair_input_ch
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::entry_abi_rejects_missing_duplicate_and_foreign_records
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::native_array_availability_reads_defined_symbols_from_actual_archives
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::native_array_inventory_requires_exact_single_external_function_definitions
+host_providers::llvm_codegen::runtime_abi_descriptor::tests::native_array_script_input_binds_only_a_complete_archive
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::reads_descriptor_from_actual_runtime_archive
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::rejects_each_bad_opaque_layout_and_old_revision
 host_providers::llvm_codegen::runtime_abi_descriptor::tests::rejects_layout_mismatch_before_session_use
@@ -922,6 +923,7 @@ mir::builder::normal_script_semantic_source::runtime_tests::script_transport_kee
 mir::builder::normal_script_semantic_source::runtime_tests::selected_and_or_failure_discards_candidate_and_reuses_compiler
 mir::builder::normal_script_semantic_source::runtime_tests::weak_unary_remains_deferred
 mir::builder::normal_script_semantic_source::tests::bare_receivers_preserve_legacy_diagnostics_and_compiler_reuse
+mir::builder::normal_script_semantic_source::tests::compiler_is_reusable_after_a_task_scope_refusal
 mir::builder::normal_script_semantic_source::tests::context_scope_is_complete_without_observing_value_or_body
 mir::builder::normal_script_semantic_source::tests::instance_transfer_boundary_rejects_static_box_and_non_box_source
 mir::builder::normal_script_semantic_source::tests::lexical_container_scopes_preserve_canonical_body_source
@@ -932,7 +934,8 @@ mir::builder::normal_script_semantic_source::tests::root_if_control_receipt_seal
 mir::builder::normal_script_semantic_source::tests::selected_normal_lexical_closure_matrix_matches_legacy
 mir::builder::normal_script_semantic_source::tests::selected_normal_lexical_local_and_read_use_one_ledger
 mir::builder::normal_script_semantic_source::tests::sparse_window_preserves_original_program_ordinal
-mir::builder::normal_script_semantic_source::tests::task_scope_early_exit_stays_deferred_to_existing_preflight
+mir::builder::normal_script_semantic_source::tests::task_scope_early_exit_is_refused_by_the_existing_preflight
+mir::builder::normal_script_semantic_source::tests::task_scope_nested_script_return_stays_deferred
 mir::builder::normal_script_semantic_source::tests::typed_local_input_rejects_annotation_site_and_initializer_drift
 mir::builder::normal_script_semantic_source::tests::using_directive_is_complete_and_retains_void_runtime_completion
 mir::builder::normal_script_semantic_source::weak_reference_tests::weak_missing_operand_stays_deferred_and_allows_fresh_reuse
@@ -1650,6 +1653,7 @@ mir::compiler::normal_default_pipeline::published_backend_view::physical_program
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::bool_actuals_keep_kind_and_do_not_specialize_the_birth_definition
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::checked_string_transport_preserves_bytes_operand_roles_and_sites
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::compiled_map_formal_keeps_checked_map_storage_carrier
+mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::const_f64_bits_row_preserves_signed_zero_and_nan_payload_bits
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::declared_text_slot_fields_publish_dynamic_text_and_refuse_other_tags
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::diagnostic_finishing_accepts_the_same_optimized_pair_cleanup
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::direct_physical_input_rejects_unit_root_before_c

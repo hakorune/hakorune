@@ -21,7 +21,7 @@ fn make_package(source: &str, session_id: u32) -> VerifiedNormalCallableSemantic
 #[test]
 fn issuer_moves_one_owned_target_result_relation_from_the_parser_loan() {
     let package = make_package(
-        "static box Helpers { run(value) { return 7 } }\nreturn Helpers.run(1)",
+        "static box Helpers { run(value) { return 7 } }\nHelpers.run(1)",
         1801,
     );
     let neutral = PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package)
@@ -43,7 +43,7 @@ fn issuer_moves_one_owned_target_result_relation_from_the_parser_loan() {
 #[test]
 fn issuer_retains_complete_source_coverage_with_the_selected_row() {
     let package = make_package(
-        "static box Helpers { run(value) { return 7 } }\nreturn Helpers.run(1)",
+        "static box Helpers { run(value) { return 7 } }\nHelpers.run(1)",
         1805,
     );
     let neutral = PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package)
@@ -111,7 +111,7 @@ fn script_lookup_keeps_non_direct_reasons_in_coverage() {
     for (case_name, source, owner, reasons) in [
         (
             "issuer_keeps_non_direct_source_routes_in_coverage",
-            "local Alias = 0\nreturn Alias.run(1)\nreturn 1.run()",
+            "local Alias = 0\nAlias.run(1)\n1.run()",
             1807,
             [
                 VerifiedScriptNonDirectCallReasonV1::QualifiedReceiverBound,
@@ -120,7 +120,7 @@ fn script_lookup_keeps_non_direct_reasons_in_coverage() {
         ),
         (
             "issuer_keeps_typeop_and_reserved_routes_in_coverage",
-            "return Helpers.is(\"Integer\")\nreturn __mir__.log(\"value\")",
+            "Helpers.is(\"Integer\")\n__mir__.log(\"value\")",
             1808,
             [
                 VerifiedScriptNonDirectCallReasonV1::TypeOperation,
@@ -166,7 +166,7 @@ fn issuer_rejects_a_neutral_window_from_a_foreign_parser_invocation() {
 
 #[test]
 fn issuer_rejects_a_target_outside_the_owned_catalog() {
-    let package = make_package("return Missing.run(1)", 1804);
+    let package = make_package("Missing.run(1)", 1804);
     let neutral = PreparedCanonicalScriptNeutralProgramWindowV1::issue(&package)
         .expect("neutral source window");
     assert!(matches!(

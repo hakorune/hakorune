@@ -403,7 +403,7 @@ fn encode_instruction(
             dst,
             value: ConstValue::Float(float),
         } if abi_input.is_some_and(|input| input.program().is_native_array()) => {
-            json!({ "op": "const_f64_bits", "dst": value(dst), "bits": float.to_bits() })
+            const_f64_bits_row(dst, *float)
         }
         MirInstruction::Const {
             dst,
@@ -682,6 +682,12 @@ fn required_site(site: Option<u64>, required: bool) -> Result<Option<u64>, Strin
         return Err(fault("site-missing"));
     }
     Ok(site)
+}
+
+/// A native float constant as its exact bit pattern: signed zero and NaN
+/// payloads survive the wire.
+fn const_f64_bits_row(dst: &ValueId, float: f64) -> Value {
+    json!({ "op": "const_f64_bits", "dst": value(dst), "bits": float.to_bits() })
 }
 
 fn value(value: &ValueId) -> u32 {

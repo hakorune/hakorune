@@ -32,7 +32,7 @@ fn normal_preparation_preserves_local_with_and_without_prelude() {
                 if imported {
                     source.push_str(&format!("using \"{}\"\n", prelude.display()));
                 }
-                source.push_str("local a: Array<i8> = [7]\nlocal b = 9\nreturn 30\n");
+                source.push_str("local a: Array<i8> = [7]\nlocal b = 9\n30\n");
                 let filename = directory.path().join("main.hako");
                 let prepared = prepare_normal_source_with_imports(
                     &runner,

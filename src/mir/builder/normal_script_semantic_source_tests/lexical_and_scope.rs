@@ -259,7 +259,7 @@ fn lexical_container_scopes_preserve_canonical_body_source() {
 }
 
 #[test]
-fn task_scope_early_exit_stays_deferred_to_existing_preflight() {
+fn task_scope_nested_script_return_stays_deferred() {
     let program = ASTNode::Program {
         statements: vec![ASTNode::TaskScope {
             body: vec![ASTNode::Return {
@@ -274,7 +274,7 @@ fn task_scope_early_exit_stays_deferred_to_existing_preflight() {
         }],
         span: Span::unknown(),
     };
-    let source = PreparedNormalDefaultProgramRootV1::seal(program.clone()).expect("Program source");
+    let source = PreparedNormalDefaultProgramRootV1::seal(program).expect("Program source");
     let window = VerifiedScriptRootDemandWindowV1::seal(vec![resolved_entry(0)], 1)
         .expect("TaskScope window");
     let mut resolver = FunctionSemanticResolverSessionV1::new(0).expect("resolver");
@@ -285,18 +285,35 @@ fn task_scope_early_exit_stays_deferred_to_existing_preflight() {
             .expect("TaskScope resolve"),
         ResolveScriptOutcomeV1::Deferred(_)
     ));
-    let mut compiler = MirCompiler::with_options(false);
+}
+
+/// The existing co preflight refuses an early exit inside a function body.
+fn refuse_task_scope_early_exit(compiler: &mut MirCompiler) {
     let error = compiler
         .compile_normal(
             NormalCompileRequestV1::for_mir_mode(
-                program,
-                Some("script-task-scope-return.hako"),
+                NyashParser::parse_from_string(
+                    "static box Main { main() { co { return 1 } return 0 } }",
+                )
+                .expect("task-scope source"),
+                Some("task-scope-return.hako"),
                 std::collections::HashMap::new(),
             )
             .expect("normal request"),
         )
         .expect_err("existing task-scope preflight rejects return");
     assert!(error.contains("co/early-exit-unsupported"), "{error}");
+}
+
+#[test]
+fn task_scope_early_exit_is_refused_by_the_existing_preflight() {
+    refuse_task_scope_early_exit(&mut MirCompiler::with_options(false));
+}
+
+#[test]
+fn compiler_is_reusable_after_a_task_scope_refusal() {
+    let mut compiler = MirCompiler::with_options(false);
+    refuse_task_scope_early_exit(&mut compiler);
     compiler
         .compile_normal(
             NormalCompileRequestV1::for_mir_mode(
