@@ -72,6 +72,13 @@ impl<'module> PublishedLifecyclePhysicalInstructionRefV1<'module> {
         self.local_slot_copy
     }
 
+    pub(super) fn projected_instruction(self) -> std::borrow::Cow<'module, MirInstruction> {
+        match self.local_slot_copy {
+            Some((dst, src)) => std::borrow::Cow::Owned(MirInstruction::Copy { dst, src }),
+            None => std::borrow::Cow::Borrowed(self.instruction),
+        }
+    }
+
     pub(crate) const fn field_ref(self) -> Option<CanonicalFieldRefV1> {
         self.field_ref
     }
@@ -532,7 +539,9 @@ pub(super) fn issue_function_with_module<'module>(
                 .and_then(|proofs| proofs.copy_operands(function, id, index, instruction));
             let portable_install = portable_root && matches!(instruction,
                 MirInstruction::StringResidenceInstall { replaces: None, returning: false, .. });
-            if !gap_recorded && !portable_install && local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
+            if !gap_recorded
+                && typed_bool_not(instruction, &function.metadata.value_types).is_none()
+                && !portable_install && local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
                 .iter()
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
             {
@@ -629,6 +638,18 @@ pub(super) fn issue_function_with_module<'module>(
         entry: function.entry_block,
         blocks: blocks.into_boxed_slice(),
     })
+}
+
+pub(super) fn typed_bool_not(
+    instruction: &MirInstruction,
+    types: &std::collections::BTreeMap<ValueId, crate::mir::MirType>,
+) -> Option<(ValueId, ValueId)> {
+    let MirInstruction::UnaryOp { dst, op: crate::mir::UnaryOp::Not, operand } = instruction else {
+        return None;
+    };
+    (types.get(dst) == Some(&crate::mir::MirType::Bool)
+        && types.get(operand) == Some(&crate::mir::MirType::Bool))
+        .then_some((*dst, *operand))
 }
 
 fn validate_instruction_with_context(
