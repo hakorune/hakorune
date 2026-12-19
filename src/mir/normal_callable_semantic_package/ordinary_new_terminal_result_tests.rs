@@ -690,3 +690,30 @@ fn instance_return_with_non_literal_arguments_stays_unissued_as_a_plain_row() {
         }
     }
 }
+
+/// A releasable receiver issues its root row: taken once, the second take is
+/// refused by name, and owner expectation stays separate from site readiness.
+#[test]
+fn root_instance_call_take_is_affine() {
+    let package = super::super::brand_catalog_tests::issue_with_brand_catalog(
+        "box Holder { birth() { }
+        run(n: i64): i64 { return n + 1 } }
+        static box Main { main() {
+        local holder = new Holder()
+        return holder.run(1) } }",
+    )
+    .expect("releasable receiver home source");
+    let ledger = &package.ordinary_new_claim_ledger;
+    let owner = ledger.root_completion_for_test().owner();
+    assert!(ledger.root_instance_call_expected(owner));
+    assert!(!ledger.root_instance_call_is_empty(), "the root row is issued");
+    let return_site = ledger.root_completion_for_test().explicit_sites().iter().next()
+        .expect("root return").node().clone();
+    ledger.take_root_instance_call_for_return(owner, &return_site).unwrap().expect("first take");
+    assert!(ledger.root_instance_call_is_empty());
+    assert!(ledger.root_instance_call_expected(owner), "owner expectation is not site readiness");
+    let error = ledger.take_root_instance_call_for_return(owner, &return_site).unwrap_err();
+    assert!(error.contains("root-instance-call-already-taken"), "{error}");
+    let unissued = crate::mir::resolved_semantics::SourceExprSiteV1::from_node(return_site);
+    assert!(ledger.take_root_instance_call(owner, &unissued).unwrap().is_none());
+}

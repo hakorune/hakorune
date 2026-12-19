@@ -1,6 +1,8 @@
 //! Original Main terminal observation and checked tagged packet admission.
 use super::*;
 use crate::mir::ValueId;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::LocalRouteWriterV1;
+use crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1;
 
 fn closed_package(
     source: &str,
@@ -445,4 +447,102 @@ fn initializer_and_terminal_share_complete_original_inputs() {
     assert_eq!(entry.formals(), [(0, formal)]);
     let calls = entry.incoming_targets().collect::<Result<Vec<_>, _>>().unwrap();
     assert_eq!(calls.len(), 2, "both selected original calls are verified");
+}
+
+/// The original static terminal whose local route the root packet may take.
+fn routed_static_terminal(
+    package: &crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1,
+) -> Rc<StaticIncomingSourceV1> {
+    let ledger = &package.ordinary_new_claim_ledger;
+    let ingress = ledger.ingress_for_test();
+    ingress
+        .source_incoming
+        .static_observations()
+        .values()
+        .filter_map(|row| row.as_ref().ok())
+        .find(|row| {
+            ingress.is_static_terminal_source_v1(row)
+                && ledger.lifecycle_local_call_sites.borrow().is_local(row.call_site())
+                && ledger
+                    .selected_static_local_source_v1(row.call_site())
+                    .is_ok_and(|selected| selected.is_some_and(|selected| Rc::ptr_eq(&selected, row)))
+        })
+        .cloned()
+        .expect("a routed original static terminal")
+}
+
+/// Answer #7: the root packet takes the local route once. The site leaves the
+/// local enumeration; a second move and a second writer are refused.
+#[test]
+fn static_terminal_route_moves_to_the_root_packet_once() {
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
+    )
+    .unwrap();
+    let package = closed_package(&format!(
+        "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
+    ));
+    let ledger = &package.ordinary_new_claim_ledger;
+    let original = routed_static_terminal(&package);
+    let site = original.call_site().clone();
+    let before = ledger.lifecycle_local_call_sites.borrow().clone();
+    ledger.claim_static_terminal_root_route_v1(&original).unwrap();
+    let routes = ledger.lifecycle_local_call_sites.borrow().clone();
+    assert!(!routes.is_local(&site));
+    assert!(!routes.local_sites().any(|local| local == &site));
+    assert!(!routes.local_sites_for(site.owner()).contains(&site));
+    assert_eq!(
+        routes.local_sites().count() + 1,
+        before.local_sites().count(),
+        "only the moved site left the local enumeration"
+    );
+    let second = ledger.claim_static_terminal_root_route_v1(&original).unwrap_err();
+    assert!(second.contains("static-terminal/local-route-missing"), "{second}");
+    let mut table = routes.clone();
+    let error = table.hand_to_root_packet(&site).unwrap_err();
+    assert!(error.contains("call-route/root-handoff-without-local-route"), "{error}");
+    for writer in [LocalRouteWriterV1::DirectStatic, LocalRouteWriterV1::StaticPacket] {
+        let error = table.route_local(site.clone(), writer).unwrap_err();
+        assert!(error.contains("call-route/routed-twice"), "{writer:?}: {error}");
+    }
+    assert_eq!(table, routes, "refusals leave the moved route in place");
+}
+
+/// A local route admits only its own lane's continuation, never a second
+/// writer; the root move needs a local route.
+#[test]
+fn local_route_admits_only_its_lane_continuation() {
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
+    )
+    .unwrap();
+    let package = closed_package(&format!(
+        "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
+    ));
+    let site = routed_static_terminal(&package).call_site().clone();
+    let mut table = package.ordinary_new_claim_ledger.lifecycle_local_call_sites.borrow().clone();
+    table.remove_for_test(&site);
+    assert!(table.hand_to_root_packet(&site).unwrap_err().contains("root-handoff-without-local-route"));
+    for (origin, continuation, admitted) in [
+        (LocalRouteWriterV1::LexicalInstance, LocalRouteWriterV1::ObjectSlot, true),
+        (LocalRouteWriterV1::DirectStatic, LocalRouteWriterV1::StaticPacket, true),
+        (LocalRouteWriterV1::DirectStatic, LocalRouteWriterV1::ObjectSlot, false),
+        (LocalRouteWriterV1::LexicalInstance, LocalRouteWriterV1::StaticPacket, false),
+        (LocalRouteWriterV1::UnitResult, LocalRouteWriterV1::UnitResult, false),
+        (LocalRouteWriterV1::DirectLifecycle, LocalRouteWriterV1::ObjectSlot, false),
+    ] {
+        let mut routes = table.clone();
+        routes.route_local(site.clone(), origin).unwrap();
+        let result = routes.route_local(site.clone(), continuation);
+        assert_eq!(result.is_ok(), admitted, "{origin:?} -> {continuation:?}: {result:?}");
+        if !admitted {
+            assert!(result.unwrap_err().contains("call-route/routed-twice"));
+        }
+        assert!(routes.is_local(&site));
+        routes.hand_to_root_packet(&site).unwrap();
+        assert!(!routes.is_local(&site));
+        assert!(routes.route_local(site.clone(), continuation).is_err());
+    }
 }
