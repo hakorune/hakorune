@@ -10,18 +10,18 @@ fn intrinsic_array_untyped_source_exe_and_linked_object() {
         .spawn(|| {
             hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
             for (case, source, allocations, writes) in [
-                ("empty", "local a = []\nreturn 30", 1, 0),
-                ("populated", "local a = [10, 20]\nreturn 30", 1, 2),
-                ("nested", "local a = [[10], [20]]\nreturn 30", 3, 4),
+                ("empty", "local a = []\n30", 1, 0),
+                ("populated", "local a = [10, 20]\n30", 1, 2),
+                ("nested", "local a = [[10], [20]]\n30", 3, 4),
                 (
                     "shadow",
-                    "box ArrayBox { birth() {} }\nlocal a = []\nreturn 30",
+                    "box ArrayBox { birth() {} }\nlocal a = []\n30",
                     1,
                     0,
                 ),
                 (
                     "generic-shadow",
-                    "box ArrayBox<T> { birth() {} }\nlocal a = []\nreturn 30",
+                    "box ArrayBox<T> { birth() {} }\nlocal a = []\n30",
                     1,
                     0,
                 ),
