@@ -86,12 +86,12 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn recheck_owned_local_read_v1(&self, site: &OwnedExprSiteV1, row: &LocalFieldRead,
         context: crate::mir::normal_callable_semantic_package::CallValidationContextV1<'_>,
     ) -> Result<(), String> {
-        let source = row.source.owned_ready.as_ref().ok_or_else(|| fault("owned-ready/local-source-missing"))?;
+        let source = row.source().owned_ready.as_ref().ok_or_else(|| fault("owned-ready/local-source-missing"))?;
         let required = self.source_field_requirement_v1(site)?
             .ok_or_else(|| fault("owned-ready/read-context-missing"))?;
-        if !source.matches_request(required.request()) || !required.prior_homes().contains(&crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(row.home))
-            || row.numeric_source.is_some() { return Err(fault("owned-ready/read-context-drift")); }
-        source.recheck(self, site, &row.receiver_site, row.receiver, row.home, row.source.field(), context)
+        if !source.matches_request(required.request()) || !required.prior_homes().contains(&crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(row.home()))
+            || row.numeric_source().is_some() { return Err(fault("owned-ready/read-context-drift")); }
+        source.recheck(self, site, &row.receiver_site(), row.receiver(), row.home(), row.source().field(), context)
     }
 }
 impl LocalFieldReadSourceV1 {

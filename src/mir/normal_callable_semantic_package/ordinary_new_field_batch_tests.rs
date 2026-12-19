@@ -33,15 +33,7 @@ fn rows() -> Vec<(OwnedExprSiteV1, field_reads::LocalFieldRead)> {
                         .expect("staged read");
                     rows.push((
                         owned,
-                        field_reads::LocalFieldRead {
-                            local: None,
-                            receiver_site: object.clone(),
-                            receiver,
-                            home: receiver,
-                            source,
-                            numeric_source: None,
-                            progress: field_reads::LocalReadProgress::Pending,
-                        },
+                        field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(object.clone(), receiver, receiver, source, None)),
                     ));
                 }
             })
@@ -56,30 +48,22 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
     for metadata_drift in [false, true] {
         let mut rows = rows();
         let (site, old) = rows.pop().unwrap();
-        let mut drift = field_reads::LocalFieldRead {
-            local: None,
-            receiver_site: if metadata_drift {
-                old.receiver_site.clone()
+        let mut drift = field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(if metadata_drift {
+                old.receiver_site().clone()
             } else {
-                SourcePathV1::from_node(old.receiver_site.node())
+                SourcePathV1::from_node(old.receiver_site().node())
                     .child(SourcePathSegmentV1::Lhs)
                     .expr()
-            },
-            receiver: old.receiver,
-            home: old.home,
-            source: if metadata_drift {
+            }, old.receiver(), old.home(), if metadata_drift {
                 LocalFieldReadSourceV1::from_declaration(
-                    old.source.field(),
-                    old.source.result().clone(),
+                    old.source().field(),
+                    old.source().result().clone(),
                     Some("usize".into()),
                 )
             } else {
-                Rc::clone(&old.source)
-            },
-            numeric_source: None,
-            progress: field_reads::LocalReadProgress::Pending,
-        };
-        let original_site = old.receiver_site.clone();
+                Rc::clone(&old.source())
+            }, None));
+        let original_site = old.receiver_site().clone();
         let mut staged = BTreeMap::from([(site.clone(), old)]);
         let fresh = rows[0].0.clone();
         rows.push((site.clone(), drift));
@@ -89,22 +73,14 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         ));
         assert_eq!(staged.len(), 1);
         assert!(!staged.contains_key(&fresh));
-        assert_eq!(staged[&site].receiver_site, original_site);
-        let original_source = Rc::clone(&staged[&site].source);
+        assert_eq!(*staged[&site].receiver_site(), original_site);
+        let original_source = Rc::clone(&staged[&site].source());
         staged.get_mut(&site).unwrap().progress = field_reads::LocalReadProgress::Taken {
             base: crate::mir::ValueId(42),
             source: Rc::clone(&original_source),
         };
         // Equal descriptors preserve the old row (including its affine progress).
-        drift = field_reads::LocalFieldRead {
-            local: None,
-            receiver_site: original_site,
-            receiver: staged[&site].receiver,
-            home: staged[&site].home,
-            source: Rc::new((*staged[&site].source).clone()),
-            numeric_source: None,
-            progress: field_reads::LocalReadProgress::Pending,
-        };
+        drift = field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(original_site, staged[&site].receiver(), staged[&site].home(), Rc::new((**staged[&site].source()).clone()), None));
         assert_eq!(
             stage_local_field_read_batch(&mut staged, vec![(site, drift)])
                 .unwrap()
@@ -113,7 +89,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         );
         assert_eq!(staged.len(), 1);
         assert!(Rc::ptr_eq(
-            &staged.values().next().unwrap().source,
+            &staged.values().next().unwrap().source(),
             &original_source
         ));
         assert!(matches!(
@@ -146,11 +122,11 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
             let requests: Vec<_> = input.body_shape().unwrap().expressions().iter().filter_map(|shape| {
                 let BodyExpressionShapeV1::FieldAccess { site, object, field, .. } = shape else { return None };
                 let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
-                let rows = ledger.local_field_reads.borrow();
+                let rows = ledger.local_field_reads.rows();
                 let row = rows.get(&owned)?;
                 Some(crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1 {
-                    site: owned, receiver_site: object.clone(), receiver: row.receiver,
-                    home: row.home, home_acquisition: None, construction_origin: None, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
+                    site: owned, receiver_site: object.clone(), receiver: row.receiver(),
+                    home: row.home(), home_acquisition: None, construction_origin: None, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
                 })
             }).collect();
             assert_eq!(requests.len(), 2);
@@ -175,14 +151,14 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
             let foreign_plan = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
                 &source_ledger, input.body_shape(), initializer).unwrap();
             let foreign = prove(foreign_plan);
-            let foreign_loan = foreign[0].1.numeric_source.clone().unwrap();
+            let foreign_loan = foreign[0].1.numeric_source().clone().unwrap();
             // Qualification changes and foreign equal-source plan identities
             // reject BEFORE inserting the fresh earlier row.
             for mode in 0..3 {
                 let mut incoming = prove(Rc::clone(&plan));
                 let (last_site, mut old) = incoming.pop().unwrap();
-                if mode == 0 { old.numeric_source = None; }
-                if mode == 1 { incoming = prove(Rc::clone(&plan)); incoming.last_mut().unwrap().1.numeric_source = None; }
+                if mode == 0 { old.set_numeric_source_for_test(None); }
+                if mode == 1 { incoming = prove(Rc::clone(&plan)); incoming.last_mut().unwrap().1.set_numeric_source_for_test(None); }
                 else { incoming.push((last_site.clone(), prove(Rc::clone(&plan)).pop().unwrap().1)); }
                 if mode == 2 { incoming = prove(crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
                     &source_ledger, input.body_shape(), initializer).unwrap()); }
@@ -205,14 +181,13 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
     // The checked initializer installs the whole field requirement set.
     // Keep its original plan and vary only the physical read rows.
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    *ledger.local_field_reads.borrow_mut() = qualified;
+    *ledger.local_field_reads.rows_mut_for_test() = qualified;
     let original_loan = ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .numeric_source
-        .take()
+        .set_numeric_source_for_test(None)
         .unwrap();
     assert!(ledger
         .take_local_field_read(&site, |_| panic!(
@@ -222,31 +197,31 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         .contains("required-source-loan-missing"));
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .numeric_source = Some(original_loan.clone());
-    let descriptor = Rc::clone(&ledger.local_field_reads.borrow()[&site].source);
+        .set_numeric_source_for_test(Some(original_loan.clone()));
+    let descriptor = Rc::clone(&ledger.local_field_reads.rows()[&site].source());
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .source = LocalFieldReadSourceV1::from_declaration(
+        .replace_source_for_test(LocalFieldReadSourceV1::from_declaration(
         descriptor.field(),
         descriptor.result().clone(),
         Some("usize".into()),
-    );
+    ));
     assert!(ledger
         .take_local_field_read(&site, |_| panic!("source refused before base lookup"))
         .unwrap_err()
         .contains("receiver-declaration"));
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .source = Rc::clone(&descriptor);
+        .replace_source_for_test(Rc::clone(&descriptor));
     let (base, descriptor) = ledger
         .take_local_field_read(&site, |_| Ok(crate::mir::ValueId(10)))
         .unwrap()
@@ -258,9 +233,9 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         Some("usize".into()),
     );
     {
-        let mut reads = ledger.local_field_reads.borrow_mut();
+        let mut reads = ledger.local_field_reads.rows_mut_for_test();
         let row = reads.get_mut(&site).unwrap();
-        row.source = Rc::clone(&wrong);
+        row.replace_source_for_test(Rc::clone(&wrong));
         let field_reads::LocalReadProgress::Taken { source, .. } = &mut row.progress else {
             panic!("taken")
         };
@@ -278,9 +253,9 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         .unwrap_err()
         .contains("receiver-declaration"));
     {
-        let mut reads = ledger.local_field_reads.borrow_mut();
+        let mut reads = ledger.local_field_reads.rows_mut_for_test();
         let row = reads.get_mut(&site).unwrap();
-        row.source = Rc::clone(&descriptor);
+        row.replace_source_for_test(Rc::clone(&descriptor));
         let field_reads::LocalReadProgress::Taken { source, .. } = &mut row.progress else {
             panic!("taken")
         };
@@ -342,7 +317,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
     // read. An erased optional loan or equal-source foreign plan also refuses.
     let removed = ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .remove(&other)
         .unwrap();
     let removed_instruction = function
@@ -362,7 +337,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         .contains("required-source-read-missing"));
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .insert(other.clone(), removed);
     function
         .blocks
@@ -372,30 +347,30 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         .push(removed_instruction);
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .numeric_source = None;
+        .set_numeric_source_for_test(None);
     assert!(ledger
         .validate_field_reads(site.owner(), &function)
         .unwrap_err()
         .contains("required-source-loan-missing"));
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .numeric_source = Some(foreign_loan);
+        .set_numeric_source_for_test(Some(foreign_loan));
     assert!(ledger
         .validate_field_reads(site.owner(), &function)
         .unwrap_err()
         .contains("required-source-read-drift"));
     ledger
         .local_field_reads
-        .borrow_mut()
+        .rows_mut_for_test()
         .get_mut(&site)
         .unwrap()
-        .numeric_source = Some(original_loan);
+        .set_numeric_source_for_test(Some(original_loan));
     let original_completion = ledger
         .completion_index
         .insert(site.owner(), Ok(Rc::new(without_root_flow)))
@@ -427,9 +402,9 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         ),
     ] {
         {
-            let mut reads = ledger.local_field_reads.borrow_mut();
+            let mut reads = ledger.local_field_reads.rows_mut_for_test();
             let row = reads.get_mut(&site).unwrap();
-            row.source = Rc::clone(&replacement);
+            row.replace_source_for_test(Rc::clone(&replacement));
             let field_reads::LocalReadProgress::Emitted { source, .. } = &mut row.progress else {
                 panic!("emitted")
             };
@@ -446,15 +421,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
 fn scalar_expression_batch_duplicate_rejects_without_commit() {
     let mut rows = rows();
     let (site, row) = rows.pop().unwrap();
-    let duplicate = field_reads::LocalFieldRead {
-        local: None,
-        receiver_site: row.receiver_site.clone(),
-        receiver: row.receiver,
-        home: row.home,
-        source: Rc::clone(&row.source),
-        numeric_source: None,
-        progress: field_reads::LocalReadProgress::Pending,
-    };
+    let duplicate = field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(row.receiver_site().clone(), row.receiver(), row.home(), Rc::clone(&row.source()), None));
     rows.push((site.clone(), row));
     rows.push((site, duplicate));
     let mut staged = BTreeMap::new();

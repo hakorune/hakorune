@@ -18,8 +18,8 @@ impl FieldAliasLocalV1 {
     fn corroborate(&self, row: &LocalFieldRead) -> Result<(), String> {
         let LocalReadProgress::Emitted { instruction: MirInstruction::ObjectFieldGet { dst, .. }, source, .. } = &row.progress
             else { return Err(fault("alias/read-not-emitted")); };
-        if !Rc::ptr_eq(&self.source, &row.source) || !Rc::ptr_eq(source, &row.source)
-            || *dst != self.initializer || !matches!(row.source.result(), LocalFieldReadResultV1::Alias(_))
+        if !Rc::ptr_eq(&self.source, &row.source()) || !Rc::ptr_eq(source, &row.source())
+            || *dst != self.initializer || !matches!(row.source().result(), LocalFieldReadResultV1::Alias(_))
             || match &self.copy {
                 Some((_, MirInstruction::Copy { dst, src })) => *dst != self.value || *src != self.initializer,
                 None => self.value != self.initializer,
@@ -44,7 +44,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn field_alias_copy_bindings_v1(
         &self, owner: FunctionOwnerIdV1,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let mut copies = Vec::new();
         for (site, row) in rows.iter().filter(|(site, _)| site.owner() == owner) {
             let Some(local) = &row.local else { continue };
@@ -118,11 +118,11 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let Some(site) = relation.initializer_site() else { return Ok(()) };
         let site = OwnedExprSiteV1::new(owner, site.clone());
-        let mut rows = self.local_field_reads.borrow_mut();
-        let Some(row) = rows.get_mut(&site) else { return Ok(()) };
-        if !matches!(row.source.result(), LocalFieldReadResultV1::Alias(_)) { return Ok(()) }
+        let Some(mut row) = self.local_field_reads.row_mut(&site) else { return Ok(()) };
+        let row = &mut *row;
+        if !matches!(row.source().result(), LocalFieldReadResultV1::Alias(_)) { return Ok(()) }
         if relation.binding().owner() != owner || row.local.is_some() { return Err(fault("alias/local-owner-or-repeat")); }
-        let local = FieldAliasLocalV1 { relation: relation.clone(), source: Rc::clone(&row.source),
+        let local = FieldAliasLocalV1 { relation: relation.clone(), source: Rc::clone(&row.source()),
             initializer, value, copy: copy.cloned() };
         local.corroborate(row)?;
         row.local = Some(local);
@@ -140,7 +140,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .or_else(|| self.lexical_i64_call_source(site));
         let Some(path) = call.and_then(|call| call.field_alias())
             else { return Ok(()) };
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         for (_, request) in &path.edges {
             let row = rows.get(&request.site).ok_or_else(|| fault("alias/final-read-missing"))?;
             let local = row.local.as_ref().ok_or_else(|| fault("alias/final-local-missing"))?;
@@ -198,7 +198,7 @@ impl OrdinaryNewClaimLedgerV1 {
             || path.edges.last().map(|edge| edge.0) != Some(row.receiver_binding()?) {
             return Err(fault("alias/call-source-drift"));
         }
-        let reads = self.local_field_reads.borrow();
+        let reads = self.local_field_reads.rows();
         let mut object = match &path.root_source {
             FieldAliasRootSourceV1::OwnedHome { acquisition } => {
                 let commits = self.local_commits.borrow();
@@ -214,12 +214,12 @@ impl OrdinaryNewClaimLedgerV1 {
                 let read = reads.get(&request.site)
                     .ok_or_else(|| fault("alias/original-read-missing"))?;
                 if request.receiver != path.root || request.home != path.root
-                    || read.receiver != path.root || read.home != path.root
+                    || read.receiver() != path.root || read.home() != path.root
                     || binding.owner() != observation.owner()
                 {
                     return Err(fault("alias/entry-root-field-drift"));
                 }
-                read.source.field().object()
+                read.source().field().object()
             }
         };
         let mut parent = path.root;
@@ -227,18 +227,18 @@ impl OrdinaryNewClaimLedgerV1 {
             let read = reads.get(&request.site).ok_or_else(|| fault("alias/original-read-missing"))?;
             if binding.owner() != observation.owner() || request.site.owner() != observation.owner()
                 || request.receiver != parent || request.home != path.root
-                || read.receiver != request.receiver || read.home != request.home
-                || read.receiver_site != request.receiver_site || read.source.field().object() != object {
+                || read.receiver() != request.receiver || read.home() != request.home
+                || *read.receiver_site() != request.receiver_site || read.source().field().object() != object {
                 return Err(fault("alias/original-read-drift"));
             }
             let children = self.owned_field_children_for(object).flatten()
                 .ok_or_else(|| fault("alias/owned-residence-missing"))?;
-            let mut children = children.iter().filter(|child| child.field == read.source.field());
+            let mut children = children.iter().filter(|child| child.field == read.source().field());
             let child = children.next().ok_or_else(|| fault("alias/owning-edge-missing"))?;
             if children.next().is_some() { return Err(fault("alias/owning-edge-duplicate")); }
             let super::super::OwnedFieldChildKindV1::Object(child) = child.kind
                 else { return Err(fault("alias/object-child-required")); };
-            let LocalFieldReadResultV1::Alias(class) = read.source.result()
+            let LocalFieldReadResultV1::Alias(class) = read.source().result()
                 else { return Err(fault("alias/declared-object-required")); };
             let local = read.local.as_ref().ok_or_else(|| fault("alias/completed-local-missing"))?;
             local.corroborate(read)?;

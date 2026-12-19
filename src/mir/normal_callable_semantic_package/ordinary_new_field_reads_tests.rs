@@ -25,12 +25,12 @@ fn unavailable_cleanup_preserves_exact_read_state_but_rejects_artifacts() {
             main.parser_identity(), identity.method_source_observation().cloned(),
             Rc::clone(&package.ordinary_new_claim_ledger), None)).unwrap().unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let site = ledger.local_field_reads.borrow().keys().next().unwrap().clone();
+    let site = ledger.local_field_reads.rows().keys().next().unwrap().clone();
     let original = ledger.expression_field_read_emission_v1(&site,
         ledger.source_field_requirement_v1(&site).unwrap().unwrap().plan(),
         crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger)).unwrap();
     if owned_ready {
-        let field = ledger.local_field_reads.borrow()[&site].source.field();
+        let field = ledger.local_field_reads.rows()[&site].source().field();
         let fault = function.blocks.values().find_map(|block| match &block.terminator {
             Some(MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::FieldSet { field: actual, .. }, fault_landing, .. })
                 if *actual == field => Some(*fault_landing),
@@ -47,18 +47,18 @@ fn unavailable_cleanup_preserves_exact_read_state_but_rejects_artifacts() {
         }
         // Coordinate the retained read position with the altered image, so
         // the failure proves store Normal dominance, not stale row metadata.
-        if let LocalReadProgress::Emitted { block, .. } = &mut ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().progress { *block = fault; }
+        if let LocalReadProgress::Emitted { block, .. } = &mut ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().progress { *block = fault; }
         let issue = ledger.validate_owned_ready_reads_v1(site.owner(), &changed,
             crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger),
             |binding| Ok(Some(binding.clone()))).unwrap_err();
         assert!(issue.contains("owned-ready/store-normal-dominance"), "{issue}");
-        if let LocalReadProgress::Emitted { block, .. } = &mut ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().progress { *block = original.0; }
+        if let LocalReadProgress::Emitted { block, .. } = &mut ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().progress { *block = original.0; }
     }
     let exit = ledger.source_field_requirement_v1(&site).unwrap().unwrap().plan().root().statement().clone();
     ledger.root_exits.borrow_mut().insert((site.owner(), exit.into()), local_commit::RootHomeExitProgress::Unavailable);
     assert!(ledger.take_local_field_read(&site, |_| panic!("duplicate read cannot resolve"))
         .unwrap_err().contains("already-taken"));
-    let source = ledger.local_field_reads.borrow().get(&site).unwrap().source.clone();
+    let source = ledger.local_field_reads.rows().get(&site).unwrap().source().clone();
     assert!(ledger.record_local_field_read(&site, original.0, ValueId(9999), ValueId(9998), source.field(), &source)
         .unwrap_err().contains("emission-mismatch"));
     assert!(ledger.field_reads_complete());
@@ -96,10 +96,10 @@ fn retained_unavailable_claim_releases_staged_argument_reads() {
     .expect("unavailable-claim package");
     let ledger = &package.ordinary_new_claim_ledger;
     let (staged_sites, staged_objects): (Vec<_>, Vec<_>) = {
-        let reads = ledger.argument_field_reads.borrow();
+        let reads = ledger.argument_field_reads.rows();
         reads
             .iter()
-            .map(|(site, row)| (site.clone(), row.object))
+            .map(|(site, row)| (site.clone(), row.object()))
             .unzip()
     };
     assert_eq!(staged_sites.len(), 1, "me.value stages one argument read");
@@ -122,7 +122,7 @@ fn retained_unavailable_claim_releases_staged_argument_reads() {
     }
     assert!(!prepared, "unsupported runtime Birth arithmetic leaves the claim unavailable");
     {
-        let reads = ledger.argument_field_reads.borrow();
+        let reads = ledger.argument_field_reads.rows();
         assert!(
             matches!(reads[&staged_sites[0]].progress, Progress::Released),
             "the declined claim's staged read releases"
@@ -171,12 +171,12 @@ fn terminal_read_rows_retain_alias_sites_and_commit_only_complete_expression() {
         );
         let package = issue_with_brand_catalog(&source).unwrap();
         let ledger = &package.ordinary_new_claim_ledger;
-        let reads = ledger.local_field_reads.borrow();
+        let reads = ledger.local_field_reads.rows();
         assert_eq!(reads.len(), expected, "{suffix}");
         for (site, row) in reads.iter() {
-            assert_eq!(row.receiver.owner(), site.owner());
-            assert_eq!(row.receiver != row.home, alias);
-            assert_eq!(row.source.field().declaration_ordinal(), 0);
+            assert_eq!(row.receiver().owner(), site.owner());
+            assert_eq!(row.receiver() != row.home(), alias);
+            assert_eq!(row.source().field().declaration_ordinal(), 0);
             assert!(matches!(row.progress, LocalReadProgress::Pending));
         }
         let selected = reads.keys().next().cloned();
@@ -196,6 +196,54 @@ fn terminal_read_rows_retain_alias_sites_and_commit_only_complete_expression() {
 }
 
 #[test]
+fn field_read_table_registers_fresh_rows_once_and_keeps_the_original() {
+    let package = issue_with_brand_catalog(
+        "box Pool { size: i64 = 0 birth() { } }
+         static box Main { main() { local pool = new Pool() local n = pool.size return n } }",
+    ).unwrap();
+    let ledger = &package.ordinary_new_claim_ledger;
+    let (site, original) = {
+        let rows = ledger.local_field_reads.rows();
+        let (site, row) = rows.iter().next().unwrap();
+        (site.clone(), Rc::clone(row.source()))
+    };
+    let copy = |source: Rc<LocalFieldReadSourceV1>| {
+        let rows = ledger.local_field_reads.rows();
+        let row = &rows[&site];
+        LocalFieldRead::pending(LocalFieldReadOriginalV1::new(
+            row.receiver_site().clone(), row.receiver(), row.home(), source, None,
+        ))
+    };
+    // A taken site refuses a second original; nothing is inserted.
+    let free = {
+        let mut segments = site.site().node().segments().to_vec();
+        segments.push(crate::mir::resolved_semantics::SourcePathSegmentV1::Receiver);
+        OwnedExprSiteV1::new(site.owner(), crate::mir::resolved_semantics::SourceExprSiteV1::from_node(
+            crate::mir::resolved_semantics::SourceNodeSiteV1::from_segments(segments),
+        ))
+    };
+    let count = ledger.local_field_reads.rows().len();
+    assert_eq!(
+        ledger.local_field_reads.insert_new_v1([(free.clone(), copy(Rc::clone(&original))), (site.clone(), copy(Rc::new((*original).clone())))]),
+        Err(site.clone())
+    );
+    assert_eq!(ledger.local_field_reads.rows().len(), count);
+    assert!(Rc::ptr_eq(ledger.local_field_reads.rows()[&site].source(), &original));
+    // A row that already has progress is not fresh.
+    let mut advanced = copy(Rc::clone(&original));
+    advanced.progress = LocalReadProgress::SourceReceiverPending { root: ValueId(1) };
+    assert_eq!(ledger.local_field_reads.insert_new_v1([(free.clone(), advanced)]), Err(free.clone()));
+    // A fresh row at a free site enters once.
+    ledger.local_field_reads.insert_new_v1([(free.clone(), copy(Rc::clone(&original)))]).unwrap();
+    assert_eq!(ledger.local_field_reads.rows().len(), count + 1);
+    assert_eq!(ledger.local_field_reads.insert_new_v1([(free.clone(), copy(Rc::clone(&original)))]), Err(free));
+    // Lower advances progress through a row borrow; the original stays.
+    let (base, _) = ledger.take_local_field_read(&site, |_| Ok(ValueId(10))).unwrap().unwrap();
+    assert!(matches!(ledger.local_field_reads.rows()[&site].progress, LocalReadProgress::Taken { base: taken, .. } if taken == base));
+    assert!(Rc::ptr_eq(ledger.local_field_reads.rows()[&site].source(), &original));
+}
+
+#[test]
 fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement() {
     for declared in ["i64", "usize", "u64"] {
         let package = issue_with_brand_catalog(&format!(
@@ -203,7 +251,7 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
              static box Main {{ main() {{ local pool = new Pool() local n = pool.size return n }} }}",
         )).unwrap();
         let ledger = &package.ordinary_new_claim_ledger;
-        let site = ledger.local_field_reads.borrow().keys().next().unwrap().clone();
+        let site = ledger.local_field_reads.rows().keys().next().unwrap().clone();
         let source = ledger.local_field_source_v1(&site).unwrap();
         assert_eq!(source.declared_type_name(), Some(declared));
         let (base, taken) = ledger.take_local_field_read(&site, |_| Ok(ValueId(10))).unwrap().unwrap();
@@ -227,17 +275,17 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
         let replacement = LocalFieldReadSourceV1::from_declaration(
             field, crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar, Some("i32".into()),
         );
-        ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().source = replacement;
+        ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(replacement);
         assert!(ledger.validate_field_reads(site.owner(), &function).unwrap_err()
             .contains("source-descriptor-drift"));
-        ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().source = source;
+        ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(source);
         ledger.validate_field_reads(site.owner(), &function).unwrap();
     }
     let package = issue_with_brand_catalog("box Pool { values: ArrayBox = new ArrayBox() birth() {} seed() {
         local a = me.values local i = 0 loop(i < 1) { a.push(i) i = i + 1 }
     } } static box Main { main() { return 0 } }").unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let site = ledger.local_field_reads.borrow().keys().next().unwrap().clone();
+    let site = ledger.local_field_reads.rows().keys().next().unwrap().clone();
     let (base, source) = ledger.take_local_field_read(&site, |_| Ok(ValueId(10))).unwrap().unwrap();
     let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(array) = source.result()
         else { panic!("original field-resident Array source"); };
@@ -265,10 +313,10 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
     }).unwrap();
     assert_eq!(lent, 1);
     let foreign = Rc::new((*source).clone());
-    ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().source = foreign;
+    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(foreign);
     assert!(ledger.visit_array_field_read_originals_v1(site.owner(), |_, _, _| Ok(())).unwrap_err()
         .contains("source-descriptor-drift"));
-    ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().source = source;
+    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(source);
     for mutation in 0..5 {
         let mut changed = instruction.clone();
         let MirInstruction::FieldGet { dst, base, field, declared_type } = &mut changed else { unreachable!() };
@@ -289,8 +337,8 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
         seed() { local a = me.values print("alias") return 0 }
     } static box Main { main() { local pool = new Pool() return pool.seed() } }"#).unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let site = ledger.local_field_reads.borrow().iter().find_map(|(site, row)| matches!(
-        row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(_)
+    let site = ledger.local_field_reads.rows().iter().find_map(|(site, row)| matches!(
+        row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(_)
     ).then(|| site.clone())).expect("original fixed field alias");
     assert!(ledger.completion_source_for_owner_v1(site.owner())
         .and_then(|completion| completion.cleanup().root_flow()).is_some(), "the borrowed local prefix completes without a new Home");
@@ -315,10 +363,10 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
             local n = a.length() local x = a.get(0) return n }
     } static box Main { main() { local pool = new Pool() return pool.seed() } }"#).unwrap();
     let ledger = &package.ordinary_new_claim_ledger;
-    let rows = ledger.local_field_reads.borrow();
-    let aliases: Vec<_> = rows.values().filter_map(|row| match row.source.result() {
+    let rows = ledger.local_field_reads.rows();
+    let aliases: Vec<_> = rows.values().filter_map(|row| match row.source().result() {
         crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(alias)
-            if alias.fixed_source_v1().is_some() => Some((&row.source, alias)),
+            if alias.fixed_source_v1().is_some() => Some((row.source(), alias)),
         _ => None,
     }).collect();
     assert_eq!(aliases.len(), 2);
@@ -408,9 +456,9 @@ fn returned_field_argument_descriptor_retains_exact_use_and_refuses_source_loss(
             "a sibling does not inherit the demanded Field hop loan");
     }
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    let source = ledger.local_field_reads.borrow().values()
-        .find(|row| row.source.returned_argument_v1().is_some())
-        .map(|row| Rc::clone(&row.source)).unwrap_or_else(|| panic!(
+    let source = ledger.local_field_reads.rows().values()
+        .find(|row| row.source().returned_argument_v1().is_some())
+        .map(|row| Rc::clone(&row.source())).unwrap_or_else(|| panic!(
             "original argument reconstruction must stage its descriptor; root={:?}; pending={:?}",
             ledger.root_completion.as_ref().map(|row| row.as_ref().map(|completion| completion.owner())),
             ledger.borrowed_formal_actuals));
@@ -447,29 +495,28 @@ fn returned_field_argument_descriptor_retains_exact_use_and_refuses_source_loss(
         .unwrap().unwrap();
     assert!(Rc::ptr_eq(&source, &reborrow));
     ledger.recheck_returned_field_argument_source_v1(&source).unwrap();
-    let retained_row = ledger.local_field_reads.borrow_mut().remove(loan.read()).unwrap();
+    let retained_row = ledger.local_field_reads.rows_mut_for_test().remove(loan.read()).unwrap();
     assert!(ledger.recheck_returned_field_argument_source_v1(&source).is_err());
-    assert!(!ledger.local_field_reads.borrow().contains_key(loan.read()),
+    assert!(!ledger.local_field_reads.rows().contains_key(loan.read()),
         "final source recheck cannot restage a missing read");
-    ledger.local_field_reads.borrow_mut().insert(loan.read().clone(), retained_row);
+    ledger.local_field_reads.rows_mut_for_test().insert(loan.read().clone(), retained_row);
     let foreign = Rc::new((*source).clone());
     assert!(ledger.recheck_returned_field_argument_source_v1(&foreign).is_err(),
         "matching metadata cannot replace original source identity");
-    assert!(matches!(ledger.local_field_reads.borrow()[loan.read()].progress, LocalReadProgress::Pending));
+    assert!(matches!(ledger.local_field_reads.rows()[loan.read()].progress, LocalReadProgress::Pending));
     assert!(ledger.retained_returned_field_read_source_v1(&call, ordinal + 1, loan.parent(), loan.acquisition()).is_err());
     assert!(ledger.retained_returned_field_read_source_v1(&call, ordinal, loan.parent(), &call).is_err());
     let (_, taken) = ledger.take_local_field_read(loan.read(), |_| Ok(ValueId(10))).unwrap().unwrap();
     assert!(Rc::ptr_eq(&source, &taken));
     assert!(Rc::ptr_eq(&source, &ledger.retained_returned_field_read_source_v1(
         &call, ordinal, loan.parent(), loan.acquisition()).unwrap().unwrap()));
-    assert!(matches!(ledger.local_field_reads.borrow()[loan.read()].progress, LocalReadProgress::Taken { .. }),
+    assert!(matches!(ledger.local_field_reads.rows()[loan.read()].progress, LocalReadProgress::Taken { .. }),
         "source reconstruction cannot reset affine progress");
-    ledger.local_field_reads.borrow_mut().get_mut(loan.read()).unwrap().source =
-        LocalFieldReadSourceV1::from_declaration(loan.field(),
-            crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Alias("Token".into()), Some("Token".into()));
+    ledger.local_field_reads.rows_mut_for_test().get_mut(loan.read()).unwrap().replace_source_for_test(LocalFieldReadSourceV1::from_declaration(loan.field(),
+            crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Alias("Token".into()), Some("Token".into())));
     assert!(ledger.retained_returned_field_read_source_v1(&call, ordinal, loan.parent(), loan.acquisition()).is_err(),
         "erasing original argument metadata cannot select generic declaration proof");
-    ledger.local_field_reads.borrow_mut().get_mut(loan.read()).unwrap().source = source;
+    ledger.local_field_reads.rows_mut_for_test().get_mut(loan.read()).unwrap().replace_source_for_test(source);
     ledger.field_write_claims = super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1::default();
     assert!(ledger.retained_returned_field_read_source_v1(&call, ordinal, loan.parent(), loan.acquisition()).is_err());
 }

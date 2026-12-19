@@ -114,7 +114,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     );
     let mut root_completion = None;
     let mut argument_field_reads = BTreeMap::new();
-    let mut local_field_reads = BTreeMap::new();
+    let local_field_reads = field_reads::LocalFieldReadTableV1::default();
     let mut root_terminal_relation = BTreeMap::new();
     let mut birth_abi_handoffs = BTreeMap::new();
     let mut receiver_call_observations = BTreeMap::new();
@@ -613,7 +613,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 argument_staged_reads,
                             )?;
                             field_reads::merge_staged_local_field_reads(
-                                &mut local_field_reads,
+                                &local_field_reads,
                                 input.owner(),
                                 local_staged_reads,
                             )?;
@@ -755,8 +755,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     ledger.array_i64_fields = array_i64_field_sets;
     ledger.birth_site_index = std::cell::RefCell::new(birth_site_index);
     ledger.root_completion = root_completion;
-    ledger.argument_field_reads = std::cell::RefCell::new(argument_field_reads);
-    ledger.local_field_reads = std::cell::RefCell::new(local_field_reads);
+    ledger.argument_field_reads = field_reads::ArgumentFieldReadTableV1::issue(argument_field_reads);
+    ledger.local_field_reads = local_field_reads;
     ledger.birth_abi_handoffs = std::cell::RefCell::new(birth_abi_handoffs);
     ledger.owned_field_children = owned_field_children;
     ledger.terminal_relation = std::rc::Rc::new(root_terminal_relation);

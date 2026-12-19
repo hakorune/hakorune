@@ -170,7 +170,7 @@ rg -q 'join_locals.mark_nonnull' "$NEW_PREFIX_BRANCH"
 rg -q 'fn nullable_received_result_class' "$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_nullable_received_class.rs"
 rg -q 'nullable_received_result_class' "$COSEAL_ISSUE"
 rg -q 'fn nullable_result_integer_field' "$TERMINAL_HOME"
-rg -q 'local\.installs\(row\.home\)' "$FIELD_READS_LEDGER"
+rg -q 'local\.installs\(row\.home\(\)\)' "$FIELD_READS_LEDGER"
 rg -q 'nullable_field_read_publishes_guarded_object_field_get' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'nullable_field_read_stays_fail_closed' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-I64RESULT-S0: an

@@ -285,10 +285,10 @@ impl OrdinaryNewClaimLedgerV1 {
         context: CallValidationContextV1<'_>,
     ) -> Result<(), String> {
         context.require_ledger(self)?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(site).ok_or_else(|| fault("expression-path/root-read-missing"))?;
-        if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(source) = row.source.result() {
-            if !row.source.array_operation_sources_v1().is_empty() {
+        if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(source) = row.source().result() {
+            if !row.source().array_operation_sources_v1().is_empty() {
                 self.recheck_declared_array_read_v1(site, row, source)?;
                 read.value_for(site.owner(), source.receiver().site().node(), source.binding())
                     .map_err(|error| error.to_string())?;
@@ -296,7 +296,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         self.recheck_result_path_field_v1(site, row, context)?;
-        let source = row.source.statement_path().ok_or_else(|| fault("expression-path/root-source-missing"))?;
+        let source = row.source().statement_path().ok_or_else(|| fault("expression-path/root-source-missing"))?;
         if source.parent.is_some() { return Err(fault("expression-path/root-read-parent")); }
         source.root.validate_read_v1(read, context)
     }
@@ -308,19 +308,19 @@ impl OrdinaryNewClaimLedgerV1 {
         Rc<crate::mir::resolved_semantics::home_new_prefix::SourceNullExclusionV1>,
     )>, String> {
         self.validate_statement_field_root_read_v1(site, read, context)?;
-        let rows = self.local_field_reads.borrow();
-        if rows.get(site).is_some_and(|row| !row.source.array_operation_sources_v1().is_empty()) {
+        let rows = self.local_field_reads.rows();
+        if rows.get(site).is_some_and(|row| !row.source().array_operation_sources_v1().is_empty()) {
             return Ok(None);
         }
-        let source = rows.get(site).and_then(|row| row.source.statement_path())
+        let source = rows.get(site).and_then(|row| row.source().statement_path())
             .ok_or_else(|| fault("expression-path/root-source-missing"))?;
         Ok(source.root.stored_get_v1().map(|(frame, exclusion)| (Rc::clone(frame), Rc::clone(exclusion))))
     }
     pub(in crate::mir) fn statement_field_path_v1(&self, site: &OwnedExprSiteV1, context: CallValidationContextV1<'_>)
         -> Result<Option<OriginalExpressionFieldPathV1>, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let Some(row) = rows.get(site) else { return Ok(None); };
-        let Some(source) = row.source.statement_path() else { return Ok(None); };
+        let Some(source) = row.source().statement_path() else { return Ok(None); };
         self.recheck_result_path_field_v1(site, row, context)?;
         Ok(Some(source.path().clone()))
     }
@@ -352,8 +352,8 @@ mod tests {
             let mut package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
             let foreign = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
             let ledger = &package.ordinary_new_claim_ledger;
-            let paths: Vec<_> = ledger.local_field_reads.borrow().values()
-                .filter_map(|row| row.source.statement_path().cloned()).collect();
+            let paths: Vec<_> = ledger.local_field_reads.rows().values()
+                .filter_map(|row| row.source().statement_path().cloned()).collect();
             assert_eq!(paths.len(), 2, "original nested path must be qualified: {text}");
             for source in &paths { source.recheck(ledger).unwrap(); }
             if paths.iter().any(|source| matches!(source.value, StatementFieldValueV1::Returned(_))) {
@@ -384,8 +384,8 @@ mod tests {
                 ledger.unacquired_new.local_mut_for_test().get_mut(acquisition).unwrap().core.box_source = retained;
             } else {
                 let mut changed = root.as_ref().clone();
-                changed.root = foreign.ordinary_new_claim_ledger.local_field_reads.borrow().values()
-                    .find_map(|row| row.source.statement_path().map(|source| Rc::clone(&source.root))).unwrap();
+                changed.root = foreign.ordinary_new_claim_ledger.local_field_reads.rows().values()
+                    .find_map(|row| row.source().statement_path().map(|source| Rc::clone(&source.root))).unwrap();
                 assert!(changed.recheck(ledger).is_err(), "Me root must keep its original entry source");
             }
             root.recheck(ledger).unwrap();
@@ -401,8 +401,8 @@ mod tests {
              static box Main { main() { local p = new Parent() print(\"n=\" + p.right.n) return 0 } }").unwrap();
         let ledger = &package.ordinary_new_claim_ledger;
         let ingress = ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap();
-        let (site, original) = ledger.local_field_reads.borrow().iter().find_map(|(site, row)|
-            row.source.statement_path().filter(|path| path.path().is_intermediate())
+        let (site, original) = ledger.local_field_reads.rows().iter().find_map(|(site, row)|
+            row.source().statement_path().filter(|path| path.path().is_intermediate())
                 .map(|source| (site.clone(), Rc::clone(source)))).unwrap();
         original.recheck(ledger).unwrap();
         let left = ledger.field_write_claims.object_sources().get(&("Parent".into(), "left".into())).unwrap();
@@ -415,7 +415,7 @@ mod tests {
         swapped.value = StatementFieldValueV1::Object(ExpressionObjectFieldSourceLoanV1::from_declaration(
             &ledger.borrowed_i64_results, left.field().unwrap(), "Leaf", "left").unwrap());
         assert!(swapped.recheck(ledger).is_err(), "independent source re-demand rejects the same-class sibling");
-        let terminal = ledger.local_field_reads.borrow().values().find_map(|row| row.source.statement_path()
+        let terminal = ledger.local_field_reads.rows().values().find_map(|row| row.source().statement_path()
             .filter(|path| !path.path().is_intermediate()).cloned()).unwrap();
         let foreign = ledger.field_write_claims.value_source("OtherLeaf", "n").unwrap().as_ref().unwrap();
         let foreign_declaration = LocalFieldReadSourceV1::from_declaration(foreign.field(), LocalFieldReadResultV1::Scalar, Some("i64".into()));
@@ -427,15 +427,15 @@ mod tests {
         swapped.value = StatementFieldValueV1::Numeric(ClosedNumericFieldSourceLoanV1::from_declaration(
             &ledger.borrowed_i64_results, ingress, foreign.field(), Some("i64"), "n").unwrap());
         assert!(swapped.recheck(ledger).is_err(), "independent re-demand checks parent/container class");
-        let mut rows = ledger.local_field_reads.borrow_mut();
+        let mut rows = ledger.local_field_reads.rows_mut_for_test();
         ledger.validate_result_path_fields_present_v1(site.owner(), &rows).unwrap();
         let row = rows.get_mut(&site).unwrap();
-        let retained = Rc::clone(&row.source);
+        let retained = Rc::clone(&row.source());
         let replacement = Rc::new(original.as_ref().clone());
-        row.source = LocalFieldReadSourceV1::with_statement_path(&original.declaration, replacement);
+        row.replace_source_for_test(LocalFieldReadSourceV1::with_statement_path(&original.declaration, replacement));
         assert!(ledger.validate_result_path_fields_present_v1(site.owner(), &rows).is_err(),
             "child must retain the SAME current parent source, not an equal replacement");
-        rows.get_mut(&site).unwrap().source = retained;
+        rows.get_mut(&site).unwrap().replace_source_for_test(retained);
         ledger.validate_result_path_fields_present_v1(site.owner(), &rows).unwrap();
     }
 }

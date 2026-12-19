@@ -17,7 +17,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let frame = source
             .text_frame()
             .ok_or_else(|| fault("source-descriptor-drift"))?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows
             .get(frame.source().receiver())
             .ok_or_else(|| fault("missing-source-site"))?;
@@ -31,7 +31,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(fault("unconsumed-read"));
         };
-        if !Rc::ptr_eq(descriptor, &row.source)
+        if !Rc::ptr_eq(descriptor, &row.source())
             || !Rc::ptr_eq(emitted, descriptor)
             || !matches!(descriptor.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(original)
                 if original.text_append_origin_v1().is_some_and(|original| source.matches_text_frame(original)))
@@ -48,8 +48,8 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         name: &str,
     ) -> Result<(), String> {
-        if let Some(row) = self.local_field_reads.borrow().get(site) {
-            if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(source) = row.source.result() {
+        if let Some(row) = self.local_field_reads.rows().get(site) {
+            if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(source) = row.source().result() {
                 if source.fixed_origin_v1().is_some() || source.text_append_origin_v1().is_some() {
                     if !source.matches_original_receiver_v1(input, site, name)? { return Err(fault("fixed-array-original-drift")); }
                     self.recheck_declared_array_read_v1(site, row, source)?;
@@ -70,25 +70,11 @@ impl OrdinaryNewClaimLedgerV1 {
             ),
             original.declared_type_name().map(Into::into),
         );
-        let row = LocalFieldRead {
-            local: None,
-            receiver_site: original.receiver().site().clone(),
-            receiver: original.binding(),
-            home: original.binding(),
-            source,
-            numeric_source: None,
-            progress: LocalReadProgress::Pending,
-        };
+        let row = LocalFieldRead::pending(LocalFieldReadOriginalV1::new(original.receiver().site().clone(), original.binding(), original.binding(), source, None));
         self.recheck_declared_array_read_v1(site, &row, &original)?;
-        match self.local_field_reads.borrow_mut().entry(site.clone()) {
-            std::collections::btree_map::Entry::Vacant(entry) => {
-                entry.insert(row);
-            }
-            std::collections::btree_map::Entry::Occupied(_) => {
-                return Err(fault("fixed-array-duplicate-source"))
-            }
-        }
-        Ok(())
+        self.local_field_reads
+            .insert_new_v1([(site.clone(), row)])
+            .map_err(|_| fault("fixed-array-duplicate-source"))
     }
     pub(in crate::mir::normal_callable_semantic_package) fn array_set_receiver_source_v1(
         &self,
@@ -96,12 +82,12 @@ impl OrdinaryNewClaimLedgerV1 {
             crate::mir::normal_callable_semantic_package::CanonicalArrayFieldReadSourceV1,
         >,
     ) -> Result<Rc<LocalFieldReadSourceV1>, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows
             .get(original.site())
             .ok_or_else(|| fault("declared-array-not-staged"))?;
         self.recheck_declared_array_read_v1(original.site(), row, original)?;
-        Ok(Rc::clone(&row.source))
+        Ok(Rc::clone(&row.source()))
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn recheck_declared_array_read_v1(
@@ -126,14 +112,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 || original.name() != source.field_name()
                 || original.declared_type_name().is_some()
                 || self.source_field_requirement_v1(site)?.is_some()
-                || row.receiver_site != *frame.receiver_read()
-                || row.receiver != frame.receiver()
-                || row.home != row.receiver
+                || *row.receiver_site() != *frame.receiver_read()
+                || row.receiver() != frame.receiver()
+                || row.home() != row.receiver()
                 || row.local.is_some()
-                || row.numeric_source.is_some()
-                || row.source.field() != original.field()
-                || row.source.declared_type_name().is_some()
-                || !matches!(row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(held)
+                || row.numeric_source().is_some()
+                || row.source().field() != original.field()
+                || row.source().declared_type_name().is_some()
+                || !matches!(row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(held)
                     if Rc::ptr_eq(held, original))
             {
                 return Err(fault("declared-array-source-drift"));
@@ -143,13 +129,13 @@ impl OrdinaryNewClaimLedgerV1 {
         if let Some((caller, source)) = original.fixed_origin_v1() {
             match self.source_field_requirement_v1(site)? {
                 Some(required)
-                    if !row.source.array_operation_sources_v1().is_empty()
+                    if !row.source().array_operation_sources_v1().is_empty()
                         && required.request().site == *site
-                        && row.source.array_operation_sources_v1().iter().all(|read| {
+                        && row.source().array_operation_sources_v1().iter().all(|read| {
                             read.borrows_direct_receiver_v1(original)
                                 && read.matches_expression_receiver_v1(required.plan())
                         }) => {}
-                None if row.source.array_operation_sources_v1().is_empty() => {}
+                None if row.source().array_operation_sources_v1().is_empty() => {}
                 _ => return Err(fault("fixed-array-required-expression-source")),
             }
             let current = self
@@ -168,14 +154,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 || original.receiver().owner() != site.owner()
                 || original.receiver().site() != &expected_receiver
                 || original.binding().owner() != site.owner()
-                || row.receiver_site != expected_receiver
-                || row.receiver != original.binding()
-                || row.home != row.receiver
-                || row.numeric_source.is_some()
+                || *row.receiver_site() != expected_receiver
+                || row.receiver() != original.binding()
+                || row.home() != row.receiver()
+                || row.numeric_source().is_some()
                 || row.local.is_some()
-                || row.source.field() != original.field()
-                || row.source.declared_type_name() != original.declared_type_name()
-                || !matches!(row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(held) if Rc::ptr_eq(held, original))
+                || row.source().field() != original.field()
+                || row.source().declared_type_name() != original.declared_type_name()
+                || !matches!(row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(held) if Rc::ptr_eq(held, original))
             {
                 return Err(fault("fixed-array-source-drift"));
             }
@@ -195,12 +181,12 @@ impl OrdinaryNewClaimLedgerV1 {
         >,
     ) -> Result<(), String> {
         if original.site() != site
-            || original.receiver().site() != &row.receiver_site
-            || original.binding() != row.receiver
-            || row.home != row.receiver
-            || row.source.field() != original.field()
-            || row.numeric_source.is_some()
-            || !matches!(row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(source)
+            || original.receiver().site() != row.receiver_site()
+            || original.binding() != row.receiver()
+            || row.home() != row.receiver()
+            || row.source().field() != original.field()
+            || row.numeric_source().is_some()
+            || !matches!(row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(source)
                 if Rc::ptr_eq(source, original))
             || !entry.borrows_array_set_receiver_v1(original)
         {
@@ -219,10 +205,9 @@ impl OrdinaryNewClaimLedgerV1 {
         if !entry.borrows_array_set_receiver_v1(original) {
             return Err(fault("declared-array-original-missing"));
         }
-        let mut reads = self.local_field_reads.borrow_mut();
-        if let Some(row) = reads.get(original.site()) {
+        if let Some(row) = self.local_field_reads.rows().get(original.site()) {
             self.recheck_declared_array_entry_read_v1(entry, original.site(), row, original)?;
-            return Ok(Rc::clone(&row.source));
+            return Ok(Rc::clone(row.source()));
         }
         let source = LocalFieldReadSourceV1::from_declaration(
             original.field(),
@@ -231,18 +216,12 @@ impl OrdinaryNewClaimLedgerV1 {
             ),
             original.declared_type_name().map(Into::into),
         );
-        reads.insert(
-            original.site().clone(),
-            LocalFieldRead {
-                local: None,
-                receiver_site: original.receiver().site().clone(),
-                receiver: original.binding(),
-                home: original.binding(),
-                source: Rc::clone(&source),
-                numeric_source: None,
-                progress: LocalReadProgress::Pending,
-            },
-        );
+        self.local_field_reads
+            .insert_new_v1([(
+                original.site().clone(),
+                LocalFieldRead::pending(LocalFieldReadOriginalV1::new(original.receiver().site().clone(), original.binding(), original.binding(), Rc::clone(&source), None)),
+            )])
+            .map_err(|_| fault("fixed-array-duplicate-source"))?;
         Ok(source)
     }
 
@@ -262,13 +241,13 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(fault("array-set-index-source-missing"));
         }
-        let reads = self.local_field_reads.borrow();
+        let reads = self.local_field_reads.rows();
         let row = reads
             .get(site)
             .ok_or_else(|| fault("array-set-index-not-staged"))?;
-        if row.receiver_site != *receiver_site.site()
-            || row.receiver != binding
-            || row.home != formal
+        if *row.receiver_site() != *receiver_site.site()
+            || row.receiver() != binding
+            || row.home() != formal
         {
             return Err(fault("array-set-index-source-drift"));
         }
@@ -277,7 +256,7 @@ impl OrdinaryNewClaimLedgerV1 {
             row,
             crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(self),
         )?;
-        Ok(Rc::clone(&row.source))
+        Ok(Rc::clone(&row.source()))
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn array_set_read_emission_v1(
@@ -285,7 +264,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         original: &Rc<LocalFieldReadSourceV1>,
     ) -> Result<(crate::mir::BasicBlockId, crate::mir::MirInstruction), String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows
             .get(site)
             .ok_or_else(|| fault("array-set-read-missing"))?;
@@ -303,7 +282,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(fault("array-set-read-unconsumed"));
         };
-        if !Rc::ptr_eq(original, &row.source) || !Rc::ptr_eq(original, source) {
+        if !Rc::ptr_eq(original, &row.source()) || !Rc::ptr_eq(original, source) {
             return Err(fault("array-set-read-source-identity"));
         }
         Ok((*block, instruction.clone()))
@@ -348,8 +327,8 @@ impl OrdinaryNewClaimLedgerV1 {
                     entry.incoming().map(|rows| rows.iter().map(|(call, actuals)| (*call, actuals.len())).collect::<Vec<_>>()),
                     self.borrowed_formal_ingress_v1()
                         .map(|source| source.field_source_object_view_v1(formal).map(|view| view.map(|view| view.class().to_owned()))),
-                    self.argument_field_reads.borrow().contains_key(&site),
-                    self.local_field_reads.borrow().contains_key(&site)))?;
+                    self.argument_field_reads.rows().contains_key(&site),
+                    self.local_field_reads.rows().contains_key(&site)))?;
             let source = view
                 .scalar_field_source_v1(field)
                 .ok_or_else(|| fault("borrowed-entry-declaration-missing"))?;
@@ -358,48 +337,40 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             rows.push((
                 site.clone(),
-                LocalFieldRead {
-                    local: None,
-                    receiver_site: object.clone(),
-                    receiver: binding,
-                    home: formal,
-                    source: Rc::clone(source),
-                    numeric_source: None,
-                    progress: LocalReadProgress::Pending,
-                },
+                LocalFieldRead::pending(LocalFieldReadOriginalV1::new(object.clone(), binding, formal, Rc::clone(source), None)),
             ));
         }
         // Previously staged expression/terminal reads keep their original
         // descriptor and numeric loan. Never replace them with a declaration.
-        let mut reads = self.local_field_reads.borrow_mut();
+        let reads = self.local_field_reads.rows();
         let mut missing = BTreeMap::new();
         for (site, row) in rows {
             if entry
-                .formal_object_view(row.home)?
-                .is_none_or(|view| view.object() != row.source.field().object())
+                .formal_object_view(row.home())?
+                .is_none_or(|view| view.object() != row.source().field().object())
             {
                 return Err(fault("borrowed-entry-object-drift"));
             }
             // Terminal and constructor-argument reads use the same canonical
             // emitter but keep their existing affine ledger families.
 
-            if let Some(original) = self.argument_field_reads.borrow().get(&site) {
+            if let Some(original) = self.argument_field_reads.rows().get(&site) {
                 if matches!(original.progress, Progress::Released) {
                     return Err(fault("borrowed-entry-argument-released"));
                 }
-                if original.receiver_site != row.receiver_site
-                    || original.object != row.receiver
-                    || original.source.field() != row.source.field()
+                if original.receiver_site() != row.receiver_site()
+                    || original.object() != row.receiver()
+                    || original.source().field() != row.source().field()
                 {
                     return Err(fault("borrowed-entry-argument-conflict"));
                 }
                 continue;
             }
             if let Some(original) = reads.get(&site) {
-                if original.receiver_site != row.receiver_site
-                    || original.receiver != row.receiver
-                    || original.home != row.home
-                    || original.source != row.source
+                if original.receiver_site() != row.receiver_site()
+                    || original.receiver() != row.receiver()
+                    || original.home() != row.home()
+                    || original.source() != row.source()
                 {
                     return Err(fault("borrowed-entry-read-conflict"));
                 }
@@ -417,7 +388,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         // All identities were checked before modifying the same affine map.
-        reads.extend(missing);
-        Ok(())
+        drop(reads);
+        self.local_field_reads
+            .insert_new_v1(missing)
+            .map_err(|_| fault("borrowed-entry-duplicate-stage"))
     }
 }

@@ -34,7 +34,7 @@ impl OrdinaryNewClaimLedgerV1 {
             CheckedFieldReadCleanupV1::SourceHomes { requirement, frame, normal_prefix, fault })
     }
     pub(in crate::mir) fn checked_field_normal_prefix_v1(&self, site: &OwnedExprSiteV1) -> Result<Vec<Binding>, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(site).ok_or_else(|| fault_error("source-cleanup/read"))?;
         match &row.progress {
             LocalReadProgress::CheckedEmitted { cleanup: CheckedFieldReadCleanupV1::SourceHomes { normal_prefix, .. }
@@ -43,7 +43,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
     }
     pub(in crate::mir) fn checked_field_cleanup_bindings_v1(&self, site: &OwnedExprSiteV1) -> Result<Vec<Binding>, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(site).ok_or_else(|| fault_error("source-cleanup/read"))?;
         match &row.progress {
             LocalReadProgress::CheckedEmitted { cleanup: CheckedFieldReadCleanupV1::SourceHomes { frame, fault, .. }, .. } =>
@@ -56,7 +56,7 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction, context: CallValidationContextV1<'_>,
         project: &mut impl FnMut(&Binding) -> Result<Option<Binding>, String>,
     ) -> Result<(), String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(site).ok_or_else(|| fault_error("source-cleanup/read"))?;
         let LocalReadProgress::CheckedEmitted { cleanup, invoke, .. } = &row.progress
             else { return Err(fault_error("source-cleanup/unconsumed")); };
@@ -87,8 +87,8 @@ impl OrdinaryNewClaimLedgerV1 {
         )
     }
     pub(in crate::mir) fn original_checked_field_bindings_v1(&self, owner: FunctionOwnerIdV1) -> Result<Vec<Binding>, String> {
-        let sites: Vec<_> = self.local_field_reads.borrow().iter()
-            .filter(|(site, row)| site.owner() == owner && row.source.requires_checked_field_read_v1())
+        let sites: Vec<_> = self.local_field_reads.rows().iter()
+            .filter(|(site, row)| site.owner() == owner && row.source().requires_checked_field_read_v1())
             .map(|(site, _)| site.clone()).collect();
         let mut result = Vec::new();
         for site in sites {

@@ -379,7 +379,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
                 Some((plan, prepare(), OwnedExprSiteV1::new(input.owner(), site), object, receiver))
             }).unwrap()
         }).expect("original getter-free Print expression");
-        let staged = package.ordinary_new_claim_ledger.local_field_reads.borrow().len();
+        let staged = package.ordinary_new_claim_ledger.local_field_reads.rows().len();
         let leaf = context.sources.get(&("Counter".into(), "n".into())).map(|source|
             super::super::expression_field::ExpressionFieldSourceLoanV1::issue(
                 cohort, ingress, Rc::clone(&plan), Rc::clone(source), &site, &object, receiver, receiver, "n"));
@@ -392,7 +392,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
             assert!(leaf.recheck(cohort, ingress, &foreign_plan, &site, &object, receiver, receiver, leaf.field())
                 .unwrap_err().contains("integer-field/source-identity"));
         }
-        assert_eq!(package.ordinary_new_claim_ledger.local_field_reads.borrow().len(), staged,
+        assert_eq!(package.ordinary_new_claim_ledger.local_field_reads.rows().len(), staged,
             "source-only leaf preparation never publishes a partial frame/read");
         let (_, recomputed) = grounded_with_fields_v1(&empty, Some(ingress));
         let recomputed = recomputed.unwrap();

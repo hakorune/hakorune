@@ -147,8 +147,8 @@ fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits() {
                 if symbol == "Counter.read/0" {
                     assert_eq!(reader.signature.return_type, crate::mir::MirType::Integer);
                     assert_eq!(reader.params.len(), 1, "original implicit receiver ABI");
-                    let reads = ledger.local_field_reads.borrow();
-                    let (site, _) = reads.iter().find(|(_, row)| row.numeric_source.is_some())
+                    let reads = ledger.local_field_reads.rows();
+                    let (site, _) = reads.iter().find(|(_, row)| row.numeric_source().is_some())
                         .expect("same result-owner numeric field loan");
                     let target = ledger.terminal_relation.values().find_map(|relation| {
                         let crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1::Call(call) = relation else { return None };
@@ -335,16 +335,15 @@ fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits() {
                 if symbol == "Counter.read/0" {
                     // Matching source-row and physical corruption must still
                     // lose the immutable original field-source loan.
-                    let site = ledger.local_field_reads.borrow().iter()
-                        .find(|(_, row)| row.numeric_source.is_some()).unwrap().0.clone();
+                    let site = ledger.local_field_reads.rows().iter()
+                        .find(|(_, row)| row.numeric_source().is_some()).unwrap().0.clone();
                     let foreign = hakorune_mir_defs::CanonicalFieldRefV1::from_declaration_ordinal(field.object(), 1).unwrap();
-                    let original_source = ledger.local_field_reads.borrow().get(&site).unwrap().source.clone();
+                    let original_source = ledger.local_field_reads.rows().get(&site).unwrap().source().clone();
                     rearm_children(ledger, &original);
-                    ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().source =
-                        crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1::from_declaration(
-                            foreign, original_source.result().clone(), original_source.declared_type_name().map(Into::into));
+                    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1::from_declaration(
+                            foreign, original_source.result().clone(), original_source.declared_type_name().map(Into::into)));
                     {
-                        let rows = ledger.local_field_reads.borrow();
+                        let rows = ledger.local_field_reads.rows();
                         let issue = ledger.recheck_local_field_source_v1(&site, &rows[&site],
                             CallValidationContextV1::Lowering(ledger)).unwrap_err();
                         assert!(issue.contains("integer-field/"), "immutable common source rejects the changed field: {issue}");
@@ -352,7 +351,7 @@ fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits() {
                     let mut changed = original.clone();
                     replace_read(changed.functions.get_mut(symbol).unwrap(), dst, base, foreign);
                     let outcome = ledger.validate_finalized_child_functions(&changed, false);
-                    ledger.local_field_reads.borrow_mut().get_mut(&site).unwrap().source = original_source;
+                    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(original_source);
                     let issue = outcome.unwrap_err();
                     assert!(issue.contains("integer-field/") || issue.contains("ordinary-field-read/")
                         || issue.contains("physical-boundary/finished-sequence"), "{issue}");
@@ -378,7 +377,7 @@ fn indexed_root_field_storage_requires_both_same_site_owners() {
             let source = view.retained_root_source().expect("same common source");
             let ledger = &source.ledger;
             let root = source.owner();
-            let reads = ledger.local_field_reads.borrow();
+            let reads = ledger.local_field_reads.rows();
             let root_site = reads.keys().find(|site| site.owner() == root).unwrap().clone();
             let child_site = reads.keys().find(|site| site.owner() != root).unwrap().clone();
             assert_eq!(root_site.site(), child_site.site(), "same source site under separate owners");

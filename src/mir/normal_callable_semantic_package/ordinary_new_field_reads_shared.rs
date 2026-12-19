@@ -17,16 +17,16 @@ impl LocalFieldReadSourceV1 {
 
 impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn recheck_shared_field_read_v1(&self, site: &OwnedExprSiteV1, row: &LocalFieldRead) -> Result<(), String> {
-        let support = row.source.shared_support.as_ref().ok_or_else(|| fault("shared-field/support-missing"))?;
+        let support = row.source().shared_support.as_ref().ok_or_else(|| fault("shared-field/support-missing"))?;
         let required = self.source_field_requirement_v1(site)?.ok_or_else(|| fault("shared-field/source-missing"))?;
         let request = required.request();
-        if request.shared_support.as_ref() != Some(support) || request.receiver != row.receiver
-            || request.home != row.home || request.receiver_site != row.receiver_site
+        if request.shared_support.as_ref() != Some(support) || request.receiver != row.receiver()
+            || request.home != row.home() || request.receiver_site != *row.receiver_site()
             || request.owned_ready.is_some() || request.path.is_some() {
             return Err(fault("shared-field/source-drift"));
         }
-        let (descriptor, _, _) = self.prepare_shared_clone_handle_v1(row.receiver, &support.0, required.prior_homes())?;
-        if descriptor.payload != row.source.field().object() { return Err(fault("shared-field/payload-drift")); }
+        let (descriptor, _, _) = self.prepare_shared_clone_handle_v1(row.receiver(), &support.0, required.prior_homes())?;
+        if descriptor.payload != row.source().field().object() { return Err(fault("shared-field/payload-drift")); }
         Ok(())
     }
 }

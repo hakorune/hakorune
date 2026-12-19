@@ -92,7 +92,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
                 let Some(parent) = rows
                     .iter()
                     .find(|(actual, _)| *actual == site)
-                    .and_then(|(_, row)| row.source.statement_path())
+                    .and_then(|(_, row)| row.source().statement_path())
                     .cloned()
                 else {
                     return Ok(None);
@@ -144,7 +144,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         };
         let alias_class = if let Some(site) = request.path.as_ref().and_then(|path| path.parent()) {
             let Some((_, row)) = rows.iter().find(|(actual, _)| *actual == site) else { return Ok(None); };
-            let LocalFieldReadResultV1::Alias(class) = row.source.result() else { return Ok(None); };
+            let LocalFieldReadResultV1::Alias(class) = row.source().result() else { return Ok(None); };
             Some(class.clone())
         } else if let Some(crate::mir::resolved_semantics::home_new_prefix::ReceivedFieldReadRequestV1::StoredMapGet { frame, .. }) = &request.received {
             Some(frame.source().payload_source_v1().payload_class_v1().into())
@@ -479,15 +479,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         };
         rows.push((
             request.site.clone(),
-            field_reads::LocalFieldRead {
-                local: None,
-                receiver_site: request.receiver_site.clone(),
-                receiver: request.receiver,
-                home: request.home,
-                source,
-                numeric_source,
-                progress: field_reads::LocalReadProgress::Pending,
-            },
+            field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(request.receiver_site.clone(), request.receiver, request.home, source, numeric_source)),
         ));
     }
     Ok(Some(rows))
@@ -507,23 +499,14 @@ pub(in crate::mir::normal_callable_semantic_package) fn stage_local_field_read_b
             return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
         }
         if let Some(old) = staged.get(site) {
-            if old.receiver_site != row.receiver_site
-                || old.receiver != row.receiver
-                || old.home != row.home
-                || old.source != row.source
-                || match (&old.numeric_source, &row.numeric_source) {
-                    (None, None) => false,
-                    (Some(old), Some(new)) => !old.same_source(new),
-                    _ => true,
-                }
-            {
+            if !old.original().same_as(row.original()) {
                 return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
             }
         }
     }
     let results = rows
         .iter()
-        .map(|(_, row)| row.source.result().clone())
+        .map(|(_, row)| row.source().result().clone())
         .collect();
     for (site, row) in rows {
         staged.entry(site).or_insert(row);

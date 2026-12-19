@@ -45,27 +45,26 @@ impl OrdinaryNewClaimLedgerV1 {
         self.recheck_returned_argument_v1(&retained)?;
         let Some(class) = original.class() else { return Ok(None); };
         {
-            let rows = self.local_field_reads.borrow();
+            let rows = self.local_field_reads.rows();
             if let Some(row) = rows.get(original.read()) {
-                if row.source.returned.as_ref() != Some(&retained) {
+                if row.source().returned.as_ref() != Some(&retained) {
                     return Err(fault("returned/staged-source-drift"));
                 }
                 self.recheck_returned_field_read_v1(original.read(), row)?;
-                return Ok(Some(Rc::clone(&row.source)));
+                return Ok(Some(Rc::clone(&row.source())));
             }
         }
         let source = Rc::new(LocalFieldReadSourceV1 { field: original.field(),
             result: LocalFieldReadResultV1::Alias(class.into()), declared_type_name: None,
             expression_path: None, received: None, returned: Some(retained), owned_ready: None, shared_support: None, receiver_return: None, array_reads: Vec::new() });
-        let row = LocalFieldRead { local: None, receiver_site: original.receiver_site().clone(),
-            receiver: parent, home: parent, source, numeric_source: None, progress: LocalReadProgress::Pending };
-        super::super::coseal_issue::source_claims::stage_local_field_read_batch(
-            &mut self.local_field_reads.borrow_mut(), vec![(original.read().clone(), row)])
-            .map_err(|issue| format!("{}: {issue:?}", fault("returned/staging")))?;
-        let rows = self.local_field_reads.borrow();
+        let row = LocalFieldRead::pending(LocalFieldReadOriginalV1::new(original.receiver_site().clone(), parent, parent, source, None));
+        // The read site is free (checked above): register its fresh row.
+        self.local_field_reads.insert_new_v1([(original.read().clone(), row)])
+            .map_err(|site| format!("{}: {:?}", fault("returned/staging"), OrdinaryNewCoSealIssueV1::DuplicateSite { site }))?;
+        let rows = self.local_field_reads.rows();
         let row = rows.get(original.read()).ok_or_else(|| fault("returned/staged-read-missing"))?;
         self.recheck_returned_field_read_v1(original.read(), row)?;
-        Ok(Some(Rc::clone(&row.source)))
+        Ok(Some(Rc::clone(&row.source())))
     }
 
     /// Revalidate current membership without staging or changing affine progress.
@@ -73,9 +72,9 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, source: &Rc<LocalFieldReadSourceV1>,
     ) -> Result<(), String> {
         let retained = source.returned.as_ref().ok_or_else(|| fault("returned/source-missing"))?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(retained.source.read()).ok_or_else(|| fault("returned/read-missing"))?;
-        if !Rc::ptr_eq(&row.source, source) { return Err(fault("returned/source-identity")); }
+        if !Rc::ptr_eq(&row.source(), source) { return Err(fault("returned/source-identity")); }
         self.recheck_returned_field_read_v1(retained.source.read(), row)
     }
 
@@ -116,10 +115,10 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, source: &Rc<LocalFieldReadSourceV1>,
     ) -> Result<(BasicBlockId, MirInstruction), String> {
         let retained = source.returned.as_ref().ok_or_else(|| fault("returned/source-missing"))?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(retained.source.read()).ok_or_else(|| fault("returned/read-missing"))?;
         self.recheck_returned_field_read_v1(retained.source.read(), row)?;
-        if !Rc::ptr_eq(source, &row.source) { return Err(fault("returned/source-identity")); }
+        if !Rc::ptr_eq(source, &row.source()) { return Err(fault("returned/source-identity")); }
         match &row.progress {
             LocalReadProgress::Emitted { block, instruction, source: emitted, .. } if Rc::ptr_eq(emitted, source) =>
                 Ok((*block, instruction.clone())),
@@ -130,13 +129,13 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn recheck_returned_field_read_v1(
         &self, site: &OwnedExprSiteV1, row: &LocalFieldRead,
     ) -> Result<(), String> {
-        let retained = row.source.returned.as_ref().ok_or_else(|| fault("returned/source-missing"))?;
+        let retained = row.source().returned.as_ref().ok_or_else(|| fault("returned/source-missing"))?;
         let original = &retained.source;
-        if site != original.read() || row.receiver != original.parent() || row.home != original.parent()
-            || &row.receiver_site != original.receiver_site() || row.source.field() != original.field()
-            || !matches!(row.source.result(), LocalFieldReadResultV1::Alias(class) if Some(class.as_ref()) == original.class())
-            || row.source.expression_path.is_some() || row.source.received.is_some() || row.numeric_source.is_some()
-            || row.local.is_some() || row.source.declared_type_name.is_some()
+        if site != original.read() || row.receiver() != original.parent() || row.home() != original.parent()
+            || *row.receiver_site() != *original.receiver_site() || row.source().field() != original.field()
+            || !matches!(row.source().result(), LocalFieldReadResultV1::Alias(class) if Some(class.as_ref()) == original.class())
+            || row.source().expression_path.is_some() || row.source().received.is_some() || row.numeric_source().is_some()
+            || row.local.is_some() || row.source().declared_type_name.is_some()
         { return Err(fault("returned/descriptor-drift")); }
         self.recheck_returned_argument_v1(retained)
     }
