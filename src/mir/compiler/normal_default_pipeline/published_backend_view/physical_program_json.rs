@@ -11,14 +11,14 @@ use serde_json::{json, Value};
 
 use crate::mir::edge_args::JumpArgsLayout;
 use crate::mir::instruction::{FaultFrameMode, InvokeOperation};
-use crate::mir::{BinaryOp, Callee, ConstValue, EdgeArgs, MirInstruction, ValueId};
+use crate::mir::{BasicBlockId, BinaryOp, Callee, ConstValue, EdgeArgs, MirInstruction, ValueId};
 use hakorune_mir_defs::CanonicalFieldRefV1;
 
 use super::physical_abi::{
     PublishedLifecycleOperationDiagnosticSiteV1, PublishedLifecyclePhysicalAbiInputV1,
 };
 use super::physical_program::{
-    PublishedLifecyclePhysicalFunctionV1, PublishedLifecyclePhysicalProgramV1,
+    typed_bool_not, PublishedLifecyclePhysicalFunctionV1, PublishedLifecyclePhysicalProgramV1,
 };
 
 #[path = "physical_program_json_call_transport.rs"]
@@ -37,10 +37,18 @@ use operation::encode_invoke;
 
 const SCHEMA: &str = "hako.published-lifecycle-physical-program.v2";
 
+#[cfg(test)]
 pub(super) fn emit_lifecycle_physical_program_value(
     program: &PublishedLifecyclePhysicalProgramV1<'_>,
     abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
 ) -> Result<Value, String> {
+    emit_program_with_coordinates(program, abi_input).map(|(wire, _)| wire)
+}
+
+fn emit_program_with_coordinates(
+    program: &PublishedLifecyclePhysicalProgramV1<'_>,
+    abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
+) -> Result<(Value, Vec<BoolNotProjection>), String> {
     call_transport::verify_borrowed_projection(program, abi_input)?;
     encode_program(
         program.functions(),
@@ -53,13 +61,16 @@ fn encode_program(
     physical_functions: &[PublishedLifecyclePhysicalFunctionV1<'_>],
     abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
     diagnostic_sites: Option<&[PublishedLifecycleOperationDiagnosticSiteV1]>,
-) -> Result<Value, String> {
+) -> Result<(Value, Vec<BoolNotProjection>), String> {
+    let coordinates = physical_functions.iter().map(BoolNotProjection::issue)
+        .collect::<Result<Vec<_>, _>>()?;
     let (births, ordinary) = function_ordinals(physical_functions)?;
     let mut plugin_declarations = PluginWireDeclarations::default();
     let functions = physical_functions
         .iter()
+        .zip(&coordinates)
         .enumerate()
-        .map(|(function_ordinal, function)| {
+        .map(|(function_ordinal, (function, coordinates))| {
             if !function.role().read_result_matches_declaration_v1() { return Err(fault("ordinary-result-kind")); }
             let function_ordinal = u32::try_from(function_ordinal)
                 .map_err(|_| fault("function-ordinal"))?;
@@ -67,33 +78,31 @@ fn encode_program(
                 .blocks()
                 .iter()
                 .map(|block| {
-                    let instructions = block
-                        .instructions()
-                        .iter()
-                        .map(|row| -> Result<Value, String> {
-                            let copy = row
-                                .local_slot_copy()
-                                .map(|(dst, src)| MirInstruction::Copy { dst, src });
-                            let original = row.instruction();
-                            Ok(json!({
-                                "index": row.index(),
-                                "instruction": encode_instruction(
-                                    row.field_ref(), copy.as_ref().unwrap_or(original), &births,
-                                    function_ordinal,
-                                    diagnostic_site(diagnostic_sites, function_ordinal, block.id().0, row.index(), original)?,
-                                    abi_input,
-                                    &ordinary,
-                                    Some((physical_functions, function, (block.id(), row.index()))),
-                                    &mut plugin_declarations,
-                                )?,
-                            }))
-                        })
-                        .collect::<Result<Vec<_>, String>>()?;
+                    let mut instructions = Vec::new();
+                    for row in block.instructions() {
+                        let original = row.instruction();
+                        if coordinates.encode(block.id(), row.index(), original, function, &mut instructions)? {
+                            continue;
+                        }
+                        let coordinate = (block.id(), row.index());
+                        instructions.push(json!({
+                            "index": coordinates.index(coordinate.0, coordinate.1)?,
+                            "instruction": encode_instruction(
+                                row.field_ref(), row.projected_instruction().as_ref(), &births,
+                                function_ordinal,
+                                diagnostic_site(diagnostic_sites, function_ordinal, coordinate.0.0, coordinate.1, original)?,
+                                abi_input,
+                                &ordinary,
+                                Some((physical_functions, function, coordinate, coordinates)),
+                                &mut plugin_declarations,
+                            )?,
+                        }));
+                    }
                     Ok(json!({
                         "id": block.id().0,
                         "instructions": instructions,
                         "terminator": {
-                            "index": block.terminator().index(),
+                            "index": coordinates.index(block.id(), block.terminator().index())?,
                             "instruction": encode_instruction(
                                 block.terminator().field_ref(), block.terminator().instruction(),
                                 &births, function_ordinal,
@@ -103,7 +112,7 @@ fn encode_program(
                                 )?,
                                 abi_input,
                                 &ordinary,
-                                Some((physical_functions, function, (block.id(), block.terminator().index()))),
+                                Some((physical_functions, function, (block.id(), block.terminator().index()), coordinates)),
                                 &mut plugin_declarations,
                             )?,
                         },
@@ -134,7 +143,72 @@ fn encode_program(
     if !declarations.is_empty() {
         wire["plugin_declarations"] = Value::Array(declarations);
     }
-    Ok(wire)
+    Ok((wire, coordinates))
+}
+
+// This expansion reuses the Bool equality wire operation without altering the source MIR.
+#[derive(Default)]
+struct BoolNotProjection {
+    blocks: BTreeMap<BasicBlockId, (u32, ValueId)>,
+}
+
+impl BoolNotProjection {
+    fn issue(function: &PublishedLifecyclePhysicalFunctionV1<'_>) -> Result<Self, String> {
+        let first_not = function.blocks().iter().filter_map(|block| {
+            let row = block.instructions().iter().find(|row|
+                typed_bool_not(row.instruction(), function.value_types()).is_some())?;
+            Some((block.id(), row.index()))
+        });
+        let mut first_not = first_not.peekable();
+        if first_not.peek().is_none() {
+            return Ok(Self::default());
+        }
+
+        let (definitions, _) = crate::mir::value_origin::indexed_value_definitions(function.function());
+        let uses = function.function().blocks.values()
+            .flat_map(crate::mir::BasicBlock::all_instructions)
+            .flat_map(MirInstruction::used_values);
+        let max_id = definitions.keys().chain(function.value_types().keys()).copied()
+            .chain(uses).map(|id| id.0).max().unwrap_or_default();
+        let mut next = max_id;
+        let mut blocks = BTreeMap::new();
+        for (block, index) in first_not {
+            next = next.checked_add(1).ok_or_else(|| fault("bool-not-value-id"))?;
+            blocks.insert(block, (index, ValueId(next)));
+        }
+        Ok(Self { blocks })
+    }
+
+    fn index(&self, block: BasicBlockId, source_index: u32) -> Result<u32, String> {
+        // The C wire uses dense indices. Source evidence always keeps its original index.
+        let offset = u32::from(self.blocks.get(&block).is_some_and(|(first, _)| *first <= source_index));
+        source_index.checked_add(offset).ok_or_else(|| fault("instruction-index"))
+    }
+
+    fn encode(
+        &self,
+        block: BasicBlockId,
+        index: u32,
+        row: &MirInstruction,
+        function: &PublishedLifecyclePhysicalFunctionV1<'_>,
+        instructions: &mut Vec<Value>,
+    ) -> Result<bool, String> {
+        let Some((dst, operand)) = typed_bool_not(row, function.value_types()) else {
+            return Ok(false);
+        };
+        let (first, false_value) = self.blocks.get(&block).ok_or_else(|| fault("bool-not-block"))?;
+        if index == *first {
+            instructions.push(json!({
+                "index": index,
+                "instruction": encode_bool_constant(*false_value, false),
+            }));
+        }
+        instructions.push(json!({
+            "index": self.index(block, index)?,
+            "instruction": encode_comparison(dst, operand, *false_value, "eq"),
+        }));
+        Ok(true)
+    }
 }
 
 /// The executable seed profile has no source-derived layouts or parameter
@@ -172,7 +246,7 @@ pub(crate) fn issue_portable_string_input(
     )?;
     let functions = std::slice::from_ref(&physical);
     let sites = super::physical_abi::issue_diagnostic_sites(functions)?;
-    let mut root = encode_program(functions, None, Some(&sites))?;
+    let (mut root, _) = encode_program(functions, None, Some(&sites))?;
     root["process_result_site"] = json!(sites.len());
     root["fault_abi_version"] = json!(1);
     root["storage_profile"] = json!(1);
@@ -188,12 +262,12 @@ pub(crate) fn issue_portable_string_input(
 pub(crate) fn emit_lifecycle_physical_abi_json(
     input: &PublishedLifecyclePhysicalAbiInputV1<'_>,
 ) -> Result<String, String> {
-    let mut root = emit_lifecycle_physical_program_value(input.program(), Some(input))?;
+    let (mut root, coordinates) = emit_program_with_coordinates(input.program(), Some(input))?;
     let object = root.as_object_mut().ok_or_else(|| fault("program-root"))?;
     if !input.usize_returns().is_empty() {
         let functions = object.get_mut("functions").and_then(Value::as_array_mut)
             .ok_or_else(|| fault("usize-return-functions"))?;
-        let contracts = encode_usize_returns(input, functions)?;
+        let contracts = encode_usize_returns(input, functions, &coordinates)?;
         object.insert("return_contracts".into(), Value::Array(contracts));
     }
     if let Some(rows) = input.program().dynamic_dispatch_wire_v1(input.has_program_dispatch_layouts_v1())? {
@@ -276,6 +350,7 @@ pub(crate) fn emit_lifecycle_physical_abi_json(
 fn encode_usize_returns(
     input: &PublishedLifecyclePhysicalAbiInputV1<'_>,
     functions: &mut [Value],
+    coordinates: &[BoolNotProjection],
 ) -> Result<Vec<Value>, String> {
     input.usize_returns().iter().map(|row| {
         let function = functions.get_mut(row.function as usize)
@@ -290,8 +365,10 @@ fn encode_usize_returns(
             let block = blocks.iter_mut()
                 .find(|block| block["id"].as_u64() == Some(u64::from(exit.block)))
                 .ok_or_else(|| fault("usize-return-block"))?;
+            let wire_index = coordinates[row.function as usize]
+                .index(crate::mir::BasicBlockId(exit.block), exit.instruction)?;
             let terminal = &mut block["terminator"];
-            if terminal["index"].as_u64() != Some(u64::from(exit.instruction))
+            if terminal["index"].as_u64() != Some(u64::from(wire_index))
                 || terminal["instruction"]["op"] != "return"
                 || terminal["instruction"]["value"].as_u64() != Some(u64::from(exit.value.0))
                 || terminal["instruction"].get("contract_site").is_some()
@@ -301,7 +378,7 @@ fn encode_usize_returns(
             terminal["instruction"]["contract_site"] = json!(exit.site);
             Ok(json!({
                 "block": exit.block,
-                "instruction": exit.instruction,
+                "instruction": wire_index,
                 "value": exit.value.0,
                 "source": format!("{:?}", exit.source.node().segments()),
                 "site": exit.site,
@@ -362,6 +439,14 @@ fn encode_edge_args(args: &EdgeArgs) -> Value {
     })
 }
 
+fn encode_bool_constant(dst: ValueId, boolean: bool) -> Value {
+    json!({ "op": "const_bool", "dst": dst.0, "value": boolean })
+}
+
+fn encode_comparison(dst: ValueId, lhs: ValueId, rhs: ValueId, predicate: &str) -> Value {
+    json!({ "op": "compare", "dst": dst.0, "lhs": lhs.0, "rhs": rhs.0, "predicate": predicate })
+}
+
 /// The ordinary-call corroboration pair: the published function table and
 /// the caller row whose sealed `value_types` names each actual. Only the
 /// `InvokeOperation::Call` arm consumes it.
@@ -369,6 +454,7 @@ type CallContext<'module> = (
     &'module [PublishedLifecyclePhysicalFunctionV1<'module>],
     &'module PublishedLifecyclePhysicalFunctionV1<'module>,
     (crate::mir::BasicBlockId, u32),
+    &'module BoolNotProjection,
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -390,7 +476,7 @@ fn encode_instruction(
         MirInstruction::Const {
             dst,
             value: ConstValue::Bool(boolean),
-        } => json!({ "op": "const_bool", "dst": value(dst), "value": boolean }),
+        } => encode_bool_constant(*dst, *boolean),
         MirInstruction::Const {
             dst,
             value: ConstValue::Integer(integer),
@@ -429,8 +515,7 @@ fn encode_instruction(
                 crate::mir::CompareOp::Gt => "sgt",
                 crate::mir::CompareOp::Ge => "sge",
             };
-            let mut row = json!({ "op": "compare", "dst": value(dst), "lhs": value(lhs),
-                "rhs": value(rhs), "predicate": predicate });
+            let mut row = encode_comparison(*dst, *lhs, *rhs, predicate);
             if let crate::mir::CompareOp::DynamicScalarEquality { dynamic_left, .. } = op {
                 row["contract"] = json!(if *dynamic_left {
                     "dynamic_scalar_equality_lhs"
@@ -457,7 +542,7 @@ fn encode_instruction(
             json!({ "op": "copy", "dst": value(dst), "src": value(src) })
         }
         MirInstruction::Phi { dst, inputs, .. } => {
-            let text_operand = call_context.is_some_and(|(_, function, _)| {
+            let text_operand = call_context.is_some_and(|(_, function, _, _)| {
                 function.value_types().get(dst) == Some(&crate::mir::MirType::TextOperand)
             });
             let mut row = json!({
@@ -556,7 +641,7 @@ fn encode_instruction(
             replaces,
             returning,
         } => {
-            let (_, caller, _) =
+            let (_, caller, _, _) =
                 call_context.ok_or_else(|| fault("string-residence-caller-missing"))?;
             if let Some(input) = abi_input {
                 call_transport::corroborate_function(caller, caller_function_index, input)?;
@@ -578,7 +663,7 @@ fn encode_instruction(
             // owned-holder source membership. Borrow that SAME ABI function;
             // a Script-only flag cannot represent the owned Claim Fault path.
             let input = abi_input.ok_or_else(|| fault("array-residence-input-missing"))?;
-            let (_, caller, _) =
+            let (_, caller, _, _) =
                 call_context.ok_or_else(|| fault("array-residence-caller-missing"))?;
             call_transport::corroborate_function(caller, caller_function_index, input)?;
             json!({ "op": "array_residence_release", "value": value(released) })
@@ -606,9 +691,9 @@ fn encode_instruction(
         }),
         MirInstruction::Return { value: result } => {
             let mut wire = json!({ "op": "return", "value": result.map(|value| value.0) });
-            if let Some((_, function, coordinate)) = call_context {
+            if let Some((_, function, coordinate, coordinates)) = call_context {
                 if let Some(origin) =
-                    object_return::encode_object_return(function, coordinate, instruction)?
+                    object_return::encode_object_return_with_coordinates(function, coordinate, instruction, coordinates)?
                 {
                     wire["result_origin"] = origin;
                 }

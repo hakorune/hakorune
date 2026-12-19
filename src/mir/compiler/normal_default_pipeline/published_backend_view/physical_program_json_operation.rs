@@ -258,7 +258,7 @@ pub(super) fn encode_invoke(
             let shape = *kind == crate::mir::ArrayElementWriteKind::Push
                 && *producer == crate::mir::ArrayWriteProducerKind::MethodCall;
             if !shape || index.is_some() { return Err(fault("array-write-shape")); }
-            let (_, caller, (block, instruction)) = call_context.ok_or_else(|| fault("array-write-coordinate-missing"))?;
+            let (_, caller, (block, instruction), _) = call_context.ok_or_else(|| fault("array-write-coordinate-missing"))?;
             call_transport::corroborate_function(caller, caller_function_index, input)?;
             let mut rows = input.entry().array_writes().iter().filter(|row| {
                 row.function_index == caller_function_index && row.block == block

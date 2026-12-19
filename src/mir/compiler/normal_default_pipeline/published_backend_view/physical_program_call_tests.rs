@@ -49,13 +49,13 @@ fn non_unit_call_stays_before_physical_export() {
     }
 }
 
-/// XR-4f-1: a capability V4 lacks (`not`) is collected and the projection
+/// XR-4f-1: a capability V4 lacks (`BitNot`) is collected and the projection
 /// goes on, so an ordinary call without its sealed row is a broken contract
 /// whichever comes first.
 #[test]
 fn broken_call_evidence_wins_over_a_capability_gap_in_either_order() {
     use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, MirType, UnaryOp};
-    let not = MirInstruction::UnaryOp { dst: ValueId::new(2), op: UnaryOp::Not, operand: ValueId::new(1) };
+    let bit_not = MirInstruction::UnaryOp { dst: ValueId::new(2), op: UnaryOp::BitNot, operand: ValueId::new(1) };
     let call = MirInstruction::Invoke {
         operation: InvokeOperation::Call {
             call: MirCall::new(
@@ -81,9 +81,9 @@ fn broken_call_evidence_wins_over_a_capability_gap_in_either_order() {
             BasicBlockId(0),
         );
         let mut entry = BasicBlock::new(BasicBlockId(0));
-        entry.instructions.push(MirInstruction::Const { dst: ValueId::new(1), value: ConstValue::Bool(true) });
+        entry.instructions.push(MirInstruction::Const { dst: ValueId::new(1), value: ConstValue::Integer(1) });
         if !call_first {
-            entry.instructions.push(not.clone());
+            entry.instructions.push(bit_not.clone());
         }
         entry.set_terminator(if with_call {
             call.clone()
@@ -93,7 +93,7 @@ fn broken_call_evidence_wins_over_a_capability_gap_in_either_order() {
         function.blocks.insert(entry.id, entry);
         let mut normal = BasicBlock::new(BasicBlockId(1));
         if call_first {
-            normal.instructions.push(not.clone());
+            normal.instructions.push(bit_not.clone());
         }
         normal.set_terminator(MirInstruction::Return { value: Some(ValueId::new(1)) });
         function.blocks.insert(normal.id, normal);
@@ -112,7 +112,7 @@ fn broken_call_evidence_wins_over_a_capability_gap_in_either_order() {
         .map(|_| ());
         (issued, gaps)
     };
-    // Alone, `not` is a collected gap and the function still issues.
+    // Alone, `BitNot` is a collected gap and the function still issues.
     let (issued, gaps) = issue(false, false);
     assert!(issued.is_ok(), "{issued:?}");
     assert_eq!(gaps.len(), 1);

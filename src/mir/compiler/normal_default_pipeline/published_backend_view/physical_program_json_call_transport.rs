@@ -193,7 +193,7 @@ pub(super) fn encode_ordinary_call(
     // (`Box("MapBox")` actual, `CheckedMapStorage` formal) pair as
     // `"map"`; everything else stays `"i64"`, and a map actual or
     // map formal without its counterpart is ABI drift.
-    let (functions, caller, coordinate) =
+    let (functions, caller, coordinate, _) =
         call_context.ok_or_else(|| fault("ordinary-call-context"))?;
     let callee = functions
         .get(*target as usize)
