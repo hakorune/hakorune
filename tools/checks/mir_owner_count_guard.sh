@@ -147,6 +147,21 @@ approved.setdefault("dynamic_alias_support_issuers", 1)
 approved.setdefault("dynamic_rebind_home_writers", 1)
 # XR-4c retires the nearest-statement, parent and literal-rescan lookups.
 approved.setdefault("comparison_refusal_pickers", 3)
+# GR-1 registers structure rows at their measured values. They may only go down:
+# a decrease passes with a notice, and that change lowers the baseline with it.
+DOWN_ONLY = {
+    "ordinary_new_claim_ledger_fields": 60,
+    "ordinary_new_claim_ledger_methods": 835,
+    "ordinary_new_claim_ledger_writer_files": 161,
+    "src_largest_dependency_cycle_files": 1166,
+    "resolve_instruction_constructor_files": 15,
+    "lowering_entries_expression": 1,
+    "lowering_entries_call": 5,
+    "lowering_entries_if": 2,
+    "lowering_entries_loop": 1,
+}
+for key, introduced in DOWN_ONLY.items():
+    approved.setdefault(key, introduced)
 if baseline.keys() != approved.keys():
     raise SystemExit('[mir-owner-count] approved metric keys differ')
 for key, value in baseline.items():
@@ -196,7 +211,10 @@ actual["storage_mode_name_owners"] = table_owners + literal_owners
 actual["plugin_fallback_policy_owners"] = sum(
     len(policy_definition.findall(path.read_text())) for path in rust_paths
 )
-for key in ("storage_mode_name_owners", "plugin_fallback_policy_owners"):
+sys.path.insert(0, str(root / "tools/checks/lib"))
+from src_file_dependency_scc import measure
+actual["src_largest_dependency_cycle_files"] = measure(root)["largest"]
+for key in ("storage_mode_name_owners", "plugin_fallback_policy_owners", "src_largest_dependency_cycle_files"):
     print(f"[mir-owner-count] {key}: {actual[key]} (baseline {baseline.get(key, 'MISSING')})")
 if baseline.keys() != actual.keys():
     raise SystemExit(f'[mir-owner-count] metric keys differ: baseline-only={sorted(baseline.keys()-actual.keys())}, actual-only={sorted(actual.keys()-baseline.keys())}')
@@ -205,6 +223,8 @@ for key, value in actual.items():
     if value > baseline[key]:
         print(f'[mir-owner-count] ERROR {key} increased: {baseline[key]} -> {value}; raising the baseline requires a user decision.', file=sys.stderr)
         failed = True
+    elif value < baseline[key] and key in DOWN_ONLY:
+        print(f'[mir-owner-count] NOTICE {key} decreased: {baseline[key]} -> {value}; 基準を下げてください (lower the baseline in the commit that reduced it).', file=sys.stderr)
     elif value < baseline[key]:
         print(f'[mir-owner-count] ERROR {key} decreased: {baseline[key]} -> {value}; lower the baseline in this same change.', file=sys.stderr)
         failed = True
