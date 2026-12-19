@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 mod caller_orientation;
 mod flow_origin;
 mod generated;
+#[cfg(test)]
 mod mapstore_route_policy_validator;
 mod model;
 mod origin_inference;

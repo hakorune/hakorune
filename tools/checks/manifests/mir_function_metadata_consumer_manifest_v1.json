@@ -2863,7 +2863,7 @@
      "src/mir/user_box_method_route_plan/value_type_publish.rs"
     ],
     "anchors": [
-     "src/mir/generic_method_route_plan.rs:102:generic_method_routes"
+     "src/mir/generic_method_route_plan.rs:103:generic_method_routes"
     ],
     "count": 4,
     "kind": "observed_mutation"
