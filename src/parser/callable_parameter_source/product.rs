@@ -7,6 +7,7 @@ use super::normal_root_execution::{
     ParserNormalRootExecutionIssuerV1, ParserNormalRootExecutionSourceDispositionV1,
 };
 use super::normal_source_plan_surface::ParserNormalSourcePlanSurfaceIssuerV1;
+#[cfg(test)]
 use super::retained::RetainedParserCallableSemanticSourceV1;
 use super::script_source_authority::{
     issue_parser_normal_program_source_authority_v1,
@@ -27,12 +28,14 @@ use crate::parser::postpass_envelope::CompletedParserPostpassV1;
 use crate::parser::{NyashParser, ParseError, ParsedNormalCallableProgramV1, ParserBuildConfig};
 use crate::runner::modes::common_util::resolve::MergedSourceLineageV1;
 
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ParserCallableSourceRetentionErrorV1 {
     ParameterSourceUnavailable,
     CompositeSourceReadyCannotBeDiscarded,
 }
 
+#[cfg(test)]
 #[derive(Debug)]
 pub(crate) struct RejectedParserCallableSourceRetentionV1 {
     source: ParsedProgramWithCallableParameterSourceV1,
@@ -124,6 +127,7 @@ impl ParsedProgramWithCallableParameterSourceV1 {
         }
     }
 
+    #[cfg(test)]
     /// Move the atomic parser result into the retained source owner used by
     /// the future sole callable semantic batch.
     ///
@@ -307,6 +311,7 @@ impl ParsedProgramWithCallableParameterSourceV1 {
     }
 }
 
+#[cfg(test)]
 impl RejectedParserCallableSourceRetentionV1 {
     pub(crate) const fn error(&self) -> ParserCallableSourceRetentionErrorV1 {
         self.error

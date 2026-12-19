@@ -15,6 +15,7 @@ mod normal_source_plan_surface;
 mod parse_product;
 mod parser_invocation_witness;
 mod product;
+#[cfg(test)]
 mod retained;
 mod script_source_authority;
 mod script_source_rows;
