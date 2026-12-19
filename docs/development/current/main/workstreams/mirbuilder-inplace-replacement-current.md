@@ -571,7 +571,7 @@ Their source and assertions are unchanged; no whole-lib green claim.
 #### MIR-SCRIPT-ARRAY-FINAL-ARTIFACT-HANDOFF-I0
 
 Closed at `05945284bb`: retained ScriptArray handoff; selected ownership/mixing
-edges retired. The [artifact owner](../design/collection-literal-construction-ssot.md#root-neutral-finalized-artifact-retention-slice) and Git retain evidence.
+edges retired. The [artifact owner](../design/collection-literal-construction-ssot.md#retired-script-array-retention-and-physical-mapping-sr-1m) and Git retain evidence.
 
 #### MIR-SCRIPT-ARRAY-LIFECYCLE-PHYSICAL-LOWERING-I0
 

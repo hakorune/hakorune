@@ -177,16 +177,11 @@ invented. Other aliases/references can keep native storage alive after residence
 retirement. This is neither alias-group ReleaseStrong nor ordinary-object
 HomeRelease/ReclaimUnpublished, and it does not activate passive DestroyOwned.
 
-Script lowering now selects one source Recipe before emission; Local/Return
-inputs consume its exact plans to emit Invoke, Normal results and cleanup,
-retaining their physical bindings for both finishing consumers and publication.
-One source-selected RootOwned frame serves the Array chain. Allocation failure
-releases only prior Homes; claim/write failure first releases the acquired
-incomplete Array, then prior Homes. Only Normal allocation defines a result.
-Return releases the exact reverse Home sequence, with no alias double release.
-The physical vocabulary, structural verifier and metadata readers include these
-operations. This does not authorize runtime, JSON/C or unselected backend execution. Implementation order and physical reader
-inventory: [collection construction SSOT](../../development/current/main/design/collection-literal-construction-ssot.md#script-array-physical-lifecycle-mapping).
+The Script typed-array Recipe that once emitted this chain (one RootOwned frame,
+Invoke/Normal results, reverse Home release at the root Return) was retired in
+SR-1m with the Script-root `return` (A46); no Script lowering selects it now.
+The physical vocabulary, structural verifier and metadata readers keep these
+operations for their other producers and the fixed C inputs. Retirement record: [collection construction SSOT](../../development/current/main/design/collection-literal-construction-ssot.md#retired-script-array-retention-and-physical-mapping-sr-1m).
 
 ### Ordinary counted Array lifecycle
 
