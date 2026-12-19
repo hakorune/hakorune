@@ -466,12 +466,12 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     // `FieldAccess` argument expression site — issued only for argument
     // rows the sealed observation proved `I64Field`, consumed once by the
     // selected `new` admission's argument materialization.
-    argument_field_reads: RefCell<BTreeMap<OwnedExprSiteV1, field_reads::ArgumentFieldRead>>,
+    argument_field_reads: field_reads::ArgumentFieldReadTableV1,
     // Local-initializer `receiver.field` reads keyed by the exact
     // `FieldAccess` initializer expression site — issued by the sealed
     // `local_read_field` proof and consumed once by the raw field-read
     // interception inside the claimed body's local statement lowering.
-    local_field_reads: RefCell<BTreeMap<OwnedExprSiteV1, field_reads::LocalFieldRead>>,
+    local_field_reads: field_reads::LocalFieldReadTableV1,
     birth_abi_handoffs: RefCell<BTreeMap<OwnedExprSiteV1, BirthAbiHandoffV1>>,
     // Destination-less verified `Birth` recipes for `new` sites outside the
     // local-commit claim lane (non-`[Body, Initializer]` positions). An entry

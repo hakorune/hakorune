@@ -14,10 +14,10 @@ impl OrdinaryNewClaimLedgerV1 {
         context.require_ledger(self)?;
         let alias = operation.receiver_alias_v1().ok_or_else(|| array_fault("receiver-source-owner"))?;
         let (field, _) = alias.fixed_source_v1().ok_or_else(|| array_fault("receiver-source-owner"))?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(field.site()).ok_or_else(|| array_fault("read-original-contract-missing"))?;
-        if row.source.field() != operation.field() || !row.source.array_operation_sources_v1().iter().any(|source| source.as_ref() == operation)
-            || !matches!(row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(original) if original == alias) {
+        if row.source().field() != operation.field() || !row.source().array_operation_sources_v1().iter().any(|source| source.as_ref() == operation)
+            || !matches!(row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(original) if original == alias) {
             return Err(array_fault("read-original-caller-drift"));
         }
         self.recheck_local_field_source_v1(field.site(), row, context)?;
@@ -27,7 +27,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let MirInstruction::ObjectFieldGet { dst, field: actual, .. } = instruction else {
             return Err(array_fault("read-field-receiver-drift"));
         };
-        if !Rc::ptr_eq(source, &row.source) || *actual != field.field()
+        if !Rc::ptr_eq(source, &row.source()) || *actual != field.field()
             || read.loan_local_initializer_v1(alias.binding())?.0 != *dst {
             return Err(array_fault("read-field-receiver-drift"));
         }
@@ -46,8 +46,8 @@ impl OrdinaryNewClaimLedgerV1 {
             Ok(())
         };
         for read in self.field_array_return_reads_v1(owner)? { insert(read.read())?; }
-        for (site, row) in self.local_field_reads.borrow().iter().filter(|(site, _)| site.owner() == owner) {
-            for source in row.source.array_operation_sources_v1().iter().filter(|source| source.is_count()) {
+        for (site, row) in self.local_field_reads.rows().iter().filter(|(site, _)| site.owner() == owner) {
+            for source in row.source().array_operation_sources_v1().iter().filter(|source| source.is_count()) {
                 let aliased = source.receiver_alias_v1().and_then(|alias| alias.fixed_source_v1())
                     .is_some_and(|(field, _)| field.site() == site);
                 // A direct `me.<array>` receiver is its own field read.
@@ -148,27 +148,25 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn stage_field_array_index_reads_v1(
         &self, recipes: &[Rc<FieldArrayReadRecipeV1>],
     ) -> Result<(), String> {
-        let mut reads = self.local_field_reads.borrow_mut();
+        let reads = self.local_field_reads.rows();
         let mut staged = BTreeMap::new();
         for recipe in recipes {
             let Some((binding, receiver_site, source)) = recipe.index_field() else { continue };
             let site = OwnedExprSiteV1::new(recipe.owner(), recipe.index_site().ok_or_else(|| array_fault("index-field-site"))?.clone());
             if binding.owner() != recipe.owner() { return Err(array_fault("index-field-owner")); }
             if let Some(existing) = reads.get(&site) {
-                if existing.receiver != *binding || existing.home != *binding || existing.source.as_ref() != source.as_ref()
-                    || existing.receiver_site != *receiver_site
-                    || !matches!(existing.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar)
+                if existing.receiver() != *binding || existing.home() != *binding || existing.source().as_ref() != source.as_ref()
+                    || *existing.receiver_site() != *receiver_site
+                    || !matches!(existing.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar)
                     || !matches!(existing.progress, LocalReadProgress::Pending)
                 { return Err(array_fault("index-field-conflict")); }
                 continue;
             }
-            if staged.insert(site, LocalFieldRead { receiver_site: receiver_site.clone(), receiver: *binding,
-                home: *binding, source: Rc::clone(source), numeric_source: None, local: None,
-                progress: LocalReadProgress::Pending }).is_some()
+            if staged.insert(site, LocalFieldRead::pending(LocalFieldReadOriginalV1::new(receiver_site.clone(), *binding, *binding, Rc::clone(source), None))).is_some()
             { return Err(array_fault("index-field-duplicate")); }
         }
-        reads.extend(staged);
-        Ok(())
+        drop(reads);
+        self.local_field_reads.insert_new_v1(staged).map_err(|_| array_fault("index-field-conflict"))
     }
 }
 

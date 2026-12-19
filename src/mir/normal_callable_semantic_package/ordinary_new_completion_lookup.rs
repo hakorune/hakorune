@@ -172,19 +172,17 @@ impl OrdinaryNewClaimLedgerV1 {
             Ok(true)
         };
         // Unacquired local claims, then unacquired return-position claims, then
-        // taken commits: each row once, nothing merged.
-        let mut stopped = false;
-        self.unacquired_new.visit_cores_v1(|core| match row(core.site(), core.argument_rows()) {
+        // taken commits: each row once, nothing merged. `None` is the visitor
+        // stopping; `Some` is a refusal.
+        let listed = self.unacquired_new.visit_cores_v1(|core| match row(core.site(), core.argument_rows()) {
             Ok(true) => Ok(()),
-            Ok(false) => {
-                stopped = true;
-                Err(None)
-            }
+            Ok(false) => Err(None),
             Err(error) => Err(Some(error)),
-        })
-        .or_else(|error| error.map_or(Ok(()), Err))?;
-        if stopped {
-            return Ok(false);
+        });
+        match listed {
+            Ok(()) => {}
+            Err(None) => return Ok(false),
+            Err(Some(error)) => return Err(error),
         }
         for (site, rows) in self.local_commits.borrow().iter() {
             if let Some(rows) = rows.new_argument_rows() {

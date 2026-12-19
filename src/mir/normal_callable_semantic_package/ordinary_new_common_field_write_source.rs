@@ -150,11 +150,11 @@ impl FieldWriteSourceLoanV1 {
                 Node::Shape(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. }) => {
                     let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(rhs.source().owner(), node.site().clone());
                     let required = ledger.source_field_requirement_v1(&site)?.ok_or_else(fail)?;
-                    let reads = ledger.local_field_reads.borrow();
+                    let reads = ledger.local_field_reads.rows();
                     let read = reads.get(&site).ok_or_else(fail)?;
-                    if !Rc::ptr_eq(required.plan(), rhs.source()) || !match read.source.declared_type_name() {
+                    if !Rc::ptr_eq(required.plan(), rhs.source()) || !match read.source().declared_type_name() {
                         Some("i64") => true,
-                        None => read.numeric_source.is_some(),
+                        None => read.numeric_source().is_some(),
                         _ => false,
                     } { return Err(fail()); }
                     // Reuse the same all-writer/read proof; an absent annotation

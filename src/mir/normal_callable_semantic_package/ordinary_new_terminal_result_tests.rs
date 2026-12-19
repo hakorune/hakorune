@@ -466,7 +466,7 @@ fn ordinary_child_field_relation_is_retained_by_owner() {
         })
         .expect("helper owner");
     let ledger = &package.ordinary_new_claim_ledger;
-    let read_site = ledger.local_field_reads.borrow().keys()
+    let read_site = ledger.local_field_reads.rows().keys()
         .find(|site| site.owner() == owner).expect("same child Return field").clone();
     assert!(ledger.source_field_requirement_v1(&read_site).unwrap().is_some());
     let foreign_owner = package.batch().declarations()
@@ -543,7 +543,7 @@ fn mixed_or_unproven_add_discards_terminal_and_all_staged_reads() {
             Some(Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::ReturnValueNotCovered(_)))),
             "{suffix}");
         assert!(ledger.terminal_relation.is_empty(), "{suffix}");
-        assert!(ledger.local_field_reads.borrow().is_empty(), "{suffix}");
+        assert!(ledger.local_field_reads.rows().is_empty(), "{suffix}");
     }
 }
 

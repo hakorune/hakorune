@@ -76,13 +76,6 @@ impl UnacquiredNewClaimsV1 {
             .any(|site| site.owner() == owner)
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn any_local_v1(
-        &self,
-        test: impl FnMut(&OrdinaryNewAdmissionClaimV1) -> bool,
-    ) -> bool {
-        self.local.borrow().values().any(test)
-    }
-
     /// Every unacquired claim core, local claims first and then return-position
     /// claims; each appears once and nothing is merged.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn visit_cores_v1<

@@ -246,13 +246,12 @@ impl
             return Ok(false);
         };
         if let Some(rows) = self.staged_arguments.as_mut() {
-            rows.insert(site.clone(), field_reads::ArgumentFieldRead {
-                receiver_site: receiver_site.clone(), object: receiver,
-                source: LocalFieldReadSourceV1::from_declaration(field,
+            rows.insert(site.clone(), field_reads::ArgumentFieldRead::pending(
+                receiver_site.clone(), receiver,
+                LocalFieldReadSourceV1::from_declaration(field,
                     crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar,
                     Some(crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1::I64.source_type_name().into())),
-                progress: field_reads::Progress::Pending,
-            });
+            ));
         }
         Ok(true)
     }
@@ -353,7 +352,7 @@ impl
         }
         Ok(Some(
             rows.into_iter()
-                .map(|(_, row)| row.source.result().clone())
+                .map(|(_, row)| row.source().result().clone())
                 .collect(),
         ))
     }

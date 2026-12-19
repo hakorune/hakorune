@@ -273,9 +273,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 output.push(Rc::clone(source));
             }
         };
-        for row in self.local_field_reads.borrow().values() {
+        for row in self.local_field_reads.rows().values() {
             if let Some(read) = row
-                .source
+                .source()
                 .received_root_source_v1()
                 .and_then(|source| source.borrowed_read_v1())
             {

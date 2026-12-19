@@ -11,7 +11,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn field_read_branch_points_v1(&self, owner: FunctionOwnerIdV1)
         -> Result<Vec<Rc<crate::mir::normal_callable_semantic_package::BranchReadPhiObservationV1>>, String> {
         let mut points = Vec::new();
-        for (_, row) in self.local_field_reads.borrow().iter().filter(|(site, _)| site.owner() == owner) {
+        for (_, row) in self.local_field_reads.rows().iter().filter(|(site, _)| site.owner() == owner) {
             if let LocalReadProgress::CheckedEmitted { read: Some(read), .. } | LocalReadProgress::Emitted { read: Some(read), .. } = &row.progress {
                 if let Some(point) = read.binding_observation_v2().source_read_branch_v1()? {
                     if !points.iter().any(|old| Rc::ptr_eq(old, &point)) { points.push(point); }
@@ -26,7 +26,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, site: &OwnedExprSiteV1, row: &LocalFieldRead,
         cleanup: &CheckedFieldReadCleanupV1,
     ) -> Result<Option<ValueId>, String> {
-        let Some(support) = row.source.shared_support_v1() else { return Ok(None); };
+        let Some(support) = row.source().shared_support_v1() else { return Ok(None); };
         let requirement = self.source_field_requirement_v1(site)?
             .ok_or_else(|| fault("shared-field/cleanup-missing"))?;
         let normal_prefix = match cleanup {
@@ -39,7 +39,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if requirement.request().shared_support.as_ref() != Some(support) || requirement.request().site != *site {
             return Err(fault("shared-field/requirement-drift"));
         }
-        let (descriptor, handle, _) = self.prepare_shared_clone_handle_v1(row.receiver, &support.0, requirement.prior_homes())?;
+        let (descriptor, handle, _) = self.prepare_shared_clone_handle_v1(row.receiver(), &support.0, requirement.prior_homes())?;
         let mut invokes = normal_prefix.iter().filter_map(|(block, instruction)| match instruction {
             MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::Shared(
                 crate::mir::instruction::SharedInvokeOperation::Borrow { descriptor: actual, handle: source }),
@@ -58,7 +58,7 @@ impl OrdinaryNewClaimLedgerV1 {
         match &row.progress {
             LocalReadProgress::Taken { base, .. } if *base == handle => {},
             LocalReadProgress::CheckedEmitted { read: Some(read), invoke, .. }
-                if read.value_for(site.owner(), row.receiver_site.node(), row.receiver).ok() == Some(handle)
+                if read.value_for(site.owner(), row.receiver_site().node(), row.receiver()).ok() == Some(handle)
                     && invoke.0 == landing
                     && matches!(&invoke.1, MirInstruction::Invoke { fault_landing: field_fault, fault_frame: field_frame, .. }
                         if *field_fault == fault_landing && *field_frame == fault_frame) => {},
@@ -72,16 +72,16 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let (_, _, request) = loan.nullable_field_null_v1().ok_or_else(|| fault("required-source-read-drift"))?;
         let required = self.source_field_requirement_v1(&request.site)?.ok_or_else(|| fault("required-source-loan-missing"))?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(&request.site).ok_or_else(|| fault("required-source-read-missing"))?;
         if !Rc::ptr_eq(required.plan(), loan.source()) || required.request() != request
-            || !matches!(row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedObject(_)) {
+            || !matches!(row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedObject(_)) {
             return Err(fault("required-source-read-drift"));
         }
         self.recheck_local_field_source_v1(&request.site, row, context)
     }
     pub(in crate::mir) fn local_field_requires_exact_receiver_v1(&self, site: &OwnedExprSiteV1) -> bool {
-        self.local_field_reads.borrow().get(site).is_some_and(|row| row.source.requires_exact_receiver_v1())
+        self.local_field_reads.rows().get(site).is_some_and(|row| row.source().requires_exact_receiver_v1())
     }
 
     pub(in crate::mir) fn expression_requires_fault_frame_v1(
@@ -97,7 +97,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Ok(true);
             }
         }
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         // Root process-result/dispose keeps its frame. A source-issued older
         // Home cleanup may own it independently of this pure evaluation.
         let consumer_frame_free_proved = self.root_owner()
@@ -117,7 +117,7 @@ impl OrdinaryNewClaimLedgerV1 {
                             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64
                             | crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool)));
         Ok(frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
-            .map(|row| row.source.requires_checked_field_read_v1())))
+            .map(|row| row.source().requires_checked_field_read_v1())))
     }
 
     /// Lend the emitted value for the exact already-issued scalar local field
@@ -130,11 +130,11 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         context: CallValidationContextV1<'_>,
     ) -> Result<Option<Binding>, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let Some(row) = rows.get(site) else {
             return Ok(None);
         };
-        if row.source.result()
+        if row.source().result()
             != &crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar
         {
             return Ok(None);
@@ -155,7 +155,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(fault("scalar/emission-missing"));
         };
-        if !Rc::ptr_eq(source, &row.source) || !source.corroborates_instruction(instruction) {
+        if !Rc::ptr_eq(source, &row.source()) || !source.corroborates_instruction(instruction) {
             return Err(fault("scalar/emission-source-drift"));
         }
         Ok(Some((*block, instruction.clone())))
@@ -166,21 +166,20 @@ impl OrdinaryNewClaimLedgerV1 {
         read: Option<Rc<ExactLexicalReadV1>>, invoke: Binding, normal: Binding,
         cleanup: CheckedFieldReadCleanupV1,
     ) -> Result<(), String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(site).ok_or_else(|| fault("received/read-missing"))?;
         let LocalReadProgress::Taken { source: taken, base } = &row.progress else { return Err(fault("received/emission-source")); };
         let field_base = self.shared_field_base_v1(site, row, &cleanup)?.unwrap_or(*base);
-        if !source.requires_checked_field_read_v1() || !Rc::ptr_eq(source, &row.source)
+        if !source.requires_checked_field_read_v1() || !Rc::ptr_eq(source, &row.source())
             || !Rc::ptr_eq(taken, source) || read.as_ref().is_some_and(|read| read.source_value().2 != *base)
             || !matches!(&invoke.1, MirInstruction::Invoke { operation, .. } if source.matches_checked_operation_v1(operation, field_base)) {
             return Err(fault("received/emission-source"));
         }
         self.recheck_local_field_source_v1(site, row, CallValidationContextV1::Lowering(self))?;
         drop(rows);
-        let mut rows = self.local_field_reads.borrow_mut();
-        let row = rows.get_mut(site).ok_or_else(|| fault("received/read-missing"))?;
+        let mut row = self.local_field_reads.row_mut(site).ok_or_else(|| fault("received/read-missing"))?;
         row.progress = LocalReadProgress::CheckedEmitted { source: Rc::clone(source), invoke, normal, read, cleanup };
-        drop(rows);
+        drop(row);
         self.checked_field_pair_v1(site, CallValidationContextV1::Lowering(self))?
             .ok_or_else(|| fault("received/emission-missing"))?;
         Ok(())
@@ -190,13 +189,13 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, site: &OwnedExprSiteV1, context: CallValidationContextV1<'_>,
     ) -> Result<Option<[Binding; 2]>, String> {
         context.require_ledger(self)?;
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let Some(row) = rows.get(site) else { return Ok(None); };
-        if !row.source.requires_checked_field_read_v1() { return Ok(None); }
+        if !row.source().requires_checked_field_read_v1() { return Ok(None); }
         self.recheck_local_field_source_v1(site, row, context)?;
         let LocalReadProgress::CheckedEmitted { source, invoke, normal, read, cleanup } = &row.progress
             else { return Err(fault("received/unconsumed-read")); };
-        if !Rc::ptr_eq(source, &row.source) { return Err(fault("received/descriptor-drift")); }
+        if !Rc::ptr_eq(source, &row.source()) { return Err(fault("received/descriptor-drift")); }
         let base = if let Some(base) = self.shared_field_base_v1(site, row, cleanup)? {
             base
         } else if let Some(path) = source.statement_path().filter(|path| path.requires_checked_scalar_v1()) {
@@ -210,7 +209,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         } else {
             read.as_ref().ok_or_else(|| fault("received/exact-read-missing"))?
-                .value_for(site.owner(), row.receiver_site.node(), row.receiver)
+                .value_for(site.owner(), row.receiver_site().node(), row.receiver())
                 .map_err(|issue| format!("{}: {issue}", fault("received/exact-read")))?
         };
         if !matches!((&invoke.1, &normal.1),
@@ -219,10 +218,10 @@ impl OrdinaryNewClaimLedgerV1 {
                 if source.matches_checked_operation_v1(operation, base) && *invoke_block == invoke.0
                     && *normal_landing == normal.0 && normal_landing != fault_landing && *dst != base)
         { return Err(fault("received/invoke-normal-drift")); }
-        if let Some(view) = row.source.received.as_ref().and_then(|received| received.borrowed_read_v1()) {
+        if let Some(view) = row.source().received.as_ref().and_then(|received| received.borrowed_read_v1()) {
             let value = context.declared_value_read_v1(view, read.as_ref().ok_or_else(|| fault("received/exact-read-missing"))?)?.0;
             if value != base { return Err(fault("received/source-drift")); }
-        } else if let Some(received) = &row.source.received { context.with_taken_packet_v1(received.target()?.call_site(), |packet| {
+        } else if let Some(received) = &row.source().received { context.with_taken_packet_v1(received.target()?.call_site(), |packet| {
             let original = packet.original_row()?;
             if original.source_target() != received.target()? { return Err(fault("received/packet-source")); }
             let value = if received.mixed().is_some() {
@@ -236,7 +235,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if Some(original.result()) != received.object_result_kind_v1() { return Err(fault("received/object-packet")); }
                 packet.value_in_context_v1(site.owner(), original.arguments(), context)?
             };
-            read.as_ref().ok_or_else(|| fault("received/exact-read-missing"))?.loan_forwarded_copies(row.receiver, value)?;
+            read.as_ref().ok_or_else(|| fault("received/exact-read-missing"))?.loan_forwarded_copies(row.receiver(), value)?;
             Ok(())
         })?; }
         Ok(Some([invoke.clone(), normal.clone()]))
@@ -262,30 +261,30 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, site: &OwnedExprSiteV1, context: CallValidationContextV1<'_>,
     ) -> Result<Vec<Binding>, String> {
         if self.checked_field_pair_v1(site, context)?.is_none() {
-            let rows = self.local_field_reads.borrow();
+            let rows = self.local_field_reads.rows();
             let Some(row) = rows.get(site) else { return Ok(Vec::new()); };
             let LocalReadProgress::Emitted { instruction, read, .. } = &row.progress else { return Ok(Vec::new()); };
             let Some(read) = read else {
-                return if row.numeric_source.is_some() || row.source.requires_exact_receiver_v1() {
+                return if row.numeric_source().is_some() || row.source().requires_exact_receiver_v1() {
                     Err(fault("received/exact-read-missing"))
                 } else { Ok(Vec::new()) };
             };
             self.recheck_local_field_source_v1(site, row, context)?;
-            let base = read.value_for(site.owner(), row.receiver_site.node(), row.receiver).map_err(|issue| issue.to_string())?;
-            if !row.source.corroborates_instruction(instruction)
+            let base = read.value_for(site.owner(), row.receiver_site().node(), row.receiver()).map_err(|issue| issue.to_string())?;
+            if !row.source().corroborates_instruction(instruction)
                 || !matches!(instruction, MirInstruction::ObjectFieldGet { base: actual, .. } | MirInstruction::FieldGet { base: actual, .. } if *actual == base) {
                 return Err(fault("received/source-drift"));
             }
             return read.original_copy_dependencies_v1().map(<[_]>::to_vec);
         }
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows.get(site).ok_or_else(|| fault("received/read-missing"))?;
         let LocalReadProgress::CheckedEmitted { read, .. } = &row.progress else { return Err(fault("received/emission-missing")); };
-        if row.source.statement_path().is_some() { return Ok(Vec::new()); }
-        let Some(received) = row.source.received.as_ref() else {
+        if row.source().statement_path().is_some() { return Ok(Vec::new()); }
+        let Some(received) = row.source().received.as_ref() else {
             // checked_field_pair replays the same complete numeric/source loan
             // and exact lexical receiver. A direct Self read has no Call result.
-            if row.numeric_source.is_none() && row.source.owned_ready.is_none() && row.source.shared_support_v1().is_none() && !matches!(row.source.result(),
+            if row.numeric_source().is_none() && row.source().owned_ready.is_none() && row.source().shared_support_v1().is_none() && !matches!(row.source().result(),
                 crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedObject(_)
                     | crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(_)) {
                 return Err(fault("received/source-missing"));
@@ -301,7 +300,7 @@ impl OrdinaryNewClaimLedgerV1 {
         context.with_taken_packet_v1(received.target()?.call_site(), |packet| {
             let normal = packet.outer_bindings()?.1;
             let MirInstruction::InvokeNormalResult { dst, .. } = normal.1 else { return Err(fault("received/packet-normal")); };
-            read.as_ref().ok_or_else(|| fault("received/exact-read-missing"))?.loan_forwarded_copies(row.receiver, dst).map(<[_]>::to_vec)
+            read.as_ref().ok_or_else(|| fault("received/exact-read-missing"))?.loan_forwarded_copies(row.receiver(), dst).map(<[_]>::to_vec)
         })
     }
     /// Existing received field demand selects full Call validation; this does
@@ -309,38 +308,38 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn has_received_field_packet_source_v1(
         &self, target: &super::super::lexical_instance_call::LexicalInstanceCallSourceTargetV1,
     ) -> Result<bool, String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let mut demanded = false;
         for (site, row) in rows.iter() {
-            let Some(received) = row.source.received_root_source_v1() else { continue };
+            let Some(received) = row.source().received_root_source_v1() else { continue };
             if received.mixed().is_some() || !received.targets_v1().any(|original| original.call_site() == target.call_site()) { continue; }
             let requirement = self.source_field_requirement_v1(site)?
                 .ok_or_else(|| fault("received/expression-source-missing"))?;
             let ingress = self.borrowed_formal_source.as_ref().ok_or_else(|| fault("received/ingress-missing"))?
                 .as_ref().map_err(Clone::clone)?;
             received.recheck_issuing_target_v1(&self.callable_result_classes, ingress, target, requirement.request())?;
-            if row.receiver != requirement.request().receiver || row.home != requirement.request().home
-                || row.receiver_site != requirement.request().receiver_site { return Err(fault("received/packet-read-drift")); }
+            if row.receiver() != requirement.request().receiver || row.home() != requirement.request().home
+                || *row.receiver_site() != requirement.request().receiver_site { return Err(fault("received/packet-read-drift")); }
             demanded = true;
         }
         Ok(demanded)
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn has_checked_field_reads_v1(&self, owner: FunctionOwnerIdV1) -> bool {
-        self.local_field_reads.borrow().iter().any(|(site, row)| site.owner() == owner && row.source.requires_checked_field_read_v1())
+        self.local_field_reads.rows().iter().any(|(site, row)| site.owner() == owner && row.source().requires_checked_field_read_v1())
 
     }
 
     pub(in crate::mir) fn checked_field_read_owners_v1(&self) -> BTreeSet<FunctionOwnerIdV1> {
-        self.local_field_reads.borrow().iter()
-            .filter(|(_, row)| row.source.requires_checked_field_read_v1())
+        self.local_field_reads.rows().iter()
+            .filter(|(_, row)| row.source().requires_checked_field_read_v1())
             .map(|(site, _)| site.owner())
             .collect()
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn checked_local_field_sites_v1(&self, owner: FunctionOwnerIdV1) -> Vec<OwnedExprSiteV1> {
-        self.local_field_reads.borrow().iter()
-            .filter(|(site, row)| site.owner() == owner && row.source.requires_checked_field_read_v1())
+        self.local_field_reads.rows().iter()
+            .filter(|(site, row)| site.owner() == owner && row.source().requires_checked_field_read_v1())
             .map(|(site, _)| site.clone()).collect()
     }
 
@@ -351,8 +350,8 @@ impl OrdinaryNewClaimLedgerV1 {
         finishing: Option<&Finished>,
         mut project: impl FnMut(&Binding) -> Result<Option<Binding>, String>,
     ) -> Result<Vec<Binding>, String> {
-        let sites: Vec<_> = self.local_field_reads.borrow().iter()
-            .filter(|(site, row)| site.owner() == owner && row.source.requires_checked_field_read_v1())
+        let sites: Vec<_> = self.local_field_reads.rows().iter()
+            .filter(|(site, row)| site.owner() == owner && row.source().requires_checked_field_read_v1())
             .map(|(site, _)| site.clone()).collect();
         let mut expected = Vec::new();
         for site in sites {
@@ -370,14 +369,14 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             let pair = self.checked_field_pair_v1(&site, context)?.ok_or_else(|| fault("received/pair-missing"))?;
             {
-                let rows = self.local_field_reads.borrow();
+                let rows = self.local_field_reads.rows();
                 let row = &rows[&site];
-                if let Some(view) = row.source.received.as_ref().and_then(|source| source.borrowed_read_v1()) {
+                if let Some(view) = row.source().received.as_ref().and_then(|source| source.borrowed_read_v1()) {
                     let LocalReadProgress::CheckedEmitted { read: Some(read), .. } = &row.progress
                         else { return Err(fault("received/exact-read-missing")); };
                     context.validate_declared_value_transport_v1(view, read.binding_observation_v2(), function, finishing)?;
                 }
-                if let Some((loan, exclusion)) = row.source.received.as_ref().and_then(|source| source.borrowed_guard()) {
+                if let Some((loan, exclusion)) = row.source().received.as_ref().and_then(|source| source.borrowed_guard()) {
                     let LocalReadProgress::CheckedEmitted { read: Some(read), .. } = &row.progress
                         else { return Err(fault("received/exact-read-missing")); };
                     context.validate_nullable_nonnull_read_v1(
@@ -455,7 +454,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .map(|(block, instruction)| (*block, instruction)),
         );
 
-        let argument_reads = self.argument_field_reads.borrow();
+        let argument_reads = self.argument_field_reads.rows();
         for (site, row) in argument_reads.iter() {
             if site.owner() != owner || matches!(row.progress, Progress::Released) {
                 continue;
@@ -465,7 +464,7 @@ impl OrdinaryNewClaimLedgerV1 {
             };
             expected.push((*block, instruction));
         }
-        let local_reads = self.local_field_reads.borrow();
+        let local_reads = self.local_field_reads.rows();
         // One checked source loan lives only for this immutable validation.
         // Each row still rechecks its own path/descriptor and physical relation.
         let result = self.validate_result_path_fields_present_v1(owner, &local_reads)?;
@@ -486,7 +485,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let LocalReadProgress::Emitted { block, instruction, source, .. } = &row.progress else {
                 return Err(fault("unconsumed-read"));
             };
-            if !Rc::ptr_eq(&row.source, source)
+            if !Rc::ptr_eq(&row.source(), source)
                 || !source.corroborates_instruction(instruction)
             {
                 return Err(fault("source-descriptor-drift"));

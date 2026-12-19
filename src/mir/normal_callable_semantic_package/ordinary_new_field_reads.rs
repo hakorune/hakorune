@@ -39,33 +39,64 @@ pub(in crate::mir::normal_callable_semantic_package) use received::{
     ReceivedFieldContextV1, ReceivedFieldReadSourceV1,
 };
 
-/// One argument-position `receiver.field` read staged by the issuer's
-/// proof. The site key is the exact `FieldAccess` argument expression site
-/// — the read belongs to that argument, never to a terminal exit.
-#[derive(Debug)]
-pub(super) struct ArgumentFieldRead {
-    pub(super) receiver_site: SourceExprSiteV1,
-    pub(super) object: BindingRefV1,
-    pub(super) source: Rc<LocalFieldReadSourceV1>,
-    pub(super) progress: Progress,
-}
-
 #[path = "ordinary_new_field_read_source.rs"]
 mod descriptor;
 pub(crate) use descriptor::LocalFieldReadSourceV1;
 
-/// One original local/expression read. The source descriptor stays on the same
-/// row; affine progress retains the exact descriptor received by each consumer.
-#[derive(Debug)]
-pub(in crate::mir::normal_callable_semantic_package) struct LocalFieldRead {
-    pub(super) local: Option<field_alias::FieldAliasLocalV1>,
-    pub(super) receiver_site: SourceExprSiteV1,
-    pub(super) receiver: BindingRefV1,
-    pub(super) home: BindingRefV1,
-    pub(super) source: Rc<LocalFieldReadSourceV1>,
-    pub(super) numeric_source: Option<super::lexical_instance_call::ExpressionFieldSourceLoanV1>,
-    pub(super) progress: LocalReadProgress,
+/// Field-read rows. Resolve, installation and late registrations decide each
+/// row's original once; Lower advances only `local` and `progress`. A table
+/// registers fresh rows at free sites and never issues a second original.
+#[path = "ordinary_new_field_reads"]
+mod rows {
+    use super::*;
+
+    /// A local/expression read's original; its fields are private to `rows.rs`.
+    #[derive(Debug)]
+    pub(in crate::mir::normal_callable_semantic_package) struct LocalFieldReadOriginalV1 {
+        receiver_site: SourceExprSiteV1,
+        receiver: BindingRefV1,
+        home: BindingRefV1,
+        source: Rc<LocalFieldReadSourceV1>,
+        numeric_source: Option<super::super::lexical_instance_call::ExpressionFieldSourceLoanV1>,
+    }
+
+    /// The original with Lower's alias local and affine progress; progress
+    /// retains the exact descriptor received by each consumer.
+    #[derive(Debug)]
+    pub(in crate::mir::normal_callable_semantic_package) struct LocalFieldRead {
+        original: LocalFieldReadOriginalV1,
+        pub(in super::super) local: Option<field_alias::FieldAliasLocalV1>,
+        pub(in super::super) progress: LocalReadProgress,
+    }
+
+    #[derive(Debug, Default)]
+    pub(in crate::mir::normal_callable_semantic_package) struct LocalFieldReadTableV1 {
+        rows: RefCell<BTreeMap<OwnedExprSiteV1, LocalFieldRead>>,
+    }
+
+    /// One argument-position `receiver.field` read, keyed by the exact
+    /// `FieldAccess` argument site, never by a terminal exit.
+    #[derive(Debug)]
+    pub(in crate::mir::normal_callable_semantic_package) struct ArgumentFieldRead {
+        receiver_site: SourceExprSiteV1,
+        object: BindingRefV1,
+        source: Rc<LocalFieldReadSourceV1>,
+        pub(in super::super) progress: Progress,
+    }
+
+    /// Issued once with the co-seal; no row is added afterwards.
+    #[derive(Debug, Default)]
+    pub(in crate::mir::normal_callable_semantic_package) struct ArgumentFieldReadTableV1 {
+        rows: RefCell<BTreeMap<OwnedExprSiteV1, ArgumentFieldRead>>,
+    }
+
+    #[path = "rows.rs"]
+    mod operations;
 }
+pub(in crate::mir::normal_callable_semantic_package) use rows::{
+    ArgumentFieldRead, ArgumentFieldReadTableV1, LocalFieldRead, LocalFieldReadOriginalV1,
+    LocalFieldReadTableV1,
+};
 
 #[derive(Debug)]
 pub(super) enum LocalReadProgress {
@@ -132,7 +163,7 @@ pub(super) fn merge_staged_argument_field_reads(
         }
     }
     for (site, row) in &staged {
-        if site.owner() != owner || row.object.owner() != owner {
+        if site.owner() != owner || row.object().owner() != owner {
             return Err(OrdinaryNewCoSealIssueV1::FieldReadOwnerMismatch { site: site.clone() });
         }
         if destination.contains_key(site) {
@@ -152,20 +183,21 @@ pub(super) fn merge_staged_argument_field_reads(
 /// all staged rows enter; ownership and uniqueness are
 /// still checked against the claim's owner.
 pub(super) fn merge_staged_local_field_reads(
-    destination: &mut BTreeMap<OwnedExprSiteV1, LocalFieldRead>,
+    destination: &LocalFieldReadTableV1,
     owner: FunctionOwnerIdV1,
     staged: BTreeMap<OwnedExprSiteV1, LocalFieldRead>,
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
     for (site, row) in &staged {
-        if site.owner() != owner || row.receiver.owner() != owner || row.home.owner() != owner {
+        if site.owner() != owner || row.receiver().owner() != owner || row.home().owner() != owner {
             return Err(OrdinaryNewCoSealIssueV1::FieldReadOwnerMismatch { site: site.clone() });
         }
-        if destination.contains_key(site) {
+        if destination.rows().contains_key(site) {
             return Err(OrdinaryNewCoSealIssueV1::DuplicateSite { site: site.clone() });
         }
     }
-    destination.extend(staged);
-    Ok(())
+    destination
+        .insert_new_v1(staged)
+        .map_err(|site| OrdinaryNewCoSealIssueV1::DuplicateSite { site })
 }
 
 impl OrdinaryNewClaimLedgerV1 {
@@ -219,17 +251,17 @@ impl OrdinaryNewClaimLedgerV1 {
         resolve_receiver: impl FnOnce(BindingRefV1) -> Result<ValueId, String>,
     ) -> Result<Option<(ValueId, Rc<LocalFieldReadSourceV1>)>, String> {
         self.require_field_return_phase_v1(site)?;
-        let reads = self.local_field_reads.borrow();
+        let reads = self.local_field_reads.rows();
         let Some(row) = reads.get(site) else {
             if self.source_field_requirement_v1(site)?.is_some() {
                 return Err(fault("required-source-read-missing"));
             }
             return Ok(None);
         };
-        if row.receiver.owner() != site.owner() || row.home.owner() != site.owner() {
+        if row.receiver().owner() != site.owner() || row.home().owner() != site.owner() {
             return Err(fault("foreign-binding"));
         }
-        let Some((last, parent)) = row.receiver_site.node().segments().split_last() else {
+        let Some((last, parent)) = row.receiver_site().node().segments().split_last() else {
             return Err(fault("receiver-source-site"));
         };
         if *last != SourcePathSegmentV1::Receiver || parent != site.site().node().segments() {
@@ -239,32 +271,29 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(fault("already-taken"));
         }
         self.recheck_local_field_source_v1(site, row, CallValidationContextV1::Lowering(self))?;
-        if row.source.expression_path.is_some() {
+        if row.source().expression_path.is_some() {
             return Err(fault("result-path/direct-take"));
         }
         if self.source_field_requirement_v1(site)?.is_some_and(|required| matches!(required.plan().root(),
             crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
                 role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, .. }))
-            && (row.source.owned_ready.is_some() || row.numeric_source.as_ref().is_some_and(|loan| loan.requires_installed_home_v1()))
-            && !self.local_commits.borrow().values().any(|local| local.installs(row.home))
+            && (row.source().owned_ready.is_some() || row.numeric_source().as_ref().is_some_and(|loan| loan.requires_installed_home_v1()))
+            && !self.local_commits.borrow().values().any(|local| local.installs(row.home()))
         {
             return Err(fault("home-not-installed"));
         }
-        let receiver = row.receiver;
-        let home = row.home;
-        let receiver_site = row.receiver_site.clone();
-        let source = Rc::clone(&row.source);
+        let receiver = row.receiver();
+        let home = row.home();
+        let receiver_site = row.receiver_site().clone();
+        let source = Rc::clone(&row.source());
         drop(reads);
         let base = resolve_receiver(receiver)?;
-        let mut reads = self.local_field_reads.borrow_mut();
-        let row = reads
-            .get_mut(site)
-            .ok_or_else(|| fault("missing-source-site"))?;
+        let mut row = self.local_field_reads.row_mut(site).ok_or_else(|| fault("missing-source-site"))?;
         if !matches!(row.progress, LocalReadProgress::Pending)
-            || !Rc::ptr_eq(&row.source, &source)
-            || row.receiver != receiver
-            || row.home != home
-            || row.receiver_site != receiver_site
+            || !Rc::ptr_eq(&row.source(), &source)
+            || row.receiver() != receiver
+            || row.home() != home
+            || *row.receiver_site() != receiver_site
         {
             return Err(fault("emission-mismatch"));
         }
@@ -281,9 +310,9 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) -> Option<Rc<LocalFieldReadSourceV1>> {
         self.local_field_reads
-            .borrow()
+            .rows()
             .get(site)
-            .map(|row| Rc::clone(&row.source))
+            .map(|row| Rc::clone(&row.source()))
     }
 
     /// Existing diagnostic projection, without erasing the retained descriptor.
@@ -335,22 +364,19 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             _ => return Err(fault("source-emission-kind")),
         };
-        let reads = self.local_field_reads.borrow();
+        let reads = self.local_field_reads.rows();
         let row = reads
             .get(site)
             .ok_or_else(|| fault("missing-source-site"))?;
         if !matches!(&row.progress, LocalReadProgress::Taken { base: expected, source: taken }
             if *expected == base && Rc::ptr_eq(taken, source))
-            || !Rc::ptr_eq(&row.source, source)
+            || !Rc::ptr_eq(&row.source(), source)
         {
             return Err(fault("emission-mismatch"));
         }
         self.recheck_local_field_source_v1(site, row, CallValidationContextV1::Lowering(self))?;
         drop(reads);
-        let mut reads = self.local_field_reads.borrow_mut();
-        let row = reads
-            .get_mut(site)
-            .ok_or_else(|| fault("missing-source-site"))?;
+        let mut row = self.local_field_reads.row_mut(site).ok_or_else(|| fault("missing-source-site"))?;
         row.progress = LocalReadProgress::Emitted {
             block,
             instruction,
@@ -366,13 +392,12 @@ impl OrdinaryNewClaimLedgerV1 {
         source: &Rc<LocalFieldReadSourceV1>,
         exact: Rc<crate::mir::builder::ExactLexicalReadV1>,
     ) -> Result<(), String> {
-        let mut rows = self.local_field_reads.borrow_mut();
-        let row = rows
-            .get_mut(site)
-            .ok_or_else(|| fault("missing-source-site"))?;
+        let mut row = self.local_field_reads.row_mut(site).ok_or_else(|| fault("missing-source-site"))?;
+        let row = &mut *row;
         let value = exact
-            .value_for(site.owner(), row.receiver_site.node(), row.receiver)
+            .value_for(site.owner(), row.receiver_site().node(), row.receiver())
             .map_err(|issue| issue.to_string())?;
+        let same_original = Rc::ptr_eq(source, row.source());
         let LocalReadProgress::Emitted {
             instruction,
             source: emitted,
@@ -382,7 +407,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(fault("source-emission-kind"));
         };
-        if !Rc::ptr_eq(source, &row.source)
+        if !same_original
             || !Rc::ptr_eq(source, emitted)
             || read.is_some()
             || !source.corroborates_instruction(instruction)
@@ -405,9 +430,9 @@ impl OrdinaryNewClaimLedgerV1 {
             &(BasicBlockId, MirInstruction),
         ) -> Result<(), String>,
     ) -> Result<(), String> {
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         for (site, row) in rows.iter() {
-            if site.owner() != owner || !matches!(row.source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(_)
+            if site.owner() != owner || !matches!(row.source().result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedArray(_)
                 | crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(_)) {
                 continue;
             }
@@ -421,7 +446,7 @@ impl OrdinaryNewClaimLedgerV1 {
             else {
                 return Err(fault("array-read-unconsumed"));
             };
-            if !Rc::ptr_eq(source, &row.source) || !source.corroborates_instruction(instruction) {
+            if !Rc::ptr_eq(source, &row.source()) || !source.corroborates_instruction(instruction) {
                 return Err(fault("source-descriptor-drift"));
             }
             visit(site, source, &(*block, instruction.clone()))?;
@@ -443,7 +468,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !Rc::ptr_eq(required.plan(), plan) {
             return Err(fault("expression-source-plan"));
         }
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows
             .get(site)
             .ok_or_else(|| fault("required-source-read-missing"))?;
@@ -457,7 +482,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(fault("unconsumed-read"));
         };
-        if !Rc::ptr_eq(source, &row.source) {
+        if !Rc::ptr_eq(source, &row.source()) {
             return Err(fault("source-descriptor-drift"));
         }
         Ok((*block, instruction.clone()))
@@ -499,7 +524,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !std::ptr::eq(original, required) || request.node_in_plan(required.plan()).is_none() {
             return Err(fault("expression-source-plan"));
         }
-        let rows = self.local_field_reads.borrow();
+        let rows = self.local_field_reads.rows();
         let row = rows
             .get(&request.site)
             .ok_or_else(|| fault("required-source-read-missing"))?;
@@ -528,7 +553,7 @@ impl OrdinaryNewClaimLedgerV1 {
         recheck_path: impl FnOnce() -> Result<(), String>,
     ) -> Result<(), String> {
         context.require_ledger(self)?;
-        if let Some(returned) = &row.source.receiver_return {
+        if let Some(returned) = &row.source().receiver_return {
             let required = self
                 .source_field_requirement_v1(site)?
                 .ok_or_else(|| fault("expression-source-requirement-missing"))?;
@@ -541,26 +566,26 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(fault("received/source-drift"));
             }
         }
-        if row.source.shared_support.is_some() {
+        if row.source().shared_support.is_some() {
             return self.recheck_shared_field_read_v1(site, row);
         }
-        if row.source.owned_ready.is_some() {
+        if row.source().owned_ready.is_some() {
             return self.recheck_owned_local_read_v1(site, row, context);
         }
-        if row.source.returned.is_some() {
+        if row.source().returned.is_some() {
             return self.recheck_returned_field_read_v1(site, row);
         }
-        if row.source.expression_path.is_some() {
+        if row.source().expression_path.is_some() {
             return recheck_path();
         }
         if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::ArrayField(
             source,
-        ) = row.source.result()
+        ) = row.source().result()
         {
             return self.recheck_declared_array_read_v1(site, row, source);
         }
         let requirement = self.source_field_requirement_v1(site)?;
-        if let Some(received) = &row.source.received {
+        if let Some(received) = &row.source().received {
             let request = requirement
                 .ok_or_else(|| fault("received/expression-source-missing"))?
                 .request();
@@ -583,21 +608,21 @@ impl OrdinaryNewClaimLedgerV1 {
         } else if requirement.is_some_and(|required| required.request().received.is_some()) {
             return Err(fault("received/source-missing"));
         }
-        if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedObject(loan) = row.source.result() {
+        if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::BorrowedObject(loan) = row.source().result() {
             let required = requirement.ok_or_else(|| fault("required-source-loan-missing"))?;
             let request = required.request();
-            if row.numeric_source.is_some()
+            if row.numeric_source().is_some()
                 || !crate::mir::declared_type_storage::declared_object_field_matches_v1(
-                    row.source.declared_type_name(), loan.declared_v1().then_some(loan.child_class()))
-                || loan.field() != row.source.field() || !loan.recheck_v1(&self.callable_result_classes, &request.field)
-                || !(row.source.receiver_return.is_some() || request.is_nullable_object_comparison_v1(required.plan()))
-                || row.receiver_site != request.receiver_site || row.receiver != request.receiver || row.home != request.home {
+                    row.source().declared_type_name(), loan.declared_v1().then_some(loan.child_class()))
+                || loan.field() != row.source().field() || !loan.recheck_v1(&self.callable_result_classes, &request.field)
+                || !(row.source().receiver_return.is_some() || request.is_nullable_object_comparison_v1(required.plan()))
+                || *row.receiver_site() != request.receiver_site || row.receiver() != request.receiver || row.home() != request.home {
                 return Err(fault("required-source-read-drift"));
             }
             return Ok(());
         }
         if let crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(loan) =
-            row.source.result()
+            row.source().result()
         {
             let required = requirement.ok_or_else(|| fault("required-source-loan-missing"))?;
             let request = required.request();
@@ -607,34 +632,34 @@ impl OrdinaryNewClaimLedgerV1 {
                 .ok_or_else(|| fault("required-source-loan-missing"))?
                 .as_ref()
                 .map_err(Clone::clone)?;
-            if row.numeric_source.is_some()
+            if row.numeric_source().is_some()
                 || !super::TextFieldValueSourceV1::declaration_admits_v1(
-                    row.source.declared_type_name(),
+                    row.source().declared_type_name(),
                 )
-                || loan.field() != row.source.field()
+                || loan.field() != row.source().field()
                 || !loan.recheck(ingress, &self.field_write_claims, &request.field)
                 || request.path.is_some()
                 || request.received.is_some()
                 || request.owned_ready.is_some()
                 || !super::TextFieldValueSourceV1::role_admits_v1(required.plan(), site.site())
-                || row.receiver_site != request.receiver_site
-                || row.receiver != request.receiver
-                || row.home != request.home
+                || *row.receiver_site() != request.receiver_site
+                || row.receiver() != request.receiver
+                || row.home() != request.home
             {
                 return Err(fault("required-source-read-drift"));
             }
             return Ok(());
         }
-        let source = match (requirement, &row.numeric_source) {
+        let source = match (requirement, &row.numeric_source()) {
             (None, None) => return Ok(()),
             (None, Some(_)) => return Err(fault("orphan-source-read")),
             (Some(_), None) => return Err(fault("required-source-loan-missing")),
             (Some(required), Some(source)) => {
                 let request = required.request();
                 if !source.matches_plan(required.plan())
-                    || row.receiver_site != request.receiver_site
-                    || row.receiver != request.receiver
-                    || row.home != request.home
+                    || *row.receiver_site() != request.receiver_site
+                    || row.receiver() != request.receiver
+                    || row.home() != request.home
                 {
                     return Err(fault("required-source-read-drift"));
                 }
@@ -652,10 +677,10 @@ impl OrdinaryNewClaimLedgerV1 {
             &self.borrowed_i64_results,
             ingress,
             site,
-            &row.receiver_site,
-            row.receiver,
-            row.home,
-            &row.source,
+            &row.receiver_site(),
+            row.receiver(),
+            row.home(),
+            &row.source(),
         )
     }
 
@@ -669,14 +694,11 @@ impl OrdinaryNewClaimLedgerV1 {
         object: BindingRefV1,
         resolve_receiver: impl FnOnce(BindingRefV1, &SourceNodeSiteV1) -> Result<ValueId, String>,
     ) -> Result<(ValueId, Rc<LocalFieldReadSourceV1>), String> {
-        let mut reads = self.argument_field_reads.borrow_mut();
-        let row = reads
-            .get_mut(site)
-            .ok_or_else(|| fault("missing-source-site"))?;
-        if row.object != object || row.object.owner() != site.owner() {
+        let mut row = self.argument_field_reads.row_mut(site).ok_or_else(|| fault("missing-source-site"))?;
+        if row.object() != object || row.object().owner() != site.owner() {
             return Err(fault("foreign-binding"));
         }
-        let Some((last, parent)) = row.receiver_site.node().segments().split_last() else {
+        let Some((last, parent)) = row.receiver_site().node().segments().split_last() else {
             return Err(fault("receiver-source-site"));
         };
         if *last != SourcePathSegmentV1::Receiver || parent != site.site().node().segments() {
@@ -685,9 +707,9 @@ impl OrdinaryNewClaimLedgerV1 {
         if !matches!(row.progress, Progress::Pending) {
             return Err(fault("already-taken"));
         }
-        let base = resolve_receiver(row.object, row.receiver_site.node())?;
+        let base = resolve_receiver(row.object(), row.receiver_site().node())?;
         row.progress = Progress::Taken(base);
-        Ok((base, Rc::clone(&row.source)))
+        Ok((base, Rc::clone(row.source())))
     }
 
     /// Retire the staged argument reads owned by one `new` site whose
@@ -700,23 +722,22 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) -> Result<(), String> {
         let parent = site.site().node().segments();
-        let mut reads = self.argument_field_reads.borrow_mut();
-        for (read_site, row) in reads.iter_mut() {
+        self.argument_field_reads.try_for_each_row_mut(|read_site, row| {
             if read_site.owner() != site.owner() {
-                continue;
+                return Ok(());
             }
             let Some((last, path)) = read_site.site().node().segments().split_last() else {
-                continue;
+                return Ok(());
             };
             if !matches!(last, SourcePathSegmentV1::Argument(_)) || path != parent {
-                continue;
+                return Ok(());
             }
             if !matches!(row.progress, Progress::Pending) {
                 return Err(fault("release-non-pending"));
             }
             row.progress = Progress::Released;
-        }
-        Ok(())
+            Ok(())
+        })
     }
 
     pub(crate) fn record_argument_field_read(
@@ -726,15 +747,12 @@ impl OrdinaryNewClaimLedgerV1 {
         instruction: MirInstruction,
         source: &Rc<LocalFieldReadSourceV1>,
     ) -> Result<(), String> {
-        let mut reads = self.argument_field_reads.borrow_mut();
-        let row = reads
-            .get_mut(site)
-            .ok_or_else(|| fault("missing-source-site"))?;
+        let mut row = self.argument_field_reads.row_mut(site).ok_or_else(|| fault("missing-source-site"))?;
         let MirInstruction::ObjectFieldGet { base, .. } = &instruction else {
             return Err(fault("emission-mismatch"));
         };
         if !matches!(row.progress, Progress::Taken(expected) if expected == *base)
-            || !Rc::ptr_eq(&row.source, source)
+            || !Rc::ptr_eq(row.source(), source)
             || !source.corroborates_instruction(&instruction)
         {
             return Err(fault("emission-mismatch"));
@@ -745,10 +763,10 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(super) fn field_reads_complete(&self) -> bool {
         self.argument_field_reads
-            .borrow()
+            .rows()
             .values()
             .all(|row| matches!(row.progress, Progress::Emitted(..) | Progress::Released))
-            && self.local_field_reads.borrow().values().all(|row| {
+            && self.local_field_reads.rows().values().all(|row| {
                 matches!(
                     row.progress,
                     LocalReadProgress::Emitted { .. } | LocalReadProgress::CheckedEmitted { .. }
