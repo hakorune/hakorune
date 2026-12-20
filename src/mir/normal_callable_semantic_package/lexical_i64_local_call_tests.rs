@@ -230,29 +230,11 @@ fn lexical_i64_call_claims_arithmetic_over_exact_i64_values() {
 
 #[test]
 fn lexical_i64_call_claims_exact_i64_receiver_fields_in_arithmetic() {
-    for body in [
+    assert_base_field_bodies_claim_i64(&[
         "return me.base + x",
         "return me.base * 10 + x",
         "return me.base",
-    ] {
-        let source = format!(
-            "box Calc {{ base: i64
-                birth(base) {{ me.base = base }}
-                f(x: i64): i64 {{ {body} }} }}
-            static box Main {{ main() {{
-                local c = new Calc(7)
-                local r = c.f(3)
-                return r
-            }} }}"
-        );
-        let package = issue(&source).unwrap_or_else(|issue| panic!("{body} package: {issue:?}"));
-        assert!(
-            local_calls(&package)
-                .iter()
-                .any(|call| call.result() == LocalCallResultClassV1::I64),
-            "{body}: claims an i64 local-call row"
-        );
-    }
+    ]);
     // Only a declared-i64 `me` field is exact evidence: an untyped field or a
     // missing field stays unclaimed.
     for (label, field, body) in [
@@ -633,30 +615,12 @@ fn lexical_i64_call_proves_receiver_from_latest_new() {
 #[test]
 fn lexical_i64_call_follows_locals_to_their_initializer_class() {
     // Rule: a local's class is its sole initializer's class.
-    for body in [
+    assert_base_field_bodies_claim_i64(&[
         "local y = x return y",
         "local y = x local z = y return z",
         "local y = x + 1 return y * 2",
         "local y = me.base return y + x",
-    ] {
-        let source = format!(
-            "box Calc {{ base: i64
-                birth(base) {{ me.base = base }}
-                f(x: i64): i64 {{ {body} }} }}
-            static box Main {{ main() {{
-                local c = new Calc(7)
-                local r = c.f(3)
-                return r
-            }} }}"
-        );
-        let package = issue(&source).unwrap_or_else(|issue| panic!("{body} package: {issue:?}"));
-        assert!(
-            local_calls(&package)
-                .iter()
-                .any(|call| call.result() == LocalCallResultClassV1::I64),
-            "{body}: claims an i64 local-call row"
-        );
-    }
+    ]);
     // A local of a Fault-capable operation is an I64 class but not a Normal-only result.
     let source = "box Calc { birth() {} f(x: i64): i64 { local y = x / 2 return y } }
         static box Main { main() {
@@ -698,4 +662,27 @@ fn lexical_instance_call_take_is_affine() {
     let unissued = completion.explicit_sites().iter().next().expect("root return site").node().clone();
     let unissued = crate::mir::resolved_semantics::SourceExprSiteV1::from_node(unissued);
     assert!(ledger.take_lexical_instance_call(owner, &unissued).unwrap().is_none());
+}
+
+/// Each `f` body beside a declared-i64 `me.base` claims an i64 local-call row.
+fn assert_base_field_bodies_claim_i64(bodies: &[&str]) {
+    for body in bodies {
+        let source = format!(
+            "box Calc {{ base: i64
+                birth(base) {{ me.base = base }}
+                f(x: i64): i64 {{ {body} }} }}
+            static box Main {{ main() {{
+                local c = new Calc(7)
+                local r = c.f(3)
+                return r
+            }} }}"
+        );
+        let package = issue(&source).unwrap_or_else(|issue| panic!("{body} package: {issue:?}"));
+        assert!(
+            local_calls(&package)
+                .iter()
+                .any(|call| call.result() == LocalCallResultClassV1::I64),
+            "{body}: claims an i64 local-call row"
+        );
+    }
 }
