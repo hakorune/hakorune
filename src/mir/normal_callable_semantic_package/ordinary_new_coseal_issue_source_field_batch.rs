@@ -479,7 +479,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prove_local_field_read_b
         };
         rows.push((
             request.site.clone(),
-            field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(request.receiver_site.clone(), request.receiver, request.home, source, numeric_source)),
+            field_reads::LocalFieldRead::pending(request.receiver_site.clone(), request.receiver, request.home, source, numeric_source),
         ));
     }
     Ok(Some(rows))

@@ -15,7 +15,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let (field, kind, declared) = loan.descriptor()?;
             let source = Rc::new(LocalFieldReadSourceV1 { field, result: kind,
                 declared_type_name: declared.map(Into::into), expression_path: Some(FieldPathSourceV1::Return(loan.clone())), received: None, owned_ready: None, returned: None, shared_support: None, receiver_return: None, array_reads: Vec::new() });
-            if staged.insert(site, LocalFieldRead::pending(LocalFieldReadOriginalV1::new(loan.receiver_site().clone(), loan.root(), loan.root(), source, None))).is_some() { return Err(fault("result-path/duplicate")); }
+            if staged.insert(site, LocalFieldRead::pending(loan.receiver_site().clone(), loan.root(), loan.root(), source, None)).is_some() { return Err(fault("result-path/duplicate")); }
         }
         {
             let rows = self.local_field_reads.rows();

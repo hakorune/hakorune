@@ -210,9 +210,9 @@ fn field_read_table_registers_fresh_rows_once_and_keeps_the_original() {
     let copy = |source: Rc<LocalFieldReadSourceV1>| {
         let rows = ledger.local_field_reads.rows();
         let row = &rows[&site];
-        LocalFieldRead::pending(LocalFieldReadOriginalV1::new(
+        LocalFieldRead::pending(
             row.receiver_site().clone(), row.receiver(), row.home(), source, None,
-        ))
+        )
     };
     // A taken site refuses a second original; nothing is inserted.
     let free = {

@@ -70,7 +70,7 @@ impl OrdinaryNewClaimLedgerV1 {
             ),
             original.declared_type_name().map(Into::into),
         );
-        let row = LocalFieldRead::pending(LocalFieldReadOriginalV1::new(original.receiver().site().clone(), original.binding(), original.binding(), source, None));
+        let row = LocalFieldRead::pending(original.receiver().site().clone(), original.binding(), original.binding(), source, None);
         self.recheck_declared_array_read_v1(site, &row, &original)?;
         self.local_field_reads
             .insert_new_v1([(site.clone(), row)])
@@ -219,7 +219,7 @@ impl OrdinaryNewClaimLedgerV1 {
         self.local_field_reads
             .insert_new_v1([(
                 original.site().clone(),
-                LocalFieldRead::pending(LocalFieldReadOriginalV1::new(original.receiver().site().clone(), original.binding(), original.binding(), Rc::clone(&source), None)),
+                LocalFieldRead::pending(original.receiver().site().clone(), original.binding(), original.binding(), Rc::clone(&source), None),
             )])
             .map_err(|_| fault("fixed-array-duplicate-source"))?;
         Ok(source)
@@ -337,7 +337,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             rows.push((
                 site.clone(),
-                LocalFieldRead::pending(LocalFieldReadOriginalV1::new(object.clone(), binding, formal, Rc::clone(source), None)),
+                LocalFieldRead::pending(object.clone(), binding, formal, Rc::clone(source), None),
             ));
         }
         // Previously staged expression/terminal reads keep their original

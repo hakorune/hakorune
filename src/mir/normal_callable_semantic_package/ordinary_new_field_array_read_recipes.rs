@@ -162,7 +162,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 { return Err(array_fault("index-field-conflict")); }
                 continue;
             }
-            if staged.insert(site, LocalFieldRead::pending(LocalFieldReadOriginalV1::new(receiver_site.clone(), *binding, *binding, Rc::clone(source), None))).is_some()
+            if staged.insert(site, LocalFieldRead::pending(receiver_site.clone(), *binding, *binding, Rc::clone(source), None)).is_some()
             { return Err(array_fault("index-field-duplicate")); }
         }
         drop(reads);
