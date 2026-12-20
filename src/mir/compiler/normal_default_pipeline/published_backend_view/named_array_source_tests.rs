@@ -355,6 +355,8 @@ fn provider_construction_store_reaches_artifact_lane() {
                     let mut coordinates = std::collections::BTreeSet::new();
                     for row in input.entry().array_writes() {
                         assert!(matches!(row.value, super::compiled_entry_contract::CompiledEntryArrayWriteValueV1::Scalar(_)));
+                        assert_eq!((row.kind, row.producer, row.index),
+                            (crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall, None));
                         assert!(coordinates.insert((row.function_index, row.block, row.instruction_index)));
                         assert_eq!(input.program().functions()[row.function_index as usize].name(), "Holder.seed/0");
                     }

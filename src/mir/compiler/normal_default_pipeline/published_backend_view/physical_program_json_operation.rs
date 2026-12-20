@@ -465,3 +465,31 @@ fn encode_array_write(
     })
 }
 
+
+#[cfg(test)]
+mod array_write_spelling_tests {
+    use super::super::super::compiled_entry_contract::{CompiledEntryArrayWriteV1, CompiledEntryArrayWriteValueV1};
+    use crate::mir::{ArrayElementWriteKind as Kind, ArrayWriteProducerKind as Producer, ArrayWriteSiteId, BasicBlockId, ValueId};
+    use serde_json::json;
+
+    fn row(kind: Kind, producer: Producer, index: Option<u32>, value: CompiledEntryArrayWriteValueV1) -> CompiledEntryArrayWriteV1 {
+        CompiledEntryArrayWriteV1 { function_index: 0, block: BasicBlockId::new(1), instruction_index: 0,
+            site: ArrayWriteSiteId(0), kind, producer, array: ValueId::new(2), index: index.map(ValueId::new), value }
+    }
+
+    /// The spelling reads the issued row alone: an append, or a checked
+    /// indexed Set or Insert that never becomes an append.
+    #[test]
+    fn issued_rows_spell_appends_and_checked_indexed_writes() {
+        let scalar = CompiledEntryArrayWriteValueV1::Scalar(ValueId::new(5));
+        assert_eq!(super::encode_array_write(&row(Kind::LiteralAppend, Producer::Literal, None, scalar.clone())).unwrap(),
+            json!({"kind": "array_append", "array": 2, "value": 5, "representation": "i64"}));
+        assert_eq!(super::encode_array_write(&row(Kind::Insert, Producer::MethodCall, Some(4), scalar.clone())).unwrap(),
+            json!({"kind": "array_indexed_write", "action": "insert", "array": 2, "index": 4, "value": 5, "representation": "i64"}));
+        assert_eq!(super::encode_array_write(&row(Kind::Set, Producer::IndexAssignment, Some(4), scalar.clone())).unwrap()["action"], "set");
+        assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, None, scalar.clone())).is_err());
+        assert!(super::encode_array_write(&row(Kind::Push, Producer::MethodCall, Some(4), scalar)).is_err());
+        let carrier = CompiledEntryArrayWriteValueV1::DynamicCarrier(ValueId::new(5));
+        assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, Some(4), carrier)).is_err());
+    }
+}
