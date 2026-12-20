@@ -312,7 +312,7 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     v1["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
     assert!(refused(&v1).contains("/type-outside-profile]"));
 
-    let text = json!({"kind": "static_text", "utf8": "banana"});
+    let text = json!({"kind": "static_text", "utf8": "e\u{301}猫na"});
     let needle = json!({"kind": "static_text", "utf8": "na"});
     let main = function("main", json!([]), "i64", json!([]),
         json!([
@@ -349,6 +349,12 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     let mut bad_index = seed.clone();
     bad_index["functions"][0]["blocks"][0]["instructions"][1]["value"] =
         json!({"type": "i1", "value": true});
+    let mut bad_length = seed.clone();
+    bad_length["functions"][0]["blocks"][0]["instructions"][2]["value"] =
+        json!({"kind": "normal_integer", "value": 1});
+    let error = refused(&bad_length);
+    assert!(error.contains("string-text-operand-domain"), "{error}");
+
     let mut bad_operand = seed;
     bad_operand["functions"][0]["blocks"][0]["instructions"][5]["operation"]["value"]["kind"] =
         json!("normal_bool");

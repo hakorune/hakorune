@@ -63,7 +63,7 @@ pub(super) fn emit(
     })
 }
 
-pub(super) fn string_seed_read(row: &MirInstruction) -> Option<Value> {
+pub(super) fn string_row(row: &MirInstruction) -> Option<Value> {
     use MirInstruction as I;
     Some(match row {
         I::StringResidenceInstall { value, replaces: None, returning: false } =>

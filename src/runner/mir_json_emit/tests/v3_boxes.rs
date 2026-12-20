@@ -40,6 +40,7 @@ fn written_bytes() -> String {
 
 #[test]
 fn box_field_writes_are_written_as_v3_and_read_again_from_their_bytes() {
+    check_written_string_length();
     let document = crate::runner::json_v1_bridge::parse_canonical_document_transport_v1(&written_bytes()).unwrap();
     let module = &document["canonical_transport_v1"];
     assert_eq!(module["version"], 3);
@@ -77,4 +78,30 @@ fn box_field_writes_are_written_as_v3_and_read_again_from_their_bytes() {
         }
         let _: &Value = &metadata["value_types"];
     }
+}
+
+fn check_written_string_length() {
+    use crate::mir::instruction::StringInvokeOperand;
+    use crate::mir::{MirInstruction, ValueId};
+    use crate::runner::mir_json_emit::{canonical_transport::TransportV1, emitters};
+
+    let mut function = super::make_function("text_length", false);
+    let block = function.entry_block;
+    let utf8 = "e\u{301}猫";
+    function.get_block_mut(block).unwrap().add_instruction(MirInstruction::StringLength {
+        dst: ValueId(1),
+        value: StringInvokeOperand::StaticText { utf8: utf8.into() },
+    });
+    let emit = |transport| {
+        let mut rows = Vec::new();
+        emitters::emit_non_phi_instructions(
+            &function, &function.blocks[&block], None, transport, &[], &Default::default(), &mut rows,
+        )?;
+        Ok::<_, String>(rows)
+    };
+    assert_eq!(
+        emit(TransportV1::Boxes).unwrap(),
+        [serde_json::json!({"op": "string_length", "dst": 1, "value": {"kind": "static_text", "utf8": utf8}})],
+    );
+    assert!(emit(TransportV1::Canonical).unwrap_err().contains("/instruction-outside-profile]"));
 }
