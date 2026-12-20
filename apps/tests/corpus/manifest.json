@@ -264,7 +264,13 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout_lines": [
+          "summary=ok"
+        ]
+      }
     },
     {
       "path": "apps/hako-alloc-abandoned-reclaim-inventory-proof/main.hako",
@@ -9468,7 +9474,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "0",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/audit-bool/in/b4u.hako",
@@ -9477,7 +9487,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "0",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/audit-bool/in/b5d.hako",
@@ -9882,7 +9896,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "0",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/audit-claim/in/c5.hako",

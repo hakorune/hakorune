@@ -352,16 +352,18 @@ fn validate_function(
     // An Array result's kind is its producer's Normal projection. The table
     // never restates it (a fake `i64`, `handle` or `unknown` row is refused);
     // the projection, not the table, restores its internal type.
-    if !crate::mir::public_seed_profile::ProjectedResultsV1::of(&function).restore(&mut function) {
+    let projected = crate::mir::public_seed_profile::ProjectedResultsV1::of(&function);
+    if !projected.restore(&mut function) {
         return Err(error("projected-result-type"));
     }
     correspondence::validate(value, &function, definitions, profile)?;
     validate_spans(contract, &function)?;
     correspondence::validate_return_env(contract, &function)?;
     if let Some(objects) = &profile.objects {
-        objects.validate_handles(&function, carriers.as_deref())?;
+        objects.validate_handles(&function, carriers.as_deref(), &projected)?;
         exit::restore_exit_contract(&mut function, contract, carriers.as_deref())?;
         objects.validate_text(&function)?;
+        crate::mir::public_seed_profile::verify_document_string_operands(&function)?;
     }
     if profile.version.seed() {
         if !crate::mir::public_seed_profile::supports(&function)

@@ -204,6 +204,51 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     v1["canonical_transport_v1"]["version"] = json!(1);
     v1["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
     assert!(refused(&v1).contains("/type-outside-profile]"));
+
+    let text = json!({"kind": "static_text", "utf8": "banana"});
+    let needle = json!({"kind": "static_text", "utf8": "na"});
+    let main = function("main", json!([]), "i64", json!([]),
+        json!([
+            {"id": 0, "instructions": [
+                {"op": "fault_frame_enter", "dst": 0, "mode": "root_owned"},
+                {"op": "const", "dst": 1, "value": {"type": "i64", "value": 1}},
+                {"op": "string_length", "dst": 2, "value": text},
+                {"op": "string_index_of", "dst": 3, "value": text, "needle": needle},
+                {"op": "string_index_of_from", "dst": 4, "value": text, "needle": needle, "from": 1},
+                {"op": "invoke", "operation": {"kind": "string_print", "value": {"kind": "normal_integer", "value": 4}},
+                    "fault_frame": 0, "normal": 1, "fault": 2}]},
+            {"id": 1, "instructions": [{"op": "ret", "value": 2}]},
+            {"id": 2, "instructions": [{"op": "return_fault", "fault_frame": 0}]}
+        ]),
+        json!([
+            {"block": 0, "instructions": vec![span(); 5], "terminator": span(), "return_env": null, "return_env_layout": null},
+            {"block": 1, "instructions": [], "terminator": span(), "return_env": null, "return_env_layout": null},
+            {"block": 2, "instructions": [], "terminator": span(), "return_env": null, "return_env_layout": null}
+        ]),
+        json!({}), 5);
+    let mut seed = json!({
+        "schema_version": "1.0",
+        "canonical_transport_v1": {"version": 2, "module_name": "main", "callable_definitions": []},
+        "functions": [main]
+    });
+    assert!(decode_string_seed(&seed).is_ok());
+    seed["canonical_transport_v1"]["version"] = json!(1);
+    assert!(refused(&seed).contains("/instruction-outside-profile]"));
+    seed["canonical_transport_v1"]["version"] = json!(3);
+    seed["canonical_transport_v1"]["object_definitions"] = json!([]);
+    validate_canonical_document_transport_v1(&seed).unwrap();
+    assert!(matches!(decode_string_seed(&seed), Err(reason) if reason.contains("/seed-version]")));
+
+    let mut bad_index = seed.clone();
+    bad_index["functions"][0]["blocks"][0]["instructions"][1]["value"] =
+        json!({"type": "i1", "value": true});
+    let mut bad_operand = seed;
+    bad_operand["functions"][0]["blocks"][0]["instructions"][5]["operation"]["value"]["kind"] =
+        json!("normal_bool");
+    for (document, tag) in [(bad_index, "integer-operand"), (bad_operand, "bool-operand")] {
+        let error = validate_canonical_document_transport_v1(&document).unwrap_err();
+        assert!(error.contains(&format!("[public-string/{tag}]")), "{error}");
+    }
 }
 
 /// `B.birth` with explicit formals after its receiver (values `ids`,

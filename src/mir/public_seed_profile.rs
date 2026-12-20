@@ -3,7 +3,7 @@ use super::instruction::{
     CountedBoxInvokeOperation, CountedBoxTargetV1, FaultFrameMode, InvokeNormalResultKind,
     InvokeOperation, StringInvokeOperand, StringInvokeOperation,
 };
-use super::value_origin::{indexed_value_definitions, ValueOriginQueryContext};
+use super::value_origin::{indexed_value_definitions, ValueDefMap, ValueOriginQueryContext};
 use super::{ConstValue, MirFunction, MirInstruction, MirType, ValueId};
 
 pub(crate) fn root(module: &super::MirModule) -> Option<&MirFunction> {
@@ -225,6 +225,18 @@ fn supported_row(row: &MirInstruction, profile: Profile) -> bool {
     }
 }
 
+/// Scalar kinds fixed directly by a producer, without a type-table hint or
+/// an Invoke's edge and operation contract.
+pub(crate) fn direct_scalar_result(row: &MirInstruction) -> Option<(ValueId, MirType)> {
+    use MirInstruction as I;
+    match row {
+        I::Const { dst, value: ConstValue::Integer(_) } => Some((*dst, MirType::Integer)),
+        I::Const { dst, value: ConstValue::Bool(_) } | I::Compare { dst, .. } =>
+            Some((*dst, MirType::Bool)),
+        _ => row.scalar_read_result_v1(),
+    }
+}
+
 /// Check the scalar operands against actual definitions. A value-type hint
 /// can corroborate a definition but cannot make a Boolean read an Integer.
 pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), String> {
@@ -262,20 +274,30 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
             return Err("[freeze:contract][public-seed/plugin-handle-type]".into());
         }
     }
-    let mut origins = ValueOriginQueryContext::new(function, &definitions);
+    verify_scalar_uses(function, &definitions, true)
+}
+
+/// A document proves its String operands without adopting the executable
+/// seed's Branch and Return types or its PluginInvoke result contract.
+pub(crate) fn verify_document_string_operands(function: &MirFunction) -> Result<(), String> {
+    // The document decoder has already checked for duplicate definitions.
+    let (definitions, _) = indexed_value_definitions(function);
+    verify_scalar_uses(function, &definitions, false)
+}
+
+fn verify_scalar_uses(
+    function: &MirFunction,
+    definitions: &ValueDefMap,
+    seed: bool,
+) -> Result<(), String> {
+    let mut origins = ValueOriginQueryContext::new(function, definitions);
     let mut has_scalar_kind = |id: ValueId, kind: MirType| {
         let origin = origins.origin(id);
         let Some(&(block, index)) = definitions.get(&origin) else {
             return false;
         };
         match function.get_block(block).and_then(|body| body.instructions.get(index)) {
-            Some(MirInstruction::Const {
-                value: ConstValue::Integer(_),
-                ..
-            }) => kind == MirType::Integer,
-            Some(MirInstruction::Const { value: ConstValue::Bool(_), .. }
-                | MirInstruction::Compare { .. }) => kind == MirType::Bool,
-            Some(MirInstruction::InvokeNormalResult { invoke_block, .. }) => matches!(
+            Some(MirInstruction::InvokeNormalResult { invoke_block, .. }) if seed => matches!(
                 function.get_block(*invoke_block).and_then(|body| body.terminator.as_ref()),
                 Some(MirInstruction::Invoke {
                     operation: op @ InvokeOperation::PluginInvoke(_),
@@ -285,7 +307,7 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
                     && kind == MirType::Integer
                     && op.normal_result_kind() == Some(InvokeNormalResultKind::I64)
             ),
-            Some(row) => row.scalar_read_result_v1().is_some_and(|(_, ty)| ty == kind),
+            Some(row) => direct_scalar_result(row).is_some_and(|(_, ty)| ty == kind),
             None => false,
         }
     };
@@ -318,12 +340,12 @@ pub(crate) fn verify_scalar_operands(function: &MirFunction) -> Result<(), Strin
                 return Err("[freeze:contract][public-string/integer-operand]".into());
             }
         }
-        if let MirInstruction::Branch { condition, .. } = row {
+        if let (true, MirInstruction::Branch { condition, .. }) = (seed, row) {
             if !has_scalar_kind(*condition, MirType::Bool) {
                 return Err("[freeze:contract][public-string/bool-operand]".into());
             }
         }
-        if let MirInstruction::Return { value: Some(id) } = row {
+        if let (true, MirInstruction::Return { value: Some(id) }) = (seed, row) {
             if !has_scalar_kind(*id, MirType::Integer) {
                 return Err("[freeze:contract][public-string/integer-exit]".into());
             }
