@@ -48,8 +48,8 @@ use crate::mir::builder::function_fault_frame::FunctionFaultFrameV1;
 use crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::normal_callable_semantic_package::{
-    HomeCleanupActionV1, OrdinaryNewAdmissionClaimV1, OrdinaryNewClaimLedgerV1,
-    OrdinaryNewConstructorDispositionV1, OrdinaryNewTrivialArgumentV1,
+    HomeCleanupActionV1, OrdinaryNewClaimCoreV1, OrdinaryNewClaimLedgerV1,
+    OrdinaryNewConstructorDispositionV1,
     PreparedTerminalMapGetReturnV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
 };
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
@@ -81,94 +81,32 @@ impl RootExitFramePortV1 for FunctionFaultFrameV1 {
     }
 }
 
+/// Physical consumption of one taken New claim, local or return-position.
+/// The argument rows stay borrowed from the claim until the arguments are
+/// lowered; the constructor is consumed after them.
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
     state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
-    claim: OrdinaryNewAdmissionClaimV1,
-    consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
-) -> Result<ValueId, String> {
-    if state.owner() != claim.core().site().owner() {
-        return Err(freeze("owner-or-argument-count"));
-    }
-    let site = claim.core().site().clone();
-    let object = claim.core().object();
-    let class = claim.core().class().to_owned();
-    let arity = claim.core().arity();
-    let rows = claim
-        .core().argument_rows()
-        .map_err(crate::mir::resolved_semantics::home_new_prefix::argument_source_unavailable_tag_v1)?
-        .to_vec();
-    let constructor = claim.into_core().constructor();
-    emit_selected_new(
-        builder,
-        state,
-        ledger,
-        site,
-        object,
-        class,
-        arity,
-        constructor,
-        &rows, consume_receiver, static_source, &[],
-    )
-}
-
-/// Physical consumption of one return-position result claim. The emitted
-/// object value is the `Return { value }` operand the claim stands for —
-/// one emit shape, no local destination step.
-pub(in crate::mir::builder) fn emit_result(
-    builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    claim: crate::mir::normal_callable_semantic_package::OrdinaryNewResultClaimV1,
+    core: OrdinaryNewClaimCoreV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
     inherited: &[HomeCleanupActionV1],
 ) -> Result<ValueId, String> {
-    if state.owner() != claim.core().site().owner() {
+    if state.owner() != core.site().owner() {
         return Err(freeze("owner-or-argument-count"));
     }
-    let site = claim.core().site().clone();
-    let object = claim.core().object();
-    let class = claim.core().class().to_owned();
-    let arity = claim.core().arity();
-    let rows = claim
-        .core().argument_rows()
-        .map_err(crate::mir::resolved_semantics::home_new_prefix::argument_source_unavailable_tag_v1)?
-        .to_vec();
-    let constructor = claim.into_core().constructor();
-    emit_selected_new(
-        builder,
-        state,
-        ledger,
-        site,
-        object,
-        class,
-        arity,
-        constructor,
-        &rows, consume_receiver, static_source, inherited,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_selected_new(
-    builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    site: crate::mir::resolved_semantics::OwnedExprSiteV1,
-    object: hakorune_mir_defs::CanonicalObjectIdV1,
-    class: String,
-    arity: usize,
-    constructor: OrdinaryNewConstructorDispositionV1,
-    argument_rows: &[OrdinaryNewTrivialArgumentV1],
-    consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
-    inherited: &[HomeCleanupActionV1],
-) -> Result<ValueId, String> {
+    let site = core.site().clone();
+    let object = core.object();
+    let class = core.class().to_owned();
+    let arity = core.arity();
+    let argument_rows = core
+        .argument_rows()
+        .map_err(crate::mir::resolved_semantics::home_new_prefix::argument_source_unavailable_tag_v1)?;
     let mut bindings = Vec::new();
     let arguments = arguments::materialize_arguments(builder, state, ledger, &site, arity,
         argument_rows, consume_receiver, static_source, inherited, &mut bindings)?;
+    let constructor = core.constructor();
     let (mut prior, reclaim_origin) = ledger.begin_new_emission(&site)?;
     let argument_ends = arguments::temporary_ends_v1(&arguments)?;
     prior.splice(

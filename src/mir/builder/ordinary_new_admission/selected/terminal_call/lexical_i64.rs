@@ -527,8 +527,8 @@ fn prepare_arguments_with_prefix(
                             .ok_or_else(|| freeze("taken-argument/claim"))?;
                         ledger.prepare_result_new_emission(&claim)?
                             .map_err(|error| format!("[freeze:contract][taken-argument/prepare] {error:?}"))?;
-                        let value = super::super::emit_result(
-                            builder, state, ledger, claim, consumer, static_source, &inherited,
+                        let value = super::super::emit(
+                            builder, state, ledger, claim.into_core(), consumer, static_source, &inherited,
                         )?;
                         ledger.complete_new_expression(acquisition, class, value)?;
                         let bounds = ledger.taken_new_argument_bounds_v1(acquisition, row.call_site(), *ordinal, class, value)?;

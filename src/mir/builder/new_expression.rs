@@ -254,10 +254,10 @@ impl MirBuilder {
                 }
                 PreparedNewPlanV1::Selected(SelectedNewPlanV1::Claim(
                     OrdinaryNewClaimTakeV1::Local(claim),
-                )) => port.child_mut().emit_ordinary_new_claim(self, claim)?,
+                )) => port.child_mut().emit_new_claim(self, claim.into_core())?,
                 PreparedNewPlanV1::Selected(SelectedNewPlanV1::Claim(
                     OrdinaryNewClaimTakeV1::Result(claim),
-                )) => port.child_mut().emit_result_new_claim(self, claim)?,
+                )) => port.child_mut().emit_new_claim(self, claim.into_core())?,
                 PreparedNewPlanV1::Untargeted(constructor) => {
                     super::ordinary_new_admission::lower_ordinary_raw_new_with_port_v1(
                         self,
