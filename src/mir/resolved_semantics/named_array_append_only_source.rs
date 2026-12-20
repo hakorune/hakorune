@@ -490,6 +490,12 @@ impl NamedArrayAppendOnlySourceV1 {
                     {
                         return Err(E::SourceOrder);
                     }
+                    // A plain value read acquires its own result, but no
+                    // consumer takes that result as the function's return
+                    // value: refuse it here, where the use is known.
+                    if value_holder && body_shape.is_some_and(|shape| shape.return_value_sites().any(|value| value == site)) {
+                        return Err(E::UnsupportedUse);
+                    }
                     let integer = match ledger.literal_source(argument.site()) {
                         Some(ResolvedLiteralSourceV1::Integer(integer)) => Some(*integer),
                         None if value_holder => None,

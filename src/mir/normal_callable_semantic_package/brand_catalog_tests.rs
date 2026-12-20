@@ -795,4 +795,12 @@ fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
     assert!(!matches!(mixed, Ok((count, _)) if count > 0), "Text and I64 never share one holder: {mixed:?}");
     let escaped = compile("static box Main { take(a) { return 0 } main() { local a = new ArrayBox() a.push(1) me.take(a) return 0 } }");
     assert!(format!("{escaped:?}").contains("array-holder/append-source"), "{escaped:?}");
+    // No consumer takes a plain read as Main's return value: Resolve refuses
+    // that use by name instead of leaving an unconsumed package row.
+    for element in ["3", "\"x\""] {
+        let returned = compile(&format!(
+            "static box Main {{ main() {{ local a = new ArrayBox() a.push({element}) return a.get(0) }} }}"));
+        let text = format!("{returned:?}");
+        assert!(returned.is_err() && !text.contains("callable-semantic-package/port"), "{element}: {text}");
+    }
 }
