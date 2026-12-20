@@ -42,6 +42,7 @@ pub(in crate::mir::builder) struct VariableAssignmentSyntaxViewV1<'input> {
 }
 
 impl<'input> VariableAssignmentSyntaxViewV1<'input> {
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn new(variable_name: &'input str) -> Self {
         Self { variable_name, no_displaced_home: None }
     }
