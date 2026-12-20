@@ -16,6 +16,7 @@ use crate::mir::passes::dce::memory::{
     analyze_private_carriers, collect_overwritten_private_stores,
     is_removable_effect_sensitive_memory_read_instruction,
 };
+use crate::mir::passes::dce::{propagate_definition_uses, reachable_definition_uses};
 use crate::mir::{MirFunction, MirModule, ValueId};
 use std::collections::{HashMap, HashSet};
 
@@ -268,30 +269,12 @@ fn propagate_used_values(
     reachable_blocks: &HashSet<crate::mir::BasicBlockId>,
     used_values: &mut HashSet<ValueId>,
 ) {
-    let mut uses_by_dst = HashMap::new();
-    for (bid, block) in &function.blocks {
-        if !reachable_blocks.contains(bid) {
-            continue;
-        }
-        for instruction in &block.instructions {
-            let Some(dst) = instruction.dst_value() else {
-                continue;
-            };
-            uses_by_dst.insert(dst, instruction.used_values());
-        }
-    }
-
-    let mut worklist: Vec<_> = used_values.iter().copied().collect();
-    while let Some(value) = worklist.pop() {
-        let Some(used_by_definition) = uses_by_dst.get(&value) else {
-            continue;
-        };
-        for used in used_by_definition {
-            if used_values.insert(*used) {
-                worklist.push(*used);
-            }
-        }
-    }
+    let uses_by_dst: HashMap<_, _> = reachable_definition_uses(function, reachable_blocks).collect();
+    propagate_definition_uses(
+        used_values.iter().copied().collect(),
+        |value| uses_by_dst.get(&value).map(Vec::as_slice),
+        |value| used_values.insert(value),
+    );
 }
 
 #[cfg(test)]
