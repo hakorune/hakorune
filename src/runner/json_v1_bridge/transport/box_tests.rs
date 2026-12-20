@@ -116,11 +116,16 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
             if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
     // The executable seed stays v2 alone.
     assert!(decode_string_seed(&document).is_err());
-    // The table and its matching hold for 0 rows; only the version entry
-    // refuses an empty v3 table.
-    let empty = objects::ObjectTable::read(&json!({"object_definitions": []})).unwrap();
-    empty.verify_used().unwrap();
-    assert!(empty.owner("B").is_err());
+    let empty = json!({
+        "schema_version": "1.0",
+        "canonical_transport_v1": {
+            "version": 3, "module_name": "main",
+            "callable_definitions": [], "object_definitions": []
+        },
+        "functions": [main_fn()]
+    });
+    parse_canonical_document_transport_v1(&empty.to_string()).unwrap();
+    assert!(matches!(decode_string_seed(&empty), Err(reason) if reason.contains("/seed-version]")));
 }
 
 #[test]
@@ -131,7 +136,7 @@ fn v3_document_refuses_tables_versions_and_references_outside_the_declarations()
         ("missing-or-unknown-field", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(1))),
         ("missing-or-unknown-field", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(2))),
         ("object-definitions-placement", Box::new(|d: &mut Value| d["object_definitions"] = d["canonical_transport_v1"]["object_definitions"].clone())),
-        ("object-definitions-empty", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"] = json!([]))),
+        ("undeclared-object", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"] = json!([]))),
         ("object-order", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][1]["object"] = json!(0))),
         ("object-name", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][1]["name"] = json!("P"))),
         ("object-destruction", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][0]["destruction"] = json!("hook"))),
@@ -259,8 +264,8 @@ fn decoded(document: &Value, name: &str) -> crate::mir::MirFunction {
     found.unwrap()
 }
 
-/// The entry contract of an explicit `i64` formal is rebuilt from the saved
-/// declarations by the writer's one rule; nothing else may claim one.
+/// Rebuild the exact numeric entries and keep a borrowed tagged formal
+/// separate from the exact entry's source index and value.
 #[test]
 fn v3_entry_contracts_are_restored_from_declared_i64_formals() {
     let lane = "existing_callable_i64";
@@ -277,8 +282,23 @@ fn v3_entry_contracts_are_restored_from_declared_i64_formals() {
         .map(|row| (row.formal_parameter_index, row.source_parameter_index, row.parameter_value_id.as_u32()))
         .collect();
     assert_eq!(rows, [(2, 1, 9)]);
-    // A new entry needs an i64 signature on the existing i64 lane; a
-    // declared numeric type other than i64 is outside v3.
+    let mixed = birth_with_formals(&[7, 9], &[Value::Null, json!("usize")], &["unknown", "i64"],
+        json!([lane, "borrowed_tagged_value", lane]));
+    let birth = decoded(&mixed, "B.birth/0");
+    assert_eq!(birth.metadata.parameter_entry_contracts.len(), 1);
+    let row = &birth.metadata.parameter_entry_contracts[0];
+    assert_eq!((row.formal_parameter_index, row.source_parameter_index, row.parameter_value_id.as_u32()), (2, 1, 9));
+    assert_eq!(row.declared_type_name, "usize");
+    assert!(row.runtime_check_required);
+    assert!(!row.proof_elision_allowed);
+
+    let mut annotated_tagged = mixed;
+    let metadata = &mut functions(&mut annotated_tagged)[0]["metadata"];
+    metadata["declared_param_decls"][1]["declared_type_name"] = json!("String");
+    metadata["canonical_transport_v1"]["declared_params"][1]["declared_type_name"] = json!("String");
+    assert!(refused(&annotated_tagged).contains("/entry-contract]"));
+
+    // Both exact entries need their classified signature and existing lane.
     for (reason, declared, formal, lanes) in [
         ("entry-contract", json!("i64"), "i64", Value::Null),
         ("carrier-arity", json!("i64"), "i64", json!([lane])),
@@ -286,7 +306,8 @@ fn v3_entry_contracts_are_restored_from_declared_i64_formals() {
         ("entry-contract", json!("i64"), "i64", json!([lane, "u64_bits_on_i64"])),
         ("entry-contract", json!("i64"), "unknown", json!([lane, lane])),
         ("entry-contract", json!("i32"), "i64", json!([lane, lane])),
-        ("entry-contract", json!("usize"), "i64", json!([lane, lane])),
+        ("entry-contract", json!("usize"), "i64", json!([lane, "borrowed_tagged_value"])),
+        ("entry-contract", json!("usize"), "i64", json!([lane, "u64_bits_on_i64"])),
     ] {
         let error = refused(&birth_writing_a_formal(declared.clone(), formal, lanes.clone()));
         assert!(error.contains(&format!("/{reason}]")), "{declared} {formal} {lanes}: {error}");

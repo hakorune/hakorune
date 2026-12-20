@@ -1,8 +1,7 @@
 //! The v3 object declaration table: original declaration numbers, names and
 //! the fields of each box in declaration order. Every row must be referenced
-//! by the document; a reference outside the table is refused. Reading and
-//! matching hold for 0 rows; whether a v3 table may be empty is decided once,
-//! at the version entry.
+//! by the document; a reference outside the table is refused. A document
+//! with no object references carries an empty table.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
