@@ -170,7 +170,7 @@ pub(super) fn parse(
                 if value["kind"] != "call" || value["result"] != "i64" {
                     return Err(error("invoke-outside-profile"));
                 }
-                let call = parse_call(&value["call"], definitions, "i64")?;
+                let call = parse_call(&value["call"], definitions, &["i64"])?;
                 if call.dst.is_some() {
                     return Err(error("embedded-result"));
                 }
@@ -188,7 +188,10 @@ pub(super) fn parse(
         }
         "canonical_call" if !seed => {
             fields(row, &["op", "call"], &[])?;
-            let call = parse_call(&row["call"], definitions, "i1")?;
+            // An integer ordinary Call in v3 also requires the document's
+            // independent argument and return proof after decoding.
+            let allowed = if profile.objects.is_some() { &["i1", "i64", "unknown"][..] } else { &["i1"] };
+            let call = parse_call(&row["call"], definitions, allowed)?;
             if call.dst.is_none() {
                 return Err(error("missing-call-result"));
             }
@@ -332,7 +335,7 @@ fn parse_array_operation(row: &Value) -> Result<InvokeOperation, String> {
 fn parse_call(
     value: &Value,
     definitions: &Definitions<'_>,
-    result: &str,
+    allowed_results: &[&str],
 ) -> Result<crate::mir::definitions::MirCall, String> {
     fields(
         value,
@@ -346,7 +349,8 @@ fn parse_call(
     let function = definitions
         .get(&key)
         .ok_or_else(|| error("foreign-invoke-target"))?;
-    if function["metadata"]["canonical_transport_v1"]["signature"]["return_type"] != result {
+    let result = &function["metadata"]["canonical_transport_v1"]["signature"]["return_type"];
+    if !result.as_str().is_some_and(|ty| allowed_results.contains(&ty)) {
         return Err(error("invoke-result-type"));
     }
     let args = array(value, "args")?
@@ -380,4 +384,15 @@ fn parse_call(
     call.flags.is_constructor = boolean(flags, "is_constructor")?;
     call.effects = effects(value)?;
     Ok(call)
+}
+
+pub(super) fn static_call_key(call: &crate::mir::definitions::MirCall) -> Option<(&str, &str, &str, u32)> {
+    use crate::mir::definitions::Callee;
+    use hakorune_mir_defs::{CanonicalGlobalTargetV1, CanonicalSameModuleGlobalTargetV1};
+    match &call.callee {
+        Callee::Global(CanonicalGlobalTargetV1::SameModule(
+            CanonicalSameModuleGlobalTargetV1::StaticBoxMethod { owner, method, arity },
+        )) => Some(("static_box_method", owner, method, *arity)),
+        _ => None,
+    }
 }

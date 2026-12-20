@@ -6,6 +6,8 @@ use crate::mir::{BasicBlockId, BinaryOp, ConstValue, MirFunction, MirInstruction
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Lane;
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::{shape::error, DecodedFunction, Definitions};
+
 /// How far a proof may reach.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum IntegerProofV1 {
@@ -21,6 +23,7 @@ pub(super) struct IntegersV1<'a> {
     function: &'a MirFunction,
     carriers: Option<&'a [Lane]>,
     defining: BTreeMap<ValueId, (BasicBlockId, usize, &'a MI)>,
+    call_formals: Option<&'a BTreeSet<ValueId>>,
 }
 
 impl<'a> IntegersV1<'a> {
@@ -33,7 +36,7 @@ impl<'a> IntegersV1<'a> {
                 }
             }
         }
-        Self { function, carriers, defining }
+        Self { function, carriers, defining, call_formals: None }
     }
 
     pub(super) fn proves(&self, value: ValueId, proof: IntegerProofV1) -> bool {
@@ -74,6 +77,9 @@ impl<'a> IntegersV1<'a> {
     /// A base has no inputs. Every input of a derived producer must be proven.
     fn inputs(&self, value: ValueId, proof: IntegerProofV1) -> Option<Vec<ValueId>> {
         let Some(&(block, index, row)) = self.defining.get(&value) else {
+            if let Some(formals) = self.call_formals {
+                return formals.contains(&value).then(Vec::new);
+            }
             return self.function.params.iter().zip(&self.function.signature.params).enumerate().any(
                 |(at, (formal, ty))| {
                     *formal == value
@@ -105,4 +111,79 @@ impl<'a> IntegersV1<'a> {
             |&(def_block, def_index, _)| def_block != block || def_index < index,
         ))).then_some(inputs)
     }
+}
+
+/// Only v3 reaches this check. The existing Bool lane is already checked by
+/// correspondence. For the integer lane, use the exact static target and
+/// only arguments the caller's decoded definitions can prove.
+pub(super) fn verify_ordinary_calls(
+    functions: &[DecodedFunction],
+    definitions: &Definitions<'_>,
+) -> Result<(), String> {
+    let by_name: BTreeMap<_, _> = functions.iter()
+        .map(|decoded| (decoded.function.signature.name.as_str(), decoded))
+        .collect();
+    for caller in functions {
+        check_caller(caller, definitions, &by_name)
+            .map_err(|reason| format!("{reason} function={}", caller.function.signature.name))?;
+    }
+    Ok(())
+}
+
+fn check_caller(
+    caller: &DecodedFunction,
+    definitions: &Definitions<'_>,
+    functions: &BTreeMap<&str, &DecodedFunction>,
+) -> Result<(), String> {
+    let caller_integers = IntegersV1::of(&caller.function, caller.carriers.as_deref());
+    let calls = caller.function.blocks.values().flat_map(|block| &block.instructions)
+        .filter_map(|row| match row { MI::Call(call) => Some(call), _ => None });
+    for call in calls {
+        let target = super::instruction::static_call_key(call)
+            .and_then(|key| definitions.get(&key))
+            .and_then(|wire| wire["name"].as_str())
+            .and_then(|name| functions.get(name))
+            .ok_or_else(|| error("foreign-invoke-target"))?;
+        if target.function.signature.return_type == MirType::Bool {
+            continue;
+        }
+        if !proves_call_result(target, &caller_integers, &call.args) {
+            return Err(error("invoke-result-type"));
+        }
+        let dst = call.dst.ok_or_else(|| error("missing-call-result"))?;
+        if caller.function.metadata.value_types.get(&dst).is_some_and(|ty|
+            *ty != MirType::Unknown && *ty != MirType::Integer)
+        {
+            return Err(error("producer-type-drift"));
+        }
+    }
+    Ok(())
+}
+
+fn proves_call_result(
+    target: &DecodedFunction,
+    caller: &IntegersV1<'_>,
+    args: &[ValueId],
+) -> bool {
+    let function = &target.function;
+    let carriers = target.carriers.as_deref();
+    let backed = function.params.iter().zip(&function.signature.params).zip(args)
+        .enumerate()
+        .filter_map(|(index, ((&formal, ty), &actual))| {
+            let i64_lane = carriers.map_or(*ty == MirType::Integer, |rows|
+                rows.get(index) == Some(&Lane::ExistingCallableI64));
+            (i64_lane && matches!(ty, MirType::Integer | MirType::Unknown)
+                && caller.proves(actual, IntegerProofV1::Derived)).then_some(formal)
+        })
+        .collect::<BTreeSet<_>>();
+    let mut integers = IntegersV1::of(function, carriers);
+    integers.call_formals = Some(&backed);
+    let reachable = crate::mir::function::cfg::compute_reachable_blocks(function);
+    let mut returns = function.blocks.iter().filter_map(|(block, body)| match &body.terminator {
+        Some(MI::Return { value }) if reachable.contains(block) => Some(*value),
+        _ => None,
+    });
+    let Some(first) = returns.next() else { return false; };
+    std::iter::once(first).chain(returns)
+        .all(|value| value.is_some_and(|id| integers.proves(id, IntegerProofV1::Derived)))
 }

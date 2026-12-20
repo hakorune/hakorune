@@ -135,17 +135,24 @@ fn decode_canonical_document(
         return Err(error("string-program-root"));
     }
     let mut plugin_table = plugin::PluginTable::bind(document, version.seed(), source)?;
+    let mut v3_functions = Vec::new();
     for function in functions {
         let name = string(function, "name")?;
         let verified = validate_function(function, &definitions, &symbols, &profile, plugin_table.as_mut())
             .map_err(|reason| format!("{reason} function={name}"))?;
-        consume(verified);
+        if profile.objects.is_some() {
+            v3_functions.push(verified);
+        } else {
+            consume(verified.function);
+        }
     }
     if let Some(table) = plugin_table {
         table.verify_used()?;
     }
     if let Some(objects) = &profile.objects {
         objects.verify_used()?;
+        integers::verify_ordinary_calls(&v3_functions, &definitions)?;
+        v3_functions.into_iter().for_each(|verified| consume(verified.function));
     }
     Ok(())
 }
@@ -170,13 +177,18 @@ type Definitions<'a> = BTreeMap<(&'a str, &'a str, &'a str, u32), &'a Value>;
 /// Each defined function's checked canonical key, by its symbol.
 type Symbols<'a> = BTreeMap<&'a str, (&'a str, &'a str, &'a str, u32)>;
 
+struct DecodedFunction {
+    function: MirFunction,
+    carriers: Option<Vec<hakorune_mir_ir::PhysicalCallableLaneCarrierV1>>,
+}
+
 fn validate_function(
     value: &Value,
     definitions: &Definitions<'_>,
     symbols: &Symbols<'_>,
     profile: &ProfileV1,
     mut plugin_table: Option<&mut plugin::PluginTable>,
-) -> Result<MirFunction, String> {
+) -> Result<DecodedFunction, String> {
     let name = string(value, "name")?;
     let metadata = &value["metadata"];
     // A v3 function carries only what its reader reads; any other row (an
@@ -380,7 +392,7 @@ fn validate_function(
         .map_err(|errors| format!("{}: {errors:?}", error("structural-verification")))?;
     crate::mir::ownership_ssa::verify_closed_homes(&function, carriers.as_deref())
         .map_err(|issue| format!("{}: {issue:?}", error("closed-ownership")))?;
-    Ok(function)
+    Ok(DecodedFunction { function, carriers })
 }
 
 /// The checked carrier list, `None` when the document gives none (no
