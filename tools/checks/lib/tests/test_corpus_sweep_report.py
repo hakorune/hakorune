@@ -75,6 +75,53 @@ class BaseReuseTests(unittest.TestCase):
 
 
 class CorpusReportTests(unittest.TestCase):
+    def test_public_source_relocation_preserves_other_differences_and_raw_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            base = output / 'base'
+            candidate = output / 'candidate'
+            for root in (base, candidate):
+                root.mkdir()
+            stream = output / 'stream'
+            stream.touch()
+            observation = dict(exit=0, timeout=False, stdout=str(stream), stderr=str(stream))
+
+            def row(root, side, source, literal):
+                artifact = output / f'{side}.json'
+                artifact.write_text(json.dumps({'functions': [{
+                    'metadata': {'canonical_transport_v1': {'source_file': source}},
+                    'literal': literal,
+                }]}))
+                return dict(path=str(root/'input.hako'), sha256='same',
+                            public_json=observation | {'artifact': str(artifact)})
+
+            snapshot = lambda entry, root: sweep.report_snapshot(entry, root, exe_bytes=False)
+            public_document = lambda entry, root: sweep.public_json(entry, root, distinguish_paths=True)
+            for old_root, new_root, before, after, literal, changed in (
+                (base, candidate, base/'src.hako', candidate/'src.hako', 'same', 0),
+                (base, candidate, base/'src.hako', candidate/'another.hako', 'same', 1),
+                (base, candidate, base/'src.hako', '<checkout>/src.hako', 'same', 1),
+                (base, candidate, output/'base-neighbor/src.hako', output/'candidate-neighbor/src.hako', 'same', 1),
+                (base, candidate, base/'../outside.hako', candidate/'outside.hako', 'same', 1),
+                (base, candidate, base/'src.hako', candidate/'src.hako', str(candidate/'literal'), 1),
+                (base, candidate, base/'src.hako', candidate/'src.hako', (True, 1), 1),
+                (base, base, base/'src.hako', '<checkout>/src.hako', 'same', 1),
+            ):
+                with self.subTest(before=before, after=after, literal=literal):
+                    old_literal, new_literal = literal if isinstance(literal, tuple) else ('same', literal)
+                    old = row(old_root, 'before', str(before), old_literal)
+                    new = row(new_root, 'after', str(after), new_literal)
+                    summary, _ = write_report(
+                        output, {'root': str(old_root)}, {'root': str(new_root)}, [old], [new],
+                        snapshot, public_document=public_document,
+                    )
+                    self.assertEqual(summary['changed_inputs'], changed)
+                    self.assertEqual(summary['matches']['public_json_both'], 1)
+                    self.assertEqual(summary['matches']['public_json_matching_bytes'], 0)
+                    result = json.loads((output/'comparison.json').read_text())['rows'][0]
+                    self.assertNotEqual(result['before']['public_json']['artifact_sha256'],
+                                        result['after']['public_json']['artifact_sha256'])
+
     def test_change_classes(self):
         accepted = {'outcome': 'success'}
         refusal = {'outcome': 'refusal', 'refusals': ('type/x',), 'anchors': ('line 1',), 'diagnostic': []}
