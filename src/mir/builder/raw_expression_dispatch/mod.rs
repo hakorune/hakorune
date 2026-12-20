@@ -40,6 +40,7 @@ use super::ops::{
     RawLegacyBinaryInputV1, RawLegacyShortCircuitInputV1, ShortCircuitExpressionDescentPortV1,
 };
 use super::raw_structured_child_scope::RawStructuredChildScopePortV1;
+use super::recursive_child_lowering::drive_legacy_expression_v1;
 use super::record_literal_source_demand::RecordLiteralSourceDemandPortV1;
 use super::recursive_child_lowering::{
     DirectCallDispositionPortV1, RawAstChildLoweringPortV1, RawBoxMethodChildPortV1,
@@ -485,18 +486,40 @@ impl super::MirBuilder {
                         )
                     })
                     .collect::<Result<Vec<_>, _>>()?;
+                // A selected Array literal is an acquisition: the same owned
+                // construction, then each element once as a LiteralAppend.
+                let acquisition = port.prepare_owned_array_construction("ArrayBox", 0, 0)?;
+                if acquisition.as_ref().is_some_and(|prepared| prepared.literal_element_count_v1() != Some(element_count)) {
+                    return Err("[freeze:contract][owned-array/construction-syntax-drift]".into());
+                }
                 let ASTNode::ArrayLiteral { elements, .. } = node else {
                     unreachable!("array match arm retains its AST shape")
                 };
+                let Some(prepared) = acquisition else {
+                    let mut scoped =
+                        super::raw_structured_child_scope::RawStructuredChildScopePortV1::new(
+                            port,
+                            sources,
+                            Vec::new(),
+                        );
+                    let value = self.build_array_literal_with_port_v1(&mut scoped, elements)?;
+                    scoped.complete_exact_demands_v1()?;
+                    return Ok(value);
+                };
+                let site = prepared.site();
+                let array = port.emit_owned_array_construction(self, prepared)?;
                 let mut scoped =
                     super::raw_structured_child_scope::RawStructuredChildScopePortV1::new(
                         port,
                         sources,
                         Vec::new(),
                     );
-                let value = self.build_array_literal_with_port_v1(&mut scoped, elements)?;
+                for element in elements {
+                    let value = drive_legacy_expression_v1(self, &mut scoped, element)?;
+                    scoped.child_mut().emit_owned_array_literal_append(self, &site, array, value)?;
+                }
                 scoped.complete_exact_demands_v1()?;
-                Ok(value)
+                Ok(array)
             }
             node @ ASTNode::MapLiteral { .. } => {
                 let entry_count = match &node {

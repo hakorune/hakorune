@@ -274,6 +274,36 @@ impl FinalizedRootSourceHandoffV1 {
 }
 
 impl FinalizedRootSourceHandoffV1 {
+    /// The finalized coordinates of every checked Array literal's
+    /// LiteralAppends in `function`, through its owner's finished projection.
+    pub(in crate::mir) fn finished_array_literal_appends_v1(
+        &self, module: &crate::mir::MirModule, function: &MirFunction,
+    ) -> Result<Vec<Binding>, String> {
+        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
+            return Err(freeze("finished-literal-append/function-membership"));
+        }
+        let mut result = Vec::new();
+        let originals: Vec<_> = self.ledger.local_commits.borrow().values().filter_map(|commit| match commit {
+            super::LocalCommitV1::OwnedArray(row) => Some((row.owner(), row.literal_append_originals())),
+            _ => None,
+        }).flat_map(|(owner, rows)| rows.into_iter().map(move |row| (owner, row))).collect();
+        for (owner, original) in originals {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol != function.signature.name { return Ok(()); }
+                let finished = projection.required_binding(&original, || freeze("finished-literal-append/invoke-removed"))?;
+                let count = function.blocks.iter().flat_map(|(block, body)|
+                    body.all_instructions().map(move |row| (*block, row)))
+                    .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
+                if count != 1 || result.contains(&finished) {
+                    return Err(freeze("finished-literal-append/invoke-membership"));
+                }
+                result.push(finished);
+                Ok(())
+            })?;
+        }
+        Ok(result)
+    }
+
     /// Borrow original Push packets through the finalized group and its Array
     /// emission. Neither opcode shape nor a symbol selects the packet.
     pub(in crate::mir) fn finished_named_array_appends_v1(

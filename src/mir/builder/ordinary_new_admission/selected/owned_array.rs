@@ -79,6 +79,44 @@ pub(in crate::mir::builder) fn emit_construction(
     Ok(array)
 }
 
+/// One element of an Array literal acquisition: the already lowered child is
+/// written once as a checked LiteralAppend. Its Fault edge ends the
+/// incomplete Array, then unwinds the construction's prior Homes; the Array is
+/// not yet a local.
+pub(in crate::mir::builder) fn emit_literal_append(
+    builder: &mut MirBuilder,
+    state: &mut CallableSemanticLoweringState,
+    ledger: &OrdinaryNewClaimLedgerV1,
+    site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+    array: ValueId,
+    value: ValueId,
+) -> Result<(), String> {
+    if state.owner() != site.owner() {
+        return Err(freeze("owned-array-owner-drift"));
+    }
+    if builder.function_state.type_ctx.value_types.get(&value) != Some(&MirType::Integer) {
+        return Err(freeze("array-literal/value-source"));
+    }
+    use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
+    let mut unwind = vec![crate::mir::normal_callable_semantic_package::HomeCleanupActionV1::from(
+        InvokeOperation::CountedBox(CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, array, false)),
+    )];
+    unwind.extend(ledger.owned_array_construction_unwind(site)?);
+    let frame = state.borrow_fault_frame(builder)?;
+    let mut bindings = Vec::new();
+    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
+    let operation = InvokeOperation::ArrayElementWrite {
+        site_id: builder.next_array_write_site_id(),
+        kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
+        producer: crate::mir::ArrayWriteProducerKind::Literal,
+        receiver: array,
+        index: None,
+        value: crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value),
+    };
+    super::invoke_operation::emit(builder, frame, operation, fault, &mut bindings)?;
+    ledger.record_owned_array_construction(site, array, bindings)
+}
+
 /// Materialize the original read as part of its enclosing argument packet.
 /// The caller retains its argument ordinal/formal and exact physical group.
 pub(in crate::mir::builder) fn emit_read(
