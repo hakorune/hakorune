@@ -151,7 +151,7 @@ fn decode_canonical_document(
     }
     if let Some(objects) = &profile.objects {
         objects.verify_used()?;
-        integers::verify_ordinary_calls(&v3_functions, &definitions)?;
+        integers::verify_integer_operations(&v3_functions, &definitions)?;
         v3_functions.into_iter().for_each(|verified| consume(verified.function));
     }
     Ok(())

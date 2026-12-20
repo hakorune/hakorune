@@ -312,7 +312,7 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     v1["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
     assert!(refused(&v1).contains("/type-outside-profile]"));
 
-    let text = json!({"kind": "static_text", "utf8": "banana"});
+    let text = json!({"kind": "static_text", "utf8": "e\u{301}猫na"});
     let needle = json!({"kind": "static_text", "utf8": "na"});
     let main = function("main", json!([]), "i64", json!([]),
         json!([
@@ -349,6 +349,12 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     let mut bad_index = seed.clone();
     bad_index["functions"][0]["blocks"][0]["instructions"][1]["value"] =
         json!({"type": "i1", "value": true});
+    let mut bad_length = seed.clone();
+    bad_length["functions"][0]["blocks"][0]["instructions"][2]["value"] =
+        json!({"kind": "normal_integer", "value": 1});
+    let error = refused(&bad_length);
+    assert!(error.contains("string-text-operand-domain"), "{error}");
+
     let mut bad_operand = seed;
     bad_operand["functions"][0]["blocks"][0]["instructions"][5]["operation"]["value"]["kind"] =
         json!("normal_bool");
@@ -506,6 +512,7 @@ fn v3_exit_contract_is_restored_from_the_declared_i64_return() {
         assert!(error.contains(&format!("/{reason}]")), "{reason}: {error}");
     }
     check_i64_exit_dependencies();
+    check_modulo_operands();
     // v1 and v2 keep their closed contract keys.
     let mut v1 = super::tests::emit(&super::tests::fixture());
     v1["functions"][0]["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = json!("i64");
@@ -516,6 +523,42 @@ fn v3_exit_contract_is_restored_from_the_declared_i64_return() {
         let error = validate_canonical_document_transport_v1(&document).unwrap_err();
         assert!(error.contains("/missing-or-unknown-field]"), "{error}");
     }
+}
+
+fn check_modulo_operands() {
+    let integer = |dst, value| json!({"op": "const", "dst": dst, "value": {"type": "i64", "value": value}});
+    let modulo = json!({"op": "binop", "operation": "%", "dst": 3, "lhs": 0, "rhs": 2});
+    let mut root = function("main", json!([]), "i64", json!([]),
+        json!([{"id": 0, "instructions": [
+            integer(0, -7), integer(1, 3), {"op": "copy", "dst": 2, "src": 1},
+            modulo, {"op": "ret", "value": 3}
+        ]}]),
+        json!([{"block": 0, "instructions": vec![span(); 4], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]), json!({}), 4);
+    root["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = json!("i64");
+    let document = bare_document(root);
+    assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
+    assert!(matches!(decode_string_seed(&document), Err(error) if error.contains("/seed-version]")));
+
+    for (index, replacement) in [
+        (1, integer(1, 0)),
+        (1, integer(1, -3)),
+        (2, json!({"op": "binop", "operation": "+", "dst": 2, "lhs": 1, "rhs": 1})),
+    ] {
+        let mut invalid = document.clone();
+        // An unused remainder still needs proof.
+        invalid["functions"][0]["blocks"][0]["instructions"][4]["value"] = json!(0);
+        invalid["functions"][0]["blocks"][0]["instructions"][index] = replacement;
+        let error = refused(&invalid);
+        assert!(error.contains("/binary-outside-profile]"), "{error}");
+    }
+    let mut v1 = document;
+    let contract = v1["functions"][0]["metadata"]["canonical_transport_v1"].as_object_mut().unwrap();
+    contract.remove("declared_return_type_name");
+    let module = v1["canonical_transport_v1"].as_object_mut().unwrap();
+    module.insert("version".into(), json!(1));
+    module.remove("object_definitions");
+    assert!(refused(&v1).contains("/binary-outside-profile]"));
 }
 
 fn check_i64_exit_dependencies() {

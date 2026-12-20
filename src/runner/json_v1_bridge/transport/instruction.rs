@@ -64,7 +64,9 @@ pub(super) fn parse(
             let lhs = operand("lhs")?;
             let rhs = operand("rhs")?;
             if op == "binop" {
-                if !matches!(operation, "+" | "-" | "*" | "/") {
+                if !(matches!(operation, "+" | "-" | "*" | "/")
+                    || (operation == "%" && profile.objects.is_some()))
+                {
                     return Err(error("binary-outside-profile"));
                 }
                 I::BinOp {
