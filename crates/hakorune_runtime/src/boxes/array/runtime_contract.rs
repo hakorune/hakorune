@@ -171,6 +171,12 @@ mod tests {
         );
         assert!(!array.slot_store_box_raw(0, Box::new(IntegerBox::new(7))));
         assert!(!array.slot_insert_box_raw(0, Box::new(IntegerBox::new(7))));
+        for idx in [-1, 0, 3] {
+            assert_eq!(
+                array.slot_insert_i64_result(idx, 7),
+                Err(ArrayPrimitiveWriteError::UnsupportedStorage)
+            );
+        }
         assert!(!array.slot_reserve_capacity_raw(5));
         assert!(array
             .clear()
@@ -289,5 +295,37 @@ mod tests {
         assert!(!array.slot_insert_box_raw(0, Box::new(IntegerBox::new(-1))));
         assert_eq!(array.slot_rmw_add1_i64_raw(0), None);
         assert_eq!(array.slot_load_i64_raw(0), Some(255));
+        check_insert_shifts_the_suffix_and_preserves_rejected_state();
+    }
+
+    fn check_insert_shifts_the_suffix_and_preserves_rejected_state() {
+        let array = ArrayBox::new();
+        let contract = spec(ExactArrayElementType::U8);
+        array.claim_element_contract(contract).unwrap();
+        for (index, value, expected) in [
+            (0, 10, &[10][..]),
+            (0, 5, &[5, 10][..]),
+            (1, 7, &[5, 7, 10][..]),
+            (3, 12, &[5, 7, 10, 12][..]),
+        ] {
+            assert_eq!(array.slot_insert_i64_result(index, value), Ok(()));
+            assert_eq!(array.len(), expected.len());
+            for (index, value) in expected.iter().enumerate() {
+                assert_eq!(array.slot_load_i64_raw(index as i64), Some(*value));
+            }
+        }
+        for (index, value, error) in [
+            (-1, 7, ArrayPrimitiveWriteError::InvalidIndex),
+            (5, 7, ArrayPrimitiveWriteError::InvalidIndex),
+            (2, 256, ArrayPrimitiveWriteError::ElementContract { reason: "out-of-range" }),
+        ] {
+            assert_eq!(array.slot_insert_i64_result(index, value), Err(error));
+            assert_eq!(array.active_element_contract(), Some(contract));
+            assert_eq!(array.len(), 4);
+            assert_eq!(
+                (0..4).map(|index| array.slot_load_i64_raw(index)).collect::<Vec<_>>(),
+                [Some(5), Some(7), Some(10), Some(12)]
+            );
+        }
     }
 }
