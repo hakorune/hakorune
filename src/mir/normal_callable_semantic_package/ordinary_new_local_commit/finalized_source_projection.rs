@@ -20,10 +20,6 @@ mod main_arguments;
 #[path = "finalized_array_field_reads.rs"]
 mod array_field_reads;
 
-#[path = "finalized_array_writes.rs"]
-mod array_writes;
-pub(in crate::mir) use array_writes::FinishedArrayWriteV1;
-
 #[path = "finalized_initializer_homes.rs"]
 mod initializer_homes;
 
