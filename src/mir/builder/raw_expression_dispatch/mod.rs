@@ -7,6 +7,7 @@ mod explicit_extern_source_port;
 mod nonmain_static_box_lifecycle;
 mod statement_surface;
 mod static_box_state;
+use super::stmts::variable_assignment_completion::RawNoDisplacedHomeV1;
 #[cfg(test)]
 mod tests;
 
@@ -155,6 +156,19 @@ impl super::MirBuilder {
         Port: RawExpressionDispatchPortV1
             + super::recursive_child_lowering_port::QualifiedStaticMethodHandoffPortV1,
     {
+        self.build_expression_with_assignment_destination(port, ast, None)
+    }
+
+    pub(in crate::mir::builder) fn build_expression_with_assignment_destination<Port>(
+        &mut self,
+        port: &mut Port,
+        ast: ASTNode,
+        destination: Option<RawNoDisplacedHomeV1>,
+    ) -> Result<ValueId, String>
+    where
+        Port: RawExpressionDispatchPortV1
+            + super::recursive_child_lowering_port::QualifiedStaticMethodHandoffPortV1,
+    {
         // Track current source span for downstream instruction emission
         self.metadata_ctx.set_current_span(ast.span());
         if crate::config::env::builder_loopform_debug() {
@@ -165,7 +179,7 @@ impl super::MirBuilder {
                 ));
             }
         }
-        let ast = match statement_surface::try_build_with_port_v1(self, port, ast)? {
+        let ast = match statement_surface::try_build_with_port_v1(self, port, ast, destination)? {
             statement_surface::StatementSurfaceDispatch::Lowered(value) => return Ok(value),
             statement_surface::StatementSurfaceDispatch::RegularExpression(ast) => ast,
         };

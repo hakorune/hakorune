@@ -4,7 +4,7 @@
 //! materialization remain outside this authority.
 
 use crate::ast::ASTNode;
-use crate::mir::resolved_semantics::ExprChildRoleV1;
+use crate::mir::resolved_semantics::{ExprChildRoleV1, SourceExprSiteV1};
 use crate::mir::{MirBuilder, ValueId};
 
 use super::normal_callable_binding_materialization_port::{
@@ -14,6 +14,7 @@ use super::raw_invocation_source_transport::RawSourceTransportPortV1;
 use super::recursive_child_lowering::{
     lower_raw_expression_with_recursion_guard_v1, RawInvocationChildPortV1, RecursiveChildLoweringPortV1,
 };
+use super::stmts::variable_assignment_completion::RawNoDisplacedHomeV1;
 
 impl CallableBindingMaterializationPortV1 for RawInvocationChildPortV1<'_, '_> {
     fn callable_result_owner_v1(
@@ -265,7 +266,27 @@ impl RawInvocationChildPortV1<'_, '_> {
             .site()
             .cloned()
             .ok_or_else(|| freeze("rebind-target-site"))?;
-        let value = lower_raw_expression_with_recursion_guard_v1(builder, self, input)?;
+        let target = SourceExprSiteV1::from_node(target_site.clone());
+        let proof = self.ordinary_new_claim_ledger.as_ref()
+            .and_then(|claims| self.callable_owner_v1().and_then(|owner| claims.completion_for_owner(owner)))
+            .and_then(|completion| completion.cleanup().no_displaced_home(&target));
+        let value = if let Some(proof) = proof {
+            let state = self.source_ledger.callable().cloned()
+                .ok_or_else(|| freeze("scalar-rebind/destination-drift"))?;
+            let site = self.current_callable_site_v1("rebind-expression/statement-site")?;
+            let destination = RawNoDisplacedHomeV1::prepare(builder, state, proof, &site, &target)?;
+            let node_kind = std::mem::discriminant(&input);
+            let value = super::raw_expression_recursion_guard::with_legacy_expression_recursion_guard_v1(
+                builder, node_kind,
+                |builder| builder.build_expression_with_assignment_destination(self, input, Some(destination)),
+            )?;
+            if builder.is_current_block_terminated() {
+                return Ok(value);
+            }
+            value
+        } else {
+            lower_raw_expression_with_recursion_guard_v1(builder, self, input)?
+        };
         self.record_callable_rebind_v1(&target_site, value)?;
         Ok(value)
     }

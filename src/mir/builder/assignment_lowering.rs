@@ -1,8 +1,15 @@
 //! Assignment lowering and local contract publication.
 
 use super::vars;
+use super::stmts::variable_assignment_completion::{CheckedRebindDestinationV1, RawNoDisplacedHomeV1};
 use super::{MirBuilder, ValueId};
 use crate::mir::MirInstruction;
+
+pub(in crate::mir::builder) enum AssignmentDestination<'a> {
+    Legacy,
+    Checked(&'a CheckedRebindDestinationV1),
+    NoDisplacedHome(&'a RawNoDisplacedHomeV1),
+}
 
 impl MirBuilder {
     /// Build assignment from an already-evaluated value.
@@ -13,20 +20,29 @@ impl MirBuilder {
         var_name: String,
         value_id: ValueId,
     ) -> Result<ValueId, String> {
-        self.build_assignment_from_value_with_destination(var_name, value_id, None)
+        self.build_assignment_from_value_with_destination(var_name, value_id, AssignmentDestination::Legacy)
     }
 
     pub(in crate::mir::builder) fn build_assignment_from_value_for_checked_rebind_v1(
         &mut self, var_name: String, value_id: ValueId,
         destination: &super::stmts::variable_assignment_completion::CheckedRebindDestinationV1,
     ) -> Result<ValueId, String> {
-        self.build_assignment_from_value_with_destination(var_name, value_id, Some(destination))
+        self.build_assignment_from_value_with_destination(var_name, value_id, AssignmentDestination::Checked(destination))
     }
 
-    fn build_assignment_from_value_with_destination(&mut self, var_name: String, value_id: ValueId,
-        scalar: Option<&super::stmts::variable_assignment_completion::CheckedRebindDestinationV1>,
+    pub(in crate::mir::builder) fn build_assignment_from_value_with_destination(
+        &mut self, var_name: String, value_id: ValueId, destination: AssignmentDestination<'_>,
     ) -> Result<ValueId, String> {
-        if let Some(destination) = scalar { destination.validate(self, &var_name)?; }
+        match destination {
+            AssignmentDestination::Legacy => {}
+            AssignmentDestination::Checked(checked) => checked.validate(self, &var_name)?,
+            AssignmentDestination::NoDisplacedHome(raw) => {
+                if self.is_current_block_terminated() {
+                    return Ok(value_id);
+                }
+                raw.validate(self, &var_name)?;
+            }
+        }
         vars::assignment_resolver::AssignmentResolverBox::ensure_declared(self, &var_name)?;
 
         if !var_name.starts_with("__pin$") {
@@ -100,7 +116,7 @@ impl MirBuilder {
                 };
 
             // Release the previous strong reference before updating variable_map.
-            if scalar.is_none() && !self.is_current_block_terminated() {
+            if matches!(destination, AssignmentDestination::Legacy) && !self.is_current_block_terminated() {
                 if let Some(prev) = self
                     .function_state
                     .variable_ctx
