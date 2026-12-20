@@ -173,8 +173,8 @@ Collections and failure values
   identity-free state/data bundles that remain inside an accepted record lane.
 - `local xs = []` — ordinary `AnyDefault` Array; an explicit supported
   `local xs: Array<T> = []` attaches a typed element contract
-- `xs.push(v)`, `xs.get(i)`, `xs.set(i, v)`, `xs.length()` — canonical typed `Array<T>` methods
-- direct literal / `push` / `set` values are checked against typed `Array<T>` when known
+- `xs.push(v)`, `xs.get(i)`, `xs.set(i, v)`, `xs.insert(i, v)`, `xs.length()` — Array operations
+- direct literal / `push` / `set` / `insert` values are checked against typed `Array<T>` when known
 - unresolved generic element contexts such as `Array<T>` fail-fast until a later generic row
 - ordinary `Array<T>` literals use JSON v0 `ArrayLiteral` / ArrayBox route; `PackedArray<T>` has no fallback
 - `PackedArray<T>` — packed residence request; no silent fallback
@@ -183,6 +183,23 @@ Collections and failure values
 - `local res: Result<T,E> = Result::Ok(v)` / `Result::Err(e)`
 - `guard let Result::Ok(v) = res else { ... }` — narrow enum-variant guard sugar
 - `Result.Ok(v)` is not canonical; dot is object/member access
+
+Array write contract
+- Evaluate the receiver, index when present, and value once in that order. Let
+  `n` be the array length when the write takes place.
+- `insert(i, v)` accepts `0 ≤ i ≤ n`, including zero in an empty array and
+  `n` at the end. It inserts at `i`, shifts later elements one slot to the
+  right, and leaves length `n+1`. The operation returns no value.
+- Set replaces an existing element for `0 ≤ i < n` and appends at `i = n`.
+  Insert and Set signal a Fault at the write site for `i < 0` or `i > n`.
+  A rejected write, including a failed Set or append, preserves the array's
+  length, elements, and installed element contract.
+- Earlier completed effects remain visible. The Fault successor runs the
+  required cleanup and preserves the first Fault. A catch follows the
+  [function exit rules](function-exit-and-entry-result.md). An uncaught Fault
+  reports a diagnostic and exits with status 70.
+- This is the checked source contract. Activation in the compiler and its
+  executable paths is tracked separately.
 
 Return type annotations
 - `name(args): Type { ... }` declares a semantic result contract and preserves

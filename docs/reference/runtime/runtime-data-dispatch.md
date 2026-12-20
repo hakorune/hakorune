@@ -148,7 +148,7 @@ Smoke checks:
 ### Primitive Array state-write outcomes
 
 The native Array state owner retains structured outcomes for i64, Bool and F64
-stores and appends before the existing raw compatibility projection. Invalid index,
+stores and appends, and for i64 insertion. Invalid index,
 unsupported storage and element-contract rejection are distinct internal errors;
 contract failures retain the existing runtime-type-mismatch,
 negative-to-unsigned or out-of-range reason. Returned validation failures do not
@@ -161,11 +161,15 @@ This guarantee covers the raw integer append caller and the i64/Bool/F64 arms
 of generic kernel append. Boxed append also retains its structured result under
 that same state gate; its existing raw projection still returns committed length
 or -1, including unchanged integer promotion and mixed-storage behavior.
+Insert checks the current length, storage and element contract before shifting
+the suffix under that same lock. Its valid range includes the end and zero in
+an empty array. An i64 payload retains its integer meaning even when its bits
+equal a live handle. The legacy Any Insert retains its existing conversion and
+success/failure projection of 1/0.
 
 Existing `slot_store_*_raw` booleans and kernel sentinel results keep their
-compatibility meaning. This internal Result boundary introduces no C ABI or
-source acceptance. It does not promise allocation-failure recovery; typed Script
-C execution remains stopped pending its final input and physical consumer.
+compatibility meaning. Typed Script C execution remains stopped pending its
+final input and physical consumer.
 
 ### Checked native Array ABI v1
 
@@ -178,6 +182,7 @@ select an alternate storage backend or decode generic integer/handle carriers.
 | `checked_new_v1` | u64 site, i64* out | New native Array handle written only on Normal |
 | `checked_claim_v1` | u64 site, i64 handle, u32 tag | Install/adopt the supplied element contract |
 | `checked_append_i64_v1` | u64 site, i64 handle, i64 value | Integer append; even a value equal to a handle stays integer |
+| `checked_insert_i64_v1` | u64 site, i64 handle, i64 index, i64 value | Insert an integer at the supplied position and shift the suffix |
 | `checked_append_bool_v1` | u64 site, i64 handle, u32 value | Exactly 0/1 Bool append |
 | `checked_append_f64_v1` | u64 site, i64 handle, double value | F64 append with bit-preserving payload transport |
 | `checked_append_text_v1` | u64 site, i64 handle, strict String operand* | Borrow Static/Owned Text and append an independent canonical String copy |
@@ -186,7 +191,7 @@ select an alternate storage backend or decode generic integer/handle carriers.
 All return u32 Normal=0/Fault=1/InvalidContract=2. Explicit element tags are
 `1=i8, 2=i16, 3=i32, 4=i64, 5=u8, 6=u16, 7=u32`; source enum discriminants
 are not wire values. Null/malformed frame, null allocation out, unknown tag,
-Bool outside0/1, invalid/non-Array handle and primitive append UnsupportedStorage
+Bool outside0/1, invalid/non-Array handle and primitive append/insert UnsupportedStorage
 are InvalidContract, without recording a source Fault. A live nonnull frame
 must be aligned, exclusively borrowed and initialized until disposal; output
 storage must be writable and nonoverlapping. Header checks cannot validate
@@ -202,6 +207,8 @@ behavior and final-owner reporting/disposal apply.
 | ARRAY_CLAIM_CONFLICT=200 | requested wire tag | 0 |
 | ARRAY_EXISTING_ELEMENT_MISMATCH=201 | checked i64 existing index | subtype |
 | ARRAY_APPEND_ELEMENT_MISMATCH=202 | subtype | 0 |
+| ARRAY_INSERT_BOUNDS=206 | signed index | 0 |
+| ARRAY_INSERT_ELEMENT_MISMATCH=207 | subtype | 0 |
 
 Subtypes are `1=runtime-type-mismatch, 2=negative-to-unsigned, 3=out-of-range`.
 Unknown internal reasons or an unrepresentable index are InvalidContract before
@@ -210,6 +217,15 @@ adoption error, including InlineRecord, remains ExistingElementMismatch
 (index0,type mismatch) and maps to Fault201/[0,1]. This differs from primitive
 append's UnsupportedStorage capability error; no storage precheck/reclassification
 is performed by the kernel.
+
+Checked Insert returns a bounds Fault for a negative index or a position
+beyond the current length of supported storage. Unsupported storage returns
+InvalidContract even when the index is out of range. On returned failure the
+write commits nothing. Storage growth and reboxing retain the host allocator's
+fatal-failure policy. Checked Insert supplies the operation status and site
+diagnostic to its caller. Source Fault edges, cleanup, and the final diagnostic
+and exit 70 follow the [Array write contract](../language/quick-reference.md)
+once the checked operation is connected to executable lowering.
 
 New constructs ArrayBox/Arc and publishes through the existing host registry.
 An unrepresentable/nonpositive internal handle is withdrawn before out publication
