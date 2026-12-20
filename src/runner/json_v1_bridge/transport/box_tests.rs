@@ -353,6 +353,7 @@ fn v3_exit_contract_is_restored_from_the_declared_i64_return() {
         let error = refused(&document);
         assert!(error.contains(&format!("/{reason}]")), "{reason}: {error}");
     }
+    check_i64_exit_dependencies();
     // v1 and v2 keep their closed contract keys.
     let mut v1 = super::tests::emit(&super::tests::fixture());
     v1["functions"][0]["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = json!("i64");
@@ -363,4 +364,68 @@ fn v3_exit_contract_is_restored_from_the_declared_i64_return() {
         let error = validate_canonical_document_transport_v1(&document).unwrap_err();
         assert!(error.contains("/missing-or-unknown-field]"), "{error}");
     }
+}
+
+fn check_i64_exit_dependencies() {
+    let int = |dst| json!({"op": "const", "dst": dst, "value": {"type": "i64", "value": 7}});
+    let flag = json!({"op": "const", "dst": 1, "value": {"type": "i1", "value": true}});
+    let jump = |target| json!({"op": "jump", "target": target, "edge_args": null});
+    let branch = |then, otherwise| json!({"op": "branch", "cond": 1, "then": then, "else": otherwise,
+        "then_edge_args": null, "else_edge_args": null});
+    let phi = |dst, incoming: Value| json!({"op": "phi", "dst": dst, "incoming": incoming, "type_hint": "i64"});
+    let ret = |value| json!({"op": "ret", "value": value});
+    let blocks = |rows: &[Vec<Value>]| {
+        let body = rows.iter().enumerate()
+            .map(|(id, instructions)| json!({"id": id, "instructions": instructions}))
+            .collect::<Vec<_>>();
+        let spans = rows.iter().enumerate().map(|(id, instructions)| json!({"block": id,
+            "instructions": vec![span(); instructions.len() - 1], "terminator": span(),
+            "return_env": null, "return_env_layout": null})).collect::<Vec<_>>();
+        let mut main = function("main", json!([]), "i64", json!([]), json!(body), json!(spans), json!({}), 6);
+        main["metadata"]["canonical_transport_v1"]["declared_return_type_name"] = json!("i64");
+        let mut document = document();
+        functions(&mut document)[3] = main;
+        document
+    };
+    let check = |label, good: &[Vec<Value>], bad: &[Vec<Value>]| {
+        assert!(decoded(&blocks(good), "main").metadata.return_exit_contract.is_some(), "{label}");
+        let error = refused(&blocks(bad));
+        assert!(error.contains("/exit-value]"), "{label}: {error}");
+    };
+    let diamond = vec![
+        vec![int(0), flag.clone(), branch(1, 2)],
+        vec![int(2), jump(3)],
+        vec![int(3), jump(3)],
+        vec![phi(4, json!([[2, 1], [3, 2]])), ret(4)],
+    ];
+    let mut non_integer_arm = diamond.clone();
+    non_integer_arm[3][0]["incoming"][1][0] = json!(1);
+    check("diamond", &diamond, &non_integer_arm);
+
+    let mut product = diamond;
+    product[3].insert(1, json!({"op": "binop", "operation": "*", "dst": 5, "lhs": 4, "rhs": 0}));
+    product[3][2] = ret(5);
+    let mut non_integer_product = product.clone();
+    non_integer_product[3][1]["rhs"] = json!(1);
+    check("multiply after PHI", &product, &non_integer_product);
+
+    let mut recurrence = vec![
+        vec![int(0), flag, jump(1)],
+        vec![phi(2, json!([[0, 0], [3, 2]])), branch(2, 3)],
+        vec![json!({"op": "binop", "operation": "+", "dst": 3, "lhs": 2, "rhs": 0}), jump(1)],
+        vec![ret(2)],
+    ];
+    let mut bad_update = recurrence.clone();
+    bad_update[2][0]["rhs"] = json!(1);
+    check("loop back edge", &recurrence, &bad_update);
+    bad_update[2][0]["lhs"] = json!(3);
+    bad_update[2][0]["rhs"] = json!(0);
+    check("arithmetic cycle without PHI", &recurrence, &bad_update);
+
+    // First entry to the function does not supply an incoming PHI operand.
+    let good = recurrence.clone();
+    recurrence[0].insert(0, phi(4, json!([[3, 2]])));
+    recurrence[2][1] = jump(0);
+    recurrence[1][0]["incoming"] = json!([[4, 0]]);
+    check("missing initial value at entry", &good, &recurrence);
 }
