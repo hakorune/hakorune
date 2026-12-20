@@ -42,3 +42,50 @@ fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
         assert!(returned.is_err() && !text.contains("callable-semantic-package/port"), "{element}: {text}");
     }
 }
+
+/// An unannotated Array literal of proved I64 elements is the counted local
+/// holder's acquisition: each element is one checked LiteralAppend and the
+/// closed executable issues its V4 input. Escaping, unproved, Text and mixed
+/// literals are not acquired.
+#[test]
+fn integer_array_literal_acquires_with_checked_literal_appends() {
+    use crate::mir::instruction::{ArrayElementWriteValueV1, InvokeOperation};
+    use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind, MirInstruction};
+    let literal_appends = |body: &str, methods: &str| {
+        let text = format!("static box Main {{ {methods} main() {{ {body} }} }}");
+        let source = crate::mir::test_support::callable_source(&text, ParserBuildConfig::default());
+        crate::mir::MirCompiler::with_options(false).compile_normal_with_published(
+            crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
+                .for_closed_app_executable(),
+            |view, verification| {
+                verification.as_ref().map_err(|errors| format!("{errors:?}"))?;
+                let main = view.module().functions.get("main").ok_or("main")?;
+                let count = main.blocks.values().filter_map(|block| block.terminator.as_ref()).filter(|terminator| matches!(terminator,
+                    MirInstruction::Invoke { operation: InvokeOperation::ArrayElementWrite {
+                        kind: ArrayElementWriteKind::LiteralAppend, producer: ArrayWriteProducerKind::Literal,
+                        index: None, value: ArrayElementWriteValueV1::Scalar(_), .. }, .. })).count();
+                Ok((count, view.issue_lifecycle_physical_abi_input().is_ok()))
+            },
+        ).map(|outcome| match outcome {
+            crate::mir::NormalPublishedCompileOutcome::Consumed(seen) => seen,
+            crate::mir::NormalPublishedCompileOutcome::ExplicitCompatibility(_) => (0, false),
+        })
+    };
+    for (body, elements) in [
+        ("local a = [] print(a.length()) return 0", 0),
+        ("local a = [7] print(a.length()) return 0", 1),
+        ("local a = [10, 20] a.push(30) print(a.length()) return 0", 2),
+        ("local x = 4 local a = [x, 2] print(a.length()) return 0", 2),
+    ] {
+        assert_eq!(literal_appends(body, "").expect(body), (elements, true), "{body}");
+    }
+    for (body, methods) in [
+        ("local a = [1, 2] me.take(a) return 0", "take(a) { return 0 }"),
+        ("local a = [me.make()] return 0", "make() { return 1 }"),
+        ("local a = [\"a\", \"b\"] print(a.length()) return 0", ""),
+        ("local a = [1, 2] a.push(\"x\") return 0", ""),
+    ] {
+        let seen = literal_appends(body, methods);
+        assert!(!matches!(seen, Ok((count, _)) if count > 0), "not acquired: {body}: {seen:?}");
+    }
+}
