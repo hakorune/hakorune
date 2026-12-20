@@ -249,6 +249,7 @@ enum OwnedArrayAppendAuthorityV1 {
         receiver: crate::mir::resolved_semantics::SourceExprSiteV1,
         candidate: OwnedExprSiteV1,
         value_evaluation: Option<Rc<CheckedExpressionEvaluationV1>>,
+        index_evaluation: Option<Rc<CheckedExpressionEvaluationV1>>,
         counted_support: Option<LiveHomeV1>,
         prior_homes: Box<[LiveHomeV1]>,
         covered_statements: Box<[SourceStmtSiteV1]>,
@@ -279,11 +280,13 @@ impl OwnedArrayAppendSourceLoanV1 {
 
     pub(crate) fn matches_append_observation_v1(&self, actual: &Observation) -> bool {
         matches!((&self.authority, actual),
-            (OwnedArrayAppendAuthorityV1::Observed { holder, candidate, value_evaluation, counted_support, prior_homes, covered_statements, .. },
+            (OwnedArrayAppendAuthorityV1::Observed { holder, candidate, value_evaluation, index_evaluation, counted_support, prior_homes, covered_statements, .. },
              Observation::Append { source, call, candidate: actual_candidate, value_evaluation: actual_evaluation,
-                 counted_support: actual_support, availability: Ok(()), prior_homes: actual_homes, covered_statements: actual_statements })
+                 index_evaluation: actual_index, counted_support: actual_support, availability: Ok(()), prior_homes: actual_homes,
+                 covered_statements: actual_statements })
                 if source == holder && call == &self.site && actual_candidate == candidate
-                && actual_evaluation == value_evaluation && actual_support == counted_support && actual_homes == prior_homes
+                && actual_evaluation == value_evaluation && actual_index == index_evaluation
+                && actual_support == counted_support && actual_homes == prior_homes
                 && actual_statements == covered_statements)
     }
     pub(crate) fn requires_text_marker_v1(&self) -> bool {
@@ -304,6 +307,23 @@ impl OwnedArrayAppendSourceLoanV1 {
         match &self.authority {
             OwnedArrayAppendAuthorityV1::Observed { counted_support, .. } => counted_support.as_ref(),
             OwnedArrayAppendAuthorityV1::Typed(_) => None,
+        }
+    }
+
+    /// The write's surface from its original row: Push, or Set or Insert.
+    pub(crate) fn write_surface_v1(&self) -> (crate::mir::ArrayElementWriteKind, crate::mir::ArrayWriteProducerKind) {
+        self.observed_holder_v1().and_then(|holder| holder.write_row_v1(&self.site)).map_or(
+            (crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall),
+            |row| row.surface(),
+        )
+    }
+
+    /// A Set or Insert's passive integer index, evaluated before the value.
+    pub(crate) fn index_evaluation_v1(&self) -> Option<&Rc<CheckedExpressionEvaluationV1>> {
+        match &self.authority {
+            OwnedArrayAppendAuthorityV1::Observed { holder, index_evaluation, .. }
+                if holder.owns_plain_values_v1() => index_evaluation.as_ref(),
+            _ => None,
         }
     }
 
@@ -419,7 +439,8 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
         }
         if let Some(observation) = observed {
             let Observation::Append {
-                source, call, candidate, availability, value_evaluation, counted_support, prior_homes, covered_statements,
+                source, call, candidate, availability, value_evaluation, index_evaluation, counted_support, prior_homes,
+                covered_statements,
             } = observation else {
                 return Err("[freeze:contract][owned-array/carrier-append-purpose]".into());
             };
@@ -429,6 +450,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
             if &call != site
                 || source.binding().owner() != site.owner()
                 || source.append_candidate(&call).as_ref() != Some(&candidate)
+                || source.write_row_v1(&call).and_then(|row| row.index()).is_some() != index_evaluation.is_some()
                 || !(source.owns_plain_values_v1() && value_evaluation.is_some()
                     || source.owns_counted_maps_v1() && matches!(&counted_support, Some(support)
                         if source.append_map_binding_v1(&call) == Some(support.binding())
@@ -441,7 +463,8 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
                 .map_err(|_| "[freeze:contract][owned-array/carrier-append-unavailable]")?;
             found = Some(OwnedArrayAppendSourceLoanV1 {
                 authority: OwnedArrayAppendAuthorityV1::Observed {
-                    holder: source, receiver, candidate, value_evaluation, counted_support, prior_homes, covered_statements,
+                    holder: source, receiver, candidate, value_evaluation, index_evaluation, counted_support, prior_homes,
+                    covered_statements,
                 },
                 site: site.clone(),
             });

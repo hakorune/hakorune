@@ -29,6 +29,8 @@ pub(crate) struct EmittedOwnedArrayAppendV1 {
     invoke: Binding,
     continuation: Binding,
     original: Vec<Binding>,
+    /// A Set or Insert's passive integer index, evaluated before the value.
+    index: Option<Box<ExpressionEmissionV1<Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>>>>,
 }
 impl EmittedOwnedArrayAppendV1 {
     pub(crate) fn source(&self) -> &OwnedArrayAppendSourceLoanV1 {
@@ -87,6 +89,7 @@ impl EmittedOwnedArrayAppendV1 {
             invoke,
             continuation,
             original,
+            index: None,
         };
         packet.check_raw_v1(ledger, function)?;
         Ok(packet)
@@ -99,16 +102,34 @@ impl EmittedOwnedArrayAppendV1 {
         continuation: Binding,
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &MirFunction,
+        index: Option<(crate::mir::builder::EmittedExpressionBodyV1, (Option<Binding>, Option<Binding>))>,
     ) -> Result<Self, String> {
         let frame = Rc::clone(
             source
                 .value_evaluation_v1()
                 .ok_or_else(|| freeze("array-append/text-source"))?,
         );
-        let original = super::ExpressionReferenceReadV1::without_borrowed_phis_v2(
+        // The index's bindings come first: it is evaluated before the value.
+        let mut original = Vec::new();
+        let index = match (index, source.index_evaluation_v1()) {
+            (Some((body, end)), Some(contract)) => {
+                original.extend(super::ExpressionReferenceReadV1::without_borrowed_phis_v2(
+                    body.bindings.clone(),
+                    body.reference_reads.values(),
+                )?);
+                Some(Box::new(ExpressionEmissionV1::from_body(Rc::clone(contract), body, end.0, end.1)))
+            }
+            (None, None) => None,
+            _ => return Err(freeze("array-write/index-source")),
+        };
+        for row in super::ExpressionReferenceReadV1::without_borrowed_phis_v2(
             body.bindings.clone(),
             body.reference_reads.values(),
-        )?;
+        )? {
+            if !original.contains(&row) {
+                original.push(row);
+            }
+        }
         let candidate = Box::new(ExpressionEmissionV1::from_body(
             frame,
             body,
@@ -122,6 +143,7 @@ impl EmittedOwnedArrayAppendV1 {
             continuation,
             original,
             candidate: OwnedArrayAppendCandidateV1::ValueExpression(candidate),
+            index,
         };
         packet.check_raw_v1(ledger, function)?;
         Ok(packet)
@@ -277,13 +299,39 @@ impl EmittedOwnedArrayAppendV1 {
         };
         if let OwnedArrayAppendCandidateV1::ValueExpression(packet) = &self.candidate {
             use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand as Operand};
-            let InvokeOperation::ArrayElementWrite {
-                kind: crate::mir::ArrayElementWriteKind::Push,
-                producer: crate::mir::ArrayWriteProducerKind::MethodCall,
-                receiver, index: None, value, ..
-            } = operation else {
+            let InvokeOperation::ArrayElementWrite { kind, producer, receiver, index, value, .. } = operation else {
                 return Err(freeze("array-append/value-operation-drift"));
             };
+            // The original row issued the surface; a Set or Insert's index is
+            // its own passive integer evaluation, completed before the value.
+            if (*kind, *producer) != source.write_surface_v1() {
+                return Err(freeze("array-append/value-operation-drift"));
+            }
+            match (&self.index, index) {
+                (None, None) if source.index_evaluation_v1().is_none() => {}
+                (Some(argument), Some(index)) => {
+                    let same_source = source.index_evaluation_v1()
+                        .is_some_and(|contract| Rc::ptr_eq(contract, &argument.contract));
+                    if !same_source || !matches!(argument.values.first(),
+                        Some(Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value)))) if value == index)
+                    {
+                        return Err(freeze("array-write/index-source"));
+                    }
+                    let expression = argument.expression();
+                    let covered = expression.validate_continuation_v1(
+                        context,
+                        function,
+                        projection,
+                        &argument.terminal,
+                        &argument.continuation,
+                        ExpressionContinuationPolicyV1 { entry: Some(&argument.entry), ..Default::default() },
+                    )?;
+                    if projection.is_none() {
+                        argument.validate_binding_write_scope_v1(context, function, &covered, None, None)?;
+                    }
+                }
+                _ => return Err(freeze("array-write/index-source")),
+            }
             let actual = packet.values.first().and_then(Option::as_ref)
                 .ok_or_else(|| freeze("array-append/value-result-missing"))?.as_operand()?;
             let actual = packet.contract.borrowed_carrier_operand_v1(0, actual);
@@ -541,6 +589,9 @@ impl EmittedOwnedArrayAppendV1 {
         match &self.candidate {
             OwnedArrayAppendCandidateV1::Null(_) | OwnedArrayAppendCandidateV1::RetainedMap { .. } => Ok(()),
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
+                if let Some(index) = &self.index {
+                    index.expression().visit_i64_origins_v1(visit)?;
+                }
                 packet.expression().visit_i64_origins_v1(visit)
             }
             OwnedArrayAppendCandidateV1::Call(packet) => packet.visit_i64_origins_v1(visit),

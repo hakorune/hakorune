@@ -423,6 +423,13 @@ where
                 };
                 return Ok(StatementSurfaceDispatch::Lowered(rhs));
             }
+            // A counted local holder's index assignment is its checked Set.
+            if destination.is_none()
+                && matches!(&node, ASTNode::Assignment { target, .. } if matches!(target.as_ref(), ASTNode::Index { .. }))
+                && port.try_emit_owned_array_index_write(builder)?
+            {
+                return Ok(StatementSurfaceDispatch::Lowered(crate::mir::builder::emission::constant::emit_void(builder)?));
+            }
             let prepared = PreparedRawOrdinaryAssignmentV1::prepare(builder, port, node, destination)?;
             Ok(StatementSurfaceDispatch::Lowered(
                 lower_prepared_raw_ordinary_assignment_with_port_v1(builder, port, prepared)?,
