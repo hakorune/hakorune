@@ -69,11 +69,6 @@ mod rows {
         pub(in super::super) progress: LocalReadProgress,
     }
 
-    #[derive(Debug, Default)]
-    pub(in crate::mir::normal_callable_semantic_package) struct LocalFieldReadTableV1 {
-        rows: RefCell<BTreeMap<OwnedExprSiteV1, LocalFieldRead>>,
-    }
-
     /// One argument-position `receiver.field` read, keyed by the exact
     /// `FieldAccess` argument site, never by a terminal exit.
     #[derive(Debug)]
@@ -84,11 +79,24 @@ mod rows {
         pub(in super::super) progress: Progress,
     }
 
-    /// Issued once with the co-seal; no row is added afterwards.
-    #[derive(Debug, Default)]
-    pub(in crate::mir::normal_callable_semantic_package) struct ArgumentFieldReadTableV1 {
-        rows: RefCell<BTreeMap<OwnedExprSiteV1, ArgumentFieldRead>>,
+    /// One table of rows by exact site. Both tables lend the same reads; each
+    /// keeps its own writes (`insert_new_v1` for local reads, `issue` and the
+    /// visit for argument reads, which are issued once with the co-seal).
+    #[derive(Debug)]
+    pub(in crate::mir::normal_callable_semantic_package) struct SiteRowsV1<R> {
+        rows: RefCell<BTreeMap<OwnedExprSiteV1, R>>,
     }
+
+    impl<R> Default for SiteRowsV1<R> {
+        fn default() -> Self {
+            Self { rows: RefCell::default() }
+        }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) type LocalFieldReadTableV1 =
+        SiteRowsV1<LocalFieldRead>;
+    pub(in crate::mir::normal_callable_semantic_package) type ArgumentFieldReadTableV1 =
+        SiteRowsV1<ArgumentFieldRead>;
 
     #[path = "rows.rs"]
     mod operations;
