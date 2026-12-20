@@ -37,12 +37,19 @@ fn text_operand(
     origins: &mut ValueOriginQueryContext<'_>,
     value: ValueId,
 ) -> TextOperand {
-    let origin = origins.origin(value);
-    if let Some(&(block, index)) = definitions.get(&origin) {
-        return match function.blocks[&block].instructions.get(index) {
-            Some(MI::Const { value: crate::mir::ConstValue::String(_), .. }) => TextOperand::String,
-            _ => TextOperand::Other,
-        };
+    let original = origins.origin(value);
+    let mut origin = original;
+    let mut additions = BTreeSet::new();
+    while let Some(&(block, index)) = definitions.get(&origin) {
+        match function.blocks[&block].instructions.get(index) {
+            Some(MI::Const { value: crate::mir::ConstValue::String(_), .. }) =>
+                return TextOperand::String,
+            // Only the left operand establishes String concatenation. The
+            // caller checks the right operand on every corresponding Add.
+            Some(MI::BinOp { op: crate::mir::BinaryOp::Add, lhs, .. }) if additions.insert(origin) =>
+                origin = origins.origin(*lhs),
+            _ => return TextOperand::Other,
+        }
     }
     let Some(index) = function.params.iter().position(|parameter| *parameter == origin) else {
         return TextOperand::Other;
@@ -50,7 +57,7 @@ fn text_operand(
     match function.signature.params.get(index) {
         Some(MirType::String) => TextOperand::String,
         Some(MirType::Unknown)
-            if function.metadata.declared_param_decls.get(index).is_some_and(|declaration|
+            if origin == original && function.metadata.declared_param_decls.get(index).is_some_and(|declaration|
                 declaration.declared_type_name.is_none() && !declaration.implicit_receiver) =>
             TextOperand::UnannotatedFormal,
         _ => TextOperand::Other,
@@ -243,8 +250,8 @@ impl ObjectTable {
         Ok(())
     }
 
-    /// v3 text: a String value is a constant or the `+` of two Strings, and a
-    /// String return matches the signature, both ways.
+    /// A v3 String addition comes from its left operand. A concrete return
+    /// signature must agree with the observed type.
     pub(super) fn validate_text(&self, wire: &Value, function: &MirFunction) -> Result<(), String> {
         let definitions = build_value_def_map(function);
         let mut origins = ValueOriginQueryContext::new(function, &definitions);
@@ -264,25 +271,37 @@ impl ObjectTable {
                 }
             }
         }
-        let mut types = function.metadata.value_types.clone();
-        for row in function.blocks.values().flat_map(|block| block.all_instructions()) {
-            if let MI::Const { dst, value: crate::mir::ConstValue::String(_) } = row {
-                if types.insert(*dst, MirType::String).is_some_and(|ty| ty != MirType::String) {
-                    return Err(error("text-type"));
-                }
-            }
-        }
-        let text = |value: &ValueId| types.get(value) == Some(&MirType::String);
+        let types = &function.metadata.value_types;
+        let hinted_text = |value: &ValueId| types.get(value) == Some(&MirType::String);
         for row in function.blocks.values().flat_map(|block| block.all_instructions()) {
             match row {
-                MI::BinOp { dst, op, lhs, rhs } if text(dst) || text(lhs) || text(rhs) => {
-                    if *op != crate::mir::BinaryOp::Add || !(text(dst) && text(lhs) && text(rhs)) {
+                MI::Const { dst, value: crate::mir::ConstValue::String(_) } => {
+                    if types.get(dst).is_some_and(|ty| *ty != MirType::String) {
+                        return Err(error("text-type"));
+                    }
+                }
+                MI::BinOp { dst, op, lhs, rhs } => {
+                    let left = text_operand(function, &definitions, &mut origins, *lhs);
+                    let right = text_operand(function, &definitions, &mut origins, *rhs);
+                    let uses_text = left == TextOperand::String || right == TextOperand::String
+                        || [dst, lhs, rhs].into_iter().any(hinted_text);
+                    if uses_text && (*op != crate::mir::BinaryOp::Add || left != TextOperand::String
+                        || right == TextOperand::Other
+                        || types.get(dst).is_some_and(|ty| !matches!(ty, MirType::String | MirType::Unknown)))
+                    {
                         return Err(error("text-operation"));
                     }
                 }
                 MI::Return { value } => {
-                    let returns_text = value.as_ref().is_some_and(text);
-                    if returns_text != (function.signature.return_type == MirType::String) {
+                    let returns_text = value.is_some_and(|value|
+                        text_operand(function, &definitions, &mut origins, value) == TextOperand::String);
+                    let return_hint = value.as_ref().is_some_and(hinted_text);
+                    let matches = match function.signature.return_type {
+                        MirType::String => returns_text,
+                        MirType::Unknown => !return_hint || returns_text,
+                        _ => !returns_text && !return_hint,
+                    };
+                    if !matches {
                         return Err(error("text-return"));
                     }
                 }

@@ -123,6 +123,39 @@ fn check_ordinary_integer_call() {
     assert!(refused(&no_argument_proof).contains("/invoke-result-type]"));
 }
 
+fn check_directional_text_add() {
+    let document = bare_document(function("main", json!(["unknown"]), "unknown",
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]),
+        json!([{"id": 0, "instructions": [
+            {"op": "const", "dst": 1, "value": {"type": "string", "value": ""}},
+            {"op": "copy", "dst": 2, "src": 0},
+            {"op": "binop", "operation": "+", "lhs": 1, "rhs": 2, "dst": 3},
+            {"op": "ret", "value": 3}
+        ]}]),
+        json!([{"block": 0, "instructions": vec![span(); 3], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]),
+        json!({}), 4));
+    assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
+    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
+
+    let mut reversed = document.clone();
+    let function = &mut functions(&mut reversed)[0];
+    function["metadata"]["value_types"]["2"] = json!("string");
+    let add = &mut function["blocks"][0]["instructions"][2];
+    add["lhs"] = json!(2);
+    add["rhs"] = json!(1);
+    assert!(refused(&reversed).contains("/text-operation]"));
+
+    let mut subtract = document.clone();
+    functions(&mut subtract)[0]["blocks"][0]["instructions"][2]["operation"] = json!("-");
+    assert!(refused(&subtract).contains("/text-operation]"));
+
+    let mut wrong_return = document;
+    functions(&mut wrong_return)[0]["metadata"]["canonical_transport_v1"]["signature"]["return_type"] =
+        json!("i64");
+    assert!(refused(&wrong_return).contains("/text-return]"));
+}
+
 pub(super) fn key(namespace: &str, owner: &str, name: &str) -> Value {
     json!({"namespace": namespace, "owner": owner, "name": name, "arity": 0})
 }
@@ -199,6 +232,7 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
     functions(&mut compare)[0]["blocks"][0]["instructions"][2]["operation"] = json!("<");
     assert!(refused(&compare).contains("/compare-kind-outside-profile]"));
     check_ordinary_integer_call();
+    check_directional_text_add();
 }
 
 #[test]
