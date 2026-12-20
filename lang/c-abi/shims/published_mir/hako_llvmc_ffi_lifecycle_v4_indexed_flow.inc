@@ -378,6 +378,9 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       if (faulted || birth || !lv4_array_append_valid(in, fn, op, state, lv4_u(block, "id")))
         return 0;
       /* Copy/borrow only: both outcomes keep parent and input obligations. */
+    } else if (lv4_is(op, "kind", "array_indexed_write")) {
+      if (faulted || birth || !lv4_array_indexed_write_valid(fn, op, state)) return 0;
+      /* Copy/borrow only: both outcomes keep parent and input obligations. */
     } else if (lv4_is(op, "kind", "birth_call")) {
       yyjson_val* call = yyjson_obj_get(op, "call");
       yyjson_val* args = yyjson_obj_get(call, "args");

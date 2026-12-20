@@ -86,12 +86,14 @@ static int lv4_counted_index(const hako_lv4_input* in, hako_lv4_function_index* 
 static int lv4_counted_array_ends(hako_lv4_function_index* fn) {
   for (size_t bi = 0; bi < fn->block_count; bi++) {
     yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
-    if (!lv4_is(op, "kind", "array_append")) continue;
+    int indexed = lv4_is(op, "kind", "array_indexed_write");
+    if (!indexed && !lv4_is(op, "kind", "array_append")) continue;
     hako_lv4_value* array = lv4_index_value(fn, lv4_u(op, "array"));
     if (!lv4_counted_class(array, 0, 0, HAKO_COUNTED_ARRAY)) continue;
     lv4_array_end end;
     if (hako_physical_array_text_append(op)) end = LV4_ARRAY_END_TEXT;
-    else if (lv4_is(op, "representation", "dynamic")) end = LV4_ARRAY_END_MIXED;
+    else if (indexed || lv4_is(op, "representation", "dynamic") || lv4_is(op, "representation", "i64"))
+      end = LV4_ARRAY_END_MIXED;
     else return 0;
     if (array->array_end < end) array->array_end = end;
   }

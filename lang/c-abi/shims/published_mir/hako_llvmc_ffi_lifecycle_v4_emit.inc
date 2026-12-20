@@ -642,7 +642,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
           lv4_object_residence(in, lv4_u(op, "object_id"), lv4_u(op, "field_ordinal")) &&
           !lv4_emit_object_residence_outcome(f, in, fn, op, b)) return 0;
       char array_handle[64];
-      if (lv4_is(op, "kind", "array_append"))
+      if (lv4_is(op, "kind", "array_append") || lv4_is(op, "kind", "array_indexed_write"))
         lv4_emit_array_handle(f, in, fi, lv4_u(op, "array"), b, yyjson_arr_size(rows), array_handle);
       fprintf(f, "  %%status%u = call i32 ", b);
       if (lv4_shared_kind(op)) {
@@ -654,6 +654,10 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       } else if (lv4_is(op, "kind", "script_arguments_new")) {
         fprintf(f, "@\"nyash.array.checked_script_arguments_new_v1\"(ptr %%frame, i64 %llu, ptr @argv_%zu_%u, i64 %zu, ptr %%new%u)\n",
             site, fi, b, yyjson_arr_size(yyjson_obj_get(op, "values")), b);
+      } else if (lv4_is(op, "kind", "array_indexed_write")) {
+        fprintf(f, "@\"nyash.array.checked_%s_i64_v1\"(ptr %%frame, i64 %llu, i64 %s, i64 %%v%u, i64 %%v%u)\n",
+            lv4_is(op, "action", "insert") ? "insert" : "set", site, array_handle,
+            lv4_u(op, "index"), lv4_u(op, "value"));
       } else if (lv4_is(op, "kind", "array_new") || lv4_is(op, "kind", "array_claim") ||
           lv4_is(op, "kind", "array_append")) {
         lv4_array_primitive_emit_call(f, op, b, site, array_handle,
@@ -768,6 +772,7 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
       "declare i32 @\"nyash.array.checked_append_bool_v1\"(ptr, i64, i64, i32)\n"
       "declare i32 @\"nyash.array.checked_append_f64_v1\"(ptr, i64, i64, double)\n"
       "declare i32 @\"nyash.array.checked_set_i64_v1\"(ptr, i64, i64, i64, i64)\n"
+      "declare i32 @\"nyash.array.checked_insert_i64_v1\"(ptr, i64, i64, i64, i64)\n"
       "declare i64 @\"nyash.array.slot_load_hi\"(i64, i64)\n"
       "declare i64 @\"nyash.array.slot_len_h\"(i64)\n"
       "declare void @nyrt_handle_release_h(i64)\n");
