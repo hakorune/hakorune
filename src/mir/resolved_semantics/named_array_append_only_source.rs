@@ -57,6 +57,8 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     text_copy: bool,
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
+    /// A plain I64 element: the argument's own proof is an integer.
+    integer: bool,
     map_binding: Option<super::BindingRefV1>,
 }
 impl NamedArrayAppendSourceV1 {
@@ -163,7 +165,12 @@ impl NamedArrayAppendOnlySourceV1 {
     }
 
     pub(crate) fn is_value_append(&self) -> bool {
-        self.has_appends() && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some())
+        self.has_appends()
+            && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some() || append.integer)
+    }
+
+    pub(crate) fn appends_integer_v1(&self, call: &SourceExprSiteV1) -> bool {
+        self.appends.iter().any(|append| append.call() == call && append.integer)
     }
 
     pub(crate) fn is_counted_local_v1(&self) -> bool { self.counted_local }
@@ -428,7 +435,9 @@ impl NamedArrayAppendOnlySourceV1 {
                     let text_copy = has_text_marker || proof.is_some_and(|proof| proof.is_text());
                     let carrier_producer = proof.filter(|proof| proof.is_plain_carrier())
                         .map(|proof| proof.producer.clone());
-                    if local_uses.is_some() && !text_copy && carrier_producer.is_none() {
+                    let integer = local_uses.is_some() && !text_copy && carrier_producer.is_none()
+                        && proof.is_some_and(|proof| proof.is_integer());
+                    if local_uses.is_some() && !text_copy && carrier_producer.is_none() && !integer {
                         return Err(E::ValueSourceMissing {
                             push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
                         });
@@ -439,7 +448,7 @@ impl NamedArrayAppendOnlySourceV1 {
                         None
                     };
                     let null_candidate =
-                        match (text_copy || carrier_producer.is_some() || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
+                        match (text_copy || carrier_producer.is_some() || integer || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
                             (true, _, _) => false,
                             (false, true, None) => true,
                             (false, false, Some(child)) if child.receiver() != call.receiver() => {
@@ -460,6 +469,7 @@ impl NamedArrayAppendOnlySourceV1 {
                         text_copy,
                         has_text_marker,
                         carrier_producer,
+                        integer,
                         map_binding,
                     });
                 }
@@ -565,6 +575,11 @@ impl NamedArrayAppendOnlySourceV1 {
         if appends.iter().any(|append| append.text_copy)
             && (appends.iter().any(|append| !append.text_copy && append.carrier_producer.is_none()) || !returned_values.is_empty())
         {
+            return Err(E::CandidateSource);
+        }
+        // A plain I64 holder keeps one element kind: no Text and no Dynamic
+        // carrier share its storage.
+        if appends.iter().any(|append| append.integer) && appends.iter().any(|append| !append.integer) {
             return Err(E::CandidateSource);
         }
         // Deterministic source-site identity order only. This is neither
