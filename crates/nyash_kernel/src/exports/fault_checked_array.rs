@@ -27,6 +27,8 @@ use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_EXISTING_ELEMEN
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_APPEND_ELEMENT_MISMATCH_V1 as ARRAY_APPEND_ELEMENT_MISMATCH;
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_SET_ELEMENT_MISMATCH_V1 as ARRAY_SET_ELEMENT_MISMATCH;
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_SET_BOUNDS_V1 as ARRAY_SET_BOUNDS;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_INSERT_BOUNDS_V1 as ARRAY_INSERT_BOUNDS;
+use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_ARRAY_INSERT_ELEMENT_MISMATCH_V1 as ARRAY_INSERT_ELEMENT_MISMATCH;
 const TYPE_MISMATCH: i64 = 1;
 const NEGATIVE_TO_UNSIGNED: i64 = 2;
 const OUT_OF_RANGE: i64 = 3;
@@ -94,15 +96,8 @@ fn subtype(reason: &str) -> Result<i64, Status> {
 }
 
 unsafe fn admit<'a>(storage: *mut c_void) -> Result<&'a mut FaultFrame, Status> {
-    if storage.is_null() {
-        return Err(Status::InvalidContract);
-    }
-    // SAFETY: caller supplies live aligned storage, exclusively borrowed here.
-    let frame = unsafe { &mut *storage.cast::<FaultFrame>() };
-    if !frame.valid() {
-        return Err(Status::InvalidContract);
-    }
-    Ok(frame)
+    // SAFETY: caller supplies live storage, exclusively borrowed here.
+    unsafe { FaultFrame::borrow_mut(storage) }
 }
 
 fn record(frame: &mut FaultFrame, diagnostic: Result<Diagnostic, Status>) -> u32 {
@@ -387,16 +382,58 @@ pub unsafe extern "C" fn set_i64(
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
-    match with_array_box_direct(handle, |array| array.slot_store_i64_result(index, value)) {
+    indexed_write_result(
+        frame,
+        site,
+        index,
+        with_array_box_direct(handle, |array| array.slot_store_i64_result(index, value)),
+        ARRAY_SET_BOUNDS,
+        ARRAY_SET_ELEMENT_MISMATCH,
+    )
+}
+
+/// Insert a primitive integer at the supplied index. The same frame contract
+/// applies as for Set. Success is Normal and the value is never decoded as a handle.
+#[export_name = "nyash.array.checked_insert_i64_v1"]
+pub unsafe extern "C" fn insert_i64(
+    storage: *mut c_void,
+    site: u64,
+    handle: i64,
+    index: i64,
+    value: i64,
+) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame,
+        Err(status) => return status as u32,
+    };
+    indexed_write_result(
+        frame,
+        site,
+        index,
+        with_array_box_direct(handle, |array| array.slot_insert_i64_result(index, value)),
+        ARRAY_INSERT_BOUNDS,
+        ARRAY_INSERT_ELEMENT_MISMATCH,
+    )
+}
+
+fn indexed_write_result(
+    frame: &mut FaultFrame,
+    site: u64,
+    index: i64,
+    result: Option<Result<(), ArrayPrimitiveWriteError>>,
+    bounds_reason: u32,
+    mismatch_reason: u32,
+) -> u32 {
+    match result {
         Some(Ok(())) => Status::Normal as u32,
         Some(Err(ArrayPrimitiveWriteError::ElementContract { reason })) => record(
             frame,
             subtype(reason)
-                .map(|kind| Diagnostic::new(ARRAY_SET_ELEMENT_MISMATCH, site, [kind, 0])),
+                .map(|kind| Diagnostic::new(mismatch_reason, site, [kind, 0])),
         ),
         Some(Err(ArrayPrimitiveWriteError::InvalidIndex)) => record(
             frame,
-            Ok(Diagnostic::new(ARRAY_SET_BOUNDS, site, [index, 0])),
+            Ok(Diagnostic::new(bounds_reason, site, [index, 0])),
         ),
         None | Some(Err(ArrayPrimitiveWriteError::UnsupportedStorage)) => {
             Status::InvalidContract as u32

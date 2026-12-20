@@ -61,6 +61,8 @@ mod wire {
         pub fn claim(frame: *mut c_void, site: u64, handle: i64, tag: u32) -> u32;
         #[link_name = "nyash.array.checked_append_i64_v1"]
         pub fn i64(frame: *mut c_void, site: u64, handle: i64, value: i64) -> u32;
+        #[link_name = "nyash.array.checked_insert_i64_v1"]
+        pub fn insert(frame: *mut c_void, site: u64, handle: i64, index: i64, value: i64) -> u32;
         #[link_name = "nyash.array.checked_append_bool_v1"]
         pub fn bool(frame: *mut c_void, site: u64, handle: i64, value: u32) -> u32;
         #[link_name = "nyash.array.checked_append_text_v1"]
@@ -222,6 +224,43 @@ fn primary(frame: &FaultFrame) -> (u32, u64, [i64; 2]) {
     (diagnostic.reason, diagnostic.site, diagnostic.details)
 }
 
+fn check_array_insert_positions_and_fault_details() {
+    let mut frame = FaultFrame::new();
+    let array = OwnedArray::new(&mut frame);
+    let ptr = pointer(&mut frame);
+    let payload = array.0;
+    assert_eq!(unsafe { wire::insert(ptr, 1, array.0, 0, payload) }, Status::Normal as u32);
+    assert_eq!(
+        with_array_box_direct(array.0, |array| array.slot_load_i64_raw(0)).flatten(),
+        Some(payload)
+    );
+    for (index, value) in [(0, 17), (1, 19), (3, 23)] {
+        assert_eq!(unsafe { wire::insert(ptr, 2, array.0, index, value) }, Status::Normal as u32);
+    }
+    let before = array.values();
+    assert_eq!(before, ["17".to_owned(), "19".to_owned(), payload.to_string(), "23".to_owned()]);
+    for index in [-1, 5] {
+        let mut bounds = FaultFrame::new();
+        assert_eq!(
+            unsafe { wire::insert(pointer(&mut bounds), 30, array.0, index, 31) },
+            Status::Fault as u32
+        );
+        assert_eq!(primary(&bounds), (ARRAY_INSERT_BOUNDS, 30, [index, 0]));
+        assert_eq!(array.values(), before);
+    }
+    assert!(frame.diagnostics().unwrap().0.is_none());
+
+    let typed = OwnedArray::new(&mut frame);
+    assert_eq!(unsafe { wire::claim(ptr, 40, typed.0, ELEMENT_U8) }, Status::Normal as u32);
+    assert_eq!(unsafe { wire::insert(ptr, 41, typed.0, 0, 9) }, Status::Normal as u32);
+    assert_eq!(unsafe { wire::insert(ptr, 42, typed.0, 0, 256) }, Status::Fault as u32);
+    assert_eq!(primary(&frame), (ARRAY_INSERT_ELEMENT_MISMATCH, 42, [OUT_OF_RANGE, 0]));
+    assert_eq!(typed.values(), ["9"]);
+    assert_eq!(unsafe { wire::insert(ptr, 43, typed.0, 1, 10) }, Status::Normal as u32);
+    assert_eq!(typed.values(), ["9", "10"]);
+    assert_eq!(primary(&frame), (ARRAY_INSERT_ELEMENT_MISMATCH, 42, [OUT_OF_RANGE, 0]));
+}
+
 #[test]
 fn checked_array_seven_wire_tags_adopt_and_preserve_exact_rejections() {
     let _guard = crate::test_support::handle_registry_test_lock();
@@ -289,6 +328,7 @@ fn checked_array_seven_wire_tags_adopt_and_preserve_exact_rejections() {
 #[test]
 fn checked_array_payloads_keep_bool_f64_and_integer_distinct() {
     let _guard = crate::test_support::handle_registry_test_lock();
+    check_array_insert_positions_and_fault_details();
     let mut frame = FaultFrame::new();
     let array = OwnedArray::new(&mut frame);
     let ptr = pointer(&mut frame);
@@ -433,6 +473,7 @@ fn checked_array_malformed_inputs_preserve_out_frame_and_array() {
             assert_eq!(wire::i64(ptr, 1, handle, 1), 2);
             assert_eq!(wire::bool(ptr, 1, handle, 1), 2);
             assert_eq!(wire::f64(ptr, 1, handle, 1.0), 2);
+            assert_eq!(wire::insert(ptr, 1, handle, -1, 1), Status::InvalidContract as u32);
         }
         nyrt_handle_release_h(non_array as i64);
         for malformed in 0..3 {
@@ -443,6 +484,8 @@ fn checked_array_malformed_inputs_preserve_out_frame_and_array() {
                 _ => bad.suppressed_len = 9,
             }
             let bad_ptr = pointer(&mut bad);
+            let misaligned = bad_ptr.cast::<u8>().add(1).cast::<c_void>();
+            assert_eq!(wire::insert(misaligned, 1, array.0, 0, 1), Status::InvalidContract as u32);
             for invalid_ptr in [std::ptr::null_mut(), bad_ptr] {
                 assert_eq!(wire::new(invalid_ptr, 1, &mut out), 2);
                 assert_eq!(out, 777);
@@ -450,10 +493,28 @@ fn checked_array_malformed_inputs_preserve_out_frame_and_array() {
                 assert_eq!(wire::i64(invalid_ptr, 1, array.0, 1), 2);
                 assert_eq!(wire::bool(invalid_ptr, 1, array.0, 1), 2);
                 assert_eq!(wire::f64(invalid_ptr, 1, array.0, 1.0), 2);
+                assert_eq!(wire::insert(invalid_ptr, 1, array.0, 0, 1), Status::InvalidContract as u32);
             }
         }
     }
     assert_eq!(array.values(), before);
+    assert!(frame.diagnostics().unwrap().0.is_none());
+
+    let owned = hakorune_runtime::boxes::array::ArrayOwnedSlotDescriptor {
+        identity: 1,
+        profile: 1,
+        type_id: 91,
+        end_address: 2,
+        nullable: true,
+    };
+    with_array_box_direct(array.0, |array| array.claim_owned_slots(owned)).unwrap().unwrap();
+    for index in [-1, 0, 1] {
+        assert_eq!(unsafe { wire::insert(ptr, 1, array.0, index, 1) }, Status::InvalidContract as u32);
+    }
+    with_array_box_direct(array.0, |array| {
+        assert_eq!(array.len(), 0);
+        assert_eq!(array.claim_owned_slots(owned), Ok(()));
+    }).unwrap();
     assert!(frame.diagnostics().unwrap().0.is_none());
 }
 
