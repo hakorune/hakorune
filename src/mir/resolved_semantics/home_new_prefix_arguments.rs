@@ -34,8 +34,9 @@ pub(crate) fn issue_new_home_prefixes_with_arguments_v1(
     BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
     BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
     BTreeMap<OwnedExprSiteV1, Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>>,
+    Vec<crate::mir::resolved_control_flow::NoDisplacedHomeV1>,
 ) {
-    let (prefixes, _, _, observations, result_prefixes) = scan_new_home_flow(
+    let (prefixes, _, _, observations, result_prefixes, no_displaced_homes) = scan_new_home_flow(
         input,
         selected,
         parameters,
@@ -58,7 +59,7 @@ pub(crate) fn issue_new_home_prefixes_with_arguments_v1(
         &mut |_| Ok(None),
     )
     .unwrap_or_else(|never| match never {});
-    (prefixes, observations, result_prefixes)
+    (prefixes, observations, result_prefixes, no_displaced_homes)
 }
 
 /// Readiness probe for the caller-side `new` gate. The verified-completion

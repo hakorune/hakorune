@@ -419,6 +419,7 @@ pub(crate) fn scan_new_home_flow<E>(
         BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
         BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
         BTreeMap<OwnedExprSiteV1, Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>>,
+        Vec<crate::mir::resolved_control_flow::NoDisplacedHomeV1>,
     ),
     E,
 > {
@@ -435,6 +436,7 @@ pub(crate) fn scan_new_home_flow<E>(
     let mut terminal_relations = BTreeMap::new();
     let mut argument_observations = BTreeMap::new();
     let mut result_prefixes = BTreeMap::new();
+    let mut no_displaced_homes = Vec::new();
     let function = input.function();
     // Capture demands are never covered by an entry loan — they keep the
     // named unavailability either way. A receiver demand is covered only by
@@ -486,6 +488,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 .iter()
                 .map(|site| (site.clone(), Err(HomePrefixUnavailableV1::SourceMismatch)))
                 .collect(),
+            no_displaced_homes,
         ));
     };
     let parameters: Vec<_> = parameters.into_iter().collect();
@@ -549,6 +552,7 @@ pub(crate) fn scan_new_home_flow<E>(
         maps: &mut maps,
         local_calls: &mut local_calls,
         terminal_relations: &mut terminal_relations,
+        no_displaced_homes: &mut no_displaced_homes,
         argument_observations: &mut argument_observations,
         result_prefixes: &mut result_prefixes,
         map_compatible,
@@ -644,6 +648,7 @@ pub(crate) fn scan_new_home_flow<E>(
         terminal_relations,
         argument_observations,
         result_prefixes,
+        no_displaced_homes,
     ))
 }
 

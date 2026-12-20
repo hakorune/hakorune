@@ -205,12 +205,20 @@ impl PrefixLocalFlow<'_> {
         binding: BindingRefV1,
         homes: &[LiveHomeV1],
     ) -> bool {
-        binding.owner() == self.input.owner()
-            && !homes.iter().any(|home| home.binding() == binding)
-            && matches!(
-                self.locals.get(&binding),
-                Some(StoredLocal::Trivial(Some(SourceScalarKind::Integer)))
-            )
+        matches!(self.local_without_home(binding, homes), Some(StoredLocal::Trivial(Some(SourceScalarKind::Integer))))
+    }
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn displaced_home_absent(
+        &self,
+        binding: BindingRefV1,
+        homes: &[LiveHomeV1],
+    ) -> bool {
+        matches!(self.local_without_home(binding, homes),
+            Some(StoredLocal::Trivial(Some(SourceScalarKind::Integer)) | StoredLocal::Null))
+    }
+    fn local_without_home(&self, binding: BindingRefV1, homes: &[LiveHomeV1]) -> Option<&StoredLocal> {
+        (binding.owner() == self.input.owner() && !homes.iter().any(|home| home.binding() == binding))
+            .then(|| self.locals.get(&binding))
+            .flatten()
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn current_scalar_read_v1(
         &self,

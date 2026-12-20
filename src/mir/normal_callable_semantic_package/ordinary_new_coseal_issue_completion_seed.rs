@@ -23,26 +23,30 @@ pub(super) fn issue_plain_completion(
         Result<Rc<VerifiedFunctionCompletionV1>, FunctionCompletionVerificationErrorV1>,
     >,
     root_terminal_relation: &mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
+    take_no_displaced_homes: impl FnOnce() -> Vec<crate::mir::resolved_control_flow::NoDisplacedHomeV1>,
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
     let batch_slot = declaration.batch_slot();
     if seed_completion || app_main_integer_result {
-        let completion = Rc::new(verify_function_completion_v1(input).map_err(|issue| {
+        let mut completion = verify_function_completion_v1(input).map_err(|issue| {
             OrdinaryNewCoSealIssueV1::CompletionSeed(CallablePhysicalHeaderIssueV1::Completion {
                 _batch_slot: batch_slot,
                 _issue: issue,
             })
-        })?);
-        if app_main_integer_result {
-            if let Some(relation) =
-                issue_terminal_integer_literal_return_from_completion_v1(input, completion.as_ref())
-                    .map_err(OrdinaryNewCoSealIssueV1::RootTerminalSource)?
-            {
-                *root_completion = Some(Ok(Rc::clone(&completion)));
-                root_terminal_relation.insert(
-                    relation.return_site().clone(),
-                    TerminalRelationV1::IntegerLiteral(relation),
-                );
-            }
+        })?;
+        let relation = if app_main_integer_result {
+            issue_terminal_integer_literal_return_from_completion_v1(input, &completion)
+                .map_err(OrdinaryNewCoSealIssueV1::RootTerminalSource)?
+        } else {
+            None
+        };
+        completion.attach_no_displaced_homes(take_no_displaced_homes());
+        let completion = Rc::new(completion);
+        if let Some(relation) = relation {
+            *root_completion = Some(Ok(Rc::clone(&completion)));
+            root_terminal_relation.insert(
+                relation.return_site().clone(),
+                TerminalRelationV1::IntegerLiteral(relation),
+            );
         }
         if seed_completion {
             seeds

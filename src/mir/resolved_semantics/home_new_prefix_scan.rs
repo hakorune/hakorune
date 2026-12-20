@@ -1,7 +1,43 @@
 //! Per-statement source walk inside `scan_new_home_flow`: the loop owns no
 //! separate authority — every observation still lands in the caller's rows.
 use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
+use crate::mir::resolved_control_flow::NoDisplacedHomeV1;
+use crate::mir::resolved_semantics::{
+    ResolvedAssignmentTargetV1, ResolvedLocalWriteV1, VerifiedResolvedFunctionV1,
+};
 use super::*;
+
+fn no_displaced_home(
+    function: &VerifiedResolvedFunctionV1,
+    write: ResolvedLocalWriteV1<'_>,
+    locals: &PrefixLocalFlow<'_>,
+    homes: &HomesV1,
+) -> Option<NoDisplacedHomeV1> {
+    let assignment = write.replacement?;
+    let initializer = function.expression_source().sole_initializer(write.binding)?;
+    let origin = initializer.initializer_site()?.node();
+    let target = assignment.target_site();
+    if initializer.declaration_site() != write.declaration
+        || !write.is_direct_root()
+        || !matches!(origin.segments(), [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Initializer(_)])
+        || !origin.precedes_in_sequence(target.node())
+        || !locals.displaced_home_absent(write.binding, homes)
+    {
+        return None;
+    }
+    // The original declaration must still reach this write. A write anywhere
+    // before it or within its own RHS can change that generation.
+    if function.assignment_targets().any(|(site, destination)| {
+        site != target
+            && *destination == ResolvedAssignmentTargetV1::BindingRebind(write.binding)
+            && !target.node().precedes_in_sequence(site.node())
+    }) {
+        return None;
+    }
+    Some(NoDisplacedHomeV1::new(
+        assignment.statement_site().clone(), target.clone(), initializer.clone(),
+    ))
+}
 
 /// Inputs and observation destinations shared by every path of the scan.
 /// Each branch and Loop keeps its own local and Home state.
@@ -15,6 +51,7 @@ pub(super) struct PrefixWalkContext<'walk, 'source, E, Field> {
     pub(super) maps: &'walk mut Vec<MapHomeObservation>,
     pub(super) local_calls: &'walk mut Vec<LocalCallObservationV1>,
     pub(super) terminal_relations: &'walk mut BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
+    pub(super) no_displaced_homes: &'walk mut Vec<NoDisplacedHomeV1>,
     pub(super) argument_observations: &'walk mut BTreeMap<OwnedExprSiteV1, SelectedNewArgumentObservationV1>,
     pub(super) result_prefixes: &'walk mut BTreeMap<
         OwnedExprSiteV1,
@@ -115,7 +152,19 @@ pub(super) fn scan_statement_flow<'a, E>(
                 unavailable.get_or_insert(issue);
             }
         }
+        let assignment = if matches!(statement.node(), ASTNode::Assignment { .. }) {
+            input.body_shape().and_then(|shape| {
+                shape.assignment_sources().iter()
+                    .find(|row| row.statement_site() == statement.site())
+                    .and_then(|row| function.local_assignment_write(row))
+            })
+        } else {
+            None
+        };
         if unavailable.is_none() {
+            if let Some(row) = assignment.and_then(|write| no_displaced_home(function, write, locals, homes)) {
+                walk.no_displaced_homes.push(row);
+            }
             locals.observe_comparison_prefix_homes(statement.site(), homes);
             locals.observe_branch_text_ends_v1(statement.site(), homes);
         }
@@ -250,11 +299,7 @@ pub(super) fn scan_statement_flow<'a, E>(
             continue;
         }
         let ASTNode::Local { .. } = statement.node() else {
-            if let Some(write) = input.body_shape().and_then(|shape| {
-                shape.assignment_sources().iter()
-                    .find(|row| row.statement_site() == statement.site())
-                    .and_then(|row| function.local_assignment_write(row))
-            }) {
+            if let Some(write) = assignment {
                 if observe_external_write_v1(input, write, locals, homes, unavailable) {
                     continue;
                 }

@@ -120,7 +120,7 @@ pub(crate) fn verify_function_completion_with_new_homes_and_argument_observation
     if completion.owner() != input.owner() {
         return Ok(Err(FunctionCompletionVerificationErrorV1::OwnerClosureMismatch));
     }
-    let (prefixes, homes, terminal_relations, argument_observations, result_prefixes) =
+    let (prefixes, homes, terminal_relations, argument_observations, result_prefixes, no_displaced_homes) =
         crate::mir::resolved_semantics::home_new_prefix::scan_new_home_flow(
             input,
             selected,
@@ -141,6 +141,7 @@ pub(crate) fn verify_function_completion_with_new_homes_and_argument_observation
             object_return,
         )?;
     completion.attach_root_home_flow(homes);
+    completion.attach_no_displaced_homes(no_displaced_homes);
     Ok(Ok((
         completion,
         prefixes,
