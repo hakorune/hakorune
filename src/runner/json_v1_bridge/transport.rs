@@ -362,7 +362,7 @@ fn validate_function(
     if let Some(objects) = &profile.objects {
         objects.validate_handles(&function, carriers.as_deref(), &projected)?;
         exit::restore_exit_contract(&mut function, contract, carriers.as_deref())?;
-        objects.validate_text(&function)?;
+        objects.validate_text(value, &function)?;
         crate::mir::public_seed_profile::verify_document_string_operands(&function)?;
     }
     if profile.version.seed() {

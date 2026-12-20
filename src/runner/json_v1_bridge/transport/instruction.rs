@@ -55,7 +55,9 @@ pub(super) fn parse(
             if let Some(hint) = row.get("dst_type") {
                 profile.ty(hint)?;
             }
-            if row.get("cmp_kind").is_some() {
+            if row.get("cmp_kind").is_some_and(|kind|
+                !(profile.objects.is_some() && op == "compare" && kind == "string"
+                    && matches!(row["operation"].as_str(), Some("==" | "!=")))) {
                 return Err(error("compare-kind-outside-profile"));
             }
             let operation = string(row, "operation")?;

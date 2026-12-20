@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::shape::{array, boolean, error, fields, handle_name, id, id_value, string};
+use crate::mir::value_origin::{build_value_def_map, ValueDefMap, ValueOriginQueryContext};
 use crate::mir::{MirFunction, MirInstruction as MI, MirType, ValueId};
 use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
 use serde_json::Value;
@@ -21,6 +22,39 @@ pub(super) struct ObjectTable {
     rows: BTreeMap<u32, ObjectRow>,
     by_name: BTreeMap<String, u32>,
     used: RefCell<BTreeSet<u32>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TextOperand {
+    String,
+    UnannotatedFormal,
+    Other,
+}
+
+fn text_operand(
+    function: &MirFunction,
+    definitions: &ValueDefMap,
+    origins: &mut ValueOriginQueryContext<'_>,
+    value: ValueId,
+) -> TextOperand {
+    let origin = origins.origin(value);
+    if let Some(&(block, index)) = definitions.get(&origin) {
+        return match function.blocks[&block].instructions.get(index) {
+            Some(MI::Const { value: crate::mir::ConstValue::String(_), .. }) => TextOperand::String,
+            _ => TextOperand::Other,
+        };
+    }
+    let Some(index) = function.params.iter().position(|parameter| *parameter == origin) else {
+        return TextOperand::Other;
+    };
+    match function.signature.params.get(index) {
+        Some(MirType::String) => TextOperand::String,
+        Some(MirType::Unknown)
+            if function.metadata.declared_param_decls.get(index).is_some_and(|declaration|
+                declaration.declared_type_name.is_none() && !declaration.implicit_receiver) =>
+            TextOperand::UnannotatedFormal,
+        _ => TextOperand::Other,
+    }
 }
 
 impl ObjectTable {
@@ -211,7 +245,25 @@ impl ObjectTable {
 
     /// v3 text: a String value is a constant or the `+` of two Strings, and a
     /// String return matches the signature, both ways.
-    pub(super) fn validate_text(&self, function: &MirFunction) -> Result<(), String> {
+    pub(super) fn validate_text(&self, wire: &Value, function: &MirFunction) -> Result<(), String> {
+        let definitions = build_value_def_map(function);
+        let mut origins = ValueOriginQueryContext::new(function, &definitions);
+        for block in array(wire, "blocks")? {
+            for row in array(block, "instructions")? {
+                if row.get("cmp_kind").is_none() {
+                    continue;
+                }
+                // The hint describes this existing Eq/Ne. It cannot type the
+                // unannotated operand or select another MIR operation.
+                let left = text_operand(function, &definitions, &mut origins, ValueId::new(id(row, "lhs")?));
+                let right = text_operand(function, &definitions, &mut origins, ValueId::new(id(row, "rhs")?));
+                if left == TextOperand::Other || right == TextOperand::Other
+                    || (left != TextOperand::String && right != TextOperand::String)
+                {
+                    return Err(error("compare-kind-outside-profile"));
+                }
+            }
+        }
         let mut types = function.metadata.value_types.clone();
         for row in function.blocks.values().flat_map(|block| block.all_instructions()) {
             if let MI::Const { dst, value: crate::mir::ConstValue::String(_) } = row {

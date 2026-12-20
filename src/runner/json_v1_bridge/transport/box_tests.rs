@@ -64,6 +64,17 @@ fn main_fn() -> Value {
         json!({"0": "i64"}), 1)
 }
 
+fn bare_document(function: Value) -> Value {
+    json!({
+        "schema_version": "1.0",
+        "canonical_transport_v1": {
+            "version": 3, "module_name": "main",
+            "callable_definitions": [], "object_definitions": []
+        },
+        "functions": [function]
+    })
+}
+
 pub(super) fn key(namespace: &str, owner: &str, name: &str) -> Value {
     json!({"namespace": namespace, "owner": owner, "name": name, "arity": 0})
 }
@@ -116,16 +127,29 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
             if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
     // The executable seed stays v2 alone.
     assert!(decode_string_seed(&document).is_err());
-    let empty = json!({
-        "schema_version": "1.0",
-        "canonical_transport_v1": {
-            "version": 3, "module_name": "main",
-            "callable_definitions": [], "object_definitions": []
-        },
-        "functions": [main_fn()]
-    });
+    let empty = bare_document(main_fn());
     parse_canonical_document_transport_v1(&empty.to_string()).unwrap();
     assert!(matches!(decode_string_seed(&empty), Err(reason) if reason.contains("/seed-version]")));
+
+    let mut compare = bare_document(function("main", json!(["unknown"]), "i1",
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]),
+        json!([{"id": 0, "instructions": [
+            {"op": "copy", "dst": 1, "src": 0},
+            {"op": "const", "dst": 2, "value": {"type": "string", "value": "text"}},
+            {"op": "compare", "operation": "==", "cmp_kind": "string", "lhs": 1, "rhs": 2, "dst": 3},
+            {"op": "ret", "value": 3}
+        ]}]),
+        json!([{"block": 0, "instructions": vec![span(); 3], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]),
+        json!({}), 4));
+    assert_eq!(parse_canonical_document_transport_v1(&compare.to_string()).unwrap(), compare);
+    let mut fake = compare.clone();
+    functions(&mut fake)[0]["metadata"]["value_types"]["1"] = json!("string");
+    functions(&mut fake)[0]["blocks"][0]["instructions"][1]["value"] =
+        json!({"type": "i64", "value": 1});
+    assert!(refused(&fake).contains("/compare-kind-outside-profile]"));
+    functions(&mut compare)[0]["blocks"][0]["instructions"][2]["operation"] = json!("<");
+    assert!(refused(&compare).contains("/compare-kind-outside-profile]"));
 }
 
 #[test]
