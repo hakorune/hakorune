@@ -113,48 +113,7 @@ fn handle_result_local_call_installs_owned_home_and_releases_at_exit() {
     function
         .install_root_ordinary_new_observation(observation)
         .unwrap();
-    // Result-kind drift: the Handle call result reclassified as I64.
-    let mut drifted = function.clone();
-    let mut changed = false;
-    for block in drifted.blocks.values_mut() {
-        if let Some(MirInstruction::Invoke {
-            operation:
-                InvokeOperation::Call {
-                    result: result @ InvokeCallResultKind::Handle,
-                    ..
-                },
-            ..
-        }) = &mut block.terminator
-        {
-            *result = InvokeCallResultKind::I64;
-            changed = true;
-            break;
-        }
-    }
-    assert!(changed);
-    assert!(
-        ledger.validate_after_compiler_finishing(&drifted).is_err(),
-        "result-kind drift must reject"
-    );
-    // Cleanup drift: the exit release targets a different value.
-    let mut drifted = function.clone();
-    let mut changed = false;
-    for block in drifted.blocks.values_mut() {
-        if let Some(MirInstruction::Invoke {
-            operation: InvokeOperation::HomeRelease { value, .. },
-            ..
-        }) = &mut block.terminator
-        {
-            *value = ValueId(999);
-            changed = true;
-            break;
-        }
-    }
-    assert!(changed);
-    assert!(
-        ledger.validate_after_compiler_finishing(&drifted).is_err(),
-        "cleanup-value drift must reject"
-    );
+    assert_handle_result_and_cleanup_drifts_reject(ledger, &function);
     ledger
         .validate_after_compiler_finishing(&function)
         .expect("finished handle-receive artifact");
@@ -369,48 +328,7 @@ fn lexical_handle_result_call_installs_owned_home_and_releases_at_exit() {
     function
         .install_root_ordinary_new_observation(observation)
         .unwrap();
-    // Result-kind drift: the Handle call result reclassified as I64.
-    let mut drifted = function.clone();
-    let mut changed = false;
-    for block in drifted.blocks.values_mut() {
-        if let Some(MirInstruction::Invoke {
-            operation:
-                InvokeOperation::Call {
-                    result: result @ InvokeCallResultKind::Handle,
-                    ..
-                },
-            ..
-        }) = &mut block.terminator
-        {
-            *result = InvokeCallResultKind::I64;
-            changed = true;
-            break;
-        }
-    }
-    assert!(changed);
-    assert!(
-        ledger.validate_after_compiler_finishing(&drifted).is_err(),
-        "result-kind drift must reject"
-    );
-    // Cleanup drift: the exit release targets a different value.
-    let mut drifted = function.clone();
-    let mut changed = false;
-    for block in drifted.blocks.values_mut() {
-        if let Some(MirInstruction::Invoke {
-            operation: InvokeOperation::HomeRelease { value, .. },
-            ..
-        }) = &mut block.terminator
-        {
-            *value = ValueId(999);
-            changed = true;
-            break;
-        }
-    }
-    assert!(changed);
-    assert!(
-        ledger.validate_after_compiler_finishing(&drifted).is_err(),
-        "cleanup-value drift must reject"
-    );
+    assert_handle_result_and_cleanup_drifts_reject(&ledger, &function);
     ledger
         .validate_after_compiler_finishing(&function)
         .expect("finished lexical handle-receive artifact");
@@ -574,5 +492,55 @@ fn handle_result_lane_rejects_mixed_class_multi_exit_callee() {
     assert!(
         package.is_err(),
         "a mixed-class multi-exit callee must fail closed"
+    );
+}
+
+/// Each drift is applied to its own copy of the normal function: a Handle
+/// call result reclassified as I64, and an exit release on another value.
+fn assert_handle_result_and_cleanup_drifts_reject(
+    ledger: &crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1,
+    function: &crate::mir::MirFunction,
+) {
+    // Result-kind drift: the Handle call result reclassified as I64.
+    let mut drifted = function.clone();
+    let mut changed = false;
+    for block in drifted.blocks.values_mut() {
+        if let Some(MirInstruction::Invoke {
+            operation:
+                InvokeOperation::Call {
+                    result: result @ InvokeCallResultKind::Handle,
+                    ..
+                },
+            ..
+        }) = &mut block.terminator
+        {
+            *result = InvokeCallResultKind::I64;
+            changed = true;
+            break;
+        }
+    }
+    assert!(changed);
+    assert!(
+        ledger.validate_after_compiler_finishing(&drifted).is_err(),
+        "result-kind drift must reject"
+    );
+    // Cleanup drift: the exit release targets a different value.
+    let mut drifted = function.clone();
+    let mut changed = false;
+    for block in drifted.blocks.values_mut() {
+        if let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::HomeRelease { value, .. },
+            ..
+        }) = &mut block.terminator
+        {
+            *value = ValueId(999);
+            changed = true;
+            break;
+        }
+    }
+    assert!(changed);
+    assert!(
+        ledger.validate_after_compiler_finishing(&drifted).is_err(),
+        "cleanup-value drift must reject"
     );
 }
