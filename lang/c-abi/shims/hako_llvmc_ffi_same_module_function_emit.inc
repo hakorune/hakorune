@@ -55,17 +55,13 @@
         return 1;
       }
 
-      auto int same_module_function_read_i64_const(
-          yyjson_val* ins,
-          long long* out) {
+      auto int same_module_function_register_i64_const(yyjson_val* ins, long long dst) {
         yyjson_val* value = ins ? yyjson_obj_get(ins, "value") : NULL;
         yyjson_val* ty = value ? yyjson_obj_get(value, "type") : NULL;
         yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
         const char* ty_s = ty && yyjson_is_str(ty) ? yyjson_get_str(ty) : NULL;
-        if (!(ty_s && !strcmp(ty_s, "i64") && yyjson_is_int(literal))) {
-          return 0;
-        }
-        if (out) *out = (long long)yyjson_get_sint(literal);
+        if (!(ty_s && !strcmp(ty_s, "i64") && yyjson_is_num(literal))) return 0;
+        if (remember_legacy_integer_literal(dst, literal)) publish_plain_i64_value(dst);
         return 1;
       }
 
@@ -316,9 +312,10 @@
         return 1;
       }
 
-      auto int same_module_function_record_phi(yyjson_val* ins, long long bid) {
+      auto int same_module_function_record_phi(yyjson_val* ins, long long bid, size_t ii) {
         struct BlockPhi* pb = ensure_phi_block(bid);
         struct PhiRec pr;
+        pr.source_index = ii;
         yyjson_val* vals = ins ? yyjson_obj_get(ins, "values") : NULL;
         yyjson_val* dst_type = ins ? yyjson_obj_get(ins, "dst_type") : NULL;
         const char* dst_type_s = ins ? read_str(ins, "dst_type") : NULL;

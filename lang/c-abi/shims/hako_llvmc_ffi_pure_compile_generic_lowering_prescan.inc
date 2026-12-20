@@ -82,14 +82,11 @@
                 return set_err_owned(err_out, msg);
               }
               yyjson_val* literal = vobj ? yyjson_obj_get(vobj, "value") : NULL;
-              /* The legacy integer reader returns 0 for unreadable payloads.
-               * Only register an integer that the reader actually consumed. */
-              if (!invocation->static_v2.frame && !yyjson_is_int(literal)) {
-                note_pure_unsupported_shape(bid, ii, op, "unsupported_constant_payload", NULL);
-                goto GEN_ABORT;
+              if (invocation->static_v2.frame) {
+                put_const(dst, (long long)yyjson_get_sint(literal));
+              } else if (!remember_legacy_integer_literal(dst, literal)) {
+                continue;
               }
-              long long v = (long long)yyjson_get_sint(literal);
-              put_const(dst, v);
               publish_plain_i64_value(dst);
             }
           } else if (strcmp(op, "newbox")==0) {

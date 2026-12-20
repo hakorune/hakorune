@@ -282,18 +282,13 @@
         if (!strcmp(op, "const")) {
           long long dst = read_int(ins, "dst");
           const char* sval = NULL;
-          long long ival = 0;
           if (same_module_function_read_string_const(ins, &sval)) {
             size_t byte_len = invocation->static_v2.frame ? yyjson_get_len(yyjson_obj_get(yyjson_obj_get(ins, "value"), "value")) : strlen(sval);
             put_str_const(dst, sval, byte_len);
             same_module_function_publish_i64_origin(dst, ORG_STRING);
             return 1;
           }
-          if (same_module_function_read_i64_const(ins, &ival)) {
-            put_const(dst, ival);
-            publish_plain_i64_value(dst);
-            return 1;
-          }
+          if (same_module_function_register_i64_const(ins, dst)) return 1;
           if (same_module_function_read_void_sentinel_const(ins)) {
             same_module_function_publish_void_sentinel_const(dst);
             return 1;
@@ -451,7 +446,7 @@
           return 1;
         }
         if (!strcmp(op, "phi")) {
-          return same_module_function_record_phi(ins, bid);
+          return same_module_function_record_phi(ins, bid, ii);
         }
         if (!strcmp(op, "binop")) {
           long long dst = read_int(ins, "dst");

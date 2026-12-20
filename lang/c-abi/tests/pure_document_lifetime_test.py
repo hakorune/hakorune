@@ -90,7 +90,23 @@ for bit in (0, 1):
         ):
             instructions[0]["value"] = value
             cases.append((f"unreadable-not-{name}", json.dumps(inverted), -1, 1, "generic",
-                          "reason=unsupported_constant_payload"))
+                          "first_op=unop owner_hint=unknown reason=unsupported_constant_payload"))
+        instructions[0]["value"] = {"type": "i1", "value": True}
+        earlier_refusal = copy.deepcopy(inverted)
+        earlier_refusal["functions"][0]["blocks"][0]["instructions"].insert(
+            0, {"op": "fault_frame_enter", "dst": 6, "mode": "root_owned"})
+        cases.append(("unreadable-after-earlier-refusal", json.dumps(earlier_refusal), -1, 1,
+                      "generic", "first_op=fault_frame_enter owner_hint=unknown reason=unknown_op"))
+        dead = copy.deepcopy(empty)
+        dead["functions"][0]["blocks"][0]["instructions"] = [
+            dict(const, dst=6, value={"type": "i1", "value": True}),
+            {"op": "copy", "dst": 7, "src": 6}, const, ret,
+        ]
+        cases.append(("dead-unreadable-copy", json.dumps(dead), 0, 1, "generic", None))
+        used = copy.deepcopy(dead)
+        used["functions"][0]["blocks"][0]["instructions"][-1] = dict(ret, value=7)
+        cases.append(("unreadable-ret-source", json.dumps(used), -1, 1,
+                      "generic", "reason=unsupported_constant_payload"))
 # Deferred storage failure: earlier schema validation wins, actual demand fails.
 oom_cases = []
 for fail_at, count in ((1, 1), (2, 17)):
@@ -138,10 +154,10 @@ with tempfile.TemporaryDirectory(prefix="hakorune-document-test-") as directory:
         if error:
             assert error in result.stderr, result
         assert output.exists() == (rc == 0), label
-        if label.startswith(("copied-bool-branch-", "legacy-not-")):
+        if label.startswith(("copied-bool-branch-", "legacy-not-")) or label == "dead-unreadable-copy":
             entry = Path(__file__).with_name("static_v2_ny_main_entry.c")
             exe = output.with_suffix(".exe")
             run_link(["cc", str(output), str(entry), "-o", str(exe)], check=True, capture_output=False, text=False)
-            truthy = label.endswith("1") != label.startswith("legacy-not-")
+            truthy = label == "dead-unreadable-copy" or label.endswith("1") != label.startswith("legacy-not-")
             assert subprocess.run([str(exe)]).returncode == (30 if truthy else 0)
         print(label, result.stdout.strip())

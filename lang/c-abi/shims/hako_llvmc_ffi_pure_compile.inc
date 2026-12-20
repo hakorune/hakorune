@@ -515,7 +515,7 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
       #undef consts
       #undef consts_n
       #undef const_by_reg
-      #undef const_by_reg_present
+      #undef const_by_reg_state
       #undef str_consts
       #undef str_consts_n
       #undef owned_str_consts

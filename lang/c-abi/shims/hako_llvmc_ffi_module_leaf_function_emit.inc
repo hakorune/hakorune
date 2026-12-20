@@ -15,7 +15,7 @@
                yyjson_is_str(ty) &&
                !strcmp(yyjson_get_str(ty), "i64") &&
                literal &&
-               yyjson_is_int(literal);
+               yyjson_is_num(literal);
       }
       auto int module_function_i64_leaf_binop_supported(const char* op) {
         return op &&
@@ -101,7 +101,7 @@
         }
         return 0;
       }
-      struct ModuleFunctionLeafConst { long long reg; long long val; };
+      struct ModuleFunctionLeafConst { long long reg; yyjson_val* literal; };
       struct ModuleFunctionLeafCopy { long long reg; long long src; };
       auto const char* module_function_i64_leaf_irop(const char* op) {
         if (!op) return NULL;
@@ -129,33 +129,20 @@
         }
         return reg;
       }
-      auto int module_leaf_has_const(
-          struct ModuleFunctionLeafConst* leaf_consts,
-          size_t leaf_consts_n,
-          long long reg,
-          long long* out) {
-        for (size_t i = 0; i < leaf_consts_n; i++) {
-          if (leaf_consts[i].reg == reg) {
-            if (out) *out = leaf_consts[i].val;
-            return 1;
-          }
-        }
-        return 0;
-      }
       auto int module_leaf_put_const(
           struct ModuleFunctionLeafConst* leaf_consts,
           size_t* leaf_consts_n,
           long long reg,
-          long long val) {
+          yyjson_val* literal) {
         for (size_t i = 0; i < *leaf_consts_n; i++) {
           if (leaf_consts[i].reg == reg) {
-            leaf_consts[i].val = val;
+            leaf_consts[i].literal = literal;
             return 1;
           }
         }
         if (*leaf_consts_n >= 1024) return 0;
         leaf_consts[*leaf_consts_n].reg = reg;
-        leaf_consts[*leaf_consts_n].val = val;
+        leaf_consts[*leaf_consts_n].literal = literal;
         (*leaf_consts_n)++;
         return 1;
       }
@@ -176,7 +163,7 @@
         (*aliases_n)++;
         return 1;
       }
-      auto void module_leaf_format_i64_ref(
+      auto int module_leaf_format_i64_ref(
           char* out,
           size_t out_cap,
           struct ModuleFunctionLeafConst* leaf_consts,
@@ -185,12 +172,15 @@
           size_t aliases_n,
           long long reg) {
         long long base = module_leaf_resolve_copy_source_reg(aliases, aliases_n, reg);
-        long long cv = 0;
-        if (module_leaf_has_const(leaf_consts, leaf_consts_n, base, &cv)) {
-          snprintf(out, out_cap, "%lld", cv);
-        } else {
-          snprintf(out, out_cap, "%%r%lld", base);
+        for (size_t i = 0; i < leaf_consts_n; i++) {
+          if (leaf_consts[i].reg != base) continue;
+          yyjson_val* literal = leaf_consts[i].literal;
+          if (!yyjson_is_int(literal)) return 0;
+          snprintf(out, out_cap, "%lld", (long long)yyjson_get_sint(literal));
+          return 1;
         }
+        snprintf(out, out_cap, "%%r%lld", base);
+        return 1;
       }
       auto int emit_numeric_i64_leaf_function_definition(FILE* f, yyjson_val* fn) {
         hako_llvmc_generic_pure_function_view fn_view;
@@ -236,7 +226,7 @@
                     leaf_consts,
                     &leaf_consts_n,
                     dst,
-                    (long long)yyjson_get_sint(literal))) {
+                    literal)) {
               return -1;
             }
             continue;
@@ -271,22 +261,13 @@
                 !hako_llvmc_json_read_i64_field(ins, "rhs", &rhs)) {
               return -1;
             }
-            module_leaf_format_i64_ref(
-                lhs_ref,
-                sizeof(lhs_ref),
-                leaf_consts,
-                leaf_consts_n,
-                aliases,
-                aliases_n,
-                lhs);
-            module_leaf_format_i64_ref(
-                rhs_ref,
-                sizeof(rhs_ref),
-                leaf_consts,
-                leaf_consts_n,
-                aliases,
-                aliases_n,
-                rhs);
+            if (!module_leaf_format_i64_ref(lhs_ref, sizeof(lhs_ref), leaf_consts,
+                                            leaf_consts_n, aliases, aliases_n, lhs) ||
+                !module_leaf_format_i64_ref(rhs_ref, sizeof(rhs_ref), leaf_consts,
+                                            leaf_consts_n, aliases, aliases_n, rhs)) {
+              note_pure_unsupported_shape(block_view.id, ii, op, "unsupported_constant_payload", name);
+              return -1;
+            }
             fprintf(f, "  %%r%lld = %s i64 %s, %s\n", dst, irop, lhs_ref, rhs_ref);
             continue;
           }
@@ -294,14 +275,11 @@
             long long value = 0;
             char value_ref[64];
             if (!hako_llvmc_json_read_i64_field(ins, "value", &value)) return -1;
-            module_leaf_format_i64_ref(
-                value_ref,
-                sizeof(value_ref),
-                leaf_consts,
-                leaf_consts_n,
-                aliases,
-                aliases_n,
-                value);
+            if (!module_leaf_format_i64_ref(value_ref, sizeof(value_ref), leaf_consts,
+                                            leaf_consts_n, aliases, aliases_n, value)) {
+              note_pure_unsupported_shape(block_view.id, ii, op, "unsupported_constant_payload", name);
+              return -1;
+            }
             fprintf(f, "  ret i64 %s\n", value_ref);
             emitted_ret = 1;
             continue;

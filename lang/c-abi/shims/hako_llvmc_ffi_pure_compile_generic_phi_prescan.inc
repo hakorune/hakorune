@@ -1,6 +1,6 @@
 /* PHI registration remains owned by the generic prepass lexical scope. */
             struct BlockPhi* pb = ensure_phi_block(bid); if (!pb) { goto GEN_END; }
-            struct PhiRec pr; pr.dst = read_int(ins, "dst"); pr.in_n=0; pr.explicit_type=0;
+            struct PhiRec pr; pr.dst = read_int(ins, "dst"); pr.in_n=0; pr.explicit_type=0; pr.source_index=ii;
             yyjson_val* dst_type = yyjson_obj_get(ins, "dst_type");
             const char* dst_type_s = read_str(ins, "dst_type");
             int explicit_phi_ty = T_NONE;

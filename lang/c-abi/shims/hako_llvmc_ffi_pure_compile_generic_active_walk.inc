@@ -88,7 +88,7 @@
           }
         }
         // phi first
-        for (int pi=0; pi<phi_n; pi++) if (phis[pi].bid==bid){ for (int r=0;r<phis[pi].rec_n;r++){ if (!emit_phi(bid, phis[pi].recs[r].dst, phis[pi].recs[r].in, phis[pi].recs[r].in_n)) goto GEN_ABORT; } }
+        for (int pi=0; pi<phi_n; pi++) if (phis[pi].bid==bid){ for (int r=0;r<phis[pi].rec_n;r++){ if (!emit_phi(bid, phis[pi].recs[r].source_index, phis[pi].recs[r].dst, phis[pi].recs[r].in, phis[pi].recs[r].in_n)) goto GEN_ABORT; } }
         if (!emit_static_v2_phi_originals(bid)) goto GEN_ABORT;
         if (bi == 0) {
           hako_llvmc_emit_direct_exact_runtime_mode_check(f, allocation_config->runtime_flags);
@@ -134,6 +134,11 @@
             generic_walk_trace_budget--;
           }
           if (strcmp(op, "phi")==0) continue; // already emitted
+          set_integer_consumer(bid, ii, op);
+          do {
       #include "hako_llvmc_ffi_pure_compile_generic_lowering_op_dispatch.inc"
+          } while (0);
+          set_integer_consumer(bid, ii, NULL);
+          if (lowering_state.unreadable_integer_consumed) goto GEN_ABORT;
         }
       }
