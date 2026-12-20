@@ -12,6 +12,31 @@ pub(super) fn issue_birth_calls_for_program(
     )],
     actuals: &[FinalizedBirthActualsV1],
 ) -> Result<Vec<CompiledEntryBirthCallV1>, String> {
+    let has_birth = |function: &super::super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>| {
+        function.blocks().iter().any(|block| {
+            block
+                .instructions()
+                .iter()
+                .copied()
+                .chain(std::iter::once(block.terminator()))
+                .any(|row| {
+                    matches!(
+                        row.instruction(),
+                        MirInstruction::Call(crate::mir::definitions::MirCall {
+                            callee: Callee::BirthConstructor { .. },
+                            ..
+                        })
+                    ) || matches!(row.instruction(), MirInstruction::Invoke {
+                        operation: InvokeOperation::Birth(_), .. })
+                })
+        })
+    };
+    if program.handoff().script_root().is_some() {
+        if !(births.is_empty() && actuals.is_empty()) || program.functions().iter().any(has_birth) {
+            return Err(fault("compiled-entry-script-birth"));
+        }
+        return Ok(Vec::new());
+    }
     let indexed = births.to_vec();
     for (i, actual) in actuals.iter().enumerate() {
         if actuals[..i].iter().any(|previous| previous.site() == actual.site())
@@ -40,25 +65,6 @@ pub(super) fn issue_birth_calls_for_program(
     for (caller_function_index, function) in program.functions().iter().enumerate() {
         let caller_function_index =
             u32::try_from(caller_function_index).map_err(|_| fault("compiled-entry-call-index"))?;
-        let has_birth = |function: &super::super::physical_program::PublishedLifecyclePhysicalFunctionV1<'_>| {
-            function.blocks().iter().any(|block| {
-                block
-                    .instructions()
-                    .iter()
-                    .copied()
-                    .chain(std::iter::once(block.terminator()))
-                    .any(|row| {
-                        matches!(
-                            row.instruction(),
-                            MirInstruction::Call(crate::mir::definitions::MirCall {
-                                callee: Callee::BirthConstructor { .. },
-                                ..
-                            })
-                        ) || matches!(row.instruction(), MirInstruction::Invoke {
-                            operation: InvokeOperation::Birth(_), .. })
-                    })
-            })
-        };
         let owner = match function.role() {
             PublishedLifecyclePhysicalFunctionRoleV1::Root { .. } => Some(root_owner),
             PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryUnit { key, .. }

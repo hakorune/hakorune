@@ -496,10 +496,11 @@ impl<'module> PublishedMirBackendView<'module> {
                 &referenced_ordinary_keys,
                 &ordinary_function_indices,
             )?;
-            let actuals = program
-                .handoff()
-                .birth_actuals()
-                .ok_or_else(|| fault("compiled-entry-actual-source-missing"))?;
+            let actuals = match program.handoff().script_root() {
+                Some(_) => &[],
+                None => program.handoff().birth_actuals()
+                    .ok_or_else(|| fault("compiled-entry-actual-source-missing"))?,
+            };
             let birth_calls = issue_birth_calls_for_program(&program, &birth_functions, actuals)?;
             let cleanup = issue_cleanup_coordinates(program.functions())?;
             (

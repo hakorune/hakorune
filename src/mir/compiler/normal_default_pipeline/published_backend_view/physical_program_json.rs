@@ -104,7 +104,7 @@ fn encode_program(
                         "terminator": {
                             "index": coordinates.index(block.id(), block.terminator().index())?,
                             "instruction": encode_instruction(
-                                block.terminator().field_ref(), block.terminator().instruction(),
+                                block.terminator().field_ref(), block.terminator().projected_instruction().as_ref(),
                                 &births, function_ordinal,
                                 diagnostic_site(
                                     diagnostic_sites, function_ordinal, block.id().0,

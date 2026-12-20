@@ -3,7 +3,7 @@
 use super::*;
 use std::collections::BTreeSet;
 
-pub(crate) use script_result::FinalizedScriptRootV1;
+pub(crate) use script_result::{FinalizedScriptNormalResultV1, FinalizedScriptRootV1};
 pub(in crate::mir::builder) use script_result::ScriptRootResultCheckV1;
 
 /// One completed root owns either the callable or Script source payload.
@@ -518,11 +518,15 @@ mod script_result {
     }
 
     #[derive(Debug)]
-    pub(crate) struct FinalizedScriptRootV1(ScriptRootResultCheckV1);
+    pub(crate) struct FinalizedScriptRootV1 {
+        check: ScriptRootResultCheckV1,
+        unit_exit: Option<(BasicBlockId, ValueId)>,
+    }
 
     #[derive(Debug, PartialEq)]
     struct ScriptExitImageV1 {
         normal: Vec<Option<(ValueId, FinalizedScriptNormalResultV1)>>,
+        unit_exit: Option<(BasicBlockId, ValueId)>,
         fault: Vec<MirInstruction>,
         uses_fault_frame: bool,
     }
@@ -556,7 +560,7 @@ mod script_result {
             })
         }
 
-        fn validate(&self, root: &MirFunction) -> Result<(), String> {
+        fn validate(&self, root: &MirFunction) -> Result<ScriptExitImageV1, String> {
             if self.signature != root.signature
                 || self.entry != root.entry_block
                 || !root.params.is_empty()
@@ -576,12 +580,17 @@ mod script_result {
             {
                 return Err(fault("fault-exit-drift"));
             }
-            Ok(())
+            Ok(actual)
         }
 
         pub(super) fn finish(self, root: &MirFunction) -> Result<FinalizedScriptRootV1, String> {
-            self.validate(root)?;
-            Ok(FinalizedScriptRootV1(self))
+            let actual = self.validate(root)?;
+            let unit_exit = if self.normal == FinalizedScriptNormalResultV1::Unit {
+                Some(actual.unit_exit.ok_or_else(|| fault("normal-definition-drift"))?)
+            } else {
+                None
+            };
+            Ok(FinalizedScriptRootV1 { check: self, unit_exit })
         }
     }
 
@@ -591,19 +600,31 @@ mod script_result {
                 .functions
                 .get(self.key())
                 .ok_or_else(|| fault("root-missing"))?;
-            self.0.validate(root)
+            let actual = self.check.validate(root)?;
+            if self.unit_exit.is_some() && actual.unit_exit != self.unit_exit {
+                return Err(fault("normal-value-drift"));
+            }
+            Ok(())
+        }
+
+        pub(crate) fn is_frame_free(&self) -> bool {
+            !self.check.exits.uses_fault_frame && self.check.exits.fault.is_empty()
+        }
+
+        pub(crate) fn unit_exit(&self) -> Option<(BasicBlockId, ValueId)> {
+            self.unit_exit
         }
 
         pub(crate) fn key(&self) -> &str {
-            &self.0.signature.name
+            &self.check.signature.name
         }
 
         pub(crate) fn entry(&self) -> BasicBlockId {
-            self.0.entry
+            self.check.entry
         }
 
         pub(crate) fn normal_result(&self) -> FinalizedScriptNormalResultV1 {
-            self.0.normal
+            self.check.normal
         }
     }
 
@@ -611,6 +632,7 @@ mod script_result {
         fn inspect(root: &MirFunction) -> Result<Self, String> {
             let geometry = FunctionVerificationGeometry::new(root);
             let mut normal = Vec::new();
+            let mut unit_exit = None;
             let mut fault_exits = Vec::new();
             for (&block, body) in &root.blocks {
                 if !geometry.reachable().contains(&block) {
@@ -632,6 +654,9 @@ mod script_result {
                                         .last()
                                         .ok_or_else(|| fault("normal-definition-drift"))?;
                                     let result = classify_result(root, value, origin);
+                                    if result == FinalizedScriptNormalResultV1::Unit {
+                                        unit_exit = Some((block, value));
+                                    }
                                     Ok::<_, String>((value, result))
                                 })
                                 .transpose()?,
@@ -648,6 +673,7 @@ mod script_result {
             }
             Ok(Self {
                 normal,
+                unit_exit,
                 fault: fault_exits,
                 uses_fault_frame: root
                     .blocks

@@ -60,6 +60,13 @@ impl FinalizedRootHandoffV1 {
         }
     }
 
+    pub(crate) fn script_root(&self) -> Option<&crate::mir::builder::FinalizedScriptRootV1> {
+        match self {
+            Self::Script { root, .. } => Some(root),
+            Self::Module { .. } | Self::Callable { .. } => None,
+        }
+    }
+
     pub(crate) fn root_key(&self) -> Option<&str> {
         match self {
             Self::Module { .. } | Self::Script { .. } => None,

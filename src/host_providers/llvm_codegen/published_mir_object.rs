@@ -163,7 +163,9 @@ fn prepare_published_view_program<'module, 'session>(
         // The portable root has no layout obligations. Other source cohorts
         // still use the finalized physical ABI input and its source checks;
         // a source counted Array always keeps its source publication check.
-        if view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1) {
+        if view.script_root().is_none()
+            && view.lifecycle_storage_profile().is_some_and(|profile| profile.wire_id() == 1)
+        {
             if let Some(root) = crate::mir::public_seed_profile::root(view.module())
                 .filter(|root| !crate::mir::public_seed_profile::uses_extended_text(root)
                     && !crate::mir::ownership_ssa::contains_counted_box_v1(root))
