@@ -43,17 +43,38 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             ("key", "root-key-drift"),
             ("signature", "root-owner-drift"),
             ("value", "normal-value-drift"),
+            ("unit-value", "normal-value-drift"),
+            ("integer-null", "normal-value-drift"),
+            ("foreign-value", "normal-definition-drift"),
             ("definition", "normal-value-drift"),
             ("duplicate-definition", "normal-definition-drift"),
             ("frame", "definition-count-drift"),
+            ("double-frame", "definition-count-drift"),
             ("fault", "normal-value-drift"),
         ] {
-            let completed = completed("local a = 10\n30");
+            let completed = completed(if mutation == "unit-value" {
+                "local a = 10"
+            } else {
+                "local a = 10\n30"
+            });
             let key = completed.root_validation.key().unwrap().to_owned();
             let error = check(completed, artifact, |module| {
                 if mutation == "missing" {
                     module.functions.remove(&key);
                     return;
+                }
+                let foreign_value = ValueId::new(u32::MAX - 2);
+                if mutation == "foreign-value" {
+                    let mut other = module.functions[&key].clone();
+                    other.signature.name = "foreign".to_string();
+                    let entry = other.entry_block;
+                    other.blocks.get_mut(&entry).unwrap().instructions.push(
+                        MirInstruction::Const {
+                            dst: foreign_value,
+                            value: ConstValue::Integer(30),
+                        },
+                    );
+                    module.functions.insert(other.signature.name.clone(), other);
                 }
                 let function = module.functions.get_mut(&key).unwrap();
                 let body = function.blocks.get_mut(&function.entry_block).unwrap();
@@ -61,7 +82,7 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
                     "entry" => function.entry_block = BasicBlockId::new(u32::MAX),
                     "key" => function.signature.name = "foreign".into(),
                     "signature" => function.signature.return_type = crate::mir::MirType::Bool,
-                    "value" => {
+                    "value" | "unit-value" => {
                         let earlier_integer = body
                             .instructions
                             .iter()
@@ -75,6 +96,14 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
                             .expect("other same-type result");
                         body.terminator = Some(MirInstruction::Return {
                             value: Some(earlier_integer),
+                        });
+                    }
+                    "integer-null" => {
+                        body.terminator = Some(MirInstruction::Return { value: None });
+                    }
+                    "foreign-value" => {
+                        body.terminator = Some(MirInstruction::Return {
+                            value: Some(foreign_value),
                         });
                     }
                     "definition" | "duplicate-definition" => {
@@ -101,11 +130,19 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
                             body.instructions.push(duplicate);
                         }
                     }
-                    "frame" => {
-                        body.instructions.push(MirInstruction::FaultFrameEnter {
-                            dst: ValueId::new(u32::MAX),
-                            mode: crate::mir::instruction::FaultFrameMode::Borrowed,
-                        });
+                    "frame" | "double-frame" => {
+                        use crate::mir::instruction::FaultFrameMode;
+                        let modes = if mutation == "frame" {
+                            &[FaultFrameMode::Borrowed][..]
+                        } else {
+                            &[FaultFrameMode::RootOwned, FaultFrameMode::RootOwned][..]
+                        };
+                        for (index, mode) in modes.iter().copied().enumerate() {
+                            body.instructions.push(MirInstruction::FaultFrameEnter {
+                                dst: ValueId::new(u32::MAX - index as u32),
+                                mode,
+                            });
+                        }
                     }
                     "fault" => {
                         body.terminator = Some(MirInstruction::ReturnFault {
@@ -178,6 +215,49 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
                 panic!("Script entry must survive: {source}");
             };
             assert_eq!(root.normal_result(), result, "{source}");
+        }
+    }
+    assert_script_process_physical_results();
+}
+
+fn assert_script_process_physical_results() {
+    use crate::mir::compiler::{
+        MirCompiler, NormalCompileRequestV1, NormalPublishedCompileOutcome,
+    };
+
+    for input in [None, Some(-1_i64), Some(0), Some(70), Some(255), Some(256)] {
+        let source = input.map_or_else(|| "void".to_string(), |value| value.to_string());
+        let source =
+            crate::mir::test_support::callable_source(&source, ParserBuildConfig::default());
+        let request =
+            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
+        let selection = MirCompiler::with_options(true)
+            .compile_normal_with_published(request, |view, verification| {
+                assert!(verification.is_ok());
+                let input = view.fit_input_v1().expect("Script Fit decided")?;
+                assert!(input.entry().births().is_empty());
+                assert!(input.diagnostic_sites().is_empty());
+                let json = crate::mir::emit_lifecycle_physical_abi_json(&input)?;
+                Ok(serde_json::from_str::<serde_json::Value>(&json).unwrap())
+            })
+            .unwrap();
+        let NormalPublishedCompileOutcome::Consumed(physical) = selection else {
+            panic!("Script result {input:?} should use the stored V4 Fit");
+        };
+        let root = &physical["functions"][0];
+        let block = &root["blocks"][0];
+        let returned = &block["terminator"]["instruction"]["value"];
+        if let Some(value) = input {
+            assert_eq!(root["role"], "root_i64");
+            assert!(
+                block["instructions"].as_array().unwrap().iter().any(|row| {
+                    row["instruction"]["dst"] == *returned && row["instruction"]["value"] == value
+                }),
+                "{physical}"
+            );
+        } else {
+            assert_eq!(root["role"], "root_unit");
+            assert!(returned.is_null());
         }
     }
 }

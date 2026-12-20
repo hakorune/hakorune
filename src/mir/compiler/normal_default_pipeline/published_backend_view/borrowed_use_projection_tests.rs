@@ -33,6 +33,7 @@ fn project(function: &MirFunction) -> PublishedLifecyclePhysicalFunctionV1<'_> {
                         instruction,
                         field_ref: None,
                         local_slot_copy: None,
+                        unit_return: false,
                     },
                 )
                 .collect(),
@@ -41,6 +42,7 @@ fn project(function: &MirFunction) -> PublishedLifecyclePhysicalFunctionV1<'_> {
                 instruction: row.terminator.as_ref().unwrap(),
                 field_ref: None,
                 local_slot_copy: None,
+                unit_return: false,
             },
             edges: Box::new([]),
         }]
