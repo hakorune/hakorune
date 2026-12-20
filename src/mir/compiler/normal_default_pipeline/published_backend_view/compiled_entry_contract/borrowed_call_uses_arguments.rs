@@ -188,17 +188,12 @@ impl BorrowedCallUses {
         array_set::entry(state, source, owner, function, &compare_sites)?;
         mul::entry(state, source, owner, function, &compare_sites)?;
         integer_return::entry(state, source, owner, function, &compare_sites)?;
-        for (_, formal, _) in source
-            .borrowed_ordinary_add_uses_v1(owner, function)?
-            .iter()
-        {
-            *state.add_admissions.entry(*formal).or_default() += 1;
+        // The same owner/function entry proof checked above lends its admitted uses directly.
+        for (_, formal, _) in entry.add_uses() {
+            *state.add_admissions.entry(formal).or_default() += 1;
         }
-        for (_, formal, _) in source
-            .borrowed_ordinary_array_element_uses_v1(owner, function)?
-            .iter()
-        {
-            *state.set_admissions.entry(*formal).or_default() += 1;
+        for (_, formal, _) in entry.array_element_uses() {
+            *state.set_admissions.entry(formal).or_default() += 1;
         }
         for (_, formal, _, _) in source
             .borrowed_ordinary_new_argument_uses_v1(owner, function)?
@@ -212,11 +207,8 @@ impl BorrowedCallUses {
         {
             *state.null_admissions.entry(*formal).or_default() += 1;
         }
-        for (_, formal, _) in source
-            .borrowed_ordinary_field_read_uses_v1(owner, function)?
-            .iter()
-        {
-            *state.field_admissions.entry(*formal).or_default() += 1;
+        for (_, formal, _) in entry.field_read_uses() {
+            *state.field_admissions.entry(formal).or_default() += 1;
         }
         let has_dynamic_equality = function.blocks.values().any(|block| {
             block.instructions.iter().any(|row| matches!(row, MirInstruction::Compare {

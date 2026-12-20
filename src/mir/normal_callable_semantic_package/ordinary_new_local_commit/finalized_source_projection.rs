@@ -434,54 +434,6 @@ impl FinalizedRootSourceHandoffV1 {
         self.ledger.has_borrowed_ordinary_entry_v1(owner)
     }
 
-    /// Same finalized entry proof, projecting only the admitted dominated
-    /// `+` operand uses: `(binding, formal, binary site)` triples. The
-    /// finished-function check runs through the same owner/function binding.
-    pub(in crate::mir) fn borrowed_ordinary_add_uses_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-    ) -> Result<Box<[(BindingRefV1, BindingRefV1, OwnedExprSiteV1)]>, String> {
-        let source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        Ok(source
-            .add_uses()
-            .map(|(binding, formal, binary)| (binding, formal, binary.clone()))
-            .collect())
-    }
-
-    /// Same finalized entry proof, projecting only the admitted dominated
-    /// `.set` element-value uses: `(binding, formal, call site)` triples.
-    /// The finished-function check runs through the same owner/function
-    /// binding as the alias copy projection.
-    pub(in crate::mir) fn borrowed_ordinary_array_element_uses_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-    ) -> Result<Box<[(BindingRefV1, BindingRefV1, OwnedExprSiteV1)]>, String> {
-        let source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        Ok(source
-            .array_element_uses()
-            .map(|(binding, formal, call)| (binding, formal, call.clone()))
-            .collect())
-    }
-
-    /// Same finalized entry proof, projecting only the admitted guarded
-    /// `formal.field` receiver uses: `(binding, formal, field-access site)`
-    /// triples dominated by an admitted null compare of the same formal.
-    /// The finished-function check runs through the same owner/function
-    /// binding as the alias copy projection.
-    pub(in crate::mir) fn borrowed_ordinary_field_read_uses_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-    ) -> Result<Box<[(BindingRefV1, BindingRefV1, OwnedExprSiteV1)]>, String> {
-        let source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-        Ok(source
-            .field_read_uses()
-            .map(|(binding, formal, site)| (binding, formal, site.clone()))
-            .collect())
-    }
-
     /// Same finalized entry proof, projecting each formal's co-sealed
     /// object view: `formal -> canonical object definition` only for
     /// formals whose incoming actuals agreed on one ordinary class.
