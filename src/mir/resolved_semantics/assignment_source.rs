@@ -8,7 +8,7 @@ use super::body_shape::{ShadowBodyShapeDraftV0, VerifiedResolvedBodyShapeInvento
 use super::source_site::{SourceExprSiteV1, SourceStmtSiteV1};
 use super::source_site::{SourcePathSegmentV1, SourcePathV1};
 use super::{
-    BindingKindV1, BindingOriginV1, BindingRefV1, ResolvedAssignmentTargetV1,
+    BindingKindV1, BindingOriginV1, BindingRefV1, ResolvedAssignmentTargetV1, ResolvedInitializerRelationV1,
     SourceBindingSiteV1, VerifiedResolvedFunctionV1,
 };
 use crate::ast::ASTNode;
@@ -54,7 +54,16 @@ pub(crate) struct ResolvedLocalWriteV1<'a> {
     pub(crate) replacement: Option<&'a ResolvedAssignmentSourceV1>,
 }
 
-impl ResolvedLocalWriteV1<'_> {
+impl<'a> ResolvedLocalWriteV1<'a> {
+    pub(crate) fn from_initializer(row: &'a ResolvedInitializerRelationV1) -> Option<Self> {
+        Some(Self {
+            binding: row.binding(),
+            declaration: row.declaration_site(),
+            value: row.initializer_site()?,
+            replacement: None,
+        })
+    }
+
     pub(crate) fn is_direct_root(self) -> bool {
         matches!(
             self.value.node().segments(),
@@ -113,14 +122,7 @@ impl VerifiedResolvedFunctionV1 {
         &'a self,
         shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
     ) -> impl Iterator<Item = ResolvedLocalWriteV1<'a>> + 'a {
-        let initializers = self.expression_source().initializers().filter_map(|row| {
-            Some(ResolvedLocalWriteV1 {
-                binding: row.binding(),
-                declaration: row.declaration_site(),
-                value: row.initializer_site()?,
-                replacement: None,
-            })
-        });
+        let initializers = self.expression_source().initializers().filter_map(ResolvedLocalWriteV1::from_initializer);
         initializers.chain(shape.into_iter().flat_map(|shape| {
             shape
                 .assignment_sources()

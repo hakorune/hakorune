@@ -12,7 +12,6 @@ use super::super::recursive_child_lowering::{
     drive_legacy_expression_v1, RawAstChildLoweringPortV1, RecursiveChildLoweringPortV1,
 };
 use super::super::vars::assignment_resolver::AssignmentResolverBox;
-use super::super::assignment_lowering::AssignmentDestination;
 use super::variable_assignment_completion::RawNoDisplacedHomeV1;
 
 pub(in crate::mir::builder) struct RawLegacyVariableAssignmentInputV1 {
@@ -104,14 +103,15 @@ where
     let variable_name = syntax.variable_name().to_string();
 
     AssignmentResolverBox::ensure_declared(builder, &variable_name)?;
-    let destination = match syntax.no_displaced_home {
-        Some(proof) => {
-            proof.validate(builder, &variable_name)?;
-            AssignmentDestination::NoDisplacedHome(proof)
-        }
-        None => AssignmentDestination::Legacy,
-    };
+    if let Some(proof) = syntax.no_displaced_home {
+        proof.validate(builder, &variable_name)?;
+    }
     let rhs_input = port.assignment_rhs_expression_input(input)?;
     let rhs = drive_legacy_expression_v1(builder, port, rhs_input)?;
-    builder.build_assignment_from_value_with_destination(variable_name, rhs, destination)
+    match syntax.no_displaced_home {
+        Some(proof) => builder.build_assignment_from_value_for_no_displaced_home_v1(
+            variable_name, rhs, proof,
+        ),
+        None => builder.build_assignment_from_value(variable_name, rhs),
+    }
 }

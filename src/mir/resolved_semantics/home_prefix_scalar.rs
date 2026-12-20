@@ -199,21 +199,25 @@ impl CurrentScalarReadV1 {
         }
     }
 }
+fn is_trivial_integer(local: &StoredLocal) -> bool {
+    matches!(local, StoredLocal::Trivial(Some(SourceScalarKind::Integer)))
+}
+
 impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn can_rebind_integer_v1(
         &self,
         binding: BindingRefV1,
         homes: &[LiveHomeV1],
     ) -> bool {
-        matches!(self.local_without_home(binding, homes), Some(StoredLocal::Trivial(Some(SourceScalarKind::Integer))))
+        self.local_without_home(binding, homes).is_some_and(is_trivial_integer)
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn displaced_home_absent(
         &self,
         binding: BindingRefV1,
         homes: &[LiveHomeV1],
     ) -> bool {
-        matches!(self.local_without_home(binding, homes),
-            Some(StoredLocal::Trivial(Some(SourceScalarKind::Integer)) | StoredLocal::Null))
+        self.local_without_home(binding, homes)
+            .is_some_and(|local| is_trivial_integer(local) || matches!(local, StoredLocal::Null))
     }
     fn local_without_home(&self, binding: BindingRefV1, homes: &[LiveHomeV1]) -> Option<&StoredLocal> {
         (binding.owner() == self.input.owner() && !homes.iter().any(|home| home.binding() == binding))

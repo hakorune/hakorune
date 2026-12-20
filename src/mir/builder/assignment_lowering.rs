@@ -5,7 +5,7 @@ use super::stmts::variable_assignment_completion::{CheckedRebindDestinationV1, R
 use super::{MirBuilder, ValueId};
 use crate::mir::MirInstruction;
 
-pub(in crate::mir::builder) enum AssignmentDestination<'a> {
+enum AssignmentDestination<'a> {
     Legacy,
     Checked(&'a CheckedRebindDestinationV1),
     NoDisplacedHome(&'a RawNoDisplacedHomeV1),
@@ -30,7 +30,20 @@ impl MirBuilder {
         self.build_assignment_from_value_with_destination(var_name, value_id, AssignmentDestination::Checked(destination))
     }
 
-    pub(in crate::mir::builder) fn build_assignment_from_value_with_destination(
+    pub(in crate::mir::builder) fn build_assignment_from_value_for_no_displaced_home_v1(
+        &mut self,
+        var_name: String,
+        value_id: ValueId,
+        destination: &RawNoDisplacedHomeV1,
+    ) -> Result<ValueId, String> {
+        self.build_assignment_from_value_with_destination(
+            var_name,
+            value_id,
+            AssignmentDestination::NoDisplacedHome(destination),
+        )
+    }
+
+    fn build_assignment_from_value_with_destination(
         &mut self, var_name: String, value_id: ValueId, destination: AssignmentDestination<'_>,
     ) -> Result<ValueId, String> {
         match destination {

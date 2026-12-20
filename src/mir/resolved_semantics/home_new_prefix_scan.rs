@@ -15,12 +15,12 @@ fn no_displaced_home(
 ) -> Option<NoDisplacedHomeV1> {
     let assignment = write.replacement?;
     let initializer = function.expression_source().sole_initializer(write.binding)?;
-    let origin = initializer.initializer_site()?.node();
+    let initial_write = ResolvedLocalWriteV1::from_initializer(initializer)?;
     let target = assignment.target_site();
-    if initializer.declaration_site() != write.declaration
+    if initial_write.declaration != write.declaration
         || !write.is_direct_root()
-        || !matches!(origin.segments(), [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Initializer(_)])
-        || !origin.precedes_in_sequence(target.node())
+        || !initial_write.is_direct_root()
+        || !initial_write.value.node().precedes_in_sequence(target.node())
         || !locals.displaced_home_absent(write.binding, homes)
     {
         return None;
