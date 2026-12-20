@@ -203,7 +203,7 @@ pub(in crate::mir) use ordinary_new_coseal::{
     LocalFieldReadSourceV1, OriginalScalarAppendV1, StoredChildFieldSourceV1,
 };
 pub(crate) use ordinary_new_coseal::{
-    HomeCleanupActionV1, PendingChildPhysicalValidationV1, PreparedRootLexicalCallBindingGroupV1, RootHomeReleaseSubjectV1,
+    HomeCleanupActionV1, PreparedRootLexicalCallBindingGroupV1, RootHomeReleaseSubjectV1,
     PreparedStaticTerminalPacketV1, RootHomeFaultSequencesV1,
     RootHomeReleaseOriginV1,
 };

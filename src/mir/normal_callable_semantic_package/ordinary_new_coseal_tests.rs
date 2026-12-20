@@ -672,6 +672,12 @@ fn late_constructor_plan_refusals_keep_every_claim_and_abi_row() {
             ledger.birth_site_index.borrow()
         )
     };
+    let refused = |ledger: &mut OrdinaryNewClaimLedgerV1, expected: &str| {
+        let before = snapshot(ledger);
+        let error = ledger.install_late_constructor_plan_v1(row, plan).unwrap_err();
+        assert_eq!(error, format!("[freeze:contract][constructor-unit/{expected}]"));
+        assert_eq!(snapshot(ledger), before, "a refused plan rewrites no claim or ABI row");
+    };
     let sites: Vec<_> = ledger.pending_claims_for_test().keys().cloned().collect();
     assert_eq!(sites.len(), 2);
     let (first, second) = (sites[0].clone(), sites[1].clone());
@@ -684,31 +690,16 @@ fn late_constructor_plan_refusals_keep_every_claim_and_abi_row() {
         &mut ledger.unacquired_new.local_mut_for_test().get_mut(&first).unwrap().core.constructor,
         OrdinaryNewConstructorDispositionV1::NoBirthZero,
     );
-    let before = snapshot(ledger);
-    assert_eq!(
-        ledger.install_late_constructor_plan_v1(row, plan).unwrap_err(),
-        "[freeze:contract][constructor-unit/new-birth-missing]"
-    );
-    assert_eq!(snapshot(ledger), before, "a refused plan rewrites no claim or ABI row");
+    refused(ledger, "new-birth-missing");
     ledger.unacquired_new.local_mut_for_test().get_mut(&first).unwrap().core.constructor = birth;
     // A drifted second claim: refused before the first matching claim changes.
     ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
-    let before = snapshot(ledger);
-    assert_eq!(
-        ledger.install_late_constructor_plan_v1(row, plan).unwrap_err(),
-        "[freeze:contract][constructor-unit/new-source-drift]"
-    );
-    assert_eq!(snapshot(ledger), before, "a refused plan rewrites no claim or ABI row");
+    refused(ledger, "new-source-drift");
     ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity -= 1;
     // After any take the plan is refused first, whatever the claims hold.
     ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
     ledger.try_take(&first, "Pair", 1).unwrap().expect("first Pair claim taken");
-    let before = snapshot(ledger);
-    assert_eq!(
-        ledger.install_late_constructor_plan_v1(row, plan).unwrap_err(),
-        "[freeze:contract][constructor-unit/late-after-take]"
-    );
-    assert_eq!(snapshot(ledger), before);
+    refused(ledger, "late-after-take");
 }
 
 /// Answer rn1rest §4-1: a local claim takes its Birth ABI out before the

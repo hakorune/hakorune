@@ -19,19 +19,6 @@ pub(crate) enum NewEmissionUnavailableV1 {
 /// `Ok` is a prepared emission; `Err` is the retained cause. A refusal of the plan itself is the outer `Err(String)`.
 pub(crate) type NewEmissionSelectionV1 = Result<(), NewEmissionUnavailableV1>;
 
-pub(crate) struct PendingChildPhysicalValidationV1<'ledger> {
-    ledger: &'ledger OrdinaryNewClaimLedgerV1,
-    owner: FunctionOwnerIdV1,
-    state: ChildPhysicalValidation,
-}
-
-impl PendingChildPhysicalValidationV1<'_> {
-    pub(crate) fn commit_after_collected(self) {
-        let mut states = self.ledger.child_physical_validation.borrow_mut();
-        assert!(states.insert(self.owner, self.state).is_none());
-    }
-}
-
 impl OrdinaryNewClaimLedgerV1 {
     /// Shared prepared-state computation from the borrowed claim core: ABI
     /// check, reclaim origin and prior-Home unwind operands. `prior_homes` carries the caller's
@@ -422,21 +409,12 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    /// Registers the child only after every check passed.
     pub(crate) fn validate_finalized_child_emissions(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
     ) -> Result<(), String> {
-        self.prepare_child_physical_validation(owner, function)?
-            .commit_after_collected();
-        Ok(())
-    }
-
-    fn prepare_child_physical_validation(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-    ) -> Result<PendingChildPhysicalValidationV1<'_>, String> {
         if self.child_physical_validation.borrow().contains_key(&owner) {
             return Err(freeze("duplicate-child-physical-validation"));
         }
@@ -445,17 +423,32 @@ impl OrdinaryNewClaimLedgerV1 {
         self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
 
         self.validate_root_home_exit(owner, function, None)?;
+        let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
+        let state = ChildPhysicalValidation::Checked {
+            symbol: function.signature.name.clone(),
+            boundary,
+        };
+        assert!(self.child_physical_validation.borrow_mut().insert(owner, state).is_none());
+        Ok(())
+    }
+
+    /// The draft boundary of a child or root owner, after that owner's own earlier checks.
+    pub(super) fn capture_owner_physical_boundary_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        function: &MirFunction,
+    ) -> Result<physical_boundary::PhysicalBoundary, String> {
         self.validate_root_cleanup_shape(owner, function)?;
         let bindings = self.lifecycle_bindings(owner)?;
         let copies = self.source_local_copies(owner)?;
         let mut aliases = self.borrowed_ordinary_alias_bindings_v1(owner)?;
         aliases.extend(self.field_alias_copy_bindings_v1(owner)?);
-        let source_phi_roles: std::collections::BTreeMap<_, _> = self
+        let source_phi_roles = self
             .recorded_loop_cond_after_blocks(owner, function, &bindings)?
             .into_iter()
             .map(|(block, phis)| (block, (phis, None)))
             .collect();
-        let boundary = physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
+        physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
             function,
             &bindings,
             &copies,
@@ -463,15 +456,7 @@ impl OrdinaryNewClaimLedgerV1 {
             &source_phi_roles,
             &self.recorded_source_loop_roles_v2(owner),
             &self.initializer_optional_bindings_v1(owner, function)?,
-        )?;
-        Ok(PendingChildPhysicalValidationV1 {
-            ledger: self,
-            owner,
-            state: ChildPhysicalValidation::Checked {
-                symbol: function.signature.name.clone(),
-                boundary,
-            },
-        })
+        )
     }
 
     /// Called after all New overrides, never merely after Birth returns.

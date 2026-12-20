@@ -38,6 +38,34 @@ pub(super) fn call_site_of(
         .unwrap_or_else(|| panic!("call site for {selector} not found"))
 }
 
+/// The Driver and Main tail of every `assert_call_result_receiver` source.
+const DRIVER_AND_MAIN: &str = r#"box Driver {
+    init { maker }
+    birth() { me.maker = new TreeMaker() }
+    go(maker): i64 {
+        local i = 0
+        local out = 0
+        loop(i < 2) {
+            local node = maker.make(i)
+            local v = node.check()
+            out = out + v
+            i = i + 1
+        }
+        return out
+    }
+    run(): i64 {
+        local maker = me.maker
+        return me.go(maker)
+    }
+}
+static box Main {
+    main() {
+        local d = new Driver()
+        return d.run()
+    }
+}
+"#;
+
 const PARAM_RECEIVER_SOURCE: &str = r#"
 box ParamStore {
     birth() { }
@@ -313,31 +341,6 @@ box TreeMaker {
     birth() { }
     make(i) { return new TreeNode(i) }
 }
-box Driver {
-    init { maker }
-    birth() { me.maker = new TreeMaker() }
-    go(maker): i64 {
-        local i = 0
-        local out = 0
-        loop(i < 2) {
-            local node = maker.make(i)
-            local v = node.check()
-            out = out + v
-            i = i + 1
-        }
-        return out
-    }
-    run(): i64 {
-        local maker = me.maker
-        return me.go(maker)
-    }
-}
-static box Main {
-    main() {
-        local d = new Driver()
-        return d.run()
-    }
-}
 "#,
         Some("TreeNode"),
         false,
@@ -370,31 +373,6 @@ box TreeMaker {
         return new OtherNode(i)
     }
 }
-box Driver {
-    init { maker }
-    birth() { me.maker = new TreeMaker() }
-    go(maker): i64 {
-        local i = 0
-        local out = 0
-        loop(i < 2) {
-            local node = maker.make(i)
-            local v = node.check()
-            out = out + v
-            i = i + 1
-        }
-        return out
-    }
-    run(): i64 {
-        local maker = me.maker
-        return me.go(maker)
-    }
-}
-static box Main {
-    main() {
-        local d = new Driver()
-        return d.run()
-    }
-}
 "#,
         None,
         false,
@@ -419,31 +397,6 @@ box TreeMaker {
         local marker = i
     }
 }
-box Driver {
-    init { maker }
-    birth() { me.maker = new TreeMaker() }
-    go(maker): i64 {
-        local i = 0
-        local out = 0
-        loop(i < 2) {
-            local node = maker.make(i)
-            local v = node.check()
-            out = out + v
-            i = i + 1
-        }
-        return out
-    }
-    run(): i64 {
-        local maker = me.maker
-        return me.go(maker)
-    }
-}
-static box Main {
-    main() {
-        local d = new Driver()
-        return d.run()
-    }
-}
 "#,
         None,
         false,
@@ -466,31 +419,6 @@ box TreeMaker {
     init { spare }
     birth() { me.spare = new TreeNode(0) }
     make(i) { return me.spare }
-}
-box Driver {
-    init { maker }
-    birth() { me.maker = new TreeMaker() }
-    go(maker): i64 {
-        local i = 0
-        local out = 0
-        loop(i < 2) {
-            local node = maker.make(i)
-            local v = node.check()
-            out = out + v
-            i = i + 1
-        }
-        return out
-    }
-    run(): i64 {
-        local maker = me.maker
-        return me.go(maker)
-    }
-}
-static box Main {
-    main() {
-        local d = new Driver()
-        return d.run()
-    }
 }
 "#,
         None,
@@ -532,12 +460,14 @@ fn assert_driver_receiver(
     assert!(rows.next().is_none(), "only one source target may own the site");
 }
 
+/// `boxes` declares TreeNode and TreeMaker; the shared Driver and Main tail follows.
 fn assert_call_result_receiver(
-    source: &str,
+    boxes: &str,
     expected_class: Option<&str>,
     expects_writer_loan: bool,
 ) {
-    with_source_preflight_fixture(source, |fixture| {
+    let source = [boxes, DRIVER_AND_MAIN].concat();
+    with_source_preflight_fixture(&source, |fixture| {
         let maker = CanonicalSameModuleCallableKeyV1::instance_box_method("TreeMaker", "make", 1);
         let result_class = expected_class.map(|class| OrdinaryNewResultClassV1::Object(class.into()));
         assert_eq!(fixture.classes.get(&maker), result_class.as_ref());

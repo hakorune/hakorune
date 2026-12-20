@@ -682,9 +682,7 @@ use call_received::{
 };
 #[path = "ordinary_new_local_commit/emission_prepare.rs"]
 mod emission_prepare;
-pub(crate) use emission_prepare::{
-    NewEmissionSelectionV1, NewEmissionUnavailableV1, PendingChildPhysicalValidationV1,
-};
+pub(crate) use emission_prepare::{NewEmissionSelectionV1, NewEmissionUnavailableV1};
 #[path = "ordinary_new_local_commit/call_validation_context.rs"]
 mod call_validation_context;
 #[path = "ordinary_new_local_commit/emission_validation.rs"]
