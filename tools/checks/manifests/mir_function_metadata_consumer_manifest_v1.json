@@ -4793,7 +4793,7 @@
      "src/mir/builder/new_expression.rs"
     ],
     "anchors": [
-     "src/mir/builder/new_expression.rs:286:named_array_field_allocations"
+     "src/mir/builder/new_expression.rs:283:named_array_field_allocations"
     ],
     "count": 1,
     "kind": "observed_mutation"

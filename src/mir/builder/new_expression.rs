@@ -183,17 +183,14 @@ impl PreparedRawNewExpressionV1 {
         // An unavailable argument co-seal stays a retained claim — truthfully
         // unavailable rather than a hard error at take time.
         let claim = match claim {
-            Some(claim) => {
-                let selected = port.prepare_ordinary_new_emission(builder, &claim)?;
-                Some((selected, OrdinaryNewClaimTakeV1::Local(claim)))
-            }
-            None => match port.try_take_result_new_claim(&self.class, arguments.len())? {
-                Some(claim) => {
-                    let selected = port.prepare_result_new_emission(builder, &claim)?;
-                    Some((selected, OrdinaryNewClaimTakeV1::Result(claim)))
-                }
-                None => None,
-            },
+            Some(claim) => Some(OrdinaryNewClaimTakeV1::Local(claim)),
+            None => port
+                .try_take_result_new_claim(&self.class, arguments.len())?
+                .map(OrdinaryNewClaimTakeV1::Result),
+        };
+        let claim = match claim {
+            Some(claim) => Some((port.prepare_new_claim(builder, &claim)?, claim)),
+            None => None,
         };
         if crate::config::env::builder_mir_compile_trace() {
             eprintln!(

@@ -62,10 +62,11 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
     ) -> Result<crate::mir::ValueId, String> {
         Err("[freeze:contract][root-home-unit-exit/no-physical-owner]".into())
     }
-    fn prepare_ordinary_new_emission(
+    /// Prepare one taken New claim, local or return-position.
+    fn prepare_new_claim(
         &mut self,
         _builder: &crate::mir::MirBuilder,
-        _claim: &crate::mir::normal_callable_semantic_package::OrdinaryNewAdmissionClaimV1,
+        _claim: &crate::mir::builder::new_expression::OrdinaryNewClaimTakeV1,
     ) -> Result<crate::mir::normal_callable_semantic_package::NewEmissionSelectionV1, String> {
         Err("[freeze:contract][raw-ordinary-new/no-physical-owner]".into())
     }
@@ -90,14 +91,6 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
         String,
     > {
         Ok(None)
-    }
-
-    fn prepare_result_new_emission(
-        &mut self,
-        _builder: &crate::mir::MirBuilder,
-        _claim: &crate::mir::normal_callable_semantic_package::OrdinaryNewResultClaimV1,
-    ) -> Result<crate::mir::normal_callable_semantic_package::NewEmissionSelectionV1, String> {
-        Err("[freeze:contract][raw-ordinary-new/no-physical-owner]".into())
     }
 
     fn prepare_owned_array_construction(
