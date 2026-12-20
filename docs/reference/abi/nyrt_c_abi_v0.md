@@ -348,6 +348,16 @@ and no checked site may equal the required unsigned `process_result_site`.
 Ordinary Call does not acquire a synthetic checked site. Empty layouts still
 come from the existing canonical definitions and selected storage profile.
 
+A standard V4 program can use the existing `root_unit` role for function 0.
+The root has no parameters or receiver and its entry has no incoming edge.
+Its body issues and uses no Fault frame or diagnostic site. The process
+entry initializes its root-owned frame once, and each initialized exit
+disposes it once. A Normal Unit return has no pending Fault or live owned
+state and uses the JSON value `null`. The process-result site belongs to the
+exit check. Unit returns status 0. I64 returns 0 through 255 directly, and an
+out-of-range value records `ExitCodeOutOfRange` at the process-result site.
+An unhandled Fault is reported once and returns status 70.
+
 Checked Dynamic acquisition accepts
 `{"kind":"dynamic_materialize_borrowed","scalar":{"kind":"static_text","value":V},"site":S}`
 when the original `const_string` for `V` reaches the Invoke. The compiler

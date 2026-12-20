@@ -465,6 +465,7 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
        it needs no frame of its own; its process entry then initializes the
        frame once for the exit check. A Birth with no frame uses may omit the
        borrowed-frame projection; SSA validation still rejects undefined uses. */
+    if (frames && !fi && lv4_is(fn->function, "role", "root_unit")) return 0;
     if (!entry || frames > 1 || (!fi && frames != 1 && (frames || lv4_needs_fault_frame(fn))) ||
         lv4_pred_count(fn, entry->id)) return 0;
     if (!fi) in->root_frame_at_entry = frames == 0;
