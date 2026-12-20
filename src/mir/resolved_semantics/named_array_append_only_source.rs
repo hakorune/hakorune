@@ -525,8 +525,12 @@ impl NamedArrayAppendOnlySourceV1 {
                 }
                 CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert => {
                     let (index, value) = (index_argument.ok_or(E::Argument)?, argument.ok_or(E::Argument)?);
-                    if ledger.source_site_inventory().containing_statement(site).is_none() {
-                        return Err(E::SourceOrder);
+                    // A Set or Insert has no value: it is the statement itself,
+                    // never an argument or an operand.
+                    if ledger.source_site_inventory().containing_statement(site)
+                        .is_none_or(|statement| statement.node() != site.node())
+                    {
+                        return Err(E::UnsupportedUse);
                     }
                     // Plain I64 only: both the index and the value are proved integers.
                     let integer = |operand: &SourceExprSiteV1| ledger
