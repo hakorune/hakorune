@@ -20,24 +20,31 @@ impl FinalizedRootSourceHandoffV1 {
         &self, module: &crate::mir::MirModule, function: &MirFunction,
         arrays: &[EmittedNamedArrayRequirementV1],
     ) -> Result<Vec<FinishedArrayWriteV1>, String> {
+        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
+            return Err(freeze("finished-array-write/function-membership"));
+        }
         let row = |kind, producer| move |binding| FinishedArrayWriteV1 { binding, kind, producer };
         let mut writes: Vec<_> = self.finished_named_array_appends_v1(module, function, arrays)?
             .into_iter().map(row(ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall)).collect();
-        writes.extend(self.finished_array_literal_appends_v1(module, function)?
+        writes.extend(self.finished_array_literal_appends_v1(function)?
             .into_iter().map(row(ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal)));
         Ok(writes)
     }
+}
+
+/// A finished write occurs exactly once in `function` and is not yet listed.
+fn occurs_once(function: &MirFunction, finished: &Binding, listed: &[Binding]) -> bool {
+    function.blocks.get(&finished.0)
+        .is_some_and(|body| body.all_instructions().filter(|row| **row == finished.1).count() == 1)
+        && !listed.contains(finished)
 }
 
 impl FinalizedRootSourceHandoffV1 {
     /// The finalized coordinates of every checked Array literal's
     /// LiteralAppends in `function`, through its owner's finished projection.
     fn finished_array_literal_appends_v1(
-        &self, module: &crate::mir::MirModule, function: &MirFunction,
+        &self, function: &MirFunction,
     ) -> Result<Vec<Binding>, String> {
-        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
-            return Err(freeze("finished-literal-append/function-membership"));
-        }
         let mut result = Vec::new();
         let originals: Vec<_> = self.ledger.local_commits.borrow().values().filter_map(|commit| match commit {
             super::LocalCommitV1::OwnedArray(row) => Some((row.owner(), row.literal_append_originals())),
@@ -47,10 +54,7 @@ impl FinalizedRootSourceHandoffV1 {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
                 if symbol != function.signature.name { return Ok(()); }
                 let finished = projection.required_binding(&original, || freeze("finished-literal-append/invoke-removed"))?;
-                let count = function.blocks.iter().flat_map(|(block, body)|
-                    body.all_instructions().map(move |row| (*block, row)))
-                    .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
-                if count != 1 || result.contains(&finished) {
+                if !occurs_once(function, &finished, &result) {
                     return Err(freeze("finished-literal-append/invoke-membership"));
                 }
                 result.push(finished);
@@ -66,9 +70,6 @@ impl FinalizedRootSourceHandoffV1 {
         &self, module: &crate::mir::MirModule, function: &MirFunction,
         arrays: &[EmittedNamedArrayRequirementV1],
     ) -> Result<Vec<Binding>, String> {
-        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
-            return Err(freeze("finished-field-append/function-membership"));
-        }
         let mut result = Vec::new();
         for (owner, groups) in &self.local_calls {
             let groups = super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups);
@@ -115,11 +116,8 @@ impl FinalizedRootSourceHandoffV1 {
                     // projection, then require exact retained census and one
                     // final coordinate. Scalar relations use relation_binding.
                     let finished = projection.required_binding(&original, || freeze("finished-field-append/invoke-removed"))?;
-                    let count = function.blocks.iter().flat_map(|(block, body)|
-                        body.all_instructions().map(move |row| (*block, row)))
-                        .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
-                    if count != 1 || projection.recorded().iter().filter(|row| **row == finished).count() != 1
-                        || result.contains(&finished)
+                    if !occurs_once(function, &finished, &result)
+                        || projection.recorded().iter().filter(|row| **row == finished).count() != 1
                     { return Err(freeze("finished-field-append/invoke-membership")); }
                     result.push(finished);
                 }

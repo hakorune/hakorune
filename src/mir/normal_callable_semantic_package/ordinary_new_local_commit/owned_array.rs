@@ -102,11 +102,7 @@ impl OwnedArrayLocalProgress {
         if self.source.literal_element_count_v1().is_none() {
             return Vec::new();
         }
-        self.progress.emitted_bindings().iter()
-            .filter(|(_, instruction)| matches!(instruction, MirInstruction::Invoke {
-                operation: InvokeOperation::ArrayElementWrite {
-                    kind: crate::mir::ArrayElementWriteKind::LiteralAppend, .. }, .. }))
-            .cloned().collect()
+        literal_appends(self.progress.emitted_bindings()).into_iter().map(|(binding, ..)| binding.clone()).collect()
     }
     pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let array = self.local().expect("installed owned Array");
@@ -390,7 +386,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, *array, false),
                 ))];
                 release.extend(expected.iter().cloned());
-                for (receiver, value, append_frame, fault) in appends {
+                for (_, receiver, value, append_frame, fault) in appends {
                     if receiver != *array || !matches!(value, crate::mir::instruction::ArrayElementWriteValueV1::Scalar(_))
                         || append_frame != frame
                     {
@@ -419,10 +415,12 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 /// The literal's LiteralAppend Invokes in recorded order: receiver, value,
 /// fault frame and Fault landing.
+/// The construction's LiteralAppend Invokes: the binding, receiver, value,
+/// frame and Fault landing of each.
 fn literal_appends(
     bindings: &[(BasicBlockId, MirInstruction)],
-) -> Vec<(ValueId, &crate::mir::instruction::ArrayElementWriteValueV1, ValueId, BasicBlockId)> {
-    bindings.iter().filter_map(|(_, instruction)| match instruction {
+) -> Vec<(&(BasicBlockId, MirInstruction), ValueId, &crate::mir::instruction::ArrayElementWriteValueV1, ValueId, BasicBlockId)> {
+    bindings.iter().filter_map(|binding| match &binding.1 {
         MirInstruction::Invoke {
             operation: InvokeOperation::ArrayElementWrite {
                 kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
@@ -430,7 +428,7 @@ fn literal_appends(
                 receiver, index: None, value, ..
             },
             fault_frame, fault_landing, ..
-        } => Some((*receiver, value, *fault_frame, *fault_landing)),
+        } => Some((binding, *receiver, value, *fault_frame, *fault_landing)),
         _ => None,
     }).collect()
 }
