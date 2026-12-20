@@ -426,6 +426,22 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
   }
   if (hako_physical_map_kind(kind))
     return !native && hako_physical_map_operation(function, layouts, operation, block, index);
+  if (!strcmp(kind, "array_indexed_write")) {
+    /* A checked Set or Insert at a written index; both edges are explicit
+       and the kernel records bounds/element faults at this site. */
+    static const char* const keys[] = {"kind", "action", "array", "index", "value", "representation", "site"};
+    yyjson_val* action = yyjson_obj_get(operation, "action");
+    return !native && hako_physical_exact_keys(operation, keys, 7) &&
+        (hako_physical_string(action, "set") || hako_physical_string(action, "insert")) &&
+        hako_physical_string(yyjson_obj_get(operation, "representation"), "i64") &&
+        hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
+        hako_physical_u32(yyjson_obj_get(operation, "array"), &value) &&
+        hako_physical_value_available_at(function, value, block, index) &&
+        hako_physical_u32(yyjson_obj_get(operation, "index"), &value) &&
+        hako_physical_value_available_at(function, value, block, index) &&
+        hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
+        hako_physical_value_available_at(function, value, block, index);
+  }
   if (!strcmp(kind, "array_append")) {
     static const char* const keys[] = {"kind", "array", "value", "representation", "site"};
     yyjson_val* repr = yyjson_obj_get(operation, "representation");
