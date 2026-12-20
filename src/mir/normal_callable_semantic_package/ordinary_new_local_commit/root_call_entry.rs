@@ -304,22 +304,15 @@ impl OrdinaryNewClaimLedgerV1 {
         projection: &super::super::physical_boundary::FinishedBindings,
     ) -> Result<(), String> {
         let mut exits = self.root_exits.borrow_mut();
-        let Some(progress) = exits.get_mut(&(owner, site.clone().into())) else {
-            return Err(freeze("root-call-entry-missing"));
-        };
-        // A Call terminal whose receiver home can never reach `end_available`
-        // is recorded `Unavailable` by `prepare_root_home_exit` and lowered
-        // through the generic value path — there is no entry to rebind, the
-        // same non-Call tolerance `Emitted{Plain}`/`Emitted{MapGet}` already
-        // get. The sealing lanes stay the sole rejection authority.
-        if matches!(progress, RootHomeExitProgress::Unavailable) {
-            return Ok(());
-        }
-        let RootHomeExitProgress::Emitted {
-            bindings, entry, ..
-        } = progress
-        else {
-            return Err(freeze("root-call-entry-missing"));
+        let (bindings, entry) = match exits.get_mut(&(owner, site.clone().into())) {
+            // A Call terminal whose receiver home can never reach `end_available`
+            // is recorded `Unavailable` by `prepare_root_home_exit` and lowered
+            // through the generic value path — there is no entry to rebind, the
+            // same non-Call tolerance `Emitted{Plain}`/`Emitted{MapGet}` already
+            // get. The sealing lanes stay the sole rejection authority.
+            Some(RootHomeExitProgress::Unavailable) => return Ok(()),
+            Some(RootHomeExitProgress::Emitted { bindings, entry, .. }) => (bindings, entry),
+            _ => return Err(freeze("root-call-entry-missing")),
         };
         let RootHomeExitEntry::Call {
             local_bindings,
