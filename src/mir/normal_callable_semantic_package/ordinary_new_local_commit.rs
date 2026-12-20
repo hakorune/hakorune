@@ -344,34 +344,29 @@ impl NewLocalCommitV1 {
         self.object
     }
 
+    /// The taken claim's parts, read from its core; the original is shared.
     pub(super) fn pending(
         binding: BindingRefV1,
         declaration: SourceBindingSiteV1,
         home_prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
-        box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
-        original: std::rc::Rc<super::NewClaimOriginalV1>,
-        construction_source: super::ConstructionSourceEligibilityV1,
-        allocation_execution: Option<super::AllocationOnlyNewExecutionV1>,
-        object: hakorune_mir_defs::CanonicalObjectIdV1,
-        destruction: super::ObjectDestructionDispositionV1,
+        core: &super::OrdinaryNewClaimCoreV1,
         birth_target: Option<CanonicalSameModuleCallableKeyV1>,
         birth_abi: Option<BirthAbiHandoffV1>,
-        children: Option<Box<[super::OwnedFieldChildV1]>>,
     ) -> Self {
         Self {
-            box_source,
-            original,
-            construction_source,
-            allocation_execution,
-            object,
-            destruction,
+            box_source: core.box_source.clone(),
+            original: std::rc::Rc::clone(&core.original),
+            construction_source: core.construction_source.clone(),
+            allocation_execution: core.allocation_execution.clone(),
+            object: core.object,
+            destruction: core.destruction,
             birth_target,
             birth_abi,
             binding,
             declaration,
             home_prefix,
             replacement_placement: None,
-            children,
+            children: core.children.clone(),
             emission: NewEmissionProgress::Unprepared,
         }
     }
@@ -388,30 +383,24 @@ impl NewLocalCommitV1 {
 }
 
 impl NewResultCommitV1 {
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn pending(
         site: OwnedExprSiteV1,
-        arity: usize,
         home_prefix: Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-        box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
-        original: std::rc::Rc<super::NewClaimOriginalV1>,
-        object: hakorune_mir_defs::CanonicalObjectIdV1,
-        destruction: super::ObjectDestructionDispositionV1,
+        core: &super::OrdinaryNewClaimCoreV1,
         birth_target: Option<CanonicalSameModuleCallableKeyV1>,
         birth_abi: Option<BirthAbiHandoffV1>,
-        children: Option<Box<[super::OwnedFieldChildV1]>>,
     ) -> Self {
         Self {
             site,
-            arity,
-            box_source,
-            original,
-            object,
-            destruction,
+            arity: core.arity,
+            box_source: core.box_source.clone(),
+            original: std::rc::Rc::clone(&core.original),
+            object: core.object,
+            destruction: core.destruction,
             birth_target,
             birth_abi,
             home_prefix,
-            children,
+            children: core.children.clone(),
             emission: NewEmissionProgress::Unprepared,
         }
     }
