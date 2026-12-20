@@ -44,6 +44,7 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             ("signature", "root-owner-drift"),
             ("value", "normal-value-drift"),
             ("definition", "normal-value-drift"),
+            ("duplicate-definition", "normal-definition-drift"),
             ("frame", "definition-count-drift"),
             ("fault", "normal-value-drift"),
         ] {
@@ -76,19 +77,29 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
                             value: Some(earlier_integer),
                         });
                     }
-                    "definition" => {
-                        let value = body
+                    "definition" | "duplicate-definition" => {
+                        let row = body
                             .instructions
                             .iter_mut()
-                            .find_map(|row| match row {
-                                MirInstruction::Const {
-                                    value: ConstValue::Integer(value @ 30),
-                                    ..
-                                } => Some(value),
-                                _ => None,
+                            .find(|row| {
+                                matches!(
+                                    row,
+                                    MirInstruction::Const {
+                                        value: ConstValue::Integer(30),
+                                        ..
+                                    }
+                                )
                             })
                             .expect("selected result definition");
-                        *value = 40;
+                        if mutation == "definition" {
+                            let MirInstruction::Const { value, .. } = row else {
+                                unreachable!()
+                            };
+                            *value = ConstValue::Bool(true);
+                        } else {
+                            let duplicate = row.clone();
+                            body.instructions.push(duplicate);
+                        }
                     }
                     "frame" => {
                         body.instructions.push(MirInstruction::FaultFrameEnter {
@@ -144,6 +155,8 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
             ),
             ("local a = 1", Unit, false),
             ("void", Unit, true),
+            ("local a = void\na", Unit, true),
+            ("local a = null\na", Outside, true),
             ("30", I64, true),
             ("null", Outside, true),
         ] {

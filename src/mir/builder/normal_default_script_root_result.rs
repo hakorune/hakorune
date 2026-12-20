@@ -5,6 +5,7 @@ use crate::mir::builder::program_root_lowering::ScriptNormalTailV1;
 use crate::mir::builder::program_root_work_plan::ScriptTailV1;
 use crate::mir::function::{FunctionSignature, RootOrdinaryNewObservation};
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
+use crate::mir::verification::utils::copy_chain_to_root_at;
 use crate::mir::{
     BasicBlockId, ConstValue, MirFunction, MirInstruction, MirModule, MirType, ValueId,
 };
@@ -30,7 +31,7 @@ pub(crate) struct FinalizedScriptRootV1(ScriptRootResultCheckV1);
 
 #[derive(Debug, PartialEq)]
 struct ScriptExitImageV1 {
-    normal: Vec<Option<(ValueId, MirInstruction, Option<MirType>)>>,
+    normal: Vec<Option<(ValueId, FinalizedScriptNormalResultV1)>>,
     fault: Vec<MirInstruction>,
     uses_fault_frame: bool,
 }
@@ -43,26 +44,13 @@ impl ScriptRootResultCheckV1 {
         let exits = ScriptExitImageV1::inspect(root)?;
         let normal = match &exits.normal[..] {
             [] => FinalizedScriptNormalResultV1::NoNormal,
-            [Some((value, definition, ty))] => match tail {
-                Some(tail) if tail.value == *value => {
-                    match (tail.selection, ty, &root.signature.return_type) {
-                        (_, Some(MirType::Void), MirType::Void)
-                            if matches!(
-                                definition,
-                                MirInstruction::Const {
-                                    value: ConstValue::Void,
-                                    ..
-                                }
-                            ) =>
-                        {
-                            FinalizedScriptNormalResultV1::Unit
-                        }
-                        (ScriptTailV1::Expression(_), Some(MirType::Integer), MirType::Integer) => {
-                            FinalizedScriptNormalResultV1::I64
-                        }
-                        _ => FinalizedScriptNormalResultV1::Outside,
+            [Some((value, result))] => match tail {
+                Some(tail) if tail.value == *value => match (tail.selection, result) {
+                    (ScriptTailV1::Expression(_), _) | (_, FinalizedScriptNormalResultV1::Unit) => {
+                        *result
                     }
-                }
+                    _ => FinalizedScriptNormalResultV1::Outside,
+                },
                 Some(_) => return Err(fault("normal-value-drift")),
                 None => FinalizedScriptNormalResultV1::Outside,
             },
@@ -141,19 +129,18 @@ impl ScriptExitImageV1 {
                     normal.push(
                         value
                             .map(|value| {
-                                let (defined_at, _, definition) = geometry
-                                    .definition(value)
-                                    .ok_or_else(|| fault("normal-definition-missing"))?;
-                                if geometry.ambiguous(value)
-                                    || !geometry.dominators().dominates(defined_at, block)
-                                {
-                                    return Err(fault("normal-definition-drift"));
-                                }
-                                Ok((
+                                let chain = copy_chain_to_root_at(
+                                    &geometry,
                                     value,
-                                    definition.clone(),
-                                    root.metadata.value_types.get(&value).cloned(),
-                                ))
+                                    block,
+                                    body.instructions.len(),
+                                )
+                                .ok_or_else(|| fault("normal-definition-drift"))?;
+                                let (_, origin) = chain
+                                    .last()
+                                    .ok_or_else(|| fault("normal-definition-drift"))?;
+                                let result = classify_result(root, value, origin);
+                                Ok::<_, String>((value, result))
                             })
                             .transpose()?,
                     );
@@ -176,6 +163,41 @@ impl ScriptExitImageV1 {
                 .flat_map(|block| block.all_instructions())
                 .any(MirInstruction::requires_fault_frame_v1),
         })
+    }
+}
+
+fn classify_result(
+    root: &MirFunction,
+    returned: ValueId,
+    origin: &MirInstruction,
+) -> FinalizedScriptNormalResultV1 {
+    use FinalizedScriptNormalResultV1::{Outside, Unit, I64};
+
+    let returned_type = root.metadata.value_types.get(&returned);
+    match (returned_type, &root.signature.return_type) {
+        (Some(MirType::Void), MirType::Void) => match origin {
+            MirInstruction::Const {
+                value: ConstValue::Void,
+                ..
+            } => Unit,
+            _ => Outside,
+        },
+        (Some(MirType::Integer), MirType::Integer) => match origin {
+            MirInstruction::Const {
+                value: ConstValue::Integer(_),
+                ..
+            } => I64,
+            MirInstruction::Const { .. } => Outside,
+            _ if origin
+                .dst_value()
+                .and_then(|value| root.metadata.value_types.get(&value))
+                == Some(&MirType::Integer) =>
+            {
+                I64
+            }
+            _ => Outside,
+        },
+        _ => Outside,
     }
 }
 
