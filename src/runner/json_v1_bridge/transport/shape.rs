@@ -102,12 +102,12 @@ impl VersionV1 {
         }
     }
 
-    /// String operations, plugins, Arrays and the single executable root.
+    /// The executable seed version, with its own root and admission rules.
     pub(super) fn seed(self) -> bool {
         self == Self::Seed
     }
 
-    /// The `"string"` type.
+    /// String wire types and instructions, independent of seed admission.
     pub(super) fn strings(self) -> bool {
         self != Self::Canonical
     }

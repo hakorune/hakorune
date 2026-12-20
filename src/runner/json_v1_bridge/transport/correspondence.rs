@@ -17,14 +17,10 @@ pub(super) fn validate(
         .flat_map(|block| &block.instructions)
         .filter_map(|inst| {
             use crate::mir::{ConstValue, MirInstruction as I};
-            if let Some(result) = inst.scalar_read_result_v1() {
+            if let Some(result) = crate::mir::public_seed_profile::direct_scalar_result(inst) {
                 return Some(result);
             }
             let ty = match inst {
-                I::Const {
-                    value: ConstValue::Integer(_),
-                    ..
-                } => MirType::Integer,
                 I::InvokeNormalResult { invoke_block, .. } => {
                     let I::Invoke { operation, .. } =
                         function.blocks.get(invoke_block)?.terminator.as_ref()?
@@ -37,12 +33,7 @@ pub(super) fn validate(
                         _ => return None,
                     }
                 }
-                I::Const {
-                    value: ConstValue::Bool(_),
-                    ..
-                }
-                | I::Compare { .. }
-                | I::Call(_) => MirType::Bool,
+                I::Call(_) => MirType::Bool,
                 I::Const {
                     value: ConstValue::Void,
                     ..

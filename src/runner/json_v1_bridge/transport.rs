@@ -362,6 +362,7 @@ fn validate_function(
         objects.validate_handles(&function, carriers.as_deref())?;
         exit::restore_exit_contract(&mut function, contract, carriers.as_deref())?;
         objects.validate_text(&function)?;
+        crate::mir::public_seed_profile::verify_document_string_operands(&function)?;
     }
     if profile.version.seed() {
         if !crate::mir::public_seed_profile::supports(&function)

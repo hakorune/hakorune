@@ -13,7 +13,8 @@ pub(super) fn parse(
     profile: &super::ProfileV1,
     plugin_table: Option<&mut super::plugin::PluginTable>,
 ) -> Result<I, String> {
-    let strings = profile.version.seed();
+    let seed = profile.version.seed();
+    let strings = profile.version.strings();
     let op = string(row, "op")?;
     let dst = || id(row, "dst").map(ValueId::new);
     let operand = |key| id(row, key).map(ValueId::new);
@@ -151,13 +152,13 @@ pub(super) fn parse(
                 &[],
             )?;
             let value = &row["operation"];
-            let operation = if strings && value["kind"] == "plugin_invoke" {
+            let operation = if seed && value["kind"] == "plugin_invoke" {
                 let table = plugin_table.ok_or_else(|| error("plugin-declaration-table"))?;
                 InvokeOperation::PluginInvoke(table.operation(value)?)
-            } else if strings && matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release")) {
+            } else if seed && matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release")) {
                 parse_array_operation(value)?
-            } else if strings {
-                InvokeOperation::String(parse_string_operation(value)?)
+            } else if let Some(operation) = parse_string_operation(value, profile.version)? {
+                InvokeOperation::String(operation)
             } else if let Some(operation) = super::box_operation::parse(value, definitions, profile)? {
                 operation
             } else {
@@ -181,7 +182,7 @@ pub(super) fn parse(
                 fault_landing: BasicBlockId::new(id(row, "fault")?),
             }
         }
-        "canonical_call" if !strings => {
+        "canonical_call" if !seed => {
             fields(row, &["op", "call"], &[])?;
             let call = parse_call(&row["call"], definitions, "i1")?;
             if call.dst.is_none() {
@@ -254,22 +255,28 @@ fn string_operand(row: &Value) -> Result<StringInvokeOperand, String> {
     Ok(constructor(ValueId::new(id(row, "value")?)))
 }
 
-fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> {
-    Ok(match string(row, "kind")? {
-        "string_add" => {
+fn parse_string_operation(
+    row: &Value,
+    version: VersionV1,
+) -> Result<Option<StringInvokeOperation>, String> {
+    if !version.strings() {
+        return Ok(None);
+    }
+    let operation = match row["kind"].as_str() {
+        Some("string_add") => {
             fields(row, &["kind", "left", "right"], &[])?;
             StringInvokeOperation::Add {
                 left: string_operand(&row["left"])?,
                 right: string_operand(&row["right"])?,
             }
         }
-        "string_print" => {
+        Some("string_print") => {
             fields(row, &["kind", "value"], &[])?;
             StringInvokeOperation::Print {
                 value: string_operand(&row["value"])?,
             }
         }
-        "string_substring" => {
+        Some("string_substring") => {
             fields(row, &["kind", "value", "start", "end"], &[])?;
             let end = (!row["end"].is_null()).then(|| string_operand(&row["end"])).transpose()?;
             StringInvokeOperation::Substring {
@@ -278,14 +285,18 @@ fn parse_string_operation(row: &Value) -> Result<StringInvokeOperation, String> 
                 end,
             }
         }
-        "string_end" => {
+        Some("string_end") => {
             fields(row, &["kind", "value"], &[])?;
             StringInvokeOperation::End {
                 value: ValueId::new(id(row, "value")?),
             }
         }
-        _ => return Err(error("invoke-outside-profile")),
-    })
+        // Seed Invoke has no fallthrough to ordinary Call or user-box rows.
+        None if version.seed() => return Err(error("expected-string")),
+        _ if version.seed() => return Err(error("invoke-outside-profile")),
+        _ => return Ok(None),
+    };
+    Ok(Some(operation))
 }
 
 /// Exactly the approved local Array allocation and share release. Retain,
