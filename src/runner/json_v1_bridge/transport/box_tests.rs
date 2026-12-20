@@ -64,6 +64,98 @@ fn main_fn() -> Value {
         json!({"0": "i64"}), 1)
 }
 
+fn bare_document(function: Value) -> Value {
+    json!({
+        "schema_version": "1.0",
+        "canonical_transport_v1": {
+            "version": 3, "module_name": "main",
+            "callable_definitions": [], "object_definitions": []
+        },
+        "functions": [function]
+    })
+}
+
+fn check_ordinary_integer_call() {
+    let target = json!({"namespace": "static_box_method", "owner": "Calc", "name": "bump", "arity": 1});
+    let mut document = bare_document(function("main", json!([]), "i64", json!([]),
+        json!([{"id": 0, "instructions": [
+            {"op": "const", "dst": 0, "value": {"type": "i64", "value": 3}},
+            {"op": "canonical_call", "call": {"dst": 1, "target": target, "args": [0],
+                "flags": {"tail_call": false, "no_return": false, "can_inline": false, "is_constructor": false},
+                "effects_bits": 0}},
+            {"op": "ret", "value": 1}
+        ]}]),
+        json!([{"block": 0, "instructions": [span(), span()], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]),
+        json!({"1": "i64"}), 2));
+    let mut callee = function("Calc.bump/1", json!(["unknown"]), "unknown",
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]),
+        json!([{"id": 0, "instructions": [
+            {"op": "const", "dst": 1, "value": {"type": "i64", "value": 1}},
+            {"op": "binop", "operation": "+", "lhs": 0, "rhs": 1, "dst": 2},
+            {"op": "ret", "value": 2}
+        ]}]),
+        json!([{"block": 0, "instructions": [span(), span()], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]), json!({}), 3);
+    callee["metadata"]["canonical_transport_v1"]["physical_param_carriers"] = json!(["existing_callable_i64"]);
+    functions(&mut document).push(callee);
+    document["canonical_transport_v1"]["callable_definitions"] =
+        json!([{"key": target, "symbol": "Calc.bump/1"}]);
+    assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
+
+    let mut non_integer_exit = document.clone();
+    functions(&mut non_integer_exit)[1]["blocks"][0]["instructions"][1] =
+        json!({"op": "compare", "operation": "==", "lhs": 0, "rhs": 1, "dst": 2});
+    assert!(refused(&non_integer_exit).contains("/invoke-result-type]"));
+
+    let mut no_argument_proof = document;
+    let caller = &mut functions(&mut no_argument_proof)[0];
+    caller["params"] = json!([0]);
+    caller["metadata"]["value_types"]["0"] = json!("i64");
+    caller["metadata"]["declared_param_decls"] =
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]);
+    let contract = &mut caller["metadata"]["canonical_transport_v1"];
+    contract["signature"]["params"] = json!(["unknown"]);
+    contract["declared_params"] =
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]);
+    contract["block_spans"][0]["instructions"] = json!([span()]);
+    caller["blocks"][0]["instructions"].as_array_mut().unwrap().remove(0);
+    assert!(refused(&no_argument_proof).contains("/invoke-result-type]"));
+}
+
+fn check_directional_text_add() {
+    let document = bare_document(function("main", json!(["unknown"]), "unknown",
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]),
+        json!([{"id": 0, "instructions": [
+            {"op": "const", "dst": 1, "value": {"type": "string", "value": ""}},
+            {"op": "copy", "dst": 2, "src": 0},
+            {"op": "binop", "operation": "+", "lhs": 1, "rhs": 2, "dst": 3},
+            {"op": "ret", "value": 3}
+        ]}]),
+        json!([{"block": 0, "instructions": vec![span(); 3], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]),
+        json!({}), 4));
+    assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
+    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
+
+    let mut reversed = document.clone();
+    let function = &mut functions(&mut reversed)[0];
+    function["metadata"]["value_types"]["2"] = json!("string");
+    let add = &mut function["blocks"][0]["instructions"][2];
+    add["lhs"] = json!(2);
+    add["rhs"] = json!(1);
+    assert!(refused(&reversed).contains("/text-operation]"));
+
+    let mut subtract = document.clone();
+    functions(&mut subtract)[0]["blocks"][0]["instructions"][2]["operation"] = json!("-");
+    assert!(refused(&subtract).contains("/text-operation]"));
+
+    let mut wrong_return = document;
+    functions(&mut wrong_return)[0]["metadata"]["canonical_transport_v1"]["signature"]["return_type"] =
+        json!("i64");
+    assert!(refused(&wrong_return).contains("/text-return]"));
+}
+
 pub(super) fn key(namespace: &str, owner: &str, name: &str) -> Value {
     json!({"namespace": namespace, "owner": owner, "name": name, "arity": 0})
 }
@@ -116,16 +208,31 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
             if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
     // The executable seed stays v2 alone.
     assert!(decode_string_seed(&document).is_err());
-    let empty = json!({
-        "schema_version": "1.0",
-        "canonical_transport_v1": {
-            "version": 3, "module_name": "main",
-            "callable_definitions": [], "object_definitions": []
-        },
-        "functions": [main_fn()]
-    });
+    let empty = bare_document(main_fn());
     parse_canonical_document_transport_v1(&empty.to_string()).unwrap();
     assert!(matches!(decode_string_seed(&empty), Err(reason) if reason.contains("/seed-version]")));
+
+    let mut compare = bare_document(function("main", json!(["unknown"]), "i1",
+        json!([{"name": "input", "declared_type_name": null, "implicit_receiver": false}]),
+        json!([{"id": 0, "instructions": [
+            {"op": "copy", "dst": 1, "src": 0},
+            {"op": "const", "dst": 2, "value": {"type": "string", "value": "text"}},
+            {"op": "compare", "operation": "==", "cmp_kind": "string", "lhs": 1, "rhs": 2, "dst": 3},
+            {"op": "ret", "value": 3}
+        ]}]),
+        json!([{"block": 0, "instructions": vec![span(); 3], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]),
+        json!({}), 4));
+    assert_eq!(parse_canonical_document_transport_v1(&compare.to_string()).unwrap(), compare);
+    let mut fake = compare.clone();
+    functions(&mut fake)[0]["metadata"]["value_types"]["1"] = json!("string");
+    functions(&mut fake)[0]["blocks"][0]["instructions"][1]["value"] =
+        json!({"type": "i64", "value": 1});
+    assert!(refused(&fake).contains("/compare-kind-outside-profile]"));
+    functions(&mut compare)[0]["blocks"][0]["instructions"][2]["operation"] = json!("<");
+    assert!(refused(&compare).contains("/compare-kind-outside-profile]"));
+    check_ordinary_integer_call();
+    check_directional_text_add();
 }
 
 #[test]

@@ -33,7 +33,16 @@ pub(super) fn validate(
                         _ => return None,
                     }
                 }
-                I::Call(_) => MirType::Bool,
+                I::Call(call) => {
+                    let target = definitions.get(&super::instruction::static_call_key(call)?)?;
+                    let result = &target["metadata"]["canonical_transport_v1"]["signature"]["return_type"];
+                    if result != "i1" {
+                        // v3 integer Calls acquire their proof in the
+                        // document-wide result check, not from a wire hint.
+                        return None;
+                    }
+                    MirType::Bool
+                }
                 I::Const {
                     value: ConstValue::Void,
                     ..
@@ -68,7 +77,9 @@ pub(super) fn validate(
                     | "string_last_index_of" | "string_last_index_of_from" | "string_contains") => {
                     producer_types.get(&ValueId::new(id(row, "dst")?)).cloned()
                 }
-                Some("canonical_call") => Some(MirType::Bool),
+                Some("canonical_call") => {
+                    producer_types.get(&ValueId::new(id(&row["call"], "dst")?)).cloned()
+                }
                 _ => None,
             };
             if let Some(expected) = producer_type {
