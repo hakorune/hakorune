@@ -177,17 +177,32 @@ def refusal_text(text):
     return tuple(dict.fromkeys(labels)), tuple(anchors)
 
 
-def public_json(obs, checkout):
-    def canonicalize(value):
-        if isinstance(value, list):
-            return [canonicalize(item) for item in value]
-        if isinstance(value, dict):
-            return {key: item.replace(str(checkout) + '/', '<checkout>/', 1)
-                    if key == 'source_file' and isinstance(item, str) and item.startswith(str(checkout) + '/')
-                    else canonicalize(item) for key, item in value.items()}
-        return value
-
-    return canonicalize(read(obs['artifact'])) if obs.get('artifact') else None
+def public_json(obs, checkout, *, distinguish_paths=False):
+    if not obs.get('artifact'):
+        return None
+    document = read(obs['artifact'])
+    functions = document.get('functions') if isinstance(document, dict) else None
+    prefix = str(checkout).rstrip('/') + '/'
+    relocated = []
+    if isinstance(functions, list):
+        for index, function in enumerate(functions):
+            metadata = function.get('metadata') if isinstance(function, dict) else None
+            contract = metadata.get('canonical_transport_v1') if isinstance(metadata, dict) else None
+            if not isinstance(contract, dict):
+                continue
+            path = contract.get('source_file')
+            if isinstance(path, str) and path.startswith(prefix) and '..' not in path.split('/'):
+                relative = path.removeprefix(prefix)
+                if distinguish_paths:
+                    relocated.append((index, relative))
+                    contract['source_file'] = None
+                else:
+                    contract['source_file'] = '<checkout>/' + relative
+    if distinguish_paths:
+        # Keep relocated paths separate from literal JSON values. Serialize
+        # the remaining document so JSON booleans and numbers stay distinct.
+        return json.dumps(document, sort_keys=True, separators=(',', ':')), relocated
+    return document
 
 
 def run_bytes(run):
@@ -259,7 +274,7 @@ def compare(old, new, old_root, approvals, *, exe_bytes=False):
         elif left['exit'] and right['exit'] and streams(left, old_root) != streams(right, ROOT):
             yield stage, 'refusal rendered text changed'
         if stage == 'public_json':
-            if public_json(left, old_root) != public_json(right, ROOT):
+            if public_json(left, old_root, distinguish_paths=True) != public_json(right, ROOT, distinguish_paths=True):
                 yield stage, 'public MIR JSON changed'
             elif old_root.resolve() == ROOT and left.get('artifact') and right.get('artifact'):
                 if sha(left['artifact']) != sha(right['artifact']):
@@ -538,7 +553,8 @@ def main():
             parser.error('--report-from requires --baseline and compares saved receipts only')
         args.output.mkdir(parents=True, exist_ok=False)
         report_receipts(args.output, args.baseline, args.report_from,
-                        partial(report_snapshot, exe_bytes=args.compare_exe_bytes))
+                        partial(report_snapshot, exe_bytes=args.compare_exe_bytes),
+                        public_document=partial(public_json, distinguish_paths=True))
         return 0
     if not (args.inputs and args.runtime):
         parser.error('live measurement requires --inputs and --runtime')
@@ -784,7 +800,8 @@ def main():
                                                                     if 'exe_rebuilt_because' in item))))
     print(f'{work.name}: {len(results)} complete, {skipped} EXE observations reused', flush=True)
     if args.report and args.baseline:
-        report_receipts(work, args.baseline, work, partial(report_snapshot, exe_bytes=args.compare_exe_bytes))
+        report_receipts(work, args.baseline, work, partial(report_snapshot, exe_bytes=args.compare_exe_bytes),
+                        public_document=partial(public_json, distinguish_paths=True))
     return bool(all_differences)
 
 

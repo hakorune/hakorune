@@ -176,10 +176,12 @@ def stage_differences(before, after):
     return [category, *sorted(changes)]
 
 
-def write_report(output, before, after, old_rows, new_rows, snapshot):
+def write_report(output, before, after, old_rows, new_rows, snapshot, *, public_document=None):
     """Write full observations and a short table with one row per changed input."""
     left = named_rows(old_rows, before['root'])
     right = named_rows(new_rows, after['root'])
+    old_root = Path(before['root'])
+    new_root = Path(after['root'])
     categories = ('success->refusal', 'refusal->success', 'refusal moved', 'diagnostic text only')
     counts = Counter(dict.fromkeys(categories, 0))
     stage_counts = counts.copy()
@@ -190,8 +192,8 @@ def write_report(output, before, after, old_rows, new_rows, snapshot):
         reuse['reasons'].extend(result_problems(before, left))
         reuse['eligible'] = not reuse['reasons']
     for name in sorted(left.keys() | right.keys()):
-        old = snapshot(left[name], Path(before['root'])) if name in left else None
-        new = snapshot(right[name], Path(after['root'])) if name in right else None
+        old = snapshot(left[name], old_root) if name in left else None
+        new = snapshot(right[name], new_root) if name in right else None
         changes = {}
         if old is None or new is None:
             changes['input'] = ['availability']
@@ -204,6 +206,12 @@ def write_report(output, before, after, old_rows, new_rows, snapshot):
                     if a and b:
                         matches[f'{key}_both'] += 1
                         matches[f'{key}_matching_bytes'] += a == b
+                        if (key == 'public_json' and old_root != new_root and a != b and public_document
+                                and public_document(left[name][key], old_root)
+                                == public_document(right[name][key], new_root)):
+                            # Use the document identity for this verdict only.
+                            # The recorded hash and byte count remain raw.
+                            current = current | {'artifact_sha256': a}
                 if key == 'run' and prior is not None and current is not None:
                     matches['runs_both'] += 1
                     matches['runs_identical'] += prior == current
@@ -247,11 +255,11 @@ def check_base(output, baseline, before, identity, input_errors):
     return not reuse['eligible']
 
 
-def report_receipts(output, baseline, candidate, snapshot):
+def report_receipts(output, baseline, candidate, snapshot, *, public_document):
     identity = read(candidate / 'identity.json')
     summary, reuse = write_report(
         output, read(baseline / 'identity.json'), identity, result_rows(baseline), result_rows(candidate),
-        snapshot,
+        snapshot, public_document=public_document,
     )
     print(f"[corpus-report] {summary['changed_inputs']}/{summary['inputs']} inputs differ; "
           f"base reuse: {'eligible' if reuse['eligible'] else 'ineligible'}")
