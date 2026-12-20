@@ -93,6 +93,16 @@ pub(super) enum NormalCallableSemanticPackageMode<'package> {
 #[derive(Debug)]
 pub(in crate::mir::builder) enum ProgramRootCompletionV1 {
     WrapperBody(ValueId),
+    ScriptBody {
+        wrapper_value: ValueId,
+        normal_tail: Option<ScriptNormalTailV1>,
+    },
+}
+
+#[derive(Debug)]
+pub(super) struct ScriptNormalTailV1 {
+    pub(super) selection: ScriptTailV1,
+    pub(super) value: ValueId,
 }
 
 impl ProgramDeferredStaticBoxLifecycleV1 {
@@ -378,7 +388,6 @@ impl MirBuilder {
                     runtime_inputs,
                     port,
                 )
-                .map(ProgramRootCompletionV1::WrapperBody)
             }
         }
     }
@@ -390,7 +399,7 @@ impl MirBuilder {
         materialization: Option<RawEntryMaterializationSourceReceiptV1>,
         _runtime_inputs: &super::NormalRuntimeInputSnapshotV1,
         port: &mut RawInvocationChildPortV1<'_, '_>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<ProgramRootCompletionV1, String> {
         let PreparedProgramRootWorkPlanPartsV1 {
             immediate,
             deferred_static,
@@ -424,6 +433,7 @@ impl MirBuilder {
                         .to_owned()
                 })?;
                 self.build_verified_static_main_box_raw_compat_with_port_v1(port, main, receipt)
+                    .map(ProgramRootCompletionV1::WrapperBody)
                     .map_err(|error| error.to_string())
             }
             _ => Err(
@@ -520,7 +530,6 @@ impl MirBuilder {
                     ),
                 }?;
                 self.finish_script_result(tail, value)
-                    .map(ProgramRootCompletionV1::WrapperBody)
             }
             (
                 ProgramRootTerminalScheduleV1::VerifiedAppMain,
@@ -542,12 +551,20 @@ impl MirBuilder {
         &mut self,
         tail: ScriptTailV1,
         lowered_value: ValueId,
-    ) -> Result<ValueId, String> {
-        if tail == ScriptTailV1::Statement && !self.is_current_block_terminated() {
-            super::emission::constant::emit_void(self)
+    ) -> Result<ProgramRootCompletionV1, String> {
+        let fallthrough = !self.is_current_block_terminated();
+        let wrapper_value = if tail == ScriptTailV1::Statement && fallthrough {
+            super::emission::constant::emit_void(self)?
         } else {
-            Ok(lowered_value)
-        }
+            lowered_value
+        };
+        Ok(ProgramRootCompletionV1::ScriptBody {
+            wrapper_value,
+            normal_tail: fallthrough.then_some(ScriptNormalTailV1 {
+                selection: tail,
+                value: wrapper_value,
+            }),
+        })
     }
 }
 

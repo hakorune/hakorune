@@ -3,6 +3,11 @@
 use super::*;
 use std::collections::BTreeSet;
 
+#[path = "normal_default_script_root_result.rs"]
+mod script_result;
+pub(crate) use script_result::FinalizedScriptRootV1;
+pub(in crate::mir::builder) use script_result::ScriptRootResultCheckV1;
+
 /// One completed root owns either the callable or Script source payload.
 /// This retention slot does not issue Script artifact ABI or lifecycle permission.
 #[derive(Debug)]
@@ -16,6 +21,8 @@ pub(in crate::mir::builder) enum RootValidation {
         key: String,
         entry: crate::mir::BasicBlockId,
         source: super::super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState,
+        result: Option<ScriptRootResultCheckV1>,
+        finalized: Option<FinalizedScriptRootV1>,
     },
 }
 
@@ -59,11 +66,21 @@ impl RootValidation {
                 ledger.validate_finished_i64_origins_v1(module)?;
                 Ok(covered)
             }
-            Self::Script { entry, source, .. } => {
+            Self::Script {
+                entry,
+                source,
+                result,
+                finalized,
+                ..
+            } => {
                 if root.entry_block != *entry {
                     return Err(fault("script-root-owner-drift"));
                 }
                 source.validate_finished_script_root(root)?;
+                let result = result
+                    .take()
+                    .ok_or_else(|| fault("script-result-already-finished"))?;
+                *finalized = Some(result.finish(root)?);
                 Ok(BTreeSet::new())
             }
         }
@@ -408,44 +425,40 @@ fn seal_root_handoff(
     use crate::mir::finalized_root_handoff::{
         validate_named_array_handoff_inputs, FinalizedRootHandoffV1,
     };
-    match root {
+    let script = match root {
         RootValidation::OrdinaryNew { key, ledger } => {
             return ledger
                 .seal_finalized_root_birth_handoff(key, module, birth_keys, callables, construction)
                 .map(Some);
         }
-        RootValidation::Script { source, .. } => {
-            if construction.iter().any(|(_, row)| row.has_provider_calls_v1()) {
-                return Err(fault("provider-call-root-source-missing"));
-            }
-            validate_named_array_handoff_inputs(
-                module,
-                callables.as_ref(),
-                callables
-                    .as_ref()
-                    .map_or(&[][..], |cohort| cohort.named_array_emissions()),
-                &mut |_, _| Ok(false),
-            )?;
+        RootValidation::Script { source, finalized, .. } => {
             source.require_finished_script_root()?;
+            Some(finalized.ok_or_else(|| fault("script-result-before-finishing"))?)
         }
-        RootValidation::Absent => {
-            if construction.iter().any(|(_, row)| row.has_provider_calls_v1()) {
-                return Err(fault("provider-call-root-source-missing"));
-            }
-            validate_named_array_handoff_inputs(
-                module,
-                callables.as_ref(),
-                callables
-                    .as_ref()
-                    .map_or(&[][..], |cohort| cohort.named_array_emissions()),
-                &mut |_, _| Ok(false),
-            )?;
-        }
+        RootValidation::Absent => None,
+    };
+    if construction.iter().any(|(_, row)| row.has_provider_calls_v1()) {
+        return Err(fault("provider-call-root-source-missing"));
     }
+    validate_named_array_handoff_inputs(
+        module,
+        callables.as_ref(),
+        callables
+            .as_ref()
+            .map_or(&[][..], |cohort| cohort.named_array_emissions()),
+        &mut |_, _| Ok(false),
+    )?;
     let named_arrays = callables.as_mut().map_or_else(
         || Box::new([]) as Box<[_]>,
         |cohort| cohort.take_named_array_emissions(),
     );
+    if let Some(root) = script {
+        return Ok(Some(FinalizedRootHandoffV1::Script {
+            root,
+            callables,
+            named_arrays,
+        }));
+    }
     Ok(callables.map(|callables| FinalizedRootHandoffV1::Module {
         callables: Some(callables),
         named_arrays,
