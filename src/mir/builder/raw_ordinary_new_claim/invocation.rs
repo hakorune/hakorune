@@ -406,16 +406,25 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(site),
         )
     }
-    fn prepare_ordinary_new_emission(
+    /// The one preparation entry of a taken New claim; the ledger keeps the
+    /// local and return-position preparations apart.
+    fn prepare_new_claim(
         &mut self,
         _builder: &crate::mir::MirBuilder,
-        claim: &crate::mir::normal_callable_semantic_package::OrdinaryNewAdmissionClaimV1,
+        claim: &crate::mir::builder::new_expression::OrdinaryNewClaimTakeV1,
     ) -> Result<crate::mir::normal_callable_semantic_package::NewEmissionSelectionV1, String> {
-        self.check_new_emission_scope(claim.core().site())?;
-        self.ordinary_new_claim_ledger
-            .as_ref()
-            .expect("checked ledger")
-            .prepare_new_emission(claim)
+        use crate::mir::builder::new_expression::OrdinaryNewClaimTakeV1 as Take;
+        let site = match claim { Take::Local(claim) => claim.core().site(), Take::Result(claim) => claim.core().site() };
+        self.check_new_emission_scope(site)?;
+        let ledger = self.ordinary_new_claim_ledger.as_ref().expect("checked ledger");
+        match claim {
+            Take::Local(claim) => ledger.prepare_new_emission(claim),
+            Take::Result(claim) => {
+                let result = ledger.prepare_result_new_emission(claim);
+                result_claim_trace::prepare(claim, &result);
+                result
+            }
+        }
     }
 
     /// The one emission entry of a taken New claim, local or return-position.
@@ -482,21 +491,6 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         result_claim_trace::take(&site, class, argument_count, &result);
         result
             .map_err(|error| format!("[freeze:contract][raw-ordinary-new/result-claim] {error:?}"))
-    }
-
-    fn prepare_result_new_emission(
-        &mut self,
-        _builder: &crate::mir::MirBuilder,
-        claim: &crate::mir::normal_callable_semantic_package::OrdinaryNewResultClaimV1,
-    ) -> Result<crate::mir::normal_callable_semantic_package::NewEmissionSelectionV1, String> {
-        self.check_new_emission_scope(claim.core().site())?;
-        let result = self
-            .ordinary_new_claim_ledger
-            .as_ref()
-            .expect("checked ledger")
-            .prepare_result_new_emission(claim);
-        result_claim_trace::prepare(claim, &result);
-        result
     }
 
     fn prepare_owned_array_construction(
