@@ -296,6 +296,8 @@ pub(crate) struct ResolvedExpressionSourceInventoryV1 {
     conditionals: BTreeMap<SourceExprSiteV1, ResolvedConditionalExpressionSourceV1>,
     initializers: std::rc::Rc<BTreeMap<SourceBindingSiteV1, ResolvedInitializerRelationV1>>,
     constructions: BTreeMap<SourceExprSiteV1, ResolvedNewExpressionSourceV1>,
+    /// Each Array literal's ordered element expressions, by the literal site.
+    array_literals: BTreeMap<SourceExprSiteV1, Box<[SourceExprSiteV1]>>,
 }
 
 impl ResolvedExpressionSourceInventoryV1 {
@@ -322,6 +324,7 @@ impl ResolvedExpressionSourceInventoryV1 {
             conditionals: BTreeMap::new(),
             initializers: Default::default(),
             constructions: BTreeMap::new(),
+            array_literals: BTreeMap::new(),
         }
     }
 
@@ -336,6 +339,11 @@ impl ResolvedExpressionSourceInventoryV1 {
         &self,
     ) -> impl Iterator<Item = &ResolvedNewExpressionSourceV1> {
         self.constructions.values()
+    }
+
+    /// The ordered element expressions of the Array literal at `site`.
+    pub(crate) fn array_literal(&self, site: &SourceExprSiteV1) -> Option<&[SourceExprSiteV1]> {
+        self.array_literals.get(site).map(|elements| &**elements)
     }
 
     pub(crate) fn binaries(&self) -> impl Iterator<Item = &ResolvedBinaryExpressionSourceV1> {
@@ -433,6 +441,7 @@ pub(in crate::mir::resolved_semantics) struct ShadowExpressionSourceDraftV1 {
     conditionals: Vec<ResolvedConditionalExpressionSourceV1>,
     initializers: Vec<ShadowInitializerRelationV1>,
     constructions: Vec<ResolvedNewExpressionSourceV1>,
+    array_literals: BTreeMap<SourceExprSiteV1, Box<[SourceExprSiteV1]>>,
 }
 
 #[derive(Debug, Clone)]
@@ -480,6 +489,13 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
                             })
                             .collect(),
                     });
+            }
+            ASTNode::ArrayLiteral { elements, .. } => {
+                let path = SourcePathV1::from_node(site.node());
+                let elements = (0..elements.len())
+                    .map(|index| path.child(SourcePathSegmentV1::Element(index as u32)).expr())
+                    .collect();
+                self.expression_source.array_literals.insert(site, elements);
             }
             ASTNode::BinaryOp { operator, .. } => {
                 let path = SourcePathV1::from_node(site.node());
@@ -604,6 +620,7 @@ pub(super) fn seal_shadow_expression_source_v1(
         conditionals,
         initializers: initializers.into(),
         constructions,
+        array_literals: draft.array_literals,
     })
 }
 

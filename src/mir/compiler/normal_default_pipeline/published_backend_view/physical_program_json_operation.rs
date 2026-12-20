@@ -255,8 +255,11 @@ pub(super) fn encode_invoke(
             value: operand,
         } => {
             let input = abi_input.ok_or_else(|| fault("array-write-input-missing"))?;
-            let shape = *kind == crate::mir::ArrayElementWriteKind::Push
-                && *producer == crate::mir::ArrayWriteProducerKind::MethodCall;
+            // A Push and an Array literal's LiteralAppend both append; Set and
+            // Insert have their own indexed operation.
+            let shape = matches!((kind, producer),
+                (crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall)
+                | (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal));
             if !shape || index.is_some() { return Err(fault("array-write-shape")); }
             let (_, caller, (block, instruction), _) = call_context.ok_or_else(|| fault("array-write-coordinate-missing"))?;
             call_transport::corroborate_function(caller, caller_function_index, input)?;

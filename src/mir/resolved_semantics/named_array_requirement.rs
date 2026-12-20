@@ -36,6 +36,8 @@ pub(crate) struct NamedArrayConstructionSourceV1 {
     owner: FunctionOwnerIdV1,
     construction: SourceExprSiteV1,
     binding: BindingRefV1,
+    /// An Array literal's ordered element expressions; `None` for `new ArrayBox()`.
+    literal_elements: Option<Box<[SourceExprSiteV1]>>,
 }
 
 impl NamedArrayConstructionSourceV1 {
@@ -47,6 +49,9 @@ impl NamedArrayConstructionSourceV1 {
     }
     pub(crate) fn binding(&self) -> BindingRefV1 {
         self.binding
+    }
+    pub(crate) fn literal_elements(&self) -> Option<&[SourceExprSiteV1]> {
+        self.literal_elements.as_deref()
     }
 
     pub(crate) fn issue(
@@ -85,6 +90,10 @@ impl NamedArrayConstructionSourceV1 {
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<Self, NamedArrayRequirementIssueV1> {
         let source = Self::issue_allocation_v1(ledger, binding, ordinary, brands)?;
+        // Only a counted local holder owns an Array literal's acquisition.
+        if source.literal_elements.is_some() {
+            return Err(NamedArrayRequirementIssueV1::ConstructionMissing);
+        }
         if ledger.assignment_targets().any(|(_, target)| matches!(target,
             ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding)) {
             return Err(NamedArrayRequirementIssueV1::ReassignedReceiver);
@@ -111,7 +120,8 @@ impl NamedArrayConstructionSourceV1 {
         };
         ledger.initializer_relations()
             .filter(|local| local.initializer_site() == Some(origin))
-            .any(|local| Self::issue_allocation_v1(ledger, local.binding(), ordinary, brands).is_ok())
+            .any(|local| Self::issue_allocation_v1(ledger, local.binding(), ordinary, brands)
+                .is_ok_and(|source| source.literal_elements.is_none()))
     }
 
     pub(crate) fn issue_allocation_v1(
@@ -132,6 +142,20 @@ impl NamedArrayConstructionSourceV1 {
         let construction_site = initializer
             .initializer_site()
             .ok_or(E::ConstructionMissing)?;
+        // An Array literal is the same original acquisition, read from its
+        // own source row; its elements are its LiteralAppend sources.
+        if let Some(elements) = ledger.array_literal_source(construction_site) {
+            // An annotated local keeps its typed Array route.
+            if initializer.declared_type_name().is_some() {
+                return Err(E::ConstructionMissing);
+            }
+            return Ok(Self {
+                owner: ledger.owner(),
+                construction: construction_site.clone(),
+                binding,
+                literal_elements: Some(elements.into()),
+            });
+        }
         let construction = ledger
             .construction_source(construction_site)
             .ok_or(E::ConstructionMissing)?;
@@ -155,6 +179,7 @@ impl NamedArrayConstructionSourceV1 {
             owner: ledger.owner(),
             construction: construction_site.clone(),
             binding,
+            literal_elements: None,
         })
     }
 }
@@ -290,6 +315,11 @@ impl NamedArrayHolderSourceLoanV1 {
 
     pub(crate) fn is_counted_local_v1(&self) -> bool {
         self.append_only.as_ref().is_some_and(|source| source.is_counted_local_v1())
+    }
+
+    /// The Array literal's element count when this holder's acquisition is a literal.
+    pub(crate) fn literal_element_count_v1(&self) -> Option<usize> {
+        self.construction.literal_elements().map(<[_]>::len)
     }
 
     pub(super) fn with_share_v1(&self, binding: BindingRefV1, site: OwnedExprSiteV1) -> Option<Self> {

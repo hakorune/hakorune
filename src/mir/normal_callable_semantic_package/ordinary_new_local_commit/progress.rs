@@ -211,6 +211,17 @@ impl<Detail> EmittedValueProgress<Detail> {
         matches!(self, Self::Emitted { phase: EmittedValuePhase::Checked, .. })
     }
 
+    /// More bindings of the same expression, before its local installation.
+    pub(super) fn extend_expression(&mut self, more: Vec<(BasicBlockId, MirInstruction)>) -> bool {
+        match self {
+            Self::Emitted { bindings, phase: EmittedValuePhase::ExpressionCompleted, .. } => {
+                bindings.extend(more);
+                true
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn emitted_bindings(&self) -> &[(BasicBlockId, MirInstruction)] {
         match self {
             Self::Emitted { bindings, .. } => bindings,

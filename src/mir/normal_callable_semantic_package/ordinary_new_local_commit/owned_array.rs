@@ -97,6 +97,17 @@ impl OwnedArrayLocalProgress {
     pub(super) fn checked_bindings(&self) -> Result<&[(BasicBlockId, MirInstruction)], String> {
         self.progress.checked_bindings("owned-array-unchecked")
     }
+    /// This construction's LiteralAppend Invokes, when it acquires an Array literal.
+    pub(super) fn literal_append_originals(&self) -> Vec<(BasicBlockId, MirInstruction)> {
+        if self.source.literal_element_count_v1().is_none() {
+            return Vec::new();
+        }
+        self.progress.emitted_bindings().iter()
+            .filter(|(_, instruction)| matches!(instruction, MirInstruction::Invoke {
+                operation: InvokeOperation::ArrayElementWrite {
+                    kind: crate::mir::ArrayElementWriteKind::LiteralAppend, .. }, .. }))
+            .cloned().collect()
+    }
     pub(super) fn end_plan(&self) -> Box<[(RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let array = self.local().expect("installed owned Array");
         let operation = if self.is_counted_local_v1() {
@@ -270,10 +281,21 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get_mut(site) else {
             return Err(freeze("owned-array-progress-missing"));
         };
-        if !matches!(row.progress, Progress::Emitting) {
-            return Err(freeze("owned-array-duplicate-record"));
+        if matches!(row.progress, Progress::Emitting) {
+            row.progress = Progress::emitted(array, bindings, ());
+            return Ok(());
         }
-        row.progress = Progress::emitted(array, bindings, ());
+        // An Array literal's LiteralAppends join the same construction record,
+        // one per element, before the Array is installed as a local.
+        let Some(count) = row.source.literal_element_count_v1() else {
+            return Err(freeze("owned-array-duplicate-record"));
+        };
+        if !row.is_counted_local_v1() || row.progress.initializer() != Some(array)
+            || literal_appends(row.progress.emitted_bindings()).len() >= count
+            || !row.progress.extend_expression(bindings)
+        {
+            return Err(freeze("owned-array-literal-append-drift"));
+        }
         Ok(())
     }
     pub(super) fn validate_owned_array_construction(
@@ -358,6 +380,28 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
         check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
+        // Each element of an Array literal is one LiteralAppend of a Scalar to
+        // this Array; its Fault edge ends the incomplete Array, then unwinds.
+        let appends = literal_appends(bindings);
+        match row.source.literal_element_count_v1() {
+            Some(count) if appends.len() == count => {
+                use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
+                let mut release = vec![HomeCleanupActionV1::from(InvokeOperation::CountedBox(
+                    CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, *array, false),
+                ))];
+                release.extend(expected.iter().cloned());
+                for (receiver, value, append_frame, fault) in appends {
+                    if receiver != *array || !matches!(value, crate::mir::instruction::ArrayElementWriteValueV1::Scalar(_))
+                        || append_frame != frame
+                    {
+                        return Err(freeze("owned-array-literal-append-drift"));
+                    }
+                    check_fault_chain(bindings, fault, frame, None, &release)?;
+                }
+            }
+            None if appends.is_empty() => {}
+            _ => return Err(freeze("owned-array-literal-append-drift")),
+        }
         if row.source.plain_value_source_v1().is_some() {
             if claim.is_some() {
                 return Err(freeze("owned-array-claim-drift"));
@@ -372,6 +416,23 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(())
     }
+}
+/// The literal's LiteralAppend Invokes in recorded order: receiver, value,
+/// fault frame and Fault landing.
+fn literal_appends(
+    bindings: &[(BasicBlockId, MirInstruction)],
+) -> Vec<(ValueId, &crate::mir::instruction::ArrayElementWriteValueV1, ValueId, BasicBlockId)> {
+    bindings.iter().filter_map(|(_, instruction)| match instruction {
+        MirInstruction::Invoke {
+            operation: InvokeOperation::ArrayElementWrite {
+                kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
+                producer: crate::mir::ArrayWriteProducerKind::Literal,
+                receiver, index: None, value, ..
+            },
+            fault_frame, fault_landing, ..
+        } => Some((*receiver, value, *fault_frame, *fault_landing)),
+        _ => None,
+    }).collect()
 }
 /// Validate both outcomes of each cleanup step against the original release
 /// sequence; a pre-Claim storage release is allowed only before that sequence.

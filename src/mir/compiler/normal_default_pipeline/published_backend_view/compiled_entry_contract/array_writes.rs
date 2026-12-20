@@ -13,17 +13,21 @@ pub(super) fn issue<'module>(
         for (function_index, physical) in program.functions().iter().enumerate() {
             let function = view.module().functions.get(physical.name())
                 .ok_or_else(|| fault("compiled-entry-field-array-function"))?;
-            for binding in source.finished_named_array_appends_v1(
+            let pushes = source.finished_named_array_appends_v1(
                 view.module(),
                 function,
                 view.validated_named_arrays()?,
-            )? {
+            )?;
+            let literals = source.finished_array_literal_appends_v1(view.module(), function)?;
+            let issued = pushes.into_iter().map(|binding| (ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall, binding))
+                .chain(literals.into_iter().map(|binding| (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal, binding)));
+            for (expected_kind, expected_producer, binding) in issued {
                 let MirInstruction::Invoke {
                     operation:
                         InvokeOperation::ArrayElementWrite {
                             site_id,
-                            kind: ArrayElementWriteKind::Push,
-                            producer: ArrayWriteProducerKind::MethodCall,
+                            kind,
+                            producer,
                             receiver,
                             index: None,
                             value,
@@ -33,6 +37,9 @@ pub(super) fn issue<'module>(
                 else {
                     return Err(fault("compiled-entry-field-array-shape"));
                 };
+                if *kind != expected_kind || *producer != expected_producer {
+                    return Err(fault("compiled-entry-field-array-shape"));
+                }
                 let coordinate = locate(program, |index, block, row| {
                     index as usize == function_index && block == binding.0 && row == &binding.1
                 })?;

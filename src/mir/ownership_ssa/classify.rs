@@ -56,6 +56,18 @@ pub(super) fn classify(
                             }
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
                         }
+                        // The Main arguments Array is a raw residence outside the
+                        // counted object domain; its owner checks its release suffix.
+                        Some(MirInstruction::Invoke {
+                            operation: crate::mir::instruction::InvokeOperation::ScriptArgumentsNew { .. },
+                            normal_landing,
+                            ..
+                        }) => {
+                            if *normal_landing != block.id {
+                                return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
+                            }
+                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
+                        }
                         Some(MirInstruction::Invoke { operation, normal_landing, .. })
                             if counted_slots.is_some() && abi.owner().is_source()
                             && (*operation == crate::mir::instruction::InvokeOperation::RAW_ARRAY_NEW
