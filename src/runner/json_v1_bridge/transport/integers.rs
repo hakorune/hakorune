@@ -2,6 +2,7 @@
 //! value table row proves nothing, and a tagged formal or its copy is never
 //! an integer.
 use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
+use crate::mir::value_origin::{build_value_def_map, ValueOriginQueryContext};
 use crate::mir::{BasicBlockId, BinaryOp, ConstValue, MirFunction, MirInstruction as MI, MirType, ValueId};
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Lane;
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,19 +25,52 @@ pub(super) struct IntegersV1<'a> {
     carriers: Option<&'a [Lane]>,
     defining: BTreeMap<ValueId, (BasicBlockId, usize, &'a MI)>,
     call_formals: Option<&'a BTreeSet<ValueId>>,
+    positive_mod_rhs: BTreeSet<ValueId>,
 }
 
 impl<'a> IntegersV1<'a> {
     pub(super) fn of(function: &'a MirFunction, carriers: Option<&'a [Lane]>) -> Self {
         let mut defining = BTreeMap::new();
+        let mut positive_mod_rhs = BTreeSet::new();
         for (&block_id, block) in &function.blocks {
             for (index, row) in block.all_instructions().enumerate() {
                 if let Some(dst) = row.dst_value() {
                     defining.insert(dst, (block_id, index, row));
                 }
+                if let MI::BinOp { op: BinaryOp::Mod, rhs, .. } = row {
+                    positive_mod_rhs.insert(*rhs);
+                }
             }
         }
-        Self { function, carriers, defining, call_formals: None }
+        if !positive_mod_rhs.is_empty() {
+            let definitions = build_value_def_map(function);
+            let mut origins = ValueOriginQueryContext::new(function, &definitions);
+            positive_mod_rhs.retain(|rhs| {
+                matches!(
+                    defining.get(&origins.origin(*rhs)),
+                    Some((_, _, MI::Const { value: ConstValue::Integer(value), .. })) if *value > 0
+                )
+            });
+        }
+        Self { function, carriers, defining, call_formals: None, positive_mod_rhs }
+    }
+
+    /// Check remainder rows even when their results are unused.
+    fn verify_modulo(&self) -> Result<(), String> {
+        for &(_, _, row) in self.defining.values() {
+            let MI::BinOp { op: BinaryOp::Mod, dst, .. } = row else {
+                continue;
+            };
+            if !self.proves(*dst, IntegerProofV1::Derived) {
+                return Err(error("binary-outside-profile"));
+            }
+            if self.function.metadata.value_types.get(dst).is_some_and(|ty|
+                *ty != MirType::Unknown && *ty != MirType::Integer)
+            {
+                return Err(error("producer-type-drift"));
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn proves(&self, value: ValueId, proof: IntegerProofV1) -> bool {
@@ -94,6 +128,11 @@ impl<'a> IntegersV1<'a> {
             MI::BinOp {
                 op: BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div, lhs, rhs, ..
             } if proof == IntegerProofV1::Derived => vec![*lhs, *rhs],
+            MI::BinOp { op: BinaryOp::Mod, lhs, rhs, .. }
+                if proof == IntegerProofV1::Derived && self.positive_mod_rhs.contains(rhs) =>
+            {
+                vec![*lhs, *rhs]
+            }
             MI::Phi { inputs, .. } if proof == IntegerProofV1::Derived => {
                 // Entry has an implicit incoming path with no PHI operand.
                 return (block != self.function.entry_block && !inputs.is_empty())
@@ -113,10 +152,9 @@ impl<'a> IntegersV1<'a> {
     }
 }
 
-/// Only v3 reaches this check. The existing Bool lane is already checked by
-/// correspondence. For the integer lane, use the exact static target and
-/// only arguments the caller's decoded definitions can prove.
-pub(super) fn verify_ordinary_calls(
+/// Check v3 remainder rows and ordinary call results from decoded producers.
+/// The existing Bool call lane is checked by correspondence.
+pub(super) fn verify_integer_operations(
     functions: &[DecodedFunction],
     definitions: &Definitions<'_>,
 ) -> Result<(), String> {
@@ -136,6 +174,7 @@ fn check_caller(
     functions: &BTreeMap<&str, &DecodedFunction>,
 ) -> Result<(), String> {
     let caller_integers = IntegersV1::of(&caller.function, caller.carriers.as_deref());
+    caller_integers.verify_modulo()?;
     let calls = caller.function.blocks.values().flat_map(|block| &block.instructions)
         .filter_map(|row| match row { MI::Call(call) => Some(call), _ => None });
     for call in calls {

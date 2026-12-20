@@ -190,6 +190,7 @@ pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) 
                 | crate::mir::BinaryOp::Div,
             ..
         } => {}
+        MirInstruction::BinOp { op: crate::mir::BinaryOp::Mod, .. } if transport.boxes() => {}
         MirInstruction::Phi { .. } => {}
         _ => return Err(
             "[freeze:contract][mir-json/canonical-transport/instruction-outside-profile]"
