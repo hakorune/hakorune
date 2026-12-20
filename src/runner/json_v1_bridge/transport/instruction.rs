@@ -31,6 +31,7 @@ pub(super) fn parse(
                     ConstValue::Bool(raw.as_bool().ok_or_else(|| error("boolean-constant"))?)
                 }
                 Some("void") if raw == &Value::from(0) => ConstValue::Void,
+                Some("null") if profile.objects.is_some() && raw.is_null() => ConstValue::Null,
                 // A v3 text constant; a box handle of any name stays outside.
                 Some("string") if profile.objects.is_some() => {
                     ConstValue::String(raw.as_str().ok_or_else(|| error("string-constant"))?.to_owned())
@@ -44,6 +45,14 @@ pub(super) fn parse(
             I::Copy {
                 dst: dst()?,
                 src: operand("src")?,
+            }
+        }
+        "unop" if profile.objects.is_some() && row["operation"] == "not" => {
+            fields(row, &["op", "operation", "src", "dst"], &[])?;
+            I::UnaryOp {
+                dst: dst()?,
+                op: crate::mir::UnaryOp::Not,
+                operand: operand("src")?,
             }
         }
         "binop" | "compare" => {

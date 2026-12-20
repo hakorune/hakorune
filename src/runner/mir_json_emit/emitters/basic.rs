@@ -30,7 +30,11 @@ pub(crate) fn emit_unary_op(dst: &ValueId, op: &UnaryOp, operand: &ValueId) -> s
     json!({"op":"unop","operation": kind, "src": operand.as_u32(), "dst": dst.as_u32()})
 }
 
-pub(crate) fn emit_const(dst: &ValueId, value: &ConstValue) -> serde_json::Value {
+pub(super) fn emit_const(
+    dst: &ValueId,
+    value: &ConstValue,
+    transport: super::TransportV1,
+) -> serde_json::Value {
     match value {
         ConstValue::Integer(i) => {
             json!({"op":"const","dst": dst.as_u32(), "value": {"type": "i64", "value": i}})
@@ -49,6 +53,9 @@ pub(crate) fn emit_const(dst: &ValueId, value: &ConstValue) -> serde_json::Value
                 "value": s
             }
         }),
+        ConstValue::Null if transport.boxes() => {
+            json!({"op":"const","dst": dst.as_u32(), "value": {"type": "null", "value": null}})
+        }
         ConstValue::Null | ConstValue::Void => {
             json!({"op":"const","dst": dst.as_u32(), "value": {"type": "void", "value": 0}})
         }

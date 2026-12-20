@@ -242,7 +242,7 @@ fn emit_supported_instruction(
         I::Const { dst, value: crate::mir::ConstValue::String(text) } if transport.boxes() => {
             Ok(boxes::text_constant(*dst, text))
         }
-        I::Const { dst, value } => Ok(basic::emit_const(dst, value)),
+        I::Const { dst, value } => Ok(basic::emit_const(dst, value, transport)),
         I::InvokeNormalResult { .. } => invoke::emit(inst, transport, None),
         I::StaticDataLoad {
             dst,

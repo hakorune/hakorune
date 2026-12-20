@@ -41,6 +41,7 @@ fn written_bytes() -> String {
 #[test]
 fn box_field_writes_are_written_as_v3_and_read_again_from_their_bytes() {
     check_written_string_length();
+    check_written_null_void_and_not();
     let document = crate::runner::json_v1_bridge::parse_canonical_document_transport_v1(&written_bytes()).unwrap();
     let module = &document["canonical_transport_v1"];
     assert_eq!(module["version"], 3);
@@ -78,6 +79,37 @@ fn box_field_writes_are_written_as_v3_and_read_again_from_their_bytes() {
         }
         let _: &Value = &metadata["value_types"];
     }
+}
+
+fn check_written_null_void_and_not() {
+    use crate::mir::{ConstValue, MirInstruction, UnaryOp, ValueId};
+    use crate::runner::mir_json_emit::{canonical_transport::TransportV1, emitters};
+    use serde_json::json;
+
+    let mut function = super::make_function("v3_scalar_rows", false);
+    let block = function.entry_block;
+    let body = function.get_block_mut(block).unwrap();
+    for (dst, value) in [(1, ConstValue::Null), (2, ConstValue::Void), (3, ConstValue::Bool(true))] {
+        body.add_instruction(MirInstruction::Const { dst: ValueId(dst), value });
+    }
+    body.add_instruction(MirInstruction::UnaryOp {
+        dst: ValueId(4), op: UnaryOp::Not, operand: ValueId(3),
+    });
+    let emit = |transport| {
+        let mut rows = Vec::new();
+        emitters::emit_non_phi_instructions(
+            &function, &function.blocks[&block], None, transport, &[], &Default::default(), &mut rows,
+        )?;
+        Ok::<_, String>(rows)
+    };
+    let rows = emit(TransportV1::Boxes).unwrap();
+    let legacy = emit(TransportV1::Generic).unwrap();
+    assert_eq!(rows[0]["value"], json!({"type": "null", "value": null}));
+    assert_eq!(rows[1]["value"], json!({"type": "void", "value": 0}));
+    assert_eq!(rows[2]["value"], json!({"type": "i1", "value": true}));
+    assert_eq!(rows[3], json!({"op": "unop", "operation": "not", "src": 3, "dst": 4}));
+    assert_eq!(legacy[0]["value"], rows[1]["value"]);
+    assert!(emit(TransportV1::Canonical).unwrap_err().contains("/instruction-outside-profile]"));
 }
 
 fn check_written_string_length() {
