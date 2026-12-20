@@ -139,30 +139,13 @@ impl OrdinaryNewClaimLedgerV1 {
             {
                 return Err(freeze("root-exit-origin-order"));
             }
-            let rebound = root && call_required;
-            if rebound {
-                self.validate_call_entry(
-                    owner,
-                    exit,
-                    function,
-                    None,
-                    Some(projection),
-                    &[],
-                    entry,
-                    bindings,
-                )?;
+            // Only a rebound root Call entry (`root && call_required`) is checked as a packet.
+            let (finishing, packet_finishing) = if root && call_required {
+                (None, Some(projection))
             } else {
-                self.validate_call_entry(
-                    owner,
-                    exit,
-                    function,
-                    Some(projection),
-                    None,
-                    &[],
-                    entry,
-                    bindings,
-                )?;
-            }
+                (Some(projection), None)
+            };
+            self.validate_call_entry(owner, exit, function, finishing, packet_finishing, &[], entry, bindings)?;
             super::super::finalized_root_cleanup::validate_finished_cleanup_entry(
                 CallValidationContextV1::Lowering(self),
                 owner,
@@ -172,7 +155,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 order,
                 entry,
                 bindings,
-                if rebound { None } else { Some(projection) },
+                finishing,
             )?;
         }
         for ((actual, exit), progress) in exits.iter().filter(|((actual, _), _)| *actual == owner) {
