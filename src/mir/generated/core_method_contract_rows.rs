@@ -85,6 +85,17 @@ pub(crate) const CORE_METHOD_CONTRACT_ROWS_V2: &[CoreMethodContractRowV2] = &[
         lowering_tier: CoreMethodLoweringTier::ColdFallback,
     },
     CoreMethodContractRowV2 {
+        receiver_box: "ArrayBox",
+        canonical: "insert",
+        aliases: &[],
+        arities: &[2],
+        semantic_law: &[(2, CoreMethodSemanticLawV2::Unprojected)],
+        op: CoreMethodOp::ArrayInsert,
+        result_kind: CoreMethodResultKindV1::NoValue,
+        effect: CoreMethodEffectV1::MutatesShape,
+        lowering_tier: CoreMethodLoweringTier::ColdFallback,
+    },
+    CoreMethodContractRowV2 {
         receiver_box: "MapBox",
         canonical: "get",
         aliases: &[],
