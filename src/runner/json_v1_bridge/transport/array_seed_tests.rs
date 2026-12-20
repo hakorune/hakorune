@@ -87,6 +87,30 @@ fn refusal(document: &Value) -> String {
     decode_string_seed(document).err().expect("refused")
 }
 
+fn as_v3(document: &Value) -> Value {
+    let mut document = document.clone();
+    let transport = &mut document["canonical_transport_v1"];
+    transport["version"] = json!(3);
+    transport["object_definitions"] = json!([]);
+    let metadata = &mut document["functions"][0]["metadata"];
+    *metadata = json!({
+        "canonical_transport_v1": metadata["canonical_transport_v1"],
+        "declared_param_decls": metadata["declared_param_decls"],
+        "value_types": metadata["value_types"]
+    });
+    document
+}
+
+fn v3_refusal(document: &Value) -> String {
+    validate_canonical_document_transport_v1(&as_v3(document)).unwrap_err()
+}
+
+fn assert_refusal_in_both_versions(document: &Value, stage: &str, cause: &str) {
+    for issue in [refusal(document), v3_refusal(document)] {
+        assert!(issue.contains(stage) && issue.contains(cause), "{issue}");
+    }
+}
+
 #[test]
 fn local_array_seed_round_trips_new_and_release() {
     let document = seed();
@@ -98,6 +122,12 @@ fn local_array_seed_round_trips_new_and_release() {
     assert!(document["functions"][0]["metadata"]["value_types"].get("2").is_none());
     let root = decode_string_seed(&document).unwrap();
     assert_eq!(root.function().blocks.len(), 5);
+    let v3 = as_v3(&document);
+    decode_canonical_document(&v3, None, |function| {
+        assert_eq!(function.metadata.value_types.get(&ValueId::new(2)),
+            Some(&crate::mir::public_seed_profile::projected_array_type()));
+    }).unwrap();
+    assert!(matches!(decode_string_seed(&v3), Err(reason) if reason.contains("/seed-version]")));
 }
 
 #[test]
@@ -109,8 +139,7 @@ fn local_array_seed_refuses_a_well_formed_leak_before_physical_issue() {
     document["functions"][0]["blocks"].as_array_mut().unwrap().retain(|row| row["id"] != 6 && row["id"] != 7);
     document["functions"][0]["metadata"]["canonical_transport_v1"]["block_spans"].as_array_mut().unwrap()
         .retain(|row| row["block"] != 6 && row["block"] != 7);
-    let issue = refusal(&document);
-    assert!(issue.contains("closed-ownership") && issue.contains("MissingDispositionAtExit"), "{issue}");
+    assert_refusal_in_both_versions(&document, "closed-ownership", "MissingDispositionAtExit");
 }
 
 #[test]
@@ -131,18 +160,15 @@ fn local_array_seed_refuses_double_release_and_fault_path_drift() {
         row["block"] = json!(to);
         spans.push(row);
     }
-    let issue = refusal(&twice);
-    assert!(issue.contains("closed-ownership") && issue.contains("InvalidCountedSlot"), "{issue}");
+    assert_refusal_in_both_versions(&twice, "closed-ownership", "InvalidCountedSlot");
 
     let mut fault_return = seed();
     set_exit(&mut fault_return, 7, json!({"op":"ret","value":3}));
-    let issue = refusal(&fault_return);
-    assert!(issue.contains("closed-ownership") && issue.contains("InvalidFaultPath"), "{issue}");
+    assert_refusal_in_both_versions(&fault_return, "closed-ownership", "InvalidFaultPath");
 
     let mut healthy_fault = seed();
     set_exit(&mut healthy_fault, 6, json!({"op":"return_fault","fault_frame":1}));
-    let issue = refusal(&healthy_fault);
-    assert!(issue.contains("closed-ownership") && issue.contains("InvalidFaultPath"), "{issue}");
+    assert_refusal_in_both_versions(&healthy_fault, "closed-ownership", "InvalidFaultPath");
 }
 
 #[test]
@@ -158,8 +184,9 @@ fn local_array_seed_refuses_fault_side_result_use() {
             row["instructions"].as_array_mut().unwrap().insert(0, json!({"start":0,"end":0,"line":1,"column":1}));
         }
     }
-    let issue = refusal(&document);
-    assert!(issue.contains("structural-verification"), "{issue}");
+    for issue in [refusal(&document), v3_refusal(&document)] {
+        assert!(issue.contains("structural-verification"), "{issue}");
+    }
 }
 
 #[test]
@@ -176,11 +203,17 @@ fn local_array_seed_refuses_other_targets_shares_end_steps_and_types() {
     let mut raw = seed();
     block(&mut raw, 0)["instructions"][1]["operation"] = json!({"kind":"array_new"});
     assert!(refusal(&raw).contains("missing-or-unknown-field"), "{}", refusal(&raw));
-    for fake in [json!("i64"), json!("unknown"), json!({"kind":"handle","box_type":"ArrayBox"})] {
+    for (fake, v3_reason) in [
+        (json!("i64"), "projected-result-type"),
+        (json!("unknown"), "projected-result-type"),
+        (json!({"kind":"handle","box_type":"ArrayBox"}), "undeclared-object"),
+    ] {
         let mut typed = seed();
         typed["functions"][0]["metadata"]["value_types"]["2"] = fake;
         let issue = refusal(&typed);
         assert!(issue.contains("projected-result-type") || issue.contains("type-outside-profile"), "{issue}");
+        let issue = v3_refusal(&typed);
+        assert!(issue.contains(v3_reason), "{issue}");
     }
 }
 

@@ -130,6 +130,7 @@ impl ObjectTable {
         &self,
         function: &MirFunction,
         carriers: Option<&[hakorune_mir_ir::PhysicalCallableLaneCarrierV1]>,
+        projected: &crate::mir::public_seed_profile::ProjectedResultsV1,
     ) -> Result<(), String> {
         use crate::mir::instruction::{FaultFrameMode, InvokeOperation};
         let handles: BTreeMap<ValueId, &str> = function
@@ -143,6 +144,11 @@ impl ObjectTable {
             .collect();
         let homes = self.homes(function);
         for (value, ty) in &function.metadata.value_types {
+            // The reader already restored this built-in Array from its
+            // Normal result. The box table describes user declarations.
+            if projected.contains(*value) {
+                continue;
+            }
             if let MirType::Box(name) = ty {
                 if handles.get(value).or_else(|| homes.get(value)) != Some(&name.as_str()) {
                     return Err(error("handle-definition"));

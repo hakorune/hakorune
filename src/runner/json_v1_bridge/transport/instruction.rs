@@ -155,7 +155,9 @@ pub(super) fn parse(
             let operation = if seed && value["kind"] == "plugin_invoke" {
                 let table = plugin_table.ok_or_else(|| error("plugin-declaration-table"))?;
                 InvokeOperation::PluginInvoke(table.operation(value)?)
-            } else if seed && matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release")) {
+            } else if (seed || profile.objects.is_some())
+                && matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release"))
+            {
                 parse_array_operation(value)?
             } else if let Some(operation) = parse_string_operation(value, profile.version)? {
                 InvokeOperation::String(operation)
