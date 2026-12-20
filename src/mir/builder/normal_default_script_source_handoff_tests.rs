@@ -125,11 +125,14 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
 fn rootless_and_scalar_script_keep_module_callable_contracts() {
     use FinalizedScriptNormalResultV1::{Outside, Unit, I64};
     for artifact in [false, true] {
-        let module = check(
-            completed("static box Api { run() { return 7 } }"),
-            artifact,
-            |_| {},
-        )
+        // A declaration-only source still has an empty Script wrapper.
+        // Exercise the Module seal with the callable cohort and no root.
+        let mut rootless = completed("static box Api { run() { return 7 } }");
+        let wrapper = rootless.root_validation.key().unwrap().to_owned();
+        rootless.root_validation = RootValidation::Absent;
+        let module = check(rootless, artifact, |module| {
+            assert!(module.functions.remove(&wrapper).is_some());
+        })
         .unwrap()
         .unwrap();
         assert!(matches!(module, FinalizedRootHandoffV1::Module { .. }));
@@ -153,6 +156,7 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
                 Unit,
                 true,
             ),
+            ("static box Api { run() { return 7 } }", Unit, true),
             ("local a = 1", Unit, false),
             ("void", Unit, true),
             ("local a = void\na", Unit, true),
