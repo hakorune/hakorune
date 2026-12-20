@@ -529,13 +529,9 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn require_branch_dynamic_source_v1(
         &self, source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
     ) -> Result<(), String> {
-        if source.corroborates_original() && self.branch_dynamic_sources_v1(source.binding().owner(), source.site())
-            .iter().any(|original| Rc::ptr_eq(original, source))
-        {
-            Ok(())
-        } else {
-            Err(freeze("source-loop/dynamic-branch-source"))
-        }
+        (source.corroborates_original() && self.branch_dynamic_sources_v1(source.binding().owner(), source.site())
+            .iter().any(|original| Rc::ptr_eq(original, source)))
+            .then_some(()).ok_or_else(|| freeze("source-loop/dynamic-branch-source"))
     }
 
     pub(in crate::mir) fn branch_dynamic_observation_v1(
