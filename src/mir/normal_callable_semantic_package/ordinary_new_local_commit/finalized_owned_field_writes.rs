@@ -89,7 +89,7 @@ impl FinalizedRootSourceHandoffV1 {
                     let commits = self.ledger.local_commits.borrow();
                     let row = commits.get(local.acquisition()).ok_or_else(|| freeze("owned-write/new-missing"))?;
                     let LocalCommitV1::Ordinary(new) = row else { return Err(freeze("owned-write/new-origin")); };
-                    if new.binding != local.root() || new.object != local.field().object()
+                    if new.binding != local.root() || new.original.object != local.field().object()
                         || new.allocation_execution.as_ref().is_none_or(|lease| !std::rc::Rc::ptr_eq(lease.source(), local.construction()))
                     { return Err(freeze("owned-write/new-source")); }
                     self.ledger.validate_ordinary_new_row_emission_projected(owner, local.acquisition(), row, function, Some(projection), CallValidationContextV1::Finalized(self))?;
@@ -115,7 +115,7 @@ impl FinalizedRootSourceHandoffV1 {
                     let mut new_invoke = None;
                     for original in new_bindings {
                         let projected = add(original, original.1.dst_value().is_none() && !matches!(original.1, MirInstruction::Jump { .. }))?;
-                        if matches!(original.1, MirInstruction::Invoke { operation: InvokeOperation::NewBox { object, .. }, .. } if object == new.object) {
+                        if matches!(original.1, MirInstruction::Invoke { operation: InvokeOperation::NewBox { object, .. }, .. } if object == new.original.object) {
                             if new_invoke.replace(projected.ok_or_else(|| freeze("owned-write/new-removed"))?).is_some() {
                                 return Err(freeze("owned-write/new-duplicate"));
                             }

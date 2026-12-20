@@ -88,7 +88,7 @@ impl FinalizedRootSourceHandoffV1 {
                             else { return Err(freeze("owned-return/fresh-producer")); };
                         let mut allocations = acquired.iter().filter(|(_, row)| matches!(row,
                             MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::NewBox { object, .. }, .. }
-                                if *object == local.object));
+                                if *object == local.original.object));
                         let allocation = allocations.next().ok_or_else(|| freeze("owned-return/fresh-producer"))?;
                         if allocations.next().is_some() { return Err(freeze("owned-return/fresh-producer")); }
                         let mut producers = acquired.iter().filter(|(_, row)| matches!(row,

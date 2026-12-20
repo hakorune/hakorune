@@ -130,7 +130,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Ok(None);
         }
         if &row.site != site
-            || !matches!(&row.original.construction, Ok(plan) if plan.object() == row.object)
+            || !matches!(&row.original.construction, Ok(plan) if plan.object() == row.original.object)
             || row.home_prefix.is_err()
             || row.original.argument_rows.is_err()
         {
@@ -147,9 +147,9 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err(freeze("fresh-result-cleanup/not-completed"));
         }
-        let children = object_end::fresh_fields_v1(row.destruction, row.children.as_deref())
+        let children = object_end::fresh_fields_v1(row.original.destruction, row.original.children.as_deref())
             .map_err(freeze)?;
-        let origins = object_end::operations_v1(row.object, false, children, *result)
+        let origins = object_end::operations_v1(row.original.object, false, children, *result)
             .map(|(field, operation)| RootHomeReleaseOriginV1 {
                 subject: match field {
                     Some(field) => RootHomeReleaseSubjectV1::DirectResultField {
@@ -299,7 +299,7 @@ impl OrdinaryNewClaimLedgerV1 {
             block == invoke_block
                 && matches!(instruction, MirInstruction::Invoke {
                 operation: InvokeOperation::NewBox { object }, normal_landing, ..
-            } if *object == row.object && *normal_landing == original.0)
+            } if *object == row.original.object && *normal_landing == original.0)
         });
         let allocation = allocations
             .next()

@@ -393,7 +393,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .and_then(LocalCommitV1::ordinary)
                 .filter(|row| row.installs(binding))
                 .ok_or_else(|| freeze("map-candidate-not-installed"))?;
-            if row.destruction != super::super::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
+            if row.original.destruction != super::super::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
                 return Err(freeze("map-candidate-end-unavailable"));
             }
         }
@@ -424,7 +424,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(LocalCommitV1::ordinary)
             .filter(|row| row.installs(binding) && row.emission.local() == Some(value))
             .ok_or_else(|| freeze("map-candidate-value-drift"))?;
-        Ok(row.object)
+        Ok(row.original.object)
     }
     pub(crate) fn map_outer_operations(
         &self,

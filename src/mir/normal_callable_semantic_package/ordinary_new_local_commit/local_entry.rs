@@ -256,8 +256,8 @@ impl LocalCommitV1 {
     }
     pub(super) fn new_box_source(&self) -> Option<&crate::parser::ParserOrdinaryBoxSourceRowV1> {
         match self {
-            Self::Ordinary(row) => Some(&row.box_source),
-            Self::Result(row) => Some(&row.box_source),
+            Self::Ordinary(row) => Some(&row.original.box_source),
+            Self::Result(row) => Some(&row.original.box_source),
             Self::Map(_)
             | Self::CallReceived(_)
             | Self::OwnedArray(_)
@@ -417,8 +417,8 @@ impl LocalCommitV1 {
         match self {
             Self::Ordinary(row) => {
                 let destruction_ok = row
-                    .destruction
-                    .supports_complete_execution(row.children.is_some());
+                    .original.destruction
+                    .supports_complete_execution(row.original.children.is_some());
                 destruction_ok && matches!(row.emission, NewEmissionProgress::Emitted { .. })
             }
             // Ownership leaves with the caller; the callee never ends the

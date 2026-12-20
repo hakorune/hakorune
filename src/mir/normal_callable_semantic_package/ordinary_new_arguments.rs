@@ -134,7 +134,8 @@ impl OrdinaryNewTrivialArgumentV1 {
 }
 
 /// Resolve's one original for a claimed `new`: its argument rows (zero and
-/// unavailable stay distinct) and its construction plan, decided together.
+/// unavailable stay distinct), its construction plan, and the box source,
+/// object, destruction and sealed owned children fixed with them.
 /// The claim holds it alone until the package seals; the take shares it read
 /// only. Only `OrdinaryNewClaimCoreV1::original_mut` lends it for writing.
 #[derive(Debug, PartialEq, Eq)]
@@ -144,4 +145,10 @@ pub(crate) struct NewClaimOriginalV1 {
         crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1,
     >,
     pub(in crate::mir::normal_callable_semantic_package) construction: super::ConstructionEligibilityV1,
+    pub(in crate::mir::normal_callable_semantic_package) box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
+    pub(in crate::mir::normal_callable_semantic_package) object: hakorune_mir_defs::CanonicalObjectIdV1,
+    pub(in crate::mir::normal_callable_semantic_package) destruction: super::ObjectDestructionDispositionV1,
+    /// Owned field residences in declaration order; `Some` only when
+    /// every residence-capable field's birth-side provider is sealed.
+    pub(in crate::mir::normal_callable_semantic_package) children: Option<Box<[super::OwnedFieldChildV1]>>,
 }

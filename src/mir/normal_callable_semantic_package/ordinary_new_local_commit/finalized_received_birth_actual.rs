@@ -104,7 +104,7 @@ impl FinalizedRootSourceHandoffV1 {
                         prior: prefix.prior_homes(), normal: prefix.normal_homes(),
                         rows: row.original.argument_rows.as_ref().map_err(|_| freeze("received-birth/source-arguments"))?,
                         plan: row.original.construction.as_ref().map_err(|_| freeze("received-birth/construction"))?,
-                        birth_target: row.birth_target.as_ref(), object: row.object, emission: &row.emission,
+                        birth_target: row.birth_target.as_ref(), object: row.original.object, emission: &row.emission,
                         same_site: row.site == *actual.site(),
                     }
                 }
@@ -114,7 +114,7 @@ impl FinalizedRootSourceHandoffV1 {
                         prior: prefix.prior_homes(), normal: prefix.normal_homes(),
                         rows: row.original.argument_rows.as_ref().map_err(|_| freeze("received-birth/source-arguments"))?,
                         plan: row.original.construction.as_ref().map_err(|_| freeze("received-birth/construction"))?,
-                        birth_target: row.birth_target.as_ref(), object: row.object, emission: &row.emission,
+                        birth_target: row.birth_target.as_ref(), object: row.original.object, emission: &row.emission,
                         same_site: true,
                     }
                 }

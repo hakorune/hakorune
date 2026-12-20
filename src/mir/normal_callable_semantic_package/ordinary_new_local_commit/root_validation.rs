@@ -127,7 +127,7 @@ impl OrdinaryNewClaimLedgerV1 {
                                 row.declaration,
                                 &row.original.construction,
                                 row.home_prefix.is_err(),
-                                row.children.is_some()
+                                row.original.children.is_some()
                             )
                         })
                     })

@@ -388,7 +388,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err("[freeze:contract][constructor-unit/late-after-take]".into());
         }
         let matches = |core: &OrdinaryNewClaimCoreV1| -> Result<bool, String> {
-            if !core.box_source.same_source_as(row.box_source_v1())
+            if !core.original.box_source.same_source_as(row.box_source_v1())
                 || core.construction() != row.construction()
             {
                 return Ok(false);
@@ -398,10 +398,10 @@ impl OrdinaryNewClaimLedgerV1 {
             };
             if !birth.source_id().same_as(row.source_id())
                 || row.published_birth_key() != Some(birth.target_ref())
-                || core.object != row.object()
+                || core.original.object != row.object()
                 || core.arity != row.source_arity() as usize
                 || core.class.as_ref() != row.box_name()
-                || plan.object() != core.object
+                || plan.object() != core.original.object
                 || !matches!((&core.construction_source, row.construction_source()), (Ok(core), Ok(source))
                     if Rc::ptr_eq(core, source) && Rc::ptr_eq(core, plan.source_v1()))
             {
