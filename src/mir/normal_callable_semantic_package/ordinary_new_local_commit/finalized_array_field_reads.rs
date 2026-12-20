@@ -445,4 +445,3 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(result)
     }
 }
-
