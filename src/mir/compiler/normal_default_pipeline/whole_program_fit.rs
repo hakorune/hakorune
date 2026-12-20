@@ -6,7 +6,7 @@
 //! V4 consumer takes its `Ready` input instead of issuing another.
 
 use super::published_backend_view::{
-    PublishedLifecyclePhysicalAbiInputV1, PublishedMirBackendView,
+    PublishedConsumerV1, PublishedLifecyclePhysicalAbiInputV1, PublishedMirBackendView,
     PublishedObjectStorageProfileV1,
 };
 
@@ -116,12 +116,28 @@ pub(super) fn evaluate_v1<'module>(
     view: PublishedMirBackendView<'module>,
     profile: Result<&'module PublishedObjectStorageProfileV1, &String>,
 ) -> (FitV1<'module>, Result<PublishedMirBackendView<'module>, String>) {
+    // Capture the previous consumer while the view is still unadmitted.
+    // Lifecycle admission changes the view's route, even for a program that
+    // must stay with its previous physical consumer in this rollout.
+    let script_route_gap = view.script_root()
+        .filter(|_| view.selected_consumer_v1() != PublishedConsumerV1::Compatibility)
+        .map(|script| FitGapV1 {
+            site: FitSiteV1 { function: script.key().to_owned(), block: None, instruction_index: None },
+            requirement: "script-route",
+            diagnostic: super::lifecycle_admission::fault("script-old-consumer"),
+        });
     let admitted = match profile {
         Ok(profile) => super::lifecycle_admission::admit_lifecycle_contract(view, profile),
         Err(error) => Err(FitRefusalV1::Broken(error.clone())),
     };
     match admitted {
-        Ok(view) => (whole_program_fit_v1(&view), Ok(view)),
+        Ok(view) => {
+            let fit = script_route_gap.map_or_else(
+                || whole_program_fit_v1(&view),
+                |gap| FitV1::Outside(vec![gap]),
+            );
+            (fit, Ok(view))
+        }
         Err(FitRefusalV1::Outside(gap)) => {
             let refusal = gap.diagnostic.clone();
             (FitV1::Outside(vec![gap]), Err(refusal))

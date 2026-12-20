@@ -141,6 +141,67 @@ def static_text_cases(work, driver, archive, runtime):
         print(label, 'PASS')
 
 
+def process_root_cases(work, driver, archive, runtime):
+    def graph(role, rows, value):
+        root = function('main', role, [], [returned(0, value, rows)])
+        return dict(program(), functions=[root])
+
+    unit = graph('root_unit', [{'op': 'const_unit', 'dst': 1}], None)
+    cases = [('unit', unit, 0, False)]
+    for value in (-1, 0, 70, 255, 256):
+        normal = 0 <= value <= 255
+        integer = {'op': 'const_i64', 'dst': 1, 'value': value}
+        cases.append((f'i64-{value}', graph('root_i64', [integer], 1), value if normal else 70, not normal))
+    for role, rows, value, label in [
+        ('root_unit', [{'op': 'const_unit', 'dst': 1}], 1, 'unit-number'),
+        ('root_i64', [], None, 'integer-null'),
+        ('root_unit', [frame('borrowed')], None, 'unit-borrowed-frame'),
+        ('root_unit', [frame('root_owned')], None, 'unit-explicit-frame'),
+        ('root_unit', [frame('root_owned'), dict(frame('root_owned'), dst=3)], None, 'unit-double-frame'),
+    ]:
+        cases.append((label, graph(role, rows, value), None, False))
+
+    checked_unit = deepcopy(unit)
+    checked_unit['functions'][0]['blocks'][0]['terminator']['instruction']['contract_site'] = 1
+    cases.append(('unit-body-site', checked_unit, None, False))
+    foreign = graph('root_i64', [], 1)
+    foreign['functions'].append(function('Foreign/0', 'ordinary_i64', [], [
+        returned(0, 1, [{'op': 'const_i64', 'dst': 1, 'value': 5}]),
+    ]))
+    cases.append(('foreign-value', foreign, None, False))
+    predecessor = graph('root_unit', [], None)
+    predecessor['functions'][0]['blocks'].append(block(1, [], {'op': 'jump', 'target': 0}, (0,)))
+    cases.append(('entry-predecessor', predecessor, None, False))
+    leaked = program()
+    leaked['functions'][0]['blocks'][1] = returned(1, 1, [result(0, 3)])
+    cases.append(('live-owned-at-return', leaked, None, False))
+
+    probe = Path(__file__).with_name('published_lifecycle_v4_runtime_probe.c')
+    for label, physical, expected, faulted in cases:
+        source, obj, exe = [work / (f'process-{label}' + suffix) for suffix in ('.json', '.o', '')]
+        source.write_text(json.dumps(physical))
+        if expected is None:
+            refusal = run([driver, source, obj], env=runtime)
+            assert refusal.returncode == 1 and 'freeze:contract' in refusal.stderr, (label, refusal)
+            assert not obj.exists(), label
+        else:
+            checked([driver, source, obj], env=runtime)
+            checked(['cc', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections',
+                     *('-Wl,--wrap=nyash.fault.' + name + '_v1' for name in
+                       ('frame_init', 'frame_dispose', 'report_final')),
+                     probe, obj, archive, '-lpthread', '-ldl', '-lm', '-o', exe])
+            executed = run([exe], env=runtime, timeout=20)
+            assert executed.returncode == expected, (label, executed)
+            assert executed.stdout.count('DISPOSE HOME 0 RECLAIM 0 REPORT ') == 1, (label, executed)
+            assert executed.stdout.count('FAULT ') == int(faulted), (label, executed)
+            assert f'DISPOSE HOME 0 RECLAIM 0 REPORT {int(faulted)}\n' in executed.stdout, (label, executed)
+            assert f'COUNTS 1 0 0 0 {int(faulted)} 1\n' in executed.stdout, (label, executed)
+            assert executed.stderr.count('[fault:primary]') == int(faulted), (label, executed)
+            if faulted:
+                assert f'reason=102 site=7 details={label[4:]},0' in executed.stderr, (label, executed)
+        print('process', label, 'PASS')
+
+
 def main(archive):
     runtime = env(NYASH_DISABLE_PLUGINS='1')
     with TemporaryDirectory(prefix='hako carrier materialization ') as directory:
@@ -163,6 +224,7 @@ def main(archive):
                     assert 'reason=302 site=3 ' in result.stderr, (label, result)
             print(label, 'PASS')
         static_text_cases(work, driver, archive, runtime)
+        process_root_cases(work, driver, archive, runtime)
 
 
 if __name__ == '__main__':

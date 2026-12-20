@@ -861,7 +861,7 @@ static int hako_physical_validate_instruction(yyjson_val* function, yyjson_val* 
         owned ? 3 : 2, checked ? "contract_site" : NULL) &&
       (!checked || (!owned && hako_physical_u64(checked, NULL))) &&
       (!owned || yyjson_is_obj(yyjson_obj_get(instruction, "result_origin"))) &&
-      ((native && hako_physical_string(yyjson_obj_get(function, "role"), "root_unit") && yyjson_is_null(yyjson_obj_get(instruction, "value"))) ||
+      (((native || !checked) && hako_physical_string(yyjson_obj_get(function, "role"), "root_unit") && yyjson_is_null(yyjson_obj_get(instruction, "value"))) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "root_i64") && hako_physical_u32(yyjson_obj_get(instruction, "value"), &a) && hako_physical_value_available_at(function, a, current_block, current_index)) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "birth_unit") && hako_physical_u32(yyjson_obj_get(instruction, "value"), &a) && hako_physical_value_available_at(function, a, current_block, current_index) && hako_physical_is_const_unit(function, a)) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_unit") &&

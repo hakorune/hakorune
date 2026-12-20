@@ -57,6 +57,7 @@ pub(crate) struct PublishedLifecyclePhysicalInstructionRefV1<'module> {
     instruction: &'module MirInstruction,
     field_ref: Option<CanonicalFieldRefV1>,
     local_slot_copy: Option<(ValueId, ValueId)>,
+    unit_return: bool,
 }
 
 impl<'module> PublishedLifecyclePhysicalInstructionRefV1<'module> {
@@ -73,6 +74,9 @@ impl<'module> PublishedLifecyclePhysicalInstructionRefV1<'module> {
     }
 
     pub(super) fn projected_instruction(self) -> std::borrow::Cow<'module, MirInstruction> {
+        if self.unit_return {
+            return std::borrow::Cow::Owned(MirInstruction::Return { value: None });
+        }
         match self.local_slot_copy {
             Some((dst, src)) => std::borrow::Cow::Owned(MirInstruction::Copy { dst, src }),
             None => std::borrow::Cow::Borrowed(self.instruction),
@@ -471,6 +475,9 @@ pub(super) fn issue_function_with_module<'module>(
         return Err(fault("function-block-membership"));
     }
     let mut blocks = Vec::with_capacity(ids.len());
+    let script = selected_view.and_then(PublishedMirBackendView::script_root)
+        .filter(|script| script.key() == function.signature.name);
+    let script_unit_exit = script.and_then(|script| script.unit_exit());
     for id in ids {
         let block = function
             .blocks
@@ -484,6 +491,14 @@ pub(super) fn issue_function_with_module<'module>(
         for (index, instruction) in block.instructions.iter().enumerate() {
             // One gap per instruction: the owner that refused it names it.
             let mut gap_recorded = false;
+            if script.is_some() && matches!(instruction, MirInstruction::Copy { src, .. }
+                if function.metadata.value_types.get(src) == Some(&crate::mir::MirType::Void))
+            {
+                let reason = "script-void-copy-unavailable";
+                admission_gap(&mut gaps, &InstructionRefusalV1 { capability: true, reason },
+                    function, id, index, fault(reason))?;
+                gap_recorded = true;
+            }
             // A `.set` element write publishes only through the resolver's
             // own ArrayStoreAny route at this exact coordinate: the route is
             // the receiver's array proof and pins receiver/index operands.
@@ -557,9 +572,18 @@ pub(super) fn issue_function_with_module<'module>(
                 instruction,
                 field_ref,
                 local_slot_copy,
+                unit_return: false,
             });
         }
         let terminator_index = block.instructions.len();
+        let unit_return = script_unit_exit.is_some_and(|(block, value)|
+            block == id && matches!(terminator, MirInstruction::Return { value: Some(actual) } if *actual == value));
+        if script_unit_exit.is_some() && !unit_return && matches!(terminator, MirInstruction::Return { .. }) {
+            let reason = "script-unproved-unit-exit";
+            admission_gap(&mut gaps, &InstructionRefusalV1 { capability: true, reason },
+                function, id, terminator_index, fault(reason))?;
+        }
+
         let terminator_field_ref =
             prepare_field_ref(module, function, block.id, terminator_index, terminator, &source_field_reads)?;
         if !dynamic_operations.contains(&(id, terminator_index))
@@ -595,6 +619,7 @@ pub(super) fn issue_function_with_module<'module>(
                 instruction: terminator,
                 field_ref: terminator_field_ref,
                 local_slot_copy: None,
+                unit_return,
             },
             edges,
         });

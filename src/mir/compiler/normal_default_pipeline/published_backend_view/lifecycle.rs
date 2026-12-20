@@ -104,6 +104,10 @@ impl<'module> PublishedMirBackendView<'module> {
         Ok(self)
     }
 
+    pub(crate) fn script_root(&self) -> Option<&'module crate::mir::builder::FinalizedScriptRootV1> {
+        self.retained_handoff.and_then(FinalizedRootHandoffV1::script_root)
+    }
+
     /// Borrow source obligations only after checking their complete physical image.
     pub(crate) fn validated_named_arrays(
         &self,

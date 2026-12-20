@@ -450,7 +450,8 @@ impl<'module> PublishedMirBackendView<'module> {
         entry: CompiledEntryContractV1<'module>,
     ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitRefusalV1> {
         use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitRefusalV1, FitSiteV1};
-        if entry.root_result() != CompiledEntryRootResultV1::I64 {
+        let script = entry.program().handoff().script_root();
+        if entry.root_result() != CompiledEntryRootResultV1::I64 && script.is_none() {
             let root = entry.program().functions().first().map(|root| root.function().signature.name.clone()).unwrap_or_default();
             return Err(FitRefusalV1::Outside(FitGapV1 {
                 site: FitSiteV1 { function: root, block: None, instruction_index: None },
@@ -458,7 +459,17 @@ impl<'module> PublishedMirBackendView<'module> {
                 diagnostic: fault("root-result-unavailable"),
             }));
         }
-        self.physical_abi_input_from_entry(entry).map_err(FitRefusalV1::Broken)
+        let input = self.physical_abi_input_from_entry(entry).map_err(FitRefusalV1::Broken)?;
+        if let Some(script) = script {
+            if !input.diagnostic_sites().is_empty() {
+                return Err(FitRefusalV1::Outside(FitGapV1 {
+                    site: FitSiteV1 { function: script.key().to_owned(), block: None, instruction_index: None },
+                    requirement: "script-body-diagnostic-site",
+                    diagnostic: fault("script-frame-unavailable"),
+                }));
+            }
+        }
+        Ok(input)
     }
 
     fn physical_abi_input_from_entry(
