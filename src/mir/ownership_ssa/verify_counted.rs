@@ -43,7 +43,8 @@ pub(super) fn array_access_receiver(instruction: &MirInstruction) -> Option<Valu
         MirInstruction::Invoke {
             operation: InvokeOperation::DynamicArrayGet { array, .. }
                 | InvokeOperation::ArrayElementWrite { receiver: array,
-                    value: ArrayElementWriteValueV1::Text(_) | ArrayElementWriteValueV1::DynamicCarrier(_), .. },
+                    value: ArrayElementWriteValueV1::Text(_) | ArrayElementWriteValueV1::DynamicCarrier(_)
+                        | ArrayElementWriteValueV1::Scalar(_), .. },
             ..
         } => Some(*array),
         _ => None,

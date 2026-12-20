@@ -154,7 +154,9 @@ impl<'f, 'g> Inventory<'f, 'g> {
             let direct = row.identities.origin(*receiver)
                 .and_then(|receiver| row.producer(receiver))
                 .and_then(InvokeOperation::counted_container_new_target) == Some(CountedBoxTargetV1::Array);
-            if matches!(value, WriteValue::Scalar(_)) {
+            // A plain I64 element of a direct counted local joins the counted
+            // walk; other Scalar writes keep their own (field) checks.
+            if matches!(value, WriteValue::Scalar(_)) && !direct {
                 continue;
             }
             let raw = if direct {
