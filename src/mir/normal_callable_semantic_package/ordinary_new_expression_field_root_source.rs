@@ -253,7 +253,7 @@ impl ExpressionFieldRootSourceV1 {
         let RootOriginV1::New(source) = &self.origin else {
             return Err("expression-path/root-new-drift".into());
         };
-        source.recheck_construction_v1(ledger)
+        source.recheck(ledger, true)
     }
     pub(in crate::mir::normal_callable_semantic_package) fn class(&self) -> &str {
         self.box_source.name()
@@ -446,7 +446,7 @@ impl ExpressionFieldRootSourceV1 {
                 {
                     return Err("expression-path/root-new-drift".into());
                 }
-                source.recheck(ledger)?;
+                source.recheck(ledger, false)?;
             }
             RootOriginV1::Alias {
                 path,

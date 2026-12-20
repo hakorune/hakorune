@@ -610,7 +610,7 @@ fn local_new_stored_roots_keep_original_acquisition_and_incoming() {
     let original = claims.values_mut().find(|row| row.destination == root.binding()).unwrap();
     let retained = std::mem::replace(&mut original.declaration, foreign_declaration);
     drop(claims);
-    assert!(root.recheck(ledger).is_err(), "an equal-class New cannot lend a different original declaration");
+    assert!(root.recheck(ledger, false).is_err(), "an equal-class New cannot lend a different original declaration");
     ledger.unacquired_new.local_mut_for_test().values_mut().find(|row| row.destination == root.binding()).unwrap().declaration = retained;
     ledger.recheck_stored_local_new_parent_v1(target).unwrap();
     ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap()
