@@ -326,6 +326,11 @@ impl NamedArrayHolderSourceLoanV1 {
             && self.append_only.as_ref().is_some_and(|source| source.has_text_marker_v1(call.site()))
     }
 
+    pub(crate) fn appends_integer_v1(&self, call: &OwnedExprSiteV1) -> bool {
+        call.owner() == self.binding().owner()
+            && self.append_only.as_ref().is_some_and(|source| source.appends_integer_v1(call.site()))
+    }
+
     pub(crate) fn append_carrier_producer_v1(&self, call: &OwnedExprSiteV1) -> Option<&SourceExprSiteV1> {
         (call.owner() == self.binding().owner()).then_some(())?;
         self.append_only.as_ref()?.carrier_producer_v1(call.site())

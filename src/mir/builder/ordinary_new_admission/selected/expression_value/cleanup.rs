@@ -606,13 +606,16 @@ impl EmittedExpressionValueV1 {
         builder: &mut MirBuilder,
         receiver: ValueId,
         borrow_carrier: bool,
+        integer: bool,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
     ) -> Result<(Binding, Binding), String> {
         use crate::mir::instruction::ArrayElementWriteValueV1 as Value;
         let operand = frame.borrowed_carrier_operand_v1(0, self.value.as_operand()?);
-        let value = match (borrow_carrier, operand) {
-            (true, Operand::DynamicCarrier(value)) => Value::DynamicCarrier(value),
-            (false, text) if text.is_text() => Value::Text(text),
+        // Resolve decided the element kind once; the operand only has to agree.
+        let value = match (borrow_carrier, integer, operand) {
+            (true, false, Operand::DynamicCarrier(value)) => Value::DynamicCarrier(value),
+            (false, true, Operand::NormalInteger(value)) => Value::Scalar(value),
+            (false, false, text) if text.is_text() => Value::Text(text),
             _ => return Err(freeze("array-append/value-source")),
         };
         let site_id = builder.next_array_write_site_id();

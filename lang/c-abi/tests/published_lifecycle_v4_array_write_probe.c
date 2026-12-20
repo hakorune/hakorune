@@ -1,6 +1,7 @@
 /* Read back a local Array after each checked write and at its End. An
  * optional injected append Fault (HAKO_TEST_APPEND_FAULT=<n>) and InvalidContract
- * on the n-th indexed write (HAKO_TEST_WRITE_INVALID=<n>) exercise both edges. */
+ * on the n-th append (HAKO_TEST_APPEND_INVALID=<n>) or indexed write
+ * (HAKO_TEST_WRITE_INVALID=<n>) exercise both edges. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,9 +32,10 @@ static int nth(const char* name, unsigned count) {
 uint32_t wrap_append(void* frame, uint64_t site, int64_t handle, int64_t value)
     __asm__("__wrap_nyash.array.checked_append_i64_v1");
 uint32_t wrap_append(void* frame, uint64_t site, int64_t handle, int64_t value) {
-  uint32_t status = nth("HAKO_TEST_APPEND_FAULT", ++appends)
+  ++appends;
+  uint32_t status = nth("HAKO_TEST_APPEND_FAULT", appends)
       ? nyrt_fault_record_static_v1(frame, 900u, site, value, 0)
-      : real_append(frame, site, handle, value);
+      : nth("HAKO_TEST_APPEND_INVALID", appends) ? 2u : real_append(frame, site, handle, value);
   show("APPEND", site, status, handle);
   return status;
 }

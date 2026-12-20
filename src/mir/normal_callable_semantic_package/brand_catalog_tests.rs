@@ -762,3 +762,5 @@ fn has_return_fields(ledger: &crate::mir::normal_callable_semantic_package::Ordi
             crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
                 role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, .. })))
 }
+
+include!("brand_catalog_local_array_tests.rs");

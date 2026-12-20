@@ -230,7 +230,9 @@ pub(in crate::mir::builder) fn emit_append(
                 &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-append/text-source-call")),
             )?
         };
-        let (invoke, continuation) = expression.finish_array_append(builder, array, borrow_carrier, evaluation)?;
+        let (invoke, continuation) = expression.finish_array_append(
+            builder, array, borrow_carrier, source.appends_integer_v1(), evaluation,
+        )?;
         let function = builder
             .function_state
             .current_function

@@ -192,7 +192,13 @@ pub(super) fn observe_append<E>(
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         let evaluation = match crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(input, original, 0) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
-                let class = if source.append_carrier_producer_v1(&call).is_some() { Class::Dynamic } else { Class::String };
+                let class = if source.append_carrier_producer_v1(&call).is_some() {
+                    Class::Dynamic
+                } else if source.appends_integer_v1(&call) {
+                    Class::I64
+                } else {
+                    Class::String
+                };
                 match super::expression_plan::prepare_value_evaluation_v1(
                     input, plan, class, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,

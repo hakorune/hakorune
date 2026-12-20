@@ -66,7 +66,7 @@ impl EmittedOwnedArrayAppendV1 {
             OwnedArrayAppendCandidateV1::RetainedMap { copy, .. } => copy,
             OwnedArrayAppendCandidateV1::Call(packet) => packet.invoke_binding(),
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
-                packet.entry.as_ref().expect("checked Text append entry")
+                packet.entry.as_ref().expect("checked value append entry")
             }
         }
     }
@@ -287,9 +287,10 @@ impl EmittedOwnedArrayAppendV1 {
             let actual = packet.values.first().and_then(Option::as_ref)
                 .ok_or_else(|| freeze("array-append/value-result-missing"))?.as_operand()?;
             let actual = packet.contract.borrowed_carrier_operand_v1(0, actual);
-            let agrees = match (value, &actual, source.borrows_value_carrier_v1()) {
-                (Value::DynamicCarrier(expected), Operand::DynamicCarrier(actual), true) => expected == actual,
-                (Value::Text(expected), actual, false) => expected.is_text() && expected == actual,
+            let agrees = match (value, &actual, source.borrows_value_carrier_v1(), source.appends_integer_v1()) {
+                (Value::DynamicCarrier(expected), Operand::DynamicCarrier(actual), true, false) => expected == actual,
+                (Value::Scalar(expected), Operand::NormalInteger(actual), false, true) => expected == actual,
+                (Value::Text(expected), actual, false, false) => expected.is_text() && expected == actual,
                 _ => false,
             };
             if source.value_evaluation_v1().is_none_or(|exact| !Rc::ptr_eq(exact, &packet.contract))
@@ -334,7 +335,7 @@ impl EmittedOwnedArrayAppendV1 {
         }
         let homes = ledger.owned_array_append_unwind_v1(source)?;
         let cancellation = match &self.candidate {
-            OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked Text append"),
+            OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked value append"),
             OwnedArrayAppendCandidateV1::Null(original) => {
                 let null = map(original)?;
                 if !source.null_candidate()

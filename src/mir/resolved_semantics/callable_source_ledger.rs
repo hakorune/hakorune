@@ -141,6 +141,12 @@ impl CallableValueSourceV1<'_, '_, '_> {
         }
     }
 
+    /// A proved I64 value: an integer literal, an integer local or an I64
+    /// Core result. Bool and Null are not integers here.
+    pub(crate) fn is_integer(&self) -> bool {
+        matches!(self.result, CallableValueResultV1::Scalar { kind: CallableScalarKindV1::Integer, .. })
+    }
+
     /// The Dynamic invoke ABI can publish Text and Integer through its host
     /// table and Integer through its admitted program table. A Core Dynamic
     /// result such as Map/Get has no corresponding finite result contract.

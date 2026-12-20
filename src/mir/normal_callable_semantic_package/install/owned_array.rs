@@ -285,6 +285,11 @@ impl OwnedArrayAppendSourceLoanV1 {
         self.observed_holder_v1().is_some_and(|holder| holder.has_text_marker_v1(&self.site))
     }
 
+    /// The Resolve holder proved this Append's element a plain I64.
+    pub(crate) fn appends_integer_v1(&self) -> bool {
+        self.observed_holder_v1().is_some_and(|holder| holder.appends_integer_v1(&self.site))
+    }
+
     pub(crate) fn borrows_value_carrier_v1(&self) -> bool {
         self.observed_holder_v1()
             .is_some_and(|holder| holder.append_carrier_producer_v1(&self.site).is_some())
