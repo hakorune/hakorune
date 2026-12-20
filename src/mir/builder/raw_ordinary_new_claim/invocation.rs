@@ -418,12 +418,13 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             .prepare_new_emission(claim)
     }
 
-    fn emit_ordinary_new_claim(
+    /// The one emission entry of a taken New claim, local or return-position.
+    fn emit_new_claim(
         &mut self,
         builder: &mut crate::mir::MirBuilder,
-        claim: crate::mir::normal_callable_semantic_package::OrdinaryNewAdmissionClaimV1,
+        core: crate::mir::normal_callable_semantic_package::OrdinaryNewClaimCoreV1,
     ) -> Result<crate::mir::ValueId, String> {
-        self.check_new_emission_scope(claim.core().site())?;
+        self.check_new_emission_scope(core.site())?;
         let ledger = self
             .ordinary_new_claim_ledger
             .as_ref()
@@ -446,9 +447,10 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             builder,
             &mut state.borrow_mut(),
             &ledger,
-            claim,
+            core,
             &consume,
             Some(&issue_static),
+            &[],
         );
         result
     }
@@ -494,42 +496,6 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             .expect("checked ledger")
             .prepare_result_new_emission(claim);
         result_claim_trace::prepare(claim, &result);
-        result
-    }
-
-    fn emit_result_new_claim(
-        &mut self,
-        builder: &mut crate::mir::MirBuilder,
-        claim: crate::mir::normal_callable_semantic_package::OrdinaryNewResultClaimV1,
-    ) -> Result<crate::mir::ValueId, String> {
-        self.check_new_emission_scope(claim.core().site())?;
-        let ledger = self
-            .ordinary_new_claim_ledger
-            .as_ref()
-            .expect("checked ledger")
-            .clone();
-        let state = self
-            .source_ledger.callable()
-            .expect("checked state")
-            .clone();
-        let consume = self.lexical_self_receiver_locator_consumer_v1()?;
-        let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut crate::mir::MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
-        };
-        let result = crate::mir::builder::ordinary_new_admission::selected::emit_result(
-            builder,
-            &mut state.borrow_mut(),
-            &ledger,
-            claim,
-            &consume,
-            Some(&issue_static),
-            &[],
-        );
         result
     }
 

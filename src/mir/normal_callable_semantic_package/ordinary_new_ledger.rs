@@ -70,15 +70,9 @@ impl NewClaimTakeV1 for OrdinaryNewAdmissionClaimV1 {
             self.destination,
             self.declaration.clone(),
             self.home_prefix.clone(),
-            self.core.box_source().clone(),
-            Rc::clone(&self.core.original),
-            self.core.construction_source.clone(),
-            self.core.allocation_execution.clone(),
-            self.core.object,
-            self.core.destruction,
+            &self.core,
             birth_target,
             birth_abi,
-            self.core.children.clone(),
         ))
     }
 }
@@ -125,15 +119,10 @@ impl NewClaimTakeV1 for OrdinaryNewResultClaimV1 {
     ) -> local_commit::LocalCommitV1 {
         local_commit::LocalCommitV1::Result(local_commit::NewResultCommitV1::pending(
             site.clone(),
-            self.core.arity(),
             self.home_prefix.clone(),
-            self.core.box_source().clone(),
-            Rc::clone(&self.core.original),
-            self.core.object,
-            self.core.destruction,
+            &self.core,
             birth_target,
             birth_abi,
-            self.core.children.clone(),
         ))
     }
 }
@@ -566,23 +555,18 @@ impl OrdinaryNewClaimLedgerV1 {
         Option<(VerifiedOrdinaryNewBirthRecipeV1, BirthAbiHandoffV1)>,
         OrdinaryNewClaimTakeErrorV1,
     > {
+        // A class or arity mismatch leaves the recipe in place (unlike a
+        // claim, which has already taken its ABI out).
+        let mut index = self.birth_site_index.borrow_mut();
+        let Some((recipe, _)) = index.get(site) else {
+            return Ok(None);
+        };
+        if recipe.target_ref().owner() != class
+            || usize::try_from(recipe.target_ref().arity()).ok() != Some(arity)
         {
-            let index = self.birth_site_index.borrow();
-            let Some((recipe, _)) = index.get(site) else {
-                return Ok(None);
-            };
-            if recipe.target_ref().owner() != class
-                || usize::try_from(recipe.target_ref().arity()).ok() != Some(arity)
-            {
-                return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
-            }
+            return Err(OrdinaryNewClaimTakeErrorV1::Mismatch);
         }
-        Ok(Some(
-            self.birth_site_index
-                .borrow_mut()
-                .remove(site)
-                .expect("birth-site recipe remained present after the checked lookup"),
-        ))
+        Ok(index.remove(site))
     }
 
     /// The sealed owned-field inventory of one canonical object. Rows

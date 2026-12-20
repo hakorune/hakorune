@@ -1,10 +1,9 @@
 //! New-emission preparation and completion coordination on the shared ledger.
 use super::super::{
-    ConstructionEligibilityV1, OrdinaryNewAdmissionClaimV1, OrdinaryNewConstructorDispositionV1,
-    OrdinaryNewResultClaimV1, OrdinaryNewTrivialArgumentV1,
+    OrdinaryNewAdmissionClaimV1, OrdinaryNewConstructorDispositionV1, OrdinaryNewResultClaimV1,
+    OrdinaryNewTrivialArgumentV1,
 };
 use super::*;
-use crate::mir::function::ObjectDestructionDispositionV1;
 
 /// Why a claim's emission was not prepared. The first cause in the check order wins; the
 /// claim stays retained and the refusal text names this instead of a fixed label.
@@ -34,29 +33,21 @@ impl PendingChildPhysicalValidationV1<'_> {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// Shared prepared-state computation: ABI check, reclaim origin and
-    /// prior-Home unwind operands. `prior_homes` carries the caller's
+    /// Shared prepared-state computation from the borrowed claim core: ABI
+    /// check, reclaim origin and prior-Home unwind operands. `prior_homes` carries the caller's
     /// resolved `(prior_homes, required_unwind)`; `None` marks a retained
     /// unavailable prefix.
     fn compute_emission_prepare(
         &self,
         rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
-        site: &OwnedExprSiteV1,
-        arity: usize,
-        constructor: &OrdinaryNewConstructorDispositionV1,
-        construction: &ConstructionEligibilityV1,
-        execution: Result<
-            super::super::NewExecutionProfileRefV1<'_>,
-            super::super::ConstructionUnavailableV1,
-        >,
-        object: hakorune_mir_defs::CanonicalObjectIdV1,
-        destruction: ObjectDestructionDispositionV1,
-        children: Option<&[super::super::OwnedFieldChildV1]>,
+        core: &super::super::OrdinaryNewClaimCoreV1,
         prior_homes: Option<(
             &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
             &OwnedExprSiteV1,
         )>,
     ) -> Result<(NewEmissionProgress, NewEmissionSelectionV1), String> {
+        let (site, arity, object, destruction) = (core.site(), core.arity, core.object, core.destruction);
+        let (constructor, execution, children) = (&core.constructor, core.execution_profile(), core.children.as_deref());
         if let OrdinaryNewConstructorDispositionV1::Birth(recipe) = constructor {
             let physical = arity
                 .checked_add(1)
@@ -66,7 +57,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .validate(arity, physical)
                 .map_err(|error| format!("[freeze:contract][ordinary-new/abi/{error:?}]"))?;
         }
-        let reclaim = match (constructor, construction) {
+        let reclaim = match (constructor, core.construction()) {
             (OrdinaryNewConstructorDispositionV1::NoBirthZero, _) => None,
             (OrdinaryNewConstructorDispositionV1::Birth(_), Err(_)) => None,
             (OrdinaryNewConstructorDispositionV1::Birth(recipe), Ok(plan)) => {
@@ -159,18 +150,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .home_prefix()
             .ok()
             .map(|prefix| (prefix.prior_homes(), prefix.required_unwind()));
-        let (next, selection) = self.compute_emission_prepare(
-            &rows,
-            claim.core().site(),
-            claim.core().arity(),
-            &claim.core.constructor,
-            claim.core().construction(),
-            claim.core().execution_profile(),
-            claim.core().object(),
-            claim.core.destruction,
-            claim.core.children.as_deref(),
-            prior_homes,
-        )?;
+        let (next, selection) = self.compute_emission_prepare(&rows, claim.core(), prior_homes)?;
         if selection.is_err() {
             self.release_staged_argument_reads(claim.core().site())?;
         }
@@ -209,18 +189,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let prior_homes = prefix
             .as_ref()
             .map(|prefix| (prefix.prior_homes(), prefix.required_unwind()));
-        let (mut next, mut selection) = self.compute_emission_prepare(
-            &rows,
-            claim.core().site(),
-            claim.core().arity(),
-            &claim.core.constructor,
-            claim.core().construction(),
-            claim.core.execution_profile(),
-            claim.core().object(),
-            claim.core.destruction,
-            claim.core.children.as_deref(),
-            prior_homes,
-        )?;
+        let (mut next, mut selection) = self.compute_emission_prepare(&rows, claim.core(), prior_homes)?;
         // A non-trivial argument co-seal is a retained claim, not a take-time
         // freeze: the site keeps its raw-lane emission and the row records
         // the truthful unavailable terminal.

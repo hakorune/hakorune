@@ -412,45 +412,21 @@ impl OrdinaryNewClaimLedgerV1 {
         // Preflight both maps before either mutates.
         self.unacquired_new.visit_cores_v1(|core| matches(core).map(|_| ()))?;
         // Providers retain another early handoff in their destination-less
-        // index. Prepare every replacement before mutating any claim or index.
-        let handoffs = self
-            .birth_abi_handoffs
-            .get_mut()
-            .iter()
-            .filter(|(_, handoff)| handoff.source_id().same_as(row.source_id()))
-            .map(|(site, handoff)| {
-                Ok((
-                    site.clone(),
-                    handoff.with_late_construction_plan_v1(row, plan)?,
-                ))
-            })
-            .collect::<Result<Vec<_>, String>>()?;
-        let providers = self
-            .birth_site_index
-            .get_mut()
-            .iter()
-            .filter(|(_, (_, handoff))| handoff.source_id().same_as(row.source_id()))
-            .map(|(site, (_, handoff))| {
-                Ok((
-                    site.clone(),
-                    handoff.with_late_construction_plan_v1(row, plan)?,
-                ))
-            })
-            .collect::<Result<Vec<_>, String>>()?;
+        // index. Prepare every replacement in both maps before mutating any
+        // claim or index.
+        let replan = |rows: &mut dyn Iterator<Item = (&OwnedExprSiteV1, &mut BirthAbiHandoffV1)>| {
+            rows.filter(|(_, handoff)| handoff.source_id().same_as(row.source_id()))
+                .map(|(site, handoff)| Ok((site.clone(), handoff.with_late_construction_plan_v1(row, plan)?)))
+                .collect::<Result<BTreeMap<_, _>, String>>()
+        };
+        let mut handoffs = replan(&mut self.birth_abi_handoffs.get_mut().iter_mut())?;
+        let mut providers = replan(&mut self.birth_site_index.get_mut().iter_mut().map(|(site, (_, handoff))| (site, handoff)))?;
         self.unacquired_new.install_construction_plan_v1(matches, plan)?;
-        for (site, handoff) in handoffs {
-            *self
-                .birth_abi_handoffs
-                .get_mut()
-                .get_mut(&site)
-                .expect("preflight retained ABI site") = handoff;
+        for (site, handoff) in self.birth_abi_handoffs.get_mut().iter_mut() {
+            if let Some(replanned) = handoffs.remove(site) { *handoff = replanned; }
         }
-        for (site, handoff) in providers {
-            self.birth_site_index
-                .get_mut()
-                .get_mut(&site)
-                .expect("preflight retained provider site")
-                .1 = handoff;
+        for (site, (_, handoff)) in self.birth_site_index.get_mut().iter_mut() {
+            if let Some(replanned) = providers.remove(site) { *handoff = replanned; }
         }
         Ok(())
     }
