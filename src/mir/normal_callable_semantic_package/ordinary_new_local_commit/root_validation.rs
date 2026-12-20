@@ -58,26 +58,7 @@ impl OrdinaryNewClaimLedgerV1 {
             self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
         }
         let observation = self.finalized_root_observation(owner);
-        self.validate_root_cleanup_shape(owner, function)?;
-        let bindings = self.lifecycle_bindings(owner)?;
-        let copies = self.source_local_copies(owner)?;
-        let mut aliases = self.borrowed_ordinary_alias_bindings_v1(owner)?;
-        aliases.extend(self.field_alias_copy_bindings_v1(owner)?);
-        let source_phi_roles = self
-            .recorded_loop_cond_after_blocks(owner, function, &bindings)?
-            .into_iter()
-            .map(|(block, phis)| (block, (phis, None)))
-            .collect();
-        let boundary =
-            super::physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
-                function,
-                &bindings,
-                &copies,
-                &aliases,
-                &source_phi_roles,
-                &self.recorded_source_loop_roles_v2(owner),
-                &self.initializer_optional_bindings_v1(owner, function)?,
-            )?;
+        let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
         *state = RootNewValidation::Checked(owner, boundary);
         Ok(observation)
     }

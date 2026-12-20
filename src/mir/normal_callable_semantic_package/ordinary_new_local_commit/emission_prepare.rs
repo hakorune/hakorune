@@ -415,16 +415,6 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
     ) -> Result<(), String> {
-        let state = self.prepare_child_physical_validation(owner, function)?;
-        assert!(self.child_physical_validation.borrow_mut().insert(owner, state).is_none());
-        Ok(())
-    }
-
-    fn prepare_child_physical_validation(
-        &self,
-        owner: FunctionOwnerIdV1,
-        function: &MirFunction,
-    ) -> Result<ChildPhysicalValidation, String> {
         if self.child_physical_validation.borrow().contains_key(&owner) {
             return Err(freeze("duplicate-child-physical-validation"));
         }
@@ -433,17 +423,32 @@ impl OrdinaryNewClaimLedgerV1 {
         self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
 
         self.validate_root_home_exit(owner, function, None)?;
+        let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
+        let state = ChildPhysicalValidation::Checked {
+            symbol: function.signature.name.clone(),
+            boundary,
+        };
+        assert!(self.child_physical_validation.borrow_mut().insert(owner, state).is_none());
+        Ok(())
+    }
+
+    /// The draft boundary of a child or root owner, after that owner's own earlier checks.
+    pub(super) fn capture_owner_physical_boundary_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        function: &MirFunction,
+    ) -> Result<physical_boundary::PhysicalBoundary, String> {
         self.validate_root_cleanup_shape(owner, function)?;
         let bindings = self.lifecycle_bindings(owner)?;
         let copies = self.source_local_copies(owner)?;
         let mut aliases = self.borrowed_ordinary_alias_bindings_v1(owner)?;
         aliases.extend(self.field_alias_copy_bindings_v1(owner)?);
-        let source_phi_roles: std::collections::BTreeMap<_, _> = self
+        let source_phi_roles = self
             .recorded_loop_cond_after_blocks(owner, function, &bindings)?
             .into_iter()
             .map(|(block, phis)| (block, (phis, None)))
             .collect();
-        let boundary = physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
+        physical_boundary::PhysicalBoundary::capture_with_source_loop_roles_v2(
             function,
             &bindings,
             &copies,
@@ -451,11 +456,7 @@ impl OrdinaryNewClaimLedgerV1 {
             &source_phi_roles,
             &self.recorded_source_loop_roles_v2(owner),
             &self.initializer_optional_bindings_v1(owner, function)?,
-        )?;
-        Ok(ChildPhysicalValidation::Checked {
-            symbol: function.signature.name.clone(),
-            boundary,
-        })
+        )
     }
 
     /// Called after all New overrides, never merely after Birth returns.
