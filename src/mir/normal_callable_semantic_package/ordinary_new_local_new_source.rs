@@ -43,7 +43,7 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Err("[freeze:contract][stored-child/caller-drift]".into());
         }
-        root.recheck(self)
+        root.recheck(self, false)
     }
 }
 impl PartialEq for LocalNewRootSourceV1 {
@@ -108,29 +108,12 @@ impl LocalNewRootSourceV1 {
         }
         Ok(())
     }
-    pub(in crate::mir::normal_callable_semantic_package) fn recheck_construction_v1(
-        &self,
-        ledger: &OrdinaryNewClaimLedgerV1,
-    ) -> Result<(), String> {
-        self.recheck(ledger)?;
-        ledger
-            .with_local_new_source_v1(&self.acquisition, self.binding, |source| {
-                if !source
-                    .construction
-                    .as_ref()
-                    .is_ok_and(|plan| plan.object() == self.object)
-                {
-                    return Err(
-                        "[freeze:contract][local-new-source/construction-unavailable]".into(),
-                    );
-                }
-                Ok(())
-            })?
-            .ok_or_else(|| "[freeze:contract][local-new-source/original-row-missing]".to_owned())
-    }
+    /// One borrow of the original row: drift first, then construction only when asked;
+    /// a caller that asks only about the original row passes `false`.
     pub(in crate::mir::normal_callable_semantic_package) fn recheck(
         &self,
         ledger: &OrdinaryNewClaimLedgerV1,
+        construction: bool,
     ) -> Result<(), String> {
         ledger
             .with_local_new_source_v1(&self.acquisition, self.binding, |source| {
@@ -139,6 +122,11 @@ impl LocalNewRootSourceV1 {
                     || source.declaration != &self.declaration
                 {
                     return Err("[freeze:contract][local-new-source/original-row-drift]".into());
+                }
+                if construction
+                    && !source.construction.as_ref().is_ok_and(|plan| plan.object() == self.object)
+                {
+                    return Err("[freeze:contract][local-new-source/construction-unavailable]".into());
                 }
                 Ok(())
             })?

@@ -52,7 +52,7 @@ fn argument_loans(
         let (Some(formal_binding), Some(formal_ordinal)) = (relation.formal_binding(), relation.formal_ordinal()) else {
             return Err(mismatch());
         };
-        if relation.field().object() != core.object
+        if relation.field().object() != core.original.object
             || formal_ordinal as usize >= core.arity
         {
             return Err(mismatch());
@@ -78,7 +78,7 @@ fn argument_loans(
         if !relation.constructor_source().same_as(source)
             || !relation.constructor_source().same_as(birth.source_id())
             || relation.constructor_owner() != *owner || formal_binding.owner() != *owner
-            || plan.object() != core.object
+            || plan.object() != core.original.object
             || plan.stores().iter().filter(|store| store.field() == relation.field()
                 && matches!(store.rhs(), ConstructionStoreRhsV1::Parameter { binding, provided: Some(child), .. }
                     if *binding == formal_binding && *child == relation.child())).count() != 1

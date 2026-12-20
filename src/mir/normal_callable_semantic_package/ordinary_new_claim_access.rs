@@ -3,15 +3,15 @@ use super::*;
 
 impl OrdinaryNewClaimCoreV1 {
     pub(crate) fn execution_profile(&self) -> Result<NewExecutionProfileRefV1<'_>, ConstructionUnavailableV1> {
-        new_execution_profile_v1(&self.original.construction, self.allocation_execution.as_ref(), self.object)
+        new_execution_profile_v1(&self.original.construction, self.allocation_execution.as_ref(), self.original.object)
     }
 
     pub(crate) fn object(&self) -> CanonicalObjectIdV1 {
-        self.object
+        self.original.object
     }
 
     pub(crate) fn destruction(&self) -> ObjectDestructionDispositionV1 {
-        self.destruction
+        self.original.destruction
     }
 
     pub(crate) fn construction(&self) -> &ConstructionEligibilityV1 {
@@ -34,7 +34,7 @@ impl OrdinaryNewClaimCoreV1 {
     }
 
     pub(crate) fn box_source(&self) -> &crate::parser::ParserOrdinaryBoxSourceRowV1 {
-        &self.box_source
+        &self.original.box_source
     }
 
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
@@ -67,7 +67,7 @@ impl OrdinaryNewClaimCoreV1 {
     /// field proved its birth-side provider store; `None` there means
     /// unproven, never a plain teardown.
     pub(crate) fn children(&self) -> Option<&[OwnedFieldChildV1]> {
-        self.children.as_deref()
+        self.original.children.as_deref()
     }
 }
 

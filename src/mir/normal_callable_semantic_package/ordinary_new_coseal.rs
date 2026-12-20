@@ -55,11 +55,11 @@ use crate::mir::instance_constructor_abi::{
 };
 use crate::mir::resolved_semantics::home_new_prefix::{
     CallerNewHomePrefixV1, HomePrefixUnavailableV1, LiveHomeV1, ResultNewHomePrefixV1,
-    SelectedNewArgumentUnavailableV1, TerminalMapGetReturnV1, TerminalRelationV1,
+    TerminalMapGetReturnV1, TerminalRelationV1,
 };
 #[cfg(test)]
 use crate::mir::resolved_semantics::home_new_prefix::{
-    TerminalIntegerLiteralReturnV1, TerminalUnitReturnV1,
+    SelectedNewArgumentUnavailableV1, TerminalIntegerLiteralReturnV1, TerminalUnitReturnV1,
 };
 use crate::mir::resolved_semantics::DeclaredInstanceCallSemanticEffectV1;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
@@ -256,7 +256,6 @@ pub(crate) enum OwnedFieldChildKindV1 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct OrdinaryNewClaimCoreV1 {
     site: OwnedExprSiteV1,
-    box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
     class: Box<str>,
     arity: usize,
     constructor: OrdinaryNewConstructorDispositionV1,
@@ -264,11 +263,6 @@ pub(crate) struct OrdinaryNewClaimCoreV1 {
     original: Rc<NewClaimOriginalV1>,
     construction_source: ConstructionSourceEligibilityV1,
     allocation_execution: Option<AllocationOnlyNewExecutionV1>,
-    object: CanonicalObjectIdV1,
-    destruction: ObjectDestructionDispositionV1,
-    /// Owned field residences in declaration order; `Some` only when
-    /// every residence-capable field's birth-side provider is sealed.
-    children: Option<Box<[OwnedFieldChildV1]>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

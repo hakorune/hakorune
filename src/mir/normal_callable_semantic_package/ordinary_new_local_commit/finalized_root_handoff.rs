@@ -401,7 +401,7 @@ pub(super) fn local_birth_relation_v1<'row>(
         LocalCommitV1::Ordinary(row) => (
             &row.birth_target,
             &row.birth_abi,
-            row.object,
+            row.original.object,
             Some(row.binding),
             &row.emission,
         ),
@@ -415,7 +415,7 @@ pub(super) fn local_birth_relation_v1<'row>(
             (
                 &row.birth_target,
                 &row.birth_abi,
-                row.object,
+                row.original.object,
                 None,
                 &row.emission,
             )

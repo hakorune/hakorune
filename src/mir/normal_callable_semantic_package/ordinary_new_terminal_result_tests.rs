@@ -252,31 +252,12 @@ fn unreleasable_root_call_receiver_passes_finishing_but_not_the_seal() {
     )
     .expect("unreleasable receiver home source");
     let mut loans = package.direct_call_loans.take();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .expect("app main");
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .expect("main declaration");
     let mut builder = crate::mir::MirBuilder::new();
-    let mut function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(
-                    main.catalog_key().clone(),
-                ),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                loans.as_mut(),
-            )
-        })
-        .expect("lowering input")
+    let mut function = super::super::brand_catalog_tests::lower_app_main_for_test(
+        &mut builder,
+        &package,
+        loans.as_mut(),
+    )
         .unwrap_or_else(|e| panic!("unreleasable root call lowers generically: {e}"));
     if let Some(loans) = loans {
         loans.finish_empty().expect("no direct-call rows owed");
@@ -591,31 +572,12 @@ fn owned_field_receiver_home_seals_call_entry_and_residence_release() {
     )
     .expect("sealed owned-field receiver home source");
     let mut loans = package.direct_call_loans.take();
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
-        .expect("app main");
-    let declaration = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .expect("main declaration");
     let mut builder = crate::mir::MirBuilder::new();
-    let mut function = package
-        .batch()
-        .with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity| {
-            builder.lower_map_dependency_for_test(
-                input,
-                crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(
-                    main.catalog_key().clone(),
-                ),
-                main.parser_identity(),
-                identity.method_source_observation().cloned(),
-                std::rc::Rc::clone(&package.ordinary_new_claim_ledger),
-                loans.as_mut(),
-            )
-        })
-        .expect("lowering input")
+    let mut function = super::super::brand_catalog_tests::lower_app_main_for_test(
+        &mut builder,
+        &package,
+        loans.as_mut(),
+    )
         .unwrap_or_else(|e| panic!("owned-field root call lowers: {e}"));
     if let Some(loans) = loans {
         loans.finish_empty().expect("no direct-call rows owed");

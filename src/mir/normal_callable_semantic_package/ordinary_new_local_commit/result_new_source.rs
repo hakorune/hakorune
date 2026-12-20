@@ -128,7 +128,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("taken-argument/result-source"));
         };
         if &row.site != site
-            || row.box_source.name() != class
+            || row.original.box_source.name() != class
             || site.owner() != call.owner()
             || !site.site().is_argument_of(call.site(), ordinal)
             || row.home_prefix.as_ref().ok().map(|prefix| prefix.purpose())
@@ -161,7 +161,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let allocation = one(&|instruction| matches!(instruction, MirInstruction::Invoke {
             operation: InvokeOperation::NewBox { object }, normal_landing, ..
-        } if *object == row.object && *normal_landing == projection.0))?;
+        } if *object == row.original.object && *normal_landing == projection.0))?;
         if allocation.0 != *invoke_block {
             return Err(freeze("taken-argument/result-emission"));
         }
@@ -184,7 +184,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(LocalCommitV1::Result(row)) = rows.get(site) else {
             return Err(freeze("taken-argument/result-source"));
         };
-        if &self.taken_new_argument_bounds_v1(site, call, ordinal, row.box_source.name(), value)? != bounds {
+        if &self.taken_new_argument_bounds_v1(site, call, ordinal, row.original.box_source.name(), value)? != bounds {
             return Err(freeze("taken-argument/result-emission"));
         }
         let NewEmissionProgress::Emitted { bindings, .. } = &row.emission else {
@@ -269,44 +269,30 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<T>, String> {
         self.unacquired_new.with_result_v1(site, |claim| {
             let commits = self.local_commits.borrow();
-            let source = match (claim, commits.get(site)) {
+            // The claim names its class beside the original; a commit reads the original's.
+            let (site, class, arity, original, prefix) = match (claim, commits.get(site)) {
                 (Some(_), Some(_)) => return Err(freeze("result-source/duplicate-store")),
                 (Some(claim), None) => {
                     if claim.core().site() != site || claim.core().class() != claim.core().box_source().name() {
                         return Err(freeze("result-source/claim-identity"));
                     }
-                    ResultNewSourceRefV1 {
-                        site: claim.core().site(),
-                        class: claim.core().class(),
-                        arity: claim.core().arity(),
-                        object: claim.core().object(),
-                        destruction: claim.core.destruction(),
-                        construction: claim.core().construction(),
-                        prefix: &claim.home_prefix,
-                        arguments: &claim.core.original().argument_rows,
-                        children: claim.core.children(),
-                    }
+                    let core = claim.core();
+                    (core.site(), core.class(), core.arity(), core.original(), &claim.home_prefix)
                 }
                 (None, Some(LocalCommitV1::Result(row))) => {
                     if &row.site != site {
                         return Err(freeze("result-source/commit-identity"));
                     }
-                    ResultNewSourceRefV1 {
-                        site: &row.site,
-                        class: row.box_source.name(),
-                        arity: row.arity,
-                        object: row.object,
-                        destruction: row.destruction,
-                        construction: &row.original.construction,
-                        prefix: &row.home_prefix,
-                        arguments: &row.original.argument_rows,
-                        children: row.children.as_deref(),
-                    }
+                    (&row.site, row.original.box_source.name(), row.arity, &*row.original, &row.home_prefix)
                 }
                 (None, Some(_)) => return Err(freeze("result-source/commit-kind")),
                 (None, None) => return Ok(None),
             };
-            read(source).map(Some)
+            read(ResultNewSourceRefV1 {
+                site, class, arity, object: original.object, destruction: original.destruction,
+                construction: &original.construction, prefix, arguments: &original.argument_rows,
+                children: original.children.as_deref(),
+            }).map(Some)
         })
     }
 }
@@ -339,45 +325,30 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         self.unacquired_new.with_local_v1(acquisition, |claim| {
             let commits = self.local_commits.borrow();
-            let (binding, box_source, object, construction, construction_source, allocation_execution, declaration,
-                destruction, prefix, arguments, children) =
+            let (binding, original, construction_source, allocation_execution, declaration, prefix) =
                 match (claim, commits.get(acquisition)) {
                     (Some(_), Some(_)) => return Err(freeze("home-source/duplicate-store")),
                     (Some(claim), None) => {
                         if &claim.core.site != acquisition
-                            || claim.core.class.as_ref() != claim.core.box_source.name()
+                            || claim.core.class.as_ref() != claim.core.box_source().name()
                         {
                             return Err(freeze("home-source/claim-identity"));
                         }
-                        (
-                            claim.destination,
-                            &claim.core.box_source,
-                            claim.core.object,
-                            claim.core.construction(),
-                            &claim.core.construction_source,
-                            claim.core.allocation_execution.as_ref(),
-                            &claim.declaration,
-                            claim.core.destruction(), &claim.home_prefix, &claim.core.original().argument_rows, claim.core.children(),
-                        )
+                        (claim.destination, claim.core.original(), &claim.core.construction_source,
+                            claim.core.allocation_execution.as_ref(), &claim.declaration, &claim.home_prefix)
                     }
-                    (None, Some(LocalCommitV1::Ordinary(row))) => (
-                        row.binding,
-                        &row.box_source,
-                        row.object,
-                        &row.original.construction,
-                        &row.construction_source,
-                        row.allocation_execution.as_ref(),
-                        &row.declaration,
-                        row.destruction, &row.home_prefix, &row.original.argument_rows, row.children.as_deref(),
-                    ),
+                    (None, Some(LocalCommitV1::Ordinary(row))) => (row.binding, &*row.original, &row.construction_source,
+                        row.allocation_execution.as_ref(), &row.declaration, &row.home_prefix),
                     (None, Some(_)) => return Err(freeze("home-source/commit-kind")),
                     (None, None) => return Ok(None),
                 };
             if binding != root {
                 return Err(freeze("home-source/domain"));
             }
-            read(LocalNewSourceRefV1 { box_source, object, construction, construction_source, allocation_execution, declaration,
-                destruction, prefix, arguments, children }).map(Some)
+            read(LocalNewSourceRefV1 { box_source: &original.box_source, object: original.object,
+                construction: &original.construction, construction_source, allocation_execution, declaration,
+                destruction: original.destruction, prefix, arguments: &original.argument_rows,
+                children: original.children.as_deref() }).map(Some)
         })
     }
 

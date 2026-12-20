@@ -33,7 +33,7 @@ fn rows() -> Vec<(OwnedExprSiteV1, field_reads::LocalFieldRead)> {
                         .expect("staged read");
                     rows.push((
                         owned,
-                        field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(object.clone(), receiver, receiver, source, None)),
+                        field_reads::LocalFieldRead::pending(object.clone(), receiver, receiver, source, None),
                     ));
                 }
             })
@@ -48,7 +48,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
     for metadata_drift in [false, true] {
         let mut rows = rows();
         let (site, old) = rows.pop().unwrap();
-        let mut drift = field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(if metadata_drift {
+        let mut drift = field_reads::LocalFieldRead::pending(if metadata_drift {
                 old.receiver_site().clone()
             } else {
                 SourcePathV1::from_node(old.receiver_site().node())
@@ -62,7 +62,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
                 )
             } else {
                 Rc::clone(&old.source())
-            }, None));
+            }, None);
         let original_site = old.receiver_site().clone();
         let mut staged = BTreeMap::from([(site.clone(), old)]);
         let fresh = rows[0].0.clone();
@@ -80,7 +80,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
             source: Rc::clone(&original_source),
         };
         // Equal descriptors preserve the old row (including its affine progress).
-        drift = field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(original_site, staged[&site].receiver(), staged[&site].home(), Rc::new((**staged[&site].source()).clone()), None));
+        drift = field_reads::LocalFieldRead::pending(original_site, staged[&site].receiver(), staged[&site].home(), Rc::new((**staged[&site].source()).clone()), None);
         assert_eq!(
             stage_local_field_read_batch(&mut staged, vec![(site, drift)])
                 .unwrap()
@@ -421,7 +421,7 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
 fn scalar_expression_batch_duplicate_rejects_without_commit() {
     let mut rows = rows();
     let (site, row) = rows.pop().unwrap();
-    let duplicate = field_reads::LocalFieldRead::pending(field_reads::LocalFieldReadOriginalV1::new(row.receiver_site().clone(), row.receiver(), row.home(), Rc::clone(&row.source()), None));
+    let duplicate = field_reads::LocalFieldRead::pending(row.receiver_site().clone(), row.receiver(), row.home(), Rc::clone(&row.source()), None);
     rows.push((site.clone(), row));
     rows.push((site, duplicate));
     let mut staged = BTreeMap::new();

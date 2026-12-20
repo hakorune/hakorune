@@ -55,15 +55,13 @@ fn claim(site: OwnedExprSiteV1, arity: usize) -> OrdinaryNewAdmissionClaimV1 {
         core: OrdinaryNewClaimCoreV1 {
             allocation_execution: None,
             site,
-            box_source,
             class: "Page".into(),
             arity,
             constructor: OrdinaryNewConstructorDispositionV1::NoBirthZero,
-            original: Rc::new(NewClaimOriginalV1 { argument_rows, construction }),
+            original: Rc::new(NewClaimOriginalV1 {
+                argument_rows, construction, box_source, object, destruction, children: None,
+            }),
             construction_source,
-            object,
-            destruction,
-            children: None,
         },
         destination,
         declaration,

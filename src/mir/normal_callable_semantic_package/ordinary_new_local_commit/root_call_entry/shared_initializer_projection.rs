@@ -111,19 +111,19 @@ impl OrdinaryNewClaimLedgerV1 {
             let Some(LocalCommitV1::Result(row)) = rows.get(site) else { return Err(freeze("shared-fresh/construction-missing")); };
             if row.home_prefix.as_ref().ok().map(|prefix| prefix.purpose()) !=
                 Some(&ResultNewPurposeV1::SharedPayload { shared_site: shared_site.clone(), binding })
-                || !matches!(&row.original.construction, Ok(plan) if plan.object() == row.object)
-                || row.original.argument_rows.is_err() || row.destruction != crate::mir::function::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
+                || !matches!(&row.original.construction, Ok(plan) if plan.object() == row.original.object)
+                || row.original.argument_rows.is_err() || row.original.destruction != crate::mir::function::ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
                 return Err(freeze("shared-fresh/source-drift"));
             }
             let NewEmissionProgress::Emitted { result, progress, .. } = &row.emission else { return Err(freeze("shared-fresh/not-emitted")); };
             if !matches!(progress, EmittedLocalProgress::ExpressionCompleted | EmittedLocalProgress::Checked { .. }) {
                 return Err(freeze("shared-fresh/not-completed"));
             }
-            let end: Vec<_> = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::object_end::operations_v1(row.object, false, &[], *result).map(|(_, op)| op).collect();
-            if !matches!(end.as_slice(), [InvokeOperation::HomeRelease { object, value }] if *object == row.object && *value == *result) {
+            let end: Vec<_> = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::object_end::operations_v1(row.original.object, false, &[], *result).map(|(_, op)| op).collect();
+            if !matches!(end.as_slice(), [InvokeOperation::HomeRelease { object, value }] if *object == row.original.object && *value == *result) {
                 return Err(freeze("shared-fresh/end-unsupported"));
             }
-            (crate::mir::instruction::SharedDescriptorV1 { payload: row.object,
+            (crate::mir::instruction::SharedDescriptorV1 { payload: row.original.object,
                 end: vec![crate::mir::instruction::ObjectEndStepV1::ReleaseOuter].into_boxed_slice() }, *result, end)
         };
         let mut unwind: Vec<_> = end.into_iter().map(HomeCleanupActionV1::from).collect();

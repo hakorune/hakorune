@@ -12,9 +12,9 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         // Both New families lend the same R original and progress.
         let (row_object, row_birth_target, row_construction, row_argument_rows, row_emission) = match row {
-            LocalCommitV1::Ordinary(NewLocalCommitV1 { object, birth_target, original, emission, .. })
-            | LocalCommitV1::Result(NewResultCommitV1 { object, birth_target, original, emission, .. }) => {
-                (*object, birth_target, &original.construction, &original.argument_rows, emission)
+            LocalCommitV1::Ordinary(NewLocalCommitV1 { birth_target, original, emission, .. })
+            | LocalCommitV1::Result(NewResultCommitV1 { birth_target, original, emission, .. }) => {
+                (original.object, birth_target, &original.construction, &original.argument_rows, emission)
             }
             _ => return Err(freeze("ordinary-emission/row-kind")),
         };

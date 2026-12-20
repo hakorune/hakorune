@@ -179,7 +179,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut objects = pending
             .into_iter()
             .chain(commits.values().filter_map(|row| match row {
-                LocalCommitV1::Result(result) if result.box_source.name() == class => {
+                LocalCommitV1::Result(result) if result.original.box_source.name() == class => {
                     Some(result.object())
                 }
                 _ => None,

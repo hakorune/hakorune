@@ -378,10 +378,10 @@ mod tests {
                     .find(|row| row.core().class() == "Outer").unwrap().core().box_source().clone();
                 let retained = {
                     let mut rows = ledger.unacquired_new.local_mut_for_test();
-                    std::mem::replace(&mut rows.get_mut(acquisition).unwrap().core.box_source, foreign_source)
+                    std::mem::replace(&mut rows.get_mut(acquisition).unwrap().core.original_mut().box_source, foreign_source)
                 };
                 assert!(root.recheck(ledger).is_err(), "alias cannot borrow a replacement New source anchor");
-                ledger.unacquired_new.local_mut_for_test().get_mut(acquisition).unwrap().core.box_source = retained;
+                ledger.unacquired_new.local_mut_for_test().get_mut(acquisition).unwrap().core.original_mut().box_source = retained;
             } else {
                 let mut changed = root.as_ref().clone();
                 changed.root = foreign.ordinary_new_claim_ledger.local_field_reads.rows().values()

@@ -114,7 +114,7 @@ impl PreparedMapFieldInstallV1 {
         let Some(LocalCommitV1::Ordinary(row)) = rows.get(acquisition) else {
             return Err(freeze("map-get-source-missing"));
         };
-        if row.binding != binding || row.object != source.payload_object_v1() {
+        if row.binding != binding || row.original.object != source.payload_object_v1() {
             return Err(freeze("map-get-shape"));
         }
         let local = row

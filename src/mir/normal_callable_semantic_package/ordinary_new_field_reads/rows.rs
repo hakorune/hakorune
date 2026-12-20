@@ -7,16 +7,6 @@ use std::cell::{Ref, RefMut};
 type NumericSourceV1 = Option<super::super::super::lexical_instance_call::ExpressionFieldSourceLoanV1>;
 
 impl LocalFieldReadOriginalV1 {
-    pub(in crate::mir::normal_callable_semantic_package) fn new(
-        receiver_site: SourceExprSiteV1,
-        receiver: BindingRefV1,
-        home: BindingRefV1,
-        source: Rc<LocalFieldReadSourceV1>,
-        numeric_source: NumericSourceV1,
-    ) -> Self {
-        Self { receiver_site, receiver, home, source, numeric_source }
-    }
-
     /// The same original: every coordinate, the same descriptor, and the same
     /// numeric source when one is retained.
     pub(in crate::mir::normal_callable_semantic_package) fn same_as(&self, other: &Self) -> bool {
@@ -33,10 +23,15 @@ impl LocalFieldReadOriginalV1 {
 }
 
 impl LocalFieldRead {
-    /// A fresh row for this original: no alias local and no progress yet.
+    /// A fresh row for one original: no alias local and no progress yet.
     pub(in crate::mir::normal_callable_semantic_package) fn pending(
-        original: LocalFieldReadOriginalV1,
+        receiver_site: SourceExprSiteV1,
+        receiver: BindingRefV1,
+        home: BindingRefV1,
+        source: Rc<LocalFieldReadSourceV1>,
+        numeric_source: NumericSourceV1,
     ) -> Self {
+        let original = LocalFieldReadOriginalV1 { receiver_site, receiver, home, source, numeric_source };
         Self { original, local: None, progress: LocalReadProgress::Pending }
     }
 

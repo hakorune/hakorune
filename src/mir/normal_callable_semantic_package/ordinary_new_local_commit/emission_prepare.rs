@@ -33,8 +33,8 @@ impl OrdinaryNewClaimLedgerV1 {
             &OwnedExprSiteV1,
         )>,
     ) -> Result<(NewEmissionProgress, NewEmissionSelectionV1), String> {
-        let (site, arity, object, destruction) = (core.site(), core.arity, core.object, core.destruction);
-        let (constructor, execution, children) = (&core.constructor, core.execution_profile(), core.children.as_deref());
+        let (site, arity, object, destruction) = (core.site(), core.arity, core.original.object, core.original.destruction);
+        let (constructor, execution, children) = (&core.constructor, core.execution_profile(), core.original.children.as_deref());
         if let OrdinaryNewConstructorDispositionV1::Birth(recipe) = constructor {
             let physical = arity
                 .checked_add(1)
@@ -122,9 +122,9 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(LocalCommitV1::ordinary)
             .ok_or_else(|| freeze("prepare-without-take"))?;
         if !matches!(row.emission, NewEmissionProgress::Unprepared)
-            || row.object != claim.core().object()
+            || row.original.object != claim.core().object()
             || row.binding != claim.destination
-            || !row.box_source.same_source_as(claim.core().box_source())
+            || !row.original.box_source.same_source_as(claim.core().box_source())
             || row.allocation_execution != claim.core.allocation_execution
             || row.allocation_execution.as_ref().is_some_and(|lease| {
                 !lease.matches_source(&row.construction_source)
@@ -162,8 +162,8 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(LocalCommitV1::result)
             .ok_or_else(|| freeze("prepare-without-take"))?;
         if !matches!(row.emission, NewEmissionProgress::Unprepared)
-            || row.object != claim.core().object()
-            || !row.box_source.same_source_as(claim.core().box_source())
+            || row.original.object != claim.core().object()
+            || !row.original.box_source.same_source_as(claim.core().box_source())
         {
             return Err(freeze("prepare-state-or-source-mismatch"));
         }

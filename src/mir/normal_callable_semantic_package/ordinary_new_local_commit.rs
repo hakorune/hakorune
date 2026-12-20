@@ -132,23 +132,16 @@ pub(super) struct ProviderBirthRecordV1 {
 
 #[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package) struct NewLocalCommitV1 {
-    box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
     /// R's original, shared read only with the claim it was taken from.
     original: std::rc::Rc<super::NewClaimOriginalV1>,
     construction_source: super::ConstructionSourceEligibilityV1,
     allocation_execution: Option<super::AllocationOnlyNewExecutionV1>,
-    object: hakorune_mir_defs::CanonicalObjectIdV1,
-    destruction: super::ObjectDestructionDispositionV1,
     birth_target: Option<CanonicalSameModuleCallableKeyV1>,
     birth_abi: Option<BirthAbiHandoffV1>,
     binding: BindingRefV1,
     declaration: SourceBindingSiteV1,
     home_prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
     replacement_placement: Option<(BasicBlockId, MirInstruction)>,
-    /// Sealed owned field children in declaration order for
-    /// owned-field-disposition objects; `None` means the disposition does
-    /// not apply or the proof failed — `end_available` rejects the latter.
-    children: Option<Box<[super::OwnedFieldChildV1]>>,
     emission: NewEmissionProgress,
 }
 
@@ -161,17 +154,11 @@ pub(in crate::mir::normal_callable_semantic_package) struct NewLocalCommitV1 {
 pub(in crate::mir::normal_callable_semantic_package) struct NewResultCommitV1 {
     site: OwnedExprSiteV1,
     arity: usize,
-    box_source: crate::parser::ParserOrdinaryBoxSourceRowV1,
     /// R's original, shared read only with the claim it was taken from.
     original: std::rc::Rc<super::NewClaimOriginalV1>,
-    object: hakorune_mir_defs::CanonicalObjectIdV1,
-    destruction: super::ObjectDestructionDispositionV1,
     birth_target: Option<CanonicalSameModuleCallableKeyV1>,
     birth_abi: Option<BirthAbiHandoffV1>,
     home_prefix: Result<ResultNewHomePrefixV1, HomePrefixUnavailableV1>,
-    /// Same sealed residence plan as `NewLocalCommitV1` — the
-    /// construction-fault reclaim releases these children before storage.
-    children: Option<Box<[super::OwnedFieldChildV1]>>,
     emission: NewEmissionProgress,
 }
 
@@ -340,8 +327,8 @@ impl FinalizedRootSourceHandoffV1 {
 }
 
 impl NewLocalCommitV1 {
-    pub(super) const fn object(&self) -> CanonicalObjectIdV1 {
-        self.object
+    pub(super) fn object(&self) -> CanonicalObjectIdV1 {
+        self.original.object
     }
 
     /// The taken claim's parts, read from its core; the original is shared.
@@ -354,19 +341,15 @@ impl NewLocalCommitV1 {
         birth_abi: Option<BirthAbiHandoffV1>,
     ) -> Self {
         Self {
-            box_source: core.box_source.clone(),
             original: std::rc::Rc::clone(&core.original),
             construction_source: core.construction_source.clone(),
             allocation_execution: core.allocation_execution.clone(),
-            object: core.object,
-            destruction: core.destruction,
             birth_target,
             birth_abi,
             binding,
             declaration,
             home_prefix,
             replacement_placement: None,
-            children: core.children.clone(),
             emission: NewEmissionProgress::Unprepared,
         }
     }
@@ -393,20 +376,16 @@ impl NewResultCommitV1 {
         Self {
             site,
             arity: core.arity,
-            box_source: core.box_source.clone(),
             original: std::rc::Rc::clone(&core.original),
-            object: core.object,
-            destruction: core.destruction,
             birth_target,
             birth_abi,
             home_prefix,
-            children: core.children.clone(),
             emission: NewEmissionProgress::Unprepared,
         }
     }
 
-    pub(super) const fn object(&self) -> hakorune_mir_defs::CanonicalObjectIdV1 {
-        self.object
+    pub(super) fn object(&self) -> hakorune_mir_defs::CanonicalObjectIdV1 {
+        self.original.object
     }
 
     #[cfg(test)]
@@ -503,12 +482,12 @@ impl NewLocalCommitV1 {
     fn end_plan(&self) -> Box<[(root_home::RootHomeReleaseSubjectV1, HomeCleanupActionV1)]> {
         let base = self.emission.local().expect("installed Home");
         assert!(
-            self.destruction
-                .supports_complete_execution(self.children.is_some()),
+            self.original.destruction
+                .supports_complete_execution(self.original.children.is_some()),
             "teardown requires a supported profile and sealed field residences"
         );
-        let children = self.children.as_deref().unwrap_or(&[]);
-        object_end::operations_v1(self.object, false, children, base)
+        let children = self.original.children.as_deref().unwrap_or(&[]);
+        object_end::operations_v1(self.original.object, false, children, base)
             .map(|(field, operation)| {
                 (
                     match field {

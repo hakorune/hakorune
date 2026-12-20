@@ -57,7 +57,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let source = Rc::new(LocalFieldReadSourceV1 { field: original.field(),
             result: LocalFieldReadResultV1::Alias(class.into()), declared_type_name: None,
             expression_path: None, received: None, returned: Some(retained), owned_ready: None, shared_support: None, receiver_return: None, array_reads: Vec::new() });
-        let row = LocalFieldRead::pending(LocalFieldReadOriginalV1::new(original.receiver_site().clone(), parent, parent, source, None));
+        let row = LocalFieldRead::pending(original.receiver_site().clone(), parent, parent, source, None);
         // The read site is free (checked above): register its fresh row.
         self.local_field_reads.insert_new_v1([(original.read().clone(), row)])
             .map_err(|site| format!("{}: {:?}", fault("returned/staging"), OrdinaryNewCoSealIssueV1::DuplicateSite { site }))?;

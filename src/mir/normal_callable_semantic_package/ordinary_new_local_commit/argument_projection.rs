@@ -345,10 +345,10 @@ impl OrdinaryNewClaimLedgerV1 {
         let rows = self.local_commits.borrow();
         let (object, destruction, children) = match rows.get(site) {
             Some(LocalCommitV1::Ordinary(row)) => {
-                (row.object, row.destruction, row.children.as_deref())
+                (row.original.object, row.original.destruction, row.original.children.as_deref())
             }
             Some(LocalCommitV1::Result(row)) => {
-                (row.object, row.destruction, row.children.as_deref())
+                (row.original.object, row.original.destruction, row.original.children.as_deref())
             }
             _ => return Err(freeze("argument-source-unavailable")),
         };

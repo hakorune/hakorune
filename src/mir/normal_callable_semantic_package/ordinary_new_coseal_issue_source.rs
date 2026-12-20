@@ -180,16 +180,14 @@ pub(super) fn append_source_claims(
         claims.push(OrdinaryNewAdmissionClaimV1 {
             core: OrdinaryNewClaimCoreV1 {
                 site: site.clone(),
-                box_source,
                 class,
                 arity,
                 constructor,
-                original: Rc::new(super::super::NewClaimOriginalV1 { argument_rows, construction }),
+                original: Rc::new(super::super::NewClaimOriginalV1 {
+                    argument_rows, construction, box_source, object, destruction, children,
+                }),
                 construction_source,
                 allocation_execution,
-                object,
-                destruction,
-                children,
             },
             destination,
             declaration,
@@ -239,16 +237,14 @@ pub(super) fn append_source_claims(
         result_claims.push(OrdinaryNewResultClaimV1 {
             core: OrdinaryNewClaimCoreV1 {
                 site: site.clone(),
-                box_source,
                 class,
                 arity,
                 constructor,
-                original: Rc::new(super::super::NewClaimOriginalV1 { argument_rows, construction }),
+                original: Rc::new(super::super::NewClaimOriginalV1 {
+                    argument_rows, construction, box_source, object, destruction, children,
+                }),
                 construction_source,
                 allocation_execution: None,
-                object,
-                destruction,
-                children,
             },
             home_prefix,
         });
