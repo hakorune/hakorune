@@ -100,9 +100,7 @@ impl OrdinaryNewClaimLedgerV1 {
         { return Err(freeze("borrowed-write-guard/null-producer")); }
         let mut entries = self.borrowed_entry_values.borrow_mut();
         let entry = entries.get_mut(&owner).ok_or_else(|| freeze("borrowed-write-guard/entry"))?;
-        if entry.write_guards.contains_key(&guard) { return Err(freeze("borrowed-write-guard/compare-duplicate")); }
-        entry.write_guards.insert(guard, GuardObservationV1 { site, comparison, operands, original, pending: None, branch: None });
-        Ok(())
+        insert_free_v1(&mut entry.write_guards, guard, GuardObservationV1 { site, comparison, operands, original, pending: None, branch: None }, || freeze("borrowed-write-guard/compare-duplicate"))
     }
 
     pub(in crate::mir) fn prepare_borrowed_field_write_guard_condition_v1(

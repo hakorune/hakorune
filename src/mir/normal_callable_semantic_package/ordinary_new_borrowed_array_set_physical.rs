@@ -38,9 +38,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .map(|alias| alias.value())
         }.ok_or_else(|| freeze("borrowed-set/value-binding"))?;
         if expected != operands[2].values().0 { return Err(freeze("borrowed-set/value-child")); }
-        if entry.array_sets.contains_key(source.call()) { return Err(freeze("borrowed-set/duplicate-write")); }
-        entry.array_sets.insert(source.call().clone(), ArraySetObservationV1 { source, write, reads, operands });
-        Ok(())
+        insert_free_v1(&mut entry.array_sets, source.call().clone(), ArraySetObservationV1 { source, write, reads, operands }, || freeze("borrowed-set/duplicate-write"))
     }
 
     pub(in crate::mir) fn original_borrowed_array_set_bindings_v1(

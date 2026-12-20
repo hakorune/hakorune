@@ -250,10 +250,8 @@ impl OrdinaryNewClaimLedgerV1 {
         // borrowing an arbitrary site's identity.
         let object = self.canonical_received_object_v1(&class)?;
         let mut rows = self.local_commits.borrow_mut();
-        if rows.contains_key(site) {
-            return Err(freeze("nullable-duplicate-emission"));
-        }
-        rows.insert(
+        insert_free_v1(
+            &mut rows,
             site.clone(),
             LocalCommitV1::CallReceived(CallReceivedCommitV1 {
                 owner: site.owner(),
@@ -269,8 +267,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 field_support_parents: None,
                 progress: CallReceivedProgress::Emitting,
             }),
-        );
-        Ok(())
+            || freeze("nullable-duplicate-emission"),
+        )
     }
 
     /// The same completed Object packet supplies the acquired Home's teardown.
@@ -308,10 +306,8 @@ impl OrdinaryNewClaimLedgerV1 {
             .map(|children| Some(children.into()));
         let field_support_parents = self.object_packet_field_support_parents_v1(row)?;
         let mut rows = self.local_commits.borrow_mut();
-        if rows.contains_key(site) {
-            return Err(freeze("handle-duplicate-emission"));
-        }
-        rows.insert(
+        insert_free_v1(
+            &mut rows,
             site.clone(),
             LocalCommitV1::CallReceived(CallReceivedCommitV1 {
                 owner: site.owner(),
@@ -323,8 +319,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 field_support_parents,
                 progress: CallReceivedProgress::Emitting,
             }),
-        );
-        Ok(())
+            || freeze("handle-duplicate-emission"),
+        )
     }
 
     /// The canonical object the callee's result claim/commit minted for a
@@ -388,10 +384,8 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let object = object.ok_or_else(|| freeze("handle-result-terminal-missing"))?;
         let mut rows = self.local_commits.borrow_mut();
-        if rows.contains_key(site) {
-            return Err(freeze("handle-duplicate-emission"));
-        }
-        rows.insert(
+        insert_free_v1(
+            &mut rows,
             site.clone(),
             LocalCommitV1::CallReceived(CallReceivedCommitV1 {
                 owner: site.owner(),
@@ -403,8 +397,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 field_support_parents: None,
                 progress: CallReceivedProgress::Emitting,
             }),
-        );
-        Ok(())
+            || freeze("handle-duplicate-emission"),
+        )
     }
 
     pub(crate) fn record_handle_call_emission(
