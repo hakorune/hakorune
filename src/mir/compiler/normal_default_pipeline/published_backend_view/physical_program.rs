@@ -409,17 +409,9 @@ pub(super) fn issue_function_with_module<'module>(
         (Some(module), Some(view)) => {
             if !std::ptr::eq(module, view.module()) { return Err(fault("field-append/view-membership")); }
             match view.retained_root_source() {
-                // Pushes and an Array literal's LiteralAppends are bound to
-                // their original records the same way.
-                Some(source) => {
-                    let mut appends = source.finished_named_array_appends_v1(
-                        module,
-                        function,
-                        view.validated_named_arrays()?,
-                    )?;
-                    appends.extend(source.finished_array_literal_appends_v1(module, function)?);
-                    appends
-                }
+                // Every checked write is bound to its original record.
+                Some(source) => source.finished_array_writes_v1(module, function, view.validated_named_arrays()?)?
+                    .into_iter().map(|write| write.binding).collect(),
                 None => Vec::new(),
             }
         }

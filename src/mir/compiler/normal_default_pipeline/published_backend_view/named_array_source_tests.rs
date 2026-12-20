@@ -288,8 +288,9 @@ fn provider_construction_store_reaches_artifact_lane() {
                     }
                     let source = view.retained_root_source().expect("original field source");
                     let seed_function = &view.module().functions["Holder.seed/0"];
-                    let append_bindings = source.finished_named_array_appends_v1(
-                        view.module(), seed_function, view.validated_named_arrays()?)?;
+                    let append_bindings: Vec<_> = source.finished_array_writes_v1(
+                        view.module(), seed_function, view.validated_named_arrays()?)?
+                        .into_iter().map(|write| write.binding).collect();
                     assert_eq!(append_bindings.len(), 4);
                     let first = &append_bindings[0];
                     let MirInstruction::Invoke {
@@ -340,7 +341,7 @@ fn provider_construction_store_reaches_artifact_lane() {
                             7 => *fault_landing = *normal_landing,
                             _ => unreachable!(),
                         }
-                        assert!(source.finished_named_array_appends_v1(&changed,
+                        assert!(source.finished_array_writes_v1(&changed,
                             &changed.functions["Holder.seed/0"], view.validated_named_arrays()?).is_err(),
                             "independent physical append drift {mutation}");
                     }

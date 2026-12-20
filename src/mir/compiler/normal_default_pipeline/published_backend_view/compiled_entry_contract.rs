@@ -216,14 +216,34 @@ impl CompiledEntryArrayWriteValueV1 {
     }
 }
 
+/// One issued checked Array write: its kind, producer and index come from the
+/// write's own source record. The physical spelling reads only this row.
 #[derive(Debug, Clone)]
 pub(crate) struct CompiledEntryArrayWriteV1 {
     pub(crate) function_index: u32,
     pub(crate) block: crate::mir::BasicBlockId,
     pub(crate) instruction_index: u32,
     pub(crate) site: crate::mir::ArrayWriteSiteId,
+    pub(crate) kind: crate::mir::ArrayElementWriteKind,
+    pub(crate) producer: crate::mir::ArrayWriteProducerKind,
     pub(crate) array: ValueId,
+    pub(crate) index: Option<ValueId>,
     pub(crate) value: CompiledEntryArrayWriteValueV1,
+}
+impl CompiledEntryArrayWriteV1 {
+    /// Whether this row was issued for exactly this finished write.
+    pub(crate) fn binds(
+        &self,
+        site: crate::mir::ArrayWriteSiteId,
+        kind: crate::mir::ArrayElementWriteKind,
+        producer: crate::mir::ArrayWriteProducerKind,
+        array: ValueId,
+        index: Option<ValueId>,
+        operand: &crate::mir::instruction::ArrayElementWriteValueV1,
+    ) -> bool {
+        self.site == site && self.kind == kind && self.producer == producer && self.array == array
+            && self.index == index && self.value.operand() == *operand
+    }
 }
 
 #[derive(Debug, Clone)]

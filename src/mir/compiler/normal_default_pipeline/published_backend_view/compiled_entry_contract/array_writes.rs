@@ -1,6 +1,6 @@
 //! Source-issued Array writes joined to exact final function coordinates.
 use super::*;
-use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind, BasicBlockId};
+use crate::mir::BasicBlockId;
 
 type Coordinate = (u32, BasicBlockId, u32);
 
@@ -13,35 +13,21 @@ pub(super) fn issue<'module>(
         for (function_index, physical) in program.functions().iter().enumerate() {
             let function = view.module().functions.get(physical.name())
                 .ok_or_else(|| fault("compiled-entry-field-array-function"))?;
-            let pushes = source.finished_named_array_appends_v1(
-                view.module(),
-                function,
-                view.validated_named_arrays()?,
-            )?;
-            let literals = source.finished_array_literal_appends_v1(view.module(), function)?;
-            let issued = pushes.into_iter().map(|binding| (ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall, binding))
-                .chain(literals.into_iter().map(|binding| (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal, binding)));
-            for (expected_kind, expected_producer, binding) in issued {
+            for write in source.finished_array_writes_v1(view.module(), function, view.validated_named_arrays()?)? {
                 let MirInstruction::Invoke {
-                    operation:
-                        InvokeOperation::ArrayElementWrite {
-                            site_id,
-                            kind,
-                            producer,
-                            receiver,
-                            index: None,
-                            value,
-                        },
+                    operation: InvokeOperation::ArrayElementWrite { site_id, kind, producer, receiver, index, value },
                     ..
-                } = &binding.1
+                } = &write.binding.1
                 else {
                     return Err(fault("compiled-entry-field-array-shape"));
                 };
-                if *kind != expected_kind || *producer != expected_producer {
+                // The source record issued the kind; the finished write must
+                // be that write, with an operand its kind admits.
+                if (*kind, *producer) != (write.kind, write.producer) || !value.valid_for(*kind, *producer, *index) {
                     return Err(fault("compiled-entry-field-array-shape"));
                 }
                 let coordinate = locate(program, |index, block, row| {
-                    index as usize == function_index && block == binding.0 && row == &binding.1
+                    index as usize == function_index && block == write.binding.0 && row == &write.binding.1
                 })?;
                 // The same finalized packet above independently checks its
                 // original Integer expression or Text evaluation/descriptor.
@@ -50,18 +36,16 @@ pub(super) fn issue<'module>(
                     crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value) => {
                         CompiledEntryArrayWriteValueV1::Scalar(*value)
                     }
-                    crate::mir::instruction::ArrayElementWriteValueV1::Text(value)
-                        if value.is_text() =>
-                    {
+                    crate::mir::instruction::ArrayElementWriteValueV1::Text(value) => {
                         CompiledEntryArrayWriteValueV1::Text(value.clone())
                     }
                     crate::mir::instruction::ArrayElementWriteValueV1::DynamicCarrier(value) => {
                         CompiledEntryArrayWriteValueV1::DynamicCarrier(*value)
                     }
-                    _ => return Err(fault("compiled-entry-field-array-shape")),
                 };
                 writes.push(CompiledEntryArrayWriteV1 { function_index: coordinate.0, block: coordinate.1,
-                    instruction_index: coordinate.2, site: *site_id, array: *receiver, value });
+                    instruction_index: coordinate.2, site: *site_id, kind: write.kind, producer: write.producer,
+                    array: *receiver, index: *index, value });
             }
         }
     }
