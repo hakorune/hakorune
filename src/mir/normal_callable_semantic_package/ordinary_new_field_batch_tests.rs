@@ -202,26 +202,15 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
         .unwrap()
         .set_numeric_source_for_test(Some(original_loan.clone()));
     let descriptor = Rc::clone(&ledger.local_field_reads.rows()[&site].source());
-    ledger
-        .local_field_reads
-        .rows_mut_for_test()
-        .get_mut(&site)
-        .unwrap()
-        .replace_source_for_test(LocalFieldReadSourceV1::from_declaration(
-        descriptor.field(),
-        descriptor.result().clone(),
-        Some("usize".into()),
-    ));
+    let usize_source =
+        LocalFieldReadSourceV1::from_declaration(descriptor.field(), descriptor.result().clone(), Some("usize".into()));
     assert!(ledger
-        .take_local_field_read(&site, |_| panic!("source refused before base lookup"))
+        .local_field_reads
+        .with_swapped_source_for_test(&site, usize_source, || {
+            ledger.take_local_field_read(&site, |_| panic!("source refused before base lookup"))
+        })
         .unwrap_err()
         .contains("receiver-declaration"));
-    ledger
-        .local_field_reads
-        .rows_mut_for_test()
-        .get_mut(&site)
-        .unwrap()
-        .replace_source_for_test(Rc::clone(&descriptor));
     let (base, descriptor) = ledger
         .take_local_field_read(&site, |_| Ok(crate::mir::ValueId(10)))
         .unwrap()

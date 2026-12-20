@@ -130,6 +130,24 @@ impl LocalFieldReadTableV1 {
     ) -> RefMut<'_, BTreeMap<OwnedExprSiteV1, LocalFieldRead>> {
         self.rows.borrow_mut()
     }
+
+    /// Run `check` while the row at `site` reads `replacement`, then put the
+    /// row's own descriptor back.
+    pub(in crate::mir::normal_callable_semantic_package) fn with_swapped_source_for_test<T>(
+        &self,
+        site: &OwnedExprSiteV1,
+        replacement: Rc<LocalFieldReadSourceV1>,
+        check: impl FnOnce() -> T,
+    ) -> T {
+        let swap = |source| {
+            let mut rows = self.rows.borrow_mut();
+            std::mem::replace(&mut rows.get_mut(site).unwrap().original.source, source)
+        };
+        let original = swap(replacement);
+        let result = check();
+        swap(original);
+        result
+    }
 }
 
 impl ArgumentFieldRead {

@@ -340,18 +340,18 @@ fn full_child_finishing_rejects_foreign_field_positions_and_masked_exits() {
                     let foreign = hakorune_mir_defs::CanonicalFieldRefV1::from_declaration_ordinal(field.object(), 1).unwrap();
                     let original_source = ledger.local_field_reads.rows().get(&site).unwrap().source().clone();
                     rearm_children(ledger, &original);
-                    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1::from_declaration(
-                            foreign, original_source.result().clone(), original_source.declared_type_name().map(Into::into)));
-                    {
+                    let changed_source = crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1::from_declaration(
+                        foreign, original_source.result().clone(), original_source.declared_type_name().map(Into::into));
+                    let mut changed = original.clone();
+                    replace_read(changed.functions.get_mut(symbol).unwrap(), dst, base, foreign);
+                    let outcome = ledger.local_field_reads.with_swapped_source_for_test(&site, changed_source, || {
                         let rows = ledger.local_field_reads.rows();
                         let issue = ledger.recheck_local_field_source_v1(&site, &rows[&site],
                             CallValidationContextV1::Lowering(ledger)).unwrap_err();
                         assert!(issue.contains("integer-field/"), "immutable common source rejects the changed field: {issue}");
-                    }
-                    let mut changed = original.clone();
-                    replace_read(changed.functions.get_mut(symbol).unwrap(), dst, base, foreign);
-                    let outcome = ledger.validate_finalized_child_functions(&changed, false);
-                    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(original_source);
+                        drop(rows);
+                        ledger.validate_finalized_child_functions(&changed, false)
+                    });
                     let issue = outcome.unwrap_err();
                     assert!(issue.contains("integer-field/") || issue.contains("ordinary-field-read/")
                         || issue.contains("physical-boundary/finished-sequence"), "{issue}");

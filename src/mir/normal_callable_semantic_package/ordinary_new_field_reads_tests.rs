@@ -275,10 +275,9 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
         let replacement = LocalFieldReadSourceV1::from_declaration(
             field, crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Scalar, Some("i32".into()),
         );
-        ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(replacement);
-        assert!(ledger.validate_field_reads(site.owner(), &function).unwrap_err()
-            .contains("source-descriptor-drift"));
-        ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(source);
+        let drift = ledger.local_field_reads
+            .with_swapped_source_for_test(&site, replacement, || ledger.validate_field_reads(site.owner(), &function));
+        assert!(drift.unwrap_err().contains("source-descriptor-drift"));
         ledger.validate_field_reads(site.owner(), &function).unwrap();
     }
     let package = issue_with_brand_catalog("box Pool { values: ArrayBox = new ArrayBox() birth() {} seed() {
@@ -312,11 +311,10 @@ fn local_field_declaration_descriptor_survives_emission_and_rejects_replacement(
         Ok(())
     }).unwrap();
     assert_eq!(lent, 1);
-    let foreign = Rc::new((*source).clone());
-    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(foreign);
-    assert!(ledger.visit_array_field_read_originals_v1(site.owner(), |_, _, _| Ok(())).unwrap_err()
-        .contains("source-descriptor-drift"));
-    ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().replace_source_for_test(source);
+    let drift = ledger.local_field_reads.with_swapped_source_for_test(&site, Rc::new((*source).clone()), || {
+        ledger.visit_array_field_read_originals_v1(site.owner(), |_, _, _| Ok(()))
+    });
+    assert!(drift.unwrap_err().contains("source-descriptor-drift"));
     for mutation in 0..5 {
         let mut changed = instruction.clone();
         let MirInstruction::FieldGet { dst, base, field, declared_type } = &mut changed else { unreachable!() };
@@ -512,11 +510,11 @@ fn returned_field_argument_descriptor_retains_exact_use_and_refuses_source_loss(
         &call, ordinal, loan.parent(), loan.acquisition()).unwrap().unwrap()));
     assert!(matches!(ledger.local_field_reads.rows()[loan.read()].progress, LocalReadProgress::Taken { .. }),
         "source reconstruction cannot reset affine progress");
-    ledger.local_field_reads.rows_mut_for_test().get_mut(loan.read()).unwrap().replace_source_for_test(LocalFieldReadSourceV1::from_declaration(loan.field(),
-            crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Alias("Token".into()), Some("Token".into())));
-    assert!(ledger.retained_returned_field_read_source_v1(&call, ordinal, loan.parent(), loan.acquisition()).is_err(),
-        "erasing original argument metadata cannot select generic declaration proof");
-    ledger.local_field_reads.rows_mut_for_test().get_mut(loan.read()).unwrap().replace_source_for_test(source);
+    let erased = LocalFieldReadSourceV1::from_declaration(loan.field(),
+        crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Alias("Token".into()), Some("Token".into()));
+    assert!(ledger.local_field_reads.with_swapped_source_for_test(loan.read(), erased, || {
+        ledger.retained_returned_field_read_source_v1(&call, ordinal, loan.parent(), loan.acquisition())
+    }).is_err(), "erasing original argument metadata cannot select generic declaration proof");
     ledger.field_write_claims = super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1::default();
     assert!(ledger.retained_returned_field_read_source_v1(&call, ordinal, loan.parent(), loan.acquisition()).is_err());
 }

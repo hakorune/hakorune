@@ -427,15 +427,12 @@ mod tests {
         swapped.value = StatementFieldValueV1::Numeric(ClosedNumericFieldSourceLoanV1::from_declaration(
             &ledger.borrowed_i64_results, ingress, foreign.field(), Some("i64"), "n").unwrap());
         assert!(swapped.recheck(ledger).is_err(), "independent re-demand checks parent/container class");
-        let mut rows = ledger.local_field_reads.rows_mut_for_test();
-        ledger.validate_result_path_fields_present_v1(site.owner(), &rows).unwrap();
-        let row = rows.get_mut(&site).unwrap();
-        let retained = Rc::clone(&row.source());
+        let validate = || ledger.validate_result_path_fields_present_v1(site.owner(), &ledger.local_field_reads.rows());
+        validate().unwrap();
         let replacement = Rc::new(original.as_ref().clone());
-        row.replace_source_for_test(LocalFieldReadSourceV1::with_statement_path(&original.declaration, replacement));
-        assert!(ledger.validate_result_path_fields_present_v1(site.owner(), &rows).is_err(),
+        let replacement = LocalFieldReadSourceV1::with_statement_path(&original.declaration, replacement);
+        assert!(ledger.local_field_reads.with_swapped_source_for_test(&site, replacement, validate).is_err(),
             "child must retain the SAME current parent source, not an equal replacement");
-        rows.get_mut(&site).unwrap().replace_source_for_test(retained);
-        ledger.validate_result_path_fields_present_v1(site.owner(), &rows).unwrap();
+        validate().unwrap();
     }
 }
