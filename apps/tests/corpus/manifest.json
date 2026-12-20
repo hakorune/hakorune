@@ -13827,7 +13827,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "2",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/basic-expr-2/targets/e11.hako",
@@ -22405,7 +22409,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 2
+      }
     },
     {
       "path": "apps/tests/corpus/map-audit-3a/inb/h06_local_array_length.hako",
@@ -22414,7 +22422,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 2
+      }
     },
     {
       "path": "apps/tests/corpus/map-audit-3a/inb/h07_cond_array_length.hako",
@@ -22423,7 +22435,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 1
+      }
     },
     {
       "path": "apps/tests/corpus/map-audit-3a/inb/h08_return_length.hako",
@@ -24025,7 +24041,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 2
+      }
     },
     {
       "path": "apps/tests/corpus/map-contract-b4/probes/b-h06_local_array_length-local.hako",
@@ -24034,7 +24054,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 2
+      }
     },
     {
       "path": "apps/tests/corpus/map-contract-b4/probes/b-h07_cond_array_length-local.hako",
@@ -24043,7 +24067,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "",
+        "exit": 1
+      }
     },
     {
       "path": "apps/tests/corpus/map-contract-b4/probes/b-h08_return_length-local.hako",
@@ -29788,7 +29816,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "2",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/plain/in/a2.hako",
@@ -29806,7 +29838,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "1",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/plain/in/a3.hako",
@@ -30422,7 +30458,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "2",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/plain/in/m10.hako",
@@ -30458,7 +30498,11 @@
         "A"
       ],
       "coverage_exe": false,
-      "cadence": "every"
+      "cadence": "every",
+      "expected": {
+        "program_stdout": "1",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/corpus/plain/in/m3.hako",
@@ -41206,7 +41250,11 @@
         "A"
       ],
       "coverage_exe": true,
-      "cadence": "future"
+      "cadence": "future",
+      "expected": {
+        "program_stdout": "Result: 3",
+        "exit": 0
+      }
     },
     {
       "path": "apps/tests/ny-map-llvm-smoke/main.hako",
