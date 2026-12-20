@@ -40,37 +40,7 @@ pub(super) fn try_with_source_product<R>(
     );
     let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::
         issue_with_brand_catalog(&source)?;
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|contract| {
-            package
-                .batch()
-                .with_lowering_input(contract.batch_slot, |input| {
-                    contract.parameters.iter().any(|parameter| {
-                        input
-                            .function()
-                            .binding(parameter.binding)
-                            .is_some_and(|row| row.diagnostic_name() == "p")
-                    })
-                })
-                .expect("exact declaration loan")
-        })
-        .expect("probe parameter contract");
-    let mut contract = OwnedCallableParameterContractDeclarationV1 {
-        batch_slot: contract.batch_slot,
-        owner: contract.owner,
-        mode: contract.mode,
-        parameters: contract.parameters.iter().map(|row| {
-            crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1 {
-                ordinal: row.ordinal,
-                binding: row.binding,
-                kind: row.kind.clone(),
-                nullable_object: row.nullable_object,
-                demand: row.demand,
-            }
-        }).collect(),
-    };
+    let mut contract = probe_contract(&package);
     change(&mut contract);
     Ok(package
         .batch()
@@ -393,49 +363,7 @@ fn draft_with_fields(
         "box BorrowUse {{ sizes: ArrayBox birth() {{ }} probe(p): i64 {{ {body} }} \
          sink(q): i64 {{ return 0 }} }} static box Main {{ main() {{ return 0 }} }}"
     );
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::
-        issue_with_brand_catalog(&source).expect("source-backed package");
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|contract| {
-            package
-                .batch()
-                .with_lowering_input(contract.batch_slot, |input| {
-                    contract.parameters.iter().any(|parameter| {
-                        input
-                            .function()
-                            .binding(parameter.binding)
-                            .is_some_and(|row| row.diagnostic_name() == "p")
-                    })
-                })
-                .expect("exact declaration loan")
-        })
-        .expect("probe parameter contract");
-    package
-        .batch()
-        .with_lowering_input(contract.batch_slot, |input| {
-            draft_borrowed_formal_uses_v1(
-                input,
-                &OwnedCallableParameterContractDeclarationV1 {
-                    batch_slot: contract.batch_slot,
-                    owner: contract.owner,
-                    mode: contract.mode,
-                    parameters: contract.parameters.iter().map(|row| {
-                        crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1 {
-                            ordinal: row.ordinal,
-                            binding: row.binding,
-                            kind: row.kind.clone(),
-                            nullable_object: row.nullable_object,
-                            demand: row.demand,
-                        }
-                    }).collect(),
-                },
-                package.instance_constructors(),
-                None,
-            )
-        })
-        .expect("exact source loan")
+    draft_probe(&source)
 }
 
 #[test]
@@ -468,49 +396,7 @@ fn draft_with_child(
          box BorrowUse {{ birth() {{ }} probe(p): i64 {{ {body} }} \
          sink(q): i64 {{ return 0 }} }} static box Main {{ main() {{ return 0 }} }}"
     );
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::
-        issue_with_brand_catalog(&source).expect("source-backed package");
-    let contract = package
-        .parameter_contracts
-        .iter()
-        .find(|contract| {
-            package
-                .batch()
-                .with_lowering_input(contract.batch_slot, |input| {
-                    contract.parameters.iter().any(|parameter| {
-                        input
-                            .function()
-                            .binding(parameter.binding)
-                            .is_some_and(|row| row.diagnostic_name() == "p")
-                    })
-                })
-                .expect("exact declaration loan")
-        })
-        .expect("probe parameter contract");
-    package
-        .batch()
-        .with_lowering_input(contract.batch_slot, |input| {
-            draft_borrowed_formal_uses_v1(
-                input,
-                &OwnedCallableParameterContractDeclarationV1 {
-                    batch_slot: contract.batch_slot,
-                    owner: contract.owner,
-                    mode: contract.mode,
-                    parameters: contract.parameters.iter().map(|row| {
-                        crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1 {
-                            ordinal: row.ordinal,
-                            binding: row.binding,
-                            kind: row.kind.clone(),
-                            nullable_object: row.nullable_object,
-                            demand: row.demand,
-                        }
-                    }).collect(),
-                },
-                package.instance_constructors(),
-                None,
-            )
-        })
-        .expect("exact source loan")
+    draft_probe(&source)
 }
 
 #[test]
@@ -773,3 +659,53 @@ fn ignored_formal_without_any_incoming_edge_does_not_authorize_an_abi_change() {
 
 #[path = "ordinary_new_borrowed_formal_compare_source_tests.rs"]
 mod comparison_source_tests;
+
+/// The `probe(p)` parameter contract, copied so a test may change it.
+fn probe_contract(
+    package: &crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1,
+) -> OwnedCallableParameterContractDeclarationV1 {
+    let contract = package
+        .parameter_contracts
+        .iter()
+        .find(|contract| {
+            package
+                .batch()
+                .with_lowering_input(contract.batch_slot, |input| {
+                    contract.parameters.iter().any(|parameter| {
+                        input
+                            .function()
+                            .binding(parameter.binding)
+                            .is_some_and(|row| row.diagnostic_name() == "p")
+                    })
+                })
+                .expect("exact declaration loan")
+        })
+        .expect("probe parameter contract");
+    OwnedCallableParameterContractDeclarationV1 {
+        batch_slot: contract.batch_slot,
+        owner: contract.owner,
+        mode: contract.mode,
+        parameters: contract.parameters.iter().map(|row| {
+            crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1 {
+                ordinal: row.ordinal,
+                binding: row.binding,
+                kind: row.kind.clone(),
+                nullable_object: row.nullable_object,
+                demand: row.demand,
+            }
+        }).collect(),
+    }
+}
+
+/// The uses draft of `probe(p)` in `source`, without an entry loan.
+fn draft_probe(source: &str) -> Result<BorrowedFormalUsesDraftV1, BorrowedFormalUseDraftErrorV1> {
+    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::
+        issue_with_brand_catalog(source).expect("source-backed package");
+    let contract = probe_contract(&package);
+    package
+        .batch()
+        .with_lowering_input(contract.batch_slot, |input| {
+            draft_borrowed_formal_uses_v1(input, &contract, package.instance_constructors(), None)
+        })
+        .expect("exact source loan")
+}
