@@ -76,11 +76,7 @@ pub(super) fn mixed_fresh_null_abi_preserves_source_and_physical_producers() {
                 0 => continue,
                 1 => {
                     let retained = match &mut handoff {
-                        FinalizedRootHandoffV1::NoBirth {
-                            root_source: Some(source),
-                            ..
-                        }
-                        | FinalizedRootHandoffV1::Births {
+                        FinalizedRootHandoffV1::Callable {
                             root_source: Some(source),
                             ..
                         } => source,

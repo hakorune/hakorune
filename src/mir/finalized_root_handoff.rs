@@ -16,20 +16,13 @@ pub(crate) enum FinalizedRootHandoffV1 {
         callables: Option<VerifiedCallableResultContractCohortV1>,
         named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
     },
-    NoBirth {
+    /// One exact callable root; `births` is empty when no Birth was selected.
+    Callable {
         root_key: String,
         named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
         callables: Option<VerifiedCallableResultContractCohortV1>,
         root_source: Option<FinalizedRootSourceHandoffV1>,
         birth_actuals: Box<[FinalizedBirthActualsV1]>,
-    },
-    Births {
-        root_key: String,
-        named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
-        callables: Option<VerifiedCallableResultContractCohortV1>,
-        root_source: Option<FinalizedRootSourceHandoffV1>,
-        birth_actuals: Box<[FinalizedBirthActualsV1]>,
-        keys: Box<[CanonicalSameModuleCallableKeyV1]>,
         births: Box<[BirthAbiHandoffV1]>,
     },
 }
@@ -48,24 +41,20 @@ impl FinalizedRootHandoffV1 {
 
     pub(crate) fn named_arrays(&self) -> &[EmittedNamedArrayRequirementV1] {
         match self {
-            Self::Module { named_arrays, .. }
-            | Self::NoBirth { named_arrays, .. }
-            | Self::Births { named_arrays, .. } => named_arrays,
+            Self::Module { named_arrays, .. } | Self::Callable { named_arrays, .. } => named_arrays,
         }
     }
 
     pub(crate) fn callables(&self) -> Option<&VerifiedCallableResultContractCohortV1> {
         match self {
-            Self::Module { callables, .. }
-            | Self::NoBirth { callables, .. }
-            | Self::Births { callables, .. } => callables.as_ref(),
+            Self::Module { callables, .. } | Self::Callable { callables, .. } => callables.as_ref(),
         }
     }
 
     pub(crate) fn root_key(&self) -> Option<&str> {
         match self {
             Self::Module { .. } => None,
-            Self::NoBirth { root_key, .. } | Self::Births { root_key, .. } => Some(root_key),
+            Self::Callable { root_key, .. } => Some(root_key),
         }
     }
 
@@ -82,9 +71,7 @@ impl FinalizedRootHandoffV1 {
     pub(crate) fn root_source(&self) -> Option<&FinalizedRootSourceHandoffV1> {
         match self {
             Self::Module { .. } => None,
-            Self::NoBirth { root_source, .. } | Self::Births { root_source, .. } => {
-                root_source.as_ref()
-            }
+            Self::Callable { root_source, .. } => root_source.as_ref(),
         }
     }
 
@@ -95,17 +82,14 @@ impl FinalizedRootHandoffV1 {
     pub(crate) fn birth_actuals(&self) -> Option<&[FinalizedBirthActualsV1]> {
         match self {
             Self::Module { .. } => None,
-            Self::NoBirth { birth_actuals, .. } | Self::Births { birth_actuals, .. } => {
-                Some(birth_actuals)
-            }
+            Self::Callable { birth_actuals, .. } => Some(birth_actuals),
         }
     }
 
     pub(crate) fn births(&self) -> Option<&[BirthAbiHandoffV1]> {
         match self {
             Self::Module { .. } => None,
-            Self::NoBirth { .. } => Some(&[]),
-            Self::Births { births, .. } => Some(births),
+            Self::Callable { births, .. } => Some(births),
         }
     }
 }

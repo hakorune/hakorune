@@ -233,10 +233,11 @@ fn finalized_call_visitor_rejects_duplicate_source_and_changed_finished_function
         // to a second semantic inventory or cloned Taken disposition row.
         if mutation == 0 {
             let source = match &mut handoff {
-                crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::Births {
+                crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::Callable {
                     root_source: Some(source),
+                    births,
                     ..
-                } => source,
+                } if !births.is_empty() => source,
                 _ => panic!("original source"),
             };
             let groups = source.local_calls.values_mut().next().unwrap();

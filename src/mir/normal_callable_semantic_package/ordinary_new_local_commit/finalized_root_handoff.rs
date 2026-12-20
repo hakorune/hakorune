@@ -341,24 +341,13 @@ impl OrdinaryNewClaimLedgerV1 {
             symbol,
             projection,
         };
-        Ok(if births.is_empty() {
-            FinalizedRootHandoffV1::NoBirth {
-                named_arrays,
-                callables,
-                root_key,
-                root_source,
-                birth_actuals,
-            }
-        } else {
-            FinalizedRootHandoffV1::Births {
-                named_arrays,
-                callables,
-                root_key,
-                root_source,
-                birth_actuals,
-                keys: keys.into_iter().collect(),
-                births: births.into_boxed_slice(),
-            }
+        Ok(FinalizedRootHandoffV1::Callable {
+            named_arrays,
+            callables,
+            root_key,
+            root_source,
+            birth_actuals,
+            births: births.into_boxed_slice(),
         })
     }
 }
