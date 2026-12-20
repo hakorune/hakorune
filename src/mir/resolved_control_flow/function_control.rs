@@ -70,7 +70,8 @@ fn issue_local_new_fault_continuation_v1(
         .source()
         .expr_at(site)
         .map_err(|_| "source-site-missing")?;
-    if !matches!(located.node(), ASTNode::New { .. }) {
+    // A `new` and an Array literal acquisition share the same Fault continuation.
+    if !matches!(located.node(), ASTNode::New { .. } | ASTNode::ArrayLiteral { .. }) {
         return Err("source-not-new");
     }
     let mut relations = function.local_value_writes(input.body_shape())
@@ -143,7 +144,8 @@ pub(crate) fn issue_result_new_fault_continuation_v1(
         .source()
         .expr_at(site)
         .map_err(|_| "source-site-missing")?;
-    if !matches!(located.node(), ASTNode::New { .. }) {
+    // A `new` and an Array literal acquisition share the same Fault continuation.
+    if !matches!(located.node(), ASTNode::New { .. } | ASTNode::ArrayLiteral { .. }) {
         return Err("source-not-new");
     }
     issue_outward_new_fault_continuation_v1(input, site)

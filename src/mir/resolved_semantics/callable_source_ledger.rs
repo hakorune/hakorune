@@ -477,6 +477,10 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         self.function.expression_source().construction(site)
     }
 
+    pub(crate) fn array_literal_source(&self, site: &SourceExprSiteV1) -> Option<&[SourceExprSiteV1]> {
+        self.function.expression_source().array_literal(site)
+    }
+
     pub(crate) fn unary_source(
         &self,
         site: &SourceExprSiteV1,

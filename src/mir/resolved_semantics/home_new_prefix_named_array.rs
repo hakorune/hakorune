@@ -54,7 +54,7 @@ pub(super) fn observe_initializer<E>(
     if !input
         .source()
         .expr_at(site)
-        .is_ok_and(|located| matches!(located.node(), ASTNode::New { .. }))
+        .is_ok_and(|located| matches!(located.node(), ASTNode::New { .. } | ASTNode::ArrayLiteral { .. }))
     {
         return Ok(false);
     }

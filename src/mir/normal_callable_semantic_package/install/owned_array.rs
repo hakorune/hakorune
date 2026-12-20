@@ -104,6 +104,11 @@ impl PreparedOwnedArrayConstructionV1 {
         self.named_holder_source().is_some_and(|holder| holder.is_counted_local_v1())
     }
 
+    /// An Array literal acquisition's element count (its LiteralAppends).
+    pub(crate) fn literal_element_count_v1(&self) -> Option<usize> {
+        self.named_holder_source().and_then(|holder| holder.literal_element_count_v1())
+    }
+
     pub(crate) fn for_holder_v1(
         source: super::super::NamedArrayHolderSourceLoanV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,

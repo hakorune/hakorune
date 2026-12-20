@@ -306,6 +306,21 @@ impl NamedArrayAppendOnlySourceV1 {
             _ => return Err(foreign()),
         }
         let binding = construction.binding();
+        // An Array literal's elements are its LiteralAppend sources: a counted
+        // local holder accepts them only as proved plain I64 values.
+        if let Some(elements) = construction.literal_elements() {
+            if local_uses.is_none() {
+                return Err(foreign());
+            }
+            if let Some(element) = elements.iter().find(|element| !ledger
+                .value_source_at(element, core_result, result_sources)
+                .is_some_and(|proof| proof.is_integer()))
+            {
+                return Err(E::ValueSourceMissing {
+                    push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
+                });
+            }
+        }
         let initializer = ledger
             .initializer_relations()
             .find(|row| row.binding() == binding)
@@ -585,7 +600,10 @@ impl NamedArrayAppendOnlySourceV1 {
         }
         // A plain I64 holder keeps one element kind: no Text and no Dynamic
         // carrier share its storage.
-        if appends.iter().any(|append| append.integer) && appends.iter().any(|append| !append.integer) {
+        let literal_integers = construction.literal_elements().is_some_and(|elements| !elements.is_empty());
+        if (literal_integers || appends.iter().any(|append| append.integer))
+            && appends.iter().any(|append| !append.integer)
+        {
             return Err(E::CandidateSource);
         }
         // Deterministic source-site identity order only. This is neither
