@@ -116,11 +116,16 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
             if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
     // The executable seed stays v2 alone.
     assert!(decode_string_seed(&document).is_err());
-    // The table and its matching hold for 0 rows; only the version entry
-    // refuses an empty v3 table.
-    let empty = objects::ObjectTable::read(&json!({"object_definitions": []})).unwrap();
-    empty.verify_used().unwrap();
-    assert!(empty.owner("B").is_err());
+    let empty = json!({
+        "schema_version": "1.0",
+        "canonical_transport_v1": {
+            "version": 3, "module_name": "main",
+            "callable_definitions": [], "object_definitions": []
+        },
+        "functions": [main_fn()]
+    });
+    parse_canonical_document_transport_v1(&empty.to_string()).unwrap();
+    assert!(matches!(decode_string_seed(&empty), Err(reason) if reason.contains("/seed-version]")));
 }
 
 #[test]
@@ -131,7 +136,7 @@ fn v3_document_refuses_tables_versions_and_references_outside_the_declarations()
         ("missing-or-unknown-field", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(1))),
         ("missing-or-unknown-field", Box::new(|d: &mut Value| d["canonical_transport_v1"]["version"] = json!(2))),
         ("object-definitions-placement", Box::new(|d: &mut Value| d["object_definitions"] = d["canonical_transport_v1"]["object_definitions"].clone())),
-        ("object-definitions-empty", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"] = json!([]))),
+        ("undeclared-object", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"] = json!([]))),
         ("object-order", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][1]["object"] = json!(0))),
         ("object-name", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][1]["name"] = json!("P"))),
         ("object-destruction", Box::new(|d: &mut Value| d["canonical_transport_v1"]["object_definitions"][0]["destruction"] = json!("hook"))),

@@ -88,11 +88,6 @@ fn decode_canonical_document(
         &["version", "module_name", "callable_definitions"]
     };
     fields(module, keys, &[])?;
-    // The one place that says the approved v3 has boxes; the table and its
-    // checks below hold for 0 rows, so no instruction assumes a box exists.
-    if version == VersionV1::Boxes && array(module, "object_definitions")?.is_empty() {
-        return Err(error("object-definitions-empty"));
-    }
     let profile = ProfileV1 {
         version,
         objects: (version == VersionV1::Boxes).then(|| objects::ObjectTable::read(module)).transpose()?,
