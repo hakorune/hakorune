@@ -215,7 +215,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     .ok_or_else(|| freeze("root-instance-call-initializer-absent"))?
             };
             let owned_initializer = OwnedExprSiteV1::new(owner, initializer_site.clone());
-            let unacquired = self.unacquired_new.with_local_v1(&owned_initializer, |claim| {
+            let unacquired = self.unacquired_new.local.with(&owned_initializer, |claim| {
                 claim.map(|claim| (claim.destination, claim.core().class().to_owned(), claim.core().object()))
             });
             let (receiver_class, receiver_object) = if let Some((destination, class, object)) = unacquired {

@@ -551,9 +551,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let source = observation.source();
         let mut points = self.branch_dynamic_phis.borrow_mut();
         let key = (source.site().clone(), source.binding());
-        if points.contains_key(&key) { return Err(freeze("source-loop/dynamic-branch-source")); }
-        points.insert(key, Rc::clone(observation));
-        Ok(())
+        insert_free_v1(&mut points, key, Rc::clone(observation), || freeze("source-loop/dynamic-branch-source"))
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn lexical_text_end_operation_v1(

@@ -212,18 +212,16 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         self.owned_array_construction_unwind_for(&source)?;
         let mut rows = self.local_commits.borrow_mut();
-        if rows.contains_key(&site) {
-            return Err(freeze("owned-array-duplicate-construction"));
-        }
-        rows.insert(
+        insert_free_v1(
+            &mut rows,
             site,
             LocalCommitV1::OwnedArray(OwnedArrayLocalProgress {
                 source,
                 progress: Progress::Emitting,
                 reads: BTreeMap::new(),
             }),
-        );
-        Ok(())
+            || freeze("owned-array-duplicate-construction"),
+        )
     }
     fn owned_array_construction_unwind_for(
         &self,
@@ -646,11 +644,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get_mut(&site) else {
             return Err(freeze("owned-array-read-holder-missing"));
         };
-        if row.reads.contains_key(source.site()) {
-            return Err(freeze("owned-array-read-duplicate"));
-        }
-        row.reads.insert(source.site().clone(), read);
-        Ok(())
+        insert_free_v1(&mut row.reads, source.site().clone(), read, || freeze("owned-array-read-duplicate"))
     }
     pub(crate) fn owned_array_read_fault_unwind_v1(
         &self,

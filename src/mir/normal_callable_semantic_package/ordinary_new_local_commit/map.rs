@@ -306,10 +306,8 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("map-call-prior-homes-unsupported"));
         }
         let mut rows = self.local_commits.borrow_mut();
-        if rows.contains_key(site) {
-            return Err(freeze("map-duplicate-emission"));
-        }
-        rows.insert(
+        insert_free_v1(
+            &mut rows,
             site.clone(),
             LocalCommitV1::Map(MapLocalProgress {
                 owner: site.owner(),
@@ -318,8 +316,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 progress: MapProgress::Emitting,
                 placement: MapPlacementV1::Local,
             }),
-        );
-        Ok(())
+            || freeze("map-duplicate-emission"),
+        )
     }
     /// Begin emission for a `%{...}` literal in call-argument position.
     /// The sealed `CallArgument` flow row is the sole membership evidence:

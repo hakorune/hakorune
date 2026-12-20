@@ -685,17 +685,17 @@ fn late_constructor_plan_refusals_keep_every_claim_and_abi_row() {
     assert_eq!(snapshot(ledger), before);
     // A matching claim without Birth; the first claim decides.
     let birth = std::mem::replace(
-        &mut ledger.unacquired_new.local_mut_for_test().get_mut(&first).unwrap().core.constructor,
+        &mut ledger.unacquired_new.local.rows_mut_for_test().get_mut(&first).unwrap().core.constructor,
         OrdinaryNewConstructorDispositionV1::NoBirthZero,
     );
     refused(ledger, "new-birth-missing");
-    ledger.unacquired_new.local_mut_for_test().get_mut(&first).unwrap().core.constructor = birth;
+    ledger.unacquired_new.local.rows_mut_for_test().get_mut(&first).unwrap().core.constructor = birth;
     // A drifted second claim: refused before the first matching claim changes.
-    ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
+    ledger.unacquired_new.local.rows_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
     refused(ledger, "new-source-drift");
-    ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity -= 1;
+    ledger.unacquired_new.local.rows_mut_for_test().get_mut(&second).unwrap().core.arity -= 1;
     // After any take the plan is refused first, whatever the claims hold.
-    ledger.unacquired_new.local_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
+    ledger.unacquired_new.local.rows_mut_for_test().get_mut(&second).unwrap().core.arity += 1;
     ledger.try_take(&first, "Pair", 1).unwrap().expect("first Pair claim taken");
     refused(ledger, "late-after-take");
 }

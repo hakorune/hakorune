@@ -97,9 +97,9 @@ fn typed_object_home_is_borrowed_and_not_transferred_into_the_pending_call() {
     // The existing commit is still Pending. No physical emission is needed
     // to lend the SAME original source class after affine take.
     assert_eq!(ledger.borrowed_local_new_actual_class_v1(&acquisition, root).unwrap().as_deref(), Some("Transport"));
-    ledger.unacquired_new.local_mut_for_test().insert(acquisition.clone(), claim);
+    ledger.unacquired_new.local.rows_mut_for_test().insert(acquisition.clone(), claim);
     assert!(ledger.borrowed_local_new_actual_class_v1(&acquisition, root).unwrap_err().contains("duplicate-store"));
-    ledger.unacquired_new.local_mut_for_test().remove(&acquisition).unwrap();
+    ledger.unacquired_new.local.rows_mut_for_test().remove(&acquisition).unwrap();
     let commit = ledger.local_commits.borrow_mut().remove(&acquisition).unwrap();
     assert_eq!(ledger.borrowed_local_new_actual_class_v1(&acquisition, root).unwrap(), None);
     ledger.local_commits.borrow_mut().insert(acquisition.clone(), commit);

@@ -19,15 +19,13 @@ impl OrdinaryNewClaimLedgerV1 {
             || loan.destination().owner() != site.owner()
         { return Err(freeze("mixed-call/commit-source-drift")); }
         let mut rows = self.local_commits.borrow_mut();
-        if rows.contains_key(site) { return Err(freeze("mixed-call/duplicate-emission")); }
-        rows.insert(site.clone(), LocalCommitV1::CallReceived(CallReceivedCommitV1 {
+        insert_free_v1(&mut rows, site.clone(), LocalCommitV1::CallReceived(CallReceivedCommitV1 {
             owner: site.owner(), binding: loan.destination(), declaration: loan.declaration().clone(),
             object: loan.object(), release: CallReceivedReleaseV1::Mixed { formal_ordinal: loan.callee_ordinal() },
             end_children: descriptor.owned_children().map(|children| Some(children.into())),
             field_support_parents: None,
             progress: CallReceivedProgress::Emitting,
-        }));
-        Ok(())
+        }), || freeze("mixed-call/duplicate-emission"))
     }
 
     pub(super) fn checked_mixed_received_packet_v1<'a>(

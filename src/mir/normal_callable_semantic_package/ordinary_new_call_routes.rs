@@ -123,6 +123,24 @@ impl CallRouteTableV1 {
     }
 }
 
+/// Insert one row at a free key. An occupied key keeps its row and refuses
+/// with the caller's own diagnostic. Every co-seal writer of a once-only row
+/// uses it.
+pub(super) fn insert_free_v1<K: Ord, V, E>(
+    rows: &mut BTreeMap<K, V>,
+    key: K,
+    row: V,
+    occupied: impl FnOnce() -> E,
+) -> Result<(), E> {
+    match rows.entry(key) {
+        std::collections::btree_map::Entry::Vacant(free) => {
+            free.insert(row);
+            Ok(())
+        }
+        std::collections::btree_map::Entry::Occupied(_) => Err(occupied()),
+    }
+}
+
 /// One affine call row: issued pending or ready, taken once.
 #[derive(Debug)]
 pub(crate) enum CallSlotV1<P, R> {
@@ -151,13 +169,7 @@ impl<P: Clone + PartialEq, R> CallSlotTableV1<P, R> {
 
     /// Insert one issued row at a free site; an occupied site is refused.
     pub(crate) fn insert(&self, site: OwnedExprSiteV1, slot: CallSlotV1<P, R>) -> Result<(), ()> {
-        match self.slots.borrow_mut().entry(site) {
-            std::collections::btree_map::Entry::Vacant(free) => {
-                free.insert(slot);
-                Ok(())
-            }
-            std::collections::btree_map::Entry::Occupied(_) => Err(()),
-        }
+        insert_free_v1(&mut self.slots.borrow_mut(), site, slot, || ())
     }
 
     /// Prepare every pending row `belongs` selects, in site order, then

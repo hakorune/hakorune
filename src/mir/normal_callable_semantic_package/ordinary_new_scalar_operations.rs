@@ -65,12 +65,9 @@ impl ScalarEmissionTableV1 {
         site: OwnedExprSiteV1,
         row: OriginalScalarAppendV1,
     ) -> Result<Rc<OriginalScalarAppendV1>, String> {
-        let mut appends = self.appends.borrow_mut();
-        if appends.contains_key(&site) {
-            return Err(reject("duplicate-original"));
-        }
         let row = Rc::new(row);
-        appends.insert(site, Rc::clone(&row));
+        let duplicate = || reject("duplicate-original");
+        insert_free_v1(&mut self.appends.borrow_mut(), site, Rc::clone(&row), duplicate)?;
         Ok(row)
     }
 
@@ -79,12 +76,8 @@ impl ScalarEmissionTableV1 {
         owner: FunctionOwnerIdV1,
         rows: Vec<ScalarConsumerObservationV1>,
     ) -> Result<(), String> {
-        let mut consumers = self.consumers.borrow_mut();
-        if consumers.contains_key(&owner) {
-            return Err(reject("duplicate-consumer-handoff"));
-        }
-        consumers.insert(owner, rows);
-        Ok(())
+        let duplicate = || reject("duplicate-consumer-handoff");
+        insert_free_v1(&mut self.consumers.borrow_mut(), owner, rows, duplicate)
     }
 
     /// `None` when this owner was never handed off.

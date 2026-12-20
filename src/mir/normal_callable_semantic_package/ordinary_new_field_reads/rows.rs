@@ -82,23 +82,26 @@ impl LocalFieldRead {
     }
 }
 
-impl LocalFieldReadTableV1 {
+impl<R> SiteRowsV1<R> {
     /// Every registered row, read only.
     pub(in crate::mir::normal_callable_semantic_package) fn rows(
         &self,
-    ) -> Ref<'_, BTreeMap<OwnedExprSiteV1, LocalFieldRead>> {
+    ) -> Ref<'_, BTreeMap<OwnedExprSiteV1, R>> {
         self.rows.borrow()
     }
 
-    /// Lower's borrow of one row: `local` and `progress` change, the original
-    /// does not.
+    /// Lower's borrow of one row. The row type decides what changes: a local
+    /// read's `local` and `progress`, an argument read's `progress`; never an
+    /// original.
     pub(in crate::mir::normal_callable_semantic_package) fn row_mut(
         &self,
         site: &OwnedExprSiteV1,
-    ) -> Option<RefMut<'_, LocalFieldRead>> {
+    ) -> Option<RefMut<'_, R>> {
         RefMut::filter_map(self.rows.borrow_mut(), |rows| rows.get_mut(site)).ok()
     }
+}
 
+impl LocalFieldReadTableV1 {
     /// Register fresh rows at free sites, all or none. The caller has matched
     /// every occupied site against its original already; a taken site or a
     /// row with progress is refused with the first such site and nothing is
@@ -126,6 +129,24 @@ impl LocalFieldReadTableV1 {
         &self,
     ) -> RefMut<'_, BTreeMap<OwnedExprSiteV1, LocalFieldRead>> {
         self.rows.borrow_mut()
+    }
+
+    /// Run `check` while the row at `site` reads `replacement`, then put the
+    /// row's own descriptor back.
+    pub(in crate::mir::normal_callable_semantic_package) fn with_swapped_source_for_test<T>(
+        &self,
+        site: &OwnedExprSiteV1,
+        replacement: Rc<LocalFieldReadSourceV1>,
+        check: impl FnOnce() -> T,
+    ) -> T {
+        let swap = |source| {
+            let mut rows = self.rows.borrow_mut();
+            std::mem::replace(&mut rows.get_mut(site).unwrap().original.source, source)
+        };
+        let original = swap(replacement);
+        let result = check();
+        swap(original);
+        result
     }
 }
 
@@ -159,20 +180,6 @@ impl ArgumentFieldReadTableV1 {
     ) -> Self {
         debug_assert!(rows.values().all(|row| matches!(row.progress, Progress::Pending)));
         Self { rows: RefCell::new(rows) }
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package) fn rows(
-        &self,
-    ) -> Ref<'_, BTreeMap<OwnedExprSiteV1, ArgumentFieldRead>> {
-        self.rows.borrow()
-    }
-
-    /// Lower's borrow of one row: only `progress` changes.
-    pub(in crate::mir::normal_callable_semantic_package) fn row_mut(
-        &self,
-        site: &OwnedExprSiteV1,
-    ) -> Option<RefMut<'_, ArgumentFieldRead>> {
-        RefMut::filter_map(self.rows.borrow_mut(), |rows| rows.get_mut(site)).ok()
     }
 
     /// Visit every row in site order, stopping at the first refusal; rows

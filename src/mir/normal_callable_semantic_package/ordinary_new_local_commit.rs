@@ -5,7 +5,7 @@
 //! claim that Fault cleanup is implemented.
 
 use super::{birth_abi_handoff::BirthAbiHandoffV1, object_end};
-use super::OrdinaryNewClaimLedgerV1;
+use super::{insert_free_v1, OrdinaryNewClaimLedgerV1};
 use super::{CallerNewHomePrefixV1, HomePrefixUnavailableV1, ResultNewHomePrefixV1};
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
 use crate::mir::function::{RootOrdinaryNewObservation, RootOrdinaryNewUnavailable};

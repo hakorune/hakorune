@@ -61,6 +61,7 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
         Ok(Some(view))
     }
 }
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::insert_free_v1;
 use crate::mir::ValueId;
 use std::rc::Rc;
 
@@ -307,10 +308,8 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         self.validate_borrowed_ordinary_entry_values_v1(owner, &values)?;
         let mut recorded = self.borrowed_entry_values.borrow_mut();
-        if recorded.contains_key(&owner) {
-            return Err(freeze("borrowed-entry/duplicate-entry-values"));
-        }
-        recorded.insert(
+        insert_free_v1(
+            &mut recorded,
             owner,
             BorrowedOrdinaryEntryPhysicalV1 {
                 values,
@@ -326,8 +325,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 literal_consumers: None,
                 integer_literals: BTreeMap::new(),
             },
-        );
-        Ok(())
+            || freeze("borrowed-entry/duplicate-entry-values"),
+        )
     }
 
     pub(crate) fn validate_borrowed_ordinary_entry_values_v1(

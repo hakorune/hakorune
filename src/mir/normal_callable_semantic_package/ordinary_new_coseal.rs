@@ -73,6 +73,7 @@ use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableName
 #[path = "ordinary_new_call_routes.rs"]
 mod call_routes;
 pub(crate) use call_routes::{CallRouteTableV1, CallSlotTableV1, CallSlotV1, LocalRouteWriterV1};
+use call_routes::insert_free_v1;
 #[path = "ordinary_new_claim_access.rs"]
 mod claim_access;
 #[path = "ordinary_new_arguments.rs"]
@@ -308,8 +309,18 @@ mod unacquired_claims {
     /// the ledger: readers get questions and read-only loans inside a closure.
     #[derive(Debug)]
     pub(in crate::mir) struct UnacquiredNewClaimsV1 {
-        local: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>>,
-        result: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>>,
+        pub(in crate::mir::normal_callable_semantic_package) local:
+            UnacquiredRowsV1<OrdinaryNewAdmissionClaimV1>,
+        pub(in crate::mir::normal_callable_semantic_package) result:
+            UnacquiredRowsV1<OrdinaryNewResultClaimV1>,
+    }
+
+    /// One kind of unacquired claim by exact site. Its questions, loans and
+    /// take are the same for both kinds and open only to the co-seal; what
+    /// one kind alone answers stays on `UnacquiredNewClaimsV1`.
+    #[derive(Debug)]
+    pub(in crate::mir::normal_callable_semantic_package) struct UnacquiredRowsV1<C> {
+        rows: RefCell<BTreeMap<OwnedExprSiteV1, C>>,
     }
 
     mod operations;

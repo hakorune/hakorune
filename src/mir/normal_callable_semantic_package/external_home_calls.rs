@@ -1,5 +1,5 @@
 //! Retain the installed End of a selected external Home for the shared selector.
-use super::OrdinaryNewClaimLedgerV1;
+use super::{insert_free_v1, OrdinaryNewClaimLedgerV1};
 use crate::mir::instruction::{InvokeOperation, PluginInvokeV1};
 use crate::mir::plugin_source_calls::PluginSourceCallV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
@@ -43,11 +43,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err("[freeze:contract][plugin/home-end-signature]".into());
         }
         let mut homes = self.external_home_ends.borrow_mut();
-        if homes.contains_key(&source.binding) {
-            return Err("[freeze:contract][plugin/duplicate-home]".into());
-        }
-        homes.insert(source.binding, (site, end));
-        Ok(())
+        insert_free_v1(&mut homes, source.binding, (site, end), || "[freeze:contract][plugin/duplicate-home]".into())
     }
 
     pub(in crate::mir) fn record_external_call_v1(

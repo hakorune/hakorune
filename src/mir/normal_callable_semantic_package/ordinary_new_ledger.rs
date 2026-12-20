@@ -20,11 +20,7 @@ trait NewClaimTakeV1 {
         birth_target: Option<CanonicalSameModuleCallableKeyV1>,
         birth_abi: Option<BirthAbiHandoffV1>,
     ) -> local_commit::LocalCommitV1;
-    fn take_unacquired<E>(
-        claims: &unacquired_claims::UnacquiredNewClaimsV1,
-        site: &OwnedExprSiteV1,
-        accept: impl FnOnce(&Self) -> Result<(), E>,
-    ) -> Option<Result<Self, E>>
+    fn unacquired(claims: &unacquired_claims::UnacquiredNewClaimsV1) -> &unacquired_claims::UnacquiredRowsV1<Self>
     where
         Self: Sized;
 }
@@ -34,12 +30,8 @@ impl NewClaimTakeV1 for OrdinaryNewAdmissionClaimV1 {
 
     const RESULT_SITE: bool = false;
 
-    fn take_unacquired<E>(
-        claims: &unacquired_claims::UnacquiredNewClaimsV1,
-        site: &OwnedExprSiteV1,
-        accept: impl FnOnce(&Self) -> Result<(), E>,
-    ) -> Option<Result<Self, E>> {
-        claims.take_local_v1(site, accept)
+    fn unacquired(claims: &unacquired_claims::UnacquiredNewClaimsV1) -> &unacquired_claims::UnacquiredRowsV1<Self> {
+        &claims.local
     }
 
     fn core(&self) -> &OrdinaryNewClaimCoreV1 {
@@ -82,12 +74,8 @@ impl NewClaimTakeV1 for OrdinaryNewResultClaimV1 {
 
     const RESULT_SITE: bool = true;
 
-    fn take_unacquired<E>(
-        claims: &unacquired_claims::UnacquiredNewClaimsV1,
-        site: &OwnedExprSiteV1,
-        accept: impl FnOnce(&Self) -> Result<(), E>,
-    ) -> Option<Result<Self, E>> {
-        claims.take_result_v1(site, accept)
+    fn unacquired(claims: &unacquired_claims::UnacquiredNewClaimsV1) -> &unacquired_claims::UnacquiredRowsV1<Self> {
+        &claims.result
     }
 
     fn core(&self) -> &OrdinaryNewClaimCoreV1 {
@@ -259,14 +247,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn pending_claims_for_test(
         &self,
     ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>> {
-        self.unacquired_new.local_for_test()
+        self.unacquired_new.local.rows_for_test()
     }
 
     #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn pending_result_claims_for_test(
         &self,
     ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>> {
-        self.unacquired_new.result_for_test()
+        self.unacquired_new.result.rows_for_test()
     }
 
     /// The sealed `ArrayBox` element-integer census for one box — the
@@ -437,7 +425,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// `Construction` call result uses it as the transfer proof. The
     /// claim row itself stays affine; this peek consumes nothing.
     pub(crate) fn result_transfer_proven(&self, site: &OwnedExprSiteV1) -> bool {
-        self.unacquired_new.has_result_v1(site) || self.has_result_new_commit(site)
+        self.unacquired_new.result.has(site) || self.has_result_new_commit(site)
     }
 
     pub(crate) fn has_local_new_commit_v1(&self, site: &OwnedExprSiteV1) -> bool {
@@ -448,7 +436,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, site: &OwnedExprSiteV1,
     ) -> Option<(BindingRefV1, SourceExprSiteV1)> {
         // An unacquired local claim decides alone, even without a target.
-        if let Some(destination) = self.unacquired_new.with_local_v1(site, |claim| {
+        if let Some(destination) = self.unacquired_new.local.with(site, |claim| {
             claim.map(|claim| {
                 let target = claim.home_prefix.as_ref().ok()?.replacement()?.target.clone();
                 Some((claim.destination, target))
@@ -500,7 +488,7 @@ impl OrdinaryNewClaimLedgerV1 {
         {
             return Ok(None);
         }
-        let taken = C::take_unacquired(&self.unacquired_new, site, |claim| {
+        let taken = C::unacquired(&self.unacquired_new).take(site, |claim| {
             let core = claim.core();
             if core.class() != class
                 || core.arity() != arity

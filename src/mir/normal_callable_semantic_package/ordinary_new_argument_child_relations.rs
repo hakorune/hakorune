@@ -185,7 +185,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
     ) {
         let facts = &self.callable_result_classes;
-        let mut claims = self.unacquired_new.result_mut_for_test();
+        let mut claims = self.unacquired_new.result.rows_mut_for_test();
         let core = &mut claims
             .get_mut(site)
             .expect("original pending returned-New")

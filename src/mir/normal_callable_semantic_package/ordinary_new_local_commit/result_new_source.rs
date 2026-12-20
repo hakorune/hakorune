@@ -267,7 +267,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         read: impl FnOnce(ResultNewSourceRefV1<'_>) -> Result<T, String>,
     ) -> Result<Option<T>, String> {
-        self.unacquired_new.with_result_v1(site, |claim| {
+        self.unacquired_new.result.with(site, |claim| {
             let commits = self.local_commits.borrow();
             // The claim names its class beside the original; a commit reads the original's.
             let (site, class, arity, original, prefix) = match (claim, commits.get(site)) {
@@ -323,7 +323,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if root.owner() != acquisition.owner() {
             return Err(freeze("home-source/owner"));
         }
-        self.unacquired_new.with_local_v1(acquisition, |claim| {
+        self.unacquired_new.local.with(acquisition, |claim| {
             let commits = self.local_commits.borrow();
             let (binding, original, construction_source, allocation_execution, declaration, prefix) =
                 match (claim, commits.get(acquisition)) {
