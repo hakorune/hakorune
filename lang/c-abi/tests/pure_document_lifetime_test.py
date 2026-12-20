@@ -71,7 +71,7 @@ if len(sys.argv) > 2:
 for bit in (0, 1):
     branch = {"functions": [{"name": "main", "params": [],
         "metadata": {"value_types": {"1": "i1", "2": "i1"}}, "blocks": [
-            {"id": 0, "instructions": [dict(const, dst=1, value={"type": "i64", "value": bit}),
+            {"id": 0, "instructions": [dict(const, dst=1, value={"type": "i1", "value": bool(bit)}),
                 {"op": "copy", "dst": 2, "src": 1},
                 {"op": "branch", "cond": 2, "then": 1, "else": 2}]},
             {"id": 1, "instructions": [dict(const, dst=3), dict(ret, value=3)]},
@@ -84,14 +84,14 @@ for bit in (0, 1):
     cases.append((f"legacy-not-{bit}", json.dumps(inverted), 0, 1, "generic", None))
     if bit:
         for name, value in (
-            ("bool", {"type": "i1", "value": True}),
+            ("null", {"type": "null", "value": None}),
             ("real", {"type": "i64", "value": 1.5}),
             ("missing", {"type": "i64"}),
         ):
             instructions[0]["value"] = value
             cases.append((f"unreadable-not-{name}", json.dumps(inverted), -1, 1, "generic",
                           "first_op=unop owner_hint=unknown reason=unsupported_constant_payload"))
-        instructions[0]["value"] = {"type": "i1", "value": True}
+        instructions[0]["value"] = {"type": "null", "value": None}
         earlier_refusal = copy.deepcopy(inverted)
         earlier_refusal["functions"][0]["blocks"][0]["instructions"].insert(
             0, {"op": "fault_frame_enter", "dst": 6, "mode": "root_owned"})
@@ -99,7 +99,7 @@ for bit in (0, 1):
                       "generic", "first_op=fault_frame_enter owner_hint=unknown reason=unknown_op"))
         dead = copy.deepcopy(empty)
         dead["functions"][0]["blocks"][0]["instructions"] = [
-            dict(const, dst=6, value={"type": "i1", "value": True}),
+            dict(const, dst=6, value={"type": "null", "value": None}),
             {"op": "copy", "dst": 7, "src": 6}, const, ret,
         ]
         cases.append(("dead-unreadable-copy", json.dumps(dead), 0, 1, "generic", None))

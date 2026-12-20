@@ -56,11 +56,8 @@
       }
 
       auto int same_module_function_register_i64_const(yyjson_val* ins, long long dst) {
-        yyjson_val* value = ins ? yyjson_obj_get(ins, "value") : NULL;
-        yyjson_val* ty = value ? yyjson_obj_get(value, "type") : NULL;
-        yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
-        const char* ty_s = ty && yyjson_is_str(ty) ? yyjson_get_str(ty) : NULL;
-        if (!(ty_s && !strcmp(ty_s, "i64") && yyjson_is_num(literal))) return 0;
+        yyjson_val* literal = legacy_module_integer_literal(ins);
+        if (!literal) return 0;
         if (remember_legacy_integer_literal(dst, literal)) publish_plain_i64_value(dst);
         return 1;
       }

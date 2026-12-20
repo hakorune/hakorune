@@ -83,13 +83,26 @@
         }
       }
       auto void put_const(long long r, long long v) { remember_const(r, &v); }
-      auto int remember_legacy_integer_literal(long long r, yyjson_val* literal) {
-        if (!yyjson_is_int(literal)) {
-          remember_const(r, NULL);
-          return 0;
-        }
-        put_const(r, (long long)yyjson_get_sint(literal));
+      auto int read_legacy_integer_literal(yyjson_val* literal, long long* out) {
+        if (yyjson_is_bool(literal)) *out = yyjson_get_bool(literal);
+        else if (yyjson_is_int(literal)) *out = (long long)yyjson_get_sint(literal);
+        else return 0;
         return 1;
+      }
+      auto int remember_legacy_integer_literal(long long r, yyjson_val* literal) {
+        long long value;
+        int readable = read_legacy_integer_literal(literal, &value);
+        remember_const(r, readable ? &value : NULL);
+        return readable;
+      }
+      auto yyjson_val* legacy_module_integer_literal(yyjson_val* ins) {
+        yyjson_val* value = yyjson_obj_get(ins, "value");
+        const char* type = value ? read_str(value, "type") : NULL;
+        yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
+        if (!type) return NULL;
+        if (!strcmp(type, "i64") && yyjson_is_num(literal)) return literal;
+        return !invocation->static_v2.frame && yyjson_is_bool(literal) &&
+            (!strcmp(type, "i1") || !strcmp(type, "i64")) ? literal : NULL;
       }
       auto int publish_variant_binding_from_instruction(yyjson_val* ins) {
         yyjson_val* row = ins ? yyjson_obj_get(ins, "variant_binding") : NULL;

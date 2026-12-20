@@ -7,16 +7,6 @@
        * the target body was emitted as a definition before a direct call uses
        * the symbol.
        */
-      auto int module_function_i64_leaf_const_is_numeric(yyjson_val* ins) {
-        yyjson_val* value = ins ? yyjson_obj_get(ins, "value") : NULL;
-        yyjson_val* ty = value ? yyjson_obj_get(value, "type") : NULL;
-        yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
-        return ty &&
-               yyjson_is_str(ty) &&
-               !strcmp(yyjson_get_str(ty), "i64") &&
-               literal &&
-               yyjson_is_num(literal);
-      }
       auto int module_function_i64_leaf_binop_supported(const char* op) {
         return op &&
                (!strcmp(op, "+") ||
@@ -62,7 +52,7 @@
           }
           if (!strcmp(op, "const")) {
             if (!hako_llvmc_json_read_i64_field(ins, "dst", &tmp)) return 0;
-            if (!module_function_i64_leaf_const_is_numeric(ins)) return 0;
+            if (!legacy_module_integer_literal(ins)) return 0;
             continue;
           }
           if (!strcmp(op, "copy")) {
@@ -174,9 +164,9 @@
         long long base = module_leaf_resolve_copy_source_reg(aliases, aliases_n, reg);
         for (size_t i = 0; i < leaf_consts_n; i++) {
           if (leaf_consts[i].reg != base) continue;
-          yyjson_val* literal = leaf_consts[i].literal;
-          if (!yyjson_is_int(literal)) return 0;
-          snprintf(out, out_cap, "%lld", (long long)yyjson_get_sint(literal));
+          long long value;
+          if (!read_legacy_integer_literal(leaf_consts[i].literal, &value)) return 0;
+          snprintf(out, out_cap, "%lld", value);
           return 1;
         }
         snprintf(out, out_cap, "%%r%lld", base);
@@ -218,15 +208,13 @@
           yyjson_val* ins = yyjson_arr_get(insts, ii);
           const char* op = ins ? read_str(ins, "op") : NULL;
           if (!strcmp(op, "const")) {
-            yyjson_val* value = yyjson_obj_get(ins, "value");
-            yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
             long long dst = 0;
             if (!hako_llvmc_json_read_i64_field(ins, "dst", &dst) ||
                 !module_leaf_put_const(
                     leaf_consts,
                     &leaf_consts_n,
                     dst,
-                    literal)) {
+                    legacy_module_integer_literal(ins))) {
               return -1;
             }
             continue;
