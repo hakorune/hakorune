@@ -15,7 +15,7 @@
                yyjson_is_str(ty) &&
                !strcmp(yyjson_get_str(ty), "i64") &&
                literal &&
-               yyjson_is_num(literal);
+               yyjson_is_int(literal);
       }
       auto int module_function_i64_leaf_binop_supported(const char* op) {
         return op &&

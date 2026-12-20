@@ -77,6 +77,20 @@ for bit in (0, 1):
             {"id": 1, "instructions": [dict(const, dst=3), dict(ret, value=3)]},
             {"id": 2, "instructions": [dict(const, dst=4, value={"type": "i64", "value": 0}), dict(ret, value=4)]}]}]}
     cases.append((f"copied-bool-branch-{bit}", json.dumps(branch), 0, 1, "generic", None))
+    inverted = copy.deepcopy(branch)
+    instructions = inverted["functions"][0]["blocks"][0]["instructions"]
+    instructions.insert(2, {"op": "unop", "operation": "not", "src": 2, "dst": 5})
+    instructions[3]["cond"] = 5
+    cases.append((f"legacy-not-{bit}", json.dumps(inverted), 0, 1, "generic", None))
+    if bit:
+        for name, value in (
+            ("bool", {"type": "i1", "value": True}),
+            ("real", {"type": "i64", "value": 1.5}),
+            ("missing", {"type": "i64"}),
+        ):
+            instructions[0]["value"] = value
+            cases.append((f"unreadable-not-{name}", json.dumps(inverted), -1, 1, "generic",
+                          "reason=unsupported_constant_payload"))
 # Deferred storage failure: earlier schema validation wins, actual demand fails.
 oom_cases = []
 for fail_at, count in ((1, 1), (2, 17)):
@@ -124,9 +138,10 @@ with tempfile.TemporaryDirectory(prefix="hakorune-document-test-") as directory:
         if error:
             assert error in result.stderr, result
         assert output.exists() == (rc == 0), label
-        if label.startswith("copied-bool-branch-"):
+        if label.startswith(("copied-bool-branch-", "legacy-not-")):
             entry = Path(__file__).with_name("static_v2_ny_main_entry.c")
             exe = output.with_suffix(".exe")
             run_link(["cc", str(output), str(entry), "-o", str(exe)], check=True, capture_output=False, text=False)
-            assert subprocess.run([str(exe)]).returncode == (30 if label.endswith("1") else 0)
+            truthy = label.endswith("1") != label.startswith("legacy-not-")
+            assert subprocess.run([str(exe)]).returncode == (30 if truthy else 0)
         print(label, result.stdout.strip())

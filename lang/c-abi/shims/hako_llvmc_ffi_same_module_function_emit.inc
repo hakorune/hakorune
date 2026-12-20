@@ -62,7 +62,7 @@
         yyjson_val* ty = value ? yyjson_obj_get(value, "type") : NULL;
         yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
         const char* ty_s = ty && yyjson_is_str(ty) ? yyjson_get_str(ty) : NULL;
-        if (!(ty_s && !strcmp(ty_s, "i64") && literal && yyjson_is_num(literal))) {
+        if (!(ty_s && !strcmp(ty_s, "i64") && yyjson_is_int(literal))) {
           return 0;
         }
         if (out) *out = (long long)yyjson_get_sint(literal);
