@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 #[cfg(test)]
 mod array_seed_tests;
 #[cfg(test)]
+mod array_write_tests;
+#[cfg(test)]
 mod box_life_tests;
 #[cfg(test)]
 mod box_tests;

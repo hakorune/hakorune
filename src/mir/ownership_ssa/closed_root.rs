@@ -92,6 +92,10 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
     operation.counted_container_new_target() == Some(CountedBoxTargetV1::Array)
         || matches!(operation, InvokeOperation::CountedBox(counted)
             if counted.target() == CountedBoxTargetV1::Array)
+        // A checked I64 element write borrows its Array: the shared walk
+        // checks that the receiver is a live, published local Array.
+        || matches!(operation, InvokeOperation::ArrayElementWrite { kind, producer, index, value, .. }
+            if value.scalar().is_some() && value.valid_for(*kind, *producer, *index))
 }
 
 /// A closed root's Fault polarity, carried by the one Home walk. A Fault

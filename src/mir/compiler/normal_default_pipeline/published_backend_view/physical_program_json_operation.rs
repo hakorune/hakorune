@@ -255,36 +255,18 @@ pub(super) fn encode_invoke(
             value: operand,
         } => {
             let input = abi_input.ok_or_else(|| fault("array-write-input-missing"))?;
-            // A Push and an Array literal's LiteralAppend both append; Set and
-            // Insert have their own indexed operation.
-            let shape = matches!((kind, producer),
-                (crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall)
-                | (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal));
-            if !shape || index.is_some() { return Err(fault("array-write-shape")); }
             let (_, caller, (block, instruction), _) = call_context.ok_or_else(|| fault("array-write-coordinate-missing"))?;
             call_transport::corroborate_function(caller, caller_function_index, input)?;
             let mut rows = input.entry().array_writes().iter().filter(|row| {
                 row.function_index == caller_function_index && row.block == block
                     && row.instruction_index == instruction
-                    && row.site == *site_id && row.array == *receiver && row.value.operand() == *operand
+                    && row.binds(*site_id, *kind, *producer, *receiver, *index, operand)
             });
             let issued = rows.next().ok_or_else(|| fault("array-write-unissued"))?;
             if rows.next().is_some() {
                 return Err(fault("array-write-duplicate"));
             }
-            use super::super::compiled_entry_contract::CompiledEntryArrayWriteValueV1 as Payload;
-            if !operand.valid_for(*kind, *producer, *index) { return Err(fault("array-write-shape")); }
-            let (representation, payload) = match &issued.value {
-                Payload::Scalar(scalar) => ("i64", json!(value(scalar))),
-                Payload::Text(value) if value.is_text() => ("text", json!(value)),
-                Payload::DynamicCarrier(carrier) => ("dynamic", json!(value(carrier))),
-                _ => return Err(fault("field-array-write-representation")),
-            };
-            with_site(
-                json!({"kind": "array_append", "array": value(receiver),
-                "value": payload, "representation": representation}),
-                required_site(diagnostic_site, true)?,
-            )?
+            with_site(encode_array_write(issued)?, required_site(diagnostic_site, true)?)?
         }
 
         InvokeOperation::Birth(call) => {
@@ -458,4 +440,56 @@ fn with_site(mut operation: Value, site: Option<u64>) -> Result<Value, String> {
 /// Shared descriptor spelling; only the Call/source owners issue an operand.
 pub(super) fn encode_string_operand_v1(operand: &crate::mir::instruction::StringInvokeOperand) -> Value {
     json!(operand)
+}
+
+/// The physical spelling of one issued checked Array write, read from its row
+/// alone: an append (Push, LiteralAppend) or a checked indexed Set or Insert.
+fn encode_array_write(
+    issued: &super::super::compiled_entry_contract::CompiledEntryArrayWriteV1,
+) -> Result<Value, String> {
+    use super::super::compiled_entry_contract::CompiledEntryArrayWriteValueV1 as Payload;
+    use crate::mir::ArrayElementWriteKind as Kind;
+    let (representation, payload) = match &issued.value {
+        Payload::Scalar(scalar) => ("i64", json!(value(scalar))),
+        Payload::Text(text) if text.is_text() => ("text", json!(text)),
+        Payload::DynamicCarrier(carrier) => ("dynamic", json!(value(carrier))),
+        _ => return Err(fault("field-array-write-representation")),
+    };
+    Ok(match (issued.kind, issued.index) {
+        (Kind::Push | Kind::LiteralAppend, None) => json!({"kind": "array_append",
+            "array": value(&issued.array), "value": payload, "representation": representation}),
+        (Kind::Set | Kind::Insert, Some(index)) if representation == "i64" => json!({
+            "kind": "array_indexed_write", "action": issued.kind.as_str(), "array": value(&issued.array),
+            "index": value(&index), "value": payload, "representation": representation}),
+        _ => return Err(fault("array-write-shape")),
+    })
+}
+
+
+#[cfg(test)]
+mod array_write_spelling_tests {
+    use super::super::super::compiled_entry_contract::{CompiledEntryArrayWriteV1, CompiledEntryArrayWriteValueV1};
+    use crate::mir::{ArrayElementWriteKind as Kind, ArrayWriteProducerKind as Producer, ArrayWriteSiteId, BasicBlockId, ValueId};
+    use serde_json::json;
+
+    fn row(kind: Kind, producer: Producer, index: Option<u32>, value: CompiledEntryArrayWriteValueV1) -> CompiledEntryArrayWriteV1 {
+        CompiledEntryArrayWriteV1 { function_index: 0, block: BasicBlockId::new(1), instruction_index: 0,
+            site: ArrayWriteSiteId(0), kind, producer, array: ValueId::new(2), index: index.map(ValueId::new), value }
+    }
+
+    /// The spelling reads the issued row alone: an append, or a checked
+    /// indexed Set or Insert that never becomes an append.
+    #[test]
+    fn issued_rows_spell_appends_and_checked_indexed_writes() {
+        let scalar = CompiledEntryArrayWriteValueV1::Scalar(ValueId::new(5));
+        assert_eq!(super::encode_array_write(&row(Kind::LiteralAppend, Producer::Literal, None, scalar.clone())).unwrap(),
+            json!({"kind": "array_append", "array": 2, "value": 5, "representation": "i64"}));
+        assert_eq!(super::encode_array_write(&row(Kind::Insert, Producer::MethodCall, Some(4), scalar.clone())).unwrap(),
+            json!({"kind": "array_indexed_write", "action": "insert", "array": 2, "index": 4, "value": 5, "representation": "i64"}));
+        assert_eq!(super::encode_array_write(&row(Kind::Set, Producer::IndexAssignment, Some(4), scalar.clone())).unwrap()["action"], "set");
+        assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, None, scalar.clone())).is_err());
+        assert!(super::encode_array_write(&row(Kind::Push, Producer::MethodCall, Some(4), scalar)).is_err());
+        let carrier = CompiledEntryArrayWriteValueV1::DynamicCarrier(ValueId::new(5));
+        assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, Some(4), carrier)).is_err());
+    }
 }

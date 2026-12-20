@@ -1,6 +1,9 @@
-//! Original field-resident Array reads through the sole finished-binding owner.
+//! Original field-resident Array reads through the sole finished-binding owner,
+//! and every checked Array write of a finished function, bound to its original
+//! source record: the physical row and the physical admission read that list.
 use super::*;
 use crate::mir::normal_callable_semantic_package::EmittedNamedArrayRequirementV1;
+use hakorune_mir_ir::{ArrayElementWriteKind, ArrayWriteProducerKind};
 use crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1;
 use hakorune_mir_defs::CanonicalFieldRefV1;
 
@@ -274,14 +277,92 @@ impl FinalizedRootSourceHandoffV1 {
 }
 
 impl FinalizedRootSourceHandoffV1 {
+    /// Enumerate the original checked-read owners, not opcode-shaped functions.
+    pub(in crate::mir) fn with_checked_field_read_functions_v1(
+        &self, module: &crate::mir::MirModule,
+        mut visit: impl FnMut(FunctionOwnerIdV1, &MirFunction) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut owners: std::collections::BTreeSet<_> = self.ledger.completion_index.values()
+            .chain(self.ledger.root_completion.iter()).filter_map(|row| row.as_ref().ok())
+            .map(|row| row.owner()).filter(|owner| self.ledger.has_checked_field_reads_v1(*owner)).collect();
+        owners.extend(self.ledger.checked_field_read_owners_v1());
+        for owner in owners {
+            self.ledger.with_finished_projection(owner, |symbol, _| {
+                visit(owner, module.functions.get(symbol).ok_or_else(|| freeze("finished-received-field/function-membership"))?)
+            })?;
+        }
+        Ok(())
+    }
+
+    /// The same field rows now borrow their Call packets from the finalized
+    /// owner. Both read Invoke and Normal must survive the sole projection.
+    pub(in crate::mir) fn finished_received_field_reads_v1(
+        &self, owner: FunctionOwnerIdV1, module: &crate::mir::MirModule, function: &MirFunction,
+    ) -> Result<Vec<Binding>, String> {
+        use crate::mir::instruction::InvokeOperation;
+        if !self.ledger.has_checked_field_reads_v1(owner) {
+            if function.blocks.values().flat_map(|body| body.all_instructions()).any(|row|
+                matches!(row, MirInstruction::Invoke { operation: InvokeOperation::FieldGet { .. } | InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::FieldMaterialize { .. }) | InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Borrow { .. }), .. })) {
+                return Err(freeze("finished-received-field/source-missing"));
+            }
+            return Ok(Vec::new());
+        }
+        self.ledger.with_finished_projection(owner, |symbol, projection| {
+            if module.functions.get(symbol).is_none_or(|current| !std::ptr::eq(current, function)) {
+                return Err(freeze("finished-received-field/function-membership"));
+            }
+            for group in self.local_calls.get(&owner).into_iter().flatten() {
+                group.validate_recorded_in_context(CallValidationContextV1::Finalized(self), function, Some(projection))?;
+            }
+            self.ledger.validate_checked_field_census_v1(owner, function, CallValidationContextV1::Finalized(self), Some(projection), |original| {
+                let mapped = projection.required_binding(&original, || freeze("finished-received-field/binding-removed"))?;
+                if !projection.recorded().contains(&mapped) { return Err(freeze("finished-received-field/binding-unrecorded")); }
+                Ok(Some(mapped))
+            })
+        })
+    }
+}
+
+/// One finished checked Array write and the kind its source record issued.
+#[derive(Debug, Clone)]
+pub(in crate::mir) struct FinishedArrayWriteV1 {
+    pub(in crate::mir) binding: Binding,
+    pub(in crate::mir) kind: ArrayElementWriteKind,
+    pub(in crate::mir) producer: ArrayWriteProducerKind,
+}
+
+impl FinalizedRootSourceHandoffV1 {
+    /// Pushes, an Array literal's LiteralAppends, and indexed Set and Insert
+    /// writes of `function`, each through its own finished source record.
+    pub(in crate::mir) fn finished_array_writes_v1(
+        &self, module: &crate::mir::MirModule, function: &MirFunction,
+        arrays: &[EmittedNamedArrayRequirementV1],
+    ) -> Result<Vec<FinishedArrayWriteV1>, String> {
+        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
+            return Err(freeze("finished-array-write/function-membership"));
+        }
+        let row = |kind, producer| move |binding| FinishedArrayWriteV1 { binding, kind, producer };
+        let mut writes: Vec<_> = self.finished_named_array_appends_v1(module, function, arrays)?
+            .into_iter().map(row(ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall)).collect();
+        writes.extend(self.finished_array_literal_appends_v1(function)?
+            .into_iter().map(row(ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal)));
+        Ok(writes)
+    }
+}
+
+/// A finished write occurs exactly once in `function` and is not yet listed.
+fn occurs_once(function: &MirFunction, finished: &Binding, listed: &[Binding]) -> bool {
+    function.blocks.get(&finished.0)
+        .is_some_and(|body| body.all_instructions().filter(|row| **row == finished.1).count() == 1)
+        && !listed.contains(finished)
+}
+
+impl FinalizedRootSourceHandoffV1 {
     /// The finalized coordinates of every checked Array literal's
     /// LiteralAppends in `function`, through its owner's finished projection.
-    pub(in crate::mir) fn finished_array_literal_appends_v1(
-        &self, module: &crate::mir::MirModule, function: &MirFunction,
+    fn finished_array_literal_appends_v1(
+        &self, function: &MirFunction,
     ) -> Result<Vec<Binding>, String> {
-        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
-            return Err(freeze("finished-literal-append/function-membership"));
-        }
         let mut result = Vec::new();
         let originals: Vec<_> = self.ledger.local_commits.borrow().values().filter_map(|commit| match commit {
             super::LocalCommitV1::OwnedArray(row) => Some((row.owner(), row.literal_append_originals())),
@@ -291,10 +372,7 @@ impl FinalizedRootSourceHandoffV1 {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
                 if symbol != function.signature.name { return Ok(()); }
                 let finished = projection.required_binding(&original, || freeze("finished-literal-append/invoke-removed"))?;
-                let count = function.blocks.iter().flat_map(|(block, body)|
-                    body.all_instructions().map(move |row| (*block, row)))
-                    .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
-                if count != 1 || result.contains(&finished) {
+                if !occurs_once(function, &finished, &result) {
                     return Err(freeze("finished-literal-append/invoke-membership"));
                 }
                 result.push(finished);
@@ -306,13 +384,10 @@ impl FinalizedRootSourceHandoffV1 {
 
     /// Borrow original Push packets through the finalized group and its Array
     /// emission. Neither opcode shape nor a symbol selects the packet.
-    pub(in crate::mir) fn finished_named_array_appends_v1(
+    fn finished_named_array_appends_v1(
         &self, module: &crate::mir::MirModule, function: &MirFunction,
         arrays: &[EmittedNamedArrayRequirementV1],
     ) -> Result<Vec<Binding>, String> {
-        if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
-            return Err(freeze("finished-field-append/function-membership"));
-        }
         let mut result = Vec::new();
         for (owner, groups) in &self.local_calls {
             let groups = super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups);
@@ -359,11 +434,8 @@ impl FinalizedRootSourceHandoffV1 {
                     // projection, then require exact retained census and one
                     // final coordinate. Scalar relations use relation_binding.
                     let finished = projection.required_binding(&original, || freeze("finished-field-append/invoke-removed"))?;
-                    let count = function.blocks.iter().flat_map(|(block, body)|
-                        body.all_instructions().map(move |row| (*block, row)))
-                        .filter(|(block, row)| *block == finished.0 && **row == finished.1).count();
-                    if count != 1 || projection.recorded().iter().filter(|row| **row == finished).count() != 1
-                        || result.contains(&finished)
+                    if !occurs_once(function, &finished, &result)
+                        || projection.recorded().iter().filter(|row| **row == finished).count() != 1
                     { return Err(freeze("finished-field-append/invoke-membership")); }
                     result.push(finished);
                 }
@@ -371,52 +443,5 @@ impl FinalizedRootSourceHandoffV1 {
             })?;
         }
         Ok(result)
-    }
-}
-
-impl FinalizedRootSourceHandoffV1 {
-    /// Enumerate the original checked-read owners, not opcode-shaped functions.
-    pub(in crate::mir) fn with_checked_field_read_functions_v1(
-        &self, module: &crate::mir::MirModule,
-        mut visit: impl FnMut(FunctionOwnerIdV1, &MirFunction) -> Result<(), String>,
-    ) -> Result<(), String> {
-        let mut owners: std::collections::BTreeSet<_> = self.ledger.completion_index.values()
-            .chain(self.ledger.root_completion.iter()).filter_map(|row| row.as_ref().ok())
-            .map(|row| row.owner()).filter(|owner| self.ledger.has_checked_field_reads_v1(*owner)).collect();
-        owners.extend(self.ledger.checked_field_read_owners_v1());
-        for owner in owners {
-            self.ledger.with_finished_projection(owner, |symbol, _| {
-                visit(owner, module.functions.get(symbol).ok_or_else(|| freeze("finished-received-field/function-membership"))?)
-            })?;
-        }
-        Ok(())
-    }
-
-    /// The same field rows now borrow their Call packets from the finalized
-    /// owner. Both read Invoke and Normal must survive the sole projection.
-    pub(in crate::mir) fn finished_received_field_reads_v1(
-        &self, owner: FunctionOwnerIdV1, module: &crate::mir::MirModule, function: &MirFunction,
-    ) -> Result<Vec<Binding>, String> {
-        use crate::mir::instruction::InvokeOperation;
-        if !self.ledger.has_checked_field_reads_v1(owner) {
-            if function.blocks.values().flat_map(|body| body.all_instructions()).any(|row|
-                matches!(row, MirInstruction::Invoke { operation: InvokeOperation::FieldGet { .. } | InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::FieldMaterialize { .. }) | InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Borrow { .. }), .. })) {
-                return Err(freeze("finished-received-field/source-missing"));
-            }
-            return Ok(Vec::new());
-        }
-        self.ledger.with_finished_projection(owner, |symbol, projection| {
-            if module.functions.get(symbol).is_none_or(|current| !std::ptr::eq(current, function)) {
-                return Err(freeze("finished-received-field/function-membership"));
-            }
-            for group in self.local_calls.get(&owner).into_iter().flatten() {
-                group.validate_recorded_in_context(CallValidationContextV1::Finalized(self), function, Some(projection))?;
-            }
-            self.ledger.validate_checked_field_census_v1(owner, function, CallValidationContextV1::Finalized(self), Some(projection), |original| {
-                let mapped = projection.required_binding(&original, || freeze("finished-received-field/binding-removed"))?;
-                if !projection.recorded().contains(&mapped) { return Err(freeze("finished-received-field/binding-unrecorded")); }
-                Ok(Some(mapped))
-            })
-        })
     }
 }

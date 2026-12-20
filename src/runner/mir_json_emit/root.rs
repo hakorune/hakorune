@@ -166,18 +166,19 @@ fn build_root_contents(
         };
         if transport.canonical() {
             metadata_json["canonical_transport_v1"] = super::canonical_transport::function(f, transport)?;
+            // A row the producer projection already fixes is never written:
+            // the reader restores it in every version. The MIR keeps it.
+            let projected = crate::mir::public_seed_profile::ProjectedResultsV1::of(f);
             for (id, ty) in &f.metadata.value_types {
-                metadata_json["value_types"][id.as_u32().to_string()] =
-                    super::canonical_transport::ty(ty, transport)?;
-            }
-            if transport.seed() {
-                // The table built above holds every row; drop the ones the
-                // producer projection already fixes. The MIR keeps them.
-                let table = metadata_json["value_types"].as_object_mut()
-                    .ok_or("[freeze:contract][mir-json/canonical-transport/value-types]")?;
-                for value in crate::mir::public_seed_profile::ProjectedResultsV1::of(f).hidden() {
-                    table.remove(&value.as_u32().to_string());
+                if !projected.contains(*id) {
+                    metadata_json["value_types"][id.as_u32().to_string()] =
+                        super::canonical_transport::ty(ty, transport)?;
                 }
+            }
+            let table = metadata_json["value_types"].as_object_mut()
+                .ok_or("[freeze:contract][mir-json/canonical-transport/value-types]")?;
+            for value in projected.hidden() {
+                table.remove(&value.as_u32().to_string());
             }
         }
         if !transport.canonical() {

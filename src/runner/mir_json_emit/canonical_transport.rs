@@ -148,7 +148,8 @@ pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) ->
                 matches!(instruction, MirInstruction::Invoke { operation, .. }
                 if !matches!(operation, crate::mir::instruction::InvokeOperation::Call {
                     result: crate::mir::instruction::InvokeCallResultKind::I64, ..
-                }) && !(transport.boxes() && super::emitters::boxes::row(operation).is_some()))
+                }) && !(transport.boxes() && super::emitters::boxes::row(operation).is_some())
+                    && !(!transport.boxes() && crate::mir::public_seed_profile::encode_array_invoke(operation).is_some()))
             })
     }) {
         return Err(

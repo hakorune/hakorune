@@ -126,12 +126,20 @@ pub(crate) fn projected_array_type() -> MirType {
     MirType::Box(hakorune_runtime::runtime::CoreBoxId::Array.name().into())
 }
 
-/// Public spelling of the admitted Array allocation and share release.
+/// Public spelling of the admitted Array allocation, share release and
+/// checked I64 element write. The seed profile admits only the first two
+/// (`supported_row`), so a write never reaches an executable seed.
 pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Value> {
     use super::instruction::counted_wire::{encode_array_new, encode_counted_box};
     Some(match op {
         InvokeOperation::IntrinsicArrayNew { placement } => encode_array_new(*placement),
         InvokeOperation::CountedBox(counted) => encode_counted_box(counted),
+        InvokeOperation::ArrayElementWrite { site_id, kind, producer, receiver, index, value } => {
+            let value = value.scalar().filter(|_| value.valid_for(*kind, *producer, *index))?;
+            serde_json::json!({"kind": "array_element_write", "write_kind": kind.as_str(),
+                "producer": producer.as_str(), "site_id": site_id.0, "receiver": receiver.as_u32(),
+                "index": index.map(|index| index.as_u32()), "value": value.as_u32()})
+        }
         _ => return None,
     })
 }
