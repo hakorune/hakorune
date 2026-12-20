@@ -307,7 +307,9 @@ impl<'a> CallValidationContextV1<'a> {
         self.ledger().published_text_residence_v1(&site, self)
     }
 
-    pub(in crate::mir) fn ledger(self) -> &'a OrdinaryNewClaimLedgerV1 {
+    /// The parent ledger stays inside the package: the publish side may build a
+    /// `Finalized` context, but only asks its questions and `require_ledger`.
+    pub(in crate::mir::normal_callable_semantic_package) fn ledger(self) -> &'a OrdinaryNewClaimLedgerV1 {
         match self {
             Self::Lowering(ledger) => ledger,
             Self::Finalized(source) => &source.ledger,

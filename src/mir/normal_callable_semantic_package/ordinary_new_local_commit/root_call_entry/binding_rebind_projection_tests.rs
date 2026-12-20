@@ -338,11 +338,7 @@ fn scalar_rebind_keeps_assignment_and_alias_provenance_through_both_final_consum
             .site()
             .clone();
         let source = match &mut handoff {
-            crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::Births {
-                root_source: Some(source),
-                ..
-            }
-            | crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::NoBirth {
+            crate::mir::finalized_root_handoff::FinalizedRootHandoffV1::Callable {
                 root_source: Some(source),
                 ..
             } => source,
