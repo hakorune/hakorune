@@ -269,7 +269,7 @@
       auto int static_v2_original_i64(long long value, char* out, size_t size);
       auto long long static_v2_phi_original_source(long long value);
       auto int emit_static_v2_phi(long long block_id, long long dst, struct Incoming* in, int in_n);
-      auto int emit_phi(long long block_id, long long dst, struct Incoming* in, int in_n){
+      auto int emit_phi(long long block_id, size_t source_index, long long dst, struct Incoming* in, int in_n){
         int selected = emit_static_v2_phi(block_id, dst, in, in_n);
         if (selected != 0) return selected > 0;
         int phi_ty = get_type(dst);
@@ -293,7 +293,10 @@
           }
           long long cv;
           long long val_reg = resolve_copy_source_reg(static_v2_phi_original_source(in[i].val_reg));
+          set_integer_consumer(block_id, source_index, "phi");
           int hc=has_const(val_reg,&cv);
+          set_integer_consumer(block_id, source_index, NULL);
+          if (lowering_state.unreadable_integer_consumed) return 0;
           if (phi_ty == T_I1) {
             if (hc) EMIT("[ %s, %s ]%s", cv ? "true" : "false", phi_predecessor_label(in[i].pred, block_id, pred_label, sizeof(pred_label)), (i+1<in_n)?", ":"");
             else EMIT("[ %%r%lld, %s ]%s", val_reg, phi_predecessor_label(in[i].pred, block_id, pred_label, sizeof(pred_label)), (i+1<in_n)?", ":"");

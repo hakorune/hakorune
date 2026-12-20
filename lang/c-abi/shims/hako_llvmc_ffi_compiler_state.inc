@@ -61,18 +61,48 @@
         set_variant_binding_with_enum(r, tag_const, tag_reg, payload_reg, has_payload, NULL, -1);
       }
       auto void set_type(long long r, int t) { for (size_t i=0;i<types_n;i++){ if (types[i].reg==r){ types[i].ty=t; return; } } if (types_n<ARR_LEN(types)){ types[types_n].reg=r; types[types_n].ty=t; types_n++; } else { note_generic_capacity_overflow("generic_type_inventory_full"); } }
-      auto void put_const(long long r, long long v){
+      auto void remember_const(long long r, const long long* value) {
+        enum GenericPureConstState state = value ? CONST_I64 : CONST_UNREADABLE;
         if (r > 0 && r < (long long)ARR_LEN(const_by_reg)) {
-          const_by_reg[r] = v;
-          const_by_reg_present[r] = 1;
+          if (value) const_by_reg[r] = *value;
+          const_by_reg_state[r] = state;
         }
-        for (size_t i=0;i<consts_n;i++){
-          if (consts[i].reg==r){
-            consts[i].val=v;
+        for (size_t i = 0; i < consts_n; i++) {
+          if (consts[i].reg == r) {
+            if (value) consts[i].val = *value;
+            consts[i].state = state;
             return;
           }
         }
-        if (consts_n<ARR_LEN(consts)){ consts[consts_n].reg=r; consts[consts_n].val=v; consts_n++; } else { note_generic_capacity_overflow("generic_i64_const_inventory_full"); }
+        if (consts_n < ARR_LEN(consts)) {
+          consts[consts_n].reg = r;
+          if (value) consts[consts_n].val = *value;
+          consts[consts_n++].state = state;
+        } else {
+          note_generic_capacity_overflow("generic_i64_const_inventory_full");
+        }
+      }
+      auto void put_const(long long r, long long v) { remember_const(r, &v); }
+      auto int read_legacy_integer_literal(yyjson_val* literal, long long* out) {
+        if (yyjson_is_bool(literal)) *out = yyjson_get_bool(literal);
+        else if (yyjson_is_int(literal)) *out = (long long)yyjson_get_sint(literal);
+        else return 0;
+        return 1;
+      }
+      auto int remember_legacy_integer_literal(long long r, yyjson_val* literal) {
+        long long value;
+        int readable = read_legacy_integer_literal(literal, &value);
+        remember_const(r, readable ? &value : NULL);
+        return readable;
+      }
+      auto yyjson_val* legacy_module_integer_literal(yyjson_val* ins) {
+        yyjson_val* value = yyjson_obj_get(ins, "value");
+        const char* type = value ? read_str(value, "type") : NULL;
+        yyjson_val* literal = value ? yyjson_obj_get(value, "value") : NULL;
+        if (!type) return NULL;
+        if (!strcmp(type, "i64") && yyjson_is_num(literal)) return literal;
+        return !invocation->static_v2.frame && yyjson_is_bool(literal) &&
+            (!strcmp(type, "i1") || !strcmp(type, "i64")) ? literal : NULL;
       }
       auto int publish_variant_binding_from_instruction(yyjson_val* ins) {
         yyjson_val* row = ins ? yyjson_obj_get(ins, "variant_binding") : NULL;
@@ -169,23 +199,44 @@
         }
         return T_NONE;
       }
-      auto int has_const(long long r, long long* out){
-        if (r > 0 && r < (long long)ARR_LEN(const_by_reg) &&
-            const_by_reg_present[r]) {
-          if(out) *out=const_by_reg[r];
-          return 1;
+      auto enum GenericPureConstState const_state_at(long long r, long long* out) {
+        if (r > 0 && r < (long long)ARR_LEN(const_by_reg)) {
+          enum GenericPureConstState state = const_by_reg_state[r];
+          if (state == CONST_I64 && out) *out = const_by_reg[r];
+          return state;
         }
-        for (size_t i=0;i<consts_n;i++){ if (consts[i].reg==r){ if(out) *out=consts[i].val; return 1; } }
-        long long base = resolve_copy_source_reg(r);
-        if (base != r) {
-          if (base > 0 && base < (long long)ARR_LEN(const_by_reg) &&
-              const_by_reg_present[base]) {
-            if(out) *out=const_by_reg[base];
-            return 1;
+        for (size_t i = 0; i < consts_n; i++) {
+          if (consts[i].reg == r) {
+            if (consts[i].state == CONST_I64 && out) *out = consts[i].val;
+            return consts[i].state;
           }
-          for (size_t i=0;i<consts_n;i++){ if (consts[i].reg==base){ if(out) *out=consts[i].val; return 1; } }
         }
-        return 0;
+        return CONST_ABSENT;
+      }
+      auto void set_integer_consumer(long long block, size_t index, const char* op) {
+        lowering_state.integer_consumer_block = block;
+        lowering_state.integer_consumer_index = index;
+        /* Copy only binds an alias. Prescan and copy propagation do not read
+           the integer for execution. */
+        lowering_state.integer_consumer_op = op && strcmp(op, "copy") ? op : NULL;
+      }
+      auto int has_const(long long r, long long* out) {
+        enum GenericPureConstState state = const_state_at(r, out);
+        if (state == CONST_ABSENT) {
+          long long base = resolve_copy_source_reg(r);
+          if (base != r) state = const_state_at(base, out);
+        }
+        if (state == CONST_UNREADABLE && lowering_state.integer_consumer_op &&
+            !lowering_state.unreadable_integer_consumed) {
+          lowering_state.unreadable_integer_consumed = 1;
+          note_pure_unsupported_shape(
+              lowering_state.integer_consumer_block,
+              lowering_state.integer_consumer_index,
+              lowering_state.integer_consumer_op,
+              "unsupported_constant_payload",
+              NULL);
+        }
+        return state == CONST_I64;
       }
       auto int has_bool_const(long long r, int* out){
         long long cv = 0;

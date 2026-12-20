@@ -1,7 +1,7 @@
 //! Cross-surface consistency of data. This never proves source authorization.
 use super::{shape::*, Definitions};
 use crate::mir::instruction::InvokeNormalResultKind;
-use crate::mir::{MirFunction, MirType, ValueId};
+use crate::mir::{MirFunction, MirInstruction, MirType, UnaryOp, ValueId};
 use serde_json::Value;
 
 pub(super) fn validate(
@@ -44,7 +44,7 @@ pub(super) fn validate(
                     MirType::Bool
                 }
                 I::Const {
-                    value: ConstValue::Void,
+                    value: ConstValue::Void | ConstValue::Null,
                     ..
                 } => MirType::Void,
                 I::Const {
@@ -68,11 +68,21 @@ pub(super) fn validate(
             }
         }
     }
+    let mut boolean_origins = None;
     for block in array(value, "blocks")? {
         for row in array(block, "instructions")? {
             let producer_type = match row["op"].as_str() {
-                Some("const") => Some(profile.ty(&row["value"]["type"])?),
+                Some("const") => producer_types.get(&ValueId::new(id(row, "dst")?)).cloned(),
                 Some("compare") => Some(MirType::Bool),
+                Some("unop") => {
+                    let definitions = boolean_origins.get_or_insert_with(|| {
+                        crate::mir::value_origin::build_value_def_map(function)
+                    });
+                    if !boolean_producer(function, definitions, ValueId::new(id(row, "src")?)) {
+                        return Err(error("instruction-outside-profile"));
+                    }
+                    Some(MirType::Bool)
+                }
                 Some("invoke_normal_result" | "string_length" | "string_index_of" | "string_index_of_from"
                     | "string_last_index_of" | "string_last_index_of_from" | "string_contains") => {
                     producer_types.get(&ValueId::new(id(row, "dst")?)).cloned()
@@ -152,6 +162,32 @@ pub(super) fn validate(
         }
     }
     Ok(())
+}
+
+// Writer publication and saved input both reach this check after decoding.
+// A chain of Copy or Not rows must end at a real i1 producer.
+fn boolean_producer(
+    function: &MirFunction,
+    definitions: &crate::mir::value_origin::ValueDefMap,
+    mut value: ValueId,
+) -> bool {
+    use crate::mir::value_origin::ValueOriginQueryContext;
+    let mut origins = ValueOriginQueryContext::new(function, definitions);
+    let mut checked = std::collections::BTreeSet::new();
+    while checked.insert(value) {
+        let origin = origins.origin(value);
+        let Some(&(block, index)) = definitions.get(&origin) else {
+            return false;
+        };
+        let producer = &function.blocks[&block].instructions[index];
+        if let MirInstruction::UnaryOp { op: UnaryOp::Not, operand, .. } = producer {
+            value = *operand;
+        } else {
+            return crate::mir::public_seed_profile::direct_scalar_result(producer)
+                .is_some_and(|(_, ty)| ty == MirType::Bool);
+        }
+    }
+    false
 }
 
 // Return environment is block metadata, not an ordinary Return operand. Reuse

@@ -376,6 +376,17 @@ neither surface is converted into source type proof. Allocated-range type rows
 left by DCE remain data even when their defining instruction is gone.
 Other Invoke families and types outside this finite profile reject explicitly.
 
+In the strict public MIR JSON v3 transport, a Null constant has
+`"value": {"type": "null", "value": null}`. A Void constant keeps
+`"value": {"type": "void", "value": 0}`. The tag identifies the constant's
+value kind. `null` is a constant tag only.
+
+V3 also carries Boolean Not as
+`{"op": "unop", "operation": "not", "src": <id>, "dst": <id>}`. The operand
+must have an actual i1 producer. A value-type hint alone cannot establish
+that correspondence. This addition grants document transport only. The
+execution and executable-seed admission rules stay in their existing profiles.
+
 `json_v1_bridge::parse_canonical_document_transport_v1` returns validated JSON
 data only. It checks unique keys/rows, bounded IDs, target/signature/carrier
 correspondence, spans, CFG/SSA, return-environment scope, Normal projection and Fault-frame structure.

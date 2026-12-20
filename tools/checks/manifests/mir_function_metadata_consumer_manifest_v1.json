@@ -488,7 +488,7 @@
     ],
     "anchors": [
      "src/runner/mir_json_emit/core_metadata.rs:11:value_types",
-     "src/runner/mir_json_emit/emitters/basic.rs:112:value_types"
+     "src/runner/mir_json_emit/emitters/basic.rs:119:value_types"
     ],
     "count": 4
    },

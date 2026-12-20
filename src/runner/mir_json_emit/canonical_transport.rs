@@ -161,10 +161,12 @@ pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) ->
 
 /// Whether one original row of a canonical (non-seed) function is in the
 /// profile; its Phi type is checked by `ty` where the row is written. v3
-/// adds Text constants.
+/// adds Text and Null constants and Boolean Not.
 pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) -> Result<(), String> {
     match instruction {
         MirInstruction::Const { value: crate::mir::ConstValue::String(_), .. } if transport.boxes() => {}
+        MirInstruction::Const { value: crate::mir::ConstValue::Null, .. }
+        | MirInstruction::UnaryOp { op: crate::mir::UnaryOp::Not, .. } if transport.boxes() => {}
         MirInstruction::Const {
             value:
                 crate::mir::ConstValue::Integer(_)

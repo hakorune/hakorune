@@ -81,8 +81,12 @@
                 hako_llvmc_ptfb_session_close(&ptfb_session);
                 return set_err_owned(err_out, msg);
               }
-              long long v = vobj? (long long)yyjson_get_sint(yyjson_obj_get(vobj, "value")) : 0;
-              put_const(dst, v);
+              yyjson_val* literal = vobj ? yyjson_obj_get(vobj, "value") : NULL;
+              if (invocation->static_v2.frame) {
+                put_const(dst, (long long)yyjson_get_sint(literal));
+              } else if (!remember_legacy_integer_literal(dst, literal)) {
+                continue;
+              }
               publish_plain_i64_value(dst);
             }
           } else if (strcmp(op, "newbox")==0) {

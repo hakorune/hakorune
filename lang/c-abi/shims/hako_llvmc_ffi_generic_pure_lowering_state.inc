@@ -6,7 +6,12 @@
  * pure_compile.inc; it does not change ownership or semantics.
  */
 
-struct GenericPureI64Const { long long reg; long long val; };
+enum GenericPureConstState { CONST_ABSENT, CONST_I64, CONST_UNREADABLE };
+struct GenericPureI64Const {
+  long long reg;
+  long long val;
+  enum GenericPureConstState state;
+};
 struct GenericPureStringConst { long long reg; const char* val; size_t byte_len; };
 struct GenericPureRegMarker { long long reg; };
 struct GenericPureTypeBinding { long long reg; int ty; };
@@ -28,7 +33,7 @@ struct GenericPureBlockTailLabel {
   char label[96];
 };
 struct Incoming { long long pred; long long val_reg; };
-struct PhiRec { long long dst; struct Incoming in[16]; int in_n; int explicit_type; };
+struct PhiRec { long long dst; struct Incoming in[16]; int in_n; int explicit_type; size_t source_index; };
 struct BlockPhi { long long bid; struct PhiRec recs[24]; int rec_n; };
 
 enum {
@@ -50,7 +55,11 @@ struct GenericPureFunctionLoweringState {
   struct GenericPureI64Const consts[GENERIC_PURE_I64_CONST_CAP];
   size_t consts_n;
   long long const_by_reg[GENERIC_PURE_I64_CONST_BY_REG_CAP];
-  unsigned char const_by_reg_present[GENERIC_PURE_I64_CONST_BY_REG_CAP];
+  unsigned char const_by_reg_state[GENERIC_PURE_I64_CONST_BY_REG_CAP];
+  const char* integer_consumer_op;
+  long long integer_consumer_block;
+  size_t integer_consumer_index;
+  int unreadable_integer_consumed;
   struct GenericPureStringConst str_consts[GENERIC_PURE_STRING_CONST_CAP];
   size_t str_consts_n;
   char* owned_str_consts[GENERIC_PURE_STRING_CONST_CAP];
@@ -98,7 +107,7 @@ reset_generic_pure_function_lowering_state(&lowering_state);
 #define consts lowering_state.consts
 #define consts_n lowering_state.consts_n
 #define const_by_reg lowering_state.const_by_reg
-#define const_by_reg_present lowering_state.const_by_reg_present
+#define const_by_reg_state lowering_state.const_by_reg_state
 #define str_consts lowering_state.str_consts
 #define str_consts_n lowering_state.str_consts_n
 #define owned_str_consts lowering_state.owned_str_consts

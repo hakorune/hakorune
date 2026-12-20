@@ -233,6 +233,59 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
     assert!(refused(&compare).contains("/compare-kind-outside-profile]"));
     check_ordinary_integer_call();
     check_directional_text_add();
+    check_null_void_and_boolean_not();
+}
+
+fn check_null_void_and_boolean_not() {
+    use crate::mir::{ConstValue, MirInstruction, UnaryOp};
+    let document = bare_document(function(
+        "main", json!([]), "i1", json!([]),
+        json!([{"id": 0, "instructions": [
+            {"op": "const", "dst": 0, "value": {"type": "null", "value": null}},
+            {"op": "const", "dst": 1, "value": {"type": "void", "value": 0}},
+            {"op": "const", "dst": 2, "value": {"type": "i1", "value": true}},
+            {"op": "unop", "operation": "not", "src": 2, "dst": 3},
+            {"op": "ret", "value": 3}
+        ]}]),
+        json!([{"block": 0, "instructions": vec![span(); 4], "terminator": span(),
+            "return_env": null, "return_env_layout": null}]),
+        json!({"0": "void", "1": "void", "2": "i1", "3": "i1"}), 4,
+    ));
+    decode_canonical_document(&document, None, |function| {
+        let rows = &function.blocks[&function.entry_block].instructions;
+        assert!(matches!(rows[0], MirInstruction::Const { value: ConstValue::Null, .. }));
+        assert!(matches!(rows[1], MirInstruction::Const { value: ConstValue::Void, .. }));
+        assert!(matches!(rows[3], MirInstruction::UnaryOp { op: UnaryOp::Not, .. }));
+    }).unwrap();
+    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
+
+    for (index, field, changed, reason) in [
+        (0, "value", json!({"type": "null", "value": 0}), "constant-outside-profile"),
+        (1, "value", json!({"type": "void", "value": null}), "constant-outside-profile"),
+        (2, "value", json!({"type": "i64", "value": 1}), "producer-type-drift"),
+        (3, "src", json!(0), "instruction-outside-profile"),
+        (3, "operation", json!("neg"), "instruction-outside-profile"),
+        (3, "operation", json!("bitnot"), "instruction-outside-profile"),
+    ] {
+        let mut invalid = document.clone();
+        invalid["functions"][0]["blocks"][0]["instructions"][index][field] = changed;
+        assert!(refused(&invalid).contains(&format!("/{reason}]")));
+    }
+    let mut integer = document.clone();
+    integer["functions"][0]["blocks"][0]["instructions"][2]["value"] =
+        json!({"type": "i64", "value": 1});
+    integer["functions"][0]["metadata"]["value_types"].as_object_mut().unwrap().remove("2");
+    assert!(refused(&integer).contains("/instruction-outside-profile]"));
+    for version in [1, 2] {
+        let mut old = document.clone();
+        let root = old["canonical_transport_v1"].as_object_mut().unwrap();
+        root.insert("version".into(), json!(version));
+        root.remove("object_definitions");
+        assert!(refused(&old).contains("/constant-outside-profile]"));
+        old["functions"][0]["blocks"][0]["instructions"][0]["value"] =
+            json!({"type": "void", "value": 0});
+        assert!(refused(&old).contains("/instruction-outside-profile]"));
+    }
 }
 
 #[test]

@@ -70,7 +70,7 @@
               yyjson_val* vobj = yyjson_obj_get(ins, "value");
               const char* ty_s = vobj ? read_str(vobj, "type") : NULL;
               yyjson_val* literal = vobj ? yyjson_obj_get(vobj, "value") : NULL;
-              if (dst && ty_s && !strcmp(ty_s, "i64") && literal) {
+              if (dst && ty_s && !strcmp(ty_s, "i64") && yyjson_is_int(literal)) {
                 put_const(dst, (long long)yyjson_get_sint(literal));
                 set_type(dst, T_I64);
               }

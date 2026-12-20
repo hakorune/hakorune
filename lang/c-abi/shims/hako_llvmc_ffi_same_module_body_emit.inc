@@ -441,7 +441,6 @@
           size_t ii,
           yyjson_val* ins) {
         const char* sval = NULL;
-        long long ival = 0;
         long long dst = read_int(ins, "dst");
         if (same_module_function_read_string_const(ins, &sval)) {
           if (!same_module_function_emit_const_box(f, fn_index, dst)) {
@@ -453,10 +452,10 @@
                 NULL);
             return 0;
           }
-        } else if (same_module_function_read_i64_const(ins, &ival)) {
-          put_const(dst, ival);
-          publish_plain_i64_value(dst);
-        } else if (same_module_function_read_void_sentinel_const(ins)) {
+          return 1;
+        }
+        if (same_module_function_register_i64_const(ins, dst)) return 1;
+        if (same_module_function_read_void_sentinel_const(ins)) {
           same_module_function_publish_void_sentinel_const(dst);
         } else {
           return 0;
@@ -503,6 +502,7 @@
             for (int ri = 0; ri < phis[pi].rec_n; ri++) {
               if (!emit_phi(
                   block.id,
+                  phis[pi].recs[ri].source_index,
                   phis[pi].recs[ri].dst,
                   phis[pi].recs[ri].in,
                   phis[pi].recs[ri].in_n)) return 0;
@@ -529,22 +529,12 @@
                     typed_field_rmw_plans_n,
                     ii);
             if (skip_inst[ii]) continue;
-            if (typed_field_rmw_plan) {
-              if (!same_module_function_emit_typed_field_rmw_fusion(
-                      typed_field_rmw_plan,
-                      block.id,
-                      ii)) {
-                same_module_function_record_body_failure(block.id, ii, ins);
-                return 0;
-              }
-              continue;
-            }
-            if (!same_module_function_emit_instruction(
-                    f,
-                    fn_index,
-                    block.id,
-                    ii,
-                    ins)) {
+            set_integer_consumer(block.id, ii, read_str(ins, "op"));
+            int emitted = typed_field_rmw_plan
+                ? same_module_function_emit_typed_field_rmw_fusion(typed_field_rmw_plan, block.id, ii)
+                : same_module_function_emit_instruction(f, fn_index, block.id, ii, ins);
+            set_integer_consumer(block.id, ii, NULL);
+            if (!emitted || lowering_state.unreadable_integer_consumed) {
               same_module_function_record_body_failure(block.id, ii, ins);
               return 0;
             }
