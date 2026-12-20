@@ -168,8 +168,8 @@ pub(super) fn parse(
             let operation = if seed && value["kind"] == "plugin_invoke" {
                 let table = plugin_table.ok_or_else(|| error("plugin-declaration-table"))?;
                 InvokeOperation::PluginInvoke(table.operation(value)?)
-            } else if (seed || profile.objects.is_some())
-                && matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release"))
+            } else if matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release"))
+                || (!seed && profile.objects.is_none() && value["kind"] == "array_element_write")
             {
                 parse_array_operation(value)?
             } else if let Some(operation) = parse_string_operation(value, profile.version)? {
@@ -317,10 +317,28 @@ fn parse_string_operation(
     Ok(Some(operation))
 }
 
-/// Exactly the approved local Array allocation and share release. Retain,
-/// other targets, nullable shares and End steps are outside this transport.
+/// Exactly the approved local Array allocation, share release and checked
+/// I64 element write. Retain, other targets, nullable shares and End steps
+/// are outside this transport.
 fn parse_array_operation(row: &Value) -> Result<InvokeOperation, String> {
-    use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, MapPlacementV1};
+    use crate::mir::instruction::{ArrayElementWriteValueV1, CountedBoxInvokeOperation, CountedBoxTargetV1, MapPlacementV1};
+    use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind, ArrayWriteSiteId};
+    if row["kind"] == "array_element_write" {
+        fields(row, &["kind", "write_kind", "producer", "site_id", "receiver", "index", "value"], &[])?;
+        let kind = row["write_kind"].as_str().and_then(ArrayElementWriteKind::from_wire)
+            .ok_or_else(|| error("array-write-kind"))?;
+        let producer = row["producer"].as_str().and_then(ArrayWriteProducerKind::from_wire)
+            .ok_or_else(|| error("array-write-producer"))?;
+        let index = if row["index"].is_null() { None } else { Some(ValueId::new(id(row, "index")?)) };
+        let value = ArrayElementWriteValueV1::Scalar(ValueId::new(id(row, "value")?));
+        if !value.valid_for(kind, producer, index) {
+            return Err(error("array-write-shape"));
+        }
+        return Ok(InvokeOperation::ArrayElementWrite {
+            site_id: ArrayWriteSiteId(id(row, "site_id")?),
+            kind, producer, receiver: ValueId::new(id(row, "receiver")?), index, value,
+        });
+    }
     if row["kind"] == "array_new" {
         fields(row, &["kind", "placement"], &[])?;
         if row["placement"] != "direct_counted" {

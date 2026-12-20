@@ -49,6 +49,12 @@ pub enum ArrayWriteProducerKind {
 }
 
 impl ArrayWriteProducerKind {
+    /// The spelling `as_str` writes, read back.
+    pub fn from_wire(text: &str) -> Option<Self> {
+        [Self::Literal, Self::MethodCall, Self::IndexAssignment, Self::CompoundIndexAssignment, Self::LegacyCanonicalized]
+            .into_iter().find(|kind| kind.as_str() == text)
+    }
+
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Literal => "literal",
@@ -74,6 +80,11 @@ impl ArrayElementWriteKind {
         } else {
             Err(format!("{INVALID_SHAPE_TAG} kind={}", self.as_str()))
         }
+    }
+
+    /// The spelling `as_str` writes, read back.
+    pub fn from_wire(text: &str) -> Option<Self> {
+        [Self::LiteralAppend, Self::Push, Self::Set, Self::Insert].into_iter().find(|kind| kind.as_str() == text)
     }
 
     pub const fn as_str(self) -> &'static str {
