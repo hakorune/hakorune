@@ -55,6 +55,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         maps: &mut Vec::new(),
         local_calls: &mut calls,
         terminal_relations: &mut BTreeMap::new(),
+        no_displaced_homes: &mut Vec::new(),
         argument_observations: &mut BTreeMap::new(),
         result_prefixes: &mut BTreeMap::new(),
         map_compatible: &mut |_, _| Ok(false),

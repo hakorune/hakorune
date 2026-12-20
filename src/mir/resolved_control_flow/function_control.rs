@@ -377,11 +377,17 @@ impl VerifiedFunctionCompletionV1 {
     }
 
     pub(crate) fn attach_root_home_flow(&mut self, flow: crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow) {
+        self.cleanup_mut().attach_root_flow(flow);
+    }
+    pub(in crate::mir) fn attach_no_displaced_homes(&mut self, rows: Vec<super::NoDisplacedHomeV1>) {
+        self.cleanup_mut().attach_no_displaced_homes(rows);
+    }
+    fn cleanup_mut(&mut self) -> &mut ResolvedCleanupObligationsV1 {
         match self {
-            Self::ExplicitReturn(row) => row.cleanup.attach_root_flow(flow),
-            Self::ExplicitReturns(row) => row.cleanup.attach_root_flow(flow),
-            Self::ExplicitUnitSetWithImplicitEnd(row) => row.cleanup.attach_root_flow(flow),
-            Self::ImplicitVoid(row) => row.cleanup.attach_root_flow(flow),
+            Self::ExplicitReturn(row) => &mut row.cleanup,
+            Self::ExplicitReturns(row) => &mut row.cleanup,
+            Self::ExplicitUnitSetWithImplicitEnd(row) => &mut row.cleanup,
+            Self::ImplicitVoid(row) => &mut row.cleanup,
         }
     }
     pub(crate) fn cleanup(&self) -> &ResolvedCleanupObligationsV1 {

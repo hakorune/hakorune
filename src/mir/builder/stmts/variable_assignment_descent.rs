@@ -12,10 +12,12 @@ use super::super::recursive_child_lowering::{
     drive_legacy_expression_v1, RawAstChildLoweringPortV1, RecursiveChildLoweringPortV1,
 };
 use super::super::vars::assignment_resolver::AssignmentResolverBox;
+use super::variable_assignment_completion::RawNoDisplacedHomeV1;
 
 pub(in crate::mir::builder) struct RawLegacyVariableAssignmentInputV1 {
     variable_name: String,
     value: ASTNode,
+    no_displaced_home: Option<RawNoDisplacedHomeV1>,
 }
 
 impl RawLegacyVariableAssignmentInputV1 {
@@ -23,17 +25,25 @@ impl RawLegacyVariableAssignmentInputV1 {
         Self {
             variable_name,
             value,
+            no_displaced_home: None,
         }
+    }
+
+    pub(in crate::mir::builder) fn with_no_displaced_home(mut self, proof: Option<RawNoDisplacedHomeV1>) -> Self {
+        self.no_displaced_home = proof;
+        self
     }
 }
 
 pub(in crate::mir::builder) struct VariableAssignmentSyntaxViewV1<'input> {
     variable_name: &'input str,
+    no_displaced_home: Option<&'input RawNoDisplacedHomeV1>,
 }
 
 impl<'input> VariableAssignmentSyntaxViewV1<'input> {
+    #[cfg(test)]
     pub(in crate::mir::builder) const fn new(variable_name: &'input str) -> Self {
-        Self { variable_name }
+        Self { variable_name, no_displaced_home: None }
     }
 
     pub(in crate::mir::builder) const fn variable_name(&self) -> &'input str {
@@ -67,7 +77,10 @@ where
         &self,
         input: &'input Self::VariableAssignmentInput,
     ) -> Result<VariableAssignmentSyntaxViewV1<'input>, String> {
-        Ok(VariableAssignmentSyntaxViewV1::new(&input.variable_name))
+        Ok(VariableAssignmentSyntaxViewV1 {
+            variable_name: &input.variable_name,
+            no_displaced_home: input.no_displaced_home.as_ref(),
+        })
     }
 
     fn assignment_rhs_expression_input(
@@ -86,13 +99,19 @@ pub(in crate::mir::builder) fn drive_variable_assignment_v1<Port>(
 where
     Port: VariableAssignmentDescentPortV1,
 {
-    let variable_name = port
-        .variable_assignment_syntax(input)?
-        .variable_name()
-        .to_string();
+    let syntax = port.variable_assignment_syntax(input)?;
+    let variable_name = syntax.variable_name().to_string();
 
     AssignmentResolverBox::ensure_declared(builder, &variable_name)?;
+    if let Some(proof) = syntax.no_displaced_home {
+        proof.validate(builder, &variable_name)?;
+    }
     let rhs_input = port.assignment_rhs_expression_input(input)?;
     let rhs = drive_legacy_expression_v1(builder, port, rhs_input)?;
-    builder.build_assignment_from_value(variable_name, rhs)
+    match syntax.no_displaced_home {
+        Some(proof) => builder.build_assignment_from_value_for_no_displaced_home_v1(
+            variable_name, rhs, proof,
+        ),
+        None => builder.build_assignment_from_value(variable_name, rhs),
+    }
 }

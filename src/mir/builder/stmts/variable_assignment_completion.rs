@@ -5,7 +5,11 @@
 //! retains the requested target, RHS, and returned carrier.
 
 use crate::mir::function::LocalContractWriteKind;
+use crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState;
+use crate::mir::resolved_control_flow::NoDisplacedHomeV1;
+use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, SourceExprSiteV1, SourceNodeSiteV1};
 use crate::mir::{BasicBlockId, LocalSlotId, MirBuilder, MirInstruction, ValueId};
+use std::{cell::RefCell, rc::Rc};
 
 #[derive(Debug)]
 pub(in crate::mir) struct CompletedVariableAssignmentV1 {
@@ -26,32 +30,98 @@ struct CompletedVariableAssignmentSealV1;
 #[derive(Debug)]
 pub(in crate::mir) struct CheckedRebindDestinationV1 {
     frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
-    name: String,
-    previous: ValueId,
+    current: RebindLocation,
     checked_slot: Option<LocalSlotId>,
 }
+#[derive(Debug)]
+struct RebindLocation {
+    binding: BindingRefV1,
+    name: String,
+    previous: ValueId,
+}
+
+impl RebindLocation {
+    fn prepare(builder: &MirBuilder, state: &CallableSemanticLoweringState, owner: FunctionOwnerIdV1, binding: BindingRefV1,
+    ) -> Result<Self, String> {
+        let name = state.source_loop_binding_name(binding, &builder.function_state.variable_ctx.variable_map)?.to_owned();
+        let previous = state.value_for_exact_binding(owner, binding).map_err(|error| error.to_string())?;
+        Ok(Self { binding, name, previous })
+    }
+
+    fn validate(&self, builder: &MirBuilder, name: &str) -> Result<(), String> {
+        if name != self.name || builder.function_state.variable_ctx.variable_map.get(name) != Some(&self.previous) {
+            return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
+        }
+        Ok(())
+    }
+
+    fn initializer(&self, state: &CallableSemanticLoweringState) -> Result<ValueId, String> {
+        let observed = state.observe_binding_value_v2(self.binding)
+            .map_err(|error| error.to_string())?;
+        if observed.binding_value() != (self.binding, self.previous) {
+            return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
+        }
+        // Any intervening rebind drops declaration provenance, including a
+        // write of the very same SSA value.
+        Ok(observed.loan_local_initializer_v1(self.binding)?.0)
+    }
+}
+
 impl CheckedRebindDestinationV1 {
     pub(in crate::mir::builder) fn prepare(builder: &MirBuilder,
-        state: &crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState,
+        state: &CallableSemanticLoweringState,
         ledger: &crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1,
         frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
     ) -> Result<Self, String> {
         ledger.validate_rebind_expression_source_v1(&frame)?;
-        let name = state.source_loop_binding_name(frame.target(), &builder.function_state.variable_ctx.variable_map)?.to_owned();
-        let previous = state.value_for_exact_binding(frame.source().owner(), frame.target()).map_err(|error| error.to_string())?;
-        let checked_slot = builder.function_state.binding_ctx.lookup(&name)
+        let current = RebindLocation::prepare(builder, state, frame.source().owner(), frame.target())?;
+        let checked_slot = builder.function_state.binding_ctx.lookup(&current.name)
             .map(LocalSlotId::from)
             .filter(|slot| builder.function_state.current_function.as_ref().is_some_and(
                 |function| crate::mir::type_contracts::local_slot::local_slot_contract(function, *slot).is_some(),
             ));
-        Ok(Self { frame, name, previous, checked_slot })
+        Ok(Self { frame, current, checked_slot })
     }
-    pub(in crate::mir::builder) fn name(&self) -> &str { &self.name }
+    pub(in crate::mir::builder) fn name(&self) -> &str { &self.current.name }
     pub(in crate::mir::builder) fn previous(&self) -> ValueId {
-        self.previous
+        self.current.previous
     }
     pub(in crate::mir::builder) fn validate(&self, builder: &MirBuilder, name: &str) -> Result<(), String> {
-        if name != self.name || builder.function_state.variable_ctx.variable_map.get(name) != Some(&self.previous) {
+        self.current.validate(builder, name)
+    }
+}
+
+/// Per-assignment correspondence with the source-proved declaration. The
+/// state handle is borrowed only for the preflight and the Normal commit.
+pub(in crate::mir::builder) struct RawNoDisplacedHomeV1 {
+    state: Rc<RefCell<CallableSemanticLoweringState>>,
+    current: RebindLocation,
+    initializer: ValueId,
+}
+
+impl RawNoDisplacedHomeV1 {
+    pub(in crate::mir::builder) fn prepare(
+        builder: &MirBuilder,
+        state: Rc<RefCell<CallableSemanticLoweringState>>,
+        proof: &NoDisplacedHomeV1,
+        statement: &SourceNodeSiteV1,
+        target: &SourceExprSiteV1,
+    ) -> Result<Self, String> {
+        if proof.statement().node() != statement || proof.target() != target {
+            return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
+        }
+        let (current, initializer) = {
+            let state = state.borrow();
+            let current = RebindLocation::prepare(builder, &state, proof.binding().owner(), proof.binding())?;
+            let initializer = current.initializer(&state)?;
+            (current, initializer)
+        };
+        Ok(Self { state, current, initializer })
+    }
+
+    pub(in crate::mir::builder) fn validate(&self, builder: &MirBuilder, name: &str) -> Result<(), String> {
+        self.current.validate(builder, name)?;
+        if self.current.initializer(&self.state.borrow())? != self.initializer {
             return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
         }
         Ok(())
@@ -62,7 +132,7 @@ impl CompletedVariableAssignmentV1 {
     pub(in crate::mir) fn matches_rebind_frame_v1(&self,
         frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
     ) -> bool {
-        self.scalar.as_ref().is_some_and(|source| std::rc::Rc::ptr_eq(&source.frame, frame) && source.name == self.target.as_ref())
+        self.scalar.as_ref().is_some_and(|source| std::rc::Rc::ptr_eq(&source.frame, frame) && source.name() == self.target.as_ref())
     }
     #[cfg(test)]
     pub(in crate::mir) fn target(&self) -> &str {
@@ -134,7 +204,7 @@ impl RejectedVariableAssignmentCompletionV1 {
 pub(in crate::mir::builder) fn build_checked_variable_assignment_with_completion_v1(
     builder: &mut MirBuilder, destination: CheckedRebindDestinationV1, rhs: ValueId,
 ) -> Result<CompletedVariableAssignmentV1, RejectedVariableAssignmentCompletionV1> {
-    complete(builder, destination.name.clone(), rhs, Some(destination))
+    complete(builder, destination.name().to_owned(), rhs, Some(destination))
 }
 
 fn complete(builder: &mut MirBuilder, target: String, rhs: ValueId, scalar: Option<CheckedRebindDestinationV1>)
@@ -209,6 +279,54 @@ mod tests {
                 matches!(row, crate::mir::MirInstruction::ReleaseStrong { values } if values.as_slice() == [ValueId::new(1)])),
             "raw legacy caller keeps its original release semantics");
         receipt.discard();
+        check_displaced_home_at_source_rebind();
+    }
+
+    fn check_displaced_home_at_source_rebind() {
+        use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
+        use crate::mir::{MirCompiler, MirInstruction, NormalCompileRequestV1};
+
+        hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+        let compile = |text: &str| {
+            let source = crate::mir::test_support::callable_source(
+                text, crate::parser::ParserBuildConfig::default(),
+            );
+            MirCompiler::with_options(true)
+                .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
+                    source, None, Default::default(),
+                ))
+                .expect("source reaches MIR verification")
+        };
+        for (initial, rhs) in [("1", "null"), ("null", "1"), ("1", "2")] {
+            let result = compile(&format!(
+                "static box Main {{ main() {{ local x = {initial}\nx = {rhs}\nreturn 0 }} }}"
+            ));
+            assert!(result.verification_result.is_ok());
+            let main = &result.module.functions["main"];
+            assert!(!main.blocks.values().flat_map(|block| block.all_instructions()).any(
+                |row| matches!(row, MirInstruction::ReleaseStrong { .. }),
+            ));
+        }
+        let text = compile(
+            "static box Values { read(a: i64): i64 { return copy a } }
+            static box Main { main() { local spare = \"other\" + \"binding\"
+                local text = \"old\" + \"value\"
+                text = (\"n=\" + Values.read(7)) + Values.read(7)
+                print(text) return 0 } }",
+        );
+        assert!(format!("{:?}", text.verification_result).contains("string-end-order-or-not-live"));
+        let replacement = text.module.functions["main"].blocks.values().find_map(|block| {
+            let old = block.instructions.iter().find_map(|row| match row {
+                MirInstruction::StringResidenceInstall { replaces: Some(old), .. } => Some(old),
+                _ => None,
+            })?;
+            Some((old, block.terminator.as_ref()))
+        }).expect("Text replacement");
+        assert!(matches!(replacement.1,
+            Some(MirInstruction::Invoke {
+                operation: InvokeOperation::String(StringInvokeOperation::End { value }), ..
+            }) if value == replacement.0
+        ));
     }
 
     #[test]

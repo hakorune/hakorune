@@ -265,7 +265,7 @@ fn foreign_selected_return_qualification_refuses_without_scalar_retry() {
     let contract = row.borrow();
     let mut asks = 0;
     package.batch().with_lowering_input(row.batch_slot(), |input| {
-        let (_, flow, relations, _, _) = crate::mir::resolved_semantics::home_new_prefix::scan_new_home_flow(
+        let (_, flow, relations, _, _, _) = crate::mir::resolved_semantics::home_new_prefix::scan_new_home_flow(
             input, &std::collections::BTreeMap::new(), std::iter::empty(), None,
             None,
             contract.completion().explicit_sites(), contract.completion().implicit_body_end().is_some(),

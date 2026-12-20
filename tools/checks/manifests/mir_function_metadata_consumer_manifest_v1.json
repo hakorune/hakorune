@@ -4846,7 +4846,7 @@
      "src/mir/builder/assignment_lowering.rs"
     ],
     "anchors": [
-     "src/mir/builder/assignment_lowering.rs:68:typed_array_contract_sources"
+     "src/mir/builder/assignment_lowering.rs:97:typed_array_contract_sources"
     ],
     "count": 1,
     "kind": "observed_mutation"
@@ -4860,7 +4860,7 @@
     ],
     "anchors": [
      "src/mir/array_element_write.rs:199:typed_array_contract_sources",
-     "src/mir/builder/assignment_lowering.rs:68:typed_array_contract_sources"
+     "src/mir/builder/assignment_lowering.rs:97:typed_array_contract_sources"
     ],
     "count": 4
    },

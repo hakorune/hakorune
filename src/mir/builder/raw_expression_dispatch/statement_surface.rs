@@ -17,6 +17,7 @@ use crate::mir::builder::indexing::{
 };
 use crate::mir::builder::raw_structured_child_scope::RawStructuredChildScopePortV1;
 use crate::mir::builder::recursive_child_lowering::drive_legacy_body_v1;
+use crate::mir::builder::stmts::variable_assignment_completion::RawNoDisplacedHomeV1;
 use crate::mir::builder::stmts::task_scope_stmt::{
     lower_prepared_raw_task_scope_with_port_v1, PreparedRawTaskScopeV1,
 };
@@ -63,10 +64,14 @@ impl PreparedRawOrdinaryAssignmentV1 {
         builder: &MirBuilder,
         port: &mut Port,
         statement: ASTNode,
+        destination: Option<RawNoDisplacedHomeV1>,
     ) -> Result<Self, String> {
         let ASTNode::Assignment { target, .. } = &statement else {
             unreachable!("ordinary assignment dispatch")
         };
+        if destination.is_some() && !matches!(target.as_ref(), ASTNode::Variable { .. }) {
+            return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
+        }
         let route = match target.as_ref() {
             ASTNode::Variable { .. } => {
                 let value_source = port.prepare_expression_child_source_v1(
@@ -80,7 +85,7 @@ impl PreparedRawOrdinaryAssignmentV1 {
                     unreachable!()
                 };
                 PreparedRawOrdinaryAssignmentRouteV1::Variable {
-                    input: RawLegacyVariableAssignmentInputV1::new(name, *value),
+                    input: RawLegacyVariableAssignmentInputV1::new(name, *value).with_no_displaced_home(destination),
                     value_source,
                 }
             }
@@ -256,10 +261,14 @@ pub(super) fn try_build_with_port_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
     ast: ASTNode,
+    destination: Option<RawNoDisplacedHomeV1>,
 ) -> Result<StatementSurfaceDispatch, String>
 where
     Port: RawExpressionDispatchPortV1,
 {
+    if destination.is_some() && !matches!(&ast, ASTNode::Assignment { .. }) {
+        return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
+    }
     match ast {
         node @ ASTNode::Program { .. } => {
             let source = port.prepare_body_child_source_v1(
@@ -388,6 +397,9 @@ where
         }
         node @ ASTNode::Assignment { .. } => {
             if let Some(store) = port.take_construction_store_v1()? {
+                if destination.is_some() {
+                    return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
+                }
                 let rhs = if matches!(
                     store.rhs(),
                     crate::mir::normal_callable_semantic_package::ConstructionStoreRhsV1::ProviderConstruction { .. }
@@ -411,7 +423,7 @@ where
                 };
                 return Ok(StatementSurfaceDispatch::Lowered(rhs));
             }
-            let prepared = PreparedRawOrdinaryAssignmentV1::prepare(builder, port, node)?;
+            let prepared = PreparedRawOrdinaryAssignmentV1::prepare(builder, port, node, destination)?;
             Ok(StatementSurfaceDispatch::Lowered(
                 lower_prepared_raw_ordinary_assignment_with_port_v1(builder, port, prepared)?,
             ))

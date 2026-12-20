@@ -491,6 +491,17 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         input, is_app_main, no_sites, no_map_or_owner_loan, &static_source_sites,
                     ),
                 );
+                let retained_home_prefixes = || {
+                    issue_new_home_prefixes_with_arguments_v1(
+                        input, &new_sites, &result_sites,
+                        batch_params().map(|row| (row.ordinal, row.binding, row.kind.clone(), row.demand)),
+                        entry_home,
+                        borrowed_formal_source.as_ref().ok().and_then(|source| {
+                            source.lend_source_value_class_facts_v1(input.owner())
+                        }),
+                    )
+                };
+                let mut plain_prefix = None;
                 completion_seed::issue_plain_completion(
                     input,
                     declaration,
@@ -502,6 +513,14 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     &mut seeds,
                     &mut root_completion,
                     &mut root_terminal_relation,
+                    || {
+                        if route.walks() {
+                            return Vec::new();
+                        }
+                        let (prefixes, arguments, results, writes) = retained_home_prefixes();
+                        plain_prefix = Some((prefixes, arguments, results));
+                        writes
+                    },
                 )?;
                 // The borrowed-actuals probe is an issuance for other functions, not a route (S3b-R6).
                 if !route.walks() && has_borrowed_source_calls {
@@ -517,15 +536,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     }
                 }
                 drop(probe);
-                let retained_home_prefixes = || {
-                    issue_new_home_prefixes_with_arguments_v1(
-                        input, &new_sites, &result_sites,
-                        batch_params().map(|row| (row.ordinal, row.binding, row.kind.clone(), row.demand)),
-                        entry_home,
-                        borrowed_formal_source.as_ref().ok().and_then(|source| {
-                            source.lend_source_value_class_facts_v1(input.owner())
-                        }),
-                    )
+                let prefixes_without_completion = || {
+                    let (prefixes, arguments, results, _) = retained_home_prefixes();
+                    (prefixes, arguments, results)
                 };
                 let (home_prefixes, argument_observations, result_prefixes) = if route.walks() {
 
@@ -668,11 +681,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                     }));
                             }
                             root_completion = Some(Err(error));
-                            retained_home_prefixes()
+                            prefixes_without_completion()
                         }
                     }
                 } else {
-                    retained_home_prefixes()
+                    plain_prefix.unwrap_or_else(prefixes_without_completion)
                 };
                 Ok((
                     candidates,
