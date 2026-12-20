@@ -14,7 +14,7 @@ pub(crate) mod memory;
 #[path = "dce/tests/mod.rs"]
 mod tests;
 
-use crate::mir::{MirFunction, MirModule, ValueId};
+use crate::mir::{BasicBlockId, MirFunction, MirModule, ValueId};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Draft-validated source-consumed producer roots. DCE retains their liveness;
@@ -109,30 +109,45 @@ pub(crate) fn eliminate_dead_code_in_function(function: &mut MirFunction) -> usi
 
 fn propagate_used_values(
     function: &MirFunction,
-    reachable_blocks: &HashSet<crate::mir::BasicBlockId>,
+    reachable_blocks: &HashSet<BasicBlockId>,
     used_values: &mut LiveValueSet,
 ) {
     let mut uses_by_dst = UsesByDst::default();
-    for (bid, block) in &function.blocks {
-        if !reachable_blocks.contains(bid) {
-            continue;
-        }
-        for instruction in &block.instructions {
-            let Some(dst) = instruction.dst_value() else {
-                continue;
-            };
-            uses_by_dst.insert(dst, instruction.used_values());
-        }
+    for (dst, uses) in reachable_definition_uses(function, reachable_blocks) {
+        uses_by_dst.insert(dst, uses);
     }
+    propagate_definition_uses(
+        used_values.iter().copied().collect(),
+        |value| uses_by_dst.get(value),
+        |value| used_values.insert(value),
+    );
+}
 
-    let mut worklist: Vec<_> = used_values.iter().copied().collect();
+pub(super) fn reachable_definition_uses<'a>(
+    function: &'a MirFunction,
+    reachable_blocks: &'a HashSet<BasicBlockId>,
+) -> impl Iterator<Item = (ValueId, Vec<ValueId>)> + 'a {
+    function
+        .blocks
+        .iter()
+        .filter(|(id, _)| reachable_blocks.contains(id))
+        .flat_map(|(_, block)| &block.instructions)
+        .filter_map(|instruction| {
+            let dst = instruction.dst_value()?;
+            Some((dst, instruction.used_values()))
+        })
+}
+
+pub(super) fn propagate_definition_uses<'a>(
+    mut worklist: Vec<ValueId>,
+    definition_uses: impl Fn(ValueId) -> Option<&'a [ValueId]>,
+    mut mark_live: impl FnMut(ValueId) -> bool,
+) {
     while let Some(value) = worklist.pop() {
-        let Some(used_by_definition) = uses_by_dst.get(value) else {
-            continue;
-        };
-        for used in used_by_definition {
-            if used_values.insert(*used) {
-                worklist.push(*used);
+        let operands = definition_uses(value).unwrap_or_default();
+        for &operand in operands {
+            if mark_live(operand) {
+                worklist.push(operand);
             }
         }
     }
