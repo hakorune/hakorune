@@ -303,7 +303,7 @@ fn completed_object_handoff_missing_leaf_does_not_hide_later_corrupt_sibling() {
         .collect();
     assert_eq!(children.len(), 2);
     let ledger = &package.ordinary_new_claim_ledger;
-    let mut claims = ledger.unacquired_new.result_mut_for_test();
+    let mut claims = ledger.unacquired_new.result.rows_mut_for_test();
     let removed = claims.remove(&children[0]).unwrap();
     let foreign_prefix = removed.home_prefix().unwrap().clone();
     drop(claims);
@@ -311,7 +311,7 @@ fn completed_object_handoff_missing_leaf_does_not_hide_later_corrupt_sibling() {
         check(&package, &value).unwrap(),
         ObjectReturnHandoffAvailabilityV1::Unavailable(ObjectReturnHandoffUnavailableV1::Leaf)
     ));
-    let mut claims = ledger.unacquired_new.result_mut_for_test();
+    let mut claims = ledger.unacquired_new.result.rows_mut_for_test();
     claims.get_mut(&children[1]).unwrap().home_prefix = Ok(foreign_prefix);
     drop(claims);
     assert!(check(&package, &value)

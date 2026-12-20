@@ -334,7 +334,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Some(row.object());
         }
         self.unacquired_new
-            .with_result_v1(site, |claim| claim.map(|claim| claim.core().object()))
+            .result.with(site, |claim| claim.map(|claim| claim.core().object()))
     }
 
     /// Begin emission for a handle-result local `Call`: the sealed

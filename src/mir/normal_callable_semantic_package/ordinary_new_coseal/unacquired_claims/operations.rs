@@ -8,20 +8,8 @@ impl UnacquiredNewClaimsV1 {
         result: Box<[OrdinaryNewResultClaimV1]>,
     ) -> Self {
         Self {
-            local: RefCell::new(
-                local
-                    .into_vec()
-                    .into_iter()
-                    .map(|claim| (claim.core().site().clone(), claim))
-                    .collect(),
-            ),
-            result: RefCell::new(
-                result
-                    .into_vec()
-                    .into_iter()
-                    .map(|claim| (claim.core.site.clone(), claim))
-                    .collect(),
-            ),
+            local: UnacquiredRowsV1::issue(local, |claim| &claim.core),
+            result: UnacquiredRowsV1::issue(result, |claim| &claim.core),
         }
     }
 
@@ -59,34 +47,24 @@ impl UnacquiredNewClaimsV1 {
 
     fn cores_mut(&mut self) -> impl Iterator<Item = &mut OrdinaryNewClaimCoreV1> {
         self.local
+            .rows
             .get_mut()
             .values_mut()
             .map(|claim| &mut claim.core)
-            .chain(
-                self.result
-                    .get_mut()
-                    .values_mut()
-                    .map(|claim| &mut claim.core),
-            )
+            .chain(self.result.rows.get_mut().values_mut().map(|claim| &mut claim.core))
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn is_empty(
         &self,
     ) -> bool {
-        self.local.borrow().is_empty() && self.result.borrow().is_empty()
+        self.local.rows.borrow().is_empty() && self.result.rows.borrow().is_empty()
     }
 
     /// Whether the local claim at `site` still awaits its take.
+    /// The one question builder asks; every other row question stays in the
+    /// co-seal.
     pub(in crate::mir) fn has_local_v1(&self, site: &OwnedExprSiteV1) -> bool {
-        self.local.borrow().contains_key(site)
-    }
-
-    /// Whether the return-position claim at `site` still awaits its take.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn has_result_v1(
-        &self,
-        site: &OwnedExprSiteV1,
-    ) -> bool {
-        self.result.borrow().contains_key(site)
+        self.local.has(site)
     }
 
     /// Whether any unacquired claim belongs to `owner`: an original New
@@ -98,9 +76,10 @@ impl UnacquiredNewClaimsV1 {
         owner: FunctionOwnerIdV1,
     ) -> bool {
         self.local
+            .rows
             .borrow()
             .keys()
-            .chain(self.result.borrow().keys())
+            .chain(self.result.rows.borrow().keys())
             .any(|site| site.owner() == owner)
     }
 
@@ -112,10 +91,10 @@ impl UnacquiredNewClaimsV1 {
         &self,
         mut visit: impl FnMut(&OrdinaryNewClaimCoreV1) -> Result<(), E>,
     ) -> Result<(), E> {
-        for claim in self.local.borrow().values() {
+        for claim in self.local.rows.borrow().values() {
             visit(&claim.core)?;
         }
-        for claim in self.result.borrow().values() {
+        for claim in self.result.rows.borrow().values() {
             visit(&claim.core)?;
         }
         Ok(())
@@ -126,7 +105,7 @@ impl UnacquiredNewClaimsV1 {
         &self,
         visit: impl FnMut(&OrdinaryNewResultClaimV1),
     ) {
-        self.result.borrow().values().for_each(visit);
+        self.result.rows.borrow().values().for_each(visit);
     }
 
     /// The first unacquired local claim (in site order) that `pick` accepts.
@@ -137,95 +116,65 @@ impl UnacquiredNewClaimsV1 {
         mut pick: impl FnMut(&OrdinaryNewAdmissionClaimV1) -> bool,
         read: impl FnOnce(Option<&OrdinaryNewAdmissionClaimV1>) -> T,
     ) -> T {
-        read(self.local.borrow().values().find(|claim| pick(claim)))
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn with_local_v1<
-        T,
-    >(
-        &self,
-        site: &OwnedExprSiteV1,
-        read: impl FnOnce(Option<&OrdinaryNewAdmissionClaimV1>) -> T,
-    ) -> T {
-        read(self.local.borrow().get(site))
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn with_result_v1<
-        T,
-    >(
-        &self,
-        site: &OwnedExprSiteV1,
-        read: impl FnOnce(Option<&OrdinaryNewResultClaimV1>) -> T,
-    ) -> T {
-        read(self.result.borrow().get(site))
-    }
-
-    /// The one take of the local claim at `site`. `None` when no row awaits;
-    /// otherwise `accept` checks the row and records its pending commit, and
-    /// only then is the row removed. A refused take keeps the row.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn take_local_v1<
-        E,
-    >(
-        &self,
-        site: &OwnedExprSiteV1,
-        accept: impl FnOnce(&OrdinaryNewAdmissionClaimV1) -> Result<(), E>,
-    ) -> Option<Result<OrdinaryNewAdmissionClaimV1, E>> {
-        take(&self.local, site, accept)
-    }
-
-    /// The one take of the return-position claim at `site`, as `take_local_v1`.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn take_result_v1<
-        E,
-    >(
-        &self,
-        site: &OwnedExprSiteV1,
-        accept: impl FnOnce(&OrdinaryNewResultClaimV1) -> Result<(), E>,
-    ) -> Option<Result<OrdinaryNewResultClaimV1, E>> {
-        take(&self.result, site, accept)
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::normal_callable_semantic_package) fn local_for_test(
-        &self,
-    ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>> {
-        self.local.borrow()
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::normal_callable_semantic_package) fn result_for_test(
-        &self,
-    ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>> {
-        self.result.borrow()
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::normal_callable_semantic_package) fn result_mut_for_test(
-        &self,
-    ) -> std::cell::RefMut<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>> {
-        self.result.borrow_mut()
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::normal_callable_semantic_package) fn local_mut_for_test(
-        &self,
-    ) -> std::cell::RefMut<'_, BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>> {
-        self.local.borrow_mut()
+        read(self.local.rows.borrow().values().find(|claim| pick(claim)))
     }
 }
 
-fn take<C, E>(
-    rows: &RefCell<BTreeMap<OwnedExprSiteV1, C>>,
-    site: &OwnedExprSiteV1,
-    accept: impl FnOnce(&C) -> Result<(), E>,
-) -> Option<Result<C, E>> {
-    let available = rows.borrow();
-    let claim = available.get(site)?;
-    if let Err(error) = accept(claim) {
-        return Some(Err(error));
+impl<C> UnacquiredRowsV1<C> {
+    fn issue(claims: Box<[C]>, core: impl Fn(&C) -> &OrdinaryNewClaimCoreV1) -> Self {
+        let rows = claims.into_vec().into_iter().map(|claim| (core(&claim).site().clone(), claim));
+        Self { rows: RefCell::new(rows.collect()) }
     }
-    drop(available);
-    Some(Ok(rows
-        .borrow_mut()
-        .remove(site)
-        .expect("claim remained present after the checked lookup")))
+
+    /// Whether the claim at `site` still awaits its take.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn has(
+        &self,
+        site: &OwnedExprSiteV1,
+    ) -> bool {
+        self.rows.borrow().contains_key(site)
+    }
+
+    /// A read-only loan of the claim at `site`, inside `read`.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn with<T>(
+        &self,
+        site: &OwnedExprSiteV1,
+        read: impl FnOnce(Option<&C>) -> T,
+    ) -> T {
+        read(self.rows.borrow().get(site))
+    }
+
+    /// The one take of the claim at `site`. `None` when no row awaits;
+    /// otherwise `accept` checks the row and records its pending commit, and
+    /// only then is the row removed. A refused take keeps the row.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn take<E>(
+        &self,
+        site: &OwnedExprSiteV1,
+        accept: impl FnOnce(&C) -> Result<(), E>,
+    ) -> Option<Result<C, E>> {
+        let available = self.rows.borrow();
+        let claim = available.get(site)?;
+        if let Err(error) = accept(claim) {
+            return Some(Err(error));
+        }
+        drop(available);
+        Some(Ok(self
+            .rows
+            .borrow_mut()
+            .remove(site)
+            .expect("claim remained present after the checked lookup")))
+    }
+
+    #[cfg(test)]
+    pub(in crate::mir::normal_callable_semantic_package) fn rows_for_test(
+        &self,
+    ) -> std::cell::Ref<'_, BTreeMap<OwnedExprSiteV1, C>> {
+        self.rows.borrow()
+    }
+
+    #[cfg(test)]
+    pub(in crate::mir::normal_callable_semantic_package) fn rows_mut_for_test(
+        &self,
+    ) -> std::cell::RefMut<'_, BTreeMap<OwnedExprSiteV1, C>> {
+        self.rows.borrow_mut()
+    }
 }

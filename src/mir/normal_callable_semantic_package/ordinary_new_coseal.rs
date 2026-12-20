@@ -308,8 +308,18 @@ mod unacquired_claims {
     /// the ledger: readers get questions and read-only loans inside a closure.
     #[derive(Debug)]
     pub(in crate::mir) struct UnacquiredNewClaimsV1 {
-        local: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewAdmissionClaimV1>>,
-        result: RefCell<BTreeMap<OwnedExprSiteV1, OrdinaryNewResultClaimV1>>,
+        pub(in crate::mir::normal_callable_semantic_package) local:
+            UnacquiredRowsV1<OrdinaryNewAdmissionClaimV1>,
+        pub(in crate::mir::normal_callable_semantic_package) result:
+            UnacquiredRowsV1<OrdinaryNewResultClaimV1>,
+    }
+
+    /// One kind of unacquired claim by exact site. Its questions, loans and
+    /// take are the same for both kinds and open only to the co-seal; what
+    /// one kind alone answers stays on `UnacquiredNewClaimsV1`.
+    #[derive(Debug)]
+    pub(in crate::mir::normal_callable_semantic_package) struct UnacquiredRowsV1<C> {
+        rows: RefCell<BTreeMap<OwnedExprSiteV1, C>>,
     }
 
     mod operations;

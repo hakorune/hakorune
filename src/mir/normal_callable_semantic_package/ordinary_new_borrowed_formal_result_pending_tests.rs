@@ -213,7 +213,7 @@ fn field_array_result_retains_one_read_and_all_original_returns() {
         assert_eq!(read.is_count(), body.contains("length()"));
         assert_eq!(read.provider().owner(), "Page");
         if body.contains("new Handle") {
-            let claims = ledger.unacquired_new.local_for_test();
+            let claims = ledger.unacquired_new.local.rows_for_test();
             let arguments: Vec<_> = claims.values().flat_map(|claim| claim.core.argument_rows().into_iter().flatten())
                 .filter_map(|argument| argument.field_array_read().map(|source| (argument, source))).collect();
             assert_eq!(arguments.len(), 2, "both New uses retain the original Array read");
@@ -342,7 +342,7 @@ fn provider_birth_record_refuses_an_unconnected_field_read_argument() {
     let text = "box Handle { n: i64 birth(n) { me.n = n } } box Page { values: ArrayBox = new ArrayBox() birth() { } probe(handle): i64 { if handle <= 0 { return 0 } me.values.set(0, 7) local v = me.values.get(0) local h = new Handle(v) local peer = new Handle(v) return v } relay(handle): i64 { if handle <= 0 { return 0 } return me.probe(handle) } } static box Main { main() { local scalar = 7 local h = new Handle(scalar) return 0 } }";
     let package = issue_fixture(text);
     let ledger = &package.ordinary_new_claim_ledger;
-    let argument = ledger.unacquired_new.local_for_test().values()
+    let argument = ledger.unacquired_new.local.rows_for_test().values()
         .flat_map(|claim| claim.core.argument_rows().into_iter().flatten())
         .find(|argument| argument.field_array_read().is_some())
         .expect("a New argument retaining the original Array read")
