@@ -334,3 +334,25 @@ fn qualified_scalar_family_keeps_preflight_and_retained_loss_fail_closed() {
         ledger.borrowed_i64_results.get_mut(&original.callee).unwrap().as_mut().unwrap().source_facts = saved;
     }
 }
+
+/// A provider record has no field-read wiring: an argument that carries the
+/// original Array read is refused instead of recorded.
+#[test]
+fn provider_birth_record_refuses_an_unconnected_field_read_argument() {
+    let text = "box Handle { n: i64 birth(n) { me.n = n } } box Page { values: ArrayBox = new ArrayBox() birth() { } probe(handle): i64 { if handle <= 0 { return 0 } me.values.set(0, 7) local v = me.values.get(0) local h = new Handle(v) local peer = new Handle(v) return v } relay(handle): i64 { if handle <= 0 { return 0 } return me.probe(handle) } } static box Main { main() { local scalar = 7 local h = new Handle(scalar) return 0 } }";
+    let package = issue_fixture(text);
+    let ledger = &package.ordinary_new_claim_ledger;
+    let argument = ledger.unacquired_new.local_for_test().values()
+        .flat_map(|claim| claim.core.argument_rows().into_iter().flatten())
+        .find(|argument| argument.field_array_read().is_some())
+        .expect("a New argument retaining the original Array read")
+        .clone();
+    let handoff = ledger.birth_abi_handoffs.borrow().values()
+        .find(|handoff| handoff.owner() != argument.owner())
+        .expect("a Birth ABI of another owner")
+        .clone();
+    let error = ledger.record_provider_birth(argument.new_site().clone(), handoff.object(), handoff,
+        crate::mir::ValueId::new(1), vec![(argument, crate::mir::ValueId::new(2))]).unwrap_err();
+    assert!(error.contains("provider-argument-read-unconnected"), "{error}");
+    assert!(ledger.provider_births.borrow().is_empty());
+}

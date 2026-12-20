@@ -710,3 +710,65 @@ fn late_constructor_plan_refusals_keep_every_claim_and_abi_row() {
     );
     assert_eq!(snapshot(ledger), before);
 }
+
+/// Answer rn1rest §4-1: a local claim takes its Birth ABI out before the
+/// target check. A foreign ABI is refused as Mismatch and stays consumed; the
+/// claim itself stays unacquired, and another site keeps its own ABI.
+#[test]
+fn claim_target_mismatch_consumes_the_birth_abi() {
+    let package = super::super::brand_catalog_tests::issue_with_brand_catalog(
+        "box A { v: i64\nbirth(v) { me.v = v } }\n\
+         box B { v: i64\nbirth(v) { me.v = v } }\n\
+         static box Main { main() { local a = new A(1)\nlocal b = new B(2)\nreturn 0 } }",
+    )
+    .unwrap();
+    let mut package = package;
+    let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
+    let sites: Vec<_> = ledger.birth_abi_handoffs.borrow().keys().cloned().collect();
+    let [first, second] = sites.as_slice() else { panic!("two Birth ABIs: {sites:?}") };
+    let (first_class, second_class) = {
+        let abis = ledger.birth_abi_handoffs.borrow();
+        (abis[first].target().owner().to_owned(), abis[second].target().owner().to_owned())
+    };
+    assert_ne!(first_class, second_class, "two different Birth targets");
+    let foreign = ledger.birth_abi_handoffs.borrow()[second].clone();
+    ledger.birth_abi_handoffs.borrow_mut().insert(first.clone(), foreign);
+    assert_eq!(ledger.try_take(first, &first_class, 1), Err(OrdinaryNewClaimTakeErrorV1::Mismatch));
+    assert!(!ledger.birth_abi_handoffs.borrow().contains_key(first), "the ABI was taken out before the check");
+    assert!(ledger.unacquired_new.has_local_v1(first), "a refused take keeps the claim");
+    assert!(ledger.birth_abi_handoffs.borrow().contains_key(second), "another site keeps its ABI");
+}
+
+/// The provider record keeps its own refusals: a site in the callee's owner,
+/// and an argument whose ordinal, New site or owner drifted.
+#[test]
+fn provider_birth_record_refuses_owner_and_argument_drift() {
+    let package = super::super::brand_catalog_tests::issue_with_brand_catalog(
+        "box Inner { v: i64\nbirth(v) { me.v = v } }\n\
+         box Outer { init { inner }\nbirth() { me.inner = new Inner(7) } }\n\
+         static box Main { main() { local o = new Outer()\nreturn 0 } }",
+    )
+    .unwrap();
+    let ledger = &package.ordinary_new_claim_ledger;
+    let site = ledger.birth_site_index.borrow().keys().next().expect("one indexed site").clone();
+    let (_, handoff) = ledger.take_birth_site_recipe(&site, "Inner", 1).unwrap().expect("verified recipe");
+    let object = handoff.object();
+    let receiver = crate::mir::ValueId::new(1);
+    let callee_site = OwnedExprSiteV1::new(handoff.owner(), site.site().clone());
+    let error = ledger.record_provider_birth(callee_site, object, handoff.clone(), receiver, Vec::new()).unwrap_err();
+    assert!(error.contains("provider-birth-owner-drift"), "{error}");
+    let argument = |ordinal, new_site: &OwnedExprSiteV1| OrdinaryNewTrivialArgumentV1::new(
+        new_site.owner(), new_site.clone(), ordinal, site.site().clone(),
+        crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentKindV1::Integer(7),
+    );
+    let foreign = OwnedExprSiteV1::new(site.owner(), SourceExprSiteV1::from_node(
+        SourceNodeSiteV1::from_segments(vec![SourcePathSegmentV1::Body(9)])));
+    for arguments in [vec![argument(1, &site)], vec![argument(0, &foreign)]] {
+        let arguments = arguments.into_iter().map(|row| (row, crate::mir::ValueId::new(2))).collect();
+        let error = ledger.record_provider_birth(site.clone(), object, handoff.clone(), receiver, arguments).unwrap_err();
+        assert!(error.contains("provider-birth-argument-drift"), "{error}");
+    }
+    assert!(ledger.provider_births.borrow().is_empty(), "no refused record is kept");
+    ledger.record_provider_birth(site.clone(), object, handoff, receiver, vec![(argument(0, &site), crate::mir::ValueId::new(2))]).unwrap();
+    assert_eq!(ledger.provider_births.borrow().len(), 1);
+}
