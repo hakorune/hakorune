@@ -34,16 +34,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         emission: crate::mir::builder::MainArgumentsEmissionV1,
     ) -> Result<(), String> {
-        let owner = self
-            .root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
-            .map(|row| row.owner())
-            .ok_or_else(|| fault("root-completion"))?;
-        let source = self.main_arguments_source.as_ref().ok_or_else(|| fault("source-missing"))?;
-        if !emission.corroborates_source(owner, source) {
-            return Err(fault("source-mismatch"));
-        }
+        corroborate_main_arguments_v1(self, &emission)?;
         let mut slot = self.main_arguments.borrow_mut();
         if slot.is_some() {
             return Err(fault("duplicate-entry"));
@@ -97,16 +88,21 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(emission) = slot.as_ref() else {
             return Ok(Vec::new());
         };
-        let owner = self
-            .root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
-            .map(|row| row.owner())
-            .ok_or_else(|| fault("root-completion"))?;
-        let source = self.main_arguments_source.as_ref().ok_or_else(|| fault("source-missing"))?;
-        if !emission.corroborates_source(owner, source) {
-            return Err(fault("source-mismatch"));
-        }
+        corroborate_main_arguments_v1(self, emission)?;
         emission.projected_bindings(function, map)
     }
+}
+
+/// The emission matches the root completion's owner and R's one source.
+fn corroborate_main_arguments_v1(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    emission: &crate::mir::builder::MainArgumentsEmissionV1,
+) -> Result<(), String> {
+    let owner = ledger.root_completion.as_ref().and_then(|row| row.as_ref().ok())
+        .map(|row| row.owner()).ok_or_else(|| fault("root-completion"))?;
+    let source = ledger.main_arguments_source.as_ref().ok_or_else(|| fault("source-missing"))?;
+    if !emission.corroborates_source(owner, source) {
+        return Err(fault("source-mismatch"));
+    }
+    Ok(())
 }
