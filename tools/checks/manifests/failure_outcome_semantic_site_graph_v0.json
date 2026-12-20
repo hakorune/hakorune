@@ -1121,6 +1121,14 @@
       "token": "ConstValue::Null"
     },
     {
+      "evidence": "value: ConstValue::Void,",
+      "evidence_id": "src/mir/builder/normal_default_root_final_validation.rs:672:ConstValue::Void",
+      "evidence_kind": "mir_constant_carrier",
+      "line": 672,
+      "source_path": "src/mir/builder/normal_default_root_final_validation.rs",
+      "token": "ConstValue::Void"
+    },
+    {
       "evidence": "value: crate::mir::ConstValue::Void,",
       "evidence_id": "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
@@ -3012,6 +3020,7 @@
         "src/mir/builder/emission/constant_type.rs:90:ConstValue::Null",
         "src/mir/builder/emission/constant_type.rs:91:ConstValue::Void",
         "src/mir/builder/normal_callable_construction_state/validation.rs:601:ConstValue::Null",
+        "src/mir/builder/normal_default_root_final_validation.rs:672:ConstValue::Void",
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
         "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:348:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:294:ConstValue::Null",
@@ -3108,6 +3117,7 @@
         "src/mir/builder/emission/constant_type.rs:115:ConstValue::Void",
         "src/mir/builder/emission/constant_type.rs:71:ConstValue::Void",
         "src/mir/builder/emission/constant_type.rs:91:ConstValue::Void",
+        "src/mir/builder/normal_default_root_final_validation.rs:672:ConstValue::Void",
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
         "src/mir/builder/port_aware_function_draft_impl/implicit_end.rs:55:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Void",

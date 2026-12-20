@@ -5,7 +5,9 @@
 //! physical lowering order; it does not issue a new source authority.
 
 use super::normal_callable_semantic_lowering_state::construction::RetainedConstructionDrafts;
-use super::normal_default_root_catalog_lifecycle::final_validation::RootValidation;
+use super::normal_default_root_catalog_lifecycle::final_validation::{
+    RootValidation, ScriptRootResultCheckV1,
+};
 use crate::ast::ASTNode;
 use crate::mir::builder::main_expansion::VerifiedRawRootExpansionV1;
 use crate::mir::builder::module_invocation_identity::ModuleInvocationBrandV1;
@@ -14,7 +16,7 @@ use crate::mir::builder::normal_script_pre_effect_source_observation::CanonicalS
 use crate::mir::builder::pinned_text_invocation_binding::PinnedTextCompileInvocationBindingRefV1;
 use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
 use crate::mir::builder::program_root_lowering::{
-    NormalCallableSemanticPackageMode, NormalScriptRootLoweringMode,
+    NormalCallableSemanticPackageMode, NormalScriptRootLoweringMode, ProgramRootCompletionV1,
 };
 use crate::mir::builder::program_root_work_plan::PreparedProgramRootWorkPlanPartsV1;
 use crate::mir::builder::{
@@ -121,50 +123,58 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
         .map(|function| function.entry_block);
     let phi_source_ledger = root_new_ledger.clone();
     let mut root_validation = RootValidation::Absent;
-    let module = match completion {
-        super::program_root_lowering::ProgramRootCompletionV1::WrapperBody(result_value) => builder
-            .finalize_module_with_root_validation(
-                result_value,
-                phi_source_ledger.as_deref(),
-                |function| {
-                    let observation = match &root_new_ledger {
-                        Some(ledger) => ledger.validate_finalized_new_root(function)?,
-                        None => crate::mir::function::RootOrdinaryNewObservation::NotIssued,
-                    };
-                    root_validation = match (script_source, root_new_ledger) {
-                        (Some(mut source), _) => {
-                            let Some(entry) = root_entry else {
-                                return Err("[freeze:contract][script-source/root-missing]".into());
-                            };
-                            if function.entry_block != entry
-                                || !matches!(
-                                    observation,
-                                    crate::mir::function::RootOrdinaryNewObservation::NotIssued
-                                )
-                            {
-                                return Err(
-                                    "[freeze:contract][script-source/root-owner-drift]".into()
-                                );
-                            }
-                            source.bind_script_root(function)?;
-                            RootValidation::Script {
-                                key: function.signature.name.clone(),
-                                entry,
-                                source,
-                            }
-                        }
-                        (None, Some(ledger)) => RootValidation::OrdinaryNew {
-                            key: function.signature.name.clone(),
-                            ledger,
-                        },
-                        (None, None) => RootValidation::Absent,
-                    };
-                    Ok(observation)
-                },
-            )
-            .map_err(|error| {
-                NormalDefaultRootCatalogLifecycleErrorV1::FinalizeModule(error.into())
-            })?,
+    let (result_value, normal_tail) = match completion {
+        ProgramRootCompletionV1::WrapperBody(value) => (value, None),
+        ProgramRootCompletionV1::ScriptBody {
+            wrapper_value,
+            normal_tail,
+        } => (wrapper_value, normal_tail),
     };
+    let module = builder
+        .finalize_module_with_root_validation(
+            result_value,
+            phi_source_ledger.as_deref(),
+            |function| {
+                let observation = match &root_new_ledger {
+                    Some(ledger) => ledger.validate_finalized_new_root(function)?,
+                    None => crate::mir::function::RootOrdinaryNewObservation::NotIssued,
+                };
+                root_validation = match (script_source, root_new_ledger) {
+                    (Some(mut source), _) => {
+                        let Some(entry) = root_entry else {
+                            return Err("[freeze:contract][script-source/root-missing]".into());
+                        };
+                        if function.entry_block != entry
+                            || !matches!(
+                                observation,
+                                crate::mir::function::RootOrdinaryNewObservation::NotIssued
+                            )
+                        {
+                            return Err(
+                                "[freeze:contract][script-source/root-owner-drift]".into()
+                            );
+                        }
+                        source.bind_script_root(function)?;
+                        let result = ScriptRootResultCheckV1::bind(function, normal_tail)?;
+                        RootValidation::Script {
+                            key: function.signature.name.clone(),
+                            entry,
+                            source,
+                            result: Some(result),
+                            finalized: None,
+                        }
+                    }
+                    (None, Some(ledger)) => RootValidation::OrdinaryNew {
+                        key: function.signature.name.clone(),
+                        ledger,
+                    },
+                    (None, None) => RootValidation::Absent,
+                };
+                Ok(observation)
+            },
+        )
+        .map_err(|error| {
+            NormalDefaultRootCatalogLifecycleErrorV1::FinalizeModule(error.into())
+        })?;
     Ok((module, root_validation, construction))
 }

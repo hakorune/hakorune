@@ -272,12 +272,14 @@ fn lower_compatibility_root(
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None, None, None,
     )?;
-    let ProgramRootCompletionV1::WrapperBody(value) =
-        builder.lower_prepared_program_root_with_callable_port_v1(
+    let completion = builder.lower_prepared_program_root_with_callable_port_v1(
             work.into_parts(), root, expansion, &materialization,
             &crate::mir::builder::NormalRuntimeInputSnapshotV1::empty(), declaration_facts, port,
         )?;
-    Ok(value)
+    Ok(match completion {
+        ProgramRootCompletionV1::WrapperBody(value) => value,
+        ProgramRootCompletionV1::ScriptBody { wrapper_value, .. } => wrapper_value,
+    })
 }
 
 #[test]

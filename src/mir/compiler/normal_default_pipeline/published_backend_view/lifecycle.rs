@@ -7,6 +7,7 @@
 use super::super::lifecycle_admission::fault;
 use hakorune_mir_defs::SameModuleCallableNamespaceV1;
 
+use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
 use crate::mir::{Callee, MirInstruction};
 
 use super::{PublishedMirBackendView, PublishedMirBackendViewErrorV1};
@@ -59,10 +60,18 @@ impl<'module> PublishedMirBackendView<'module> {
                 .map_err(|error| error.to_string());
         };
         handoff.validate_named_arrays(self.module)?;
+        let callable_key = match handoff {
+            FinalizedRootHandoffV1::Script { root, .. } => {
+                root.bind(self.module)?;
+                None
+            }
+            FinalizedRootHandoffV1::Module { .. } => None,
+            FinalizedRootHandoffV1::Callable { root_key, .. } => Some(root_key.as_str()),
+        };
         self = self
-            .bind_retained_root(handoff.root_key())
+            .bind_retained_root(callable_key)
             .map_err(|error| error.to_string())?;
-        if handoff.root_key().is_none() {
+        if callable_key.is_none() {
             self.retained_handoff = Some(handoff);
             return Ok(self);
         }
