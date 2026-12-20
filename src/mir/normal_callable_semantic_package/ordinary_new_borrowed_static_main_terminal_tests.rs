@@ -33,16 +33,24 @@ fn try_closed_package(
     ).map_err(|error| format!("{error:?}"))
 }
 
-#[test]
-fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
-    let text = std::fs::read_to_string(
+fn size_class_text() -> String {
+    std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("lang/src/hako_alloc/memory/size_class_box.hako"),
     )
-    .unwrap();
-    let package = closed_package(&format!(
-        "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
-    ));
+    .unwrap()
+}
+
+/// The size-class library with a Main that returns `SizeClassBox.size_to_bin(9)`.
+fn size_class_main_source() -> String {
+    let text = size_class_text();
+    format!("{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}")
+}
+
+#[test]
+fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
+    let text = size_class_text();
+    let package = closed_package(&size_class_main_source());
     let ledger = &package.ordinary_new_claim_ledger;
     let ingress = ledger.ingress_for_test();
     let owner = ingress.app_main_owner.expect("original AppMain co-seal");
@@ -208,15 +216,9 @@ fn main_qualified_terminal_retains_original_literal_and_checked_packet() {
 
 #[test]
 fn main_terminal_checked_packet_rejects_actual_and_order_drift() {
-    let text = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
-    )
-    .unwrap();
+    let source = size_class_main_source();
     for mutation in 0..5 {
-        let mut package = closed_package(&format!(
-            "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
-        ));
+        let mut package = closed_package(&source);
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         let ingress = ledger.ingress_for_test();
         let owner = ingress.app_main_owner.unwrap();
@@ -265,13 +267,7 @@ fn main_terminal_checked_packet_rejects_actual_and_order_drift() {
 
 #[test]
 fn main_terminal_finish_rejects_foreign_verified_entry_brand() {
-    let text = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
-    )
-    .unwrap();
-    let source =
-        format!("{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}");
+    let source = size_class_main_source();
     let original = closed_package(&source);
     let foreign = closed_package(&source);
     assert!(!original
@@ -300,14 +296,7 @@ fn main_terminal_finish_rejects_foreign_verified_entry_brand() {
 
 #[test]
 fn main_terminal_packet_denies_restored_source_only_actual() {
-    let text = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
-    )
-    .unwrap();
-    let mut package = closed_package(&format!(
-        "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
-    ));
+    let mut package = closed_package(&size_class_main_source());
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let ingress = ledger.ingress_for_test();
     let original = ingress
@@ -476,14 +465,7 @@ fn routed_static_terminal(
 /// local enumeration; a second move and a second writer are refused.
 #[test]
 fn static_terminal_route_moves_to_the_root_packet_once() {
-    let text = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
-    )
-    .unwrap();
-    let package = closed_package(&format!(
-        "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
-    ));
+    let package = closed_package(&size_class_main_source());
     let ledger = &package.ordinary_new_claim_ledger;
     let original = routed_static_terminal(&package);
     let site = original.call_site().clone();
@@ -514,14 +496,7 @@ fn static_terminal_route_moves_to_the_root_packet_once() {
 /// writer; the root move needs a local route.
 #[test]
 fn local_route_admits_only_its_lane_continuation() {
-    let text = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("lang/src/hako_alloc/memory/size_class_box.hako"),
-    )
-    .unwrap();
-    let package = closed_package(&format!(
-        "{text}\nstatic box Main {{ main() {{ return SizeClassBox.size_to_bin(9) }} }}"
-    ));
+    let package = closed_package(&size_class_main_source());
     let site = routed_static_terminal(&package).call_site().clone();
     let mut table = package.ordinary_new_claim_ledger.lifecycle_local_call_sites.borrow().clone();
     table.remove_for_test(&site);
