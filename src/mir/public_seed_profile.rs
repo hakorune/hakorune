@@ -64,7 +64,9 @@ enum Profile {
     LocalArrays,
 }
 
-fn creates_counted_array(function: &MirFunction) -> bool {
+/// Whether a function allocates a counted Array: the seed's profile, and
+/// the public document's version, are chosen from this one answer.
+pub(crate) fn creates_counted_array(function: &MirFunction) -> bool {
     function.blocks.values().any(|block| matches!(
         &block.terminator,
         Some(MirInstruction::Invoke { operation, .. })

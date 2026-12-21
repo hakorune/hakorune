@@ -1,5 +1,6 @@
-//! Checked I64 Array element writes in the canonical document: the approved
-//! `array_element_write` spelling, read back exactly, never a seed.
+//! Checked I64 Array element writes in the public document: the approved
+//! `array_element_write` spelling, read back exactly in v3 (and in v1, which
+//! the old private inputs keep), never a seed.
 use super::*;
 use crate::mir::instruction::{
     ArrayElementWriteValueV1, CountedBoxInvokeOperation, CountedBoxTargetV1, FaultFrameMode,
@@ -125,7 +126,7 @@ fn writes(function: &MirFunction) -> Vec<InvokeOperation> {
 fn canonical_document_round_trips_each_checked_write_surface() {
     let module = written_root(&SURFACES, ArrayElementWriteValueV1::Scalar);
     let document = parse_wire_json(&emit(&module).unwrap()).unwrap();
-    assert_eq!(document["canonical_transport_v1"]["version"], 1, "a write is never in the seed profile");
+    assert_eq!(document["canonical_transport_v1"]["version"], 3, "a public document with an Array is v3");
     let rows: Vec<_> = document["functions"][0]["blocks"].as_array().unwrap().iter()
         .flat_map(|block| block["instructions"].as_array().unwrap().iter())
         .filter(|row| row["operation"]["kind"] == "array_element_write").cloned().collect();
@@ -137,9 +138,12 @@ fn canonical_document_round_trips_each_checked_write_surface() {
     let read = decode_canonical_document(&document, None, None).unwrap().last().map(writes).unwrap();
     assert_eq!(read, writes(&module.functions["main"]));
     assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
-    // A write is outside the seed content, and the v3 grammar has no write row.
+    // A write is outside the seed content, and the seed grammar has no write row.
     assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-profile]")));
-    assert!(decode_canonical_document(&super::array_seed_tests::as_v3(&document), None, None).is_err());
+    let mut seed = document.clone();
+    seed["canonical_transport_v1"]["version"] = json!(2);
+    seed["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
+    assert!(decode_canonical_document(&seed, None, None).is_err());
 }
 
 #[test]

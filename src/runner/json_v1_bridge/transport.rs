@@ -4,6 +4,8 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
+mod array_read_tests;
+#[cfg(test)]
 mod array_seed_tests;
 #[cfg(test)]
 mod array_write_tests;

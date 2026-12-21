@@ -139,6 +139,11 @@ fn emit_instruction(
             return Ok(row);
         }
     }
+    // v3 spells both Array reads; the generic allowlist below knows only
+    // the element read. `canonical_transport::instruction` admitted the row.
+    if let (true, I::ArrayRead { site_id, dst, receiver, operation }) = (transport.boxes(), inst) {
+        return Ok(crate::mir::public_seed_profile::encode_array_read(*site_id, *dst, *receiver, *operation));
+    }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
         || (transport.canonical() && matches!(inst, I::NullCompare { .. }))
     {
