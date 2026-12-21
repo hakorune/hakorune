@@ -27,14 +27,25 @@ fn conflicting_home(earlier: &LiveHomeV1, current: &LiveHomeV1) -> bool {
                 .is_some_and(|origin| earlier.stable_origin() == Some(origin)))
 }
 
+/// What the value returned at an implicit body end means, as the caller's
+/// root result rule defines it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BodyEndValueV1 {
+    /// A declared body's implicit Unit: its producer is the Void constant.
+    Unit,
+    /// A value the root computed before the body end and keeps across cleanup.
+    Retained,
+}
+
 #[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package) struct RootHomeCleanupOrderV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) original_frame:
         Option<(crate::mir::BasicBlockId, crate::mir::MirInstruction)>,
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) implicit_void:
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) body_end_value:
         Option<(
             std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,
             (crate::mir::BasicBlockId, crate::mir::MirInstruction),
+            BodyEndValueV1,
         )>,
     pub(super) installed_map_return: Option<super::map_field_install::InstalledMapReturnEmissionV1>,
     pub(super) null_return: Option<super::null_return::TerminalNullReturnProducerV1>,
@@ -433,7 +444,7 @@ impl RootHomeCleanupOrderV1 {
             scalar_return_read: None,
             return_read: None,
             text_return_hold: None,
-            implicit_void: None,
+            body_end_value: None,
             original_frame: None,
             full: full.into_boxed_slice(),
             normal,

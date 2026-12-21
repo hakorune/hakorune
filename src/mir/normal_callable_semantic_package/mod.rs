@@ -205,7 +205,7 @@ pub(in crate::mir) use ordinary_new_coseal::{
 pub(crate) use ordinary_new_coseal::{
     HomeCleanupActionV1, PreparedRootLexicalCallBindingGroupV1, RootHomeReleaseSubjectV1,
     PreparedStaticTerminalPacketV1, RootHomeFaultSequencesV1,
-    RootHomeReleaseOriginV1,
+    RootHomeReleaseOriginV1, BodyEndValueV1,
 };
 pub(crate) use physical_signature::{
     PhysicalCallableLaneRoleV1, PhysicalCallableLaneV1, PhysicalCallableSignatureRowRefV1,

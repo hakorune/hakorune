@@ -405,6 +405,7 @@ pub(in crate::mir::builder) fn emit_implicit_root_home_exit_v1(
     ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1,
     completion: std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,
     producer: (BasicBlockId, MirInstruction), value: ValueId,
+    meaning: crate::mir::normal_callable_semantic_package::BodyEndValueV1,
 ) -> Result<(), String> {
     use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
     ledger.prepare_implicit_root_home_exit_v1(owner, &completion)?;
@@ -418,7 +419,7 @@ pub(in crate::mir::builder) fn emit_implicit_root_home_exit_v1(
         ledger.record_root_exit_frame_v1(owner, &exit,
             fault_frame_binding_with_port(builder, frame_port, frame)?)?;
     }
-    ledger.record_implicit_root_home_exit_v1(owner, completion, producer,
+    ledger.record_implicit_root_home_exit_v1(owner, completion, producer, meaning,
         emission.origins, emission.bindings)
 }
 

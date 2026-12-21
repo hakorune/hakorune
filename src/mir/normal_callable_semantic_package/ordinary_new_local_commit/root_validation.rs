@@ -617,7 +617,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         result.push(frame.clone());
                     }
                 }
-                if let Some((_, original)) = &order.implicit_void {
+                if let Some((_, original, _)) = &order.body_end_value {
                     result.push(original.clone());
                 }
                 result.extend(

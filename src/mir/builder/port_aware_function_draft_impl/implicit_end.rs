@@ -59,6 +59,7 @@ impl ImplicitCallableEndV1 {
             return Err("[freeze:contract][implicit-exit/void-producer-missing]".into());
         }
         selected::emit_implicit_root_home_exit_v1(builder, &mut *self.state.borrow_mut(),
-            &self.ledger, self.owner, self.completion.clone(), producer, value)
+            &self.ledger, self.owner, self.completion.clone(), producer, value,
+            crate::mir::normal_callable_semantic_package::BodyEndValueV1::Unit)
     }
 }
