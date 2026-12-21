@@ -631,9 +631,34 @@ bash tools/checks/naming_charter_guard.sh
 tools/checks/dev_gate.sh quick
 ```
 
+### HAKORUNE-README-REWRITE-2026-12-001
+
+Status: landed. Supersedes the README path and wording rows of
+HAKORUNE-USER-FACING-DOCS-CANONICALIZATION-001 and the README rows of
+HAKORUNE-README-MODEB-USER-FACING-WORDING-001.
+
+Scope:
+
+```text
+README.md / README.ja.md:
+  rewritten around the one compiler route to closed native executables
+  command examples use target/quick/hakorune: the verified quick-profile build
+    (a release build leaves the kernel archive exports as LLVM bitcode)
+  top note names the binary hakorune (built path or $HAKO_BIN) and keeps
+    nyash and $NYASH_BIN as compatibility aliases
+  the mode-B MIR emit helper is no longer a README route
+    (developer helpers stay in docs/tools/check-scripts-index.md)
+```
+
+Acceptance:
+
+```bash
+bash tools/checks/naming_charter_guard.sh
+```
+
 ### HAKORUNE-README-MODEB-USER-FACING-WORDING-001
 
-Status: landed.
+Status: landed; README rows superseded by HAKORUNE-README-REWRITE-2026-12-001.
 
 Scope:
 

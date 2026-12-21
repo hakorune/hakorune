@@ -476,14 +476,10 @@ guard_require_unique_values "SSOT required token" "${SSOT_REQUIRED_TOKENS[@]}"
 for ssot_token in "${SSOT_REQUIRED_TOKENS[@]}"; do
   require_fixed "$ssot_token" "$SSOT"
 done
-require_fixed 'prefer `target/release/hakorune` or `$HAKO_BIN`' "$README_MD"
-require_fixed '`$NYASH_BIN` remains a compatibility alias' "$README_MD"
-require_fixed "mode-B compatibility parser" "$README_MD"
-require_fixed "mode-B compatibility route" "$README_MD"
-require_fixed "mode-B compatibility → MIR(JSON)" "$README_MD"
-require_fixed "mode-B compatibility → MirBuilder → ny‑llvmc → EXE" "$README_MD"
+require_fixed 'the binary is `hakorune`' "$README_MD"
+require_fixed 'or `$HAKO_BIN`; the legacy `nyash` binary and `$NYASH_BIN` remain compatibility aliases' "$README_MD"
 if rg -n 'Stage[‑-]B parser|runs Stage[‑-]B|Stage[‑-]B → MIR|Stage[‑-]B → MirBuilder' "$README_MD"; then
-  guard_fail "$TAG" "README current developer quickstart must use mode-B compatibility wording"
+  guard_fail "$TAG" "README must not describe the retired parser route by its old name"
 fi
 require_fixed "# Hakorune Quick Reference" "$REFERENCE_QUICK"
 require_fixed "current Hakorune" "$REFERENCE_QUICK"

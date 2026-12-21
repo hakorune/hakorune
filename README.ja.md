@@ -1,529 +1,172 @@
-# 🐱 Hakorune プログラミング言語
-> プロジェクト名と利用者向けバイナリは “Hakorune” に改名済みです。
-> 旧 `nyash` バイナリは互換用に残っていますが非推奨です。設定は `hako.toml` を優先し、`nyash.toml` は互換読み込みです。
+# 🐱 Hakorune
+
 **小さい構文、強い境界。**
-**超真面目に作っている趣味言語**  
-**product main は LLVM/EXE、Rust VM は engineering keep**
 
-*[🇺🇸 English Version / 英語版はこちら](README.md)*
+Hakorune は、超真面目に作っている趣味の実験的なプログラミング言語とコンパイラです。目標は自己ホスト、つまり Hakorune で書いたコンパイラが自分自身をコンパイルできる状態です。
 
-[![Selfhost Minimal](https://github.com/hakorune/hakorune/actions/workflows/selfhost-minimal.yml/badge.svg?branch=selfhosting-dev)](https://github.com/hakorune/hakorune/actions/workflows/selfhost-minimal.yml)
-[![Core Smoke](https://github.com/hakorune/hakorune/actions/workflows/smoke.yml/badge.svg)](https://github.com/hakorune/hakorune/actions/workflows/smoke.yml)
-[![Philosophy](https://img.shields.io/badge/Philosophy-%E5%B0%8F%E3%81%95%E3%81%84%E6%A7%8B%E6%96%87%2C%20%E5%BC%B7%E3%81%84%E5%A2%83%E7%95%8C-blue.svg)](#philosophy)
-[![Performance](https://img.shields.io/badge/Performance-13.5x%20高速化-ff6b6b.svg)](#performance)
-[![Backend Roles](https://img.shields.io/badge/Backend-LLVM%20product%20main-orange.svg)](#execution-modes)
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](#license)
+構文は小さく保ちます。所有・共有・待ち・失敗・低レイヤの操作は、黙って起きるのではなく、必ず明示された境界を越えて行います。
 
----
+*[🇺🇸 English](README.md)*
 
-Hakorune は、自己ホストを目指す実験的な言語・コンパイラプロジェクトです。構文の表面は小さく保ちつつ、値・所有・待機・共有・失敗・能力・低レイヤ substrate の越境を明示的な境界として扱います。
+> 名前について：バイナリは `hakorune` です。script や文書では、build した場所（たとえば `target/quick/hakorune`）か `$HAKO_BIN` で呼びます。古い `nyash` バイナリと `$NYASH_BIN` は、互換用の別名として残っています。設定は `hako.toml` を優先し、`nyash.toml` も互換のために読みます。
 
-設計の短い合言葉:
-- **小さい構文、強い境界。**
-- **すべては境界。**
-- **隠れた越境を許さない。**
-
-主な境界は `record`、`box`、`sync box`、`co`、`nowait`、`await`、`Channel<T>`、`Result<T,E>`、`brand`、capability route です。旧 Nyash 時代の “Everything is Box” は文化的な根ですが、現在の Hakorune では「box は重要な境界のひとつ」と読み替えます。
-
-現在の開発 SSOT:
-- active lane / blocker / latest card: `docs/development/current/main/CURRENT_STATE.toml`
-- 再開入口: `CURRENT_TASK.md`
-- 言語リファレンス入口: `docs/reference/language/README.md`
-- docs layout SSOT: `docs/development/current/main/DOCS_LAYOUT.md`
-- check script index: `docs/tools/check-scripts-index.md`
-
-allocator メモ: mimalloc 風の `.hako` 移植 lane は、Hakorune のコンパイラ・runtime substrate・allocator-facing contract を鍛える proof/completeness track です。host allocator を黙って置き換えるものではなく、通常の malloc 系と同じく選択可能な allocator backend にするかどうかは、後続の明示的な層で扱います。
-
-アーキテクチャノート
-- 実行リング（ring0/ring1/ring2）とプロバイダ選択ポリシー: `docs/architecture/RINGS.md`
-
-開発者向けクイックスタート: `docs/guides/getting-started.md`
-ny‑llvm ライン（Stage‑B→MirBuilder→ny‑llvmc→EXE）: `docs/development/testing/selfhost_exe_stageb_quick_guide.md`
-ユーザーマクロ（Phase 2）: `docs/guides/user-macros.md`
-AST JSON v0（マクロ/ブリッジ）: `docs/reference/ir/ast-json-v0.md`
-セルフホスト1枚ガイド: `docs/how-to/self-hosting.md`
-ExternCall（env.*）と println 正規化: `docs/reference/runtime/externcall.md`
-
-### MIR 統一Call（既定ON）
-- 呼び出しは中央（`emit_unified_call`）で集約。開発段階では既定ON（`0|false|off` で明示OFF）。
-  - 早期正規化: `toString/stringify → str`
-  - `equals/1`: Known 優先 → 一意候補（ユーザーBoxのみ）
-  - Known→関数化: `obj.m(a) → Class.m(me,obj,a)` に統一
-- レガシー関数化の重複を避ける開発ガード:
-  - `NYASH_DEV_DISABLE_LEGACY_METHOD_REWRITE=1`
-- JSON出力は unified ON で v1、OFF で v0（従来）
-
-呼び出し実行（VM側の既定）
-- VM は `Callee` 種別でルーティング（Global/Method/Extern/…）。
-- callee なしのレガシー by‑name 呼び出しは廃止。Builder は常に `Callee` を付与してね（付与がない場合は Fail‑Fast）。
-- Extern の実体ディスパッチ（SSOT）は `src/backend/mir_interpreter/handlers/calls/externs.rs` に集約。`env.get` などの Global からもここに委譲する方針だよ。
- - arity サフィックスの正規化: `env.get/1` のような表記も受理し、`env.get` に正規化してからディスパッチするよ。
-
-開発計測（任意）
-- `resolve.choose` の Known 率をKPIとして出力
-  - `NYASH_DEBUG_KPI_KNOWN=1`（有効化）
-  - `NYASH_DEBUG_SAMPLE_EVERY=<N>`（N件ごとに出力）
-
-レイヤー・ガード（origin→observe→rewrite の一方向）
-- スクリプト: `tools/dev/check_builder_layers.sh`
-
-開発ショートカット（Operator Boxes + JSON）
-- JSON の Roundtrip/Nested は `apps/tests/corpus/manifest.json` に登録しています。
-- quick 全体（軽量プリフライト＋timeout 180s）: `./tools/opbox-quick.sh`
-- 詳細: `docs/guides/operator-boxes.md`
-
-開発モードと既定
-- `hakorune --dev script.hako` で開発向け既定（AST using ON / Operator Boxes 観測ON / 診断の最小ON）を一括で有効化できます。`hakorune script.hako` は本番相当（静かで安定）。
-- dev ショートカットは `tools/opbox-quick.sh` です。
-- using ガード: 同じファイルの重複 import（または alias の再バインド）はエラーになり、行番号付きで通知されます。
-  - 例: `using: duplicate import of '<canon_path>' at file.hako:12 (previous alias 'X' first seen at line 5)`
-  - 重複を削除／統合して解消してください。
-
-### パフォーマンス（MIR & AOT）
-- MIR 生成ベンチ（Stage‑B → MIR(JSON)）
-  - `tools/perf/bench_hakorune_emit_mir.sh apps/examples/json_query/main.hako 5`
-  - 環境トグル: `HAKO_USING_RESOLVER_FIRST=1`, `HAKO_SELFHOST_BUILDER_FIRST=1`
-- MIR(JSON) → obj/exe ベンチ（ny-llvmc/crate）
-  - `NYASH_LLVM_BACKEND=crate tools/perf/bench_ny_mir_builder.sh /tmp/program.mir.json 3`
-  - 任意: `HAKO_LLVM_OPT_LEVEL=1`（既定 O0）
-- MIR(JSON) 構造比較
-  - `tools/perf/compare_mir_json.sh out_before.json out_after.json`
-
-詳細: `docs/guides/perf/benchmarks.md`
-
-Phase‑15（2025‑09）アップデート
-- LLVM は ny‑llvmc（クレート backend）が product main。llvmlite は内部ハーネスとして ny‑llvmc から呼び出されます（利用者は ny‑llvmc/スクリプトを使えばOK）。
-- if/else の PHI は実際の遷移元（exit）を pred として使用（VM/LLVM パリティ緑）。
-- 自己ホスト準備として Ny 製 JSON ライブラリと Ny Executor（最小命令）を既定OFFトグルで段階導入予定。
-- 推奨トグル: `NYASH_LLVM_USE_HARNESS=1`, `NYASH_JSON_PROVIDER=ny`, `NYASH_SELFHOST_EXEC=1`。
-
-仕様と既知制約
-- 必須不変条件（Invariants）: `docs/reference/invariants.md`
-- 制約（既知/一時/解消済み）: `docs/reference/constraints.md`
-- PHI と SSA の設計: `docs/reference/architecture/phi-and-ssa.md`
-  - 既定のPHI挙動: Phase‑15 で PHI-ON（MIR14）が標準になったよ。ループ・break/continue・構造化制御の合流で PHI を必ず生成するよ。
-  - レガシー互換: `NYASH_MIR_NO_PHI=1`（必要なら `NYASH_VERIFY_ALLOW_NO_PHI=1` も）で PHI-OFF（エッジコピー）に切り替えできるよ。
-- テスト行列（仕様→テスト対応）: `docs/guides/testing-matrix.md`
-- 他言語との比較: `docs/guides/comparison/hakorune-vs-others.md`
-
-プロファイル（クイック）
-- `--profile dev` → マクロON（strict）、PyVM 開発向けの既定を適用（必要に応じて環境で上書き可）
-- `--profile lite` → マクロOFF の軽量実行
-
-## 目次
-- [Self-Hosting（engineering/bootstrap）](#self-hosting)
-- [🚀 歴史的マイルストーン（Nyash時代）](#-歴史的マイルストーンnyash時代)
-
-<a id="self-hosting"></a>
-## 🧪 Self-Hosting（自己ホスト開発）
-- ガイド: `docs/how-to/self-hosting.md`
-- 製品の閉じた EXE で確認: `tools/selfhost/run.sh --runtime --input apps/selfhost-minimal/main.hako`
-- Makefile: `make run-minimal`, `make smoke-selfhost`
-
-変更履歴（要点）: `CHANGELOG.md`
-
-## 🚀 **歴史的マイルストーン（Nyash時代）**
-
-ここは現在の優先バックエンド順ではなく、ここまでの到達点を説明する歴史節です。
-
-**2025年8月29日** - 誕生からわずか20日で、Nyashがネイティブ実行ファイルへのコンパイルを実現！
-
-当時の Cranelift 経路は退役しました。
-
-**20日間で達成したこと：**
-- ✅ インタープリター付き完全プログラミング言語
-- ✅ 13.5倍高速化を実現したVM
-- ✅ JITコンパイラ（Cranelift統合）
-- ✅ WebAssemblyサポート
-- ✅ プラグインシステム（C ABI）
-- ✅ ネイティブバイナリ生成
-- ✅ プラグイン経由のPython統合
+> **状態：公開前の開発中です。** コンパイラはネイティブの実行ファイルを作れますが、今は言語のごく一部だけです。
+> 言語リファレンスには、予定の機能も書かれています。試す前に[今の状態](#今の状態)を読んでください。
 
 ---
 
-## ✨ **なぜHakoruneなのか？**
+## 今の状態
 
-<a id="philosophy"></a>
-### 🎯 **Boundary-First 哲学**
+*2026 年 12 月時点です。*
 
-Hakorune の現在の看板は **小さい構文、強い境界。** です。旧 Nyash 時代の “Everything is Box” は、`box` が identity / behavior の境界であることを強く表す合言葉でした。現在はさらに、境界の種類を分けて扱います。
+- **コンパイルの道は 1 本です。** ソース → 解決 → MIR → 検査 → LLVM → Hakorune の runtime とリンクした、閉じたネイティブ実行ファイル、の順に進みます。
+  - このコンパイラは Rust で書いた、立ち上げ用のコンパイラです。
+  - 古い Rust VM・PyVM・インタプリタ・Cranelift・JIT の道は引退しました。
+- **公開 MIR JSON：** `--emit-mir-json` は、コンパイラの MIR を版つきの JSON 文書として書き出します。`--mir-json-file` は、保存した JSON から実行ファイルを作ります。
+  - この形式が、自己ホストの「種（seed）」になる予定です。
+- **今コンパイルできるもの：**
+  - 整数、文字列とその基本のメソッド
+  - `if`・`loop`・表示
+  - ローカルの配列
+  - `Main` の箱を書かない、上から順に実行するスクリプトのファイル
+- **まだコンパイルできないもの：** リファレンスにある多くの書き方は、まだ断られます。たとえば、欄を持つユーザーの箱、record、再帰するメソッド、並行処理です。
+  - 断る時は、名前のついた診断を出します。推測で通すことはしません。
+  - 断られている物は、開発の記録で 1 つずつ追っています。
+- **次の段階：**
+  1. 残りのプログラムを新しい lifecycle の道へ移し、古い static の道を引退させます。
+  2. 種の形式を固めます。
+  3. Hakorune で書いたコンパイラを立ち上げ、自分自身を作り直しても同じ結果になる事を確かめます。
+- **WebAssembly** は、保守していない実験です。
 
-- `record`: identity-free な値境界
-- `box`: identity と振る舞いの境界
-- `sync box`: 直列化された共有状態の境界
-- `co` / `nowait` / `await` / `Channel<T>`: task と所有移動の境界
-- `Result<T,E>` / `brand` / capability route: 失敗・意味・低レイヤ権限の境界
+---
 
-```nyash
-// Hakorune は小さい表面で、越境を明示する。
-// Box は identity / behavior の境界。
+## ビルド
 
+必要なもの：
+- Linux x86-64
+- Rust（版は `rust-toolchain.toml` で固定しています）
+- `clang` と `lld`
+- LLVM 18（`llc`）
+
+コンパイラ、ネイティブの道具、runtime を、1 つのディレクトリ（`target/quick`）に作ります。
+
+```bash
+git clone https://github.com/hakorune/hakorune.git
+cd hakorune
+
+cargo build --profile quick --bin hakorune
+cargo build --profile quick -p nyash-llvm-compiler      # ny-llvmc
+cargo build --profile quick -p nyash_kernel             # runtime
+cargo build --profile quick -p nyash_lifecycle_kernel   # runtime
+bash tools/build_hako_llvmc_ffi.sh --out-dir target/quick
+```
+
+コンパイラは、runtime・`ny-llvmc`・FFI のライブラリを、**実行中の `hakorune` と同じディレクトリ**から探します。`PATH`・作業ディレクトリ・プロジェクトのルートは探しません。
+- 別のディレクトリの runtime を使う時は、`--emit-exe-nyrt DIR` を渡します。
+- 別の道具を使う時は、`NYASH_NY_LLVM_COMPILER` と `HAKO_AOT_FFI_LIB` を設定します。
+
+## 実行
+
+```hako
+// hello.hako
 static box Main {
     main() {
-        // Box は明示的な identity / behavior 境界
-        local name = new StringBox("Hakorune")
-        local count = new IntegerBox(42)
-        local data = new MapBox()
-        
-        // PythonオブジェクトもBox！
-        local py = new PyRuntimeBox()
-        local math = py.import("math")
-        print("sqrt(9) = " + math.getattr("sqrt").call(9).str())
-        
+        print("Hello, Hakorune!")
         return 0
     }
 }
 ```
 
-### ⚡ **前例のない開発速度**
-- **1日目**: 基本インタープリター動作
-- **4日目**: すでにJIT計画開始
-- **13日目**: VMが13.5倍高速化達成
-- **20日目**: ネイティブ実行ファイル生成！
-
-### 🔌 **プラグインファースト・アーキテクチャ**
-```nyash
-// あらゆる機能がプラグインBoxになれる
-local file = new FileBox()          // ファイルI/Oプラグイン
-local http = new HttpClientBox()    // ネットワークプラグイン
-local py = new PyRuntimeBox()       // Pythonプラグイン
-
-// プラグインもネイティブコードにコンパイル！
-```
-
----
-
-## 🏗️ **複数の実行モード**
-
-- 自己ホストの主経路は閉じた EXE を生成して実行します。
-- ネイティブの生成は `ny-llvmc` が担当します。WASM は実験段階です。
-- VM の過去の測定結果は開発アーカイブを参照してください。
-
-### 1. **ネイティブバイナリ（LLVM AOT, ny‑llvmc クレート backend, product main）**
 ```bash
-# ny‑llvmc（クレート）＋CLI をビルド（LLVM_SYS_180_PREFIX不要）
-cargo build --release -p nyash-llvm-compiler && cargo build --release --features llvm
-
-# ny‑llvmc（クレート backend）で EXE を生成して実行（内部でハーネスを使用）
-NYASH_LLVM_USE_HARNESS=1 \
-NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc \
-  $NYASH_BIN --backend llvm --emit-exe myapp program.hako
-./myapp
-
-# あるいは .o を出力して手動リンク
-NYASH_LLVM_USE_HARNESS=1 \
-NYASH_NY_LLVM_COMPILER=target/release/ny-llvmc \
-  $NYASH_BIN --backend llvm program.hako \
-  -D NYASH_LLVM_OBJ_OUT=$PWD/nyash_llvm_temp.o
-cc nyash_llvm_temp.o -L crates/nyrt/target/release -Wl,--whole-archive -lnyrt -Wl,--no-whole-archive -lpthread -ldl -lm -o myapp
-./myapp
+target/quick/hakorune --backend mir --emit-exe hello hello.hako
+./hello
+# Hello, Hakorune!
+# Result: 0
 ```
 
-### LLVM バックエンドの補足
-- 本線は ny‑llvmc（クレート backend）で、product main です。内部で Python llvmlite ハーネスを呼び出してオブジェクトを生成します。利用者は ny‑llvmc（または `tools/ny_mir_builder.sh`）を使えば十分です。Python3 は内部ハーネスのために必要です。`LLVM_SYS_180_PREFIX` は不要です。
-- `NYASH_LLVM_OBJ_OUT`: `--backend llvm` 実行時に `.o` を出力するパス。
-  - 例: `NYASH_LLVM_OBJ_OUT=$PWD/nyash_llvm_temp.o $NYASH_BIN --backend llvm apps/ny-llvm-smoke/main.hako`
-- 削除された `NYASH_LLVM_ALLOW_BY_NAME=1`: すべてのプラグイン呼び出しがmethod_idベースに統一。
-  - LLVMバックエンドは性能と型安全性のため、method_idベースのプラグイン呼び出しのみ対応。
+`hako.toml` が無い時、コンパイラは stderr に「plugin は無効」という警告を出します。plugin を使わないプログラムでは、これで正常です。
 
-### 2. **Make でビルド（LLVM AOT）**
+ループと文字列のメソッド：
 
-```bash
-make build-release
-bash tools/build_hako_llvmc_ffi.sh
-cargo build --release -p nyash_kernel
-cargo build --release -p nyash_lifecycle_kernel
-target/release/hakorune --backend mir --emit-exe myapp --emit-exe-nyrt target/release program.hako
-./myapp
-```
+```hako
+static box Main {
+    main() {
+        local total = 0
+        local i = 1
+        loop(i <= 10) {
+            total = total + i
+            i = i + 1
+        }
+        print("sum = " + total)          // sum = 55
 
-### 5. **WebAssembly（ブラウザ）** — 現状: Experimental / monitor-only
-WASM/ブラウザ経路は experimental で、product mainline や default CI の対象ではありません。local/demo 用の独立 lane として、別の smoke / promotion gate を持っています。
-
-- ソース: `projects/nyash-wasm/`（experimental / local-only）
-- 現在の役割: experimental / monitor-only。product main と engineering/bootstrap lanes から分離
-- ローカルで試す場合は `projects/nyash-wasm/README.md` と `projects/nyash-wasm/build.sh` を参照（wasm-pack 必須、サポート無保証）。
-
----
-
-## 🧰 タスク実行 (hako.toml 優先; nyash.toml 互換)
-
-`hako.toml`（互換: `nyash.toml`）の `[tasks]` と `[env]` で、ビルド/スモークなどのタスクを簡単に実行できます（MVP）。
-
-例（`hako.toml` もしくは互換の `nyash.toml` の末尾に追記）:
-
-```
-[env]
-RUST_BACKTRACE = "1"
-
-[tasks]
-# llvmlite ハーネス＋CLI をビルド（LLVM_SYS_180_PREFIX不要）
-build_llvm = "cargo build --release -p nyash-llvm-compiler && cargo build --release --features llvm"
-smoke_obj_array = "NYASH_LLVM_USE_HARNESS=1 NYASH_NY_LLVM_COMPILER={root}/target/release/ny-llvmc NYASH_LLVM_OBJ_OUT={root}/nyash_llvm_temp.o $NYASH_BIN --backend llvm apps/ny-llvm-smoke/main.hako"
-```
-
-実行:
-
-```
-$NYASH_BIN --run-task build_llvm
-$NYASH_BIN --run-task smoke_obj_array
-```
-
-補足:
-- `[env]` の値は実行前に環境へ適用されます。
-- `{root}` は現在のプロジェクトルートに展開されます。
-- 現状は最小機能（OS別/依存/並列は未対応）。
-
-### LLVM クレートとハーネスの環境変数
-- LLVM（クレート/内部ハーネス）実行: `NYASH_LLVM_USE_HARNESS=1` を設定してね。ランタイムは `--emit-exe-nyrt DIR` で指定した dir、無ければ動いている `hakorune` と同じ dir です（環境変数・プロジェクトの root・作業 dir は探しません）。
-  - `ny-llvmc` と FFI library も、動いている `hakorune` の隣の物を使います。別の物を使う時だけ `NYASH_NY_LLVM_COMPILER` と `HAKO_AOT_FFI_LIB` で明示します（PATH・作業 dir は探しません）。
-  - 例: `NYASH_LLVM_USE_HARNESS=1 target/release/hakorune --backend llvm apps/ny-llvm-smoke/main.hako`
-
-### DebugHub かんたんガイド
-- 有効化: `NYASH_DEBUG_ENABLE=1`
-- 種別指定: `NYASH_DEBUG_KINDS=resolve,ssa`
-- 出力先: `NYASH_DEBUG_SINK=/tmp/nyash_debug.jsonl`
-- 例: `NYASH_DEBUG_ENABLE=1 NYASH_DEBUG_KINDS=resolve,ssa NYASH_DEBUG_SINK=/tmp/nyash.jsonl tools/smokes/v2/run.sh --profile quick --filter "userbox_*"`
-
-### 開発用セーフティ（VM）
-- stringify(Void) は "null" を返す（JSONフレンドリ／開発セーフティ。既定挙動は不変）。
-- JsonScanner のデフォルト値（`NYASH_VM_SCANNER_DEFAULTS=1` 時のみ）: `is_eof/current/advance` 内に限定し、数値/テキストの不足を安全に埋める。
-- VoidBox に対する length/size/get/push 等は、ガード下で中立なノーオペとして扱い、開発中のハードストップを回避。
-
----
-
-## 🧰 一発ビルド（MVP）: `hakorune --build`
-
-`hako.toml`（互換: `nyash.toml`）のプラグインとコアをビルドし、LLVM 境界から実行ファイルを生成します。
-
-LLVM ビルドの例
-```bash
-$NYASH_BIN --build hako.toml \
-  --app apps/tests/hello_simple_llvm.hako \
-  --out app_hello
-```
-
-主なオプション（最小）
-- `--build <path>`: `hako.toml` の場所（互換: `nyash.toml`）
-- `--app <file>`: エントリ `.hako`
-- `--out <name>`: 出力EXE名（既定: `app`/`app.exe`）
-- `--build-aot llvm`（既定: llvm）。`cranelift` を指定すると `build/aot-backend-retired` で終了します。
-- `--profile release|debug`（既定: release）
-- `--target <triple>`（必要時のみ）
-
-注意
-- C ABI shim と静的ランタイムは上の LLVM AOT の手順で準備します。`--emit-exe-nyrt` が無ければ、build した `hakorune` が自分と同じ dir（`target/release`）のアーカイブを使います。`--emit-exe-nyrt <directory>` で別のランタイムを指定すると、そのまま渡します。
-
-
-## 📊 **パフォーマンスベンチマーク**
-
-実世界ベンチマーク結果 (ny_bench.hako)：
-
-```
-モード           | 時間      | 相対速度
-----------------|-----------|---------------
-インタープリター | 110.10ms  | 1.0x (基準)
-VM              | 8.14ms    | 13.5倍高速
-Cranelift AOT   | ~4–6ms    | ~20–27倍高速
-ネイティブ(LLVM)| ~4ms      | ~27倍高速
-```
-
----
-
-## 🎮 **言語機能**
-
-### クリーンな構文
-```nyash
-box GameCharacter {
-    private { name, health, skills }
-    
-    // birthコンストラクタ - Boxに生命を与える！
-    birth(characterName) {
-        me.name = characterName
-        me.health = 100
-        me.skills = new ArrayBox()
-        print("🌟 " + characterName + " が誕生しました！")
-    }
-    
-    learnSkill(skill) {
-        me.skills.push(skill)
-        return me  // メソッドチェーン
-    }
-}
-
-// 使用例
-local hero = new GameCharacter("ネコ")
-hero.learnSkill("火魔法").learnSkill("回復")
-```
-
-### モダンなAsync/Await
-```nyash
-// シンプルな並行処理
-nowait task1 = fetchDataFromAPI()
-nowait task2 = processLocalFiles()
-
-// 待機中に他の作業
-updateUI()
-
-// 結果収集
-local apiData = await task1
-local files = await task2
-```
-
-### デリゲーションパターン
-```nyash
-// 継承よりコンポジション
-box EnhancedArray from ArrayBox {
-    private { logger }
-    
-    override push(item) {
-        me.logger.log("追加中: " + item)
-        from ArrayBox.push(item)  // 親に委譲
+        local s = "Hakorune"
+        print(s.length())                // 8
+        print(s.substring(0, 4))         // Hako
+        return 0
     }
 }
 ```
 
----
+スクリプトのファイルは、`Main` の箱なしで上から順に実行します。
 
-## 🔌 **プラグインシステム**
-
-Nyashは「Everything is Plugin」アーキテクチャを開拓：
-
-```toml
-# hako.toml（互換: nyash.toml） - プラグイン設定
-[libraries."libnyash_python_plugin.so"]
-boxes = ["PyRuntimeBox", "PyObjectBox"]
-
-[libraries."libnyash_net_plugin.so"]  
-boxes = ["HttpServerBox", "HttpClientBox", "WebSocketBox"]
+```hako
+local a = 40
+local b = 2
+print(a + b)                             // 42
 ```
 
-C/Rustで独自のBox型を作成してシームレスに統合！
+公開 MIR JSON を通す場合：
 
----
-
-## 🛠️ **はじめる**
-
-### クイックインストール (Linux/Mac/WSL)
 ```bash
-# クローンとビルド
-git clone https://github.com/hakorune/hakorune.git
-cd hakorune
-cargo build --release --features llvm
-
-# 最初のプログラムを実行
-echo 'print("Hello Hakorune!")' > hello.hako
-$NYASH_BIN hello.hako
-```
-
-### Windows
-```bash
-# Windows向けクロスコンパイル
-cargo install cargo-xwin
-cargo xwin build --target x86_64-pc-windows-msvc --release
-# target/x86_64-pc-windows-msvc/release/hakorune.exe を使用
-
+target/quick/hakorune --emit-mir-json hello.json hello.hako
+target/quick/hakorune --mir-json-file hello.json --emit-exe hello
 ```
 
 ---
 
-## 🌟 **独自のイノベーション**
+## 言語の設計
 
-### 1. **AI駆動開発**
-- Claude、ChatGPT、Codexの協力で開発
-- コンセプトからネイティブコンパイルまで20日間の旅
-- AIが言語開発を30倍加速できることを証明
+Hakorune は、越える所すべてに名前のついた境界を置きます。この表は設計です。今コンパイルできるものは[今の状態](#今の状態)を見てください。
 
-### 2. **Box-Firstアーキテクチャ**
-- すべての最適化がBox抽象を保持
-- プラグインもBox、JITもBoxを保持、ネイティブコードもBoxを尊重
-- すべての実行モードで前例のない一貫性
+| 書き方 | 境界 |
+|---|---|
+| `record` | 身元を持たない値 |
+| `box` | 身元・ふるまい・寿命 |
+| `sync box` | 順番に触る共有の状態 |
+| `co`・`nowait`・`await`・`Channel<T>` | タスクと所有の受け渡し（実験中） |
+| `Result<T,E>`・後置の `catch` / `cleanup` | 失敗 |
+| `brand`・capability の道 | 意味と低レイヤの権限 |
 
-### 3. **観測可能な設計**
-- 組み込みのデバッグとプロファイリング
-- JITコンパイルのJSONイベントストリーム
-- 最適化のDOTグラフ可視化
+古い文書は「Everything is Box」と書いていました。今の設計はもっと広く、箱は大事な境界の 1 つですが、唯一の境界ではありません。
 
----
+## 文書
 
-## 📚 **例**
-
-### Python統合
-```nyash
-// NyashからPythonライブラリを使用！
-local py = new PyRuntimeBox()
-local np = py.import("numpy")
-local array = np.getattr("array").call([1, 2, 3])
-print("NumPy配列: " + array.str())
-```
-
-### Webサーバー
-```nyash
-local server = new HttpServerBox()
-server.start(8080)
-
-loop(true) {
-    local request = server.accept()
-    local response = new HttpResponseBox()
-    response.setStatus(200)
-    response.write("Nyashからこんにちは！")
-    request.respond(response)
-}
-```
-
-### ゲーム開発
-```nyash
-box GameObject {
-    public { x, y, sprite }
-    
-    update(deltaTime) {
-        // 物理シミュレーション
-        me.y = me.y + gravity * deltaTime
-    }
-    
-    render(canvas) {
-        canvas.drawImage(me.sprite, me.x, me.y)
-    }
-}
-```
+- 言語リファレンス：[`docs/reference/language/README.md`](docs/reference/language/README.md)
+  - その中の[機能の状態の索引](docs/reference/language/status-index.md)は、「parser が受ける」と「コンパイルして実行できる」を分けて書いています。
+- 今の開発の状態：[`docs/development/current/main/CURRENT_STATE.toml`](docs/development/current/main/CURRENT_STATE.toml)
+- コンパイラの設計図（MirBuilder blueprint）：[`docs/development/current/main/design/mirbuilder-blueprint.md`](docs/development/current/main/design/mirbuilder-blueprint.md)
+- 開発の決まり：[`docs/development/RULES.md`](docs/development/RULES.md)
+- 検査 script の索引：[`docs/tools/check-scripts-index.md`](docs/tools/check-scripts-index.md)
 
 ---
 
-## 🤝 **貢献**
+## 歴史
 
-革命に参加しよう！以下を歓迎します：
-- 🐛 バグ報告と修正
-- ✨ プラグイン経由の新しいBox型
-- 📚 ドキュメントの改善
-- 🎮 クールなサンプルプログラム
+| 時期 | 出来事 |
+|---|---|
+| 2025 年 8 月 | **Nyash** として始まり、20 日後に最初のネイティブ実行ファイルを作りました。 |
+| 2025 年 9 月 | plugin の ABI の仕事。「Everything is Box」の時代です。 |
+| 2026 年 2 月 | **Hakorune** として最初に公開しました（`nyash` のバイナリは別名として残っています）。 |
+| 2026 年 | 閉じたネイティブ実行ファイルへのコンパイルの道 1 本に作り直し、VM とインタプリタの道を引退させました。 |
 
-詳細は `AGENTS.md`（Repository Guidelines）をご参照ください。プロジェクト構成、ビルド/テスト手順、PRの要件を簡潔にまとめています。
+詳しい経緯は、git の履歴と [`CHANGELOG.md`](CHANGELOG.md) にあります。
 
-## 📄 **ライセンス**
+## 参加
 
-MIT ライセンス - プロジェクトで自由に使用してください！
+issue と pull request を歓迎します。先に [`docs/development/RULES.md`](docs/development/RULES.md) を読んでください。
 
----
+## ライセンス
 
-## 👨‍💻 **作者**
+[MIT](LICENSE) © charmpic
 
-**charmpic** - 趣味で言語作ってる人
-- 🐱 GitHub: [@moe-charm](https://github.com/moe-charm)
-- 🌟 協力: Claude、ChatGPT、Codexとのコラボレーション
-
----
-
-## 🎉 **歴史的タイムライン**
-
-- **2025年8月9日**: 最初のコミット - "Hello Hakorune!"
-- **2025年8月13日**: JIT計画開始（4日目！）
-- **2025年8月20日**: VMが13.5倍性能達成
-- **2025年8月29日**: ネイティブEXEコンパイル実現！
-
-*ゼロからネイティブバイナリまで20日間 - 言語開発の新記録！*
-
----
-
-**🚀 Hakorune - すべてがBoxであり、Boxがネイティブコードにコンパイルされる場所！**
-
-*❤️、🤖 AIコラボレーション、そしてプログラミング言語は思考の速度で作れるという信念で構築*
+AI の協力者（Claude・ChatGPT・Codex）と一緒に開発しています。
