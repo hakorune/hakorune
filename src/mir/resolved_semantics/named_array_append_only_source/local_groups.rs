@@ -18,7 +18,7 @@ struct LocalUses {
 }
 
 pub(super) fn closed_groups(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     ordinary: &ParserOrdinaryBoxSourceCoverageV1,
     brands: &VerifiedBrandProgramDeclarationCatalogV1,

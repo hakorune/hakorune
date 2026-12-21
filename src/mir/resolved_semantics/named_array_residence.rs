@@ -9,7 +9,7 @@ use super::body_shape::{
     BodyExpressionShapeV1, BodyMeReceiverV1, VerifiedResolvedBodyShapeInventoryV1,
 };
 use super::{
-    BindingKindV1, BindingRefV1, CallableSemanticSourceLedgerView,
+    BindingKindV1, BindingRefV1, OwnerSourceReadsV1,
     CoreMethodHomeResultRelationV1, FunctionOwnerIdV1, ResolvedAssignmentTargetV1,
     ResolvedBinaryOperatorV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
     ResolvedMethodCallReceiverSourceV1, ResolvedUnaryOperatorV1, SourceExprSiteV1,
@@ -167,7 +167,7 @@ impl NamedArrayRequirementV1 {
 /// `Ok(None)` leaves the call to the existing silent boundary; `Err` carries
 /// a typed residence rejection.
 pub(crate) fn detect_field_residence_claim(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     call: &VerifiedResolvedMethodCallSourceV1,
 ) -> Result<Option<NamedArrayFieldResidenceClaimV1>, NamedArrayFieldResidenceIssueV1> {
@@ -264,7 +264,7 @@ pub(crate) enum NamedArrayResultDemandV1 {
 /// field identity are sealed separately; this owns only the caller-ledger
 /// relations.
 pub(crate) fn verify_field_residence_relations(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     call: &VerifiedResolvedMethodCallSourceV1,
     claim: &NamedArrayFieldResidenceClaimV1,
@@ -330,7 +330,7 @@ pub(crate) fn seal_field_residence_requirement(
 /// constructor call, or more than one store to the same field — is a typed
 /// provider rejection, not a silent omission.
 pub(crate) fn resolve_birth_provider(
-    birth_ledger: &CallableSemanticSourceLedgerView<'_>,
+    birth_ledger: &OwnerSourceReadsV1<'_>,
     birth_body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     field_name: &str,
 ) -> Result<SourceExprSiteV1, NamedArrayFieldResidenceIssueV1> {
@@ -386,7 +386,7 @@ const INTEGER_SOURCE_DEPTH: u32 = 8;
 /// supply leaf evidence. An identified leaf with failed evidence returns
 /// `Some(false)` to preserve its rejection boundary; `None` continues walking.
 pub(crate) fn array_integer_source(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     site: &SourceExprSiteV1,
     integer_leaf: &dyn Fn(&SourceExprSiteV1) -> Option<bool>,
@@ -395,7 +395,7 @@ pub(crate) fn array_integer_source(
 }
 
 fn integer_source_at(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     site: &SourceExprSiteV1,
     integer_leaf: &dyn Fn(&SourceExprSiteV1) -> Option<bool>,

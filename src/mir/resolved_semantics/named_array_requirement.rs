@@ -1,7 +1,7 @@
 //! Conditional source contract for a named Array receiver, never provider proof.
 //! The package co-seals the declaration inventories with the resolver ledger.
 use super::{
-    BindingRefV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1,
+    BindingRefV1, OwnerSourceReadsV1, FunctionOwnerIdV1,
     NamedArrayAppendOnlySourceV1, NamedArrayEmptyTransferSourceV1, OwnedExprSiteV1,
     ResolvedAssignmentSourceV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1,
     ResolvedMethodCallReceiverSourceV1, SourceExprSiteV1, SourceStmtSiteV1,
@@ -55,7 +55,7 @@ impl NamedArrayConstructionSourceV1 {
     }
 
     pub(crate) fn issue(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         call: &VerifiedResolvedMethodCallSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -84,7 +84,7 @@ impl NamedArrayConstructionSourceV1 {
     /// The same original construction identity, independent of a get/push call.
     /// This supplies no provider, element, ownership-transfer or End capability.
     pub(crate) fn issue_for_binding(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         binding: BindingRefV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -103,7 +103,7 @@ impl NamedArrayConstructionSourceV1 {
 
     /// Does this exact borrowed actual reach an original lexical Array allocation?
     pub(crate) fn reaches_allocation_v1(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         read: &SourceExprSiteV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -125,7 +125,7 @@ impl NamedArrayConstructionSourceV1 {
     }
 
     pub(crate) fn issue_allocation_v1(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         binding: BindingRefV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -211,7 +211,7 @@ impl NamedArrayConstructionRequirementV1 {
     }
 
     pub(crate) fn issue<'row>(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         call: &VerifiedResolvedMethodCallSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
