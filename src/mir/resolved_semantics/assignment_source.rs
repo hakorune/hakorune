@@ -66,9 +66,8 @@ impl<'a> ResolvedLocalWriteV1<'a> {
 
     pub(crate) fn is_direct_root(self) -> bool {
         matches!(
-            self.value.node().segments(),
-            [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Initializer(_)]
-                | [SourcePathSegmentV1::Body(_), SourcePathSegmentV1::Value]
+            SourcePathSegmentV1::root_statement(self.value.node().segments()),
+            Some((_, [SourcePathSegmentV1::Initializer(_)] | [SourcePathSegmentV1::Value]))
         )
     }
 }

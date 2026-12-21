@@ -88,11 +88,11 @@ fn script_root_completion_is_a_program_body_fallthrough() {
 }
 
 /// Observation only: the Home walk over the Script root with every
-/// callable-only context absent. An Array local asks for its holder source
-/// (SR-2b answers it); unanswered, the walk stops at that statement, and an
-/// Array-free Script stops at its tail value. Neither stop is "no release".
+/// callable-only context absent. An Array local asks for its holder source;
+/// unanswered, the walk stays unfinished at that statement, which is not "no
+/// release". The literal tail value is covered.
 #[test]
-fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished() {
+fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished_without_it() {
     for (text, _, has_array) in SCRIPTS {
         let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
         let core = ScriptSemanticSourceCoreV1::seal(&ast, script_forest(&ast), Box::new([])).unwrap();
@@ -112,11 +112,54 @@ fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished() {
         let Ok(Ok((completion, ..))) = observed else { panic!("{text}: {observed:?}") };
         let flow = completion.cleanup().root_flow().unwrap_or_else(|| panic!("{text}: root flow"));
         assert_eq!(holders.len(), usize::from(has_array), "{text}");
-        assert!(flow.named_arrays().is_empty() && !flow.all_exits_ready(), "{text}");
-        assert!(matches!(
-            flow.first_exit_issue(),
-            Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site))
-                if site == statement(0)
-        ), "{text}: {:?}", flow.first_exit_issue());
+        assert!(flow.named_arrays().is_empty(), "{text}");
+        if has_array {
+            assert!(matches!(
+                flow.first_exit_issue(),
+                Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site))
+                    if site == statement(0)
+            ), "{text}: {:?}", flow.first_exit_issue());
+        } else {
+            assert!(matches!(flow.implicit_exit(), Some(Ok(row)) if row.homes().is_empty()), "{text}");
+        }
+    }
+}
+
+
+/// The Script root's completion with each Array local's holder answered from
+/// the append-only groups: the Array is acquired once at its initializer and
+/// is the one live Home at the body end, the implicit exit that keeps the
+/// tail value. An Array-free Script issues nothing and owes nothing.
+#[test]
+fn script_root_completion_holds_each_array_until_the_body_end() {
+    for (text, _, has_array) in SCRIPTS {
+        let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
+        let core = ScriptSemanticSourceCoreV1::seal(&ast, script_forest(&ast), Box::new([])).unwrap();
+        let brands = crate::analysis::brand_program_declaration_catalog::BrandProgramDeclarationCatalogDraftV1::default().seal();
+        let completion = core
+            .root_completion(&crate::parser::ParserOrdinaryBoxSourceCoverageV1::no_boxes_for_test(), &brands)
+            .unwrap_or_else(|error| panic!("{text}: {error}"));
+        let flow = completion.cleanup().root_flow().unwrap_or_else(|| panic!("{text}: root flow"));
+        assert!(flow.first_exit_issue().is_none(), "{text}: {:?}", flow.first_exit_issue());
+        let initializer = SourcePathV1::program_body()
+            .child(SourcePathSegmentV1::ProgramBody(0))
+            .child(SourcePathSegmentV1::Initializer(0))
+            .expr();
+        let arrays: Vec<_> = flow.named_arrays().iter().map(|observation| match observation {
+            crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer { source, prefix } => {
+                assert!(prefix.as_ref().is_ok_and(|prefix| prefix.prior_homes().is_empty()), "{text}");
+                (source.construction().site().clone(), source.binding())
+            }
+            other => panic!("{text}: {other:?}"),
+        }).collect();
+        let Some(Ok(exit)) = flow.implicit_exit() else { panic!("{text}: implicit exit") };
+        let live: Vec<_> = exit.homes().iter().map(|home| home.binding()).collect();
+        if has_array {
+            assert_eq!(arrays.len(), 1, "{text}");
+            assert_eq!(arrays[0].0, initializer, "{text}");
+            assert_eq!(live, [arrays[0].1], "{text}");
+        } else {
+            assert!(arrays.is_empty() && live.is_empty(), "{text}");
+        }
     }
 }

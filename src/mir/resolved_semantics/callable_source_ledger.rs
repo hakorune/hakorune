@@ -19,7 +19,7 @@ use super::source_site::{
 use super::{
     FunctionOwnerIdV1, LoopExecutionFrameKeyV1, RegionId, ResolvedIfConditionRegionRefV1,
     ResolvedIfRegionLookupErrorV1, ResolvedLoopPlacementV1, ResolvedLoopRegionLookupErrorV1,
-    ResolvedScopeRegionPairV1, SemanticOwnerSourceKindV1, VerifiedResolvedFunctionV1,
+    ResolvedScopeRegionPairV1, SemanticOwnerSourceKindV1,
     VerifiedResolvedLoopSourceV1, VerifiedResolvedSourceSiteInventoryV1,
 };
 
@@ -120,7 +120,7 @@ impl CallableValueSourceV1<'_, '_, '_> {
     /// The use must name the LOCAL that lends the Map's existing share.
     pub(crate) fn builtin_map_lender(
         &self,
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
     ) -> Option<BindingRefV1> {
         if !matches!(self.result, CallableValueResultV1::BuiltinMap) {
             return None;
@@ -173,12 +173,11 @@ impl CallableValueSourceV1<'_, '_, '_> {
     }
 }
 
-/// Immutable borrowed view over one resolver-owned callable product.
+/// Immutable borrowed view over one resolver-owned callable product. Its
+/// reads are any owner's; it adds only the guard that the owner is callable.
 #[derive(Debug)]
 pub(crate) struct CallableSemanticSourceLedgerView<'a> {
-    forest: &'a VerifiedSemanticOwnerForestV1,
-    function: &'a VerifiedResolvedFunctionV1,
-    owner: FunctionOwnerIdV1,
+    reads: OwnerSourceReadsV1<'a>,
 }
 
 impl<'a> CallableSemanticSourceLedgerView<'a> {
@@ -189,14 +188,37 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         let Some(product) = forest.semantic_owner(owner) else {
             return Err(CallableSourceLedgerRejectV1::MissingOwner(owner));
         };
-        let Some(function) = product.as_function() else {
+        if product.as_function().is_none() {
             return Err(CallableSourceLedgerRejectV1::NonCallableOwner(owner));
-        };
-        Ok(Self {
-            forest,
-            function,
-            owner,
-        })
+        }
+        Ok(Self { reads: OwnerSourceReadsV1 { forest, core: product.core(), owner } })
+    }
+}
+
+impl<'a> std::ops::Deref for CallableSemanticSourceLedgerView<'a> {
+    type Target = OwnerSourceReadsV1<'a>;
+
+    fn deref(&self) -> &OwnerSourceReadsV1<'a> {
+        &self.reads
+    }
+}
+
+/// Source reads of one resolved owner, declared function or Script alike:
+/// the queries Array source selection and the Home walk share.
+#[derive(Debug)]
+pub(crate) struct OwnerSourceReadsV1<'a> {
+    forest: &'a VerifiedSemanticOwnerForestV1,
+    core: &'a super::VerifiedResolvedOwnerCoreV1,
+    owner: FunctionOwnerIdV1,
+}
+
+impl<'a> OwnerSourceReadsV1<'a> {
+    pub(crate) fn from_forest(
+        forest: &'a VerifiedSemanticOwnerForestV1,
+        owner: FunctionOwnerIdV1,
+    ) -> Option<Self> {
+        let core = forest.semantic_owner(owner)?.core();
+        Some(Self { forest, core, owner })
     }
 
     pub(crate) const fn owner(&self) -> FunctionOwnerIdV1 {
@@ -204,32 +226,32 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     }
 
     pub(crate) const fn function_origin(&self) -> FunctionOriginV1 {
-        self.function.core().function_origin()
+        self.core.function_origin()
     }
 
     pub(crate) const fn source_kind(&self) -> SemanticOwnerSourceKindV1 {
-        self.function.core().source_kind()
+        self.core.source_kind()
     }
 
     pub(crate) const fn source_site_inventory(&self) -> &VerifiedResolvedSourceSiteInventoryV1 {
-        self.function.core().source_site_inventory()
+        self.core.source_site_inventory()
     }
 
     pub(crate) fn declaration_sites(&self) -> impl Iterator<Item = &SourceBindingSiteV1> {
-        self.function.declaration_sites()
+        self.core.declaration_sites()
     }
 
     pub(crate) fn declaration_binding(
         &self,
         site: &SourceBindingSiteV1,
     ) -> Option<super::BindingRefV1> {
-        self.function.declaration_binding(site)
+        self.core.declaration_binding(site)
     }
 
     pub(crate) fn bindings(
         &self,
     ) -> impl Iterator<Item = (super::BindingRefV1, &ResolvedBindingRecordV1)> {
-        self.function.bindings()
+        self.core.bindings()
     }
 
     /// Compare against child reads and writes using the same original owner forest.
@@ -247,36 +269,36 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     /// A local proof must account for captures in every semantic child owner,
     /// including write-only upvars absent from this owner's variable refs.
     pub(crate) fn uncaptured_binding(&self, binding: BindingRefV1) -> bool {
-        binding.owner() == self.owner && self.function.binding(binding).is_some()
+        binding.owner() == self.owner && self.core.binding(binding).is_some()
             && self.binding_capture_site_v1(binding).is_none()
     }
 
     pub(crate) fn variable_refs(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedLexicalRefV1)> {
-        self.function.variable_refs()
+        self.core.variable_refs()
     }
 
     pub(crate) fn variable_ref(&self, site: &SourceExprSiteV1) -> Option<ResolvedLexicalRefV1> {
-        self.function.variable_ref(site)
+        self.core.variable_ref(site)
     }
 
     pub(crate) fn assignment_targets(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedAssignmentTargetV1)> {
-        self.function.assignment_targets()
+        self.core.assignment_targets()
     }
 
     pub(crate) fn initializer_relations(
         &self,
     ) -> impl Iterator<Item = &super::ResolvedInitializerRelationV1> {
-        self.function.expression_source().initializers()
+        self.core.expression_source().initializers()
     }
 
     pub(crate) fn read_reaches_initializer_v1(
         &self, site: &SourceExprSiteV1, binding: BindingRefV1, initializer: &SourceExprSiteV1,
     ) -> bool {
-        let Some(flow) = self.function.expression_source().value_flow() else { return false; };
+        let Some(flow) = self.core.expression_source().value_flow() else { return false; };
         matches!(flow.read(site, binding).and_then(|value| flow.origin(value)),
             Some(super::source_value_flow::SourceValueOriginV1::Expression(origin)) if origin == initializer)
     }
@@ -285,7 +307,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     pub(super) fn lexical_read_origins_v1(
         &self, site: &SourceExprSiteV1, binding: BindingRefV1,
     ) -> Option<Vec<&super::source_value_flow::SourceValueOriginV1>> {
-        let flow = self.function.expression_source().value_flow()?;
+        let flow = self.core.expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
         flow.alias_origins_v1(value, |site| self.variable_ref(site))?
             .into_iter().map(|value| flow.origin(value)).collect()
@@ -424,7 +446,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             return None;
         }
         let result = (|| {
-            let expressions = self.function.expression_source();
+            let expressions = self.core.expression_source();
             let initializer = expressions.sole_initializer(binding)?.initializer_site()?;
             let flow = expressions.value_flow()?;
             let value = flow.read(site, binding)?;
@@ -444,7 +466,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     pub(crate) fn conditional_expression_sources(
         &self,
     ) -> impl Iterator<Item = &super::ResolvedConditionalExpressionSourceV1> {
-        self.function.expression_source().conditionals()
+        self.core.expression_source().conditionals()
     }
 
     pub(crate) fn direct_call_observations(
@@ -455,18 +477,18 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             &super::direct_call::ResolvedDirectCallObservationV1,
         ),
     > {
-        self.function.direct_call_observations()
+        self.core.direct_call_observations()
     }
 
     pub(crate) fn literal_source(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::ResolvedLiteralSourceV1> {
-        self.function.expression_source().literal(site)
+        self.core.expression_source().literal(site)
     }
 
     pub(crate) fn negative_integer_immediate(&self, site: &SourceExprSiteV1) -> Option<i64> {
-        self.function.expression_source().negative_integer_immediate(site)
+        self.core.expression_source().negative_integer_immediate(site)
     }
 
     /// Borrows named-construction syntax without selecting a constructor.
@@ -474,18 +496,18 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::ResolvedNewExpressionSourceV1> {
-        self.function.expression_source().construction(site)
+        self.core.expression_source().construction(site)
     }
 
     pub(crate) fn array_literal_source(&self, site: &SourceExprSiteV1) -> Option<&[SourceExprSiteV1]> {
-        self.function.expression_source().array_literal(site)
+        self.core.expression_source().array_literal(site)
     }
 
     pub(crate) fn unary_source(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::ResolvedUnaryExpressionSourceV1> {
-        self.function.expression_source().unary(site)
+        self.core.expression_source().unary(site)
     }
 
     /// Borrows the resolver-sealed binary row for one exact expression site.
@@ -493,7 +515,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::ResolvedBinaryExpressionSourceV1> {
-        self.function.expression_source().binary(site)
+        self.core.expression_source().binary(site)
     }
 
     /// Borrows the resolver-sealed expression-If row for one exact site.
@@ -501,7 +523,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::ResolvedConditionalExpressionSourceV1> {
-        self.function.expression_source().conditional(site)
+        self.core.expression_source().conditional(site)
     }
 
     /// Borrows the initializer relation bound to one exact declaration site.
@@ -509,12 +531,12 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceBindingSiteV1,
     ) -> Option<&super::ResolvedInitializerRelationV1> {
-        self.function.expression_source().initializer(site)
+        self.core.expression_source().initializer(site)
     }
 
     /// Borrows the binding record for one resolved binding identity.
     pub(crate) fn binding(&self, id: BindingRefV1) -> Option<&ResolvedBindingRecordV1> {
-        self.function.binding(id)
+        self.core.binding(id)
     }
 
     /// Borrows the resolved assignment target for one exact target site.
@@ -522,7 +544,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&ResolvedAssignmentTargetV1> {
-        self.function.assignment_target(site)
+        self.core.assignment_target(site)
     }
 
     /// Borrows the resolver-sealed method-call row for one exact call site.
@@ -530,14 +552,14 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::body_shape::VerifiedResolvedMethodCallSourceV1> {
-        self.function.method_call(site)
+        self.core.method_call(site)
     }
 
     /// Same canonical method row for source consumers that must retain identity.
     pub(crate) fn method_call_source_v1(
         &self, site: &SourceExprSiteV1,
     ) -> Option<&std::sync::Arc<super::body_shape::VerifiedResolvedMethodCallSourceV1>> {
-        self.function.method_call_source_v1(site)
+        self.core.method_call_source_v1(site)
     }
 
     /// Borrows the resolver-sealed direct-call target for one exact call site.
@@ -545,7 +567,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<super::ResolvedDirectCallTargetV1> {
-        self.function.direct_call_target(site)
+        self.core.direct_call_target(site)
     }
 
     /// Borrows the resolver-sealed direct-call observation for one exact site.
@@ -553,12 +575,12 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&super::ResolvedDirectCallObservationV1> {
-        self.function.direct_call_observation(site)
+        self.core.direct_call_observation(site)
     }
 
     /// Borrows the complete resolver-sealed Loop site inventory.
     pub(crate) fn loop_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.function.loop_sites()
+        self.core.loop_sites()
     }
 
 
@@ -570,13 +592,13 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
             &super::body_shape::VerifiedResolvedMethodCallSourceV1,
         ),
     > {
-        self.function.method_calls()
+        self.core.method_calls()
     }
 
     pub(crate) fn resolved_exits(
         &self,
     ) -> impl Iterator<Item = (&ResolvedExitSiteV1, &ResolvedExitRecordV1)> {
-        self.function.resolved_exits()
+        self.core.resolved_exits()
     }
 
     /// Returns the resolver's existing capture boundary for this owner.
@@ -590,8 +612,8 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     pub(crate) fn only_loop_site(
         &self,
     ) -> Result<VerifiedCallableLoopMembershipV1, ResolvedLoopRegionLookupErrorV1> {
-        let site = self.function.only_loop_site()?;
-        self.function.issue_callable_loop_membership(&site)
+        let site = self.core.only_loop_site()?;
+        self.core.issue_callable_loop_membership(&site)
     }
 
     /// Issue exact Loop membership and frame identity from the sealed index.
@@ -599,7 +621,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         &self,
         site: &SourceStmtSiteV1,
     ) -> Result<VerifiedCallableLoopMembershipV1, ResolvedLoopRegionLookupErrorV1> {
-        self.function.issue_callable_loop_membership(site)
+        self.core.issue_callable_loop_membership(site)
     }
 
     pub(crate) fn resolved_loop_placement(
@@ -607,7 +629,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         loop_site: &SourceStmtSiteV1,
         site: &SourceExprSiteV1,
     ) -> Result<Option<ResolvedLoopPlacementV1>, ResolvedLoopRegionLookupErrorV1> {
-        self.function.resolved_loop_placement(loop_site, site)
+        self.core.resolved_loop_placement(loop_site, site)
     }
 }
 

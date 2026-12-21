@@ -59,10 +59,7 @@ fn issue_local_new_fault_continuation_v1(
     let function = input.core();
     if input.owner() != function.owner()
         || site.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-source-owner");
     }
@@ -127,10 +124,7 @@ pub(crate) fn issue_result_new_fault_continuation_v1(
     let function = input.core();
     if input.owner() != function.owner()
         || site.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-source-owner");
     }
@@ -182,7 +176,7 @@ fn issue_outward_new_fault_continuation_v1(
 ) -> Result<NewFaultContinuationV1, &'static str> {
     let function = input.core();
     if input.owner() != function.owner() || site.owner() != input.owner()
-        || !input.forest().owner(input.owner()).is_some_and(|owner| std::ptr::eq(owner.core(), function)) {
+        || !input.core_is_forest_owner() {
         return Err("foreign-source-owner");
     }
     let scope = function

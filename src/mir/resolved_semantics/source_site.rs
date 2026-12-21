@@ -85,6 +85,18 @@ pub enum SourcePathSegmentV1 {
     CleanupBody(u32),
 }
 
+impl SourcePathSegmentV1 {
+    /// A root-body statement's order and the rest of its path, for a declared
+    /// body (`Body`) and a Script's Program body alike.
+    pub(crate) fn root_statement(segments: &[Self]) -> Option<(u32, &[Self])> {
+        match segments {
+            [Self::Body(order), ..] => Some((*order, &segments[1..])),
+            [Self::ProgramBodyRoot, Self::ProgramBody(order), ..] => Some((*order, &segments[2..])),
+            _ => None,
+        }
+    }
+}
+
 /// Structural node provenance relative to one function root.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SourceNodeSiteV1(std::rc::Rc<[SourcePathSegmentV1]>);

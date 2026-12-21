@@ -25,6 +25,12 @@ pub(crate) struct ParserOrdinaryBoxSourceCoverageV1 {
 }
 
 impl ParserOrdinaryBoxSourceCoverageV1 {
+    /// A program that declares no Box, as a Script without declarations is.
+    #[cfg(test)]
+    pub(crate) fn no_boxes_for_test() -> Self {
+        Self::issue(Vec::new(), Vec::new())
+    }
+
     pub(in crate::parser) fn issue(
         rows: Vec<(usize, Box<str>, SourceBoxDeclarationSiteV1, bool)>,
         non_ordinary_names: Vec<(Box<str>, bool)>,

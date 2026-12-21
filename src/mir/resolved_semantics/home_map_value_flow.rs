@@ -320,7 +320,7 @@ impl MapFieldGetLocalV1 {
     fn matches_source_identity_v1(
         &self,
         input: ResolvedOwnerLoweringInputV1<'_>,
-        uses: &crate::mir::resolved_semantics::CallableSemanticSourceLedgerView<'_>,
+        uses: &crate::mir::resolved_semantics::OwnerSourceReadsV1<'_>,
     ) -> bool {
         let get = self.source.get();
         let exact = input.core().expression_source().sole_initializer(self.binding).is_some_and(|row| {
@@ -341,7 +341,7 @@ impl MapFieldGetLocalV1 {
     fn region_is_passive_v1(
         &self,
         input: ResolvedOwnerLoweringInputV1<'_>,
-        uses: &crate::mir::resolved_semantics::CallableSemanticSourceLedgerView<'_>,
+        uses: &crate::mir::resolved_semantics::OwnerSourceReadsV1<'_>,
         shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
     ) -> bool {
         use crate::mir::resolved_semantics::{BodyEffectKindV1 as Kind, BodyExpressionShapeV1 as Shape, SourcePathSegmentV1 as Seg};

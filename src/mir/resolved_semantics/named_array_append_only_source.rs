@@ -4,7 +4,7 @@ use super::named_array_requirement::{
     NamedArrayConstructionSourceV1, NamedArrayHolderSourceLoanV1, NamedArrayRequirementIssueV1,
 };
 use super::{
-    CallableSemanticSourceLedgerView, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
+    OwnerSourceReadsV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
     ResolvedMethodCallReceiverSourceV1, SourceExprSiteV1, SourcePathSegmentV1,
     VerifiedResolvedMethodCallSourceV1,
 };
@@ -140,7 +140,7 @@ pub(crate) struct NamedArrayAppendOnlySourceV1 {
 impl NamedArrayAppendOnlySourceV1 {
     /// One counted slot class covers the entire holder.
     pub(in crate::mir) fn has_counted_map_appends(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         binding: super::BindingRefV1,
         lends_map: impl Fn(&SourceExprSiteV1, &VerifiedResolvedMethodCallSourceV1) -> bool,
     ) -> bool {
@@ -222,7 +222,7 @@ impl NamedArrayAppendOnlySourceV1 {
     }
 
     pub(crate) fn issue(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         read: &VerifiedResolvedMethodCallSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -246,7 +246,7 @@ impl NamedArrayAppendOnlySourceV1 {
     /// Issue the local counted representation for complete groups only.
     /// All holders of a group are built before any loan can be observed.
     pub(crate) fn issue_local_groups_v1<'row>(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         body_shape: &super::VerifiedResolvedBodyShapeInventoryV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -277,7 +277,7 @@ impl NamedArrayAppendOnlySourceV1 {
     /// This is source membership only; Dynamic result ownership is checked at
     /// the candidate's canonical producer and physical consumer.
     pub(crate) fn issue_for_construction_v1<'row>(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         construction: NamedArrayConstructionSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -305,7 +305,7 @@ impl NamedArrayAppendOnlySourceV1 {
     }
 
     fn issue_for_construction_with_read_v1<'row>(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         construction: NamedArrayConstructionSourceV1,
         ordinary: &ParserOrdinaryBoxSourceCoverageV1,
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
@@ -382,8 +382,8 @@ impl NamedArrayAppendOnlySourceV1 {
             original_values.get(site).and_then(Option::as_ref)
                 .is_some_and(|source| source.builtin_map_lender(ledger).is_some())
         });
-        let construction_order = match construction.construction().node().segments() {
-            [SourcePathSegmentV1::Body(order), SourcePathSegmentV1::Initializer(_)] => Some(*order),
+        let construction_order = match SourcePathSegmentV1::root_statement(construction.construction().node().segments()) {
+            Some((order, [SourcePathSegmentV1::Initializer(_)])) => Some(order),
             _ if map_holder => None,
             _ => return Err(E::SourceOrder),
         };
@@ -426,7 +426,7 @@ impl NamedArrayAppendOnlySourceV1 {
             // prefix; compare the top-level body ordinal from the same path
             // instead of requiring it to occupy segment zero.
             let direct_order = segments.iter().find_map(|segment| match segment {
-                SourcePathSegmentV1::Body(order) => Some(*order),
+                SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
                 _ => None,
             });
             let enclosing_loop_orders: BTreeSet<_> =
@@ -444,7 +444,7 @@ impl NamedArrayAppendOnlySourceV1 {
                             .segments()
                             .iter()
                             .find_map(|segment| match segment {
-                                SourcePathSegmentV1::Body(order) => Some(*order),
+                                SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
                                 _ => None,
                             })
                     })
@@ -632,7 +632,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     return Err(E::UnsupportedUse);
                 }
                 let order = assignment.statement_site().node().segments().iter().find_map(|segment| match segment {
-                    SourcePathSegmentV1::Body(order) => Some(*order),
+                    SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
                     _ => None,
                 });
                 if !matches!((order, construction_order), (Some(order), Some(new)) if order > new) {
@@ -752,7 +752,7 @@ impl NamedArrayAppendOnlySourceV1 {
 /// Complete original-use coverage, shared by element holders and empty transfers.
 /// This is source membership only; Home availability remains on the SAME flow.
 fn first_uncovered_local_use<'row>(
-    ledger: &'row CallableSemanticSourceLedgerView<'_>,
+    ledger: &'row OwnerSourceReadsV1<'_>,
     binding: super::BindingRefV1,
     allowed: &BTreeSet<SourceExprSiteV1>,
 ) -> Option<&'row SourceExprSiteV1> {
@@ -773,7 +773,7 @@ pub(crate) struct NamedArrayEmptyTransferSourceV1 {
 }
 impl NamedArrayEmptyTransferSourceV1 {
     pub(crate) fn issue(
-        ledger: &CallableSemanticSourceLedgerView<'_>,
+        ledger: &OwnerSourceReadsV1<'_>,
         shape: &super::VerifiedResolvedBodyShapeInventoryV1,
         construction: &NamedArrayConstructionSourceV1,
     ) -> Option<Self> {
@@ -802,13 +802,13 @@ impl NamedArrayEmptyTransferSourceV1 {
         {
             return None;
         }
-        let [SourcePathSegmentV1::Body(created), SourcePathSegmentV1::Initializer(_)] =
-            construction.construction().node().segments()
+        let Some((created, [SourcePathSegmentV1::Initializer(_)])) =
+            SourcePathSegmentV1::root_statement(construction.construction().node().segments())
         else {
             return None;
         };
-        let [SourcePathSegmentV1::Body(transferred)] =
-            assignment.statement_site().node().segments()
+        let Some((transferred, [])) =
+            SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
         else {
             return None;
         };

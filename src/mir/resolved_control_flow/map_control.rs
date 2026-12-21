@@ -13,10 +13,7 @@ pub(crate) fn map_source_outward(
     let function = input.core();
     if site.owner() != input.owner()
         || destination.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-map-owner");
     }
@@ -73,10 +70,7 @@ pub(crate) fn map_entry_outward(
     let function = input.core();
     if site.owner() != input.owner()
         || parent_map.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-map-owner");
     }
@@ -138,10 +132,7 @@ pub(crate) fn map_argument_outward(
     let function = input.core();
     if site.owner() != input.owner()
         || call.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-map-owner");
     }
@@ -207,10 +198,7 @@ pub(crate) fn map_contained_outward(
     let function = input.core();
     if site.owner() != input.owner()
         || parent.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-map-owner");
     }
@@ -265,10 +253,7 @@ pub(crate) fn map_return_outward(
     };
     let function = input.core();
     if site.owner() != input.owner()
-        || !input
-            .forest()
-            .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
+        || !input.core_is_forest_owner()
     {
         return Err("foreign-map-owner");
     }
