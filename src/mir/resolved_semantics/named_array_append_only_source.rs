@@ -382,8 +382,8 @@ impl NamedArrayAppendOnlySourceV1 {
             original_values.get(site).and_then(Option::as_ref)
                 .is_some_and(|source| source.builtin_map_lender(ledger).is_some())
         });
-        let construction_order = match construction.construction().node().segments() {
-            [SourcePathSegmentV1::Body(order), SourcePathSegmentV1::Initializer(_)] => Some(*order),
+        let construction_order = match SourcePathSegmentV1::root_statement(construction.construction().node().segments()) {
+            Some((order, [SourcePathSegmentV1::Initializer(_)])) => Some(order),
             _ if map_holder => None,
             _ => return Err(E::SourceOrder),
         };
@@ -426,7 +426,7 @@ impl NamedArrayAppendOnlySourceV1 {
             // prefix; compare the top-level body ordinal from the same path
             // instead of requiring it to occupy segment zero.
             let direct_order = segments.iter().find_map(|segment| match segment {
-                SourcePathSegmentV1::Body(order) => Some(*order),
+                SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
                 _ => None,
             });
             let enclosing_loop_orders: BTreeSet<_> =
@@ -444,7 +444,7 @@ impl NamedArrayAppendOnlySourceV1 {
                             .segments()
                             .iter()
                             .find_map(|segment| match segment {
-                                SourcePathSegmentV1::Body(order) => Some(*order),
+                                SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
                                 _ => None,
                             })
                     })
@@ -632,7 +632,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     return Err(E::UnsupportedUse);
                 }
                 let order = assignment.statement_site().node().segments().iter().find_map(|segment| match segment {
-                    SourcePathSegmentV1::Body(order) => Some(*order),
+                    SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
                     _ => None,
                 });
                 if !matches!((order, construction_order), (Some(order), Some(new)) if order > new) {
@@ -802,13 +802,13 @@ impl NamedArrayEmptyTransferSourceV1 {
         {
             return None;
         }
-        let [SourcePathSegmentV1::Body(created), SourcePathSegmentV1::Initializer(_)] =
-            construction.construction().node().segments()
+        let Some((created, [SourcePathSegmentV1::Initializer(_)])) =
+            SourcePathSegmentV1::root_statement(construction.construction().node().segments())
         else {
             return None;
         };
-        let [SourcePathSegmentV1::Body(transferred)] =
-            assignment.statement_site().node().segments()
+        let Some((transferred, [])) =
+            SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
         else {
             return None;
         };
