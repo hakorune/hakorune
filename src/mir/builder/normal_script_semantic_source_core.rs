@@ -100,6 +100,52 @@ impl<'source> ScriptSemanticSourceCoreV1<'source> {
     }
 }
 
+impl ScriptSemanticSourceCoreV1<'_> {
+    /// The Script root's verified completion with its Home flow. Each Array
+    /// local's holder comes from the same append-only groups App Main uses,
+    /// read through the Script owner's source reads; every callable-only
+    /// context is absent. Only observations read it until the Script root
+    /// lowering does.
+    #[cfg(test)]
+    pub(super) fn root_completion(
+        &self,
+        ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
+        brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, NoScalarFieldSourceV1,
+        };
+        let refuse = |reason: &str| format!("[freeze:contract][script-root/completion-{reason}]");
+        let input = self.root_input().map_err(|_| refuse("input"))?;
+        let shape = input.body_shape().ok_or_else(|| refuse("body-shape"))?;
+        let reads = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner())
+            .ok_or_else(|| refuse("owner"))?;
+        let holders = crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
+            &reads, shape, ordinary, brands, &|_| true, &|_| None, &|_| None,
+            crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                builtin_map_shape: Some(shape),
+                ..Default::default()
+            },
+        );
+        crate::mir::resolved_control_flow::verify_function_completion_with_new_homes_and_argument_observations_v1::<String>(
+            input, None, &Default::default(), std::iter::empty(), None, None,
+            &mut |_, _| Ok(false), &mut |_| Ok(false), &mut |_| Ok(None), &Default::default(),
+            &mut NoScalarFieldSourceV1,
+            &mut |site, request| Ok(match request {
+                BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) => holders
+                    .iter()
+                    .find(|holder| holder.binding() == binding && &holder.construction() == site)
+                    .cloned()
+                    .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
+                _ => None,
+            }),
+            &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
+        )?
+        .map(|(completion, ..)| completion)
+        .map_err(|error| format!("{}: {error:?}", refuse("unverified")))
+    }
+}
+
 #[cfg(test)]
 #[path = "normal_script_semantic_source_core_tests.rs"]
 mod tests;
