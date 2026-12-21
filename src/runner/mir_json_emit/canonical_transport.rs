@@ -4,13 +4,21 @@ use crate::mir::{MirFunction, MirInstruction, MirModule, MirType};
 use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1};
 use serde_json::{json, Value};
 
-/// How a module is written, chosen once: the executable seed (its one
-/// portable root, version 2), the canonical fallible document (version 1),
-/// the canonical document with user boxes or counted Arrays (version 3), or
-/// the generic document. The version is this value's, never re-derived
-/// from rows.
+/// How a module is written, chosen once: its grammar and whether it is one
+/// executable root. The grammar is the version: the canonical fallible
+/// document (1), the seed rows (2), the document with user boxes, counted
+/// Arrays or an executable root (3), or the generic document. Whether the
+/// document is an executable root is its content's answer
+/// (`public_seed_profile::root`), never the version's. Neither is ever
+/// re-derived from rows.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum TransportV1 {
+pub(super) struct TransportV1 {
+    grammar: GrammarV1,
+    executable: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GrammarV1 {
     Generic,
     Canonical,
     Seed,
@@ -18,38 +26,45 @@ pub(super) enum TransportV1 {
 }
 
 impl TransportV1 {
+    pub(super) const GENERIC: Self = Self { grammar: GrammarV1::Generic, executable: false };
+    pub(super) const CANONICAL: Self = Self { grammar: GrammarV1::Canonical, executable: false };
+    pub(super) const BOXES: Self = Self { grammar: GrammarV1::Boxes, executable: false };
+
     /// Canonical fallible rows; the seed and v3 are written in them too.
     pub(super) fn canonical(self) -> bool {
-        self != Self::Generic
+        self.grammar != GrammarV1::Generic
     }
 
-    /// String operations, plugins, Arrays and the one executable root.
-    pub(super) fn seed(self) -> bool {
-        self == Self::Seed
+    /// The one executable root: its String operations, plugins and local
+    /// Arrays, its scalar operand check, its relative source path and its
+    /// compact notation. Content, not version: v2 and v3 roots alike.
+    pub(super) fn executable(self) -> bool {
+        self.executable
     }
 
     /// The declaration table, user box handles, box operations and the
     /// Array rows of a public document.
     pub(super) fn boxes(self) -> bool {
-        self == Self::Boxes
+        self.grammar == GrammarV1::Boxes
     }
 
-    /// The `"string"` type and the handle type: from v2. v3 has no seed rights.
+    /// The `"string"` type and the handle type: from v2.
     fn strings(self) -> bool {
-        matches!(self, Self::Seed | Self::Boxes)
+        matches!(self.grammar, GrammarV1::Seed | GrammarV1::Boxes)
     }
 
-    /// The vocabulary of Phi and BinOp type hints. v2 keeps v1's: its Text
-    /// comes from string invokes, never from a BinOp or a Phi hint.
+    /// The vocabulary of Phi and BinOp type hints. An executable root keeps
+    /// v1's: its Text comes from string invokes, never from a BinOp or a Phi
+    /// hint.
     pub(super) fn hint_vocabulary(self) -> Self {
-        if self == Self::Seed { Self::Canonical } else { self }
+        if self.executable { Self::CANONICAL } else { self }
     }
 
     fn version(self) -> u8 {
-        match self {
-            Self::Generic | Self::Canonical => 1,
-            Self::Seed => 2,
-            Self::Boxes => 3,
+        match self.grammar {
+            GrammarV1::Generic | GrammarV1::Canonical => 1,
+            GrammarV1::Seed => 2,
+            GrammarV1::Boxes => 3,
         }
     }
 }
@@ -62,17 +77,24 @@ pub(super) enum ReaderV1 {
     Internal,
 }
 
+/// An executable root is v3 for a public reader. A root with plugin rows
+/// keeps v2, whose declaration table only v2 has, and so do the old inputs.
 pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
-    if crate::mir::public_seed_profile::root(module).is_some() {
-        TransportV1::Seed
-    } else if invokes(module) {
-        if reader == ReaderV1::Public && (spells_box_operations(module) || has_counted_arrays(module)) {
-            TransportV1::Boxes
+    let public = reader == ReaderV1::Public;
+    if let Some(root) = crate::mir::public_seed_profile::root(module) {
+        let grammar = if public && !crate::mir::public_seed_profile::calls_plugins(root) {
+            GrammarV1::Boxes
         } else {
-            TransportV1::Canonical
-        }
+            GrammarV1::Seed
+        };
+        return TransportV1 { grammar, executable: true };
+    }
+    if !invokes(module) {
+        TransportV1::GENERIC
+    } else if public && (spells_box_operations(module) || has_counted_arrays(module)) {
+        TransportV1::BOXES
     } else {
-        TransportV1::Generic
+        TransportV1::CANONICAL
     }
 }
 
@@ -141,7 +163,7 @@ pub(super) fn module(
 /// Call or a plugin call: the one table of which operations each version
 /// spells, and how. `None` outside the version. The early check below and
 /// the row's emitter both read it.
-/// - v2: its String operations and the seed's Arrays.
+/// - An executable root, v2 or v3: its String operations and local Arrays.
 /// - v1: the Array allocation, share release and checked write.
 /// - v3: its box operations, the same Array rows, and the String print.
 pub(super) fn spelled_operation(
@@ -151,7 +173,7 @@ pub(super) fn spelled_operation(
     use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
     match operation {
         InvokeOperation::String(string)
-            if transport.seed() || (transport.boxes() && matches!(string, StringInvokeOperation::Print { .. })) =>
+            if transport.executable() || (transport.boxes() && matches!(string, StringInvokeOperation::Print { .. })) =>
         {
             crate::mir::public_seed_profile::encode_string_invoke(string)
         }
@@ -167,7 +189,7 @@ pub(super) fn spelled_operation(
 /// seed's scalar operands, or an Invoke outside the canonical call profile.
 /// Every other row is checked where it is written (`instruction`, `ty`).
 pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) -> Result<(), String> {
-    if transport.seed() {
+    if transport.executable() {
         return crate::mir::public_seed_profile::verify_scalar_operands(function);
     }
     // Generic MIR JSON has a narrow call transport. Reject lifecycle invoke
@@ -334,7 +356,7 @@ pub(super) fn function(function: &MirFunction, transport: TransportV1) -> Result
             "return_type": ty(&function.signature.return_type, transport)?, "effects_bits": function.signature.effects.bits()},
         "entry_block": function.entry_block.as_u32(), "next_value_id": function.next_value_id,
         "locals": locals, "physical_param_carriers": function.metadata.physical_param_carrier_transport_tags_v1(),
-        "source_file": if transport.seed() { seed_source_file(function.metadata.source_file.as_deref()) }
+        "source_file": if transport.executable() { seed_source_file(function.metadata.source_file.as_deref()) }
             else { function.metadata.source_file.clone() }, "line_number": null,
         "declared_params": super::parameter_contracts::declared_param_rows(&function.metadata), "block_spans": spans});
     // v3 keeps the source's return annotation, only when there is one: its

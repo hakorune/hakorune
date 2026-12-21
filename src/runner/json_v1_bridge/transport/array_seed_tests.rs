@@ -124,6 +124,8 @@ fn assert_refusal_in_both_versions(document: &Value, stage: &str, cause: &str) {
 #[test]
 fn local_array_seed_round_trips_new_and_release() {
     let document = seed();
+    assert_eq!(document["canonical_transport_v1"]["version"], 3, "a public executable root is v3");
+    assert_eq!(document["canonical_transport_v1"]["object_definitions"], json!([]));
     assert_eq!(block(&mut document.clone(), 0)["instructions"][1]["operation"],
         json!({"kind":"array_new","placement":"direct_counted"}));
     assert_eq!(block(&mut document.clone(), 2)["instructions"][2]["operation"],

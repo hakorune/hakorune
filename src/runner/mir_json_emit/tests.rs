@@ -60,7 +60,7 @@ pub(crate) fn emitted_fixture_op(instruction: MirInstruction) -> String {
 
     let row = if block.terminator.is_some() {
         super::emitters::emit_terminator(
-            &block.terminator, super::canonical_transport::TransportV1::Generic, &mut crate::mir::instruction::plugin_wire::PluginWireDeclarations::default(),
+            &block.terminator, super::canonical_transport::TransportV1::GENERIC, &mut crate::mir::instruction::plugin_wire::PluginWireDeclarations::default(),
         )
             .expect("emit fixture terminator")
             .expect("fixture terminator row")
@@ -70,7 +70,7 @@ pub(crate) fn emitted_fixture_op(instruction: MirInstruction) -> String {
             &function,
             block,
             None,
-            super::canonical_transport::TransportV1::Generic,
+            super::canonical_transport::TransportV1::GENERIC,
             &[],
             &Default::default(),
             &mut rows,
@@ -191,7 +191,7 @@ fn null_observation_preserves_compat_wire_without_source_transport_admission() {
     block.set_terminator(MirInstruction::Return {
         value: Some(ValueId(2)),
     });
-    assert!(super::canonical_transport::instruction(&null, super::canonical_transport::TransportV1::Canonical).is_err());
+    assert!(super::canonical_transport::instruction(&null, super::canonical_transport::TransportV1::CANONICAL).is_err());
     assert!(!crate::mir::contracts::backend_core_ops::is_supported_vm_instruction(&null));
     let mut module = crate::mir::MirModule::new("null_compat".into());
     module.add_function(function);

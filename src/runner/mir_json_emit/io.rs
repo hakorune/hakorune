@@ -148,9 +148,9 @@ fn refreshed_export_module(
     )
 }
 
-/// The document as a string: compact, and the seed's ends with a line feed.
+/// The document as a string: compact, and an executable root's ends with a line feed.
 pub(super) fn serialize_mir_json_root(root: &super::root::MirJsonRootV1) -> Result<String, String> {
-    notation(&root.value, false, root.transport.seed())
+    notation(&root.value, false, root.transport.executable())
 }
 
 pub(super) fn write_mir_json_root(
@@ -169,16 +169,16 @@ fn notation(root: &serde_json::Value, pretty: bool, line_feed: bool) -> Result<S
     Ok(json)
 }
 
-/// Write a document in the notation its transport fixes: the seed compact,
+/// Write a document in the notation its transport fixes: an executable root compact,
 /// every other document pretty, each with one line feed.
 fn write_json(
     path: &std::path::Path,
     root: &serde_json::Value,
     transport: super::canonical_transport::TransportV1,
 ) -> Result<(), String> {
-    let json = notation(root, !transport.seed(), true)?;
+    let json = notation(root, !transport.executable(), true)?;
     std::fs::write(path, json.as_bytes()).map_err(|e| format!("write mir json: {}", e))?;
-    if transport.seed() && hakorune_runtime::config::env::cli_verbose_enabled() {
+    if transport.executable() && hakorune_runtime::config::env::cli_verbose_enabled() {
         use sha2::{Digest, Sha256};
         eprintln!("MIR seed SHA-256 {:x}", Sha256::digest(json.as_bytes()));
     }
