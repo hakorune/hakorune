@@ -51,6 +51,16 @@ pub(crate) fn validate_canonical_document_from_source(
     }
 }
 
+/// The writer's own check of an executable root it wrote, v2 or v3: the
+/// seed entry's rules, so the bytes it writes are the bytes the entry runs.
+pub(crate) fn validate_seed_document_from_source(
+    document: &Value,
+    source: Option<&crate::mir::instruction::PluginInvokeV1>,
+) -> Result<(), String> {
+    let admission = SeedAdmissionV1::for_entry(&document["canonical_transport_v1"])?;
+    admit(document, source, admission).map(drop)
+}
+
 /// The root of a seed that passed every reader check, including its closed
 /// ownership walk, and every content rule of `SeedAdmissionV1`. Only that
 /// owner makes one, and the physical issue reads it unchanged; no other
@@ -80,13 +90,6 @@ fn admit(
 ) -> Result<VerifiedSeedRootV1, String> {
     let functions = decode_canonical_document(document, source, Some(&admission))?;
     admission.root(functions)
-}
-
-/// The seed owner's content rules on a document of any version, past the
-/// version line that SEED-V3b removes.
-#[cfg(test)]
-fn admit_content(document: &Value) -> Result<VerifiedSeedRootV1, String> {
-    admit(document, None, SeedAdmissionV1::content_only())
 }
 
 pub(crate) fn parse_wire_json(json: &str) -> Result<Value, String> {

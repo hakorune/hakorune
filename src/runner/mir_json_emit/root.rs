@@ -280,7 +280,14 @@ fn build_root_contents(
         export_functions,
     );
     let serialized_export_document = mir_json_export_model::serialize_document(&export_document);
-    if transport.canonical() {
+    // An executable root is checked as the seed entry checks it, whatever
+    // its version; any other canonical document is read for inspection.
+    if transport.executable() {
+        crate::runner::json_v1_bridge::validate_seed_document_from_source(
+            &serialized_export_document,
+            plugin_declarations.selected_source(),
+        )?;
+    } else if transport.canonical() {
         crate::runner::json_v1_bridge::validate_canonical_document_from_source(
             &serialized_export_document,
             plugin_declarations.selected_source(),

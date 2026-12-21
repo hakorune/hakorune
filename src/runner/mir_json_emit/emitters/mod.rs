@@ -76,7 +76,7 @@ pub(crate) fn emit_non_phi_instructions_with_proven(
         }
         // A canonical row is checked as the source wrote it, before any
         // proven rewrite below replaces it.
-        if transport.canonical() && !transport.seed() {
+        if transport.canonical() && !transport.executable() {
             super::canonical_transport::instruction(inst, transport)?;
         }
         let copy = local_slot_writes
@@ -110,7 +110,7 @@ pub(crate) fn emit_terminator(
     let Some(term) = terminator.as_ref() else {
         return Ok(None);
     };
-    if transport.canonical() && !transport.seed() {
+    if transport.canonical() && !transport.executable() {
         super::canonical_transport::instruction(term, transport)?;
     }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_terminator(term) {
@@ -134,7 +134,7 @@ fn emit_instruction(
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
 ) -> Result<serde_json::Value, String> {
-    if transport.seed() || (transport.boxes() && matches!(inst, I::StringLength { .. })) {
+    if transport.executable() || (transport.boxes() && matches!(inst, I::StringLength { .. })) {
         if let Some(row) = invoke::string_row(inst) {
             return Ok(row);
         }

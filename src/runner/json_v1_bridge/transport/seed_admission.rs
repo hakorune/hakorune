@@ -18,11 +18,10 @@ pub(super) struct SeedAdmissionV1 {
 }
 
 impl SeedAdmissionV1 {
-    /// The seed entry. The version line is the only rule that is not about
-    /// the content: v2 alone runs until SEED-V3b removes this line, and the
-    /// content rules below then decide a v3 document the same way.
+    /// The seed entry: a v2 or v3 document, whose content the rules below
+    /// decide the same way. v1 stays an inspection-only grammar.
     pub(super) fn for_entry(module: &Value) -> Result<Self, String> {
-        if VersionV1::read(module) != Ok(VersionV1::Seed) {
+        if !matches!(VersionV1::read(module), Ok(VersionV1::Seed | VersionV1::Boxes)) {
             return Err(error("seed-version"));
         }
         Ok(Self { _sealed: () })
@@ -34,12 +33,6 @@ impl SeedAdmissionV1 {
         VersionV1::read(module)
             .is_ok_and(VersionV1::seed)
             .then_some(Self { _sealed: () })
-    }
-
-    /// The content rules alone, for a document of any version.
-    #[cfg(test)]
-    pub(super) fn content_only() -> Self {
-        Self { _sealed: () }
     }
 
     /// The whole document, before any function is decoded: exactly one

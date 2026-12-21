@@ -56,6 +56,15 @@ pub(crate) fn supports(function: &MirFunction) -> bool {
             .all(|row| supported_row(row, profile))
 }
 
+/// Whether a root calls a plugin. Its declaration table is v2's alone, so
+/// the writer keeps such a root in v2.
+pub(crate) fn calls_plugins(function: &MirFunction) -> bool {
+    function.blocks.values().any(|block| matches!(
+        block.terminator,
+        Some(MirInstruction::Invoke { operation: InvokeOperation::PluginInvoke(_), .. })
+    ))
+}
+
 /// Text and plugin rows, or local direct counted Arrays; never both in one
 /// root, so each profile keeps its own independent ownership verifier.
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -193,8 +193,13 @@ pub(super) fn parse(
             } else if let Some(operation) = super::box_operation::parse(value, definitions, profile)? {
                 operation
             } else {
+                // An operation of no known kind is outside the profile by its
+                // kind, before its fields are read as a call's.
+                if value["kind"] != "call" {
+                    return Err(error("invoke-outside-profile"));
+                }
                 fields(value, &["kind", "result", "call"], &[])?;
-                if value["kind"] != "call" || value["result"] != "i64" {
+                if value["result"] != "i64" {
                     return Err(error("invoke-outside-profile"));
                 }
                 let call = parse_call(&value["call"], definitions, &["i64"])?;

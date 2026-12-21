@@ -102,14 +102,14 @@ fn check_written_null_void_and_not() {
         )?;
         Ok::<_, String>(rows)
     };
-    let rows = emit(TransportV1::Boxes).unwrap();
-    let legacy = emit(TransportV1::Generic).unwrap();
+    let rows = emit(TransportV1::BOXES).unwrap();
+    let legacy = emit(TransportV1::GENERIC).unwrap();
     assert_eq!(rows[0]["value"], json!({"type": "null", "value": null}));
     assert_eq!(rows[1]["value"], json!({"type": "void", "value": 0}));
     assert_eq!(rows[2]["value"], json!({"type": "i1", "value": true}));
     assert_eq!(rows[3], json!({"op": "unop", "operation": "not", "src": 3, "dst": 4}));
     assert_eq!(legacy[0]["value"], rows[1]["value"]);
-    assert!(emit(TransportV1::Canonical).unwrap_err().contains("/instruction-outside-profile]"));
+    assert!(emit(TransportV1::CANONICAL).unwrap_err().contains("/instruction-outside-profile]"));
 }
 
 fn check_written_string_length() {
@@ -132,8 +132,8 @@ fn check_written_string_length() {
         Ok::<_, String>(rows)
     };
     assert_eq!(
-        emit(TransportV1::Boxes).unwrap(),
+        emit(TransportV1::BOXES).unwrap(),
         [serde_json::json!({"op": "string_length", "dst": 1, "value": {"kind": "static_text", "utf8": utf8}})],
     );
-    assert!(emit(TransportV1::Canonical).unwrap_err().contains("/instruction-outside-profile]"));
+    assert!(emit(TransportV1::CANONICAL).unwrap_err().contains("/instruction-outside-profile]"));
 }

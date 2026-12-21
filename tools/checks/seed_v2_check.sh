@@ -134,9 +134,13 @@ wrap = ("nyash.array.checked_new_v1", "nyash.array.checked_empty_end_v1",
 link_flags = shlex.join([observer, *(f"-Wl,--wrap={symbol}" for symbol in wrap)])
 seeds = {row["path"]: row for row in rows}
 fault_runs = 0
+direct_sources = set()
 for path in fault["seeds"]:
     row = seeds[path]
-    for route in ("direct", "seed"):
+    # One direct link per source: a v3 seed shares its v2 twin's direct run.
+    routes = ("seed",) if row["source"] in direct_sources else ("direct", "seed")
+    direct_sources.add(row["source"])
+    for route in routes:
         # The saved-byte route sees no source or checkout root in its build cwd.
         seat = os.path.join(work, f"fault-{fault_runs}")
         os.mkdir(seat)
