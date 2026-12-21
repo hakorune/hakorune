@@ -17,6 +17,13 @@ mark at `=`, arguments, field stores or `return`. Nothing on this page changes
 until the ADR-003 check passes; the `edit` implementation and the 3b cutover
 are not started meanwhile. If the check fails, §0 stands as written.
 
+How to read this page: the maintainer direction is that ordinary Boxes are
+shared by default and ownership is a compiler optimization (user decision
+2026-11-30, ADR-003 item 6). New language rules must not require `move`, `edit`,
+`share` or a `take` parameter for ordinary Boxes. Where §0 requires those marks,
+ADR-003 is the direction and §0 is the fallback. The marks that work today
+(see "Availability") keep working until the switch.
+
 Decided under ADR-003 (user decisions 2026-11-30 and 2026-12-12): `record` and
 `with` stay as the identity-free value surface, box `==` is object identity
 (not a compile error), record `==` compares content, and box `copy a` makes one
@@ -83,6 +90,9 @@ meaning. Unsupported lookalikes fail fast until their exact shared grammar row
 lands.
 
 ## 0. Successor surface (decided 2026-10-30; bounded local move implemented)
+
+> Fallback text: ADR-003 (counted Boxes, no ownership marks) is the current
+> direction. This section applies only if the ADR-003 check fails.
 
 Next-model specification agreed with the maintainer on 2026-10-30. The Rust
 `move` surface includes a bounded same-scope `new`-derived local EXE path;

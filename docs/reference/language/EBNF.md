@@ -27,8 +27,8 @@ Design SSOT note (Scope Exit Semantics):
 - 2026-11-16 ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md), maintainer decision): trailing `catch`/`cleanup` stay in the language as forms over `Result`; not built yet. `RecoverableFailure`, `throw` and exceptions stay rejected.
 - 2026-11-26 ([ADR-005](../../development/adr/adr-005-file-functions-live-in-static-boxes.md), maintainer decision): file functions live in static boxes. File-mode `program` has no `function_decl`; a top-level `function` or `static function` is a compile error that says to write it as a method in a static box. The diagnostic is decl/function-outside-box, including in a gate, a method body, or macro output.
 - 2026-11-26 ([ADR-006](../../development/adr/adr-006-static-box-holds-only-static-methods.md), maintainer decision): a static box only groups static methods by name. `new` of a static box is `call/new-static-box`; static-box fields, `init { }`, `static { }`, and a header `from` become compile errors; the `flow` declaration spelling retires. See "Static box declaration" for the diagnostic names and migration forms.
-- source catch and `RecoverableFailure` are rejected targets.
-- standalone `cleanup {}` is the sole lexical cleanup target; local/postfix
+- exception-style `catch` and `RecoverableFailure` are rejected targets.
+- standalone `cleanup {}` is the basic lexical cleanup form; local/expression
   cleanup and scope-position `fini` are retirement input.
 - Box-member `fini {}` is the accepted non-callable terminal Home hook; direct
   `obj.fini()` is rejected. Its production remains 0.
@@ -1002,12 +1002,12 @@ TYPE_REF       := ('void' | IDENT ('.' IDENT)*) ('<' TYPE_REF (',' TYPE_REF)* '>
 
 handler_tail   := ( catch_block )? ( cleanup_block )?
 catch_block    := 'catch' ( '(' ( IDENT IDENT | IDENT )? ')' )? block
-                ; historical parser/transport evidence; rejected C′ target.
+                ; historical parser/transport evidence; exception meaning rejected, spelling kept (ADR-004).
 cleanup_block  := 'cleanup' block
                 ; historical handler-tail cleanup evidence; canonical C′ uses
                 ; one standalone cleanup statement.
 
-; Historical parser/transport evidence. Both postfix forms are rejected by C′.
+; Historical parser/transport evidence. ADR-004 keeps postfix catch over Result (not built), not expression cleanup.
 postfix_catch      := primary_expr 'catch' ( '(' ( IDENT IDENT | IDENT )? ')' )? block
 postfix_cleanup    := primary_expr 'cleanup' block
 ```
@@ -1034,8 +1034,8 @@ Semantics (summary)
 - weak: a stored, non-owning relation; it is not a Property kind.
 - field declaration syntax admits neither `=>` nor a block body. Computation is
   an ordinary method and therefore requires `()` at the call site.
-- method handlers remain migration evidence only. C′ rejects catch and
-  handler-tail/postfix cleanup; `LANGUAGE-RESULT-EXIT-C-PRIME0-R0` retires the
+- the current method-handler carrier is migration evidence only. ADR-004 keeps
+  trailing catch/cleanup as forms over `Result`; `LANGUAGE-RESULT-EXIT-C-PRIME0-R0` retires the
   carriers and `DOC0` rewrites this production after implementation.
 
 Current migration lowering boundary (no JSON v0 change in this docs slice)
@@ -1157,11 +1157,14 @@ evidence for the migration inventory only.
 The accepted C′ target is instead:
 
 ```text
-source try / throw / catch / finally = rejected in both language profiles
+source try / throw / finally         = rejected in both language profiles
+exception-style catch               = rejected
+trailing catch over Result (ADR-004) = accepted target; production 0
 RecoverableFailure Outcome          = rejected
 typed Result-only postfix ?         = accepted target; production 0
 canonical lexical spelling          = standalone cleanup { ... }
-handler-tail/postfix cleanup        = retirement input
+cleanup after a method/block        = accepted target (ADR-004); production 0
+local/expression cleanup            = retirement input
 scope fini                          = retirement input, not a retained alias
 Box-member fini { ... }             = terminal-Home hook; production 0
 unsupported parser/backend route    = fail before Builder effects

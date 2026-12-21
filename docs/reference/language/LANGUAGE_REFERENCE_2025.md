@@ -21,10 +21,10 @@ Current high-level corrections:
 - behavior reuse uses `delegate field exposes`, not inheritance / `super`;
 - enum variants use `Type::Variant`, not `Type.Variant`;
 - `Option<T>` and `Result<T,E>` are built-in enum prelude surfaces;
-- source `try`, `throw`, `catch`, and `RecoverableFailure` are rejected;
+- source `try`, `throw`, exception-style `catch`, and `RecoverableFailure` are rejected; trailing `catch`/`cleanup` stay as forms over `Result`, not built yet ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md));
 - exact Result-only postfix `?` is the accepted unchanged-propagation target,
   while Option `?` is rejected; production activation remains 0;
-- standalone `cleanup {}` is the sole lexical cleanup target;
+- standalone `cleanup {}` is the basic lexical cleanup form;
 - Box-member `fini {}` is a non-callable terminal Home hook and direct
   `obj.fini()` is rejected; production activation remains 0.
 

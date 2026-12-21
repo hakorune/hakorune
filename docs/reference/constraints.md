@@ -40,7 +40,7 @@ Entries
 
 ## EXC-PFX-0004 — Postfix catch/cleanup precedence
 - Status: Historical compatibility behavior; C′ retirement pending
-- Summary: Current syntax-3 parser transport attaches postfix handlers to the immediately preceding expression and normalizes to TryCatch. The accepted language target rejects postfix catch/cleanup and uses Result-only `?` plus standalone `cleanup {}`.
+- Summary: Current syntax-3 parser transport attaches postfix handlers to the immediately preceding expression and normalizes to TryCatch. That exception meaning retires. The accepted target keeps postfix `catch` as a handler of a `Result` error ([ADR-004](../development/adr/adr-004-failure-surface-catch-and-cleanup.md); not built), beside Result-only `?` and standalone `cleanup {}`.
 - Impact: Parser/Normalizer/All backends
 - Gate: `NYASH_PARSER_STAGE3=1` (direct parsing); `NYASH_CATCH_NEW=1` (sugar normalization)
 - Tests (v2): see `tools/smokes/v2` and `src/tests/parser_expr_postfix_catch.rs` (legacy paths removed)

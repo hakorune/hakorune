@@ -5,8 +5,8 @@ Status: Normative C′ target; grammar/runtime/Home production activation 0.
 Decision: `LANGUAGE-RESULT-EXIT-C-PRIME0-D0` and
 `OWN-LAST-HOME-FINALIZATION-C-PRIME0-D0` and
 `OWN-EXPLICIT-HOME-RELEASE-STMT0-D0` accepted on 2026-08-05. Canonical v1 has one
-standalone `cleanup {}` registration, typed Result-only postfix `?`, no source
-catch/`RecoverableFailure`, one explicit whole-root Home release operation,
+standalone `cleanup {}` registration, typed Result-only postfix `?`, no
+exception-style catch/`RecoverableFailure`, one explicit whole-root Home release operation,
 and one terminal Home lifecycle hook.
 Existing parser/registry/bridge behavior remains migration evidence until the
 implementation and mandatory reference-closeout rows land.
@@ -48,8 +48,10 @@ Value or Unit. It only orders cleanup around the already-selected Outcome.
 Constraints:
 
 - `finally` is terminology only; the surface keyword is `cleanup`.
-- source `try`, `throw`, `catch`, `RecoverableFailure`, local/postfix cleanup,
-  and scope-position `fini` are rejected target surfaces.
+- source `try`, `throw`, exception-style `catch`, `RecoverableFailure`,
+  local/expression cleanup, and scope-position `fini` are rejected target surfaces.
+- trailing `catch`, and `cleanup` after a method or block, stay in the language as
+  forms over `Result`; they are not built yet ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md)).
 
 Naming rule:
 

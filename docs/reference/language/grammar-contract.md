@@ -54,9 +54,10 @@ post-implementation `LANGUAGE-RESULT-EXIT-C-PRIME0-DOC0` and Home closeout.
 | `guard expr else { ... }` | canonical | canonical | `GuardElse` |
 | `guard let PAT = EXPR else { ... }` | canonical | canonical | `GuardLetElse`; else requires `NoFallthrough` |
 | postfix Result `?` | canonical target / pending sync | canonical target / pending sync | typed `Result<T,E>` inside `Result<U,E>` with exact `E`; no Option/custom Try/implicit conversion |
-| postfix `catch` | rejected target / registry retirement pending | rejected target / migration transport only | no `RecoverableFailure` language Outcome |
+| postfix `catch` | accepted target over `Result` / production 0 | migration transport only | handles a `Result` error only ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md)); no `RecoverableFailure` language Outcome |
 | standalone `cleanup {}` | canonical target / pending sync | canonical target / pending sync | `CleanupRegistrationV1` into one verified exit transaction |
-| local/postfix `cleanup` | rejected target / registry retirement pending | rejected target / migration transport only | migrate to standalone cleanup |
+| `cleanup` after a method or block | accepted target / production 0 | migration transport only | details decided when built ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md)) |
+| `cleanup` after a local or expression | not planned / registry retirement pending | migration transport only | migrate to standalone cleanup |
 | scope `fini` / `local ... fini` | rejected target / registry retirement pending | rejected target / migration transport only | not the Box-member hook |
 | Box-member `fini {}` | canonical target / pending sync | canonical target / pending sync | non-callable terminal Home hook; direct `obj.fini()` rejected |
 | statement `try` | reserved and rejected | reserved and rejected | none; historical migration reading is outside language grammar |

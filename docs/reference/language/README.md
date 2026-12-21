@@ -87,8 +87,10 @@ Variables and scope
 - See: [scope-exit-semantics.md](scope-exit-semantics.md) — SSOT for one
   standalone `cleanup {}`, Result-only `?` exit ordering, terminal Home
   release, and accepted Home-transfer/`share` terminology. Scope-`fini`,
-  catch, and postfix/local cleanup are retirement input. Parser-live status
-  remains owned by EBNF/grammar rows.
+  the old exception `catch`, and local cleanup are retirement input. Trailing
+  `catch`/`cleanup` stay as forms over `Result`, not built yet
+  ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md)).
+  Parser-live status remains owned by EBNF/grammar rows.
 - See: [repl.md](repl.md) — REPL mode semantics (file mode vs REPL binding rules).
   Current interactive implementation work is parked by
   [vm-active-lane-retirement-ssot.md](../../development/current/main/design/vm-active-lane-retirement-ssot.md) and
@@ -134,9 +136,11 @@ Grammar (EBNF)
 
 Failure, cleanup, and finalization
 - Recoverable failure is `Result<T,E>`; typed Result-only postfix `?` is the
-  accepted unchanged-propagation target. Option `?`, catch, and
-  `RecoverableFailure` are rejected in v1.
-- standalone `cleanup {}` is the sole lexical cleanup target. Box-member
+  accepted unchanged-propagation target. Option `?`, exceptions, and
+  `RecoverableFailure` are rejected in v1. Trailing `catch` stays as a handler
+  of a `Result` error, not built yet
+  ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md)).
+- standalone `cleanup {}` is the basic lexical cleanup form. Box-member
   `fini {}` is a non-callable terminal Home hook; direct `obj.fini()` retires.
   `release root` is the sole early whole-root Home-end target; ordinary
   `release(value)` has no Home authority and `drop` is not an alias.
