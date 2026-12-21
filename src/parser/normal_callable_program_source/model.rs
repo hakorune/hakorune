@@ -440,7 +440,8 @@ impl VerifiedFinalCallableProgramSourceV1 {
         &self,
         callback: impl for<'source> FnOnce(ParserNormalProgramSourceLoanV1<'source>) -> R,
     ) -> Result<R, ParserNormalProgramSourceLoanRejectV1> {
-        with_parser_normal_program_source_loan(&self.source_authority, &self.ast, callback)
+        with_parser_normal_program_source_loan(
+            &self.source_authority, &self.ast, &self.ordinary_box_coverage, callback)
     }
 
     pub(in crate::parser) fn callable_count(&self) -> usize {
