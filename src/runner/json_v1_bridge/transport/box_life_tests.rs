@@ -91,12 +91,11 @@ fn again(blocks: &mut Value, exit: u32, step: Value) {
 
 fn main_of(document: &Value) -> MirFunction {
     let mut main = None;
-    decode_canonical_document(document, None, |function| {
+    for function in decode_canonical_document(document, None, None).unwrap() {
         if function.signature.name == "main" {
             main = Some(function);
         }
-    })
-    .unwrap();
+    }
     main.unwrap()
 }
 
@@ -113,6 +112,7 @@ fn v3_local_box_is_allocated_born_and_ended_on_every_path() {
         Some(I::Invoke { operation: InvokeOperation::Birth(ref birth), .. })
             if birth.receiver == ValueId::new(5) && birth.effects.bits() == 32766));
     assert!(decode_string_seed(&document).is_err());
+    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-root]")));
 }
 
 #[test]

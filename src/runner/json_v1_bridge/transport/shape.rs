@@ -83,8 +83,9 @@ pub(super) fn handle_name(value: &Value) -> Result<&str, String> {
 }
 
 /// The inner transport version, read before any other key of the module.
-/// v1 is the canonical document, v2 the executable seed, v3 a document with
-/// user boxes. v3 is not a superset of v2: it never carries seed permissions.
+/// It selects a grammar only: v1 is the canonical document, v2 the seed rows
+/// (strings, plugin rows, no ordinary Call), v3 a document with user boxes.
+/// Whether a document runs is `SeedAdmissionV1`'s question, by its content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum VersionV1 {
     Canonical,
@@ -102,7 +103,7 @@ impl VersionV1 {
         }
     }
 
-    /// The executable seed version, with its own root and admission rules.
+    /// The v2 grammar of the seed rows.
     pub(super) fn seed(self) -> bool {
         self == Self::Seed
     }

@@ -19,12 +19,14 @@ mod integers;
 mod instruction;
 mod objects;
 mod plugin;
+mod seed_admission;
 mod shape;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod written_box_tests;
 mod unique_json;
+use seed_admission::SeedAdmissionV1;
 use shape::*;
 
 pub fn parse_canonical_document_transport_v1(json: &str) -> Result<Value, String> {
@@ -34,19 +36,23 @@ pub fn parse_canonical_document_transport_v1(json: &str) -> Result<Value, String
 }
 
 fn validate_canonical_document_transport_v1(document: &Value) -> Result<(), String> {
-    decode_canonical_document(document, None, |_| {})
+    validate_canonical_document_from_source(document, None)
 }
 
 pub(crate) fn validate_canonical_document_from_source(
     document: &Value,
     source: Option<&crate::mir::instruction::PluginInvokeV1>,
 ) -> Result<(), String> {
-    decode_canonical_document(document, source, |_| {})
+    match SeedAdmissionV1::implied_by(&document["canonical_transport_v1"]) {
+        Some(admission) => admit(document, source, admission).map(drop),
+        None => decode_canonical_document(document, source, None).map(drop),
+    }
 }
 
 /// The root of a seed that passed every reader check, including its closed
-/// ownership walk. Only `decode_string_seed` makes one, and the physical
-/// issue reads it unchanged; no other function can be substituted.
+/// ownership walk, and every content rule of `SeedAdmissionV1`. Only that
+/// owner makes one, and the physical issue reads it unchanged; no other
+/// function can be substituted.
 pub(crate) struct VerifiedSeedRootV1(MirFunction);
 
 impl VerifiedSeedRootV1 {
@@ -55,26 +61,45 @@ impl VerifiedSeedRootV1 {
     }
 }
 
-/// Independently validated executable transport. Legacy canonical
-/// documents still have their existing inspection-only contract.
+/// Independently validated executable transport: the seed owner decides
+/// by the document's content. Other canonical documents keep their
+/// inspection-only contract.
 pub(crate) fn decode_string_seed(document: &Value) -> Result<VerifiedSeedRootV1, String> {
-    if !VersionV1::read(&document["canonical_transport_v1"]).is_ok_and(VersionV1::seed) {
-        return Err(error("seed-version"));
-    }
-    let mut root = None;
-    decode_canonical_document(document, None, |function| root = Some(function))?;
-    root.map(VerifiedSeedRootV1).ok_or_else(|| error("seed-root"))
+    let admission = SeedAdmissionV1::for_entry(&document["canonical_transport_v1"])?;
+    admit(document, None, admission)
+}
+
+/// One read under the seed owner: its whole-document rule before any
+/// function is decoded, then its content rules on the verified root.
+fn admit(
+    document: &Value,
+    source: Option<&crate::mir::instruction::PluginInvokeV1>,
+    admission: SeedAdmissionV1,
+) -> Result<VerifiedSeedRootV1, String> {
+    let functions = decode_canonical_document(document, source, Some(&admission))?;
+    admission.root(functions)
+}
+
+/// The seed owner's content rules on a document of any version, past the
+/// version line that SEED-V3b removes.
+#[cfg(test)]
+fn admit_content(document: &Value) -> Result<VerifiedSeedRootV1, String> {
+    admit(document, None, SeedAdmissionV1::content_only())
 }
 
 pub(crate) fn parse_wire_json(json: &str) -> Result<Value, String> {
     unique_json::parse(json)
 }
 
+/// Every function of one document, verified and in document order. The
+/// version selects the grammar only; whether the document runs is the seed
+/// owner's question, asked before any function is decoded and of each
+/// decoded function before its verification.
 fn decode_canonical_document(
     document: &Value,
     source: Option<&crate::mir::instruction::PluginInvokeV1>,
-    mut consume: impl FnMut(MirFunction),
-) -> Result<(), String> {
+    admission: Option<&SeedAdmissionV1>,
+) -> Result<Vec<MirFunction>, String> {
     if document["schema_version"] != "1.0" {
         return Err(error("schema"));
     }
@@ -129,34 +154,26 @@ fn decode_canonical_document(
             return Err(error("duplicate-definition"));
         }
     }
-    if version.seed()
-        && (functions.len() != 1
-            || !definitions.is_empty()
-            || string(&functions[0], "name")? != "main")
-    {
-        return Err(error("string-program-root"));
+    if let Some(admission) = admission {
+        admission.document(functions, &definitions, profile.objects.as_ref())?;
     }
-    let mut plugin_table = plugin::PluginTable::bind(document, version.seed(), source)?;
-    let mut v3_functions = Vec::new();
+    let mut plugin_table = plugin::PluginTable::bind(document, version, source)?;
+    let mut verified = Vec::with_capacity(functions.len());
     for function in functions {
         let name = string(function, "name")?;
-        let verified = validate_function(function, &definitions, &symbols, &profile, plugin_table.as_mut())
-            .map_err(|reason| format!("{reason} function={name}"))?;
-        if profile.objects.is_some() {
-            v3_functions.push(verified);
-        } else {
-            consume(verified.function);
-        }
+        verified.push(
+            validate_function(function, &definitions, &symbols, &profile, plugin_table.as_mut(), admission)
+                .map_err(|reason| format!("{reason} function={name}"))?,
+        );
     }
     if let Some(table) = plugin_table {
         table.verify_used()?;
     }
     if let Some(objects) = &profile.objects {
         objects.verify_used()?;
-        integers::verify_integer_operations(&v3_functions, &definitions)?;
-        v3_functions.into_iter().for_each(|verified| consume(verified.function));
+        integers::verify_integer_operations(&verified, &definitions)?;
     }
-    Ok(())
+    Ok(verified.into_iter().map(|decoded| decoded.function).collect())
 }
 
 /// What one document's version permits, with the v3 declaration table.
@@ -190,6 +207,7 @@ fn validate_function(
     symbols: &Symbols<'_>,
     profile: &ProfileV1,
     mut plugin_table: Option<&mut plugin::PluginTable>,
+    admission: Option<&SeedAdmissionV1>,
 ) -> Result<DecodedFunction, String> {
     let name = string(value, "name")?;
     let metadata = &value["metadata"];
@@ -244,14 +262,6 @@ fn validate_function(
         .map(|key| key.1);
     let carriers = validate_carriers(contract, &types, receiver)?;
     nullable_string(contract, "source_file")?;
-    if profile.version.seed()
-        && contract["source_file"].as_str().is_some_and(|path| {
-            path.contains(['\\', ':'])
-                || path.split('/').any(|part| matches!(part, "" | "." | ".."))
-        })
-    {
-        return Err(error("seed-source-path"));
-    }
     if !contract["line_number"].is_null() {
         id(contract, "line_number")?;
     }
@@ -379,15 +389,8 @@ fn validate_function(
         objects.validate_text(value, &function)?;
         crate::mir::public_seed_profile::verify_document_string_operands(&function)?;
     }
-    if profile.version.seed() {
-        if !crate::mir::public_seed_profile::supports(&function)
-            || !contract["declared_params"]
-                .as_array()
-                .is_some_and(Vec::is_empty)
-        {
-            return Err(error("string-program-profile"));
-        }
-        crate::mir::public_seed_profile::verify_scalar_operands(&function)?;
+    if let Some(admission) = admission {
+        admission.function(contract, &function)?;
     }
     crate::mir::MirVerifier::new_strict()
         .verify_function(&function)

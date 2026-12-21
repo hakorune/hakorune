@@ -134,10 +134,12 @@ fn canonical_document_round_trips_each_checked_write_surface() {
         "producer": "method_call", "site_id": 2, "receiver": 2, "index": 5, "value": 6}));
     assert_eq!(rows[4]["operation"]["producer"], "index_assignment");
     assert!(rows.iter().all(|row| row["op"] == "invoke" && row["fault_frame"] == 1));
-    let mut read = Vec::new();
-    decode_canonical_document(&document, None, |function| read = writes(&function)).unwrap();
+    let read = decode_canonical_document(&document, None, None).unwrap().last().map(writes).unwrap();
     assert_eq!(read, writes(&module.functions["main"]));
     assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
+    // A write is outside the seed content, and the v3 grammar has no write row.
+    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-profile]")));
+    assert!(decode_canonical_document(&super::array_seed_tests::as_v3(&document), None, None).is_err());
 }
 
 #[test]
