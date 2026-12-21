@@ -404,13 +404,15 @@ impl NamedArrayAppendOnlySourceV1 {
                 return Err(E::UnsupportedUse);
             }
             let op = named_array_core_method_op_v1(call);
-            // A counted local holder also takes Set and Insert: index, then value.
+            // A counted local holder also takes Set and Insert: index, then
+            // value. Their contract rows fix the arity the call resolved with.
             let indexed = local_uses.is_some()
                 && matches!(op, Some(CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert));
             let (index_argument, argument) = match call.arguments() {
                 [argument] if argument.ordinal() == 0 && call.arity() == 1 => (None, Some(argument)),
-                [index, value] if indexed && index.ordinal() == 0 && value.ordinal() == 1 && call.arity() == 2 =>
-                    (Some(index), Some(value)),
+                arguments if indexed && arguments.len() == call.arity() as usize
+                    && arguments.iter().zip(0..).all(|(argument, ordinal)| argument.ordinal() == ordinal) =>
+                    (arguments.first(), arguments.last()),
                 [] if value_holder && op == Some(CoreMethodOp::ArrayLen) && call.arity() == 0 => (None, None),
                 _ => return Err(E::Argument),
             };
