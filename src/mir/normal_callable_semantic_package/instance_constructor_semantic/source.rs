@@ -95,9 +95,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_instance_constru
                 forest,
             ) in candidates.into_iter().zip(forests)
             {
-                let [root] = forest.roots() else {
-                    return Err(InstanceConstructorSemanticBatchIssueV1::MissingRoot);
-                };
+                let root = &forest.root();
                 let function = forest
                     .owner(*root)
                     .ok_or(InstanceConstructorSemanticBatchIssueV1::MissingRoot)?;

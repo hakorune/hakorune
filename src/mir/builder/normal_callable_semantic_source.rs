@@ -157,9 +157,7 @@ impl<'source> VerifiedNormalCallableSemanticSourceV1<'source> {
             .iter()
             .find(|row| &row.key == key)
             .ok_or_else(|| "[freeze:contract][mir/callable-semantic/missing-loan]".to_owned())?;
-        let [root] = row.forest.roots() else {
-            return Err("[freeze:contract][mir/callable-semantic/root-cardinality]".to_owned());
-        };
+        let root = &row.forest.root();
         let ASTNode::Program { statements, .. } = self.program else {
             unreachable!("seal retained a Program")
         };

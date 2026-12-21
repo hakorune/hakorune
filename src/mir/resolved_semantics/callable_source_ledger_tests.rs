@@ -106,7 +106,7 @@ fn ledger_seals_every_unary_operator_with_exact_operand_site() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let view = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+    let view = forest.callable_source_ledger(forest.root()).unwrap();
 
     for (index, (_, expected)) in operators.iter().enumerate() {
         let site = local_initializer(index as u32);
@@ -145,7 +145,7 @@ fn ledger_exposes_typed_rows_and_resolver_identity_without_a_copy() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
 
     assert_eq!(view.owner(), owner);
@@ -194,7 +194,7 @@ fn ledger_seals_method_call_receiver_arguments_and_result_without_ast_borrows() 
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let rows = view.method_calls().collect::<Vec<_>>();
 
@@ -247,7 +247,7 @@ fn ledger_seals_expression_if_paths_consumers_and_nested_call_observations() {
     let [forest] = forests.as_ref() else {
         panic!("one forest")
     };
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let rows = view.conditional_expression_sources().collect::<Vec<_>>();
     let [row] = rows.as_slice() else {
@@ -354,7 +354,7 @@ fn expression_if_ledger_records_every_consumer_role() {
         let forest = session
             .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
             .unwrap();
-        let owner = forest.roots()[0];
+        let owner = forest.root();
         let view = forest.callable_source_ledger(owner).unwrap();
         let rows = view.conditional_expression_sources().collect::<Vec<_>>();
         assert_eq!(rows.len(), roles.len());
@@ -382,7 +382,7 @@ fn statement_if_does_not_enter_expression_if_source_inventory() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     assert_eq!(view.conditional_expression_sources().count(), 0);
 }
@@ -448,7 +448,7 @@ fn ledger_loop_membership_is_issued_by_the_sealed_index() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let loop_site = stmt(0);
     let membership = view.resolved_loop_source(&loop_site).unwrap();
@@ -478,7 +478,7 @@ fn ledger_only_loop_site_requires_exactly_one_resolver_member() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&one_loop).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let membership = view.only_loop_site().unwrap();
     assert_eq!(membership.source().site(), &stmt(0));
@@ -488,7 +488,7 @@ fn ledger_only_loop_site_requires_exactly_one_resolver_member() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&no_loop).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     assert_eq!(
         view.only_loop_site(),
@@ -511,7 +511,7 @@ fn ledger_only_loop_site_requires_exactly_one_resolver_member() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&two_loops).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     assert_eq!(
         view.only_loop_site(),
@@ -539,7 +539,7 @@ fn ledger_keeps_lambda_capture_at_the_existing_forest_boundary() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let definition = OwnedExprSiteV1::new(
         root,
         super::SourceExprSiteV1::from_node(node(vec![

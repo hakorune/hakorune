@@ -60,7 +60,7 @@ fn recursive_forest_preserves_capture_first_demand_order_not_binding_sort_order(
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
         root,
         expr_site(vec![

@@ -714,8 +714,9 @@ impl VerifiedSemanticOwnerForestV1 {
         self.parents.get(&child)
     }
 
-    pub fn roots(&self) -> &[FunctionOwnerIdV1] {
-        std::slice::from_ref(&self.root)
+    /// The forest's one root owner: a sealed forest always has exactly one.
+    pub fn root(&self) -> FunctionOwnerIdV1 {
+        self.root
     }
 
     pub fn owner_count(&self) -> usize {

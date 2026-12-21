@@ -341,9 +341,7 @@ fn join_outer(
     let Some((source, owner)) = plan.constructor() else {
         return result;
     };
-    let [root] = birth.forest().roots() else {
-        return result;
-    };
+    let root = &birth.forest().root();
     if !source.same_as(birth.source_id())
         || owner != root
         || owner.compilation_brand() != input.owner().compilation_brand()
@@ -482,7 +480,7 @@ fn birth_owner_for_outer(
     let birth = constructors.birth_for(&parent, arguments.len()).ok().flatten()?;
     let source = birth.construction_source().as_ref().ok()?;
     let (constructor, owner) = source.constructor()?;
-    let [root] = birth.forest().roots() else { return None; };
+    let root = &birth.forest().root();
     (constructor.same_as(birth.source_id()) && *owner == *root && source.object() == birth.object()
         && constructors.object_for(&parent).ok() == Some(source.object())).then_some(*owner)
 }

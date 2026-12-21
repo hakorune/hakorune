@@ -130,7 +130,7 @@ pub(super) fn validate_app_main_root_owner_relation_v1(
             if forest_has_unissued_direct_call_observation_v1(forest) {
                 return Err(AppMainRootRelationIssueV1::UnissuedDirectCallObservation);
             }
-            if forest.roots() != std::slice::from_ref(&owner) {
+            if forest.root() != owner {
                 return Err(AppMainRootRelationIssueV1::RootCountMismatch);
             }
             let Some(root) = forest.owner(owner) else {

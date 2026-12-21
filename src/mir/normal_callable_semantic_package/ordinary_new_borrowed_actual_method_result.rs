@@ -278,7 +278,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
                 if root.owner() != input.owner()
                     || !std::ptr::eq(root.function(), input.function())
                     || !std::ptr::eq(row.forest(), input.forest())
-                    || row.forest().roots() != [input.owner()]
+                    || row.forest().root() != input.owner()
                 {
                     return Err(freeze("source-sum/constructor-caller"));
                 }

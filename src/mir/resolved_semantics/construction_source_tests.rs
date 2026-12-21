@@ -12,7 +12,7 @@ fn natural_new_rows_keep_initializer_and_nested_argument_sites() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let ledger = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+    let ledger = forest.callable_source_ledger(forest.root()).unwrap();
     let initializers = ledger.initializer_relations().collect::<Vec<_>>();
     assert_eq!(initializers.len(), 2);
     let arr = ledger
@@ -77,7 +77,7 @@ fn new_field_children_remain_ordered_and_resolved() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let ledger = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+    let ledger = forest.callable_source_ledger(forest.root()).unwrap();
     let initializer = ledger.initializer_relations().next().unwrap();
     let row = ledger
         .construction_source(initializer.initializer_site().unwrap())

@@ -31,9 +31,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         source: CanonicalScriptCPreparedLoweringSourceV1<'_>,
         execute: impl FnOnce(&mut Self) -> Result<R, String>,
     ) -> Result<(R, ScriptSemanticLoweringState), String> {
-        let [root] = source.source().forest().roots() else {
-            return Err("[freeze:contract][mir/script-semantic/root-cardinality]".to_owned());
-        };
+        let root = &source.source().forest().root();
         if source
             .source()
             .projection()

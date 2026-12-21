@@ -177,9 +177,7 @@ impl<'source> CanonicalScriptCPreparedLoweringSourceV1<'source> {
 fn source_owner(
     source: &VerifiedScriptSemanticSourceV1<'_>,
 ) -> Result<crate::mir::resolved_semantics::FunctionOwnerIdV1, String> {
-    let [root] = source.forest().roots() else {
-        return Err("[freeze:contract][script-a-c/source-root-cardinality]".to_owned());
-    };
+    let root = &source.forest().root();
     source
         .forest()
         .semantic_owner(*root)

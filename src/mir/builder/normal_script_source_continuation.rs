@@ -17,7 +17,6 @@ use crate::mir::resolved_semantics::{
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ScriptSourceContinuationIssueV1 {
-    RootCardinality,
     RootProduct,
     RootOwnerMismatch,
     MissingStatementWindow(SourceStmtSiteV1),
@@ -74,9 +73,7 @@ impl VerifiedScriptSourceContinuationV1 {
         forest: &VerifiedSemanticOwnerForestV1,
         window: &VerifiedScriptRootDemandWindowV1,
     ) -> Result<Self, ScriptSourceContinuationIssueV1> {
-        let [root] = forest.roots() else {
-            return Err(ScriptSourceContinuationIssueV1::RootCardinality);
-        };
+        let root = &forest.root();
         let Some(product) = forest
             .semantic_owner(*root)
             .and_then(VerifiedSemanticOwnerProductV1::as_script)

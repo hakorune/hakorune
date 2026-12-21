@@ -30,7 +30,7 @@ impl<'a> OriginalCallSourceCallerV1<'a> {
         if row.kind() != crate::parser::ConstructorSourceKindV1::Birth
             || key.namespace() != SameModuleCallableNamespaceV1::BirthConstructor
             || key.owner() != row.box_name() || key.arity() != row.source_arity()
-            || row.forest().roots() != [site.owner()]
+            || row.forest().root() != site.owner()
             || !std::ptr::eq(row.forest(), input.forest())
             || !row.forest().owner(site.owner()).is_some_and(|original| std::ptr::eq(original, input.function()))
             || input.owner() != site.owner() || call.owner() != site.owner() || call.site() != site.site()
@@ -50,13 +50,13 @@ pub(super) fn with_original_source_input_v1<R>(
 ) -> Result<R, String> {
     let reject = || "[freeze:contract][original-call/source-owner]".to_owned();
     if let Some(declaration) = batch.unique_declaration_for_owner(owner).map_err(|_| reject())? {
-        if constructors.rows().iter().any(|row| row.forest().roots() == [owner]) { return Err(reject()); }
+        if constructors.rows().iter().any(|row| row.forest().root() == owner) { return Err(reject()); }
         let slot = declaration.batch_slot();
         return batch.with_lowering_input(slot, |input|
             callback(OriginalCallSourceCallerV1::Declaration { batch_slot: slot }, input))
             .map_err(|_| reject());
     }
-    let mut rows = constructors.rows().iter().filter(|row| row.forest().roots() == [owner]);
+    let mut rows = constructors.rows().iter().filter(|row| row.forest().root() == owner);
     let row = rows.next().ok_or_else(reject)?;
     let input = row.lowering_input(batch.source_ast())?;
     let key = row.published_birth_key().ok_or_else(reject)?;

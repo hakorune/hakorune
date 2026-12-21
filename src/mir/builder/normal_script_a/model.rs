@@ -14,7 +14,6 @@ use crate::parser::ParserInvocationWitnessV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir::builder) enum CanonicalScriptAIncompleteV1 {
-    ScriptRootMissing,
     ScriptRootNotScript,
     MethodRowMissing(SourceExprSiteV1),
     ContinuationRowMissing(SourceExprSiteV1),

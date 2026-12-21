@@ -433,9 +433,7 @@ impl InstanceConstructorSourceDataV1 {
     /// Borrows this row's sealed body-shape inventory for provider joins.
     /// Single-root rows only; a multi-root forest yields `None`.
     pub(crate) fn body_shape(&self) -> Option<&VerifiedResolvedBodyShapeInventoryV1> {
-        let [root] = self.forest.roots() else {
-            return None;
-        };
+        let root = &self.forest.root();
         self.body_shapes.get(root)
     }
 
@@ -445,7 +443,7 @@ impl InstanceConstructorSourceDataV1 {
 
     pub(super) fn unit_birth_completion_v1(&self) -> Option<&VerifiedFunctionCompletionV1> {
         self.birth_completion().filter(|completion| {
-            self.forest().roots() == [completion.owner()] && !completion.returns_value()
+            self.forest().root() == completion.owner() && !completion.returns_value()
         })
     }
 
@@ -517,9 +515,7 @@ impl InstanceConstructorSourceDataV1 {
         .map_err(|error| {
             format!("[freeze:contract][mir/instance-constructor-semantic/input] {error:?}")
         })?;
-        let [root] = self.forest.roots() else {
-            return Err("[freeze:contract][mir/instance-constructor-semantic/root]".to_owned());
-        };
+        let root = &self.forest.root();
         if !std::ptr::eq(
             self.projection
                 .owner_root(function, *root)

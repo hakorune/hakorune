@@ -286,9 +286,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                 forest,
             ) in candidates.into_iter().zip(forests)
             {
-                let [owner] = forest.roots() else {
-                    return Err(ResolvedCallableSemanticBatchIssueV1::MissingRoot);
-                };
+                let owner = &forest.root();
                 let function = forest
                     .owner(*owner)
                     .ok_or(ResolvedCallableSemanticBatchIssueV1::MissingRoot)?;

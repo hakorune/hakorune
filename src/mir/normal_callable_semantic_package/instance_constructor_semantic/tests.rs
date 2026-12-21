@@ -289,7 +289,7 @@ fn construction_plan_retains_declaration_order_and_source_store_cutpoints() {
         let row = batch.birth_for(parent, 1).unwrap().unwrap();
         assert_eq!(
             plan.constructor(),
-            Some(&(row.source_id().clone(), row.source.forest.roots()[0]))
+            Some(&(row.source_id().clone(), row.source.forest.root()))
         );
     }
     let package =
@@ -594,9 +594,9 @@ fn constructor_loan_rejects_lost_shape_and_completion() {
             "foreign-shape" => {
                 let shape = foreign.source
                     .body_shapes
-                    .remove(&foreign.source.forest.roots()[0])
+                    .remove(&foreign.source.forest.root())
                     .unwrap();
-                row.source.body_shapes.insert(row.source.forest.roots()[0], shape);
+                row.source.body_shapes.insert(row.source.forest.root(), shape);
                 "body-shape-owner"
             }
             "missing-completion" => {

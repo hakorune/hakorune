@@ -249,7 +249,7 @@ impl<'a, 't> FieldWalkV1<'a, 't> {
             let mut births = self.constructors.rows().iter().filter(|row|
                 row.source_id().same_as(relation.constructor_source()));
             let birth = births.next().ok_or("returned-field/constructor-source-missing")?;
-            if births.next().is_some() || birth.forest().roots() != [relation.constructor_owner()] {
+            if births.next().is_some() || birth.forest().root() != relation.constructor_owner() {
                 return Err("returned-field/constructor-source-drift");
             }
             let coordinates = (relation.field(), relation.child());

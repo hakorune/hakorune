@@ -51,11 +51,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         forest: &'a VerifiedSemanticOwnerForestV1,
         projection: &'a VerifiedSourceProjectionV1,
     ) -> Result<Self, CanonicalLoweringErrorV1> {
-        let [owner] = forest.roots() else {
-            return Err(CanonicalLoweringErrorV1::SourceUnitResolution {
-                detail: "verified_forest_root_count_is_not_one".to_string(),
-            });
-        };
+        let owner = &forest.root();
         let function =
             forest
                 .owner(*owner)

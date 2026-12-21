@@ -574,7 +574,7 @@ fn lambda_children_observe_blockexpr_declaration_order_and_parent_scope() {
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
     assert_eq!(forest.normalized_graph(), comparison.normalized_graph());
-    let root = forest.roots()[0];
+    let root = forest.root();
     let definition = |segments| OwnedExprSiteV1::new(root, expr(segments));
     let first = child_for_definition(&forest, &definition(vec![
         SourcePathSegmentV1::Body(0),
