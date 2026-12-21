@@ -144,6 +144,26 @@ pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Va
     })
 }
 
+/// Public spelling of an Array read, a pure row and not an Invoke: the
+/// element read and the count read, with the site Lower gave the row. The
+/// generic document and v3 both write it here; which of them may carry a
+/// row is each one's own vocabulary.
+pub(crate) fn encode_array_read(
+    site_id: super::ArrayReadSiteId,
+    dst: Option<ValueId>,
+    receiver: ValueId,
+    operation: super::instruction::ArrayReadOperationV1,
+) -> serde_json::Value {
+    use super::instruction::ArrayReadOperationV1 as Read;
+    let dst = dst.map(|value| value.as_u32());
+    match operation {
+        Read::Element { index } => serde_json::json!({"op": "array_element_read", "site_id": site_id.0,
+            "dst": dst, "receiver": receiver.as_u32(), "index": index.as_u32()}),
+        Read::Count => serde_json::json!({"op": "array_count_read", "site_id": site_id.0,
+            "dst": dst, "receiver": receiver.as_u32()}),
+    }
+}
+
 pub(crate) fn encode_string_read(row: &MirInstruction) -> Option<serde_json::Value> {
     use MirInstruction as I;
     Some(match row {
