@@ -563,12 +563,15 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         source: crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstructionV1,
     ) -> Result<crate::mir::ValueId, String> {
         self.check_new_emission_scope(&source.site())?;
+        let mut state = self
+            .source_ledger.callable()
+            .expect("checked callable state")
+            .borrow_mut();
+        let owner = state.owner();
         crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
             builder,
-            &mut self
-                .source_ledger.callable()
-                .expect("checked callable state")
-                .borrow_mut(),
+            owner,
+            &mut *state,
             self.ordinary_new_claim_ledger
                 .as_ref()
                 .expect("checked ledger"),
@@ -583,12 +586,15 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         array: crate::mir::ValueId,
         value: crate::mir::ValueId,
     ) -> Result<(), String> {
+        let mut state = self
+            .source_ledger.callable()
+            .expect("checked callable state")
+            .borrow_mut();
+        let owner = state.owner();
         crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_literal_append(
             builder,
-            &mut self
-                .source_ledger.callable()
-                .expect("checked callable state")
-                .borrow_mut(),
+            owner,
+            &mut *state,
             self.ordinary_new_claim_ledger
                 .as_ref()
                 .expect("checked ledger"),

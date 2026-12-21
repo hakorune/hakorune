@@ -444,7 +444,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             builder.setup_method_params("Maker", &[]).unwrap();
             let entry = CallableEntryShapeV1::Instance { parameter_count: 0 }.prepare_values(&builder).unwrap();
             state.install_entry_values(&entry).unwrap();
-            let array = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(&mut builder, &mut state, &ledger, prepared).unwrap();
+            let array = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(&mut builder, state.owner(), &mut state, &ledger, prepared).unwrap();
             assert!(ledger.owned_array_initializer_matches(&site, relation.binding(), array));
             let SourceBindingSiteV1::Local { statement, ordinal } = relation.declaration_site() else { panic!("original LOCAL") };
             ledger.complete_local_installation(source.owner(), statement.node(), &[(relation.binding(), *ordinal, array, array)]).unwrap();

@@ -5,12 +5,13 @@ use crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstruction
 
 pub(in crate::mir::builder) fn emit_construction(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    frame_port: &mut impl RootExitFramePortV1,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: PreparedOwnedArrayConstructionV1,
 ) -> Result<ValueId, String> {
     let site = source.site();
-    if state.owner() != site.owner() {
+    if owner != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
     let plain = source.plain_value_source_v1().is_some();
@@ -18,8 +19,8 @@ pub(in crate::mir::builder) fn emit_construction(
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
     let descriptor = source.uses_owned_slots_v1().then(|| source.descriptor());
     ledger.begin_owned_array_construction(source)?;
-    let frame = state.borrow_fault_frame(builder)?;
-    let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
+    let frame = frame_port.materialize(builder)?;
+    let mut bindings = vec![fault_frame_binding_with_port(builder, frame_port, frame)?];
     let allocation_fault = fault_landing_for(
         builder,
         frame,
@@ -85,13 +86,14 @@ pub(in crate::mir::builder) fn emit_construction(
 /// not yet a local.
 pub(in crate::mir::builder) fn emit_literal_append(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    frame_port: &mut impl RootExitFramePortV1,
     ledger: &OrdinaryNewClaimLedgerV1,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     array: ValueId,
     value: ValueId,
 ) -> Result<(), String> {
-    if state.owner() != site.owner() {
+    if owner != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
     if builder.function_state.type_ctx.value_types.get(&value) != Some(&MirType::Integer) {
@@ -102,7 +104,7 @@ pub(in crate::mir::builder) fn emit_literal_append(
         InvokeOperation::CountedBox(CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, array, false)),
     )];
     unwind.extend(ledger.owned_array_construction_unwind(site)?);
-    let frame = state.borrow_fault_frame(builder)?;
+    let frame = frame_port.materialize(builder)?;
     let mut bindings = Vec::new();
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
     let operation = InvokeOperation::ArrayElementWrite {
