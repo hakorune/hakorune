@@ -23,6 +23,11 @@ pub(in crate::mir) fn named_array_core_method_op_v1(
     lookup_core_method_result_row_v2("ArrayBox", call.selector(), call.arity()).map(|row| row.op)
 }
 
+/// The checked element write an Array call names, by its contract row.
+pub(in crate::mir) fn named_array_call_write_kind_v1(selector: &str, arity: u32) -> Option<crate::mir::ArrayElementWriteKind> {
+    named_array_write_kind_v1(lookup_core_method_result_row_v2("ArrayBox", selector, arity)?.op)
+}
+
 /// The checked element write a contract operation is, for a local holder.
 pub(in crate::mir) fn named_array_write_kind_v1(op: CoreMethodOp) -> Option<crate::mir::ArrayElementWriteKind> {
     use crate::mir::ArrayElementWriteKind as Kind;

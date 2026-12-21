@@ -255,9 +255,8 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         // an index assignment is a Set. It must be the write the original
         // row issued.
         let surface = match call {
-            Some((method, arity)) => crate::mir::core_method_result_kind::lookup_core_method_result_row_v2(
-                "ArrayBox", method, u32::try_from(arity).unwrap_or(u32::MAX))
-                .and_then(|row| crate::mir::resolved_semantics::named_array_write_kind_v1(row.op))
+            Some((method, arity)) => crate::mir::resolved_semantics::named_array_call_write_kind_v1(
+                method, u32::try_from(arity).unwrap_or(u32::MAX))
                 .map(|kind| (kind, crate::mir::ArrayWriteProducerKind::MethodCall)),
             None => Some((crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)),
         };
