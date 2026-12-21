@@ -9,7 +9,7 @@ use crate::mir::compiler::VerifiedResolvedSourceUnitV1;
 
 use super::{
     BindingKindV1, BindingOriginV1, BindingRefV1, CallableFunctionSyntaxViewV1, FunctionOriginV1,
-    SemanticOwnerSourceKindV1, SourceBindingSiteV1, VerifiedResolvedFunctionV1,
+    SemanticOwnerSourceKindV1, SourceBindingSiteV1,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,7 +36,7 @@ pub(crate) struct VerifiedExplicitParameterSourceReceiptV1<'a> {
     source_owner: super::FunctionOwnerIdV1,
     source_origin: FunctionOriginV1,
     source_kind: SemanticOwnerSourceKindV1,
-    function: &'a VerifiedResolvedFunctionV1,
+    function: &'a super::VerifiedResolvedOwnerCoreV1,
 }
 
 impl<'a> VerifiedExplicitParameterSourceReceiptV1<'a> {
@@ -62,7 +62,7 @@ impl<'a> VerifiedExplicitParameterSourceReceiptV1<'a> {
         source_owner: super::FunctionOwnerIdV1,
         source_origin: FunctionOriginV1,
         source_kind: SemanticOwnerSourceKindV1,
-        function: &'a VerifiedResolvedFunctionV1,
+        function: &'a super::VerifiedResolvedOwnerCoreV1,
     ) -> Self {
         Self {
             source,

@@ -90,7 +90,7 @@ impl ExpressionScalarOperationLoanV1 {
     /// The same proof, looked up by the site of a Div or Mod in the function's
     /// own resolved source, for a lane that retains no expression plan.
     pub(crate) fn proven_positive_divisor_at_v1(
-        function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+        function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
         site: &crate::mir::resolved_semantics::SourceExprSiteV1,
     ) -> Option<i64> {
         let source = function.expression_source();

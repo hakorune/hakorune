@@ -94,7 +94,7 @@ fn issue_local_new_fault_continuation_v1(
 /// Prove that `scope` descends from the root body scope through verified
 /// verified If branches and naked lexical blocks, innermost first.
 fn prove_outward_scope_ancestry(
-    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     scope: crate::mir::resolved_semantics::ScopeId,
     body_scope: crate::mir::resolved_semantics::ScopeId,
 ) -> Result<Box<[crate::mir::resolved_semantics::ScopeId]>, &'static str> {

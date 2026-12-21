@@ -13,7 +13,7 @@
 use super::*;
 use crate::mir::compiler::located::{LocatedBodyV1, LocatedStmtV1};
 use crate::mir::resolved_semantics::{
-    BodyChildRoleV1, ExprChildRoleV1, VerifiedResolvedFunctionV1,
+    BodyChildRoleV1, ExprChildRoleV1,
 };
 
 enum CompletingTerminalKindV1 {
@@ -199,7 +199,7 @@ fn seal_explicit_return_set(
 /// transfer targeting its region).
 fn completing_terminal(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<Option<CompletingTerminalKindV1>, FunctionCompletionVerificationErrorV1> {
     match stmt.node() {
@@ -214,7 +214,7 @@ fn completing_terminal(
 
 fn body_terminal_completes(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body: &LocatedBodyV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     let Some(last) = body.statements().len().checked_sub(1) else {
@@ -228,7 +228,7 @@ fn body_terminal_completes(
 
 fn stmt_completes(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     match stmt.node() {
@@ -241,7 +241,7 @@ fn stmt_completes(
 
 fn if_completes(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     let ASTNode::If { else_body, .. } = stmt.node() else {
@@ -270,7 +270,7 @@ fn if_completes(
 /// through: every iteration either continues, returns, or diverges.
 fn loop_never_falls_through(
     input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     if !matches!(stmt.node(), ASTNode::Loop { .. }) {

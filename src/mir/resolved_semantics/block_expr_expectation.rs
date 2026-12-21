@@ -9,7 +9,6 @@ use std::collections::BTreeSet;
 
 use super::body_shape::{BodyExpressionShapeV1, VerifiedResolvedBodyShapeInventoryV1};
 use super::ids::FunctionOwnerIdV1;
-use super::product::VerifiedResolvedFunctionV1;
 use super::records::{RegionKindV1, RegionOriginV1, ScopeKindV1, ScopeOriginV1};
 use super::source_site::{
     FunctionOriginV1, SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourcePathV1,
@@ -54,7 +53,7 @@ impl VerifiedResolvedBlockExpressionExpectationV1 {
 }
 
 pub(crate) fn issue_resolved_block_expr_expectation_v1(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
 ) -> Result<VerifiedResolvedBlockExpressionExpectationV1, ResolvedBlockExpressionExpectationIssueV1>
 {

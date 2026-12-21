@@ -26,7 +26,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 use crate::mir::resolved_semantics::{
     BindingRefV1, OwnedExprSiteV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1,
     ResolvedLiteralSourceV1, ResolvedMethodCallArgumentSourceV1,
-    ResolvedMethodCallReceiverSourceV1, VerifiedResolvedFunctionV1,
+    ResolvedMethodCallReceiverSourceV1,
 };
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
@@ -85,7 +85,7 @@ impl ReceiverCallClassObservationV1 {
 /// inference. Any other expression shape classifies nothing and rejects
 /// the row.
 fn classify_argument(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     argument: &ResolvedMethodCallArgumentSourceV1,
     parameter_contracts: &[&crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1],
 ) -> Option<SelectedNewArgumentV1> {

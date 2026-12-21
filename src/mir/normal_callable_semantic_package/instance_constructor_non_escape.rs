@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use crate::mir::resolved_semantics::{
     BindingKindV1, BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, ResolvedAssignmentFormV1,
     ResolvedAssignmentTargetV1, ResolvedLexicalRefV1, SourceExprSiteV1,
-    VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedFunctionV1,
+    VerifiedResolvedBodyShapeInventoryV1,
     VerifiedSemanticOwnerForestV1,
 };
 
@@ -63,7 +63,7 @@ impl BirthReceiverUsesV1 {
 }
 
 pub(super) fn verify_receiver_non_escape_v1(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     forest: &VerifiedSemanticOwnerForestV1,
 ) -> Result<(), BirthReceiverNonEscapeIssueV1> {
@@ -71,7 +71,7 @@ pub(super) fn verify_receiver_non_escape_v1(
 }
 
 pub(super) fn capture_receiver_uses_v1(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     forest: &VerifiedSemanticOwnerForestV1,
 ) -> Result<BirthReceiverUsesV1, BirthReceiverNonEscapeIssueV1> {
@@ -164,7 +164,7 @@ pub(super) fn capture_receiver_uses_v1(
     })
 }
 
-fn is_local(function: &VerifiedResolvedFunctionV1, binding: BindingRefV1) -> bool {
+fn is_local(function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1, binding: BindingRefV1) -> bool {
     matches!(
         function.binding(binding).map(|record| record.kind()),
         Some(BindingKindV1::Local { .. })

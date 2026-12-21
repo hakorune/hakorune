@@ -3,12 +3,12 @@
 use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
 use crate::mir::resolved_control_flow::NoDisplacedHomeV1;
 use crate::mir::resolved_semantics::{
-    ResolvedAssignmentTargetV1, ResolvedLocalWriteV1, VerifiedResolvedFunctionV1,
+    ResolvedAssignmentTargetV1, ResolvedLocalWriteV1,
 };
 use super::*;
 
 fn no_displaced_home(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     write: ResolvedLocalWriteV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &HomesV1,

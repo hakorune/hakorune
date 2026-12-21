@@ -222,7 +222,7 @@ impl PreparedBorrowedFormalIngressV1 {
 }
 
 fn forwards_original_formal_v1(
-    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     original: &StaticIncomingSourceV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
 ) -> bool {

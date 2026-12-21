@@ -579,7 +579,7 @@ impl<'a> CallWitnessSourceV1<'a> {
 /// The original receiver read must resolve to the caller's own declaration.
 /// This records provenance only; it grants no liveness or payload permission.
 pub(super) fn original_receiver_actual_v1(
-    function: &super::VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     shape: &super::VerifiedResolvedBodyShapeInventoryV1,
     call: &super::SourceExprSiteV1,
 ) -> Option<ResultActualSourceV1> {
