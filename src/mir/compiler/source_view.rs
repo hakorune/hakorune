@@ -47,6 +47,30 @@ impl<'a> FunctionSourceViewV1<'a> {
         if forest.owner(owner).is_none() {
             return Err(SourceNavigationErrorV1::UnknownOwner(owner));
         }
+        Self::from_known_owner(unit_syntax_root, owner, forest, projection)
+    }
+
+    /// View the forest's Script root body through the same projection.
+    /// Only observations read it until the Script root lowering does.
+    #[cfg(test)]
+    pub(super) fn for_script_root(
+        unit_syntax_root: &'a ASTNode,
+        forest: &'a VerifiedSemanticOwnerForestV1,
+        projection: &'a VerifiedSourceProjectionV1,
+    ) -> Result<Self, SourceNavigationErrorV1> {
+        let owner = forest.root();
+        if forest.semantic_owner(owner).and_then(|product| product.as_script()).is_none() {
+            return Err(SourceNavigationErrorV1::UnknownOwner(owner));
+        }
+        Self::from_known_owner(unit_syntax_root, owner, forest, projection)
+    }
+
+    fn from_known_owner(
+        unit_syntax_root: &'a ASTNode,
+        owner: FunctionOwnerIdV1,
+        forest: &'a VerifiedSemanticOwnerForestV1,
+        projection: &'a VerifiedSourceProjectionV1,
+    ) -> Result<Self, SourceNavigationErrorV1> {
         let owner_root = projection.owner_root(unit_syntax_root, owner)?;
         Ok(Self {
             owner,
