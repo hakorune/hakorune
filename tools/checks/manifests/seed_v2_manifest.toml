@@ -5,7 +5,7 @@
 # first, then each seed alone in an empty directory through
 # `--mir-json-file ... --emit-exe ... --emit-exe-nyrt`, its run compared with
 # `expect`; a row whose expectation is a refusal must be refused by that name.
-# A later transport version adds rows of the same form.
+# A later transport version adds rows of the same form: the v3 rows follow.
 manifest_version = 1
 
 [build]
@@ -620,6 +620,601 @@ bytes = 7284
 sha256 = "25f35d9018a2782321658a37672646dd9fe679474720b363b9cfb8f87848e293"
 expect = "apps/tests/corpus/seed-v2/expected.json"
 
+# The same seeds written in v3 by the public writer (the 47 with a source),
+# the boundary roots in the v3 grammar, and each rejected root as the same
+# violation in the correct v3 root. Their runs are the v2 rows' runs; the v3
+# grammar names one refusal on its own (a handle type of no declared box).
+[[seed]]
+path = "apps/tests/corpus/seed-v3/lower_newbox_constructor_direct_core_exec_canary_vm.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3855
+sha256 = "0bf2a8847a4e1f846713855b869a57f66de94ed4ca95397b4c6a75b304378dbb"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/vm-smoke/core/phase2043/lower_newbox_constructor_direct_core_exec_canary_vm.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/z01.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3799
+sha256 = "92cfad7321a8946ff7b48f589440fde88ae7448336366ba7e6fc65da50fa8fa3"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/audit-repair/in/z01.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bx2-audit__in__q04.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2505
+sha256 = "b39ad3807b11eafbbbc13245f6f3d007e75161fc5aa69a1472eb33cee6c1551e"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/bx2-audit/in/q04.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bx2-reaudit__in__m1.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2519
+sha256 = "f12293befcd4d846bd861289b8951c38095a5e207c16aaf3a3fe396824cde45b"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/bx2-reaudit/in/m1.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-audit-3a__inb__h02_local_indexof.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2571
+sha256 = "dd0b9b6360d2bff8d27beecb871b63291dfda2466af2ce76b37dfce80bfb1c7b"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-audit-3a/inb/h02_local_indexof.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-audit-b4__inr__r05b_local_lit.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2542
+sha256 = "3ebde9004935858628953ad995b4e4f0f613be4e351842e61e6716d1b1d23e23"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-audit-b4/inr/r05b_local_lit.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-canonical-alias-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2670
+sha256 = "3a24be5d291dacb2118681a3007dfb07ad42e740ba312a36d100e01ada9ae011"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-canonical-alias-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-canonical-alias-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2588
+sha256 = "b426d6c5507c324e541386a67d12caf481c40e8854f281c1d055a5a708a2e53e"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-canonical-alias-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-canonical-alias-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2588
+sha256 = "178e0c659928960bd16dbc2c2b08233ecb75a81140466bfbb14d44071314a9b8"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-canonical-alias-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-h01_return_indexof-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2586
+sha256 = "c770a8ef31184e7103122d1ab89e68323a379ff844fe3a55bb78304ea8de8c10"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-h01_return_indexof-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-h02_local_indexof-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2666
+sha256 = "44ba1d5b61ea316a5532b9af0842d0393f598141c8ada9b1987b944bf38ddff4"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-h02_local_indexof-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-h08_return_length-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2540
+sha256 = "ddced3f07d27926294c42b68223ee2a0993acc711ce361ecd48f5947a793f8fe"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-h08_return_length-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-h09_return_indexof_unicode-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2600
+sha256 = "ebf66cbbd92a7a5789e19439f272d4f75fe684854e4ada5ba13e4a9480d77495"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-h09_return_indexof_unicode-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-00-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2663
+sha256 = "5564f21746454b5bfe7ea97148570f73690ce9ac25cc34387e684b736b7ae488"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-00-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-00-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2581
+sha256 = "b08a051a605cf7861d53e6db950bdfaa64a6f8ceb219c4b3b214f873f47f46ab"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-00-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-00-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2581
+sha256 = "f8d888e0bc41ef255ec06bb354a437aa8a13f75e5ea0167efa6b764bd6e22cb9"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-00-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-01-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2663
+sha256 = "1a38159a2c397092631fa798c4342b05a507eb16937d04213277046bcd347e93"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-01-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-01-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2581
+sha256 = "08c63a7974ddecb893e91ecdd4ae0a6f5c074236fd8d2cd1f91ea3d0dc9dd53d"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-01-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-01-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2581
+sha256 = "9be14dd23ddc69d5c9b97fc81252359086ffab6ed5e9d33c309991c659716f3f"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-01-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-02-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2662
+sha256 = "008e69e5224f81852186872eb557f85e6261e4a0462e5f859ac4282cb32dcea8"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-02-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-02-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2580
+sha256 = "020419653b5fea9511e5b3e76ee667cd8e620cbac61000834975f6b4f09a22eb"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-02-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-02-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2580
+sha256 = "10cbef2dc0415489037bb2064af141d083755b5db7681172b6e38db98bc72a1e"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-02-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-03-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2657
+sha256 = "521ee17c7261222554da1fa4ab4d5b7a3755ce34c6c0713f00e446a712505d1a"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-03-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-03-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2575
+sha256 = "d2d6eb38a70c38a7ffd175778c8e8028296cc1fd073ae9d7aa5cc307b04dd28a"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-03-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-03-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2575
+sha256 = "3e56828f98eb40be0924adb65a98e0ce044975b6b0ca57149ef3bc7680a4ce4e"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-03-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-04-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2658
+sha256 = "7a1656c2eaa6c5a11ebcf063ed8c53a8687391d4186aaa4da3ee572a1c918e00"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-04-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-04-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2576
+sha256 = "61513c8268acb307bfcd060c2eb091059eaefd5e11646883638413fd23768039"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-04-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-04-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2576
+sha256 = "d24dd355565002b628a0281cd47b9be949dc3c29972efb4aa58da76cf37fac36"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-04-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-05-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2662
+sha256 = "b723ee28e16f28f7bb61cf7d8bfc193365a6c3e1da563a8cd866784af6a5522a"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-05-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-05-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2580
+sha256 = "98871619f28bce5c784c82a4dfee4ae3e415571dfcb92b0d655fcd938e34d7f6"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-05-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-05-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2580
+sha256 = "c637d266d6d35b6ce2ecf607a8cf926756a98a147227204ce45ee8c0c97260d2"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-05-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-06-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2664
+sha256 = "f1931cbfa75d86d1979ccbbf2197a8a128ade1237d75408c7d3a898cf4ab5539"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-06-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-06-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2582
+sha256 = "10b8cec86035c0190bc570bfa2003a0dd6490179e7527a16644acb7ed811995d"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-06-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-06-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2582
+sha256 = "2e945beac5e8569632e724a3452cb3a6079980b2b68124796aebd2d45ee4ea76"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-06-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-07-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2669
+sha256 = "63e7ece0ae0737df0786632f97592b41e90ca5878dbcf60d499fbcc7fa9f399e"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-07-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-07-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2587
+sha256 = "95d1cafdf83f5c65f15feb56610359d9517d40c4626219d50c5fc1c43208961f"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-07-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-07-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2587
+sha256 = "28ee5e218ff670475519f2a5269300e2d5ae61dfa29136e03195794206834c30"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-07-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-08-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2664
+sha256 = "add35a1f87f6f5c259dc66094b571f7ca6db9c828a8b127395d199f1e7ae7bf5"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-08-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-08-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2582
+sha256 = "e13af9626f87091445c6cbb4aaa18b55303d468ffa9539fc7f180b5c61ac384e"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-08-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-08-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2582
+sha256 = "a12ae976c874010c0f9d7ddead139481424b53b63ce66735331a3082a2b354ab"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-08-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-09-local-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2662
+sha256 = "af80d46e521bb997962f4889b3ab85f3da369627d5fd52ab990823eaf7d6ebba"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-09-local-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-09-local-root.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2580
+sha256 = "e5bd0c32ce79759007c5722ab8659311afb73d46870d37cd92e0a224ec7b4210"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-09-local-root.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__b-value-09-root-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2580
+sha256 = "8a07410acef176ecd8b6341bf1b0132a4b3b674ce02f752af09d5e0d75a0a379"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/b-value-09-root-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__corpus-extra-literal-return-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2521
+sha256 = "008b1a2d525458ddcdfeb0d0a3f04f0acd2a3db8a898f5dba14ee0b932cdfde1"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/corpus-extra-literal-return-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__corpus-extra-q05-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2507
+sha256 = "9658b82af69ca34659241bcbdd6b4e8de64ed1293fad069a3a7040f2c16efb76"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/corpus-extra-q05-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/map-contract-b4__probes__literal-alone-local.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2551
+sha256 = "d5428eecc6c917adf63f89546f896e3edb03d0d897bb2fcab94392942e8a5019"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/map-contract-b4/probes/literal-alone-local.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/tr__in6__c4.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2499
+sha256 = "2ff71ba431245d6bb64704c90e516277525d91a55cef5a4a7abd5b19d00dc86c"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+source = "apps/tests/corpus/tr/in6/c4.hako"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-e0-framed.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2566
+sha256 = "b35625e16b47b7c908605a87759b6fe357bce9687e614c82324c0aecb8c5fecd"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-e0-free.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2471
+sha256 = "67b1fd4f2a280589c3ff66aae397f780051cc237a5b9244deb642692f76d05fc"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-e255-framed.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2823
+sha256 = "d71430a0009943a458c791e8c99d223166bdf53be8049e109f9d7d5282d9891c"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-e255-free.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2728
+sha256 = "aeda9cdf161fdc2c22667c462c9647e14cd5f65794ff48cece7fb4419159c12f"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-e256-framed.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2824
+sha256 = "f4dd0569a433a17c639d4cc2de578b1714aa34193c28aadc32e94db6ff1956bb"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-e256-free.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2729
+sha256 = "4bc3c427e5cf90351e39d4ebc31311d764ce9613b62a5f627cbbe9fe72c35d54"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-em1-framed.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2617
+sha256 = "255fe01797310200651343df7f175c076c37ca5d53903686130dd6fc2953d1df"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/bounds-em1-free.json"
+schema = "1.0"
+transport_version = 3
+bytes = 2522
+sha256 = "c8a2225b37b4a45d3c3277502c1068bcc22e29d51c8b38ff6aab74c9259dfdeb"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/double-release.json"
+schema = "1.0"
+transport_version = 3
+bytes = 4298
+sha256 = "f2e62a54e9104fb95463e5e79142b21b00043f89cb1b98de17c89810db4e6b27"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/healthy-return-fault.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3814
+sha256 = "8f78724102639a809f190ad1f6ffd5a87e80a3961ff5df783f2daf8eeea8eeb7"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/leak-release-to-ret.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3300
+sha256 = "125891be48a7bc0e4d5681b0b0de66ba331150b8aecb1d32fb12867b650c438f"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/new-result-on-fault.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3868
+sha256 = "7423245775751e095a8bf18d12a85273c4f61ceadd2f06a2fa882a8e9ffcd936"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/raw-array-new.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3770
+sha256 = "d5e2ea7e9e87d3ce44da7e40557f17fda19c72d958fe23ca291690f9270f8fe2"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/release-builtin_target.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3797
+sha256 = "37fa3e65df6d4271d95a3333dffee4c5d573952312412abf94be41f2fea077e1"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/release-end.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3823
+sha256 = "413bad7a560ab827588f405d64346e0c557ea2a1e9f5127aa539dd0cc8779980"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/release-fault-to-return.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3784
+sha256 = "ebf94273356b9cf4c75e6983470f60a8bf6b78fbeb3a408ebc3e9110d79db2d8"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/release-kind.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3798
+sha256 = "964f02472fb2e34fdcae7284e3cb2a952de65882108253124f94aa73369383a9"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/release-nullable.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3798
+sha256 = "c230322dc008075ccedbbf661597af604b81a4485e9ab46eac5fa63a6cd4269d"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/type-handle.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3843
+sha256 = "cd7bfb49ad70cac3b8f01c3ae01a40b062a08fa5f732dc7b0cfe32a17f77e907"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/type-i64.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3809
+sha256 = "5eff4dcfafb753b12417ee9fe5465c93993aeef35db1f793385f7693c1cba601"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
+[[seed]]
+path = "apps/tests/corpus/seed-v3/rejects/type-unknown.json"
+schema = "1.0"
+transport_version = 3
+bytes = 3813
+sha256 = "44efb32d3a4e9e48290e6a12f93a237ca37544b26f698b1fe2f34fea394438d4"
+expect = "apps/tests/corpus/seed-v3/expected.json"
+
 # Link this observer only for the extra Fault runs. The seed paths above
 # supply both the checked bytes and their corresponding source paths.
 [fault_injection]
@@ -628,4 +1223,6 @@ expect = "tools/checks/fixtures/seed_v2/fault_expected.json"
 seeds = [
   "apps/tests/corpus/seed-v2/z01.json",
   "apps/tests/corpus/seed-v2/lower_newbox_constructor_direct_core_exec_canary_vm.json",
+  "apps/tests/corpus/seed-v3/z01.json",
+  "apps/tests/corpus/seed-v3/lower_newbox_constructor_direct_core_exec_canary_vm.json",
 ]
