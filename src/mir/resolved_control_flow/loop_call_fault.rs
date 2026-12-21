@@ -27,7 +27,7 @@ pub(crate) fn issue_loop_expression_fault_continuation_v1(
 ) -> Result<LoopExpressionFaultContinuationV1, &'static str> {
     let function = input.core();
     if site.owner() != input.owner() || function.owner() != input.owner()
-        || !input.forest().owner(input.owner()).is_some_and(|owner| std::ptr::eq(owner.core(), function)) {
+        || !input.core_is_forest_owner() {
         return Err("loop-expression-fault/foreign-owner");
     }
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| "loop-expression-fault/source-ledger")?;

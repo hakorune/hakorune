@@ -200,6 +200,14 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
         self.core
     }
 
+    /// The core is the forest's own product for this owner, declared
+    /// function or Script alike.
+    pub(crate) fn core_is_forest_owner(self) -> bool {
+        self.forest
+            .semantic_owner(self.owner)
+            .is_some_and(|owner| std::ptr::eq(owner.core(), self.core))
+    }
+
     pub(crate) const fn forest(self) -> &'a VerifiedSemanticOwnerForestV1 {
         self.forest
     }
