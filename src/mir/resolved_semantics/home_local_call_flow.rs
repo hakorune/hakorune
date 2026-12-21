@@ -13,7 +13,7 @@ use super::{
     SourceExprSiteV1, SourceStmtSiteV1,
 };
 use super::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 /// Package-issued membership proof for one qualified static-box call site.
@@ -338,7 +338,7 @@ pub(super) use static_value_call::{
 /// otherwise the existing strict-I64 predicate owns membership. Result class
 /// remains source-proved I64 and is corroborated at physical emission.
 pub(crate) fn issue_lexical_i64_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -381,7 +381,7 @@ pub(crate) fn issue_lexical_i64_local_call<E>(
 /// predicate. The minted row carries `Nullable`: the caller receives a
 /// checked-release Home, never an unconditional one.
 pub(crate) fn issue_lexical_nullable_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -440,7 +440,7 @@ pub(crate) fn issue_lexical_nullable_local_call<E>(
 
 /// Only an exact statement call with selected borrowed-I64 evidence can discard.
 pub(crate) fn issue_lexical_i64_discard_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     prior_homes: &[LiveHomeV1],
     locals: &PrefixLocalFlow<'_>,
@@ -488,7 +488,7 @@ pub(crate) fn issue_lexical_i64_discard_call<E>(
 }
 
 fn issue_lexical_i64_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     destination: LocalCallDestinationV1,
@@ -586,7 +586,7 @@ fn note_terminal_call(
 
 /// Direct ReturnValue only; this does not create a local/discard continuation.
 pub(super) fn issue_borrowed_i64_terminal_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     receiver_acquisition: Option<&super::HomePrefixUnavailableV1>,
     prior_homes: &[LiveHomeV1],
@@ -690,7 +690,7 @@ pub(crate) use receiver::issue_receiver_local_call;
 /// arguments. It never resolves a target or turns a missing observation into a
 /// default call.
 pub(crate) fn issue_local_call(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -699,14 +699,14 @@ pub(crate) fn issue_local_call(
     result: LocalCallResultClassV1,
 ) -> Option<LocalCallObservationV1> {
     let (_, observation) = input
-        .function()
+        .core()
         .direct_call_observations()
         .find(|(observed_site, _)| *observed_site == site.site())?;
     let arguments = observation
         .argument_sites()
         .iter()
         .map(
-            |argument| match input.function().expression_source().literal(argument) {
+            |argument| match input.core().expression_source().literal(argument) {
                 Some(ResolvedLiteralSourceV1::Integer(value)) => {
                     Some(LocalCallArgumentV1::Integer(*value))
                 }
@@ -748,7 +748,7 @@ mod nullable_tests;
 
 #[cfg(test)]
 pub(crate) fn issue_static_source_local_for_test(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     original: &LocalCallObservationV1,
     claim: &QualifiedStaticCallClaimV1,
     callback: &mut impl FnMut(

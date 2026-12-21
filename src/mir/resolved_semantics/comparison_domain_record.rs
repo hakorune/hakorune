@@ -4,7 +4,7 @@
 //! for every function whether or not a lifecycle walk kept a root flow; a
 //! Local the source leaves open takes the class that walk observed, if any.
 use super::{ResolvedLiteralSourceV1, SourceExprSiteV1};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::dynamic_operator_contract::{
     comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorFamilyV1,
     DynamicOperatorValueClassV1,
@@ -22,11 +22,11 @@ pub(crate) struct ComparisonDomainRecordV1 {
 
 impl ComparisonDomainRecordV1 {
     pub(crate) fn of(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         observed: impl Fn(&SourceExprSiteV1) -> Option<DynamicOperatorValueClassV1>,
     ) -> Self {
         let class = |site: &SourceExprSiteV1| operand_class_v1(input, site).or_else(|| observed(site));
-        let source = input.function().expression_source();
+        let source = input.core().expression_source();
         let verdicts = source
             .binaries()
             .filter_map(|binary| {
@@ -57,10 +57,10 @@ impl ComparisonDomainRecordV1 {
 /// declared or reaching-definition scalar class of a Local or formal, or the
 /// result class of the operation that defines that Local.
 fn operand_class_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<DynamicOperatorValueClassV1> {
-    if let Some(ResolvedLiteralSourceV1::String(_)) = input.function().expression_source().literal(site) {
+    if let Some(ResolvedLiteralSourceV1::String(_)) = input.core().expression_source().literal(site) {
         return Some(DynamicOperatorValueClassV1::String);
     }
     super::borrowed_integer_comparison::scalar_comparison_class_v1(input, site)
@@ -70,10 +70,10 @@ fn operand_class_v1(
 /// The expression whose value reaches the Local read at `site`; a join or
 /// an incomplete flow has none.
 fn reaching_definition_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<SourceExprSiteV1> {
-    let function = input.function();
+    let function = input.core();
     let super::ResolvedLexicalRefV1::Local(binding) = function.variable_ref(site)? else {
         return None;
     };
@@ -89,7 +89,7 @@ fn reaching_definition_v1(
 /// logical operation is Bool, `not` is Bool, and an arithmetic operation has
 /// the class the operation law gives its operand classes.
 fn result_class_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<DynamicOperatorValueClassV1> {
     use crate::mir::resolved_value_profile::expression_class::{
@@ -97,7 +97,7 @@ fn result_class_v1(
     };
     use super::ResolvedUnaryOperatorV1 as Unary;
     use DynamicOperatorValueClassV1 as Class;
-    let source = input.function().expression_source();
+    let source = input.core().expression_source();
     if let Some(binary) = source.binary(site) {
         if binary_operator_yields_bool_v1(binary.operator()) {
             return Some(Class::Bool);

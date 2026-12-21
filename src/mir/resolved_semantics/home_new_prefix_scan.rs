@@ -3,12 +3,12 @@
 use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
 use crate::mir::resolved_control_flow::NoDisplacedHomeV1;
 use crate::mir::resolved_semantics::{
-    ResolvedAssignmentTargetV1, ResolvedLocalWriteV1, VerifiedResolvedFunctionV1,
+    ResolvedAssignmentTargetV1, ResolvedLocalWriteV1,
 };
 use super::*;
 
 fn no_displaced_home(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     write: ResolvedLocalWriteV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &HomesV1,
@@ -42,7 +42,7 @@ fn no_displaced_home(
 /// Inputs and observation destinations shared by every path of the scan.
 /// Each branch and Loop keeps its own local and Home state.
 pub(super) struct PrefixWalkContext<'walk, 'source, E, Field> {
-    pub(super) input: ResolvedFunctionLoweringInputV1<'source>,
+    pub(super) input: ResolvedOwnerLoweringInputV1<'source>,
     pub(super) exit_sites: &'walk BTreeSet<SourceStmtSiteV1>,
     pub(super) selected: &'walk BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     pub(super) result_sites: &'walk BTreeSet<OwnedExprSiteV1>,
@@ -86,7 +86,7 @@ pub(super) fn scan_statement_flow<'a, E>(
     unavailable: &mut Option<HomePrefixUnavailableV1>,
 ) -> Result<bool, E> {
     let input = walk.input;
-    let function = input.function();
+    let function = input.core();
     locals.begin_source_loop_body_v1(body);
     for index in 0..body.statements().len() {
         let Ok(statement) = input.source().body_stmt(body, index) else {
@@ -417,7 +417,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                     if let Some(assignment) = shape.assignment_sources().iter()
                         .find(|row| row.statement_site() == statement.site()) {
                         if let Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-                            input.function().assignment_target(assignment.target_site()) {
+                            input.core().assignment_target(assignment.target_site()) {
                             locals.invalidate_declared_read_write_v1(receiver);
                         }
                     }

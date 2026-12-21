@@ -3,7 +3,7 @@ use super::*;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn finish_terminal_v1<'a, E>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    input: ResolvedOwnerLoweringInputV1<'a>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
     results: &BTreeMap<OwnedExprSiteV1, Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>>,
     exit_homes: &mut BTreeMap<SourceStmtSiteV1, Result<RootHomeExitV1, HomePrefixUnavailableV1>>,

@@ -2,7 +2,7 @@
 //! Every resolver owner participates. This is source agreement only, not Birth
 //! execution, argument ABI, construction readiness or a numeric field invariant.
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{ResolvedNewExpressionSourceV1, SourceBindingSiteV1};
 use crate::parser::{ConstructorSourceIdV1, ConstructorSourceKindV1};
 
@@ -157,7 +157,7 @@ impl OriginalNewSeedsV1 {
 
     pub(super) fn observe(
         &mut self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
         claims: Option<&crate::mir::normal_callable_semantic_package::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1>,
@@ -172,7 +172,7 @@ impl OriginalNewSeedsV1 {
         // them at every consumer of each New. An ambiguous or captured local
         // has no local snapshot and does not affect unrelated New consumers.
         use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, ResolvedLexicalRefV1};
-        let function = input.function();
+        let function = input.core();
         let mut local_reads: BTreeMap<BindingRefV1, BTreeSet<SourceExprSiteV1>> = BTreeMap::new();
         for (site, reference) in function.variable_refs() {
             if let ResolvedLexicalRefV1::Local(binding) = reference {
@@ -213,7 +213,7 @@ impl OriginalNewSeedsV1 {
                 Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) => Some(key),
                 _ => None,
             });
-        for original in input.function().expression_source().constructions() {
+        for original in input.core().expression_source().constructions() {
             let site = OwnedExprSiteV1::new(input.owner(), original.site().clone());
             if self.rows.iter().any(|row| row.site == site) {
                 self.incomplete = true;
@@ -269,8 +269,8 @@ impl OriginalNewSeedsV1 {
             let fields = original.arguments().iter().map(|site| {
                 use crate::mir::resolved_semantics::{BodyExpressionShapeV1, BodyMeReceiverV1, BindingKindV1, ResolvedLexicalRefV1};
                 let BodyExpressionShapeV1::FieldAccess { object, field, .. } = input.body_shape()?.expression_shape(site)? else { return None; };
-                let Some(ResolvedLexicalRefV1::Local(receiver)) = input.function().variable_ref(object) else { return None; };
-                if receiver.owner() != input.owner() || input.function().binding(receiver)?.kind() != BindingKindV1::Receiver
+                let Some(ResolvedLexicalRefV1::Local(receiver)) = input.core().variable_ref(object) else { return None; };
+                if receiver.owner() != input.owner() || input.core().binding(receiver)?.kind() != BindingKindV1::Receiver
                     || !matches!(input.body_shape()?.expression_shape(object), Some(BodyExpressionShapeV1::Me {
                         receiver: BodyMeReceiverV1::Lexical(binding), .. }) if *binding == receiver)
                 { return None; }
@@ -437,7 +437,7 @@ impl OriginalNewSeedsV1 {
 /// Constructor formals must be grounded by original New actuals, never their
 /// annotation. Stable alias hops retain the exact formal binding as Forward.
 pub(super) fn stable_constructor_formal_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
 ) -> Option<BindingRefV1> {
@@ -452,7 +452,7 @@ pub(super) fn stable_constructor_formal_v1(
     let mut seen = BTreeSet::new();
     loop {
         if !seen.insert(binding) || binding.owner() != input.owner()
-            || input.function().assignment_targets().any(|(_, target)|
+            || input.core().assignment_targets().any(|(_, target)|
                 matches!(target, crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding))
             || input.forest().semantic_owners().any(|(_, product)|
                 product.assignment_targets().any(|(_, target)|

@@ -2,7 +2,7 @@
 //! These rows precede live-actual proof and never install a physical carrier.
 use super::borrowed_formal_uses::*;
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::SourceStmtSiteV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     BorrowedCallActualCandidateV1, BorrowedCallActualValueV1,
@@ -177,7 +177,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// Normal borrowed actuals retain the passive observer's result.
     pub(in crate::mir::normal_callable_semantic_package) fn refine_fresh_take_actuals_v1<'a>(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         call: &OwnedExprSiteV1,
         contracts: &OwnedCallableParameterContractsV1,
         actuals: &'a [BorrowedCallActualCandidateV1],
@@ -187,7 +187,7 @@ impl PreparedBorrowedFormalIngressV1 {
             if !matches!(actual.value, BorrowedCallActualValueV1::Unknown) {
                 continue;
             }
-            let Some(construction) = input.function().expression_source().construction(&actual.site)
+            let Some(construction) = input.core().expression_source().construction(&actual.site)
             else {
                 continue;
             };
@@ -349,7 +349,7 @@ pub(super) use ingress_finish::{prepare_original_incoming_v1, finish_ingress_fro
 /// borrowed object class.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn classify_actual_seed(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     callable_result_classes: &super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -381,12 +381,12 @@ pub(super) fn classify_actual_seed(
 /// The binding an argument site names: a local variable ref first, then a
 /// `me` shape row's lexical receiver.
 pub(super) fn arg_site_binding(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<BindingRefV1> {
-    let site = input.function().expression_source().stored_value_operand(site);
+    let site = input.core().expression_source().stored_value_operand(site);
     if let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) =
-        input.function().variable_ref(site)
+        input.core().variable_ref(site)
     {
         return Some(binding);
     }

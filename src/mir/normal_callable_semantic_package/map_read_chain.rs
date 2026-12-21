@@ -10,7 +10,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
     ArrayElementSource, MapEntryStoreClassV1 as Store, MapHomeFlow, MapValueSource,
 };
 use crate::mir::resolved_semantics::{
-    BindingRefV1, OwnedExprSiteV1, SourceExprSiteV1, VerifiedResolvedFunctionV1 as Function,
+    BindingRefV1, OwnedExprSiteV1, SourceExprSiteV1, VerifiedResolvedOwnerCoreV1 as Function,
     VerifiedResolvedMethodCallSourceV1 as Call,
 };
 use std::collections::BTreeSet;

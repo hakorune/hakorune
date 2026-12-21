@@ -89,7 +89,7 @@ VerifiedCallableHeaderV1
   -> current callable-index profile is exact-i64 only
   -> StringBox formal rows are intentionally outside this header type
 
-ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable
+ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable
   -> the ordinary batch path intentionally carries callable_header = None
 
 VerifiedSameModuleCallableResultCatalogV1

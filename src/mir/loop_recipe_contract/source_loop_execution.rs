@@ -14,7 +14,7 @@ pub(crate) use carrier_state::{
 use carrier_state::{initial_carrier_state, transition_rebind};
 use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as DynamicProducer;
 use std::{rc::Rc, collections::{BTreeMap, BTreeSet}};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1,
     CoreMethodHomeParameterRelationV1 as Parameter, CoreMethodHomeResultRelationV1 as ResultKind};
 use crate::mir::resolved_value_profile::{expression_projection::ExpressionLeafClassV1 as Leaf,
@@ -79,7 +79,7 @@ fn transferred_by_array_core(frame: &Evaluation, node: usize) -> bool {
             && original.site().node().segments().starts_with(receiver.node().segments())
     })
 }
-fn fault(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, frame: &Evaluation,
+fn fault(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, frame: &Evaluation,
     node: usize, prior_acquisitions: &[usize],
     carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
 ) -> Result<SourceLoopFaultV2, String> {
@@ -89,7 +89,7 @@ fn fault(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, frame: &E
     Ok(SourceLoopFaultV2 { node, continuation, prior_acquisitions: prior_acquisitions.to_vec().into_boxed_slice(),
         carriers: carriers.values().cloned().collect() })
 }
-fn evaluation(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, frame: &Evaluation,
+fn evaluation(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, frame: &Evaluation,
     homes: &[LiveHomeV1], retain_root: bool,
     carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
 ) -> Result<SourceLoopEvaluationLifecycleV2, String> {
@@ -311,7 +311,7 @@ fn record_call_carriers(
 /// owner. Keep this outer inventory record effect-free so a skipped RHS is
 /// never described as an acquisition.
 fn bool_condition_execution(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Summary,
     frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
     homes: &[LiveHomeV1],
@@ -371,7 +371,7 @@ mod exit_execution;
 use exit_execution::{lexical_fault_carriers_covered, normal_port};
 
 fn branch_text_carrier_join(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
     binding: BindingRefV1,
     then_state: &SourceLoopCarrierStateV2,
@@ -384,7 +384,7 @@ fn branch_text_carrier_join(
         || then_state.basis.binding() != binding {
         return Err(reject("execution-text-branch-basis"));
     }
-    let flow = input.function().expression_source().value_flow()
+    let flow = input.core().expression_source().value_flow()
         .ok_or_else(|| reject("execution-text-branch-flow"))?;
     let (SourceProducer::Text(then_producer), SourceProducer::Text(else_producer)) =
         (&then_state.producer, &else_state.producer)
@@ -409,7 +409,7 @@ fn branch_text_carrier_join(
 }
 
 fn merge_text_carrier_branches(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
     mut then_carriers: BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
     else_carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
@@ -430,7 +430,7 @@ fn merge_text_carrier_branches(
     Ok(then_carriers)
 }
 
-fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Body,
+fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
     mut homes: Vec<LiveHomeV1>, mut carriers: BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
     output: &mut Vec<SourceLoopEvaluationLifecycleV2>, returns: &mut SourceLoopReturnCarriersV2,
 ) -> Result<Option<(Vec<LiveHomeV1>, BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>)>, String> {
@@ -544,14 +544,14 @@ fn body(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary, tree: &Bod
                     return Ok(None);
                 };
                 let end = normal_end.as_ref().ok_or_else(|| reject("execution-lexical-end"))?;
-                let crossed = input.function().program_body_scope(&child.site.root())
+                let crossed = input.core().program_body_scope(&child.site.root())
                     .ok_or_else(|| reject("execution-lexical-scope"))?;
                 if end.scope() != crossed || !outgoing.iter().rev().eq(end.homes().iter()) {
                     return Err(reject("execution-lexical-homes"));
                 }
                 let mut actual = Vec::new();
                 for home in outgoing.iter().rev() {
-                    let binding = input.function().binding(home.binding())
+                    let binding = input.core().binding(home.binding())
                         .ok_or_else(|| reject("execution-home-binding"))?;
                     if binding.owner_scope() == crossed {
                         actual.push(home);
@@ -617,7 +617,7 @@ pub(crate) enum SourceLoopCarrierPointV2 {
         arm: usize,
     },
 }
-pub(super) fn verify(input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary)
+pub(super) fn verify(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary)
     -> Result<(Box<[SourceLoopEvaluationLifecycleV2]>, SourceLoopReturnCarriersV2), String> {
     let carriers = initial_carrier_state(source)?;
     let mut returns = Vec::new();

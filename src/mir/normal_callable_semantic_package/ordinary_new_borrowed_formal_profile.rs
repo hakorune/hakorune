@@ -35,7 +35,7 @@ fn attach_owning_object_local_input_v1(
     }
     let destination = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
         batch, constructors, reference.call_site.owner(), |_, input| {
-            let mut rows = input.function().expression_source().initializers()
+            let mut rows = input.core().expression_source().initializers()
                 .filter(|row| row.initializer_site() == Some(reference.call_site.site()));
             let destination = rows.next().map(|row| row.binding());
             if rows.next().is_some() { return Err(freeze("nullable-input/initializer-not-unique")); }
@@ -71,10 +71,10 @@ fn original_mixed_local_loan_v1(
     { return Ok(None); }
     let destination = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
         batch, constructors, reference.call_site.owner(), |context, input| {
-            let original = input.function().method_call(reference.call_site.site())
+            let original = input.core().method_call(reference.call_site.site())
                 .ok_or_else(|| freeze("mixed-local/method-source"))?;
             context.constructor_key_for_call(&reference.call_site, original)?;
-            let mut rows = input.function().expression_source().initializers()
+            let mut rows = input.core().expression_source().initializers()
                 .filter(|row| row.initializer_site() == Some(reference.call_site.site()));
             let destination = rows.next().map(|row| row.binding());
             if rows.next().is_some() { return Err(freeze("mixed-local/initializer-not-unique")); }
@@ -121,7 +121,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
     map_gets: &super::OriginalMapGetLoansV1<'_>,
     probe: &mut impl FnMut(
         crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1<'_>,
-        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> Result<Option<StoredReceiverSourceV1>, String>,
     issue: &mut impl FnMut(
@@ -679,7 +679,7 @@ fn stored_object_source_eligible_v1(
     };
     let exact_call = batch.with_lowering_input(caller_slot, |input| {
         input
-            .function()
+            .core()
             .method_call(reference.call_site.site())
             .is_some_and(|call| reference.matches_original_call_v1(input, call))
     });

@@ -38,7 +38,7 @@ boundary is the sole Recipe producer; `SplitScan`, `CharMap`, `ArrayJoin`, and
 
 `generic_g0/` is the sole issuer of `VerifiedGenericStructuralFactsG0`.
 The compiler-side `generic_g0_projection` module is the only AST-bearing
-projector for this row; it navigates a natural `ResolvedFunctionLoweringInputV1`
+projector for this row; it navigates a natural `ResolvedOwnerLoweringInputV1`
 and passes an AST-free observation here. S0A seals only exact nested-loop
 shape/order, resolver-issued `BindingRefV1` relations, owner/source/frame
 identity, and duplicate-free source coverage. It does not own numeric/type

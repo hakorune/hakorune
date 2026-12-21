@@ -23,7 +23,7 @@ fn witness_composition_rejects_foreign_call_actual_and_wrong_argument_site() {
                 let mut call_site = OwnedExprSiteV1::new(input.owner(), source.clone());
                 let (callee, mut actuals) = resolve_call_key(
                     &source,
-                    input.function(),
+                    input.core(),
                     input.body_shape().unwrap(),
                     &key,
                     &package.batch,

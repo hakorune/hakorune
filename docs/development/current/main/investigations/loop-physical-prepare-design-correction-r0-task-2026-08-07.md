@@ -18,13 +18,13 @@ architecture or a deeper task ladder.
 
 ### 1. Callable input brand
 
-`ResolvedFunctionLoweringInputV1` is an immutable `Clone + Copy` borrowed view.
+`ResolvedOwnerLoweringInputV1` is an immutable `Clone + Copy` borrowed view.
 It may have no callable index/header when created from a root source unit. A
 callable prepared product must therefore consume a non-Clone
 `VerifiedCallableFunctionLoweringInputV1` (name may remain private) that proves:
 
 ```text
-exact ResolvedFunctionLoweringInputV1
+exact ResolvedOwnerLoweringInputV1
 current VerifiedCallableIndexV1
 current VerifiedCallableHeaderV1
 same owner/header/index relation
@@ -73,7 +73,7 @@ mismatch is pre-effect `NoSafeSlice`.
 ### 5. Lifetime wording
 
 The prepared product is move-only, but its retained
-`ResolvedFunctionLoweringInputV1` is a borrowed exact view. Only the moved
+`ResolvedOwnerLoweringInputV1` is a borrowed exact view. Only the moved
 Loop demand and compatibility receipts are owned AST-free products. Therefore:
 
 ```text

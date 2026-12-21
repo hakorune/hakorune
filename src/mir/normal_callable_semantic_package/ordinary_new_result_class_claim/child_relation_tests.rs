@@ -171,7 +171,7 @@ fn child_relation_full_facade_does_not_duplicate_callee_constructions() {
                 .batch_slot(&SelectedNormalCallableKeyV1::Cataloged(caller))
                 .unwrap();
             let (call, destination) = batch.with_lowering_input(slot, |input| {
-            let row = input.function().expression_source().initializers().find(|row|
+            let row = input.core().expression_source().initializers().find(|row|
                 matches!(row.declaration_site(), crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. }
                     if statement.node().segments() == [P::Body(3)])).unwrap();
             (OwnedExprSiteV1::new(input.owner(), row.initializer_site().unwrap().clone()), row.binding())
@@ -375,7 +375,7 @@ fn child_relation_full_facade_does_not_duplicate_callee_constructions() {
                 let (call, destination) = batch
                     .with_lowering_input(main.batch_slot(), |input| {
                         let row = input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .find(|row| {
@@ -624,7 +624,7 @@ fn returned_field_source_closes_original_initializer_dag_and_refuses_incomplete_
             let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(
                 CanonicalSameModuleCallableKeyV1::instance_box_method("Maker", "probe", 0))).unwrap();
             let read = batch.with_lowering_input(slot, |input| {
-                let (_, call) = input.function().method_calls().find(|(_, call)| call.selector() == "consume").unwrap();
+                let (_, call) = input.core().method_calls().find(|(_, call)| call.selector() == "consume").unwrap();
                 OwnedExprSiteV1::new(input.owner(), call.arguments()[0].site().clone())
             }).unwrap();
             let mut lookup = |site: &OwnedExprSiteV1| {

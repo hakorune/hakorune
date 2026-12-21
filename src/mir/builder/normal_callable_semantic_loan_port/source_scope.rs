@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::{
     OrdinaryNewClaimLedgerV1,
 };
@@ -90,7 +90,7 @@ pub(super) fn with_selected_source_scope<'port, 'collector, R>(
 pub(super) fn with_callable_source_scope<'port, 'collector, 'source, R>(
     inner: &mut RawInvocationChildPortV1<'port, 'collector>,
     lineage: RawInvocationRootLineageV1,
-    input: ResolvedFunctionLoweringInputV1<'source>,
+    input: ResolvedOwnerLoweringInputV1<'source>,
     dynamic_source: Option<Rc<crate::mir::builder::VerifiedSourceBackedDynamicCallableV1>>,
     core_method_calls: BTreeMap<
         crate::mir::resolved_semantics::SourceExprSiteV1,

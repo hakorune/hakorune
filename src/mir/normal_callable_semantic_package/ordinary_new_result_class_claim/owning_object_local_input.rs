@@ -103,7 +103,7 @@ mod tests {
                 let key = CanonicalSameModuleCallableKeyV1::instance_box_method(caller, "relay", if caller == "Maker" { 1 } else { 2 });
                 let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(key)).unwrap();
                 let (call, destination) = batch.with_lowering_input(slot, |input| {
-                    let row = input.function().expression_source().initializers().next().unwrap();
+                    let row = input.core().expression_source().initializers().next().unwrap();
                     (crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), row.initializer_site().unwrap().clone()), row.binding())
                 }).unwrap();
                     use super::super::super::lexical_instance_call::CallTargetReferenceV1;

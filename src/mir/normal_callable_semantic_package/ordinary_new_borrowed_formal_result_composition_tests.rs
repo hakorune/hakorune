@@ -374,7 +374,7 @@ fn call_result_source_accepts_rebind_and_grants_no_i64_for_non_i64_or_ungrounded
                         BodyExpressionShapeV1::FieldAccess { object, .. }) => Some((node.site().clone(), object.clone())),
                     _ => None,
                 }).unwrap();
-                let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(receiver)) = input.function().variable_ref(&object)
+                let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(receiver)) = input.core().variable_ref(&object)
                     else { panic!("original local receiver") };
                 Some((plan, prepare(), OwnedExprSiteV1::new(input.owner(), site), object, receiver))
             }).unwrap()
@@ -692,7 +692,7 @@ fn counted_loop_certifies_only_the_exact_index_read() {
             Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key)) if key.owner() == "Page" && key.name() == "read")).unwrap();
         let ingress = ledger.ingress_for_test();
         let gets: Vec<_> = package.batch().with_lowering_input(contract.batch_slot, |input| {
-            input.function().method_calls().filter(|(_, method)| method.selector() == "get")
+            input.core().method_calls().filter(|(_, method)| method.selector() == "get")
                 .map(|(site, _)| site.clone()).collect()
         }).unwrap();
         assert_eq!(gets.len(), 1, "{body}");

@@ -2,7 +2,7 @@
 use super::super::super::borrowed_formal_source::{SourceValueAlternativeV1, SourceValueSumV1};
 use super::*;
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::BorrowedFormalEntryReadRequirementV1;
 use crate::mir::resolved_semantics::source_value_flow::{
     SourceValueRefV1, VerifiedSourceValueFlowV1,
@@ -217,7 +217,7 @@ fn borrowed_entry_contract_v1<'a>(
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
@@ -242,7 +242,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
         ExpressionPlanRootV1::LocalInitializer { initializer, .. } => {
             initializer.initializer_site() == Some(site.site())
                 && input
-                    .function()
+                    .core()
                     .expression_source()
                     .initializers()
                     .filter(|row| *row == initializer)
@@ -277,7 +277,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
         return Err(reject());
     }
     let Some((flow, value, _)) = input
-        .function()
+        .core()
         .entry_read_origin(read, binding)
         .map_err(|()| reject())?
         .filter(|(_, _, origin)| *origin == root)
@@ -311,7 +311,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
@@ -324,7 +324,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
     let original_root = match plan.root() {
         ExpressionPlanRootV1::LocalInitializer { initializer, .. } =>
             initializer.initializer_site() == Some(site.site())
-                && input.function().expression_source().initializers().filter(|row| *row == initializer).count() == 1,
+                && input.core().expression_source().initializers().filter(|row| *row == initializer).count() == 1,
         ExpressionPlanRootV1::Statement { statement, role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, value } => {
             let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| reject())?;
             let original = crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
@@ -368,7 +368,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
         return Err(reject());
     }
     let Some((flow, value, _)) = input
-        .function()
+        .core()
         .entry_read_origin(read, binding)
         .map_err(|()| reject())?
         .filter(|(_, _, origin)| *origin == root)
@@ -453,7 +453,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// Consumer demand follows the original reaching definitions, never producer classes.
     pub(in crate::mir::normal_callable_semantic_package) fn shared_initializer_demand_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Option<std::collections::BTreeSet<SourceExprSiteV1>> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
         use crate::mir::resolved_value_profile::{
@@ -465,7 +465,7 @@ impl PreparedBorrowedFormalIngressV1 {
         let mut required = std::collections::BTreeSet::new();
         let Some(shape) = input.body_shape() else { return Some(required); };
         let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
-        let Some(flow) = input.function().expression_source().value_flow() else { return Some(required); };
+        let Some(flow) = input.core().expression_source().value_flow() else { return Some(required); };
         let queue_reads = |plan: &ExpressionSourcePlanV1, pending: &mut Vec<SourceValueRefV1>| -> Option<()> {
             for (_, node) in plan.nodes_outside_calls() {
                 if let Node::Reference(ResolvedLexicalRefV1::Local(binding)) = node.source() {
@@ -489,7 +489,7 @@ impl PreparedBorrowedFormalIngressV1 {
         }
         if pending.is_empty() { return Some(required); }
         let mut plans = std::collections::BTreeMap::new();
-        for initializer in input.function().expression_source().initializers() {
+        for initializer in input.core().expression_source().initializers() {
             if let Ok(plan) = local_expression_source_plan_v1(&ledger, Some(shape), initializer) {
                 if let Some(site) = plan.root().expression_site() { plans.insert(site.clone(), plan); }
             }
@@ -520,7 +520,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// current state and acquisition. Call-owned inputs are not parent leaves.
     pub(in crate::mir::normal_callable_semantic_package) fn requires_expression_walk_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         is_artifact_root: bool,
@@ -532,13 +532,13 @@ impl PreparedBorrowedFormalIngressV1 {
             return false;
         };
         input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .any(|initializer| {
                 if initializer.initializer_site().is_some_and(|site| {
                     matches!(
-                        input.function().expression_source().literal(site),
+                        input.core().expression_source().literal(site),
                         Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_))
                     )
                 }) {
@@ -552,12 +552,12 @@ impl PreparedBorrowedFormalIngressV1 {
                 if let Some(Node::Reference(ResolvedLexicalRefV1::Local(binding))) =
                     plan.nodes().first().map(|node| node.source())
                 {
-                    if let Some(flow) = input.function().expression_source().value_flow() {
+                    if let Some(flow) = input.core().expression_source().value_flow() {
                         if let Some(root) =
                             flow.read(plan.nodes()[0].site(), *binding)
                                 .and_then(|value| {
                                     flow.alias_entry_origin(value, |site| {
-                                        input.function().variable_ref(site)
+                                        input.core().variable_ref(site)
                                     })
                                 })
                         {
@@ -588,7 +588,7 @@ impl PreparedBorrowedFormalIngressV1 {
                     if self.requires_text_expression_plan_v1(input, &plan) {
                         return true;
                     }
-                    let Some(flow) = input.function().expression_source().value_flow() else {
+                    let Some(flow) = input.core().expression_source().value_flow() else {
                         return false;
                     };
                     use crate::mir::resolved_value_profile::{
@@ -615,7 +615,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// Selection issues no completion, result class or execution permission.
     pub(in crate::mir::normal_callable_semantic_package) fn requires_text_return_walk_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         results: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::BorrowedResultCohortV1,
         completed: Option<(
             &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
@@ -662,7 +662,7 @@ impl PreparedBorrowedFormalIngressV1 {
 
     fn requires_text_expression_plan_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         plan: &ExpressionSourcePlanV1,
     ) -> bool {
         use crate::mir::resolved_semantics::ResolvedBinaryOperatorV1;
@@ -676,7 +676,7 @@ impl PreparedBorrowedFormalIngressV1 {
                     ))
                     .is_some()
                     || input
-                        .function()
+                        .core()
                         .method_call_source_v1(node.site())
                         .is_some_and(|method| {
                             super::ordinary_text_argument_source_v1(
@@ -692,7 +692,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if !plan
             .nodes()
             .first()
-            .and_then(|node| input.function().expression_source().binary(node.site()))
+            .and_then(|node| input.core().expression_source().binary(node.site()))
             .is_some_and(|binary| binary.operator() == ResolvedBinaryOperatorV1::Add)
         {
             return false;
@@ -704,14 +704,14 @@ impl PreparedBorrowedFormalIngressV1 {
                     _,
                 )) => true,
                 Node::Reference(ResolvedLexicalRefV1::Local(binding)) => {
-                    let Some(flow) = input.function().expression_source().value_flow() else {
+                    let Some(flow) = input.core().expression_source().value_flow() else {
                         return false;
                     };
                     let Some(value) = flow.read(leaf.site(), *binding) else {
                         return false;
                     };
                     let Some(root) =
-                        flow.alias_entry_origin(value, |site| input.function().variable_ref(site))
+                        flow.alias_entry_origin(value, |site| input.core().variable_ref(site))
                     else {
                         return false;
                     };

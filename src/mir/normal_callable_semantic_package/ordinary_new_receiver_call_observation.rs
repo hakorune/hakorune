@@ -19,14 +19,14 @@
 
 use std::collections::BTreeMap;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     SelectedNewArgumentKindV1, SelectedNewArgumentV1,
 };
 use crate::mir::resolved_semantics::{
     BindingRefV1, OwnedExprSiteV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1,
     ResolvedLiteralSourceV1, ResolvedMethodCallArgumentSourceV1,
-    ResolvedMethodCallReceiverSourceV1, VerifiedResolvedFunctionV1,
+    ResolvedMethodCallReceiverSourceV1,
 };
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
@@ -85,7 +85,7 @@ impl ReceiverCallClassObservationV1 {
 /// inference. Any other expression shape classifies nothing and rejects
 /// the row.
 fn classify_argument(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     argument: &ResolvedMethodCallArgumentSourceV1,
     parameter_contracts: &[&crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1],
 ) -> Option<SelectedNewArgumentV1> {
@@ -132,7 +132,7 @@ fn classify_argument(
 /// stable class evidence; every unresolvable or unclaimed edge simply
 /// produces no row.
 pub(super) fn observe_receiver_call_sites(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     receiver_proof: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     selected: &super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
     claims: &super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -142,7 +142,7 @@ pub(super) fn observe_receiver_call_sites(
     let Some((receiver, box_row)) = receiver_proof else {
         return Ok(());
     };
-    let function = input.function();
+    let function = input.core();
     let owner = input.owner();
     for initializer in function.expression_source().initializers() {
         let Some(site) = initializer.initializer_site() else {

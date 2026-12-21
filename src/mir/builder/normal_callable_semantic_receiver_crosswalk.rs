@@ -681,7 +681,7 @@ mod tests;
 #[cfg(test)]
 impl BindingValueObservationV2 {
     pub(in crate::mir) fn assert_checked_loop_points_for_test(
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         claims: std::rc::Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
         product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
     ) {

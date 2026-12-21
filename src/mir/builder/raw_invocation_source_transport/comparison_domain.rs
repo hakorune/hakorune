@@ -1,5 +1,5 @@
 //! The comparison-domain law refuses a function once, at its source scope.
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
 use crate::mir::resolved_semantics::comparison_domain_record::ComparisonDomainRecordV1;
 
@@ -9,7 +9,7 @@ use crate::mir::resolved_semantics::comparison_domain_record::ComparisonDomainRe
 /// comparison is used or not, so the function is refused before any of its
 /// statements is lowered. Several refusals report the first by source site.
 pub(in crate::mir::builder) fn refuse_comparison_domain_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     ledger: &OrdinaryNewClaimLedgerV1,
 ) -> Result<(), String> {
     let owner = input.owner();

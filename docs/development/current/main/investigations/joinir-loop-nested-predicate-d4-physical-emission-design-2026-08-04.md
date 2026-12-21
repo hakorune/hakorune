@@ -128,7 +128,7 @@ The production-shaped adapter must be a thin lowerer profile over one
 `CanonicalSsaFunctionSessionV2`:
 
 ```text
-ResolvedFunctionLoweringInputV1
+ResolvedOwnerLoweringInputV1
   -> VerifiedNestedPhysicalEmissionInputV1
   -> CanonicalSsaFunctionSessionV2::new
   -> publish root declarations / adopt uninitialized j

@@ -2,7 +2,7 @@
 use super::call_witness::CallWitnessSourceV1;
 use super::*;
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_view::ExprChildRoleV1;
 use crate::mir::normal_callable_semantic_package::{
     instance_construction::ConstructionStoreRhsV1,
@@ -165,7 +165,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn att
                 .map(|main| main.catalog_key().clone()),
         };
         batch.with_lowering_input(slot, |input| {
-            for construction in input.function().expression_source().constructions() {
+            for construction in input.core().expression_source().constructions() {
                 let outer = OwnedExprSiteV1::new(input.owner(), construction.site().clone());
                 let Some(parent_object) = parent_object_for_outer(&outer, input, batch, constructors) else {
                     // An unresolved ordinary declaration cannot disappear from
@@ -203,7 +203,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn att
     for row in constructors.rows().iter().filter(|row| row.kind() == crate::parser::ConstructorSourceKindV1::Birth) {
         let input = row.lowering_input(batch.source_ast())
             .map_err(|_| super::super::OrdinaryNewCoSealIssueV1::BatchLoan)?;
-        for construction in input.function().expression_source().constructions() {
+        for construction in input.core().expression_source().constructions() {
             let outer = OwnedExprSiteV1::new(input.owner(), construction.site().clone());
             if let Some(object) = parent_object_for_outer(&outer, input, batch, constructors) {
                 if expected_dynamic_sites.values().any(|sites| sites.contains(&outer)) {
@@ -299,7 +299,7 @@ fn owner_has_construction_v1(owner: &crate::mir::resolved_semantics::VerifiedSem
 
 fn join_outer(
     outer: &OwnedExprSiteV1,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     slot: u32,
     key: &CanonicalSameModuleCallableKeyV1,
     facts: &OrdinaryNewResultClassClaimsV1,
@@ -468,7 +468,7 @@ fn join_outer(
 
 fn birth_owner_for_outer(
     outer: &OwnedExprSiteV1,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
 ) -> Option<FunctionOwnerIdV1> {
@@ -487,7 +487,7 @@ fn birth_owner_for_outer(
 
 fn parent_object_for_outer(
     outer: &OwnedExprSiteV1,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
 ) -> Option<CanonicalObjectIdV1> {
@@ -504,7 +504,7 @@ fn parent_object_for_outer(
 #[allow(clippy::too_many_arguments)]
 fn dynamic_child_classes_for_outer(
     outer: &OwnedExprSiteV1,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     slot: u32,
     key: &CanonicalSameModuleCallableKeyV1,
     facts: &OrdinaryNewResultClassClaimsV1,
@@ -557,7 +557,7 @@ fn dynamic_child_classes_for_outer(
 fn actual_witnesses(
     actual: &OwnedExprSiteV1,
     owns_child: bool,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     slot: u32,
     caller: &CanonicalSameModuleCallableKeyV1,
     facts: &OrdinaryNewResultClassClaimsV1,
@@ -566,7 +566,7 @@ fn actual_witnesses(
     fields: &super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     parameters: &super::super::super::model::OwnedCallableParameterContractsV1,
 ) -> Option<Vec<Rc<ResultOriginWitnessV1>>> {
-    let function = input.function();
+    let function = input.core();
     if matches!(
         function.expression_source().literal(actual.site()),
         Some(ResolvedLiteralSourceV1::Null)
@@ -663,7 +663,7 @@ fn actual_witnesses(
 pub(super) fn class_agrees(
     origin: &ResultValueOriginV1,
     child: CanonicalObjectIdV1,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     slot: u32,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
@@ -687,7 +687,7 @@ pub(super) fn class_agrees(
                 return false;
             };
             if parameter.binding.owner() != input.owner()
-                || !matches!(input.function().binding(parameter.binding).map(|record| record.kind()), Some(BindingKindV1::Parameter { index }) if index == *ordinal)
+                || !matches!(input.core().binding(parameter.binding).map(|record| record.kind()), Some(BindingKindV1::Parameter { index }) if index == *ordinal)
             {
                 return false;
             }

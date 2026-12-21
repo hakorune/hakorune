@@ -73,7 +73,7 @@ Its contract means “this site within `self.owner()`”. It does not expose a
 `ForeignOwner` error that the input type cannot prove.
 
 Foreign-owner mixing is rejected one layer earlier. S2 receives the existing
-owner-closed `ResolvedFunctionLoweringInputV1`, whose owner, source view,
+owner-closed `ResolvedOwnerLoweringInputV1`, whose owner, source view,
 function product, and forest can only be co-derived from one
 `VerifiedResolvedSourceUnitV1`. The flow analyzer compares those owner brands
 before reducing a located statement to its relative site.
@@ -456,7 +456,7 @@ src/mir/mod.rs
 ```
 
 The analyzer accepts the existing owner-closed
-`ResolvedFunctionLoweringInputV1` and consumes its immutable located source
+`ResolvedOwnerLoweringInputV1` and consumes its immutable located source
 view. This is the only allowed leaf dependency on compiler source transport.
 `resolved_region_flow` may not import compiler capability/orchestration or any
 Builder module. Document the direction in its README.

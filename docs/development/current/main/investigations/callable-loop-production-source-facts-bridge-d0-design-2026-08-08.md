@@ -42,7 +42,7 @@ CallableSemanticSourceLedgerView
   -> declarations, lexical refs, assignments, direct calls, exits,
      captures, and exact Loop membership
 
-ResolvedFunctionLoweringInputV1 / FunctionSourceViewV1
+ResolvedOwnerLoweringInputV1 / FunctionSourceViewV1
   -> exact canonical source navigation for the Facts observer
 ```
 
@@ -139,7 +139,7 @@ production source-map and later Recipe path replace its named caller.
 | --- | --- | --- |
 | resolver forest/function | owner, origin, source-kind, exact Loop site | foreign/missing owner or site |
 | resolver Loop index/site inventory | `VerifiedCallableLoopMembershipV1` | raw site, duplicate site, missing frame |
-| `ResolvedFunctionLoweringInputV1` + `FunctionSourceViewV1` | neutral SyntaxFacts sites/shapes | navigation failure, opaque/unsupported shape, extra body |
+| `ResolvedOwnerLoweringInputV1` + `FunctionSourceViewV1` | neutral SyntaxFacts sites/shapes | navigation failure, opaque/unsupported shape, extra body |
 | `CallableSemanticSourceLedgerView` | BindingRef/direct-call/assignment targets plus sealed resolver-exit fact | missing, duplicate, foreign, unresolved target |
 | SyntaxFacts + ledger | one SourceMap row per typed `(site, role, target-kind)` | role/target mismatch or duplicate |
 | SourceMap | later Recipe/JoinSig co-seal relation | uncovered key/item or copied Core |

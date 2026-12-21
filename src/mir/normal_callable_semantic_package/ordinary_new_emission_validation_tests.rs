@@ -41,7 +41,7 @@ pub(super) fn fixture() -> EmissionFixture {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .find(|row| row.initializer_site() == Some(site.site()))

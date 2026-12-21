@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::mir::loop_recipe_contract::RetainedSourceLoopProductV1;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     home_new_prefix::LoopI64PreStateRequestV1,
     FunctionOwnerIdV1, SourceStmtSiteV1,
@@ -22,7 +22,7 @@ pub(crate) type SelectedLoopProductV1 = BTreeMap<
 >;
 
 pub(super) fn retain_selected_loop_product_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prestate: LoopI64PreStateRequestV1,
     rows: &mut SelectedLoopProductV1,
     policy: crate::mir::builder::LoopFactsPolicyFrameV1,

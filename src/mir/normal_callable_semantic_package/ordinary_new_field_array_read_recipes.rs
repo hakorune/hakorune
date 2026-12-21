@@ -106,7 +106,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// Issue once from the original input; the existing field-read row retains
     /// the immutable receiver facts and the same canonical field-class Rc.
     pub(in crate::mir::normal_callable_semantic_package) fn array_field_receiver_source_v1(&self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1, name: &str,
     ) -> Result<Option<Rc<super::super::CanonicalArrayFieldReadSourceV1>>, String> {
         if input.owner() != site.owner() { return Err(array_fault("receiver-source-owner")); }

@@ -10,14 +10,14 @@ use super::{
     BorrowedViewUseRequestV1, CallerNewHomePrefixV1, HomePrefixUnavailableV1, LocalCallRouteV1,
     ObjectReturnCallQualificationV1, ResultNewHomePrefixV1, SelectedNewArgumentObservationV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, OwnedExprSiteV1, VerifiedInstanceEntryHomeLoanV1,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn issue_new_home_prefixes_with_arguments_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     result_sites: &BTreeSet<OwnedExprSiteV1>,
     parameters: impl IntoIterator<
@@ -69,7 +69,7 @@ pub(crate) fn issue_new_home_prefixes_with_arguments_v1(
 /// not look uncovered here. Nothing is staged: the proof is re-derived by the
 /// verified walk, which owns the ledger rows.
 pub(crate) fn issue_new_home_prefixes_probing_fields_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     entry_home: Option<&VerifiedInstanceEntryHomeLoanV1>,
     explicit_sites: &[crate::mir::resolved_semantics::SourceStmtSiteV1],

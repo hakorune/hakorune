@@ -110,7 +110,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         };
         let target = loan.target();
         let issue = || OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), "dynamic-source-target-identity".to_owned());
-        let Some(call) = input.function().method_call(site.site()) else {
+        let Some(call) = input.core().method_call(site.site()) else {
             return Err(issue());
         };
         if input.owner() != site.owner()

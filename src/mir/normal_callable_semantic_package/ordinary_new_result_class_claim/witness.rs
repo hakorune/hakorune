@@ -288,10 +288,10 @@ impl LocalConstructionResultSourceV1 {
     }
 }
 pub(super) fn capture_local_construction_result_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     binding: BindingRefV1, returned: &OwnedExprSiteV1,
 ) -> Option<Rc<LocalConstructionResultSourceV1>> {
-    let function = input.function();
+    let function = input.core();
     if returned.owner() != input.owner()
         || function.variable_ref(returned.site()) != Some(super::ResolvedLexicalRefV1::Local(binding)) { return None; }
     let site = super::sole_initializer_site(function, binding)?;
@@ -425,7 +425,7 @@ impl MapStoredResultSourceV1 {
 /// before SUM/Completion or any executable result selection. A failed selected
 /// Map shape stays unavailable rather than borrowing generic owning semantics.
 pub(super) fn map_stored_result_source_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     row: &super::ResultClassDraftRowV1,
     batch: &super::VerifiedResolvedCallableSemanticBatchV1,
     selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
@@ -440,8 +440,8 @@ pub(super) fn map_stored_result_source_v1(
     let shape = input.body_shape()?;
     let (get_site, _) = row.exits.iter().find(|(_, exit)| matches!(exit,
         super::ResultClassExitDraftV1::ForwardCall(site)
-            if input.function().method_call(site).is_some_and(|call| call.selector() == "get" && call.arity() == 1)))?;
-    let first = input.function().method_call_source_v1(get_site.site())?;
+            if input.core().method_call(site).is_some_and(|call| call.selector() == "get" && call.arity() == 1)))?;
+    let first = input.core().method_call_source_v1(get_site.site())?;
     let Shape::FieldAccess { field: name, .. } = shape.expression_shape(first.receiver_site())? else { return None };
     let entry = entries.for_batch_slot(row.batch_slot)?;
     let receiver_proof = super::super::entry_receiver_box_proof(selected, batch, Some(entry), row.batch_slot)?;
@@ -450,9 +450,9 @@ pub(super) fn map_stored_result_source_v1(
     let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
     let symbolic_key = |call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1| {
         let site = call.arguments().first()?.site();
-        let Ref::Local(binding) = input.function().variable_ref(site)? else { return None };
-        let BindingKindV1::Parameter { index } = input.function().binding(binding)?.kind() else { return None };
-        (super::binding_is_unrebound(input.function(), binding) && ledger.uncaptured_binding(binding))
+        let Ref::Local(binding) = input.core().variable_ref(site)? else { return None };
+        let BindingKindV1::Parameter { index } = input.core().binding(binding)?.kind() else { return None };
+        (super::binding_is_unrebound(input.core(), binding) && ledger.uncaptured_binding(binding))
             .then_some((binding, index))
     };
     let (key, ordinal) = symbolic_key(first)?;
@@ -481,14 +481,14 @@ pub(super) fn map_stored_result_source_v1(
             }
             super::ResultClassExitDraftV1::ForwardLocal(binding) => {
                 if !ledger.uncaptured_binding(*binding) { return None; }
-                let init = super::sole_initializer_site(input.function(), *binding)?;
+                let init = super::sole_initializer_site(input.core(), *binding)?;
                 let construction = original_payload_new_v1(input, &init)?;
                 if construction.class() != payload.class.as_ref() { return None; }
                 let [Part::Body(return_index), Part::Value] = value.site().node().segments() else { return None };
                 let [Part::Body(init_index), Part::Initializer(_)] = init.node().segments() else { return None };
                 let mut stores = calls.iter().filter(|call| call.selector() == "set" && call.arity() == 2
                     && symbolic_key(call) == Some((key, ordinal))
-                    && input.function().variable_ref(call.arguments()[1].site()) == Some(Ref::Local(*binding)));
+                    && input.core().variable_ref(call.arguments()[1].site()) == Some(Ref::Local(*binding)));
                 let set = stores.next()?;
                 if stores.next().is_some() { return None; }
                 let [Part::Body(set_index)] = set.site().node().segments() else { return None };
@@ -504,18 +504,18 @@ pub(super) fn map_stored_result_source_v1(
                 if ledger.direct_call_observations().any(|(site, _)| in_interval(site)) { return None; }
                 // Construction or opaque expression effects inside the interval
                 // are not erased by the field-only call census.
-                if input.function().expression_source().constructions().any(|new| in_interval(new.site())) { return None; }
+                if input.core().expression_source().constructions().any(|new| in_interval(new.site())) { return None; }
                 let mut intervening = Vec::new();
                 for (_, call) in ledger.method_calls().filter(|(_, call)| in_interval(call.site())) {
                     let Shape::FieldAccess { object, field, .. } = shape.expression_shape(call.receiver_site())? else { return None };
-                    if input.function().variable_ref(object) != Some(Ref::Local(receiver.receiver()))
+                    if input.core().variable_ref(object) != Some(Ref::Local(receiver.receiver()))
                         || call.selector() != "push" || call.arity() != 1 { return None; }
                     let source = fields.value_source(row.key.owner(), field)?.as_ref().ok()?;
                     if source.field() == receiver.field() || !source.same_inventory(fields) || source.writers().count() != 1 { return None; }
                     let store = source.birth_store(constructors, 0).ok()??;
                     if !matches!(store.rhs(), crate::mir::normal_callable_semantic_package::ConstructionStoreRhsV1::ProviderConstruction {
                         class, object: None, .. } if class.as_ref() == "ArrayBox") { return None; }
-                    let original = input.function().method_call_source_v1(call.site())?;
+                    let original = input.core().method_call_source_v1(call.site())?;
                     intervening.push(DisjointFieldAppendSourceV1 { source: Rc::clone(source), call: std::sync::Arc::clone(original) });
                 }
                 if shape.effects().iter().filter(|effect| in_interval(&effect.site)).any(|effect|
@@ -557,11 +557,11 @@ pub(super) fn map_install_sources_v1(
         let Some(proof) = super::super::entry_receiver_box_proof(selected, batch, Some(entry), slot) else { continue };
         let _ = batch.with_lowering_input(slot, |input| {
             let (Some(shape), Ok(ledger)) = (input.body_shape(), input.forest().callable_source_ledger(input.owner())) else { return };
-            for (site, call) in input.function().method_calls() {
+            for (site, call) in input.core().method_calls() {
                 if call.selector() != "set" || call.arity() != 2 { continue; }
                 let Some(Shape::FieldAccess { object, field: name, .. }) = shape.expression_shape(call.receiver_site()) else { continue };
                 if !matches!(shape.expression_shape(&object), Some(Shape::Me { .. })) { continue; }
-                let Some(first) = input.function().method_call_source_v1(site) else { continue };
+                let Some(first) = input.core().method_call_source_v1(site) else { continue };
                 // Statement form only: the set call is itself a statement.
                 let [prefix @ .., statement] = site.node().segments() else { continue };
                 let ordinal = |segment: &Part| match segment { Part::Body(i) | Part::IfThen(i) | Part::IfElse(i) => Some(*i), _ => None };
@@ -569,11 +569,11 @@ pub(super) fn map_install_sources_v1(
                 if prefix.iter().any(|part| matches!(part, Part::LoopBody(_) | Part::LambdaBody(_) | Part::TryBody(_) | Part::CatchBody(_))) { continue; }
                 let symbolic = |argument: usize| {
                     let site = call.arguments().get(argument)?.site();
-                    let Ref::Local(binding) = input.function().variable_ref(site)? else { return None };
-                    (super::binding_is_unrebound(input.function(), binding) && ledger.uncaptured_binding(binding)).then_some(binding)
+                    let Ref::Local(binding) = input.core().variable_ref(site)? else { return None };
+                    (super::binding_is_unrebound(input.core(), binding) && ledger.uncaptured_binding(binding)).then_some(binding)
                 };
                 let (Some(key_binding), Some(value_binding)) = (symbolic(0), symbolic(1)) else { continue };
-                let Some(init) = super::sole_initializer_site(input.function(), value_binding) else { continue };
+                let Some(init) = super::sole_initializer_site(input.core(), value_binding) else { continue };
                 let [init_prefix @ .., init_statement, Part::Initializer(_)] = init.node().segments() else { continue };
                 if init_prefix != prefix || std::mem::discriminant(init_statement) != std::mem::discriminant(statement)
                     || ordinal(init_statement).map(|i| i + 1) != Some(set_index) { continue; }
@@ -590,16 +590,16 @@ pub(super) fn map_install_sources_v1(
                     receiver: Rc::new(receiver), key: key_binding, ordinal: 0, payload, returns }));
             }
             // Statement-form delete: the same receiver/payload census, no payload local.
-            for (site, call) in input.function().method_calls() {
+            for (site, call) in input.core().method_calls() {
                 if call.selector() != "delete" || call.arity() != 1 { continue; }
                 let Some(Shape::FieldAccess { object, field: name, .. }) = shape.expression_shape(call.receiver_site()) else { continue };
                 if !matches!(shape.expression_shape(&object), Some(Shape::Me { .. })) { continue; }
-                let Some(first) = input.function().method_call_source_v1(site) else { continue };
+                let Some(first) = input.core().method_call_source_v1(site) else { continue };
                 let [prefix @ .., statement] = site.node().segments() else { continue };
                 if !matches!(statement, Part::Body(_) | Part::IfThen(_) | Part::IfElse(_))
                     || prefix.iter().any(|part| matches!(part, Part::LoopBody(_) | Part::LambdaBody(_) | Part::TryBody(_) | Part::CatchBody(_))) { continue; }
-                let Some(Ref::Local(key_binding)) = call.arguments().first().and_then(|argument| input.function().variable_ref(argument.site())) else { continue };
-                if !(super::binding_is_unrebound(input.function(), key_binding) && ledger.uncaptured_binding(key_binding)) { continue; }
+                let Some(Ref::Local(key_binding)) = call.arguments().first().and_then(|argument| input.core().variable_ref(argument.site())) else { continue };
+                if !(super::binding_is_unrebound(input.core(), key_binding) && ledger.uncaptured_binding(key_binding)) { continue; }
                 let Ok(receiver) = crate::mir::normal_callable_semantic_package::core_method_source::FieldMapReceiverSourceV1::issue(
                     input, key, first, constructors, fields, proof, entry) else { continue };
                 let Some(payload) = payloads.lend(fields, key.owner(), name.as_ref()) else { continue };

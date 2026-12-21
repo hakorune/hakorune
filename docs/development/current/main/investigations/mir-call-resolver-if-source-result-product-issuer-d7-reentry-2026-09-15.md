@@ -52,7 +52,7 @@ baseline, and update the owner README and pointer in the same closeout slice.
 
 ## Receipt
 
-`issue_source_result_product_v1` now consumes `ResolvedFunctionLoweringInputV1`
+`issue_source_result_product_v1` now consumes `ResolvedOwnerLoweringInputV1`
 (the co-sealed owner/forest/body-shape bundle) plus a
 `VerifiedSourceCallTargetCatalogV1` branded by the same declaration catalog.
 The declaration body supplies only the `Local` / `Assignment` / `Return`

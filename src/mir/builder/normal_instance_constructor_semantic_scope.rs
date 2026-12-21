@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
 
 use super::normal_callable_semantic_lowering_state::CallableSemanticLoweringState;
@@ -11,7 +11,7 @@ use super::recursive_child_lowering::RawInvocationChildPortV1;
 
 pub(super) fn with_constructor_semantic_scope<R>(
     inner: &mut RawInvocationChildPortV1<'_, '_>,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source_id: &crate::parser::ConstructorSourceIdV1,
     kind: crate::parser::ConstructorSourceKindV1,
     construction: &crate::mir::normal_callable_semantic_package::ConstructionEligibilityV1,

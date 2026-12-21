@@ -347,7 +347,7 @@ pub(super) fn issue_map_read_facts_v1(
                     ordinal,
                 })?;
             let issued = batch.with_lowering_input(declaration.batch_slot(), |input| {
-                chain::read_chains(input.function(), formal.binding, &call_site, ordinal, actual_flow, ledger)
+                chain::read_chains(input.core(), formal.binding, &call_site, ordinal, actual_flow, ledger)
             });
             // A failed loan admits no candidates — the former
             // `unwrap_or(false)` checks skipped the edge identically.
@@ -375,7 +375,7 @@ pub(super) fn issue_map_read_facts_v1(
 }
 
 fn is_formal_key_lookup(
-    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     formal_binding: BindingRefV1,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     key: &str,
@@ -388,7 +388,7 @@ fn is_formal_key_lookup(
 }
 
 fn unique_call<'a>(
-    function: &'a crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &'a crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     predicate: impl Fn(&crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1) -> bool,
     missing: MapReadFactIssueV1,
     duplicate: MapReadFactIssueV1,
@@ -409,7 +409,7 @@ fn unique_call<'a>(
 }
 
 fn literal_string<'a>(
-    function: &'a crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &'a crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     site: &SourceExprSiteV1,
 ) -> Option<&'a str> {
     match function.expression_source().literal(site) {
@@ -419,7 +419,7 @@ fn literal_string<'a>(
 }
 
 fn literal_integer(
-    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     site: &SourceExprSiteV1,
 ) -> Option<i64> {
     match function.expression_source().literal(site) {

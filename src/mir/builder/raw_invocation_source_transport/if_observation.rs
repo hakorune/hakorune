@@ -351,7 +351,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         &self,
     ) -> Result<Option<Vec<(crate::mir::resolved_semantics::BindingRefV1, String)>>, String> {
         self.source_input.zip(self.current_source_site_v1()).map(|(input, node)| {
-            let function = input.function();
+            let function = input.core();
             let mut scope = function.exact_scope_containing(&node);
             let mut bindings = Vec::new();
             while let Some(id) = scope {
@@ -412,7 +412,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .map(|arm| root.child(arm).node());
                 // An implicit arm may close a surrounding binding. Explicit
                 // arms close their own declarations before reaching the join.
-                let scope_ending = input.function().if_region_bundle(&statement).ok()
+                let scope_ending = input.core().if_region_bundle(&statement).ok()
                     .filter(|bundle| bundle.else_pair().is_none())
                     .map_or_else(Vec::new, |_| claims.lexical_scope_ending_bindings_v1(input.owner(), &sites[1]));
                 (Some(sites), scope_ending)

@@ -79,9 +79,9 @@ fn lowering_input_borrows_the_same_forest_owner_and_parameter_binding() {
     batch
         .with_lowering_input(0, |input| {
             assert_eq!(input.owner(), row.owner());
-            assert_eq!(input.function().function_origin(), row.function_origin());
+            assert_eq!(input.core().function_origin(), row.function_origin());
             let binding = input
-                .function()
+                .core()
                 .declaration_binding(&SourceBindingSiteV1::Parameter { index: 0 })
                 .expect("parameter binding");
             assert_eq!(binding.owner(), row.owner());
@@ -131,7 +131,7 @@ fn lowering_loan_preserves_exact_row_shape_and_map_entry_relations() {
                                 assert_eq!(child.owner(), nested);
                                 assert_eq!(child.body_shape().unwrap().owner(), nested);
                                 assert!(matches!(child.source().root(), crate::ast::ASTNode::Lambda { .. }));
-                                assert_eq!(child.function().expression_source().constructions().count(), 1);
+                                assert_eq!(child.core().expression_source().constructions().count(), 1);
                                 assert!(child.callable_index().is_none());
                                 assert!(input.for_owner(nested, shape).is_err());
                             }).unwrap();
@@ -361,7 +361,7 @@ fn declared_borrowed_results_resolve_to_their_own_parameter_or_receiver() {
         };
         batch.with_lowering_input(row.batch_slot(), |input| {
             assert_eq!(binding.owner(), input.owner());
-            assert_eq!(input.function().binding(binding).unwrap().kind(), expected);
+            assert_eq!(input.core().binding(binding).unwrap().kind(), expected);
         }).unwrap();
         batch.with_declaration_semantics(|semantic| {
             let held = semantic.declarations()[index].borrowed_result().unwrap();
@@ -389,7 +389,7 @@ fn declared_result_source_fold_keeps_all_call_signatures_without_issuing_a_loan(
             let mut producers = std::collections::BTreeSet::new();
             let mut query = || DeclaredCallReadSourceV1::issue_source_v1(input, &site, |producer: &OwnedExprSiteV1, _| {
                 producers.insert(producer.clone());
-                let call = input.function().method_call_source_v1(producer.site()).unwrap();
+                let call = input.core().method_call_source_v1(producer.site()).unwrap();
                 let row = if call.selector() == "identity" { rows[0] } else { rows[1] };
                 Ok(row.borrowed_result().map(std::sync::Arc::clone))
             });

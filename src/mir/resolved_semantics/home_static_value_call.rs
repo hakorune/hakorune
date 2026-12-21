@@ -6,7 +6,7 @@ use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 /// Source-only value observation from the original zeroarg CurrentOwner loan.
 /// This shares the statement's live Homes and never invents a local destination.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn issue_static_i64_value_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &SourceExprSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -28,7 +28,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn issue_static_i64_valu
         return Ok(None);
     }
     let Some((_, call)) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed, _)| *observed == site)
     else {
@@ -62,7 +62,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn issue_static_i64_valu
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn issue_current_owner_i64_direct_value_call<
     E,
 >(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &SourceExprSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -93,7 +93,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn issue_current_owner_i
         return Ok(None);
     }
     let mut calls = input
-        .function()
+        .core()
         .method_calls()
         .filter(|(observed, _)| *observed == site);
     let Some((_, call)) = calls.next() else {
@@ -131,7 +131,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn issue_current_owner_i
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn project_current_owner_i64_staged_value_call<
     E,
 >(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &SourceExprSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -160,7 +160,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn project_current_owner
         return Ok(None);
     }
     let mut calls = input
-        .function()
+        .core()
         .method_calls()
         .filter(|(observed, _)| *observed == site);
     let Some((_, call)) = calls.next() else {

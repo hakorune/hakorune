@@ -36,7 +36,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 ) -> Result<OriginalFormalSeedProductV1, String> {
     // Borrow a checked source Array read before selecting Text operand premises.
     // No SUM/Completion lookup, second inventory or target is created here.
-    let field_array_access = |input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    let field_array_access = |input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>| {
         let Some(fields) = fields else { return Ok(None); };
         let Some(declaration) = batch.unique_declaration_for_owner(input.owner())
@@ -50,13 +50,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         crate::mir::normal_callable_semantic_package::ordinary_new_coseal::field_array_read_source::capture_exact_read(
             input, caller, method.site(), selected, batch, constructors, fields)
     };
-    let map_get = |input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    let map_get = |input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
                    slot: u32, site: &SourceExprSiteV1| {
         use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::{
             entry_receiver_box_proof, StoredMapGetSourceLoanV1,
         };
         let Some(fields) = fields else { return Ok(None); };
-        if input.function().method_call(site).is_none() {
+        if input.core().method_call(site).is_none() {
             return Ok(None);
         }
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
@@ -70,7 +70,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     };
     // A successful field expression on a stored Map payload borrows the
     // existing all-writer node. Receiver null/lifetime checks remain executable.
-    let read_value = |input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    let read_value = |input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         caller: &CanonicalSameModuleCallableKeyV1, site: &SourceExprSiteV1| -> Option<OriginalFormalActualSeedV1> {
         use crate::mir::resolved_semantics::{BindingKindV1, BodyExpressionShapeV1 as Shape, ResolvedLexicalRefV1 as Ref};
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1 as Origin;
@@ -81,13 +81,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             Ok(None) => {},
         }
         let Shape::FieldAccess { object, field, .. } = input.body_shape()?.expression_shape(site)? else { return None; };
-        let Ref::Local(binding) = input.function().variable_ref(object)? else { return None; };
+        let Ref::Local(binding) = input.core().variable_ref(object)? else { return None; };
         if binding.owner() != input.owner()
             || *object != crate::mir::resolved_semantics::SourcePathV1::from_node(site.node())
                 .child(crate::mir::resolved_semantics::SourcePathSegmentV1::Receiver).expr() { return None; }
         if !super::super::actual_seed::uncaptured_source_binding_v1(input, binding) { return None; }
-        if input.function().binding(binding).is_some_and(|row| matches!(row.kind(), BindingKindV1::Parameter { .. })) {
-            let flow = input.function().expression_source().value_flow()
+        if input.core().binding(binding).is_some_and(|row| matches!(row.kind(), BindingKindV1::Parameter { .. })) {
+            let flow = input.core().expression_source().value_flow()
                 .filter(|flow| flow.owner() == input.owner() && flow.is_complete())?;
             let value = flow.read(object, binding)?;
             if !matches!(flow.origin(value), Some(Origin::Entry(original)) if *original == binding)
@@ -132,7 +132,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 Some(ty)
             };
             if nominal.is_some() || declared.is_none() {
-                let flow = input.function().expression_source().value_flow()
+                let flow = input.core().expression_source().value_flow()
                     .filter(|flow| flow.owner() == input.owner() && flow.is_complete())?;
                 let origin = flow.origin(flow.read(object, binding)?)?;
                 let owner = match (local, entry, origin) {
@@ -149,8 +149,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 nominal,
             });
         }
-        let initializer = super::super::super::super::result_class_claim::sole_initializer_site(input.function(), binding)?;
-        let flow = input.function().expression_source().value_flow()
+        let initializer = super::super::super::super::result_class_claim::sole_initializer_site(input.core(), binding)?;
+        let flow = input.core().expression_source().value_flow()
             .filter(|flow| flow.owner() == input.owner() && flow.is_complete())?;
         let value = flow.read(object, binding)?;
         if !matches!(flow.origin(value), Some(Origin::Expression(original)) if original == &initializer) { return None; }
@@ -249,7 +249,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         let caller = call.call.owner();
         let seeds = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
             batch, constructors, caller, |context, input| -> Result<Vec<_>, String> {
-                let original = input.function().method_call(call.call.site())
+                let original = input.core().method_call(call.call.site())
                     .ok_or_else(|| freeze("borrowed-view/original-call"))?;
                 context.constructor_key_for_call(&call.call, original)?;
                 if original.selector() != call.source.target().name()
@@ -267,7 +267,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         selected, batch, entry_home_loans.for_batch_slot(slot), slot)));
                 call.arguments.iter().map(|(ordinal, site, _)| {
                     let actual = OwnedExprSiteV1::new(caller, site.clone());
-                    if let Some(construction) = input.function().expression_source().construction(site) {
+                    if let Some(construction) = input.core().expression_source().construction(site) {
                         if call.accepts_fresh_take_source_v1(*ordinal, construction, contracts)
                             && new_calls.nominal_class_at_v1(&actual) == Some(construction.class())
                         {
@@ -341,11 +341,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             batch, constructors, declaration.owner(), |context, input| -> Result<(), String> {
                 let Some(source_context) = OriginalActualSourceContextV1::checked(context, input, batch, selected, contracts,
                     static_claims, app_main, omitted)?.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value)).map(|context| context.for_point_premise()) else { return Ok(()) };
-                if let Some(flow) = input.function().expression_source().value_flow() {
+                if let Some(flow) = input.core().expression_source().value_flow() {
                     source_flows.insert(input.owner(), std::sync::Arc::clone(flow));
                     if flow.is_complete() {
                         use crate::mir::resolved_semantics::{ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1};
-                        for (_, call) in input.function().method_calls() {
+                        for (_, call) in input.core().method_calls() {
                             let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) = call.receiver() else { continue; };
                             if !super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
                                 continue;
@@ -362,7 +362,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     .filter(|row| row.mode == CallableParameterDeclarationModeV1::InstanceBoxMethod)
                     .and_then(|_| crate::mir::normal_callable_semantic_package::ordinary_new_coseal::entry_receiver_box_proof(
                         selected, batch, entry_home_loans.for_batch_slot(slot), slot)));
-                for initializer in input.function().expression_source().initializers().filter(|row|
+                for initializer in input.core().expression_source().initializers().filter(|row|
                     matches!(row.declaration_site(), crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. })) {
                     let Some(site) = initializer.initializer_site() else { continue };
                     expression_roots.push(classify_original_actual_seed_in_scope(input, batch, selected, results, input.owner(),
@@ -386,8 +386,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 use crate::mir::resolved_value_profile::expression_plan::{
                     condition_expression_source_plan_v1, loop_condition_expression_source_plan_v1,
                 };
-                for plan in input.function().if_region_sites().map(|site| condition_expression_source_plan_v1(input, site))
-                    .chain(input.function().loop_sites().map(|site| loop_condition_expression_source_plan_v1(input, site))) {
+                for plan in input.core().if_region_sites().map(|site| condition_expression_source_plan_v1(input, site))
+                    .chain(input.core().loop_sites().map(|site| loop_condition_expression_source_plan_v1(input, site))) {
                     let Ok(plan) = plan else { continue };
                     expression_roots.push(classify_original_actual_seed_in_scope(input, batch, selected, results, input.owner(),
                         local_candidates, receiver, definitions, contracts, plan.nodes()[0].site(), None, Some(inventory), Some(&source_context)));
@@ -398,7 +398,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 if let Some(shape) = input.body_shape() {
                     for assignment in shape.assignment_sources().iter().filter(|assignment|
                         assignment.form() == crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain
-                            && matches!(input.function().assignment_target(assignment.target_site()),
+                            && matches!(input.core().assignment_target(assignment.target_site()),
                                 Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(binding)) if binding.owner() == input.owner())) {
                         expression_roots.push(classify_original_actual_seed_in_scope(input, batch, selected, results, input.owner(),
                             local_candidates, receiver, definitions, contracts, assignment.value_site(), None, Some(inventory), Some(&source_context)));
@@ -409,10 +409,10 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 if let Some(shape) = input.body_shape() {
                     for assignment in shape.assignment_sources().iter().filter(|assignment|
                         assignment.form() == crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain
-                            && matches!(input.function().assignment_target(assignment.target_site()),
+                            && matches!(input.core().assignment_target(assignment.target_site()),
                                 Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::FieldWrite { .. }))) {
                         let prefix = assignment.value_site().node().segments();
-                        for (site, binding) in input.function().variable_refs().filter(|(site, _)|
+                        for (site, binding) in input.core().variable_refs().filter(|(site, _)|
                             site.node().segments().starts_with(prefix)) {
                             let crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) = binding else { continue };
                             let legacy = classify_original_actual_seed_in_scope(input, batch, selected, results, input.owner(),
@@ -429,7 +429,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 // adds no incoming constraint or formal-domain membership.
                 for incoming in inventory.source_rows_v1().filter(|row| row.call.owner() == input.owner()) {
                     let super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) = &incoming.source else { continue };
-                    if !input.function().method_call_source_v1(original.call_site().site())
+                    if !input.core().method_call_source_v1(original.call_site().site())
                         .is_some_and(|call| std::sync::Arc::ptr_eq(call, original.method_source())) {
                         return Err("[freeze:contract][source-argument-demand/original-call]".into());
                     }
@@ -467,7 +467,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         let nominal = declared.and_then(crate::mir::declared_type_storage::declared_object_field_type_v1);
                         if declared.is_none() || nominal.is_some() {
                             let site = assignment.value_site();
-                            if let Some(construction) = input.function().expression_source().construction(site) {
+                            if let Some(construction) = input.core().expression_source().construction(site) {
                                 let acquisition = OwnedExprSiteV1::new(input.owner(), site.clone());
                                 let class = construction.class();
                                 return Ok(if nominal.as_ref().is_none_or(|ty| ty.class_name() == class)
@@ -517,7 +517,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         let seed = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
             batch, constructors, call.owner(), |context, input| -> Result<_, String> {
                 if input.owner() != call.owner()
-                    || !input.function().method_call_source_v1(call.site())
+                    || !input.core().method_call_source_v1(call.site())
                         .is_some_and(|original| std::sync::Arc::ptr_eq(original, call))
                 {
                     return Err(freeze("source-sum/array-push-source"));
@@ -556,7 +556,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         let seed = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
             batch, constructors, call.owner(), |context, input| -> Result<_, String> {
                 if input.owner() != call.owner()
-                    || !input.function().method_call_source_v1(call.site())
+                    || !input.core().method_call_source_v1(call.site())
                         .is_some_and(|original| std::sync::Arc::ptr_eq(original, call))
                 {
                     return Err(freeze("source-sum/array-get-source"));
@@ -567,7 +567,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 let source_context = checked_context.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value))
                     .map(|context| context.for_point_premise())
                     .ok_or_else(|| freeze("source-sum/array-get-context"))?;
-                if let Some(flow) = input.function().expression_source().value_flow() {
+                if let Some(flow) = input.core().expression_source().value_flow() {
                     source_flows.insert(input.owner(), std::sync::Arc::clone(flow));
                 }
                 let (local_candidates, receiver) = instance_source_inputs(context.declaration_slot(), input.owner());
@@ -584,7 +584,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         use source_sum::SourcePointExpansionV1 as Expansion;
         crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
             batch, constructors, owner, |context, input| -> Result<Expansion, String> {
-                let flow = input.function().expression_source().value_flow()
+                let flow = input.core().expression_source().value_flow()
                     .filter(|flow| flow.owner() == owner);
                 let origin = flow.and_then(|flow| flow.origin(value));
                 let Some(origin) = origin else {
@@ -610,7 +610,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         }
                     }
                     Origin::Expression(site) => {
-                        if let Some(construction) = input.function().expression_source().construction(site) {
+                        if let Some(construction) = input.core().expression_source().construction(site) {
                             let acquisition = OwnedExprSiteV1::new(owner, site.clone());
                             return Ok(match product.new_calls.nominal_class_at_v1(&acquisition) {
                                 Some(class) if class == construction.class() =>
@@ -654,7 +654,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             batch, constructors, source.callee_owner(), |context, input| {
                 let slot = context.declaration_slot().ok_or_else(reject)?;
                 OriginalActualSourceContextV1::require_static_result_input_v1(source, input, slot, batch, selected, contracts, inventory, omitted)?;
-                let Some(flow) = input.function().expression_source().value_flow().filter(|flow| flow.is_complete()) else { return Ok(None) };
+                let Some(flow) = input.core().expression_source().value_flow().filter(|flow| flow.is_complete()) else { return Ok(None) };
                 if source_flows.get(&input.owner()).is_none_or(|retained| !std::sync::Arc::ptr_eq(retained, flow)) { return Ok(None); }
                 if !need_body { return Ok(Some(Vec::new())); }
                 let Some(shape) = input.body_shape() else { return Ok(None) };

@@ -190,7 +190,7 @@ bounded issuer still has to establish their exact same-source relation.
    observation-only census is needed for this responsibility.
 2. **Done: accept Main0 semantic-program admission.** The exact source issuer
    is the one-shot App Main loan from the installed parser/package batch plus
-   its `ResolvedFunctionLoweringInputV1` Core. It issues one complete
+   its `ResolvedOwnerLoweringInputV1` Core. It issues one complete
    source-indexed program co-seal for membership, value/control/effect/result
    and JoinSig continuation. The source result remains Unannotated; its
    Integer entry-result representation is passed to the existing Main result

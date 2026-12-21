@@ -196,7 +196,7 @@ fn stored_nullable_local_source_retains_original_borrow_without_object_promotion
             .batch
             .with_lowering_input(slot, |input| {
                 let initializer = input
-                    .function()
+                    .core()
                     .expression_source()
                     .initializers()
                     .next()
@@ -372,7 +372,7 @@ fn stored_nullable_source_branch_retains_exact_return_operand_and_root() {
                             assert_eq!(observed.borrowed_nullable(), Some(loan));
                             assert_ne!(Some(loan.destination()), loan.root());
                             assert_eq!(
-                                input.function().variable_ref(value.value_site()),
+                                input.core().variable_ref(value.value_site()),
                                 Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(
                                     loan.destination()
                                 ))
@@ -421,7 +421,7 @@ fn ordinary_core_argument_frame_requires_the_real_covered_prefix() {
     package.batch().with_lowering_input(contract.batch_slot, |input| {
         let body = input.source().root_body().unwrap();
         let statement = input.source().body_stmt(&body, 0).unwrap();
-        let call_site = input.function().method_calls().find(|(_, call)| call.selector() == "sink")
+        let call_site = input.core().method_calls().find(|(_, call)| call.selector() == "sink")
             .map(|(site, _)| OwnedExprSiteV1::new(input.owner(), site.clone())).unwrap();
         let caller = CanonicalSameModuleCallableKeyV1::static_box_method("Values", "caller", contract.parameters.len() as u32);
         let (claim, _) = package.source_static_claims_for_test.claim_target(&caller, call_site.site()).unwrap();

@@ -12,7 +12,7 @@ use crate::mir::builder::{
     CatalogCallableOwnerLinkIssueV1, VerifiedCatalogCallableOwnerLinkV1,
     VerifiedNormalCallableSemanticSourceV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, FunctionOwnerIdV1, ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1,
     SourceExprSiteV1,
@@ -138,11 +138,11 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
     /// Use the prefix's existing proof of the original reaching read and live
     /// Home. Recheck its binding against this exact call's receiver.
     pub(crate) fn from_carrier_read_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
         read: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1,
     ) -> Option<Self> {
-        let call = input.function().method_call_source_v1(site)?;
+        let call = input.core().method_call_source_v1(site)?;
         use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
         let binding = read.binding();
         let exact_read = match read {
@@ -155,7 +155,7 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
             || call.result_site() != call.site()
             || call.arguments().len() != call.arity() as usize
             || call.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
-            || input.function().variable_ref(call.receiver_site()) != Some(ResolvedLexicalRefV1::Local(binding))
+            || input.core().variable_ref(call.receiver_site()) != Some(ResolvedLexicalRefV1::Local(binding))
         {
             return None;
         }
@@ -207,7 +207,7 @@ impl VerifiedSourceBoundDynamicMemberCallV1 {
 /// adapter may add placement, while the canonical Recipe co-seal consumes the
 /// same source relations directly.
 pub(in crate::mir) fn issue_source_bound_dynamic_member_calls_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     dynamic: &VerifiedSourceBackedDynamicCallableV1,
 ) -> Result<Box<[VerifiedSourceBoundDynamicMemberCallV1]>, DynamicMemberSourceIssueV1> {
     let owner = input.owner();

@@ -63,7 +63,7 @@ The source-backed normal chain is not required to rebuild a source unit. After
 `issue_normal_callable_semantic_package_with_brand_catalog_v1` issues one
 non-Clone `VerifiedNormalCallableSemanticPackageV1`. Its owned
 `VerifiedResolvedCallableSemanticBatchV1` can lend an exact
-`ResolvedFunctionLoweringInputV1` plus `VerifiedResolvedCallableSourceIdentityV1`
+`ResolvedOwnerLoweringInputV1` plus `VerifiedResolvedCallableSourceIdentityV1`
 for one batch slot. The installed package narrows that same relation behind
 `NormalCallableSemanticPackagePortV1::with_selected_lowering_input`, which
 checks selected-key membership, rejects duplicate or Main-child misuse, and
@@ -73,7 +73,7 @@ This is a transport/consumer seam, not a new semantic receipt. The missing
 piece is specifically the G0 selector's current module wrapper:
 `verify_with_generic_g0_mode_v1` accepts `&VerifiedResolvedSourceUnitV1`,
 although its Generic, source-parent, physical cohort, and lowerer products
-already consume `ResolvedFunctionLoweringInputV1`. The next design must make
+already consume `ResolvedOwnerLoweringInputV1`. The next design must make
 that function-level consumer explicit and carry the same invocation-owned G0
 policy mode; it must not call `VerifiedResolvedSourceUnitV1::resolve_function`
 again on `package.source_ast()`.

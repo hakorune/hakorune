@@ -64,7 +64,7 @@ fn guarded_declaration_binds_complete_empty_incoming_and_exact_original_ordinals
         .unwrap()
         .batch_slot;
     package.batch.with_owner_lowering_input(slot, owner, |input| {
-        let function = input.function();
+        let function = input.core();
         let (method, argument) = function.method_argument_at(&actual).unwrap().unwrap();
         assert_eq!(method.site(), call.site());
         assert_eq!((argument.ordinal(), argument.site()), (*ordinal, &actual));

@@ -515,9 +515,9 @@ static box Main {
             .expect("original Outer Birth");
         let input = birth.lowering_input(loan.program()).unwrap();
         let projection = crate::mir::compiler::source_projection::VerifiedSourceProjectionV1::seal_with_root_profile(
-            input.source().root(), input.forest(), input.function().root_profile(),
+            input.source().root(), input.forest(), input.core().root_profile(),
         ).unwrap();
-        let without_shape = crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+        let without_shape = crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
             input.source().root(), input.forest(), &projection,
         ).unwrap();
         assert!(without_shape.body_shape().is_none());

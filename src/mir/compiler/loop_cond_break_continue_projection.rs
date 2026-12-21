@@ -10,7 +10,7 @@ use crate::mir::loop_structural_facts::{
 };
 use crate::mir::resolved_semantics::ResolvedExitSiteV1;
 
-use super::function_input::ResolvedFunctionLoweringInputV1;
+use super::function_input::ResolvedOwnerLoweringInputV1;
 use super::located::LocatedStmtV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,7 +27,7 @@ pub(crate) enum LoopCondBreakContinueForestProjectionRejectV1 {
 /// root. The forest and exit inventory come from one verified function; no
 /// source path is inferred from an AST ordinal or line number.
 pub(crate) fn issue_loop_cond_break_continue_source_forest_projection_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root_loop: &LocatedStmtV1<'_>,
 ) -> Result<
     VerifiedLoopCondBreakContinueSourceForestProjectionV1,
@@ -36,7 +36,7 @@ pub(crate) fn issue_loop_cond_break_continue_source_forest_projection_v1(
     if input.owner() != root_loop.owner() {
         return Err(LoopCondBreakContinueForestProjectionRejectV1::ForeignOwner);
     }
-    let function = input.function();
+    let function = input.core();
     let forest = function
         .resolved_loop_source_forest(root_loop.site())
         .map_err(|_| LoopCondBreakContinueForestProjectionRejectV1::ForestLookup)?;

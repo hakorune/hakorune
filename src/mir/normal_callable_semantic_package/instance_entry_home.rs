@@ -91,7 +91,7 @@ impl CallableHomeAbiIssuerV1 {
                     {
                         return Ok(None);
                     }
-                    let function = input.function();
+                    let function = input.core();
                     let mut receiver_sites = function
                         .declaration_sites()
                         .filter(|site| matches!(site, SourceBindingSiteV1::Receiver));

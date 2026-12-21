@@ -28,7 +28,7 @@ pub(super) fn call_site_of(
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == selector)
                         .map(|(site, _)| (declaration.owner(), site.clone()))
@@ -126,7 +126,7 @@ fn lexical_instance_call_arms_parameter_receiver_with_claim_edge() {
             batch
                 .with_lowering_input(slot, |input| {
                     let (site, _) = input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == selector)
                         .expect("original method call");
@@ -152,7 +152,7 @@ fn lexical_instance_call_arms_parameter_receiver_with_claim_edge() {
                     assert_eq!(binding.owner(), input.owner());
                     assert_eq!(
                         input
-                            .function()
+                            .core()
                             .binding(binding)
                             .map(|record| record.kind()),
                         Some(BindingKindV1::Parameter { index: 0 }),
@@ -448,7 +448,7 @@ fn assert_driver_receiver(
     );
     let slot = fixture.selected.batch_slot(&driver).expect("original Driver.go method");
     let site = fixture.batch.with_lowering_input(slot, |input| {
-        let (site, _) = input.function().method_calls()
+        let (site, _) = input.core().method_calls()
             .find(|(_, call)| call.selector() == selector)
             .expect("original receiver call");
         OwnedExprSiteV1::new(input.owner(), site.clone())
@@ -491,11 +491,11 @@ fn assert_call_result_receiver(
             );
             let run_slot = fixture.selected.batch_slot(&run).expect("original Driver.run method");
             let (call, actual, binding) = fixture.batch.with_lowering_input(run_slot, |input| {
-                let (site, call) = input.function().method_calls()
+                let (site, call) = input.core().method_calls()
                     .find(|(_, call)| call.selector() == "go").expect("original me.go call");
                 let actual = call.arguments()[0].site();
                 let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) =
-                    input.function().variable_ref(actual) else { panic!("original local actual") };
+                    input.core().variable_ref(actual) else { panic!("original local actual") };
                 (OwnedExprSiteV1::new(input.owner(), site.clone()), actual.clone(), binding)
             }).expect("borrow original Driver.run method");
             let go = fixture.targets.iter()

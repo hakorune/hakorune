@@ -334,7 +334,7 @@ fn identical_loops_keep_distinct_resolver_receipts() {
         .unwrap();
     let unit = VerifiedResolvedSourceUnitV1::resolve_function(declaration).unwrap();
     let input = unit.root_function_input().unwrap();
-    let sites: Vec<_> = input.function().loop_sites().cloned().collect();
+    let sites: Vec<_> = input.core().loop_sites().cloned().collect();
     assert_eq!(sites.len(), 2);
     assert_ne!(sites[0], sites[1]);
     for site in &sites {

@@ -19,7 +19,7 @@ pub(super) struct LocalRouteSourcesV1<'a> {
     pub(super) candidates: &'a [OrdinaryNewCandidate],
     pub(super) lexical_source_targets: &'a super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1,
     pub(super) receiver_call_observations: &'a BTreeMap<OwnedExprSiteV1, crate::mir::normal_callable_semantic_package::ReceiverCallClassObservationV1>,
-    pub(super) input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+    pub(super) input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
 }
 
 impl LocalRouteSourcesV1<'_> {
@@ -28,7 +28,7 @@ impl LocalRouteSourcesV1<'_> {
         site: &OwnedExprSiteV1,
         static_claim: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
     ) -> Result<Option<LocalCallRouteV1>, E> {
-        let function = self.input.function();
+        let function = self.input.core();
         if site.owner() != self.input.owner() {
             return Ok(None);
         }

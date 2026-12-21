@@ -34,7 +34,7 @@ use crate::mir::resolved_semantics::{
     BindingKindV1, BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, BodyStatementShapeV1,
     ResolvedAssignmentTargetV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
     ResolvedMethodCallReceiverSourceV1, SourceExprSiteV1, SourceStmtSiteV1,
-    VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedFunctionV1,
+    VerifiedResolvedBodyShapeInventoryV1,
 };
 use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1};
 
@@ -197,7 +197,7 @@ pub(crate) struct OrdinaryNewResultClassClaimDraftV1 {
 /// `statements()` list misread a nested trailing `if`/`loop` return as
 /// the body tail.
 pub(in crate::mir::normal_callable_semantic_package) fn verified_value_return_sites(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
 ) -> Option<Vec<SourceExprSiteV1>> {
     let completion =
@@ -229,7 +229,7 @@ fn own_box(key: &CanonicalSameModuleCallableKeyV1) -> Option<&str> {
 }
 
 /// The binding is a live `me` receiver of the containing function.
-fn is_receiver_binding(function: &VerifiedResolvedFunctionV1, binding: BindingRefV1) -> bool {
+fn is_receiver_binding(function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1, binding: BindingRefV1) -> bool {
     function
         .binding(binding)
         .is_some_and(|record| record.kind() == BindingKindV1::Receiver)
@@ -238,7 +238,7 @@ fn is_receiver_binding(function: &VerifiedResolvedFunctionV1, binding: BindingRe
 /// Original binding identity is usable only when the sealed source records no
 /// rebind. This conservative proof does not infer assignment ordering.
 pub(in crate::mir::normal_callable_semantic_package) fn binding_is_unrebound(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     binding: BindingRefV1,
 ) -> bool {
     !function.assignment_targets().any(|(_, target)| {
@@ -250,7 +250,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn binding_is_unrebound(
 /// rebound, never initialized, or initialized more than once. A
 /// rebound or multi-initializer local cannot prove a result edge.
 pub(super) fn sole_initializer_site(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     binding: BindingRefV1,
 ) -> Option<SourceExprSiteV1> {
     if !binding_is_unrebound(function, binding) {
@@ -264,7 +264,7 @@ pub(super) fn sole_initializer_site(
 /// Call-result or other initializers prove nothing here — forwarded
 /// composition handles the call case at the callee level.
 fn receiver_local_class(
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     binding: BindingRefV1,
     own_box: Option<&str>,
@@ -297,7 +297,7 @@ fn receiver_local_class(
 /// Both direct and method calls must preserve the original actual binding.
 fn call_actual_binding(
     site: &SourceExprSiteV1,
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
 ) -> Option<BindingRefV1> {
     match function.variable_ref(site) {
         Some(ResolvedLexicalRefV1::Local(binding)) if binding_is_unrebound(function, binding) => {
@@ -312,7 +312,7 @@ fn call_actual_binding(
 /// reference. A callee's `NullableForwarded` claim substitutes these.
 fn call_actual_bindings(
     sites: &[SourceExprSiteV1],
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
 ) -> Box<[ResultActualSourceV1]> {
     sites
         .iter()
@@ -335,7 +335,7 @@ fn call_actual_bindings(
 /// actuals are the call site's `Local` bindings per argument position.
 fn resolve_call_key(
     site: &SourceExprSiteV1,
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     caller_key: &CanonicalSameModuleCallableKeyV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -351,7 +351,7 @@ fn resolve_call_key(
 
 fn resolve_call_key_inner(
     site: &SourceExprSiteV1,
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     caller_key: &CanonicalSameModuleCallableKeyV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -370,7 +370,7 @@ fn resolve_call_key_inner(
 
 fn resolve_call_key_source(
     site: &SourceExprSiteV1,
-    function: &VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     caller_key: &CanonicalSameModuleCallableKeyV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -497,7 +497,7 @@ fn resolve_call_key_source(
 fn resolve_forward_local(
     binding: BindingRefV1,
     returned: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     caller_key: &CanonicalSameModuleCallableKeyV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -505,7 +505,7 @@ fn resolve_forward_local(
     field_write_claims: &super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     declared_borrow: bool,
 ) -> Option<PendingExitV1> {
-    let function = input.function();
+    let function = input.core();
     let record = function.binding(binding)?;
     if !matches!(record.kind(), BindingKindV1::Local { .. }) {
         return None;
@@ -570,11 +570,11 @@ impl OrdinaryNewResultClassClaimDraftV1 {
     /// after solving. Other unclassifiable values drop the complete row.
     pub(crate) fn observe_function(
         &mut self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         key: &CanonicalSameModuleCallableKeyV1,
         declaration: VerifiedResolvedCallableSemanticDeclarationRefV1<'_>,
     ) {
-        let function = input.function();
+        let function = input.core();
         if declaration.owner() != input.owner() || declaration.function_origin() != function.function_origin() { return; }
         let batch_slot = declaration.batch_slot();
         let borrowed_result = declaration.borrowed_result();

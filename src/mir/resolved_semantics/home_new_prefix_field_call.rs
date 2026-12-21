@@ -33,7 +33,7 @@ use crate::mir::resolved_semantics::{BodyExpressionShapeV1, VerifiedResolvedBody
 /// every argument subtree must be Home-neutral. Returns the manifest
 /// result kind only when every obligation holds.
 fn proven_field_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     call_site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -43,7 +43,7 @@ fn proven_field_call<E>(
     let Some(shape) = input.body_shape() else {
         return Ok(None);
     };
-    let Some(call) = input.function().method_call(call_site) else {
+    let Some(call) = input.core().method_call(call_site) else {
         return Ok(None);
     };
     // The FieldAccess shape row is the receiver proof — the `receiver`
@@ -78,7 +78,7 @@ fn proven_field_call<E>(
                 {
                     if let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(
                         binding,
-                    )) = input.function().variable_ref(object)
+                    )) = input.core().variable_ref(object)
                     {
                         if let Some(root) = locals.field_home(object) {
                             if view_use(
@@ -197,7 +197,7 @@ fn proven_field_call<E>(
 /// result of a nullable receiver call is a `homes` member — passing it
 /// into a builtin call is an untracked ownership transfer).
 fn argument_subtree_neutral<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     root: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -335,7 +335,7 @@ fn argument_subtree_neutral<E>(
 /// the call is manifest-proven and `NoValue` — a produced value discarded
 /// silently is never admitted.
 pub(super) fn observe_statement_field_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -363,7 +363,7 @@ pub(super) fn observe_statement_field_call<E>(
 /// call is manifest-proven and returns a value — the caller installs the
 /// binding by the returned result class (`NoValue` never binds).
 pub(super) fn observe_local_field_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -420,7 +420,7 @@ impl CheckedFieldArrayTextAppendV1 {
 }
 
 pub(super) fn observe_text_append<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -468,7 +468,7 @@ pub(super) fn observe_text_append<E>(
     else {
         refuse_text_append!("receiver-field-missing");
     };
-    let Some(ResolvedLexicalRefV1::Local(receiver)) = input.function().variable_ref(object) else {
+    let Some(ResolvedLexicalRefV1::Local(receiver)) = input.core().variable_ref(object) else {
         refuse_text_append!("receiver-local-missing");
     };
     if !locals.is_self_rooted_handle(receiver)

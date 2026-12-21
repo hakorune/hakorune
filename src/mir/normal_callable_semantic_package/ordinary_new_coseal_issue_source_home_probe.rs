@@ -8,7 +8,7 @@ use super::*;
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn probe_source_home_prefixes_v1(
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     source_core_calls: Option<&super::super::super::super::core_method_source::SourceCoreMethodCallRowsV1>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     new_sites: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     entry_home: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeLoanV1>,
     explicit_sites: &[SourceStmtSiteV1],

@@ -379,7 +379,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
 /// A previously unqualified Loop Local can gain an execution frame only
 /// when the source join acquires its exact reaching initializer.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_branch_literal_initializer_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     proof: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1,
     homes: &[LiveHomeV1],

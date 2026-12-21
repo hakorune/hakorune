@@ -461,7 +461,7 @@ compatibility.  Until its canonical issuer exists, no `Verified*` or
 
 | physical concern | current owner / evidence | bridge status |
 | --- | --- | --- |
-| exact source/function input | installed package's scoped `ResolvedFunctionLoweringInputV1` view | available as a read-only source view; not a physical receipt |
+| exact source/function input | installed package's scoped `ResolvedOwnerLoweringInputV1` view | available as a read-only source view; not a physical receipt |
 | logical Loop/Recipe/JoinSig/After | source-backed logical issuers and the selected Dynamic exit co-seal | available; never re-infer transfers here |
 | Loop physical demand | `VerifiedLoopOperationPhysicalDemandV1` in `loop_physical_prepare.rs` | caller-zero and `cfg(test)`; cannot be promoted without source-backed issuer |
 | Prelude / entry materialization | `VerifiedCallablePreludeV1` plus test-only argument/preparation helpers | semantic prelude exists; physical entry relation is not co-sealed |
@@ -1241,7 +1241,7 @@ aggregate. No loop/body/MIR/runtime inference is allowed.
 
 ```text
 selected frontend source row (: i64 + declaration identity)
-  -> existing ResolvedFunctionLoweringInputV1 source view
+  -> existing ResolvedOwnerLoweringInputV1 source view
   -> verify_function_completion_v1
   -> VerifiedFunctionCompletionV1::ExplicitReturns
        declared result = Annotated("i64")
@@ -3869,7 +3869,7 @@ private selected-Dynamic lowering callback
 ```
 
 The canonical plan may expose one crate-private callback for its existing
-`ResolvedFunctionLoweringInputV1`; it must not expose `into_parts()` before
+`ResolvedOwnerLoweringInputV1`; it must not expose `into_parts()` before
 the identity check, and it must not publish a raw input getter. The selected
 loan and canonical plan are consumed/borrowed only within this callback, so
 no ordinal, batch slot, name, AST lookup, or `ValueId` repair can re-pair
@@ -3898,7 +3898,7 @@ This is the single BoxShape implementation row opened after the D0 decision.
 It has exactly two allowed changes:
 
 1. Add one crate-private callback/accessor on the existing canonical plan so
-   its existing `ResolvedFunctionLoweringInputV1` can be borrowed without
+   its existing `ResolvedOwnerLoweringInputV1` can be borrowed without
    exposing raw parts before the identity check.
 2. Add one private handoff helper that borrows the selected package loan and
    canonical plan together, checks owner/function/forest/source-root/callable

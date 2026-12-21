@@ -173,7 +173,7 @@ fn map_argument_edge(
                     .enumerate()
                     .all(|(index, parameter)| {
                         if parameter.ordinal as usize != index
-                            || input.function().declaration_binding(
+                            || input.core().declaration_binding(
                                 &SourceBindingSiteV1::Parameter {
                                     index: parameter.ordinal,
                                 },
@@ -287,7 +287,7 @@ pub(super) fn exact_formals(
                                     ExactTrivialParameterAbiV1::I64,
                                 )
                             && target.signature().params()[index] == ExactCallableParamAbiV1::I64
-                            && input.function().declaration_binding(
+                            && input.core().declaration_binding(
                                 &SourceBindingSiteV1::Parameter {
                                     index: parameter.ordinal,
                                 },
@@ -303,7 +303,7 @@ impl DirectCallDispositionLoanV1 {
     /// every direct-call result class.
     fn ready_direct_call(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Option<(&DirectCallDispositionRowV1, &crate::mir::canonical_direct_call::VerifiedCanonicalDirectCallEmissionV1)> {
         if site.owner() != self.owner || input.owner() != self.owner {
@@ -314,11 +314,11 @@ impl DirectCallDispositionLoanV1 {
         };
         let emission = row.resolver_emission()?;
         (input
-            .function()
+            .core()
             .direct_call_target(site.site())
             .is_some_and(|target| target.callable() == emission.target().callable())
             && input
-                .function()
+                .core()
                 .direct_call_observations()
                 .any(|(observed_site, observation)| {
                     observed_site == site.site()
@@ -330,7 +330,7 @@ impl DirectCallDispositionLoanV1 {
     /// Independent declared call-ABI check, never a semantic result-kind decision.
     pub(in crate::mir::normal_callable_semantic_package) fn has_i64_call_abi(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> bool {
         self.ready_direct_call(input, site).is_some_and(|(_, emission)| {
@@ -347,7 +347,7 @@ impl DirectCallDispositionLoanV1 {
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         parameters: &OwnedCallableParameterContractsV1,
         facts: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim::OrdinaryNewResultClassClaimsV1,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Option<LocalCallResultClassV1> {
         let (row, emission) = self.ready_direct_call(input, site)?;

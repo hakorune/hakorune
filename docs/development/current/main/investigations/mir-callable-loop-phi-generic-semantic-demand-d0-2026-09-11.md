@@ -67,7 +67,7 @@ Callable profile, never by relabeling it as `GenericLoopV1`.
 ## Resolver-context handoff audit
 
 The selected callable ingress already owns the metadata needed to bind this
-product: `ResolvedFunctionLoweringInputV1` and its
+product: `ResolvedOwnerLoweringInputV1` and its
 `CallableSemanticSourceLedgerView` expose the owner, function origin,
 source-kind, exact Loop membership, execution frame, and scope/region. The
 current raw path does not retain that ingress; `RawInvocationSourceContextV1`
@@ -156,7 +156,7 @@ and `DemandMissing`.
 ## Ordered tasks
 
 1. Confirm the selected callback can borrow the existing
-   `ResolvedFunctionLoweringInputV1` and `CallableSemanticSourceLedgerView`
+   `ResolvedOwnerLoweringInputV1` and `CallableSemanticSourceLedgerView`
    through one CallableSingleLoop demand issuance. Check owner, origin,
    source-kind, exact Loop site, frame, and scope/region there; do not add a
    `RawInvocationChildPortV1` field or a second context issuer.

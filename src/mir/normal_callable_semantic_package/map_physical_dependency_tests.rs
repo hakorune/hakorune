@@ -540,13 +540,13 @@ fn map_physical_preflight_rejects_foreign_site_and_pending_install() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             let relation = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .find(|r| r.initializer_site() == Some(map.site().site()))
                 .unwrap();
             let other = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .find(|r| r.binding() != relation.binding())

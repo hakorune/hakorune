@@ -17,7 +17,7 @@ use crate::mir::resolved_semantics::{
 /// the original writer owner can lend its plan; missing source grants no scalar
 /// capability. Source-only probes keep their existing neutral-effect contract.
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
@@ -50,7 +50,7 @@ pub(super) fn observe<E>(
             .find(|row| row.statement_site() == statement.site())
         {
             if let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-                input.function().assignment_target(assignment.target_site())
+                input.core().assignment_target(assignment.target_site())
             {
                 if self_rooted_me(shape, receiver, locals).is_some() {
                     let entry_source = scalar_field.entry_write(input, assignment.target_site())?;
@@ -160,7 +160,7 @@ pub(super) fn observe<E>(
         return field_write_declined(input, statement, 7);
     }
     let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-        input.function().assignment_target(assignment.target_site())
+        input.core().assignment_target(assignment.target_site())
     else {
         return field_write_declined(input, statement, 8);
     };
@@ -234,7 +234,7 @@ pub(super) fn self_rooted_me<'a>(
 /// trivial locals/literals, unary/binary structure, receiver-position `me`,
 /// or a `me.<field>` read the issuer predicate proves scalar.
 pub(super) fn observe_receiver_field_write<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     scalar_field: &mut impl HomeFieldSourceConsultV1<E>,
@@ -259,19 +259,19 @@ pub(super) fn observe_receiver_field_write<E>(
         return field_write_declined(input, statement, 15);
     }
     let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-        input.function().assignment_target(row.target_site())
+        input.core().assignment_target(row.target_site())
     else {
         return field_write_declined(input, statement, 16);
     };
     if self_rooted_me(shape, receiver, locals).is_none() {
-        let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(receiver)
+        let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(receiver)
         else {
             return field_write_declined(input, statement, 17);
         };
         // The canonical branch walk, not source order, proves the non-null
         // surviving path. No owned local or alias can become a borrowed formal.
         if !matches!(
-            input.function().binding(binding).map(|row| row.kind()),
+            input.core().binding(binding).map(|row| row.kind()),
             Some(crate::mir::resolved_semantics::BindingKindV1::Parameter { .. })
         ) || locals.field_home(receiver) != Some(binding)
             || !locals.is_self_rooted_handle(binding)
@@ -402,7 +402,7 @@ fn signed_reads<E>(
 /// Read loans are gathered before borrowing the transactional plan store. The
 /// existing formal/alias owner supplies roots; receiver identities are skipped.
 fn finite_reads<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     locals: &PrefixLocalFlow<'_>,
     consult: &mut impl HomeFieldSourceConsultV1<E>,
@@ -440,7 +440,7 @@ fn finite_reads<E>(
 
 /// Default-off (builder debug flag): whether a field-write RHS reference got a finite entry read.
 #[inline(never)]
-fn note_finite_read(input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1, why: &str, lent: bool) {
+fn note_finite_read(input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceExprSiteV1, why: &str, lent: bool) {
     if crate::config::env::builder_debug_enabled() {
         eprintln!("[finite-reads] owner={:?} site={:?}: {why}, lent={lent}", input.owner(), site);
     }
@@ -448,7 +448,7 @@ fn note_finite_read(input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExp
 
 /// Default-off (builder debug flag): which numbered check declined a field-write statement.
 #[inline(never)]
-fn field_write_declined<E>(input: ResolvedFunctionLoweringInputV1<'_>, statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, check: u32) -> Result<bool, E> {
+fn field_write_declined<E>(input: ResolvedOwnerLoweringInputV1<'_>, statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, check: u32) -> Result<bool, E> {
     if crate::config::env::builder_debug_enabled() {
         eprintln!("[field-write] declined owner={:?} statement={:?} check={check}", input.owner(), statement.site());
     }

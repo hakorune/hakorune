@@ -13,7 +13,7 @@ impl PrefixLocalFlow<'_> {
         statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     ) {
         use crate::mir::function::TypedObjectFieldStorage as Storage;
-        let function = self.input.function();
+        let function = self.input.core();
         if matches!(statement.node(), ASTNode::Loop { .. }) {
             // Preissued Loop After may bypass this per-statement walk. A
             // whole-holder contract can retain its exact source across it.
@@ -129,7 +129,7 @@ impl PrefixLocalFlow<'_> {
         site: &SourceExprSiteV1,
         field_receiver: bool,
     ) -> Option<BindingRefV1> {
-        let mut binding = match self.input.function().variable_ref(site) {
+        let mut binding = match self.input.core().variable_ref(site) {
             Some(ResolvedLexicalRefV1::Local(binding)) => binding,
             None if field_receiver => {
                 let crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess {

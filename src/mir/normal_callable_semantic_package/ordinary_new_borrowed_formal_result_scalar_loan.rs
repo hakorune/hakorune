@@ -315,7 +315,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn receiver_acquisition_sta
         .map_err(|_| freeze("scalar-loan/original-identity"))? else { return Ok(None); };
     batch.with_lowering_input(caller.batch_slot(), |input| {
         let binding = target.receiver_binding().ok()?;
-        let function = input.function();
+        let function = input.core();
         let call = function.method_call(target.call_site().site())?;
         let reference = super::super::source::CallTargetReferenceV1::from_target(target);
         if !reference.matches_original_call_v1(input, call)

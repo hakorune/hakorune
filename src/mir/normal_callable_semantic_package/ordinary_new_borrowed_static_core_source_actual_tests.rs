@@ -20,7 +20,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let owner = original.call_site().owner();
         let slot = package.batch().declarations().find(|row| row.owner() == owner).unwrap().batch_slot();
         package.batch().with_lowering_input(slot, |input| {
-            let method = input.function().method_call_source_v1(&original.argument_sites()[0]).unwrap();
+            let method = input.core().method_call_source_v1(&original.argument_sites()[0]).unwrap();
             let site = OwnedExprSiteV1::new(owner, method.site().clone());
             let receipt = ingress.ordinary_core_source_v1(&site);
             assert_eq!(receipt.is_some(), closes, "operand closure: {bounds}");
@@ -38,7 +38,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
             let plan = &identity.argument_sources[&0];
             assert!(matches!(plan.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, statement }
                 if std::sync::Arc::ptr_eq(call, original.method_source())
-                    && input.function().source_site_inventory().containing_statement(original.call_site().site()) == Some(statement)));
+                    && input.core().source_site_inventory().containing_statement(original.call_site().site()) == Some(statement)));
             let mut repeated = prepare_static_source_actuals_v1(ingress, &package.parameter_contracts, original.call_site(), &identity.candidates).unwrap().unwrap();
             let previous = Ok(rows.clone());
             bind_argument_sources_v1(input, ingress, None, original.call_site(), Some(&previous), Some(&mut repeated)).unwrap();
@@ -114,7 +114,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
     }).find(|row| row.target().name() == "sink").unwrap();
     let slot = package.batch().declarations().find(|row| row.owner() == original.call_site().owner()).unwrap().batch_slot();
     package.batch().with_lowering_input(slot, |input| {
-        let method = input.function().method_call_source_v1(&original.argument_sites()[0]).unwrap();
+        let method = input.core().method_call_source_v1(&original.argument_sites()[0]).unwrap();
         let actual = BorrowedCallActualCandidateV1 { ordinal: 0, site: method.site().clone(),
             value: BorrowedCallActualValueV1::MethodCall(std::sync::Arc::clone(method)) };
         let mut rows = prepare_static_source_actuals_v1(ingress, &package.parameter_contracts, original.call_site(), &[actual]).unwrap().unwrap();
@@ -142,7 +142,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         for declaration in package.batch().declarations() {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-                let Some((site, _)) = input.function().method_calls().find(|(_, call)| matches!(call.selector(), "length" | "get")) else { return; };
+                let Some((site, _)) = input.core().method_calls().find(|(_, call)| matches!(call.selector(), "length" | "get")) else { return; };
                 let site = OwnedExprSiteV1::new(input.owner(), site.clone());
                 let source = ingress.ordinary_core_source_v1(&site);
                 assert_eq!(source.is_some(), closes, "fixed Count source: {text}");
@@ -184,7 +184,7 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
         let ingress = package.ordinary_new_claim_ledger.ingress_for_test();
         for declaration in package.batch().declarations() {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-                for (site, method) in input.function().method_calls().filter(|(_, method)| method.selector() == "has") {
+                for (site, method) in input.core().method_calls().filter(|(_, method)| method.selector() == "has") {
                     let site = OwnedExprSiteV1::new(input.owner(), site.clone());
                     let closed = ingress.closed_core_source_v1(&site);
                     assert_eq!(closed.is_some(), closes, "receiver and key are joint source premises: {text}");
@@ -197,12 +197,12 @@ fn ordinary_core_actual_keeps_catalog_result_separate_from_operand_and_execution
                         let source = closed.unwrap();
                         assert!(source.field_map().is_some());
                         assert!(Rc::ptr_eq(receipt.operands(), source));
-                        assert!(std::sync::Arc::ptr_eq(source.method(), input.function().method_call_source_v1(method.site()).unwrap()));
+                        assert!(std::sync::Arc::ptr_eq(source.method(), input.core().method_call_source_v1(method.site()).unwrap()));
                     }
                 }
-                if let Some((site, _)) = input.function().method_calls().find(|(_, method)| method.selector() == "keys") {
+                if let Some((site, _)) = input.core().method_calls().find(|(_, method)| method.selector() == "keys") {
                     let keys_site = OwnedExprSiteV1::new(input.owner(), site.clone());
-                    let count = input.function().method_calls().find(|(_, method)| method.selector() == "length").unwrap().0;
+                    let count = input.core().method_calls().find(|(_, method)| method.selector() == "length").unwrap().0;
                     let count_site = OwnedExprSiteV1::new(input.owner(), count.clone());
                     let snapshot_closes = provider == "MapBox" && extra_writer.is_empty();
                     let keys = ingress.ordinary_core_source_v1(&keys_site);

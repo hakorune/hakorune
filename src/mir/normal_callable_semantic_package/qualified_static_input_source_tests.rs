@@ -38,7 +38,7 @@ fn input_source(package: &Package, allow_main: bool) -> Result<Rc<StaticIncoming
         let answer = package
             .batch()
             .with_lowering_input(declaration.batch_slot(), |input| {
-                let Some((site, call)) = input.function().method_calls().find(|(_, call)| {
+                let Some((site, call)) = input.core().method_calls().find(|(_, call)| {
                     call.receiver() == ResolvedMethodCallReceiverSourceV1::QualifiedUnbound
                 }) else {
                     return None;
@@ -170,7 +170,7 @@ fn qualified_static_input_source_keeps_unselected_main_and_opaque_full_formal() 
         assert_eq!(source.argument_sites().len(), arity);
         let main = borrow_app_main_source_v1(package.batch(), package.catalog.catalog().source_backed_app_main()).unwrap().unwrap();
         package.batch().with_lowering_input(main.batch_slot(), |input| {
-            let canonical = input.function().method_call_source_v1(source.call_site().site()).unwrap();
+            let canonical = input.core().method_call_source_v1(source.call_site().site()).unwrap();
             assert!(std::sync::Arc::ptr_eq(source.method_source(), canonical));
         }).unwrap();
         // Participation belongs to the SAME solver, including a genuine Main
@@ -374,7 +374,7 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             let (_, call) = input
-                .function()
+                .core()
                 .method_calls()
                 .find(|(site, _)| *site == source.call_site().site())
                 .unwrap();
@@ -431,10 +431,10 @@ fn qualified_static_input_source_rejects_foreign_owner_and_absent_caller_or_site
                 .unwrap()
                 .unwrap();
             assert!(original.corroborates_retained(&source));
-            assert!(std::sync::Arc::ptr_eq(source.method_source(), input.function().method_call_source_v1(call.site()).unwrap()));
+            assert!(std::sync::Arc::ptr_eq(source.method_source(), input.core().method_call_source_v1(call.site()).unwrap()));
             let mut issued = crate::mir::resolved_semantics::issue_resolved_method_call_sources_v1(
                 input.body_shape().unwrap(),
-                input.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+                input.core().expression_source().value_flow().map(std::sync::Arc::as_ref),
             ).unwrap();
             let reissued = issued.remove(call.site()).unwrap();
             assert_eq!(&reissued, call);

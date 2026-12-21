@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_value_profile::expression_children::ExpressionChildIssueV1;
 use crate::mir::resolved_value_profile::expression_plan::{
     assignment_expression_source_plan_v1, ExpressionSourcePlanV1,
@@ -188,7 +188,7 @@ impl PartialEq for EntryFieldWriteSourceV1 {
 impl Eq for EntryFieldWriteSourceV1 {}
 impl EntryFieldWriteSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn issue(
-        input: ResolvedFunctionLoweringInputV1<'_>, original: OriginalFieldWriteSourceLoanV1,
+        input: ResolvedOwnerLoweringInputV1<'_>, original: OriginalFieldWriteSourceLoanV1,
         root: Rc<super::terminal_home::ExpressionFieldRootSourceV1>,
         field: hakorune_mir_defs::CanonicalFieldRefV1, declared: Option<String>,
         value: EntryFieldWriteValueSourceV1,
@@ -198,7 +198,7 @@ impl EntryFieldWriteSourceV1 {
         let shape = input.body_shape()?;
         let assignment = write.assignment();
         let binding = root.entry_receiver_v1()?;
-        let ResolvedAssignmentTargetV1::FieldWrite { receiver } = input.function().assignment_target(assignment.target_site())? else { return None };
+        let ResolvedAssignmentTargetV1::FieldWrite { receiver } = input.core().assignment_target(assignment.target_site())? else { return None };
         let BodyExpressionShapeV1::FieldAccess { object, field: name, .. } = shape.expression_shape(assignment.target_site())? else { return None };
         if input.owner() != write.owner() || source.owner() != input.owner() || write.in_birth()
             || object != receiver || receiver != write.receiver_site() || name.as_ref() != write.field()
@@ -252,7 +252,7 @@ impl EntryFieldWriteSourceV1 {
 }
 impl OriginalFieldWriteSourceLoanV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn owned_local_v1(
-        &self, input: ResolvedFunctionLoweringInputV1<'_>,
+        &self, input: ResolvedOwnerLoweringInputV1<'_>,
         acquisition: &crate::mir::resolved_semantics::OwnedExprSiteV1,
         root: crate::mir::resolved_semantics::BindingRefV1,
         construction: Rc<super::super::ConstructionSourceStructureV1>,
@@ -261,7 +261,7 @@ impl OriginalFieldWriteSourceLoanV1 {
         let source = write.source().ok()?;
         let shape = input.body_shape()?;
         let assignment = write.assignment();
-        let ResolvedAssignmentTargetV1::FieldWrite { receiver } = input.function().assignment_target(assignment.target_site())? else { return None };
+        let ResolvedAssignmentTargetV1::FieldWrite { receiver } = input.core().assignment_target(assignment.target_site())? else { return None };
         let BodyExpressionShapeV1::FieldAccess { object, field, .. } = shape.expression_shape(assignment.target_site())? else { return None };
         let field_ref = construction.allocation_only_field(field)?.field();
         if input.owner() != write.owner() || source.owner() != input.owner()
@@ -271,9 +271,9 @@ impl OriginalFieldWriteSourceLoanV1 {
             || assignment.form() != crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain
             || !shape.assignment_sources().iter().any(|row| row == assignment)
             || !matches!(source.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Assignment { assignment: own } if own == assignment)
-            || input.function().variable_ref(receiver) != Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(root))
-            || !matches!(input.function().binding(root).map(|row| row.kind()), Some(BindingKindV1::Local { .. }))
-            || !input.function().expression_source().initializers().any(|row|
+            || input.core().variable_ref(receiver) != Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(root))
+            || !matches!(input.core().binding(root).map(|row| row.kind()), Some(BindingKindV1::Local { .. }))
+            || !input.core().expression_source().initializers().any(|row|
                 row.binding() == root && row.initializer_site() == Some(acquisition.site()))
         { return None; }
         Some(OwnedLocalFieldWriteSourceV1 { acquisition: acquisition.clone(), root,
@@ -526,7 +526,7 @@ impl OrdinaryNewFieldWriteClaimDraftV1 {
     /// `new` store can seed an owned residence claim.
     pub(crate) fn observe_function(
         &mut self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         owner_box: Option<&str>,
         birth_source: Option<&ConstructorSourceIdV1>,
     ) {
@@ -540,7 +540,7 @@ impl OrdinaryNewFieldWriteClaimDraftV1 {
                 }
             }
         }
-        let function = input.function();
+        let function = input.core();
         let Some(shape) = input.body_shape() else {
             // Writes we cannot observe could hold any value; no field
             // claim may stand on a package with hidden writers.
@@ -678,7 +678,7 @@ impl OriginalFieldWriterInventoryV1 {
             let site = write.assignment().value_site();
             if !loan.corroborates_sole_array_provider_v1(owner_box, &field.name, row.source_id(), site)
                 || input.owner() != write.owner()
-                || input.function().expression_source().construction(site).is_none_or(|new|
+                || input.core().expression_source().construction(site).is_none_or(|new|
                     new.class() != "ArrayBox" || !new.arguments().is_empty() || !new.field_initializers().is_empty()) {
                 continue;
             }

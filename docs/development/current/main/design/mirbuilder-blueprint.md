@@ -289,7 +289,7 @@ v1 の大きさの「5〜9 万行」は、**設計の予算としての仮説**�
 | 20 | **loop の持ち主は、今ある系統から選ぶ。新しい道を足さない**(メンテナ OK 2026-11-18)。第一候補は「すぐ MIR を出す系統」(`control_flow/plan/lowerer/source_loop_driver.rs`)。最初の 1 か所で、「普通の `if` に loop 専用の値を渡さずに、専用の定義を 1 つ消せた」時に、確定する。消せない時は、止めて、どの辺で、どの束縛の値を渡せなかったかを示す |
 | 21 | **`if` の全体の値を使うかどうかは、呼び手が決める。分岐と、束縛の合流は、同じ `if_form` が担当する**(メンテナ OK 2026-11-19)。文として実行する時は、結果のための値(`Void`、結果の PHI)を作らない。結果を作る事と、束縛を分岐の前へ戻して合流する事は、別の責務。文の `if` だけの特例ではなく、5 節「場所が決めるのは、結果の使い方だけ」の適用 | 24.2b |
 | 22 | **古い仕組みが、形や、置かれた位置を理由に断っていた、正しい program は、持ち主の系統へ移した時に、通るようになってよい**(メンテナ OK 2026-11-19)。言語の規則を広げる事ではない(規則の変更は、今までどおり、別の決定)。条件: 通るようになった入力は、1 本ずつ、source から読んだ期待の出力・exit と、検証付きの EXE の結果を照らして、一覧にする。合わない物が 1 本でもあれば、その段を戻す。「書き手が変わった差」と「拒否が成功に変わった差」は、別に数える。古い系統の「位置で断る」判定を、持ち主の側へ写さない | 24.2c |
-| 23 | **builder を「どこで、何が決まり、どこで書かれるか、すぐ言える」形にする正規化は、Resolve と Lower の境い目でやる**(メンテナ OK 2026-11-20)。核は「意味が確定した関数」。今ある `ResolvedFunctionLoweringInputV1`(`src/mir/compiler/function_input.rs`)を育てて、Lower が各 site の束縛・呼び出し・渡し方を、そのまま読む形にする。新しい木や、全構文の新しい表現を、先に作らない。最初は `local x = e`。やめる線と、組み替えか作り直しかの判定は 25 節 | 25 |
+| 23 | **builder を「どこで、何が決まり、どこで書かれるか、すぐ言える」形にする正規化は、Resolve と Lower の境い目でやる**(メンテナ OK 2026-11-20)。核は「意味が確定した関数」。今ある `ResolvedOwnerLoweringInputV1`(`src/mir/compiler/function_input.rs`)を育てて、Lower が各 site の束縛・呼び出し・渡し方を、そのまま読む形にする。新しい木や、全構文の新しい表現を、先に作らない。最初は `local x = e`。やめる線と、組み替えか作り直しかの判定は 25 節 | 25 |
 | 24 | **Dynamic の比較は、狭い範囲から先に有効にする**(メンテナ OK 2026-11-20。ChatGPT Pro に相談した)。(1) Resolve の値の流れで「元の注釈なし仮引数への借用を最後まで特定でき、再束縛も逃避もない」と言える operand だけ、carrier の再束縛・流れの実装より先に、比較を実行時の検査つきで有効にする。if の中・loop の中のような位置では選ばない。(2) 今、確かめずに比べている所(raw `icmp`)は、Resolve で Dynamic に依ると確かめた物から、検査つきに直す。整数の時の結果は同じで、整数でない時は TypeError の Fault になる。挙動の直しとして記録し、掃除と commit を分ける。形は、今ある「整数を確かめて取り出す」の後に普通の比較を置く。`Dynamic < Dynamic` を両方の整数の取り出しにしない。値・tag・寿命を今の公開の契約でつなげない時は止めて、public MIR/ABI の判断を仰ぐ。`!=` と戻りの型が無い呼び出しの結果は、別の回。**追記(メンテナ OK 2026-11-20)**: 仮引数は呼び手の tag と payload の組を借りて届くが、今の整数の取り出しは登録済みの token しか受けない(DC-1 の段 0)。そこで、その借りた組をそのまま受ける整数の取り出しの入力の形を 1 つと、それを確かめる kernel の関数を 1 つ、足してよい。token には登録しない(新しい持ち主を作らない)。Normal の時だけ整数を出し、Fault は今の Fault frame に比較の位置の TypeError を記録して、今の後始末の道へ進む。比較の新しい命令は作らない | `docs/reference/language/dynamic-operators.md` の Activation boundary |
 | 25 | **ユーザーの box のメソッドの Dynamic 呼び出しは、program ごとの表で選ぶ**(メンテナ OK 2026-11-20。ChatGPT Pro に相談した)。MirBuilder は呼び出しを表現する(受け手と引数を 1 度ずつ評価し、今ある dynamic invoke を 1 つ出す)。user box のメソッド集合は program ごとに 1 度公開し、実行時の受け手に応じた選択はその表で行う。class 名・selector 名・呼び手で選ぶ分岐は作らない(box を足した時に増えるのは表の 1 行と生成された呼び口だけ)。最初に開けるのは、型付きの user box の受け手・整数の引数・I64 の結果。tag の番号・C の関数の形・pin の手順は ABI の文書に置く | `dynamic-invocation.md` |
 | 26 | **Dynamic 呼び出しの引数は、元の値の種類のまま渡す**(メンテナ OK 2026-11-21。ChatGPT Pro に相談した)。全部の引数を整数として扱う決め打ちをやめる。MirBuilder は元の値の種類を保って渡し(無注釈の仮引数は受け取った tag と payload をそのまま、確かに Text と分かる値は借りた Text として)、kernel は選ばれたメソッドの仮引数の契約と 1 度照らす。引数の名前・位置・呼ぶメソッドで選ぶ分岐は作らない。`release_source` までの順は、Text の引数 → loop の止まり → 受け手の後始末 → `!= 1` | `dynamic-invocation.md` |
@@ -695,7 +695,7 @@ ChatGPT Pro に相談した。目的は、行を減らす事ではなく、構�
 
 | 責任 | 持ち主に育てる、今ある所 | 1 度だけ決める事 |
 |---|---|---|
-| 式の意味 | Resolve の `VerifiedResolvedFunctionV1`。Lower は `ResolvedFunctionLoweringInputV1`(`src/mir/compiler/function_input.rs`)から読む。式は `CheckedExpressionEvaluationV1`(`src/mir/resolved_semantics/home_expression_evaluation.rs`) | 元の束縛・演算・呼び先・評価の順・要る実行時の検査。初期化用・引数用に、同じ式を読み直さない |
+| 式の意味 | Resolve の `VerifiedResolvedFunctionV1`。Lower は `ResolvedOwnerLoweringInputV1`(`src/mir/compiler/function_input.rs`)から読む。式は `CheckedExpressionEvaluationV1`(`src/mir/resolved_semantics/home_expression_evaluation.rs`) | 元の束縛・演算・呼び先・評価の順・要る実行時の検査。初期化用・引数用に、同じ式を読み直さない |
 | MIR を書く | 今の MirBuilder と、関数ごとの Lower の作業場。callable の式は `src/mir/builder/ordinary_new_admission/selected/expression_value.rs` の共通の発行 | 届いた辺で、子を順に 1 度だけ評価し、値・正常な続き・取得した一時値を返す。return や Fault で終わった辺から、無い値を作らない |
 | 所有と片付け | 意味は Resolve が持つ。式の中の責任の変化は `ExpressionOwnershipV1`(`src/mir/resolved_semantics/home_expression_ownership.rs`)。出口で終える Home と順は `source_home_end_selection_v2`(`ordinary_new_local_commit/root_home_cleanup_order.rs`) | どこで取得し、何に支えられ、どこで移し、どこで終えるか。Lower は、実際に取得まで届いた値にだけ使う。scope・return・Fault の発行元は、RC の決まりを持ち直さない |
 | 独立の検証 | 段 5 の MirVerifier(`src/mir/verification.rs`)と、完成した MIR を元の契約に照らす検証。C の ABI の検証も保つ | 実際の operand・分岐先・実行の順・Normal/Fault・所有の行き先が合うか。発行者が「正しい」と書いた事だけでは通さない |
@@ -758,7 +758,7 @@ frontend の元の宣言・本体
 
 **段 2 → 3 の保証は、crate の名前ではなく、公開 API で決まる。**
 - `VerifiedResolvedFunctionV1`(`src/mir/resolved_semantics/product.rs`)の field・seal・部品から作る口は、`resolve` の中に閉じる。builder と verify には、同じ owner の不変の借りだけを渡す。
-- 今ある `ResolvedFunctionLoweringInputV1`(`src/mir/compiler/function_input.rs`)の owner・本体の照合と、子の関数に親の callable index を貸さない規則を使う。
+- 今ある `ResolvedOwnerLoweringInputV1`(`src/mir/compiler/function_input.rs`)の owner・本体の照合と、子の関数に親の callable index を貸さない規則を使う。
 - driver が解決済みの入力を渡す。Lower の入口は、source を解決し直す resolver や、可変の宣言の表を取らない。
 - 名前と arity から作れる key(`crates/hakorune_mir_defs/src/callable_key.rs`)は、宣言を指す語彙である。検査済みの関数の代わりにならない。
 

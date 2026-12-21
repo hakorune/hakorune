@@ -1,7 +1,7 @@
 //! One-shot resolver-owned Loop forest capability for a callable lowering scope.
 //!
 //! The capability owns projections made at the package scope.  It deliberately
-//! does not retain `ResolvedFunctionLoweringInputV1` or a second resolver
+//! does not retain `ResolvedOwnerLoweringInputV1` or a second resolver
 //! ledger, so the lowering state can lend an exact forest row to a child
 //! without introducing a third lifetime on `RawInvocationChildPortV1`.
 
@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::mir::builder::normal_callable_loop_source_route::{
     CallableLoopSourceItemBindingV1, VerifiedCallableLoopCallFreeCoverageV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::loop_cond_break_continue_projection::issue_loop_cond_break_continue_source_forest_projection_v1;
 use crate::mir::loop_structural_facts::VerifiedLoopCondBreakContinueSourceForestProjectionV1;
 use crate::mir::resolved_semantics::{
@@ -47,15 +47,15 @@ impl CallableLoopSourceBridgeV1 {
     /// callables are the only owners admitted by the forest projection; other
     /// source roots have no bridge.
     pub(super) fn from_input(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<Option<Self>, String> {
-        if input.function().source_kind() != SemanticOwnerSourceKindV1::DeclaredFunction {
+        if input.core().source_kind() != SemanticOwnerSourceKindV1::DeclaredFunction {
             return Ok(None);
         }
 
         // Every Loop statement, root or child, enters through the same raw
         // Loop entry and takes its own projection here.
-        let loop_sites: Vec<SourceStmtSiteV1> = input.function().loop_sites().cloned().collect();
+        let loop_sites: Vec<SourceStmtSiteV1> = input.core().loop_sites().cloned().collect();
         let mut projections = BTreeMap::new();
         let mut source_items = BTreeMap::new();
         let mut call_free = BTreeMap::new();
@@ -159,7 +159,7 @@ fn is_under_root(site: &SourceNodeSiteV1, root: &SourceNodeSiteV1) -> bool {
 /// `SourceItemsMissing` terminal rather than widening the grammar by
 /// inference.
 fn issue_call_free_coverage(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     ledger: &CallableSemanticSourceLedgerView<'_>,
     site: &SourceStmtSiteV1,
 ) -> Option<VerifiedCallableLoopCallFreeCoverageV1> {
@@ -299,7 +299,7 @@ mod tests {
         .expect("resolved loop-cond fixture");
         let input = unit.root_function_input().expect("root input");
         let site = input
-            .function()
+            .core()
             .loop_sites()
             .next()
             .expect("loop site")
@@ -346,7 +346,7 @@ mixed_loop(x: i64): i64 {
         let unit = VerifiedResolvedSourceUnitV1::resolve_function(mixed_loop_function())
             .expect("mixed loop fixture resolves");
         let input = unit.root_function_input().expect("root input");
-        let sites: Vec<_> = input.function().loop_sites().cloned().collect();
+        let sites: Vec<_> = input.core().loop_sites().cloned().collect();
         assert_eq!(sites.len(), 2, "fixture has one root loop and one nested loop");
         let armed_site = sites
             .iter()

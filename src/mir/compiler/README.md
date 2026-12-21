@@ -181,7 +181,7 @@ Calls from the arithmetic, comparison, or unary owners.  Runtime-only
 `VerifiedResolvedSourceUnitV1::resolve_function` resolves the forest and the
 resolver-owned body-shape inventories in one traversal.  The source unit
 retains those inventories by `FunctionOwnerIdV1`; its root
-`ResolvedFunctionLoweringInputV1` lends only the exact owner-matched body-shape
+`ResolvedOwnerLoweringInputV1` lends only the exact owner-matched body-shape
 sibling.  Bare mechanical inputs and callable-module inputs remain explicitly
 body-shape-free, so they cannot fabricate a Generic effect product.
 
@@ -553,7 +553,7 @@ to atomic SA3-B.
 
 `dynamic_full_body_source.rs` owns the first compiler-side acceptance repair
 for the unchanged `ParserScanLoopBox.skip_while/4` method. Its sole issuer
-consumes one canonical `ResolvedFunctionLoweringInputV1`, the exact resolver
+consumes one canonical `ResolvedOwnerLoweringInputV1`, the exact resolver
 Loop membership, and the existing function Completion product, then seals one
 non-`Clone`, AST-free `VerifiedDynamicLoopFullBodySourceInventoryV1`.
 
@@ -674,7 +674,7 @@ old scheduler.
 ## Generic G0 S0A source projector
 
 `generic_g0_projection/` is the only AST-bearing source projector for the
-Generic G0 S0A row. It consumes one natural `ResolvedFunctionLoweringInputV1`,
+Generic G0 S0A row. It consumes one natural `ResolvedOwnerLoweringInputV1`,
 uses `FunctionSourceViewV1` and resolver-issued `BindingRefV1` lookup, and
 passes an AST-free observation to
 `loop_structural_facts::generic_g0::VerifiedGenericStructuralFactsG0`.
@@ -776,7 +776,7 @@ does not open the common admission assembler or any production lowering.
 
 `generic_g0_top_level_declaration_header.rs` is the only issuer for the
 Generic G0 TopLevel declaration/header projection. It consumes the exact
-`ResolvedFunctionLoweringInputV1::source()` view already held by the
+`ResolvedOwnerLoweringInputV1::source()` view already held by the
 source-parent transaction, validates the declared-function root, owner/source
 kind, parameter name/`ParamDecl` coverage, return annotation, and empty
 signature metadata, then stores one private non-`Clone`
@@ -946,7 +946,7 @@ call edge whose target differs from its caller. Zero calls, self-only calls,
 multiple edges, mutual recursion, and wider function cardinality reject before
 the candidate Builder session opens.
 
-The caller header travels with each `ResolvedFunctionLoweringInputV1`; the
+The caller header travels with each `ResolvedOwnerLoweringInputV1`; the
 co-sealed direct-call row separately owns the target header. Lower checks the
 current draft against the caller header and materializes the target only from
 the verified row. It performs no raw-name or module-table lookup. All drafts

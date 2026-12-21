@@ -142,7 +142,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         let exact = batch
             .with_lowering_input(caller.batch_slot(), |input| {
                 input
-                    .function()
+                    .core()
                     .method_call(source.call_site().site())
                     .is_some_and(|call| {
                         call.owner() == input.owner()

@@ -10,7 +10,7 @@ fn source(arguments: &str) -> VerifiedResolvedSourceUnitV1 {
 }
 
 fn call(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     nested: &mut impl FnMut(&OwnedExprSiteV1) -> Result<bool, String>,
     borrowed: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -18,7 +18,7 @@ fn call(
     ) -> Result<Option<BorrowedCallArgumentsV1>, String>,
 ) -> Result<Option<LocalCallObservationV1>, String> {
     let original = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .next()
@@ -73,7 +73,7 @@ fn nullable_outer_preserves_exact_nested_i64_result_membership() {
     let source = source("token.number(11)");
     let input = source.root_function_input().unwrap();
     let (nested_site, _) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(_, call)| call.selector() == "number")
         .unwrap();

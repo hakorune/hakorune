@@ -158,7 +158,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_instance_constru
                             &box_source, object, declaration, function, shape, &receiver, &object_sources))
                         .map_err(|_| InstanceConstructorSemanticBatchIssueV1::SourceCoverage)?
                         .map_err(|_issue| InstanceConstructorSemanticBatchIssueV1::NullableInitialization { _issue })?;
-                    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+                    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
                         declaration,
                         &forest,
                         &projection,

@@ -39,7 +39,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct
     candidates: &'a [OrdinaryNewCandidate],
     result_constructions: &'a [OrdinaryNewSiteResolutionV1],
     writes: Option<&'a super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
     read_context: field_reads::ReceivedFieldContextV1<'a>,
     core_calls: Option<&'a crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     array_census: &'a BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
@@ -64,7 +64,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn fie
     candidates: &'a [OrdinaryNewCandidate],
     result_constructions: &'a [OrdinaryNewSiteResolutionV1],
     writes: Option<&'a super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
     read_context: field_reads::ReceivedFieldContextV1<'a>,
     core_calls: Option<&'a crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     array_census: &'a BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
@@ -117,7 +117,7 @@ impl
 
     fn array_text_append_source(
         &mut self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
     ) -> Result<
         Option<Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>>,
@@ -129,7 +129,7 @@ impl
         let (Some(caller), Some(receiver)) = (self.caller, self.receiver) else {
             return entry_write_declined(input, site, 100);
         };
-        let Some(call) = input.function().method_call(site) else {
+        let Some(call) = input.core().method_call(site) else {
             return entry_write_declined(input, site, 101);
         };
         let Some(argument) = call.arguments().first() else {
@@ -137,11 +137,11 @@ impl
         };
         let text = matches!(
             input
-                .function()
+                .core()
                 .expression_source()
                 .literal(argument.site()),
             Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_))
-        ) || matches!(input.function().variable_ref(argument.site()), Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding))
+        ) || matches!(input.core().variable_ref(argument.site()), Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding))
                 if self.ingress.as_ref().is_ok_and(|ingress| ingress.source_value_sum_v1(binding).is_some_and(|sum| sum.text_only())
                     || ingress.lend_read_sum_v1(argument.site(), binding).is_some_and(|sum| sum.text_only())));
         if !text {
@@ -369,7 +369,7 @@ impl
     }
     fn owned_local_write(
         &mut self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         acquisition: &OwnedExprSiteV1,
         root: BindingRefV1,
         construction: &Rc<
@@ -410,7 +410,7 @@ impl
     }
     fn entry_write(
         &mut self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         target: &SourceExprSiteV1,
     ) -> Result<
         Option<crate::mir::normal_callable_semantic_package::EntryFieldWriteSourceV1>,
@@ -544,7 +544,7 @@ impl
     }
     fn finite_entry_read(
         &mut self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         read: &SourceExprSiteV1,
         binding: BindingRefV1,
@@ -630,7 +630,7 @@ pub(crate) use children::StoredChildFieldSourceV1;
 /// Default-off (builder debug flag): which numbered check declined an entry field write.
 #[inline(never)]
 fn entry_write_declined<T>(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     target: &SourceExprSiteV1,
     check: u32,
 ) -> Result<Option<T>, OrdinaryNewCoSealIssueV1> {

@@ -4,7 +4,7 @@ use super::*;
 use std::rc::Rc;
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
@@ -25,11 +25,11 @@ pub(super) fn observe<E>(
         return Ok(None);
     };
     let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-        input.function().assignment_target(assignment.target_site())
+        input.core().assignment_target(assignment.target_site())
     else {
         return Ok(None);
     };
-    let Some(ResolvedLexicalRefV1::Local(root)) = input.function().variable_ref(receiver) else {
+    let Some(ResolvedLexicalRefV1::Local(root)) = input.core().variable_ref(receiver) else {
         return Ok(None);
     };
     let Some((acquisition, construction)) = locals.owned_allocation_source(root) else {

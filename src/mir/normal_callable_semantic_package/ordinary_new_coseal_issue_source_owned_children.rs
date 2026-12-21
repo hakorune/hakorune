@@ -23,7 +23,7 @@ use super::field_source::{dynamic_stored_child_field_v1, StoredChildFieldSourceV
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn stored_child_nonnull_guard_v1(
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     parent_binding: crate::mir::resolved_semantics::BindingRefV1,
     parent_site: &crate::mir::resolved_semantics::SourceExprSiteV1,
@@ -33,7 +33,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn sto
     use crate::mir::resolved_semantics::{BodyExpressionShapeV1, BodyMeReceiverV1,
         BodyStatementShapeV1, ResolvedBinaryOperatorV1, ResolvedLiteralSourceV1,
         SourcePathSegmentV1, SourcePathV1};
-    let function = input.function();
+    let function = input.core();
     let Some(shape) = input.body_shape() else { return Ok(None); };
     let Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) =
         shape.expression_shape(call.receiver_site()) else { return Ok(None); };
@@ -473,7 +473,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     selected: &crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1,
     entry: Option<&crate::mir::resolved_semantics::VerifiedInstanceEntryHomeLoanV1>,
     slot: u32,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     residences: &field_write_claim::OwnedFieldResidencesV1,
     facts: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -513,7 +513,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
         (*parent_binding, source.name().into(), None)
     } else {
         let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) =
-            input.function().variable_ref(parent_site)
+            input.core().variable_ref(parent_site)
         else {
             return stored_child_declined(call, "the field's parent is not a local binding");
         };
@@ -559,7 +559,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
                 // field accesses. This is only one obligation: the field value
                 // and all incoming callers still need their own closed proofs.
                 if parent_new.is_none() && crate::mir::normal_callable_semantic_package::instance_constructor_non_escape::verify_receiver_non_escape_v1(
-                    input.function(), shape, input.forest(),
+                    input.core(), shape, input.forest(),
                 ).is_err() { return stored_child_declined(call, "the parent receiver may escape"); }
                 if parent_new.is_none() && !source.local_child_uses_v1(input, parent_binding) {
                     return stored_child_declined(call, "a paired child has an unproven use");
@@ -723,7 +723,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
 /// Borrow constructor field-call structure without claiming a live receiver.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue) fn stored_constructor_child_source_v1(
     caller: crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1<'_>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
 ) -> Result<Option<super::super::super::lexical_instance_call::StoredReceiverSourceV1>, String> {
     use super::super::super::lexical_instance_call::{
@@ -739,7 +739,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
     else {
         return Err("[freeze:contract][construction-call/source-caller]".into());
     };
-    if !std::ptr::eq(original.function(), input.function()) {
+    if !std::ptr::eq(original.core(), input.core()) {
         return Err("[freeze:contract][construction-call/source-input]".into());
     }
     let Ok(source) = row.construction_source() else {

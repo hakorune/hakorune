@@ -26,7 +26,7 @@ pub(super) fn lexical_fault_carriers_covered(
 }
 
 pub(super) fn normal_port(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Summary,
     port: usize,
     homes: &[LiveHomeV1],
@@ -58,7 +58,7 @@ pub(super) fn normal_port(
     }
     for home in homes.iter().rev() {
         let binding = input
-            .function()
+            .core()
             .binding(home.binding())
             .ok_or_else(|| reject("execution-home-binding"))?;
         if !unique.insert(home.binding()) {
@@ -95,7 +95,7 @@ pub(super) fn normal_port(
         return Err(reject("execution-normal-home-closure"));
     }
     verify_carrier_port(input, source, &port.kind, carriers, homes)?;
-    let function = input.function();
+    let function = input.core();
     if !ends.is_empty()
         && port
             .crossed_scopes()
@@ -109,7 +109,7 @@ pub(super) fn normal_port(
 }
 
 fn verify_carrier_port(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Summary,
     port: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1,
     carriers: &BTreeMap<
@@ -212,7 +212,7 @@ fn verify_carrier_port(
 }
 
 fn text_after_entry_matches(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     binding: crate::mir::resolved_semantics::BindingRefV1,
     value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
     producer: &TextProducer,
@@ -234,7 +234,7 @@ fn text_after_entry_matches(
     if basis.entry_producer().class() != Class::String {
         return false;
     }
-    let Some(flow) = input.function().expression_source().value_flow() else {
+    let Some(flow) = input.core().expression_source().value_flow() else {
         return false;
     };
     let Some((after, _)) = flow.loop_join(product.source.source.site(), binding, Join::LoopAfter)

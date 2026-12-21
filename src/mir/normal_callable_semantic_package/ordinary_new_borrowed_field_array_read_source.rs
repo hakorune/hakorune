@@ -27,7 +27,7 @@ impl CheckedFieldArrayReadSourceV1 {
                     && original.plan(node.site()).is_some_and(|plan| Rc::ptr_eq(plan, held))))
     }
 
-    fn retain_original_plan_v1(&mut self, input: ResolvedFunctionLoweringInputV1<'_>,
+    fn retain_original_plan_v1(&mut self, input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1, original: &original::OriginalReturnSourceLoanV1,
     ) -> Result<(), String> {
         use crate::mir::resolved_value_profile::expression_children::{ExpressionChildrenV1, ExpressionChildReachV1};
@@ -55,7 +55,7 @@ impl CheckedFieldArrayReadSourceV1 {
                     child.role != SourcePathSegmentV1::Argument(0) || &child.site != index.site() || child.reach != ExpressionChildReachV1::Always))
             { return Err(freeze("borrowed-result/array-return-call-children")); }
             let Some((receiver, fields)) = plan.field_path_v1(self.receiver().site()) else { return Err(freeze("borrowed-result/array-return-field-plan")); };
-            if fields.len() != 1 || input.function().binding(receiver).is_none_or(|row| row.kind() != crate::mir::resolved_semantics::BindingKindV1::Receiver)
+            if fields.len() != 1 || input.core().binding(receiver).is_none_or(|row| row.kind() != crate::mir::resolved_semantics::BindingKindV1::Receiver)
                 || !matches!(plan.nodes()[fields[0]].source(), ExpressionNodeSourceV1::Shape(BodyExpressionShapeV1::FieldAccess { field, .. }) if field.as_ref() == self.field_name())
             { return Err(freeze("borrowed-result/array-return-field-plan")); }
             plan.ordered_postorder_v1().map_err(|_| freeze("borrowed-result/array-return-plan-range"))?;
@@ -122,7 +122,7 @@ pub(super) fn normalize_reads(
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn capture_field_array_read(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &OwnedCallableParameterContractDeclarationV1,
     site: &SourceExprSiteV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
@@ -133,7 +133,7 @@ pub(super) fn capture_field_array_read(
     writers: &super::super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     original_return: Option<&original::OriginalReturnSourceLoanV1>,
 ) -> Result<Option<Rc<CheckedFieldArrayReadSourceV1>>, String> {
-    let function = input.function();
+    let function = input.core();
     // The return source is either the `get` itself or a local bound by a
     // single, never-rebound initializer — the same shape `capture_call`
     // demands of a local source.
@@ -182,7 +182,7 @@ impl BorrowedI64ResultSourceV1 {
             .find_map(|expression| expression.field_keys_count_v1())
     }
     pub(in crate::mir::normal_callable_semantic_package) fn checked_field_array_return_v1(
-        &self, input: ResolvedFunctionLoweringInputV1<'_>, site: &OwnedExprSiteV1,
+        &self, input: ResolvedOwnerLoweringInputV1<'_>, site: &OwnedExprSiteV1,
         exit: &crate::mir::resolved_semantics::SourceStmtSiteV1,
         census: &BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
     ) -> Result<bool, String> {

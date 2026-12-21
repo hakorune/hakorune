@@ -159,14 +159,14 @@ impl CallableSemanticLoweringState {
 }
 
 pub(super) fn retain_initializers(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &BTreeMap<SourceNodeSiteV1, Box<[BindingRefV1]>>,
 ) -> Result<
     BTreeMap<crate::mir::resolved_semantics::SourceBindingSiteV1, ResolvedInitializerRelationV1>,
     String,
 > {
     let mut result = BTreeMap::new();
-    for row in input.function().expression_source().initializers() {
+    for row in input.core().expression_source().initializers() {
         if let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, ordinal } =
             row.declaration_site()
         {

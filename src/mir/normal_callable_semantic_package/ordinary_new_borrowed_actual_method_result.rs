@@ -4,7 +4,7 @@ use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
 use crate::mir::callable_result_representation::{
     CallableResultEvidenceV1, OwnedCallableResultCallSiteV1, VerifiedCallableResultRepresentationV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::{
     original_call_source::OriginalCallSourceCallerV1,
     qualified_static_call_claim::{
@@ -15,11 +15,11 @@ use crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1;
 use std::sync::Arc;
 
 type FieldArrayAccessConsultV1<'a> = dyn Fn(
-    ResolvedFunctionLoweringInputV1<'_>, &Arc<VerifiedResolvedMethodCallSourceV1>,
+    ResolvedOwnerLoweringInputV1<'_>, &Arc<VerifiedResolvedMethodCallSourceV1>,
 ) -> Result<Option<Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>>, String> + 'a;
 
 type ReadValueConsultV1<'a> = dyn Fn(
-    ResolvedFunctionLoweringInputV1<'_>, &CanonicalSameModuleCallableKeyV1, &SourceExprSiteV1,
+    ResolvedOwnerLoweringInputV1<'_>, &CanonicalSameModuleCallableKeyV1, &SourceExprSiteV1,
 ) -> Option<OriginalFormalActualSeedV1> + 'a;
 
 #[derive(Clone)]
@@ -41,7 +41,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     /// Check the SAME original Static incoming and callee before source Return expansion.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn require_static_result_input_v1(
         source: &Rc<StaticIncomingSourceV1>,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         slot: u32,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1,
@@ -111,7 +111,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     ) -> Self { self.read_value = Some(consult); self }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source)
     fn read_value_seed_v1(
-        &self, input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1,
+        &self, input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceExprSiteV1,
     ) -> Option<OriginalFormalActualSeedV1> {
         if input.owner() != self.owner { return None; }
         let seed = (self.read_value?)(input, &self.caller, site)?;
@@ -127,14 +127,14 @@ impl<'a> OriginalActualSourceContextV1<'a> {
 
     pub(super) fn resolve(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         method: &Arc<VerifiedResolvedMethodCallSourceV1>,
         inventory: Option<&BorrowedIncomingInventoryV1>,
     ) -> OriginalMethodResultResolutionV1 {
         if input.owner() != self.owner
             || method.owner() != input.owner()
             || !input
-                .function()
+                .core()
                 .method_call_source_v1(method.site())
                 .is_some_and(|original| Arc::ptr_eq(original, method))
         {
@@ -202,7 +202,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked(
         caller: OriginalCallSourceCallerV1<'_>,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -237,7 +237,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
                     || row.parameters.iter().enumerate().any(|(ordinal, formal)| {
                         formal.ordinal as usize != ordinal
                             || formal.binding.owner() != input.owner()
-                            || input.function().declaration_binding(
+                            || input.core().declaration_binding(
                                 &crate::mir::resolved_semantics::SourceBindingSiteV1::Parameter {
                                     index: formal.ordinal,
                                 },
@@ -276,7 +276,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
             }
             OriginalCallSourceCallerV1::Constructor { row, input: root } => {
                 if root.owner() != input.owner()
-                    || !std::ptr::eq(root.function(), input.function())
+                    || !std::ptr::eq(root.core(), input.core())
                     || !std::ptr::eq(row.forest(), input.forest())
                     || row.forest().root() != input.owner()
                 {
@@ -297,7 +297,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
 
     pub(super) fn proof(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         method: &Arc<VerifiedResolvedMethodCallSourceV1>,
         inventory: Option<&BorrowedIncomingInventoryV1>,
     ) -> Option<OriginalMethodResultProofV1> {
@@ -305,7 +305,7 @@ impl<'a> OriginalActualSourceContextV1<'a> {
             || method.owner() != input.owner()
             || !Arc::ptr_eq(
                 method,
-                input.function().method_call_source_v1(method.site())?,
+                input.core().method_call_source_v1(method.site())?,
             )
         {
             return None;
@@ -408,7 +408,7 @@ struct OriginalCoreOperandRequestV1
 }
 impl OriginalCoreOperandRequestV1 {
     fn checked(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         method: &Arc<VerifiedResolvedMethodCallSourceV1>,
     ) -> Option<Self> {
         Self::checked_with_local_map_v1(input, method, None)
@@ -416,7 +416,7 @@ impl OriginalCoreOperandRequestV1 {
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
     fn checked_with_local_map_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         method: &Arc<VerifiedResolvedMethodCallSourceV1>,
         live_map: Option<BindingRefV1>,
     ) -> Option<Self> {
@@ -426,7 +426,7 @@ impl OriginalCoreOperandRequestV1 {
         match method.receiver() {
             Receiver::Lexical(ResolvedLexicalRefV1::Local(binding))
                 if binding.owner() == input.owner()
-                    && input.function().variable_ref(method.receiver_site())
+                    && input.core().variable_ref(method.receiver_site())
                         == Some(ResolvedLexicalRefV1::Local(binding)) => {}
             Receiver::Other => {}
             _ => return None,
@@ -451,7 +451,7 @@ impl OriginalCoreOperandRequestV1 {
                 .and_then(|shape| shape.expression_shape(method.receiver_site())),
             Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. })
         );
-        let receiver_core = input.function().method_call_source_v1(method.receiver_site())
+        let receiver_core = input.core().method_call_source_v1(method.receiver_site())
             .filter(|inner| inner.owner() == method.owner() && inner.result_site() == method.receiver_site())
             .and_then(|inner| lookup_core_method_result_row_v2("MapBox", inner.selector(), inner.arity()))
             .is_some_and(|row| row.op == CoreMethodOp::MapKeys);
@@ -460,7 +460,7 @@ impl OriginalCoreOperandRequestV1 {
                 if lookup_core_method_result_row_v2("MapBox", method.selector(), method.arity())
                     .is_some_and(|row| row.op == CoreMethodOp::MapGet)
                     && (live_map == Some(binding) || input
-                        .function()
+                        .core()
                         .expression_source()
                         .sole_initializer(binding)
                         .and_then(|relation| relation.initializer_site())
@@ -709,8 +709,8 @@ mod tests {
                 )
                 .unwrap()
                 .unwrap();
-                let (site, _) = input.function().method_calls().next().unwrap();
-                let original = input.function().method_call_source_v1(site).unwrap();
+                let (site, _) = input.core().method_calls().next().unwrap();
+                let original = input.core().method_call_source_v1(site).unwrap();
                 assert!(
                     context.proof(input, original, None).is_some(),
                     "same original Core fact"
@@ -718,9 +718,9 @@ mod tests {
                 package
                     .batch()
                     .with_lowering_input(b, |foreign| {
-                        let (site, _) = foreign.function().method_calls().next().unwrap();
+                        let (site, _) = foreign.core().method_calls().next().unwrap();
                         assert_eq!(original.site(), site);
-                        let substituted = foreign.function().method_call_source_v1(site).unwrap();
+                        let substituted = foreign.core().method_call_source_v1(site).unwrap();
                         assert!(!Arc::ptr_eq(original, substituted));
                         assert!(
                             context.proof(foreign, substituted, None).is_none(),

@@ -64,7 +64,7 @@ pub(crate) struct ResolvedFunctionDraftV1 {
 
 /// Root-neutral immutable semantic authority published after verification.
 #[derive(Debug)]
-pub(crate) struct VerifiedResolvedOwnerCoreV1 {
+pub struct VerifiedResolvedOwnerCoreV1 {
     data: ResolvedFunctionDataV1,
     source_sites: VerifiedResolvedSourceSiteInventoryV1,
     normalized: NormalizedResolvedFunctionGraphV1,
@@ -94,8 +94,8 @@ pub struct VerifiedResolvedFunctionV1 {
     pub(crate) core: VerifiedResolvedOwnerCoreV1,
 }
 
-/// Script wrapper carried by the shared forest for the literal-only producer.
-/// Its public surface stays narrower than the declared-function wrapper.
+/// Script wrapper carried by the shared forest. It reads like any owner
+/// through its core and adds only the Script's own root rules.
 #[derive(Debug)]
 pub(crate) struct VerifiedResolvedScriptV1 {
     core: VerifiedResolvedOwnerCoreV1,
@@ -176,64 +176,78 @@ impl VerifiedResolvedFunctionV1 {
     pub(crate) const fn core(&self) -> &VerifiedResolvedOwnerCoreV1 {
         &self.core
     }
+}
+
+/// The declared-function wrapper adds nothing to its core: every read is the
+/// core's, reached through this one pointer.
+impl std::ops::Deref for VerifiedResolvedFunctionV1 {
+    type Target = VerifiedResolvedOwnerCoreV1;
+
+    fn deref(&self) -> &VerifiedResolvedOwnerCoreV1 {
+        &self.core
+    }
+}
+
+/// Reads of any resolved owner, declared function or Script alike.
+impl VerifiedResolvedOwnerCoreV1 {
 
     pub const fn owner(&self) -> FunctionOwnerIdV1 {
-        self.core.data.owner
+        self.data.owner
     }
 
     pub const fn function_origin(&self) -> FunctionOriginV1 {
-        self.core.data.function_origin
+        self.data.function_origin
     }
 
     pub const fn source_kind(&self) -> super::SemanticOwnerSourceKindV1 {
-        self.core.data.root_profile.source_kind()
+        self.data.root_profile.source_kind()
     }
 
     pub const fn source_site_inventory(&self) -> &VerifiedResolvedSourceSiteInventoryV1 {
-        &self.core.source_sites
+        &self.source_sites
     }
 
     pub(crate) const fn root_profile(&self) -> SemanticOwnerRootProfileV1 {
-        self.core.data.root_profile
+        self.data.root_profile
     }
 
     pub const fn function_scope(&self) -> ScopeId {
-        self.core.data.function_scope
+        self.data.function_scope
     }
 
     pub const fn function_region(&self) -> RegionId {
-        self.core.data.function_region
+        self.data.function_region
     }
 
     pub(crate) const fn lowering_roots(&self) -> ResolvedFunctionLoweringRootsV1 {
-        self.core.lowering_roots
+        self.lowering_roots
     }
 
 
     pub fn binding(&self, id: BindingRefV1) -> Option<&ResolvedBindingRecordV1> {
-        (id.owner() == self.core.data.owner)
-            .then(|| self.core.data.bindings.get(&id.binding()))
+        (id.owner() == self.data.owner)
+            .then(|| self.data.bindings.get(&id.binding()))
             .flatten()
     }
 
     pub(crate) fn bindings(
         &self,
     ) -> impl Iterator<Item = (BindingRefV1, &ResolvedBindingRecordV1)> {
-        self.core
+        self
             .data
             .bindings
             .iter()
-            .map(|(binding, record)| (BindingRefV1::new(self.core.data.owner, *binding), record))
+            .map(|(binding, record)| (BindingRefV1::new(self.data.owner, *binding), record))
     }
 
     pub fn scope(&self, id: ScopeId) -> Option<&ResolvedScopeRecordV1> {
-        (id.owner() == self.core.data.owner)
-            .then(|| self.core.data.scopes.get(&id))
+        (id.owner() == self.data.owner)
+            .then(|| self.data.scopes.get(&id))
             .flatten()
     }
 
     pub(crate) fn scopes(&self) -> impl Iterator<Item = (ScopeId, &ResolvedScopeRecordV1)> {
-        self.core
+        self
             .data
             .scopes
             .iter()
@@ -241,13 +255,13 @@ impl VerifiedResolvedFunctionV1 {
     }
 
     pub fn region(&self, id: RegionId) -> Option<&ResolvedRegionRecordV1> {
-        (id.owner() == self.core.data.owner)
-            .then(|| self.core.data.regions.get(&id))
+        (id.owner() == self.data.owner)
+            .then(|| self.data.regions.get(&id))
             .flatten()
     }
 
     pub(crate) fn regions(&self) -> impl Iterator<Item = (RegionId, &ResolvedRegionRecordV1)> {
-        self.core
+        self
             .data
             .regions
             .iter()
@@ -255,71 +269,68 @@ impl VerifiedResolvedFunctionV1 {
     }
 
     pub fn declaration_binding(&self, site: &SourceBindingSiteV1) -> Option<BindingRefV1> {
-        self.core.data.declarations.get(site).copied()
+        self.data.declarations.get(site).copied()
     }
 
     pub(crate) fn declaration_sites(&self) -> impl Iterator<Item = &SourceBindingSiteV1> {
-        self.core.data.declarations.keys()
+        self.data.declarations.keys()
     }
 
     pub fn variable_ref(&self, site: &SourceExprSiteV1) -> Option<ResolvedLexicalRefV1> {
-        self.core.data.variable_uses.get(site).copied()
+        self.data.variable_uses.get(site).copied()
     }
 
     pub(crate) fn variable_refs(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedLexicalRefV1)> {
-        self.core.data.variable_uses.iter()
+        self.data.variable_uses.iter()
     }
 
     pub fn assignment_target(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&ResolvedAssignmentTargetV1> {
-        self.core.data.assignment_targets.get(site)
+        self.data.assignment_targets.get(site)
     }
 
     pub(crate) fn assignment_targets(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedAssignmentTargetV1)> {
-        self.core.data.assignment_targets.iter()
+        self.data.assignment_targets.iter()
     }
 
     pub(crate) fn direct_call_target(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<ResolvedDirectCallTargetV1> {
-        self.core.data.direct_call_targets.get(site).copied()
+        self.data.direct_call_targets.get(site).copied()
     }
 
 
     pub(crate) fn direct_call_observations(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedDirectCallObservationV1)> {
-        self.core.data.direct_call_observations.iter()
+        self.data.direct_call_observations.iter()
     }
 
     pub(crate) fn brand_call_relations(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &VerifiedBrandCallSourceRelationV1)> {
-        self.core.data.brand_call_relations.iter()
+        self.data.brand_call_relations.iter()
     }
 
-    pub(crate) fn expression_sites(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
-        self.core.source_sites.expression_sites()
-    }
 
     pub(crate) fn explicit_extern_calls(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedExplicitExternCallV1)> {
-        self.core.data.explicit_extern_calls.iter()
+        self.data.explicit_extern_calls.iter()
     }
 
     pub(crate) fn method_call(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&VerifiedResolvedMethodCallSourceV1> {
-        self.core.data.method_calls.get(site).map(std::sync::Arc::as_ref)
+        self.data.method_calls.get(site).map(std::sync::Arc::as_ref)
     }
 
     /// Read the immediate parent method and its checked actual by source site.
@@ -365,7 +376,7 @@ impl VerifiedResolvedFunctionV1 {
         &self,
         parent: &[SourcePathSegmentV1],
     ) -> Result<Option<&VerifiedResolvedMethodCallSourceV1>, ()> {
-        let Some(call) = self.core.data.method_calls.get(parent).map(std::sync::Arc::as_ref) else {
+        let Some(call) = self.data.method_calls.get(parent).map(std::sync::Arc::as_ref) else {
             return Ok(None);
         };
         (call.owner() == self.owner() && call.site().node().segments() == parent)
@@ -378,45 +389,42 @@ impl VerifiedResolvedFunctionV1 {
     pub(crate) fn method_call_source_v1(
         &self, site: &SourceExprSiteV1,
     ) -> Option<&std::sync::Arc<VerifiedResolvedMethodCallSourceV1>> {
-        self.core.data.method_calls.get(site)
+        self.data.method_calls.get(site)
     }
 
     pub(crate) fn method_calls(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &VerifiedResolvedMethodCallSourceV1)> {
-        self.core.data.method_calls.iter().map(|(site, source)| (site, source.as_ref()))
+        self.data.method_calls.iter().map(|(site, source)| (site, source.as_ref()))
     }
 
     pub(crate) fn direct_call_observation(
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<&ResolvedDirectCallObservationV1> {
-        self.core.data.direct_call_observations.get(site)
+        self.data.direct_call_observations.get(site)
     }
 
     pub(crate) const fn expression_source(&self) -> &ResolvedExpressionSourceInventoryV1 {
-        &self.core.data.expression_source
+        &self.data.expression_source
     }
 
     pub fn resolved_exit(&self, site: &ResolvedExitSiteV1) -> Option<&ResolvedExitRecordV1> {
-        self.core.data.resolved_exits.get(site)
+        self.data.resolved_exits.get(site)
     }
 
     pub(crate) fn resolved_exits(
         &self,
     ) -> impl Iterator<Item = (&ResolvedExitSiteV1, &ResolvedExitRecordV1)> {
-        self.core.data.resolved_exits.iter()
+        self.data.resolved_exits.iter()
     }
 
     pub fn binding_count(&self) -> usize {
-        self.core.data.bindings.len()
+        self.data.bindings.len()
     }
 
 
 
-    pub fn normalized_graph(&self) -> &NormalizedResolvedFunctionGraphV1 {
-        &self.core.normalized
-    }
 
     /// The exact lexical scope created for an original naked block body.
     pub(crate) fn program_body_scope(
@@ -468,8 +476,8 @@ impl VerifiedResolvedFunctionV1 {
         &self,
         site: &super::source_site::SourceNodeSiteV1,
     ) -> Option<ScopeId> {
-        let region = super::verifier::exact_source_region_v1(&self.core.data, site)?;
-        self.core.data.regions.get(&region)?.lexical_scope()
+        let region = super::verifier::exact_source_region_v1(&self.data, site)?;
+        self.data.regions.get(&region)?.lexical_scope()
     }
 
     pub(crate) fn block_expr_scope_region_pair(
@@ -477,13 +485,12 @@ impl VerifiedResolvedFunctionV1 {
         owner: FunctionOwnerIdV1,
         site: &SourceExprSiteV1,
     ) -> Result<ResolvedScopeRegionPairV1, ResolvedScopeRegionLookupErrorV1> {
-        if owner != self.core.data.owner {
+        if owner != self.data.owner {
             return Err(ResolvedScopeRegionLookupErrorV1::ForeignOwner);
         }
         let path = SourcePathV1::from_node(site.node());
         let origin = path.child(SourcePathSegmentV1::BlockExprPreludeRoot).node();
         let matching_regions = self
-            .core
             .data
             .regions
             .iter()
@@ -519,6 +526,16 @@ impl VerifiedResolvedFunctionV1 {
     }
 }
 
+/// The Script wrapper's own reads are its root rules; every other read is
+/// its core's.
+impl std::ops::Deref for VerifiedResolvedScriptV1 {
+    type Target = VerifiedResolvedOwnerCoreV1;
+
+    fn deref(&self) -> &VerifiedResolvedOwnerCoreV1 {
+        &self.core
+    }
+}
+
 impl VerifiedResolvedScriptV1 {
     pub(crate) fn from_canonical_data(
         data: ResolvedFunctionDataV1,
@@ -549,25 +566,9 @@ impl VerifiedResolvedScriptV1 {
         &self.body_shape
     }
 
-    pub(crate) fn method_calls(
-        &self,
-    ) -> impl Iterator<Item = (&SourceExprSiteV1, &VerifiedResolvedMethodCallSourceV1)> {
-        self.core.data.method_calls.iter().map(|(site, source)| (site, source.as_ref()))
-    }
 
-    pub(crate) const fn expression_source(&self) -> &ResolvedExpressionSourceInventoryV1 {
-        &self.core.data.expression_source
-    }
 
-    pub(crate) fn declaration_binding(&self, site: &SourceBindingSiteV1) -> Option<BindingRefV1> {
-        self.core.data.declarations.get(site).copied()
-    }
 
-    pub(crate) fn brand_call_relations(
-        &self,
-    ) -> impl Iterator<Item = (&SourceExprSiteV1, &VerifiedBrandCallSourceRelationV1)> {
-        self.core.data.brand_call_relations.iter()
-    }
 
     pub(crate) fn record_literal_demands(&self) -> impl Iterator<Item = (&SourceExprSiteV1, u32)> {
         self.record_literal_demands

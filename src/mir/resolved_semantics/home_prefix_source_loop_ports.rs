@@ -325,7 +325,7 @@ pub(crate) fn verify_incoming(
     }
     let flow = locals
         .input
-        .function()
+        .core()
         .expression_source()
         .value_flow()
         .ok_or("source Loop value flow missing")?;
@@ -466,20 +466,20 @@ impl SourceLoopScanSummaryV1 {
 }
 
 fn crossed_scopes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &RetainedCallableLoopSourceV1,
     start: ScopeId,
 ) -> Option<Box<[ScopeId]>> {
     let target = input
-        .function()
+        .core()
         .loop_region_bundle(source.site())
         .ok()?
         .loop_pair()
         .scope();
-    if input.function().scope(target)?.kind() != ScopeKindV1::LoopBody {
+    if input.core().scope(target)?.kind() != ScopeKindV1::LoopBody {
         return None;
     }
-    let mut crossed = input.function().scopes_until(start, target)?;
+    let mut crossed = input.core().scopes_until(start, target)?;
     crossed.push(target);
     Some(crossed.into_boxed_slice())
 }
@@ -496,7 +496,7 @@ impl PrefixLocalFlow<'_> {
         unavailable: &Option<super::super::super::HomePrefixUnavailableV1>,
     ) -> Option<bool> {
         let context = self.source_loop.as_ref()?;
-        let function = self.input.function();
+        let function = self.input.core();
         let record = function.resolved_exit(&ResolvedExitSiteV1::Statement(site.clone()))?;
         let (target, kind) = match (record.origin(), record.transfer()) {
             (Origin::ExplicitBreak, Transfer::Break { target_loop }) => {
@@ -543,7 +543,7 @@ impl PrefixLocalFlow<'_> {
         };
         let Some(bundle) = self
             .input
-            .function()
+            .core()
             .loop_region_bundle(context.source.site())
             .ok()
         else {
@@ -577,7 +577,7 @@ impl PrefixLocalFlow<'_> {
         let mut seen = BTreeSet::new();
         let mut normal_ends = Vec::new();
         for home in homes.iter().rev() {
-            let Some(binding) = self.input.function().binding(home.binding()) else {
+            let Some(binding) = self.input.core().binding(home.binding()) else {
                 return false;
             };
             if home.owner() != self.input.owner() || !seen.insert(home.binding()) {
@@ -587,7 +587,7 @@ impl PrefixLocalFlow<'_> {
                 normal_ends.push(home.clone());
             }
         }
-        let function = self.input.function();
+        let function = self.input.core();
         let crosses_program = crossed.iter().any(|&scope| function.program_body_root(scope).is_some());
         let unavailable = if crosses_program
             && self.has_conditional_text_end_v1(&crossed, !normal_ends.is_empty(), &[])

@@ -17,7 +17,7 @@ impl<'source> PrefixLocalFlow<'source> {
             if binding.owner() != self.input.owner()
                 || self
                     .input
-                    .function()
+                    .core()
                     .declaration_binding(&super::super::SourceBindingSiteV1::Parameter { index: ordinal })
                     != Some(binding)
                 || self.locals.contains_key(&binding)
@@ -73,7 +73,7 @@ impl<'source> PrefixLocalFlow<'source> {
         count
             == self
                 .input
-                .function()
+                .core()
                 .declaration_sites()
                 .filter(|site| matches!(site, super::super::SourceBindingSiteV1::Parameter { .. }))
                 .count()
@@ -86,18 +86,18 @@ impl<'source> PrefixLocalFlow<'source> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<BindingRefV1> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         if !self.opaque_formals.contains(&binding) {
             return None;
         }
         let crate::mir::resolved_semantics::BindingKindV1::Parameter { index } =
-            self.input.function().binding(binding)?.kind()
+            self.input.core().binding(binding)?.kind()
         else {
             return None;
         };
-        (self.input.function().declaration_binding(&super::super::SourceBindingSiteV1::Parameter { index })
+        (self.input.core().declaration_binding(&super::super::SourceBindingSiteV1::Parameter { index })
             == Some(binding))
             .then_some(binding)
     }
@@ -127,7 +127,7 @@ impl<'source> PrefixLocalFlow<'source> {
         if receiver.owner() != self.input.owner()
             || self
                 .input
-                .function()
+                .core()
                 .declaration_binding(&super::super::SourceBindingSiteV1::Receiver)
                 != Some(receiver)
             || self.locals.contains_key(&receiver)

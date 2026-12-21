@@ -3,7 +3,7 @@ use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 pub(crate) fn issue_receiver_local_call(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -20,7 +20,7 @@ pub(crate) fn issue_receiver_local_call(
         return None;
     }
     let Some((observed_site, call)) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed_site, _)| *observed_site == site.site())
     else {
@@ -37,7 +37,7 @@ pub(crate) fn issue_receiver_local_call(
             ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(
                 binding
             )) if binding.owner() == input.owner()
-                && input.function().binding(binding).is_some_and(|row|
+                && input.core().binding(binding).is_some_and(|row|
                     matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Receiver))
         )
     {
@@ -69,7 +69,7 @@ mod tests {
             crate::mir::compiler::VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
         let input = unit.root_function_input().unwrap();
         let row = input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .next()

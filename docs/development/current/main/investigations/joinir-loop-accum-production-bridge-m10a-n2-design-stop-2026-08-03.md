@@ -128,7 +128,7 @@ The portable producer currently consumes
 `VerifiedSelectedLoopRecipeDemandV1`, which requires one matching execution
 frame, one resolved source identity, and one structural-facts payload. The
 existing AST-to-structural projector consumes
-`ResolvedFunctionLoweringInputV1` plus `LocatedStmtV1`; `route_loop` currently
+`ResolvedOwnerLoweringInputV1` plus `LocatedStmtV1`; `route_loop` currently
 receives only `LoopRouteContext` and a mutable `MirBuilder`. A bridge must not
 re-resolve the AST, reconstruct names, or manufacture a frame key at the
 router. If the resolved source capability is not available at the caller, the
@@ -277,7 +277,7 @@ Change:
 Contract:
 : The caller must run inside `CanonicalModuleLoweringSessionV1`'s unpublished
   candidate and consume the co-sealed profile once. `LocatedStmtV1` and
-  `ResolvedFunctionLoweringInputV1` may be used only at the issuer boundary;
+  `ResolvedOwnerLoweringInputV1` may be used only at the issuer boundary;
   the physicalizer receives Recipe/JoinSig plus owner-issued projections and
   never re-resolves AST, names, or routes. Binding/input/role projections must
   come from the same resolved function owner and existing

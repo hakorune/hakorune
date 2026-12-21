@@ -13,7 +13,7 @@
 use super::*;
 use crate::mir::compiler::located::{LocatedBodyV1, LocatedStmtV1};
 use crate::mir::resolved_semantics::{
-    BodyChildRoleV1, ExprChildRoleV1, VerifiedResolvedFunctionV1,
+    BodyChildRoleV1, ExprChildRoleV1,
 };
 
 enum CompletingTerminalKindV1 {
@@ -22,14 +22,14 @@ enum CompletingTerminalKindV1 {
 }
 
 pub(super) fn verify_generalized_return_completion(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     body: &LocatedBodyV1<'_>,
     declared_result: DeclaredFunctionResultContractV1,
     target_function: RegionId,
     terminal: &LocatedStmtV1<'_>,
     exits: &[(&ResolvedExitSiteV1, &ResolvedExitRecordV1)],
 ) -> Result<VerifiedFunctionCompletionV1, FunctionCompletionVerificationErrorV1> {
-    let product = input.function();
+    let product = input.core();
     let mut sites = Vec::with_capacity(exits.len());
     let mut common_value = None;
     for (exit_site, exit) in exits.iter().copied() {
@@ -162,7 +162,7 @@ pub(super) fn verify_generalized_return_completion(
 }
 
 fn seal_explicit_return_set(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     declared_result: DeclaredFunctionResultContractV1,
     target_function: RegionId,
     sites: Vec<SourceStmtSiteV1>,
@@ -198,8 +198,8 @@ fn seal_explicit_return_set(
 /// sealed non-fallthrough proof (literal `true` condition plus no `Break`
 /// transfer targeting its region).
 fn completing_terminal(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<Option<CompletingTerminalKindV1>, FunctionCompletionVerificationErrorV1> {
     match stmt.node() {
@@ -213,8 +213,8 @@ fn completing_terminal(
 }
 
 fn body_terminal_completes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body: &LocatedBodyV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     let Some(last) = body.statements().len().checked_sub(1) else {
@@ -227,8 +227,8 @@ fn body_terminal_completes(
 }
 
 fn stmt_completes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     match stmt.node() {
@@ -240,8 +240,8 @@ fn stmt_completes(
 }
 
 fn if_completes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     let ASTNode::If { else_body, .. } = stmt.node() else {
@@ -269,8 +269,8 @@ fn if_completes(
 /// `loop(true)` with no `Break` transfer targeting its region never falls
 /// through: every iteration either continues, returns, or diverges.
 fn loop_never_falls_through(
-    input: ResolvedFunctionLoweringInputV1<'_>,
-    product: &VerifiedResolvedFunctionV1,
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
     if !matches!(stmt.node(), ASTNode::Loop { .. }) {

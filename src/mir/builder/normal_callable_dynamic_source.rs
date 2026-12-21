@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     project_source_node_v1, BindingKindV1, BindingOriginV1, BindingRefV1,
@@ -115,7 +115,7 @@ impl VerifiedSourceBackedDynamicCallableV1 {
 pub(super) struct SourceBackedDynamicCallableIssuerV1;
 
 pub(in crate::mir) fn issue_source_backed_dynamic_callable_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
 ) -> Result<VerifiedSourceBackedDynamicCallableV1, String> {
     SourceBackedDynamicCallableIssuerV1::issue_from_resolved_input(input)
         .map_err(|error| format!("{error:?}"))
@@ -127,7 +127,7 @@ impl SourceBackedDynamicCallableIssuerV1 {
         forest: &VerifiedSemanticOwnerForestV1,
         projection: &VerifiedSourceProjectionV1,
     ) -> Result<VerifiedSourceBackedDynamicCallableV1, SourceBackedDynamicCallableIssueV1> {
-        let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+        let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
             function, forest, projection,
         )
         .map_err(|error| {
@@ -137,7 +137,7 @@ impl SourceBackedDynamicCallableIssuerV1 {
     }
 
     pub(super) fn issue_from_resolved_input(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<VerifiedSourceBackedDynamicCallableV1, SourceBackedDynamicCallableIssueV1> {
         let function = input.source().root();
         let syntax = CallableFunctionSyntaxViewV1::from_function_ast(function)

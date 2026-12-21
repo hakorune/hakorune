@@ -166,13 +166,13 @@ impl BorrowedMulSourceV1 {
     /// Static inventory separately corroborates each retained call's full loan.
     pub(super) fn corroborates(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         draft: &BorrowedFormalUsesDraftV1,
     ) -> bool {
         if self.binary.owner() != input.owner() || !std::ptr::eq(self.envelope, mul_envelope()) {
             return false;
         }
-        let function = input.function();
+        let function = input.core();
         let Some(original) = function.expression_source().binary(self.binary.site()) else {
             return false;
         };
@@ -220,10 +220,10 @@ fn mul_envelope() -> &'static VerifiedDynamicOperatorExecutionEnvelopeV1 {
 }
 
 fn integer_literal(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<i64> {
-    let source = input.function().expression_source();
+    let source = input.core().expression_source();
     match source.literal(site) {
         Some(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
         _ => source.negative_integer_immediate(site),
@@ -231,13 +231,13 @@ fn integer_literal(
 }
 
 fn operand_source(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     guards: &BTreeMap<BindingRefV1, Vec<Rc<CheckedIntegerGuardV1>>>,
     site: &SourceExprSiteV1,
     static_operands: Option<&StaticOperandContextV1<'_>>,
 ) -> Result<Option<BorrowedMulOperandSourceV1>, BorrowedFormalUseDraftErrorV1> {
-    if let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(site) {
+    if let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(site) {
         let Some(formal) = origins.get(&binding) else {
             return Ok(None);
         };
@@ -264,20 +264,20 @@ fn operand_source(
 /// Only borrowed-view Mul needs this product. Stable origin/rebind/capture
 /// closure has already completed in the SAME use-owner prepass.
 pub(super) fn collect_mul_sources(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     guards: &BTreeMap<BindingRefV1, Vec<Rc<CheckedIntegerGuardV1>>>,
     static_operands: Option<&StaticOperandContextV1<'_>>,
 ) -> Result<BTreeMap<SourceExprSiteV1, Rc<BorrowedMulSourceV1>>, BorrowedFormalUseDraftErrorV1> {
     let mut sources = BTreeMap::new();
     for binary in input
-        .function()
+        .core()
         .expression_source()
         .binaries()
         .filter(|row| row.operator() == ResolvedBinaryOperatorV1::Multiply)
     {
         if ![binary.lhs(), binary.rhs()].into_iter().any(|site| {
-            matches!(input.function().variable_ref(site), Some(ResolvedLexicalRefV1::Local(binding))
+            matches!(input.core().variable_ref(site), Some(ResolvedLexicalRefV1::Local(binding))
                 if origins.contains_key(&binding))
         }) {
             continue;
@@ -336,7 +336,7 @@ impl BorrowedFormalUsesDraftV1 {
     /// the SAME product; it grants no callee entry or physical publication.
     pub(in crate::mir::normal_callable_semantic_package) fn mul_source_at(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Result<Option<&Rc<BorrowedMulSourceV1>>, BorrowedFormalUseDraftErrorV1> {
         if site.owner() != input.owner() {
@@ -363,7 +363,7 @@ impl BorrowedFormalUsesDraftV1 {
 
     pub(in crate::mir::normal_callable_semantic_package) fn mul_operand_at(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Result<Option<&BorrowedFormalUseDraftRowV1>, BorrowedFormalUseDraftErrorV1> {
         if site.owner() != input.owner() {
@@ -402,7 +402,7 @@ impl BorrowedFormalUsesDraftV1 {
     /// ALL same-site retained child candidates must name the SAME original Rc.
     pub(in crate::mir::normal_callable_semantic_package) fn static_operand_call_source_at(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
     ) -> Result<Option<&Rc<StaticIncomingSourceV1>>, BorrowedFormalUseDraftErrorV1> {
         if site.owner() != input.owner() {

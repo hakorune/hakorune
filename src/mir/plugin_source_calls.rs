@@ -81,7 +81,7 @@ pub(super) fn issue_local_new_targets_v1(
     let mut registry = None;
     let result = batch
         .try_for_each_lowering_input(|slot, input| {
-            let function = input.function();
+            let function = input.core();
             let expressions = function.expression_source();
             let mut targets = NewSourceTargetsV1::new();
             let mut calls = PluginSourceCallsV1::new();

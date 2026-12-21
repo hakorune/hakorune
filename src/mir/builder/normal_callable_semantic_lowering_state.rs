@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use crate::mir::builder::stmts::CompletedLocalStatementV1;
 use crate::mir::callable_result_representation::VerifiedStaticCallResultPublicationHandoffV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, FunctionOriginV1, ResolvedAssignmentTargetV1, ResolvedLexicalRefV1,
     SemanticOwnerSourceKindV1, SourceBindingSiteV1, SourceNodeSiteV1,

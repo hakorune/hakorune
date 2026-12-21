@@ -48,8 +48,8 @@ impl PrefixLocalFlow<'_> {
         homes: &[super::super::LiveHomeV1],
     ) -> Option<crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1> {
         use crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1;
-        let call = self.input.function().method_call_source_v1(site.site())?;
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(call.receiver_site())? else {
+        let call = self.input.core().method_call_source_v1(site.site())?;
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(call.receiver_site())? else {
             return None;
         };
         if !homes.iter().any(|home| home.is_stable_binding(binding)) {
@@ -101,7 +101,7 @@ impl PrefixLocalFlow<'_> {
     }
 
     pub(super) fn counted_array_map_read_v1(&self, site: &OwnedExprSiteV1) -> Option<super::super::CountedArrayMapReadV1> {
-        let call = self.input.function().method_call_source_v1(site.site())?;
+        let call = self.input.core().method_call_source_v1(site.site())?;
         let holder = self.available_named_array_holder(call.receiver_site())?;
         let index = holder.counted_map_read_index_v1(call)?;
         Some(super::super::CountedArrayMapReadV1 { holder, receiver: call.receiver_site().clone(), index })
@@ -112,7 +112,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<NamedArrayHolderSourceLoanV1> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         let StoredLocal::NamedArrayHolder(source) = self.locals.get(&binding)? else {

@@ -694,7 +694,7 @@ probe.
 
 `normal_callable_semantic_source.rs` owns the selected normal-callable source
 loan. The S0 receipt retains the exact resolver ledger and
-`ResolvedFunctionLoweringInputV1`; the S1 `PreparedCallableLoopIngressV1`
+`ResolvedOwnerLoweringInputV1`; the S1 `PreparedCallableLoopIngressV1`
 consumes that receipt together with one existing logical callable Loop product
 and checks owner/origin/Loop frame/scope identity before any Builder effect.
 This is still a Builder-free ingress: it does not allocate physical IDs, open a

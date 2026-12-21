@@ -6,7 +6,7 @@ use super::borrowed_formal_source::PreparedBorrowedFormalIngressV1;
 use super::borrowed_formal_uses::BorrowedMulSourceV1;
 use super::*;
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1;

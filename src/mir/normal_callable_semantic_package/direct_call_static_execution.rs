@@ -169,7 +169,7 @@ impl DirectCallDispositionLoansV1 {
         let mut additions = Vec::new();
         for (&owner, (slot, caller)) in &owners {
             batch.with_lowering_input(*slot, |input| -> Result<(), String> {
-                for (site, _) in input.function().method_calls() {
+                for (site, _) in input.core().method_calls() {
                     let site = OwnedExprSiteV1::new(owner, site.clone());
                     let Some(observation) = ledger.local_call_for_owner(owner, site.site())
                         .filter(|local| local.local_binding().is_some())
@@ -279,7 +279,7 @@ mod tests {
             let declaration = package.batch().declarations().find(|row| row.identity().same_as(main.parser_identity())).unwrap();
             let actual = package.direct_call_loans.as_ref().is_some_and(|loans| loans.has_static_execution_for_owner_v1(declaration.owner()));
             let details = package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-                input.function().method_calls().map(|(site, _)| {
+                input.core().method_calls().map(|(site, _)| {
                     let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
                     format!("site={owned:?} local={:?} original={:?}", package.ordinary_new_claim_ledger.local_call_for_owner(input.owner(), site),
                         package.ordinary_new_claim_ledger.borrow_original_static_source_v1(&owned))

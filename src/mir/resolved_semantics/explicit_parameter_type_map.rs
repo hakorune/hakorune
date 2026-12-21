@@ -9,7 +9,7 @@ use crate::mir::compiler::VerifiedResolvedSourceUnitV1;
 
 use super::{
     BindingKindV1, BindingOriginV1, BindingRefV1, CallableFunctionSyntaxViewV1, FunctionOriginV1,
-    SemanticOwnerSourceKindV1, SourceBindingSiteV1, VerifiedResolvedFunctionV1,
+    SemanticOwnerSourceKindV1, SourceBindingSiteV1,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,7 +36,7 @@ pub(crate) struct VerifiedExplicitParameterSourceReceiptV1<'a> {
     source_owner: super::FunctionOwnerIdV1,
     source_origin: FunctionOriginV1,
     source_kind: SemanticOwnerSourceKindV1,
-    function: &'a VerifiedResolvedFunctionV1,
+    function: &'a super::VerifiedResolvedOwnerCoreV1,
 }
 
 impl<'a> VerifiedExplicitParameterSourceReceiptV1<'a> {
@@ -51,9 +51,9 @@ impl<'a> VerifiedExplicitParameterSourceReceiptV1<'a> {
         Ok(Self {
             source,
             source_owner: input.owner(),
-            source_origin: input.function().function_origin(),
-            source_kind: input.function().source_kind(),
-            function: input.function(),
+            source_origin: input.core().function_origin(),
+            source_kind: input.core().source_kind(),
+            function: input.core(),
         })
     }
 
@@ -62,7 +62,7 @@ impl<'a> VerifiedExplicitParameterSourceReceiptV1<'a> {
         source_owner: super::FunctionOwnerIdV1,
         source_origin: FunctionOriginV1,
         source_kind: SemanticOwnerSourceKindV1,
-        function: &'a VerifiedResolvedFunctionV1,
+        function: &'a super::VerifiedResolvedOwnerCoreV1,
     ) -> Self {
         Self {
             source,
@@ -223,9 +223,9 @@ static box Fixture {
         VerifiedExplicitParameterSourceReceiptV1::from_test_parts(
             CallableFunctionSyntaxViewV1::from_function_ast(ast).expect("function view"),
             input.owner(),
-            input.function().function_origin(),
-            input.function().source_kind(),
-            input.function(),
+            input.core().function_origin(),
+            input.core().source_kind(),
+            input.core(),
         )
     }
 
@@ -306,9 +306,9 @@ static box Fixture {
         let receipt = VerifiedExplicitParameterSourceReceiptV1::from_test_parts(
             source,
             source_input.owner(),
-            source_input.function().function_origin(),
-            source_input.function().source_kind(),
-            input.function(),
+            source_input.core().function_origin(),
+            source_input.core().source_kind(),
+            input.core(),
         );
         assert_eq!(
             issue_explicit_parameter_type_map_v1(receipt),

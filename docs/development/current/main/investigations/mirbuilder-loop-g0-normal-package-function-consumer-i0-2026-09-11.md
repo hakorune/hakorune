@@ -36,7 +36,7 @@ VerifiedFinalCallableProgramSourceV1
 ```
 
 The package batch row is the only source-backed function input. The consumer
-must use the exact `ResolvedFunctionLoweringInputV1` and source identity lent
+must use the exact `ResolvedOwnerLoweringInputV1` and source identity lent
 by `with_selected_lowering_input`; it must not call
 `VerifiedResolvedSourceUnitV1::resolve_function` on `package.source_ast()` or
 reconstruct a module input. The existing Generic G0 policy handoff, source

@@ -150,10 +150,10 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn install_stored_get_v1(
         &mut self,
         frame: std::rc::Rc<super::super::MapFieldGetLocalV1>,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> bool {
         if !std::ptr::eq(input.forest(), self.input.forest())
-            || !std::ptr::eq(input.function(), self.input.function())
+            || !std::ptr::eq(input.core(), self.input.core())
             || !matches!((input.body_shape(), self.input.body_shape()), (Some(a), Some(b)) if std::ptr::eq(a, b))
             || !frame.matches_input(input) { return false; }
         self.store(frame.binding(), StoredLocal::StoredMapGet(frame));
@@ -166,7 +166,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<std::rc::Rc<super::super::MapFieldGetLocalV1>> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         let StoredLocal::StoredMapGet(frame) = self.locals.get(&binding)? else {
@@ -190,7 +190,7 @@ impl PrefixLocalFlow<'_> {
         if !prefix_known || call.owner() != self.input.owner() {
             return None;
         }
-        let original = self.input.function().method_call_source_v1(call.site())?;
+        let original = self.input.core().method_call_source_v1(call.site())?;
         let read = self.current_dynamic_argument_read_v1(original.receiver_site(), homes)?;
         read.is_lexical_dynamic_carrier_v1().then_some(ObservedCallReceiverV1::Carrier(read))
     }
@@ -215,7 +215,7 @@ impl PrefixLocalFlow<'_> {
         let frame = self.stored_dynamic_initializer_v1(binding)?;
         let definition = frame.source().nodes().first()?.site();
         let origin = flow.alias_origin_with_expression_boundary(value,
-            |site| self.input.function().variable_ref(site), |site| site == definition)?;
+            |site| self.input.core().variable_ref(site), |site| site == definition)?;
         if !matches!(flow.origin(origin), Some(crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Expression(site))
             if site == definition) { return None; }
         (frame.is_dynamic_value()
@@ -250,7 +250,7 @@ impl PrefixLocalFlow<'_> {
             // The outer Call completes this single initializer after all child
             // Calls. Multiple LOCAL initializers need finer event ordering.
             let SourceBindingSiteV1::Local { statement, .. } = loan.declaration() else { return false; };
-            if self.input.function().expression_source().initializers().filter(|row|
+            if self.input.core().expression_source().initializers().filter(|row|
                 matches!(row.declaration_site(), SourceBindingSiteV1::Local { statement: original, .. }
                     if original == statement)).count() != 1 { return false; }
         }
@@ -287,7 +287,7 @@ impl PrefixLocalFlow<'_> {
         &self, call: &OwnedExprSiteV1, prefix_known: bool,
     ) -> Option<super::super::DeclaredReadReceiverV1> {
         if !prefix_known || call.owner() != self.input.owner() { return None; }
-        let receiver = self.input.function().method_call_source_v1(call.site())?.receiver_site();
+        let receiver = self.input.core().method_call_source_v1(call.site())?.receiver_site();
         let super::super::NullableResultReferenceV1::DeclaredFrom(view) = self.nullable_result_reference_v1(receiver)? else { return None; };
         let exclusion = if view.payload_nonnull() { None } else {
             if !self.nonnull.contains(&view.binding()) { return None; }
@@ -302,7 +302,7 @@ impl PrefixLocalFlow<'_> {
         let crate::mir::resolved_semantics::BodyExpressionShapeV1::Me { receiver: crate::mir::resolved_semantics::BodyMeReceiverV1::Lexical(binding), .. } = self.input.body_shape()?.expression_shape(site)? else { return None; };
         let entry = self.entry_receiver.as_ref()?;
         (entry.binding == *binding && entry.owner == self.input.owner() && self.is_self_rooted_handle(*binding)
-            && self.input.function().declaration_binding(&SourceBindingSiteV1::Receiver) == Some(*binding)).then_some(*binding)
+            && self.input.core().declaration_binding(&SourceBindingSiteV1::Receiver) == Some(*binding)).then_some(*binding)
     }
 
     /// Select original read provenance even after interference; selection does
@@ -334,7 +334,7 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn install_declared_read_alias_v1(
         &mut self, binding: BindingRefV1, site: &SourceExprSiteV1,
     ) -> bool {
-        let Some(ResolvedLexicalRefV1::Local(original)) = self.input.function().variable_ref(site) else { return false; };
+        let Some(ResolvedLexicalRefV1::Local(original)) = self.input.core().variable_ref(site) else { return false; };
         let Some(StoredLocal::BorrowedNullable(state)) = self.locals.get(&original) else { return false; };
         let matches = match &state.origin {
             BorrowedReadOriginV1::Call(loan) => super::super::BorrowedResultReadV1::issue_v1(self.input, loan, site).is_some(),
@@ -369,7 +369,7 @@ impl PrefixLocalFlow<'_> {
     ) -> Option<super::super::NullableResultReferenceV1> {
         use super::super::NullableResultReferenceV1 as Reference;
         if let Some(frame) = self.stored_get_reference_v1(site) { return Some(Reference::StoredMapGet(frame)); }
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else { return None; };
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else { return None; };
         let StoredLocal::BorrowedNullable(state) = self.locals.get(&binding)? else { return None; };
         if !state.read_valid || !state.is_declared_read_v1()
             || !state.loans().all(|loan| self.declared_read_support_live_v1(loan)) { return None; }
@@ -391,7 +391,7 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn invalidate_declared_read_write_v1(
         &mut self, receiver: &SourceExprSiteV1,
     ) {
-        let root = self.input.function().variable_ref(receiver).and_then(|reference| match reference {
+        let root = self.input.core().variable_ref(receiver).and_then(|reference| match reference {
             ResolvedLexicalRefV1::Local(binding) => match self.locals.get(&binding) {
                 Some(StoredLocal::Home { acquisition, .. }) => Some((binding, acquisition.clone())),
                 Some(StoredLocal::Handle(root)) => self.home_acquisition(*root).map(|site| (*root, site.clone())),
@@ -442,7 +442,7 @@ impl PrefixLocalFlow<'_> {
         site: &SourceExprSiteV1,
         loan: &BorrowedNullableLocalSourceLoanV1,
     ) -> bool {
-        self.input.function().variable_ref(site)
+        self.input.core().variable_ref(site)
             == Some(ResolvedLexicalRefV1::Local(loan.destination()))
             && loan.is_map_slot()
             && loan.destination().owner() == self.input.owner()
@@ -457,7 +457,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<super::super::BorrowedNullableReturnV1> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else { return None; };
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else { return None; };
         let StoredLocal::BorrowedNullable(state) = self.locals.get(&binding)? else { return None; };
         let loan = state.single_loan()?;
         if loan.is_declared_read_v1() {

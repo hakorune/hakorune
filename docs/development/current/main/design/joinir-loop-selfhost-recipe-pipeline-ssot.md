@@ -65,7 +65,7 @@ Related:
 Decision: retain the existing Generic G0 source parent and caller-zero
 producer, but do not promote them to a production implementation row.
 
-Source authority + canonical issuer: `ResolvedFunctionLoweringInputV1` and
+Source authority + canonical issuer: `ResolvedOwnerLoweringInputV1` and
 resolver/source facts enter `generic_g0_source_parent.rs`; the existing
 `issue_generic_g0_source_parent_v1()` co-seals the selected family, demand,
 Recipe, source relations, ABI, effect, Completion, and body coverage. The

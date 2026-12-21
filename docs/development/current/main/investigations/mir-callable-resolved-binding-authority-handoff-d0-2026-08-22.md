@@ -161,7 +161,7 @@ this Decision.
 
 1. Add a pre-effect source-to-plan seam at the ordinary cataloged-static
    source-backed caller. It must consume the existing
-   `ResolvedFunctionLoweringInputV1` once and retain the existing
+   `ResolvedOwnerLoweringInputV1` once and retain the existing
    `CanonicalTrivialBindingSsaPlanV1` only inside the lowering callback.
 2. Reuse the existing canonical trivial lowerer and resolved function session.
    Parameter declarations and the final return must be published through the

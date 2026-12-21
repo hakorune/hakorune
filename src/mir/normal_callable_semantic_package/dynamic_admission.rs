@@ -3,7 +3,7 @@ use crate::mir::compiler::dynamic_full_body_source::{
     DynamicFullBodySourceRoleV1, DynamicFullBodySourceSiteV1,
     VerifiedDynamicLoopFullBodySourceInventoryV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_control_flow::{
     verify_function_completion_v1, FunctionCompletionVerificationErrorV1,
 };
@@ -52,7 +52,7 @@ pub(in crate::mir) enum DynamicCallableAdmissionIssueV1 {
 }
 
 pub(super) fn admit_dynamic_callable_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
 ) -> Result<DynamicCallableAdmissionV1, DynamicCallableAdmissionIssueV1> {
     let ledger = input
         .forest()

@@ -246,7 +246,7 @@ impl OrdinaryNewResultClassClaimsV1 {
             .ok_or("mixed-local/actual-root")?;
         let kind = batch
             .with_lowering_input(source.caller_slot, |input| {
-                input.function().binding(support).map(|row| row.kind())
+                input.core().binding(support).map(|row| row.kind())
             })
             .map_err(|_| "mixed-local/caller-input")?
             .ok_or("mixed-local/actual-binding")?;
@@ -268,7 +268,7 @@ impl OrdinaryNewResultClassClaimsV1 {
                 let acquisition = batch
                     .with_lowering_input(source.caller_slot, |input| {
                         let mut rows = input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .filter(|row| row.binding() == support);

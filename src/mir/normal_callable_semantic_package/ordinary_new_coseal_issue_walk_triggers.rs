@@ -4,22 +4,22 @@ use super::{
     terminal_home, BindingRefV1, OrdinaryNewCandidate, OrdinaryNewCoSealIssueV1, OwnedExprSiteV1,
     VerifiedInstanceConstructorSemanticBatchV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 
-pub(super) fn has_explicit_copy_source_v1(input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
-    input.function().expression_source().unaries().any(|row|
+pub(super) fn has_explicit_copy_source_v1(input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
+    input.core().expression_source().unaries().any(|row|
         row.is_explicit_copy_v1())
 }
 
 /// Publication requires original operand evidence for raw scalar operations
 /// that the ordinary prefix cannot publish on its own.
-pub(super) fn requires_scalar_operation_walk_v1(input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+pub(super) fn requires_scalar_operation_walk_v1(input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
     use crate::mir::resolved_semantics::{
         borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1,
         home_new_prefix::ExpressionScalarOperationLoanV1,
     };
 
-    input.function().expression_source().binaries().any(|row| {
+    input.core().expression_source().binaries().any(|row| {
         matches!(
             ExpressionScalarOperationLoanV1::original_integer_operator_law_v1(row.operator()),
             Some((crate::mir::BinaryOp::Sub | crate::mir::BinaryOp::Div | crate::mir::BinaryOp::Mod, _))
@@ -27,7 +27,7 @@ pub(super) fn requires_scalar_operation_walk_v1(input: ResolvedFunctionLoweringI
     })
 }
 
-pub(super) fn has_print_expression_v1(input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+pub(super) fn has_print_expression_v1(input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
     input.body_shape().is_some_and(|shape| {
         shape.statements().iter().any(|statement| {
             matches!(
@@ -60,7 +60,7 @@ pub(super) fn needs_declaration_walk_v1(
 }
 
 pub(super) fn has_map_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     has_map_formal: impl FnOnce() -> bool,
 ) -> bool {
     input.body_shape().is_some_and(|shape| {
@@ -76,14 +76,14 @@ pub(super) fn has_map_v1(
 /// A me object-field initializer needs the verified walk's staged Alias
 /// proof, which the plain seed / route-decision FieldGet cannot issue.
 pub(super) fn has_me_object_field_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     candidates: &[OrdinaryNewCandidate],
     coverage: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
     receiver_proof: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
 ) -> Result<bool, OrdinaryNewCoSealIssueV1> {
     let owner = input.owner();
-    let function = input.function();
+    let function = input.core();
     let mut found = false;
     if let Some((me, _)) = receiver_proof {
         if let Some(shape) = input.body_shape() {
@@ -145,14 +145,14 @@ pub(super) fn has_me_object_field_read_v1(
 /// the canonical verified root flow. Only original initializer/fact membership
 /// selects the walk; no new local classifier or completed ledger is consulted.
 pub(super) fn has_static_source_local_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Result<std::collections::BTreeSet<OwnedExprSiteV1>, String>,
 ) -> bool {
     let Ok(source) = source else {
         return false;
     };
     input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .any(|initializer| {
@@ -170,7 +170,7 @@ pub(super) fn has_static_source_local_v1(
 /// An unannotated callable with an original Dynamic value Return needs the
 /// same expression walk that verifies the origin and the pending result.
 pub(super) fn has_dynamic_return_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
 ) -> bool {
     input.has_unannotated_result_v1()
@@ -183,12 +183,12 @@ pub(super) fn has_dynamic_return_v1(
 }
 
 pub(super) fn has_dynamic_local_initializer_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
 ) -> bool {
     calls.iter().any(|call| {
         call.owner() == input.owner()
-            && input.function().expression_source().initializers().any(|initializer| {
+            && input.core().expression_source().initializers().any(|initializer| {
                 initializer.initializer_site() == Some(call.result_site())
                     && matches!(
                         initializer.declaration_site(),
@@ -201,7 +201,7 @@ pub(super) fn has_dynamic_local_initializer_v1(
 /// Keep the existing plain root literal path separate from a selected Static
 /// continuation's canonical root flow. This predicates source membership only.
 pub(super) fn plain_main_integer_result_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     is_main: bool,
     no_sites: bool,
     no_map_or_owner_loan: bool,
@@ -211,7 +211,7 @@ pub(super) fn plain_main_integer_result_v1(
         && no_sites
         && no_map_or_owner_loan
         && !has_static_source_local_v1(input, source)
-        && !input.function().declaration_sites().any(|site| {
+        && !input.core().declaration_sites().any(|site| {
             matches!(
                 site,
                 crate::mir::resolved_semantics::SourceBindingSiteV1::Receiver
@@ -328,7 +328,7 @@ pub(super) fn typed_static_walk_owners_v1(
             let genuine_local = batch
                 .with_lowering_input(caller.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .any(|initializer| {
@@ -374,7 +374,7 @@ pub(super) fn typed_static_walk_owners_v1(
 /// result before the caller can install its local. These sites only order the
 /// existing declaration walk; Completion still proves each result.
 fn original_static_argument_result_sites_v1<'a>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    input: ResolvedOwnerLoweringInputV1<'a>,
     consumer: &'a crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1,
 ) -> impl Iterator<Item = OwnedExprSiteV1> + 'a {
     use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
@@ -382,7 +382,7 @@ fn original_static_argument_result_sites_v1<'a>(
         source_value_flow::SourceValueOriginV1, ResolvedLexicalRefV1,
     };
 
-    let function = input.function();
+    let function = input.core();
     let flow = function.expression_source().value_flow();
     consumer
         .parameters()

@@ -50,7 +50,7 @@ fn lexical_instance_return_retains_initializer_and_claim_object_identity() {
     let receiver = row.receiver_binding().unwrap();
     let declaration = package.batch().declarations().find(|row| row.owner() == owner).unwrap();
     let initializers = package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-        input.function().expression_source().initializers()
+        input.core().expression_source().initializers()
             .map(|row| (row.binding(), row.initializer_site().cloned())).collect::<Vec<_>>()
     }).unwrap();
     assert_eq!(initializers.len(), 2, "retain both same-class original locals");
@@ -94,7 +94,7 @@ fn root_instance_call_rejects_emitted_receiver_mutation() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .find(|row| row.initializer_site() == Some(site.site()))
@@ -374,7 +374,7 @@ fn ordinary_child_literal_relation_is_borrowed_by_owner() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .next()
@@ -437,7 +437,7 @@ fn ordinary_child_field_relation_is_retained_by_owner() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .next()

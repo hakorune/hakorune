@@ -221,10 +221,10 @@ fn app_main_owner_forest_relation_is_validated_before_install() {
                 && input.owner() == owner
                 && input.forest().root() == owner
                 && forest_owner_count >= 2
-                && input.function().owner() == owner
-                && input.function().function_origin() == function_origin
-                && input.function().source_site_inventory().owner() == owner
-                && input.function().source_site_inventory().function_origin() == function_origin
+                && input.core().owner() == owner
+                && input.core().function_origin() == function_origin
+                && input.core().source_site_inventory().owner() == owner
+                && input.core().source_site_inventory().function_origin() == function_origin
         })
         .expect("Main owner/forest relation");
     assert!(coherent);

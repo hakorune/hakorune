@@ -1,7 +1,7 @@
 //! Original all-incoming object agreement. This passive loan grants neither an
 //! executable entry nor a live receiver; selected field-write packets own those.
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, SourceBindingSiteV1};
 
 pub(in crate::mir::normal_callable_semantic_package) type OriginalMapFieldSourceV1<'a> = (
@@ -67,7 +67,7 @@ impl OriginalFormalObjectBasisV1 {
 impl OriginalBorrowedFormalSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn formal_object_source_at_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
         definitions: &BTreeMap<FunctionOwnerIdV1, BorrowedFormalUsesDraftV1>,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -89,9 +89,9 @@ impl OriginalBorrowedFormalSourceV1 {
             .filter(|row| row.binding == formal);
         let parameter = parameters.next()?;
         if parameters.next().is_some() || !parameter.kind.is_ordinary_borrowed_handle()
-            || input.function().declaration_binding(&SourceBindingSiteV1::Parameter { index: parameter.ordinal }) != Some(formal)
+            || input.core().declaration_binding(&SourceBindingSiteV1::Parameter { index: parameter.ordinal }) != Some(formal)
             || [binding, formal].iter().any(|binding|
-                input.function().assignment_targets().any(|(_, target)| matches!(target,
+                input.core().assignment_targets().any(|(_, target)| matches!(target,
                     ResolvedAssignmentTargetV1::BindingRebind(actual) if actual == binding))
                 || input.forest().semantic_owners().any(|(_, function)| function.assignment_targets().any(|(_, target)|
                     matches!(target, ResolvedAssignmentTargetV1::UpvarRebind(upvar) if upvar.source() == *binding))))

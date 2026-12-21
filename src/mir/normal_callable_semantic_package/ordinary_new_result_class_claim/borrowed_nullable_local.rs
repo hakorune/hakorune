@@ -237,7 +237,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         let support = if receiver_read {
             let read = OwnedExprSiteV1::new(call.owner(), source.receiver.clone().ok_or("borrowed-nullable/method-source")?);
             let entry = batch.with_lowering_input(source.caller_slot, |input|
-                call_witness::original_receiver_actual_v1(input.function(), input.body_shape()?, call.site()))
+                call_witness::original_receiver_actual_v1(input.core(), input.body_shape()?, call.site()))
                 .map_err(|_| "borrowed-nullable/caller-input")?;
             if let Some(entry) = entry {
                 use crate::mir::instruction::BorrowedResultSupportV1 as Support;
@@ -246,7 +246,7 @@ impl OrdinaryNewResultClassClaimsV1 {
                     root: entry.binding.ok_or("borrowed-nullable/actual-root")?, actual: read }
             } else {
                 let original = batch.with_lowering_input(source.caller_slot, |input| {
-                    let ResolvedLexicalRefV1::Local(binding) = input.function().variable_ref(read.site())? else { return None; };
+                    let ResolvedLexicalRefV1::Local(binding) = input.core().variable_ref(read.site())? else { return None; };
                     witness::capture_local_construction_result_v1(input, binding, &read)
                 }).map_err(|_| "borrowed-nullable/caller-input")?;
                 if let Some(original) = original {
@@ -268,7 +268,7 @@ impl OrdinaryNewResultClassClaimsV1 {
                 source, actual, app_main)?;
             let binding = actual.binding.or_else(|| support_read.as_ref().map(|read| read.binding())).ok_or("borrowed-nullable/actual-root")?;
             let kind = batch.with_lowering_input(source.caller_slot, |input|
-                input.function().binding(binding).map(|row| row.kind()))
+                input.core().binding(binding).map(|row| row.kind()))
                 .map_err(|_| "borrowed-nullable/caller-input")?;
             if matches!(kind, Some(BindingKindV1::Local { .. })) {
                 use crate::mir::callable_semantic_batch::ResolvedCallableBorrowedResultSupportV1 as Support;
@@ -345,7 +345,7 @@ mod tests {
                 let (call, destination) = batch
                     .with_lowering_input(slot, |input| {
                         let row = input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .next()
@@ -460,8 +460,8 @@ mod tests {
             let key = CanonicalSameModuleCallableKeyV1::instance_box_method("Door", "probe", 0);
             let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(key)).unwrap();
             let (call, destination) = batch.with_lowering_input(slot, |input| {
-                let row = input.function().expression_source().initializers().find(|row|
-                    input.function().binding(row.binding()).unwrap().diagnostic_name() == "same").unwrap();
+                let row = input.core().expression_source().initializers().find(|row|
+                    input.core().binding(row.binding()).unwrap().diagnostic_name() == "same").unwrap();
                 (OwnedExprSiteV1::new(input.owner(), row.initializer_site().unwrap().clone()), row.binding())
             }).unwrap();
             let loan = facts.borrowed_nullable_local_source_v1(batch, selected, &fields, parameters,
@@ -510,12 +510,12 @@ mod tests {
                 let (call, destination) = batch
                     .with_lowering_input(slot, |input| {
                         let row = input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .find(|row| {
                                 input
-                                    .function()
+                                    .core()
                                     .binding(row.binding())
                                     .unwrap()
                                     .diagnostic_name()

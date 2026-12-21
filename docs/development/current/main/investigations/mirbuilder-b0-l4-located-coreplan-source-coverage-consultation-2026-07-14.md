@@ -51,7 +51,7 @@ RegionId:
 Local validation made these mechanical corrections without reopening the
 decision:
 
-1. reuse the existing owner-closed `ResolvedFunctionLoweringInputV1` instead
+1. reuse the existing owner-closed `ResolvedOwnerLoweringInputV1` instead
    of adding a second freely constructible flow context;
 2. keep suffix first/range/advance navigation in `FunctionSourceViewV1`, use a
    borrowed request, and check every index conversion/addition;

@@ -569,7 +569,7 @@ fn me_receiver_self_edge_covers_borrowed_definitions() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == "probe")
                         .map(|(site, _)| (declaration.owner(), site.clone()))

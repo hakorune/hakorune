@@ -416,7 +416,7 @@ mod tests {
             .unwrap()
     }
 
-    fn finish_resolved_authority(builder: &mut MirBuilder, function: &VerifiedResolvedFunctionV1) {
+    fn finish_resolved_authority(builder: &mut MirBuilder, function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1) {
         let owner = function.owner();
         builder
             .function_state

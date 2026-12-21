@@ -404,7 +404,7 @@ Change:
 
 Contract:
   The batch is the sole resolver/forest/projection owner for this lane. It
-  lends exact `ResolvedFunctionLoweringInputV1` rows by the already-sealed
+  lends exact `ResolvedOwnerLoweringInputV1` rows by the already-sealed
   source row identity; it does not issue parameter demand, Home, Recipe, or
   physical facts and has no name lookup or split API.
 

@@ -276,7 +276,7 @@ impl<'source> PrefixLocalFlow<'source> {
         source: BindingRefV1,
         statement: &SourceStmtSiteV1,
     ) -> bool {
-        let function = self.input.function();
+        let function = self.input.core();
         let scope = function.binding(destination).map(|row| row.owner_scope());
         scope.is_some()
             && function.binding(source).map(|row| row.owner_scope()) == scope

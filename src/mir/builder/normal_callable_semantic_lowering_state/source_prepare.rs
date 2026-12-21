@@ -3,13 +3,13 @@ use super::*;
 
 impl CallableSemanticLoweringState {
     pub(in crate::mir::builder) fn from_exact_source(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<Self, String> {
         Self::from_exact_source_with_dynamic_source(input, None)
     }
 
     pub(in crate::mir::builder) fn from_exact_source_with_dynamic_source(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         dynamic_source: Option<
             Rc<super::super::normal_callable_dynamic_source::VerifiedSourceBackedDynamicCallableV1>,
         >,
@@ -22,7 +22,7 @@ impl CallableSemanticLoweringState {
     }
 
     pub(in crate::mir::builder) fn from_exact_source_with_dynamic_source_and_core_methods(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         dynamic_source: Option<
             Rc<super::super::normal_callable_dynamic_source::VerifiedSourceBackedDynamicCallableV1>,
         >,
@@ -53,8 +53,8 @@ impl CallableSemanticLoweringState {
         let owner_id = owner.owner();
         let brand_constructors = super::super::brand_constructor_lowering_projection::BrandConstructorLoweringProjectionV1::from_verified_owner(
             owner_id,
-            input.function().expression_sites(),
-            input.function().brand_call_relations(),
+            input.core().expression_sites(),
+            input.core().brand_call_relations(),
         )
         .map_err(|error| format!("[freeze:contract][callable-brand-projection] {error:?}"))?;
         if dynamic_origins.owner() != owner_id {
@@ -182,8 +182,8 @@ impl CallableSemanticLoweringState {
         Ok(Self {
             initializers,
             owner: owner_id,
-            function_origin: input.function().function_origin(),
-            source_kind: input.function().source_kind(),
+            function_origin: input.core().function_origin(),
+            source_kind: input.core().source_kind(),
             receiver,
             parameters,
             locals,

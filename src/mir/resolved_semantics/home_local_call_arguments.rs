@@ -4,7 +4,7 @@ use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 pub(super) fn seal_lexical_i64_arguments_at<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     prior_homes: &[LiveHomeV1],
     locals: &PrefixLocalFlow<'_>,
@@ -20,7 +20,7 @@ pub(super) fn seal_lexical_i64_arguments_at<E>(
     >,
 ) -> Result<Option<Vec<LocalCallArgumentV1>>, E> {
     let Some((observed_site, call)) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed_site, _)| *observed_site == site.site())
     else {
@@ -98,7 +98,7 @@ pub(super) fn seal_lexical_i64_arguments_at<E>(
 /// Scalar arguments and direct argument-call recursion retain source order
 /// and the enclosing live-Home set. No other subtree is accepted here.
 fn seal_i64_call_arguments<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     prior_homes: &[LiveHomeV1],
@@ -181,7 +181,7 @@ fn seal_i64_call_arguments<E>(
 /// deeper expression shapes (binary operands, condition operands) never
 /// reach `method_calls()` here and stay unclaimed.
 fn seal_argument_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     site: &SourceExprSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -196,7 +196,7 @@ fn seal_argument_call<E>(
 ) -> Result<Option<ArgumentCallObservationV1>, E> {
     let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
     let Some((observed_site, call)) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed_site, _)| *observed_site == site)
     else {
@@ -242,7 +242,7 @@ fn seal_argument_call<E>(
 /// CurrentOwner arguments must project from the same original Static source;
 /// qualified scalar fallback keeps its existing separate boundary.
 pub(crate) fn issue_static_scalar_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -256,7 +256,7 @@ pub(crate) fn issue_static_scalar_local_call<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<LocalCallObservationV1>, E> {
     let Some((observed_site, call)) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed_site, _)| *observed_site == site.site())
     else {

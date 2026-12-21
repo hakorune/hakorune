@@ -52,9 +52,9 @@ impl HomeExpressionPlanV1 {
     /// This bounded operation has one source position: a complete Local initializer.
     /// Check it once before expression-purpose dispatch can obscure its diagnostic.
     pub(crate) fn validate_shared_local_positions_v1(
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<(), super::super::HomePrefixUnavailableV1> {
-        let expressions = input.function().expression_source();
+        let expressions = input.core().expression_source();
         for unary in expressions.unaries().filter(|unary| {
             unary.operator() == crate::mir::resolved_semantics::ResolvedUnaryOperatorV1::Shared
         }) {

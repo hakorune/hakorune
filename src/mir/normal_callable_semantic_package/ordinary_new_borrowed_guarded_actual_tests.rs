@@ -78,14 +78,14 @@ fn checked_operand_reach_lends_exact_normal_branch_and_retains_original_guard() 
                 let actual = product.guarded_actuals.values().next().expect(body);
                 let guard = &actual.guard;
                 let multiply = input
-                    .function()
+                    .core()
                     .expression_source()
                     .binaries()
                     .find(|row| row.operator() == ResolvedBinaryOperatorV1::Multiply)
                     .expect(body);
                 let (site, binding) = [multiply.lhs(), multiply.rhs()]
                     .into_iter()
-                    .find_map(|site| match input.function().variable_ref(site) {
+                    .find_map(|site| match input.core().variable_ref(site) {
                         Some(ResolvedLexicalRefV1::Local(binding)) => Some((site, binding)),
                         _ => None,
                     })
@@ -110,13 +110,13 @@ fn checked_operand_reach_lends_exact_normal_branch_and_retains_original_guard() 
                     }
                 }
                 let comparison = input
-                    .function()
+                    .core()
                     .expression_source()
                     .binary(guard.binary.site())
                     .unwrap();
                 let condition_site = [comparison.lhs(), comparison.rhs()]
                     .into_iter()
-                    .find(|site| input.function().variable_ref(site).is_some())
+                    .find(|site| input.core().variable_ref(site).is_some())
                     .unwrap();
                 assert!(
                     guard

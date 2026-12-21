@@ -1,12 +1,12 @@
 //! Scoped accessors for one installed selected-callable input.
 
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{BindingRefV1, VerifiedResolvedBlockExpressionExpectationV1};
 use crate::parser::CallableMethodSourceObservationV1;
 
 impl<'loan> super::SelectedCallableLoweringInputRefV1<'loan> {
-    pub(crate) fn source(&self) -> ResolvedFunctionLoweringInputV1<'loan> {
+    pub(crate) fn source(&self) -> ResolvedOwnerLoweringInputV1<'loan> {
         self.source
     }
 

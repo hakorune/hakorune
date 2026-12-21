@@ -26,7 +26,7 @@ fn static_dispatch_preserves_selected_error_and_unselected_literal_scope() {
         .batch()
         .with_lowering_input(main_contract.batch_slot, |input| {
             input
-                .function()
+                .core()
                 .method_calls()
                 .find_map(|(site, _)| {
                     package

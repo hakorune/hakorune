@@ -309,7 +309,7 @@ impl PrefixLocalFlow<'_> {
         &self, binding: BindingRefV1,
     ) -> bool {
         self.source_loop_header_basis_v1(binding).is_none()
-            && self.input.function().expression_source().sole_initializer(binding)
+            && self.input.core().expression_source().sole_initializer(binding)
                 .is_some_and(|row| row.declared_type_name().is_none())
     }
 
@@ -337,7 +337,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<StaticTextReadV1> {
-        let function = self.input.function();
+        let function = self.input.core();
         let ResolvedLexicalRefV1::Local(binding) = function.variable_ref(site)? else {
             return None;
         };
@@ -389,13 +389,13 @@ impl PrefixLocalFlow<'_> {
         binding: BindingRefV1,
         root: BindingRefV1,
     ) -> Option<Rc<super::super::SourceNullExclusionV1>> {
-        let flow = self.input.function().expression_source().value_flow()?;
+        let flow = self.input.core().expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
         self.null_exclusions
             .get(&root)
             .filter(|proof| {
                 proof.corroborates(flow, value, root, |site| {
-                    self.input.function().variable_ref(site)
+                    self.input.core().variable_ref(site)
                 })
             })
             .map(Rc::clone)
@@ -404,7 +404,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(BindingRefV1, BindingRefV1, TextResidenceAcquisitionV1)> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         let StoredLocal::Text { root, acquisition } = self.locals.get(&binding)? else {
@@ -485,7 +485,7 @@ impl LocalExpressionTextReadsV1 {
 
 #[cfg(test)]
 pub(crate) fn assert_identity_for_test(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     frame: Rc<CheckedInitializerExpressionFrameV1>,
     next: &CheckedInitializerExpressionFrameV1,
 ) {

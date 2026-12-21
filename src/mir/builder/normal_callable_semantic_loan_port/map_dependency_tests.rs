@@ -6,7 +6,7 @@ use crate::mir::builder::normal_callable_binding_materialization_port::{
     CallableBindingMaterializationPortV1, CallableEntryShapeV1,
 };
 use crate::mir::builder::raw_invocation_source_transport::RawInvocationRootLineageV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
 use crate::mir::resolved_semantics::SourceBindingSiteV1;
 use crate::mir::MirType;
@@ -16,7 +16,7 @@ use crate::parser::CallableMethodSourceObservationV1;
 impl MirBuilder {
     pub(in crate::mir) fn lower_map_dependency_for_test(
         &mut self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         key: SelectedNormalCallableKeyV1,
         identity: &CallableDeclarationIdentityV1,
         observation: Option<CallableMethodSourceObservationV1>,
@@ -38,7 +38,6 @@ impl MirBuilder {
         // from a name or position guess. Ordinary formals are physically
         // i64 regardless of their semantic contract kind.
         let parameter_count = input
-            .function()
             .core()
             .data()
             .declarations
@@ -107,7 +106,7 @@ impl MirBuilder {
     /// Actual sealed Instance declaration through the sole port-aware draft owner.
     pub(in crate::mir) fn lower_instance_dependency_for_test(
         &mut self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         key: SelectedNormalCallableKeyV1,
         observation: CallableMethodSourceObservationV1,
         ledger: Rc<OrdinaryNewClaimLedgerV1>,

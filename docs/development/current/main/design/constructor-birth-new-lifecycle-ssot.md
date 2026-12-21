@@ -388,7 +388,7 @@ construction-internal cleanup implementation. Exclusion does not waive the
 whole-function or runtime finish line in tasks 2–4.
 
 The common Home issuer belongs in `resolved_semantics`, beside the existing
-Home vocabulary. It consumes one `ResolvedFunctionLoweringInputV1` source loan,
+Home vocabulary. It consumes one `ResolvedOwnerLoweringInputV1` source loan,
 exact initializer/declaration BindingRefs, entry demand contracts, and the
 already-selected ordinary constructor relation. `resolved_control_flow` owns
 the outward Fault continuation, not availability, rebinding or ValueIds.

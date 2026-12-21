@@ -175,7 +175,7 @@ origins.
 
 The exact resolver body authority is
 `SelectedCallableLoweringInputRefV1::source()` ->
-`ResolvedFunctionLoweringInputV1` -> `FunctionSourceViewV1::root_body()` and
+`ResolvedOwnerLoweringInputV1` -> `FunctionSourceViewV1::root_body()` and
 its checked body cursor. The state authority is the existing
 `CallableSemanticLoweringState`. The selected-Dynamic adapter must connect
 these to the existing full Dynamic demand/W6 evidence through one private

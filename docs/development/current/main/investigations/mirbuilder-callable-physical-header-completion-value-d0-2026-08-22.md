@@ -355,7 +355,7 @@ Decision: project a transient Completion Return-candidate view that excludes
   keep the resolver exit inventory unchanged and leave malformed pairs on the
   typed-reject path.
 Source authority + canonical issuer: the existing parser-owned final callable
-  source loan and ResolvedFunctionLoweringInputV1 supply the same invocation,
+  source loan and ResolvedOwnerLoweringInputV1 supply the same invocation,
   source, and resolver product; verify_function_completion_v1 remains the sole
   Completion issuer. No second resolver or source scan.
 Non-authority: batch_slot, callable name/arity/ordinal, SourceStmtSite alone,

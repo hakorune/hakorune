@@ -4,7 +4,7 @@ use crate::mir::resolved_value_profile::expression_plan::assignment_expression_s
 use std::rc::Rc;
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
@@ -36,7 +36,7 @@ pub(super) fn observe<E>(
         return Ok(false);
     }
     let Some(super::super::ResolvedAssignmentTargetV1::BindingRebind(target)) =
-        input.function().assignment_target(assignment.target_site())
+        input.core().assignment_target(assignment.target_site())
     else {
         return Ok(false);
     };

@@ -8,7 +8,7 @@ fn received_handle_observer_rejects_initializer_argument_and_response_drift_with
     let source = VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
     let input = source.root_function_input().unwrap();
     let rows: Vec<_> = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .collect();
@@ -16,7 +16,7 @@ fn received_handle_observer_rejects_initializer_argument_and_response_drift_with
         .iter()
         .find(|row| {
             input
-                .function()
+                .core()
                 .method_call(row.initializer_site().unwrap())
                 .is_some()
         })
@@ -32,7 +32,7 @@ fn received_handle_observer_rejects_initializer_argument_and_response_drift_with
         .unwrap()
         .binding();
     let argument = input
-        .function()
+        .core()
         .method_call(site.site())
         .unwrap()
         .arguments()[0]

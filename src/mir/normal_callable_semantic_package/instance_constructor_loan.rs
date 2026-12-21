@@ -1,6 +1,6 @@
 //! Exact source-ID loans for selected-normal instance constructors.
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::parser::ConstructorSourceIdV1;
 
 use super::install::NormalCallableSemanticPackagePortV1;
@@ -10,7 +10,7 @@ impl NormalCallableSemanticPackagePortV1<'_> {
         &mut self,
         source_id: &ConstructorSourceIdV1,
         callback: impl for<'loan> FnOnce(
-            ResolvedFunctionLoweringInputV1<'loan>,
+            ResolvedOwnerLoweringInputV1<'loan>,
             crate::parser::ConstructorSourceKindV1,
             &super::instance_construction::ConstructionEligibilityV1,
         ) -> R,

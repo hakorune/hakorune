@@ -329,13 +329,13 @@ returns to design — it does not grow a profile adapter.
   construction surface. `VerifiedSelectedLoopRecipeDemandV1`
   (19-route) stays excluded.
 - **Builder-side bridge**: `VerifiedResolvedFunctionV1` /
-  `ResolvedFunctionLoweringInputV1` reach the node level today only
+  `ResolvedOwnerLoweringInputV1` reach the node level today only
   through the callable ledger (`normal_callable_semantic_lowering_
   state`, `normal_callable_dynamic_source.rs:346`). In Compatibility
   mode there is no ledger; `resolved_binding_state`
   (`function_lowering_state.rs:190`) is the candidate install point.
   Whether P1's spine runs at compiler level (against
-  `ResolvedFunctionLoweringInputV1`, then bridged) or directly in the
+  `ResolvedOwnerLoweringInputV1`, then bridged) or directly in the
   builder is fixed when the first spine test is written — record the
   choice in this card.
 - **`LoopRoutePolicySourceDeclineReasonV1` vocabulary**: confirm the
@@ -386,7 +386,7 @@ AST fixtures are the authoritative probe input.
 ### Findings
 
 - All five families admit their own canonical profiles — the window
-  arms work end-to-end from `ResolvedFunctionLoweringInputV1` +
+  arms work end-to-end from `ResolvedOwnerLoweringInputV1` +
   located stmt + reissued `VerifiedResolvedLoopSourceV1`.
 - **4 of 8 attested portable routes have no admitting family** —
   `VariableAccumRecurrence`, `VariableAccumBreak`, `ScanWithInit`,

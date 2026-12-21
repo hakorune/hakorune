@@ -22,7 +22,7 @@ pub(super) use source::capture_instance_constructor_sources_v1;
 
 use crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1;
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_control_flow::{
     verify_function_completion_v1, FunctionCompletionVerificationErrorV1,
@@ -478,7 +478,7 @@ impl InstanceConstructorSourceDataV1 {
         &'a self,
         source: &'a ASTNode,
         owner: FunctionOwnerIdV1,
-    ) -> Result<ResolvedFunctionLoweringInputV1<'a>, String> {
+    ) -> Result<ResolvedOwnerLoweringInputV1<'a>, String> {
         let root = self.lowering_input(source)?;
         let shape = self.body_shapes.get(&owner).ok_or_else(|| {
             "[freeze:contract][mir/instance-constructor-semantic/owner-shape]".to_owned()
@@ -491,7 +491,7 @@ impl InstanceConstructorSourceDataV1 {
     pub(crate) fn lowering_input<'a>(
         &'a self,
         source: &'a ASTNode,
-    ) -> Result<ResolvedFunctionLoweringInputV1<'a>, String> {
+    ) -> Result<ResolvedOwnerLoweringInputV1<'a>, String> {
         let ASTNode::Program { statements, .. } = source else {
             return Err("[freeze:contract][mir/instance-constructor-semantic/program]".to_owned());
         };
@@ -507,7 +507,7 @@ impl InstanceConstructorSourceDataV1 {
         let Some(function) = constructors.get(self.key.as_ref()) else {
             return Err("[freeze:contract][mir/instance-constructor-semantic/key]".to_owned());
         };
-        let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+        let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
             function,
             &self.forest,
             &self.projection,
@@ -530,7 +530,7 @@ impl InstanceConstructorSourceDataV1 {
             "[freeze:contract][mir/instance-constructor-semantic/body-shape]".to_owned()
         })?;
         if shape.owner() != *root
-            || shape.body_root() != &input.function().root_profile().body_root()
+            || shape.body_root() != &input.core().root_profile().body_root()
         {
             return Err(
                 "[freeze:contract][mir/instance-constructor-semantic/body-shape-owner]".to_owned(),

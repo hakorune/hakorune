@@ -111,7 +111,7 @@ fn original_static_contract<'a>(
         assert_eq!(input.owner(), contract.owner);
         for (ordinal, parameter) in contract.parameters.iter().enumerate() {
             assert_eq!(parameter.ordinal as usize, ordinal);
-            assert_eq!(input.function().declaration_binding(
+            assert_eq!(input.core().declaration_binding(
                 &crate::mir::resolved_semantics::SourceBindingSiteV1::Parameter { index: parameter.ordinal }),
                 Some(parameter.binding));
         }
@@ -165,9 +165,9 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             let resize_draft = ingress.source_definition_for(resize_contract.owner).expect("actual saved resize draft");
             package.batch().with_lowering_input(resize_slot, |input| {
                 let formal = resize_contract.parameters[1].binding;
-                let calls: Vec<_> = input.function().method_calls().filter(|(_, call)| call.selector() == "set"
+                let calls: Vec<_> = input.core().method_calls().filter(|(_, call)| call.selector() == "set"
                     && call.arguments().get(1).is_some_and(|arg|
-                        input.function().variable_ref(arg.site()) == Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(formal))))
+                        input.core().variable_ref(arg.site()) == Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(formal))))
                     .collect();
                 assert_eq!(calls.len(), 1, "actual requested-size Set source");
                 let (call_site, call) = calls[0];
@@ -184,7 +184,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 let index_site = call.arguments()[0].site();
                 let Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { object, .. }) = input.body_shape().unwrap().expression_shape(index_site)
                     else { panic!("actual handle field index") };
-                let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(object)
+                let Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(object)
                     else { panic!("actual handle lexical receiver") };
                 assert!(index.matches_source(input, index_site, binding, resize_draft.origins[&binding]),
                     "same original field access and nonnull guard");
@@ -255,8 +255,8 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 index: claims, selected: &package.selected, contracts: &package.parameter_contracts, caller: &bin_key,
             };
             package.batch().with_lowering_input(bin_slot, |input| {
-                let (call_site, call) = input.function().method_calls().find(|(_, call)| call.selector() == "max_regular_bin").unwrap();
-                let binary = input.function().expression_source().binaries().find(|binary| binary.rhs() == call_site).unwrap();
+                let (call_site, call) = input.core().method_calls().find(|(_, call)| call.selector() == "max_regular_bin").unwrap();
+                let binary = input.core().expression_source().binaries().find(|binary| binary.rhs() == call_site).unwrap();
                 let formal = bin_contract.parameters[0].binding;
                 let Some(BorrowedFormalUseDraftKindV1::CompareOperand { source, .. }) =
                     super::super::borrowed_formal_uses::compare_operand_kind(input,
@@ -298,7 +298,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             let result_slot = package.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(result_key)).unwrap();
             let result_contract = package.parameter_contracts.for_batch_slot(result_slot).next().unwrap();
             package.batch().with_lowering_input(result_slot, |input| {
-                let (site, _) = input.function().method_calls().find(|(_, call)| call.selector() == "allocate")
+                let (site, _) = input.core().method_calls().find(|(_, call)| call.selector() == "allocate")
                     .expect("original nullable acquisition");
                 let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), site.clone());
                 let completion = package.ordinary_new_claim_ledger.completion_for_owner(result_contract.owner).unwrap();
@@ -363,7 +363,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                     .collect();
                 assert_eq!(retained.len(), 1, "one original omitted caller edge {method}");
                 package.batch().with_lowering_input(accepts_contract.batch_slot, |input| {
-                    let call = input.function().method_call(retained[0].1).expect("same original call site");
+                    let call = input.core().method_call(retained[0].1).expect("same original call site");
                     assert_eq!(call.selector(), method);
                     assert_eq!(call.arguments().len(), arity as usize);
                 }).unwrap();
@@ -385,7 +385,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             let bin_target = CanonicalSameModuleCallableKeyV1::static_box_method("SizeClassBox", "size_to_bin", 1);
             let bin_contract = original_static_contract(&package, &bin_target);
             package.batch().with_lowering_input(good_slot, |input| {
-                let mut calls = input.function().method_calls().filter(|(_, call)| call.selector() == "size_to_bin");
+                let mut calls = input.core().method_calls().filter(|(_, call)| call.selector() == "size_to_bin");
                 let (site, call) = calls.next().expect("original good_size CurrentOwner call");
                 assert!(calls.next().is_none());
                 assert_eq!(call.receiver(), crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1::CurrentOwner);
@@ -450,7 +450,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
             let contract = package.parameter_contracts.for_batch_slot(slot).next().unwrap();
             assert_eq!(contract.parameters[0].kind, crate::mir::callable_parameter_contract::CallableParameterContractKindV1::OpaqueHandle);
             package.batch().with_lowering_input(slot, |input| {
-                let (site, _) = input.function().method_calls().find(|(_, call)| call.selector() == "class_id").unwrap();
+                let (site, _) = input.core().method_calls().find(|(_, call)| call.selector() == "class_id").unwrap();
                 assert_eq!(site.node().segments(), &[SourcePathSegmentV1::Body(0), SourcePathSegmentV1::Initializer(0)]);
                 let caller = caller_key_for_function(&package.selected, slot, false, None).unwrap();
                 assert_eq!(caller, heap_key);
@@ -468,7 +468,7 @@ fn real_mimalloc_incoming_domain_keeps_all_callers_without_false_stored_veto() {
                 assert_eq!(fact.target(), target);
                 assert_eq!(fact.formal(), contract.parameters[0].binding);
                 assert_eq!(fact.binding(), contract.parameters[0].binding);
-                assert_eq!(fact.use_site().site(), input.function().method_calls()
+                assert_eq!(fact.use_site().site(), input.core().method_calls()
                     .find(|(observed, _)| *observed == site).unwrap().1.arguments()[0].site());
                 assert!(fact.required_i64_arguments().is_empty());
                 assert_ne!(fact.target_formal().owner(), input.owner());

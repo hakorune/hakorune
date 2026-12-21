@@ -23,7 +23,7 @@ fn lexical_claim_local_target(
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     candidates: &[OrdinaryNewCandidate],
     prepared: Option<&PreparedLexicalInstanceCallSourceTargetsV1>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
 ) -> Option<(
     hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
@@ -36,7 +36,7 @@ fn lexical_claim_local_target(
     if site.owner() != input.owner() {
         return None;
     }
-    let call = input.function().method_call(site.site())?;
+    let call = input.core().method_call(site.site())?;
     let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
         call.receiver()
     else {
@@ -44,13 +44,13 @@ fn lexical_claim_local_target(
     };
     if binding.owner() != input.owner()
         || !matches!(
-            input.function().binding(binding).map(|row| row.kind()),
+            input.core().binding(binding).map(|row| row.kind()),
             Some(BindingKindV1::Local { .. })
         )
     {
         return None;
     }
-    let origin = input.function().local_result_read(call.receiver_site(), binding)?;
+    let origin = input.core().local_result_read(call.receiver_site(), binding)?;
     let mut claim_rows = candidates.iter().filter(|candidate| {
         candidate.destination == binding && candidate.site.site() == origin
     });
@@ -115,7 +115,7 @@ fn all_formals_exact_i64<'a>(
                                 == crate::mir::callable_parameter_contract::CallableParameterContractKindV1::ExactTrivial(
                                     crate::mir::exact_trivial_parameter_abi::ExactTrivialParameterAbiV1::I64,
                                 )
-                            && callee_input.function().declaration_binding(
+                            && callee_input.core().declaration_binding(
                                 &SourceBindingSiteV1::Parameter {
                                     index: parameter.ordinal,
                                 },
@@ -150,7 +150,7 @@ pub(super) fn lexical_local_route(
     callable_result_classes: &super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     candidates: &[OrdinaryNewCandidate],
     prepared: &PreparedLexicalInstanceCallSourceTargetsV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
 ) -> Option<crate::mir::resolved_semantics::home_new_prefix::LocalCallRouteV1> {
     use crate::mir::resolved_semantics::home_new_prefix::LocalCallRouteV1;
@@ -311,7 +311,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn pre
 pub(super) fn has_stored_terminal_v1(
     rows: &PreparedLexicalInstanceCallSourceTargetsV1,
     results: &BorrowedResultCohortV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
 ) -> Result<bool, OrdinaryNewCoSealIssueV1> {
     let owner = input.owner();
     let Some(rows) = rows.as_ref().ok() else {

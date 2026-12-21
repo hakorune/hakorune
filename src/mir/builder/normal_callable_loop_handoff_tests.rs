@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     CallableFunctionSyntaxViewV1, FunctionOwnerIssuerV1, FunctionSemanticResolverSessionV1,
@@ -434,7 +434,7 @@ fn production_skip_while_keeps_one_carrier_and_variable_operand_rows() {
         syntax.function().root_profile(),
     )
     .expect("source projection");
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         &function,
         &forest,
         &projection,
@@ -499,7 +499,7 @@ fn production_esc_json_keeps_body_only_rebinds_in_one_source_product() {
         syntax.function().root_profile(),
     )
     .expect("source projection");
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         &function,
         &forest,
         &projection,
@@ -564,7 +564,7 @@ fn source_pre_effect(
         syntax.function().root_profile(),
     )
     .unwrap();
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         &function,
         &forest,
         &projection,

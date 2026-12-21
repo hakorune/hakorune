@@ -87,7 +87,7 @@ impl crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1 {
 /// Bind original source structure only. Mode-specific class/loan requirements
 /// stay with the original Static/Instance issuer, outside this common product.
 pub(super) fn bind_original_argument_plans_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     source: super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1<'_>,
     method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
     candidates: &[BorrowedCallActualCandidateV1],
@@ -96,7 +96,7 @@ pub(super) fn bind_original_argument_plans_v1(
     let reject = || freeze("borrowed-actual/argument-source-identity");
     if input.owner() != source.call_site().owner()
         || !input
-            .function()
+            .core()
             .method_call_source_v1(source.call_site().site())
             .is_some_and(|original| std::sync::Arc::ptr_eq(original, method))
         || previous.is_some_and(|old| old.len() != candidates.len())
@@ -110,7 +110,7 @@ pub(super) fn bind_original_argument_plans_v1(
                 moved: Some(moved), ..
             } => {
                 if moved.site() != &candidate.site
-                    || input.function().expression_source().moved(&candidate.site) != Some(moved)
+                    || input.core().expression_source().moved(&candidate.site) != Some(moved)
                 {
                     return Err(reject());
                 }
@@ -123,7 +123,7 @@ pub(super) fn bind_original_argument_plans_v1(
         );
         let same = match (&candidate.value, atom.as_ref()) {
             (BorrowedCallActualValueV1::FreshConstruction(construction), None) => {
-                input.function().expression_source().construction(read_site) == Some(construction)
+                input.core().expression_source().construction(read_site) == Some(construction)
             }
             (
                 BorrowedCallActualValueV1::DeclaredRead(read),
@@ -180,7 +180,7 @@ pub(super) fn bind_original_argument_plans_v1(
         };
         if !plan.root().call_argument().is_some_and(|(call, _)| std::sync::Arc::ptr_eq(call, method))
             || input
-                .function()
+                .core()
                 .source_site_inventory()
                 .containing_statement(source.call_site().site())
                 != Some(plan.root().statement())
@@ -340,7 +340,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_take_homes_v1(
     site: &OwnedExprSiteV1,
     candidates: &[super::super::super::candidate::OrdinaryNewCandidate],
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     prepared: &Result<PreparedBorrowedFormalIngressV1, String>,
     targets: &super::super::PreparedLexicalInstanceCallSourceTargetsV1,
 ) -> Result<
@@ -432,13 +432,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_take_homes_v1(
 /// A missing pending row is not a no-transfer proof. Lend only the original
 /// declaration contract of this exact retained Static/Instance source target.
 fn exact_no_entry_transfer_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     prepared: &Result<PreparedBorrowedFormalIngressV1, String>,
     targets: &super::super::PreparedLexicalInstanceCallSourceTargetsV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
 ) -> Result<bool, String> {
-    let Some(method) = input.function().method_call_source_v1(site.site()) else {
+    let Some(method) = input.core().method_call_source_v1(site.site()) else {
         return Ok(false);
     };
     let target = match prepared

@@ -1,7 +1,7 @@
 use crate::ast::ASTNode;
 use crate::mir::builder::normal_callable_binding_materialization_port::PreparedCallableEntryValuesV1;
 use crate::mir::builder::normal_callable_dynamic_source::SourceBackedDynamicCallableIssuerV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, CallableFunctionSyntaxViewV1, FunctionSemanticResolverSessionV1,
@@ -54,7 +54,7 @@ fn fixture(source: &str) -> OriginFixture {
         syntax.function().root_profile(),
     )
     .unwrap();
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         &function,
         &forest,
         &projection,

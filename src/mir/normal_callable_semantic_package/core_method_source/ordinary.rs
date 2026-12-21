@@ -1,5 +1,5 @@
 //! Original ordinary Core source issuance; no Loop or physical capability.
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::ClosedOriginalCoreSourceV1;
 use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1};
 use crate::mir::resolved_semantics::{
@@ -106,14 +106,14 @@ fn checked_read_result_class_v1(
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_core_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     operands: &Rc<ClosedOriginalCoreSourceV1>,
 ) -> Result<Rc<OrdinaryCoreSourceCallV1>, String> {
     let reject = || "[freeze:contract][ordinary-core/source-identity]".to_owned();
     let method = operands.method();
     if input.owner() != method.owner()
         || !input
-            .function()
+            .core()
             .method_call_source_v1(method.site())
             .is_some_and(|original| std::sync::Arc::ptr_eq(original, method))
     {
@@ -155,7 +155,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_core_sour
                 || inner.method().owner() != method.owner()
                 || inner.method().result_site() != method.receiver_site()
                 || !input
-                    .function()
+                    .core()
                     .method_call_source_v1(inner.method().site())
                     .is_some_and(|original| std::sync::Arc::ptr_eq(original, inner.method()))
         })
@@ -246,7 +246,7 @@ impl PartialEq for ExpressionCoreSourceLoanV1 {
 impl Eq for ExpressionCoreSourceLoanV1 {}
 impl ExpressionCoreSourceLoanV1 {
     pub(in crate::mir) fn for_counted_map_read_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         site: &OwnedExprSiteV1,
         method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
@@ -259,7 +259,7 @@ impl ExpressionCoreSourceLoanV1 {
     }
 
     pub(in crate::mir) fn for_named_array_read_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         site: &OwnedExprSiteV1,
         method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
@@ -302,7 +302,7 @@ impl ExpressionCoreSourceLoanV1 {
             && inner.source().target().checked_text_keys_law_v1()
     }
     pub(in crate::mir::normal_callable_semantic_package) fn lend(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         plan: &Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
         node: usize,
         original: &Rc<OrdinaryCoreSourceCallV1>,
@@ -316,7 +316,7 @@ impl ExpressionCoreSourceLoanV1 {
         if input.owner() != plan.owner()
             || !loan.matches_plan(plan, node)
             || !input
-                .function()
+                .core()
                 .method_call_source_v1(loan.source().source().site())
                 .is_some_and(|method| std::sync::Arc::ptr_eq(method, loan.source().source()))
         {
@@ -578,7 +578,7 @@ pub(crate) struct FieldMapReceiverSourceV1 {
 }
 impl FieldMapReceiverSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn issue(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         caller: &crate::mir::builder::CanonicalSameModuleCallableKeyV1,
         method: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
         constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
@@ -612,7 +612,7 @@ impl FieldMapReceiverSourceV1 {
             return Err(reject());
         };
         if input
-            .function()
+            .core()
             .binding(*receiver)
             .is_none_or(|row| row.kind() != BindingKindV1::Receiver)
         {

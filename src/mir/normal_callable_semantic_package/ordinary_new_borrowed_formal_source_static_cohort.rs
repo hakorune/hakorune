@@ -64,7 +64,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// Both will borrow the existing ordered packet proof after completion.
     pub(in crate::mir::normal_callable_semantic_package) fn requires_static_forwarding_return_walk_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
         plan: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -76,12 +76,12 @@ impl PreparedBorrowedFormalIngressV1 {
         if !original.is_return_root_v1(plan) {
             return false;
         }
-        if forwards_original_formal_v1(input.function(), original, contracts) {
+        if forwards_original_formal_v1(input.core(), original, contracts) {
             return true;
         }
         batch.with_lowering_input(original.target_batch_slot(), |target| {
             let Some(shape) = target.body_shape() else { return false; };
-            let callee = target.function();
+            let callee = target.core();
             callee.owner() == original.callee_owner() && self.source_incoming.source_rows_v1().any(|row| {
                 use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
 
@@ -222,7 +222,7 @@ impl PreparedBorrowedFormalIngressV1 {
 }
 
 fn forwards_original_formal_v1(
-    function: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1,
+    function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     original: &StaticIncomingSourceV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
 ) -> bool {

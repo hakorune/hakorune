@@ -73,7 +73,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
                         assert_eq!(loan.class(), &expected);
                         batch
                             .with_lowering_input(main.batch_slot(), |input| {
-                                assert!(input.function().method_call(loan.call().site()).is_some());
+                                assert!(input.core().method_call(loan.call().site()).is_some());
                             })
                             .unwrap();
                         let callee = facts.outcomes(&key).unwrap();
@@ -118,7 +118,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
             let key = CanonicalSameModuleCallableKeyV1::instance_box_method("Holder", "find", 1);
             let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(key.clone())).unwrap();
             batch.with_lowering_input(slot, |input| {
-                let get = input.function().method_calls().find(|(_, call)| call.selector() == "get").unwrap().0;
+                let get = input.core().method_calls().find(|(_, call)| call.selector() == "get").unwrap().0;
                 let at = OwnedExprSiteV1::new(input.owner(), get.clone());
                 let entry = entries.for_batch_slot(slot).unwrap();
                 let receiver = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::entry_receiver_box_proof(selected, batch, Some(entry), slot).unwrap();
@@ -135,7 +135,7 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
             let probe = CanonicalSameModuleCallableKeyV1::instance_box_method("Holder", "probe", 1);
             let probe_slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(probe)).unwrap();
             let read_call = batch.with_lowering_input(probe_slot, |input| {
-                let (site, _) = input.function().method_calls()
+                let (site, _) = input.core().method_calls()
                     .find(|(_, call)| call.selector() == "read")
                     .expect("original Holder.probe receiver call");
                 OwnedExprSiteV1::new(input.owner(), site.clone())
@@ -186,12 +186,12 @@ fn main_direct_and_received_share_original_source_outcomes_and_callee_witnesses(
         let caller = CanonicalSameModuleCallableKeyV1::instance_box_method("JsonStreamAggregator", "ingestLine", 1);
         let slot = selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(caller)).unwrap();
         let (call, destination, key_binding) = batch.with_lowering_input(slot, |input| {
-            let init = input.function().expression_source().initializers().find(|init|
-                init.initializer_site().and_then(|site| input.function().method_call(site))
+            let init = input.core().expression_source().initializers().find(|init|
+                init.initializer_site().and_then(|site| input.core().method_call(site))
                     .is_some_and(|call| call.selector() == "statsFor")).unwrap();
             let site = init.initializer_site().unwrap();
-            let actual = input.function().method_call(site).unwrap().arguments()[0].site();
-            let crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) = input.function().variable_ref(actual).unwrap()
+            let actual = input.core().method_call(site).unwrap().arguments()[0].site();
+            let crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) = input.core().variable_ref(actual).unwrap()
                 else { panic!("original local key actual"); };
             (OwnedExprSiteV1::new(input.owner(), site.clone()), init.binding(), binding)
         }).unwrap();

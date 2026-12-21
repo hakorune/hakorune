@@ -46,14 +46,14 @@ fn original_borrowed_actuals_encode_integer_bool_scalar_and_typed_home() {
                     .batch()
                     .with_lowering_input(declaration.batch_slot(), |input| {
                         if !input
-                            .function()
+                            .core()
                             .method_calls()
                             .any(|(_, call)| call.selector() == "probe")
                         {
                             return None;
                         }
                         input
-                            .function()
+                            .core()
                             .resolved_exits()
                             .find_map(|(site, _)| match site {
                                 crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(

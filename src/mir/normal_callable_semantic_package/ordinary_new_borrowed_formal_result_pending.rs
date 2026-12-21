@@ -116,7 +116,7 @@ pub(super) struct PendingCallResultV1 {
 }
 
 fn capture_field(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &OwnedCallableParameterContractDeclarationV1,
     draft: &BorrowedFormalUsesDraftV1,
     site: &SourceExprSiteV1,
@@ -126,7 +126,7 @@ fn capture_field(
     else {
         return None;
     };
-    let ResolvedLexicalRefV1::Local(formal) = input.function().variable_ref(object)? else {
+    let ResolvedLexicalRefV1::Local(formal) = input.core().variable_ref(object)? else {
         return None;
     };
     if !contract.parameters.iter().any(|row| row.binding == formal) {
@@ -151,11 +151,11 @@ fn capture_field(
 
 /// Shared original call correspondence for direct forwarding and operand roles.
 pub(super) fn exact_call_source_v1<'a>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     call_site: &SourceExprSiteV1,
     needs: &'a [Result<Option<PreparedSourceCallNeedV1>, String>],
 ) -> Result<Option<(CallTargetReferenceV1, ResolvedMethodCallReceiverSourceV1, &'a PreparedSourceCallNeedV1)>, String> {
-    let function = input.function();
+    let function = input.core();
     let Some((_, call)) = function
         .method_calls()
         .find(|(actual, _)| *actual == call_site)
@@ -179,11 +179,11 @@ pub(super) fn exact_call_source_v1<'a>(
 }
 
 fn capture_call(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     needs: &[Result<Option<PreparedSourceCallNeedV1>, String>],
 ) -> Result<Option<PendingCallResultV1>, String> {
-    let function = input.function();
+    let function = input.core();
     let (call_site, origin) = if function.method_calls().any(|(actual, _)| actual == site) {
         (site.clone(), BorrowedCallResultOriginV1::Direct)
     } else {
@@ -258,13 +258,13 @@ fn source_result_pending(
         let key = selected.key_for_batch_slot(contract.batch_slot)
             .and_then(|key| match key { crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key) => Some(key), _ => None })
             .ok_or_else(|| freeze("borrowed-result/source-contract-identity"))?;
-        if input.owner() != owner || input.function().owner() != owner
-            || input.function().declaration_sites().filter(|site| matches!(site, SourceBindingSiteV1::Parameter { .. })).count() != contract.parameters.len()
+        if input.owner() != owner || input.core().owner() != owner
+            || input.core().declaration_sites().filter(|site| matches!(site, SourceBindingSiteV1::Parameter { .. })).count() != contract.parameters.len()
             || key.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
             || key.arity() as usize != contract.parameters.len()
             || !contract.parameters.iter().enumerate().all(|(index, row)|
             row.ordinal as usize == index && row.binding.owner() == owner
-            && input.function().declaration_binding(&SourceBindingSiteV1::Parameter { index: row.ordinal }) == Some(row.binding)) {
+            && input.core().declaration_binding(&SourceBindingSiteV1::Parameter { index: row.ordinal }) == Some(row.binding)) {
             return Err(freeze("borrowed-result/source-contract-identity"));
         }
         let sites = input.body_shape().and_then(|shape| super::super::super::verified_value_return_sites(input, shape))
@@ -283,7 +283,7 @@ fn source_result_pending(
         let mut field_array_reads = Vec::new();
         let mut expressions = Vec::new();
         for site in &sites {
-            let function = input.function();
+            let function = input.core();
             let integer = matches!(function.expression_source().literal(site), Some(ResolvedLiteralSourceV1::Integer(_)));
             let exact = matches!(function.variable_ref(site), Some(ResolvedLexicalRefV1::Local(binding))
                 if contract.parameters.iter().any(|row| row.binding == binding
@@ -326,7 +326,7 @@ fn source_result_pending(
                         &ledger, shape, statement,
                     ).map_err(|_| freeze("borrowed-result/expression-source"))?.ok_or_else(|| freeze("borrowed-result/expression-missing"))?
                 };
-                let receiver = input.function().bindings().find(|(_, row)| row.kind() == BindingKindV1::Receiver).map(|(binding, _)| binding);
+                let receiver = input.core().bindings().find(|(_, row)| row.kind() == BindingKindV1::Receiver).map(|(binding, _)| binding);
                 expressions.push(Rc::new(expression::ResultExpressionSourceV1::prepare(input, plan, key.owner(), receiver,
                     field_candidates.sources(), field_candidates.object_sources(), original, constructors, drafts, contracts, needs, batch, selected, field_claims, callable_result_classes, payloads)));
                 BorrowedResultClassV1::UnresolvedScalar

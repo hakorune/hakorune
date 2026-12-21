@@ -3,14 +3,13 @@
 use super::shadow::{ShadowBindingOrdinalV0, ShadowRegionIdV0};
 use super::{
     BindingRefV1, FunctionOwnerIdV1, ResolvedLexicalRefV1, SourceExprSiteV1, SourceStmtSiteV1,
-    VerifiedResolvedFunctionV1,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod join_queries;
 
-impl VerifiedResolvedFunctionV1 {
+impl super::product::VerifiedResolvedOwnerCoreV1 {
     /// Distinguish an inconsistent read identity from a read with no entry provenance.
     pub(crate) fn entry_read_origin(
         &self,

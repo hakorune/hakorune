@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1, SourceExprSiteV1, SourceNodeSiteV1};
 
 use super::{
@@ -20,13 +20,13 @@ use super::{
 /// undominated use or a `new` outside the source inventory stays
 /// `UnsupportedUse` — there is no lexical-call join for a construction.
 pub(super) fn new_argument_kind(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     formal: BindingRefV1,
     guards: &BTreeMap<BindingRefV1, Vec<SourceNodeSiteV1>>,
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     let mut containing = input
-        .function()
+        .core()
         .expression_source()
         .constructions()
         .filter(|construction| construction.arguments().iter().any(|argument| argument == site));
@@ -62,7 +62,7 @@ pub(super) fn new_argument_kind(
 /// already joined the returned New, Birth parameter and canonical field store.
 /// This does not activate a store, borrowed ABI, or an owning move.
 pub(super) fn construction_child_argument_kind_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &super::OwnedCallableParameterContractDeclarationV1,
     context: Option<&super::BorrowedFormalSourceUseContextV1<'_>>,
     formal: BindingRefV1,
@@ -83,7 +83,7 @@ pub(super) fn construction_child_argument_kind_v1(
         || !matches!(parameter.kind, super::CallableParameterContractKindV1::DeclaredObject(_))
     { return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity); }
     for relation in &relations {
-        let mut constructions = input.function().expression_source().constructions()
+        let mut constructions = input.core().expression_source().constructions()
             .filter(|row| row.site() == relation.outer().site());
         let construction = constructions.next().ok_or(BorrowedFormalUseDraftErrorV1::SourceIdentity)?;
         if constructions.next().is_some() || relation.outer().owner() != input.owner()

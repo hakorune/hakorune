@@ -5,7 +5,7 @@
 //! BindingId allocator has one structural fail-fast boundary while a resolved
 //! owner is installed.
 
-use crate::mir::resolved_semantics::{FunctionOwnerIdV1, VerifiedResolvedFunctionV1};
+use crate::mir::resolved_semantics::FunctionOwnerIdV1;
 
 #[derive(Debug, Default)]
 pub(in crate::mir) struct ResolvedBindingLoweringStateV1 {
@@ -16,7 +16,7 @@ pub(in crate::mir) struct ResolvedBindingLoweringStateV1 {
 impl ResolvedBindingLoweringStateV1 {
     pub(in crate::mir::builder) fn install(
         &mut self,
-        product: &VerifiedResolvedFunctionV1,
+        product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     ) -> Result<(), String> {
         if self.installed_owner.is_some() || self.completion_verified {
             return Err(
@@ -79,7 +79,7 @@ mod tests {
 
     use super::*;
 
-    fn product() -> std::sync::Arc<VerifiedResolvedFunctionV1> {
+    fn product() -> std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedFunctionV1> {
         let function = ASTNode::FunctionDeclaration {
             name: "gate_fixture".into(),
             params: Vec::new(),

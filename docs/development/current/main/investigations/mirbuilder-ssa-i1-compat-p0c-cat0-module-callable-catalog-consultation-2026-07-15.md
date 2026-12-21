@@ -900,7 +900,7 @@ source:
   exactly one direct sibling edge
 
 authority:
-  caller header travels with ResolvedFunctionLoweringInputV1
+  caller header travels with ResolvedOwnerLoweringInputV1
   target header remains in the co-sealed direct-call row
   Lower performs no raw-name or module-table target lookup
 

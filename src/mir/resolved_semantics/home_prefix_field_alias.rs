@@ -51,7 +51,7 @@ impl PrefixLocalFlow<'_> {
                 if *root == binding
                     && self.nonnull.contains(&binding)
                     && matches!(
-                        self.input.function().binding(binding).map(|row| row.kind()),
+                        self.input.core().binding(binding).map(|row| row.kind()),
                         Some(crate::mir::resolved_semantics::BindingKindV1::Parameter { .. })
                     )
                 {
@@ -175,7 +175,7 @@ impl PrefixLocalFlow<'_> {
             || path.edges.last().map(|edge| edge.0) != Some(receiver)
             || self
                 .input
-                .function()
+                .core()
                 .assignment_targets()
                 .any(|(_, target)| {
                     matches!(target,
@@ -212,7 +212,7 @@ impl PrefixLocalFlow<'_> {
                         && entry.identity.same_as(identity)
                         && self.is_self_rooted_handle(path.root)
                         && matches!(
-                            self.input.function().binding(path.root).map(|row| row.kind()),
+                            self.input.core().binding(path.root).map(|row| row.kind()),
                             Some(crate::mir::resolved_semantics::BindingKindV1::Receiver)
                         )
                 })
@@ -220,7 +220,7 @@ impl PrefixLocalFlow<'_> {
         };
         if !live_root
             || path.edges.last().map(|edge| edge.0) != Some(receiver)
-            || self.input.function().assignment_targets().any(|(_, target)| {
+            || self.input.core().assignment_targets().any(|(_, target)| {
                 matches!(target,
                     crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(binding)
                     if *binding == path.root || path.edges.iter().any(|edge| edge.0 == *binding))
@@ -241,7 +241,7 @@ impl PrefixLocalFlow<'_> {
     ) -> Option<Box<str>> {
         if receiver.owner() != self.input.owner()
             || !matches!(
-                self.input.function().binding(receiver).map(|row| row.kind()),
+                self.input.core().binding(receiver).map(|row| row.kind()),
                 Some(crate::mir::resolved_semantics::BindingKindV1::Local { .. })
             )
         {

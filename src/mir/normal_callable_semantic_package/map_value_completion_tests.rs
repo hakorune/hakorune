@@ -181,7 +181,7 @@ fn root_known_value_enters_progress_without_becoming_a_home() {
             .batch()
             .with_lowering_input(declaration.batch_slot(), |input| {
                 input
-                    .function()
+                    .core()
                     .expression_source()
                     .initializers()
                     .find(|r| r.initializer_site() == Some(map.site().site()))

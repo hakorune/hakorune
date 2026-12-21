@@ -87,7 +87,7 @@ VerifiedHakoFinalCallableProgramSourceV1
   same opaque declaration identity
 
 Hako source row + Rust source row normalized parity
-  -> one selected ResolvedFunctionLoweringInputV1
+  -> one selected ResolvedOwnerLoweringInputV1
   -> existing verify_function_completion_v1
   -> VerifiedFunctionCompletionV1
        declared result = Annotated("i64")

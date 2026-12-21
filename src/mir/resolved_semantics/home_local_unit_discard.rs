@@ -7,7 +7,7 @@ pub(super) enum UnitDiscardDemandV1 {
     Ready(LocalCallObservationV1),
 }
 pub(super) fn demand_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     site: &OwnedExprSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -33,7 +33,7 @@ pub(super) fn demand_v1<E>(
         || !source.is_unit_discard_source_v1()
         || arguments.len() != source.argument_sites().len()
         || !input
-            .function()
+            .core()
             .method_call(site.site())
             .is_some_and(|call| {
                 call.owner() == input.owner()

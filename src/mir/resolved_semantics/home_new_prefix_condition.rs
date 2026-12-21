@@ -17,18 +17,18 @@ pub(super) enum ConditionInstallationV1 {
 /// Request the original verified walk even with no existing Home. This passive
 /// morphology selects no operand class, frame, terminal or physical permission.
 fn requests_condition(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     condition: &SourceExprSiteV1,
 ) -> bool {
     if input
-        .function()
+        .core()
         .expression_source()
         .unary(condition)
         .is_some_and(|unary| unary.is_explicit_copy_v1())
     {
         return true;
     }
-    input.function().method_call(condition).is_some_and(|call| {
+    input.core().method_call(condition).is_some_and(|call| {
         call.selector() == "has"
             && input.body_shape().is_some_and(|shape| {
                 matches!(
@@ -37,10 +37,10 @@ fn requests_condition(
                 )
             })
     }) || matches!(
-        input.function().variable_ref(condition),
+        input.core().variable_ref(condition),
         Some(ResolvedLexicalRefV1::Local(_))
     ) || input
-        .function()
+        .core()
         .expression_source()
         .binary(condition)
         .is_some_and(|binary| {
@@ -50,15 +50,15 @@ fn requests_condition(
         })
 }
 pub(crate) fn requires_condition_expression_walk_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
 ) -> bool {
     use crate::mir::resolved_semantics::{SourcePathSegmentV1, SourcePathV1};
-    input.function().if_region_sites().any(|statement| {
+    input.core().if_region_sites().any(|statement| {
         let condition = SourcePathV1::from_node(statement.node())
             .child(SourcePathSegmentV1::IfCondition)
             .expr();
         requests_condition(input, &condition) || has_unconditional_nested_call_v1(input, &statement)
-    }) || input.function().loop_sites().any(|statement| {
+    }) || input.core().loop_sites().any(|statement| {
         let condition = SourcePathV1::from_node(statement.node())
             .child(SourcePathSegmentV1::LoopCondition)
             .expr();
@@ -69,10 +69,10 @@ pub(crate) fn requires_condition_expression_walk_v1(
 }
 
 pub(crate) fn requires_nested_call_argument_walk_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
 ) -> bool {
     input
-        .function()
+        .core()
         .if_region_sites()
         .any(|statement| has_unconditional_nested_call_v1(input, &statement))
 }
@@ -82,7 +82,7 @@ pub(crate) fn requires_nested_call_argument_walk_v1(
 /// to that argument frame. This selects only source plans whose child reach is
 /// unconditional; short-circuit calls keep their existing control owner.
 fn has_unconditional_nested_call_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
 ) -> bool {
     condition_expression_source_plan_v1(input, statement)
@@ -90,7 +90,7 @@ fn has_unconditional_nested_call_v1(
 }
 
 fn has_unconditional_nested_call_in_plan_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &ExpressionSourcePlanV1,
 ) -> bool {
     use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
@@ -101,7 +101,7 @@ fn has_unconditional_nested_call_in_plan_v1(
         if !matches!(outer.source(), ExpressionNodeSourceV1::MethodCall) {
             return false;
         }
-        let Some(call) = input.function().method_call(outer.site()) else {
+        let Some(call) = input.core().method_call(outer.site()) else {
             return false;
         };
         call.arguments().iter().any(|argument| {
@@ -120,7 +120,7 @@ fn has_unconditional_nested_call_in_plan_v1(
 /// Selection retains original local Home obligations even when a field has no
 /// ready frame. Formal and received receiver lanes keep their existing owners.
 fn contains_local_home_field(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &ExpressionSourcePlanV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> bool {
@@ -128,7 +128,7 @@ fn contains_local_home_field(
         let Node::Shape(BodyExpressionShapeV1::FieldAccess { object, .. }) = node.source() else {
             return false;
         };
-        let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(object)
+        let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(object)
         else {
             return false;
         };
@@ -144,7 +144,7 @@ fn contains_local_home_field(
 /// Calls and field receivers remain opaque to this morphology selector. Their
 /// exact original inputs are obligations of the shared leaf/Call/field owners.
 fn selects(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &ExpressionSourcePlanV1,
     locals: &PrefixLocalFlow<'_>,
     local_calls: &[LocalCallObservationV1],
@@ -227,7 +227,7 @@ fn selects(
     // Only direct expression Calls participate here. A Call owns its receiver
     // and actual subtrees; those are not sibling scalar-expression demands.
     fn instance_calls(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         source: &ExpressionSourcePlanV1,
         index: usize,
     ) -> Option<usize> {
@@ -243,7 +243,7 @@ fn selects(
         if !matches!(node.source(), Node::MethodCall) {
             return Some(0);
         }
-        let call = input.function().method_call(node.site())?;
+        let call = input.core().method_call(node.site())?;
         let receiver = source
             .nodes()
             .iter()
@@ -318,7 +318,7 @@ fn selects(
         // `<field array>.length()` compared with a scalar: the Count is read by
         // the checked field-array writer, not by a Call lane.
         || (super::scalar_expression::is_comparison_operator_v1(binary.operator()) && source.nodes().iter().any(|node| matches!(node.source(), Node::MethodCall)
-            && input.function().method_call(node.site()).is_some_and(|call| {
+            && input.core().method_call(node.site()).is_some_and(|call| {
                 call.selector() == "length" && call.arguments().is_empty()
                     && input.body_shape().is_some_and(|shape| matches!(
                         shape.expression_shape(call.receiver_site()),
@@ -339,7 +339,7 @@ fn selects(
 }
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: Option<Rc<ExpressionSourcePlanV1>>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -474,7 +474,7 @@ pub(super) fn observe<E>(
 }
 
 pub(super) fn observe_loop<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Rc<crate::mir::builder::RetainedCallableLoopSourceV1>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -549,7 +549,7 @@ pub(super) fn observe_loop<E>(
 }
 
 fn install_source<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: Rc<ExpressionSourcePlanV1>,
     source_references: &[(usize, CheckedExpressionReferenceV1)],
     static_operand: Option<LocalCallObservationV1>,
@@ -575,7 +575,7 @@ fn install_source<E>(
 }
 
 fn qualify_source_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Rc<ExpressionSourcePlanV1>,
     source_references: &[(usize, CheckedExpressionReferenceV1)],
     mut static_operand: Option<LocalCallObservationV1>,
@@ -727,7 +727,7 @@ fn qualify_source_v1<E>(
         }
         let proven_text = |site: &SourceExprSiteV1| {
             locals.static_text_reference(site).is_some() || locals.text_reference(site).is_some()
-                || matches!(input.function().expression_source().literal(site),
+                || matches!(input.core().expression_source().literal(site),
                     Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))
         };
         if prefer_tagged || integer_order.is_some()

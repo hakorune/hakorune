@@ -187,7 +187,7 @@ struct ClosedOriginalCoreSourceV1 {
 }
 impl ClosedOriginalCoreSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn for_counted_map_read_v1(
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         method: std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
         binding: crate::mir::resolved_semantics::BindingRefV1,
     ) -> Option<Rc<Self>> {
@@ -198,7 +198,7 @@ impl ClosedOriginalCoreSourceV1 {
             return None;
         }
         let key = method.arguments().first()?;
-        if !matches!(input.function().expression_source().literal(key.site()), Some(ResolvedLiteralSourceV1::String(_))) {
+        if !matches!(input.core().expression_source().literal(key.site()), Some(ResolvedLiteralSourceV1::String(_))) {
             return None;
         }
         Some(Rc::new(Self {

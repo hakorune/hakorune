@@ -118,7 +118,7 @@ fn provider_static_call_argument_seals_target_and_literal_actuals() {
 
     package.batch().with_normal_program_source_loan(|source| {
         let input = parent.lowering_input(source.program()).unwrap();
-        let original = input.function().expression_source().constructions()
+        let original = input.core().expression_source().constructions()
             .find(|row| row.class() == "Page").unwrap();
         let lender = |ordinal, claims: &super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1| {
             package.instance_constructors().provider_static_argument_source_v1(

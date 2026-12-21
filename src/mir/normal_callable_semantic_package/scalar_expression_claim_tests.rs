@@ -387,7 +387,7 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
                 package
                     .batch()
                     .with_lowering_input(declaration.batch_slot(), |input| {
-                        for site in input.function().if_region_sites() {
+                        for site in input.core().if_region_sites() {
                             let flow = package
                                 .ordinary_new_claim_ledger
                                 .completion_for_owner(input.owner())

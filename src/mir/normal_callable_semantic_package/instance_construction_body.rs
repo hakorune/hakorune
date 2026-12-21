@@ -202,7 +202,7 @@ impl ConstructionCallSourceV1 {
 }
 
 pub(super) fn capture_ordered_call_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
     receiver: BindingRefV1,
     object: CanonicalObjectIdV1,
@@ -214,7 +214,7 @@ pub(super) fn capture_ordered_call_source_v1(
 ) -> Result<ConstructionCallSourceV1, ConstructionUnavailableV1> {
     use ConstructionUnavailableV1 as U;
     let site = SourceExprSiteV1::from_node(statement.node().clone());
-    let call = input.function().method_call(&site).ok_or(U::SourceRelationMissing)?;
+    let call = input.core().method_call(&site).ok_or(U::SourceRelationMissing)?;
     if let Some(parent) = parent_call.filter(|pending| pending.site.site() == &site) {
         if parent.site.owner() != input.owner()
             || parent.receiver != receiver

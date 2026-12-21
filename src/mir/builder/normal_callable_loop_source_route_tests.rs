@@ -225,8 +225,8 @@ pub(super) fn armed_loop_cond_parts(source: &str) -> ArmedLoopCondParts {
     ArmedLoopCondParts {
         owner: input.owner(),
         parent_site: root.site().node().clone(),
-        function_origin: input.function().function_origin(),
-        source_kind: input.function().source_kind(),
+        function_origin: input.core().function_origin(),
+        source_kind: input.core().source_kind(),
         projection,
         items,
         call_sites,

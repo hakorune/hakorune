@@ -13,7 +13,7 @@ NextCard: LOOP-G0-PRODUCTION-TERMINAL-D0
 
 ```text
 Decision: accept the G0-specific handoff issuer (B) inside canonical preflight; do not edit code or activate a route yet.
-Source authority + canonical issuer: VerifiedResolvedSourceUnitV1 -> ResolvedFunctionLoweringInputV1 with the existing NumericTarget::host provider; one issuer must co-seal G0 source Facts, selection evidence, Recipe/JoinSig product, and the plan payload.
+Source authority + canonical issuer: VerifiedResolvedSourceUnitV1 -> ResolvedOwnerLoweringInputV1 with the existing NumericTarget::host provider; one issuer must co-seal G0 source Facts, selection evidence, Recipe/JoinSig product, and the plan payload.
 Non-authority: route_loop, raw-loop route IDs, MIR observations, physical admission/session, test-only handoff helpers, and target guesses from physical output.
 Fail-fast boundary: source projection/selection/issuer rejection must happen before SourceBoundCanonicalPackageV1::bind and any Builder/session/artifact effect.
 Smallest next slice: close the exact source selector, target authority, overlap/decline algebra, and GenericG0 plan payload without adding a second semantic owner.
@@ -60,7 +60,7 @@ new target input is needed for this card.
 
 The canonical issuer (design name:
 `issue_generic_g0_canonical_preflight_plan_v1`) must consume one
-`ResolvedFunctionLoweringInputV1` and issue one move-only G0 plan payload. Its
+`ResolvedOwnerLoweringInputV1` and issue one move-only G0 plan payload. Its
 internal stages may reuse the existing source projection, numeric facts,
 policy, and the source parent's header/effect/ABI/storage/completion
 sub-issuers, but no sibling may be re-issued after the plan is selected. The

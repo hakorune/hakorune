@@ -57,7 +57,7 @@ impl MapHomeFlow {
 /// The row's law, not the spelling, decides that this call replaces or inserts
 /// one Text-keyed entry. Anything else stays uncovered for the caller.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &HomesV1,
@@ -67,7 +67,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
         return false;
     }
     let site = SourceExprSiteV1::from_node(statement.site().node().clone());
-    let Some(row) = input.function().method_call_source_v1(&site) else {
+    let Some(row) = input.core().method_call_source_v1(&site) else {
         return false;
     };
     let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
@@ -91,7 +91,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
         return false;
     };
     let Some(ResolvedLiteralSourceV1::String(key)) =
-        input.function().expression_source().literal(key.site())
+        input.core().expression_source().literal(key.site())
     else {
         return false;
     };
@@ -99,7 +99,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
     let Some(support) = live.iter().find(|home| home.binding() == binding).cloned() else {
         return false;
     };
-    let lender = match input.function().variable_ref(value.site()) {
+    let lender = match input.core().variable_ref(value.site()) {
         Some(ResolvedLexicalRefV1::Local(lender)) if lender != binding =>
             locals.prepare_map_store_share_v1(lender, homes, maps),
         _ => None,
@@ -158,13 +158,13 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
 /// A key with a consistent counted payload class may be absent on some paths.
 /// Presence and the actual stored type are checked at the Get itself.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_counted_child_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &HomesV1,
     maps: &[MapHomeObservation],
 ) -> Option<super::super::CountedMapSlotReadV1> {
-    let call = input.function().method_call_source_v1(site.site())?;
+    let call = input.core().method_call_source_v1(site.site())?;
     let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
         call.receiver() else { return None; };
     let contract = lookup_core_method_result_row_v2("MapBox", call.selector(), call.arity())?;
@@ -174,7 +174,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_counted_child
         return None;
     }
     let argument = call.arguments().first()?;
-    let ResolvedLiteralSourceV1::String(key) = input.function().expression_source().literal(argument.site())?
+    let ResolvedLiteralSourceV1::String(key) = input.core().expression_source().literal(argument.site())?
         else { return None; };
     let holder = homes.iter().find(|home| home.is_stable_binding(binding))?.clone();
     let origin = locals.map_origin(binding);

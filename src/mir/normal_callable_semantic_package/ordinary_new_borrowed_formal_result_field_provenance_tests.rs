@@ -263,7 +263,7 @@ fn nested_result_fields_keep_object_identity_separate_from_numeric_writers() {
         assert_eq!(original.is_text_return_v1(ingress), expected, "{body}");
         for (site, method) in package.batch().with_lowering_input(
             package.parameter_contracts.for_owner(owner).next().unwrap().batch_slot,
-            |input| input.function().method_calls().map(|(site, method)| (site.clone(), method.selector().to_owned())).collect::<Vec<_>>(),
+            |input| input.core().method_calls().map(|(site, method)| (site.clone(), method.selector().to_owned())).collect::<Vec<_>>(),
         ).unwrap() {
             if method != "get" { continue; }
             if body.contains("loop(") {

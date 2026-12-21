@@ -118,7 +118,7 @@ impl VerifiedNormalCallableSemanticPackageV1 {
                 .ok_or(Issue::MapLifecycleConsumerMissing)?;
             self.batch
                 .with_lowering_input(declaration.batch_slot(), |input| {
-                    let function = input.function();
+                    let function = input.core();
                     for original in function.expression_source().initializers() {
                         if !matches!(
                             original.declaration_site(),

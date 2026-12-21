@@ -19,7 +19,7 @@ fn borrowed_source_atoms_preserve_literal_tags_signed_site_and_unsupported_spell
     let mut checked = 0;
     for declaration in batch.declarations() {
         batch.with_lowering_input(declaration.batch_slot(), |input| {
-            for (_, call) in input.function().method_calls() {
+            for (_, call) in input.core().method_calls() {
                 if call.selector() != "probe" { continue; }
                 checked += 1;
                 let atoms: Vec<_> = call.arguments().iter().map(|argument| borrowed_actual_source_atom_v1(input, argument.site())).collect();
@@ -47,12 +47,12 @@ fn borrowed_source_atoms_keep_parameter_identity_without_home_or_scalar_grant() 
         package
             .batch()
             .with_lowering_input(contract.batch_slot, |input| {
-                for (_, call) in input.function().method_calls() {
+                for (_, call) in input.core().method_calls() {
                     if call.selector() != "probe" {
                         continue;
                     }
                     let original = input
-                        .function()
+                        .core()
                         .variable_ref(call.arguments()[0].site())
                         .unwrap();
                     let ResolvedLexicalRefV1::Local(binding) = original else {

@@ -152,7 +152,7 @@ InstalledNormalCallableSemanticPackageV1
              | exactly-once HRTB selected loan
              v
 SelectedCallableLoweringInputRefV1::Dynamic
-  same-source ResolvedFunctionLoweringInputV1
+  same-source ResolvedOwnerLoweringInputV1
   + &VerifiedDynamicExitTransactionCoSealV1
              |
              +-> borrowed canonical-session authority

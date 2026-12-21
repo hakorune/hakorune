@@ -1,22 +1,22 @@
 //! Exact outward control membership for direct-local Map construction.
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyExpressionShapeV1, OwnedExprSiteV1, RegionId, ScopeId, SourceBindingSiteV1,
     SourcePathSegmentV1, SourceStmtSiteV1,
 };
 
 pub(crate) fn map_source_outward(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     destination: BindingRefV1,
 ) -> Result<(ScopeId, RegionId), &'static str> {
-    let function = input.function();
+    let function = input.core();
     if site.owner() != input.owner()
         || destination.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-map-owner");
     }
@@ -65,18 +65,18 @@ pub(crate) fn map_source_outward(
 /// whose node path is `parent_map.node + EntryValue(ordinal)` and whose
 /// sealed relation matches exactly.
 pub(crate) fn map_entry_outward(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     parent_map: &OwnedExprSiteV1,
     ordinal: u32,
 ) -> Result<(ScopeId, RegionId), &'static str> {
-    let function = input.function();
+    let function = input.core();
     if site.owner() != input.owner()
         || parent_map.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-map-owner");
     }
@@ -130,18 +130,18 @@ pub(crate) fn map_entry_outward(
 /// this site. The row records destination evidence only; argument
 /// transfer semantics stay the consumer's concern.
 pub(crate) fn map_argument_outward(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     call: &OwnedExprSiteV1,
     ordinal: u32,
 ) -> Result<(ScopeId, RegionId), &'static str> {
-    let function = input.function();
+    let function = input.core();
     if site.owner() != input.owner()
         || call.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-map-owner");
     }
@@ -199,18 +199,18 @@ pub(crate) fn map_argument_outward(
 /// specific destination (EntrySlot/CallArgument) verify through their own
 /// verifier instead.
 pub(crate) fn map_contained_outward(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     parent: &OwnedExprSiteV1,
     role: &SourcePathSegmentV1,
 ) -> Result<(ScopeId, RegionId), &'static str> {
-    let function = input.function();
+    let function = input.core();
     if site.owner() != input.owner()
         || parent.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-map-owner");
     }
@@ -256,19 +256,19 @@ pub(crate) fn map_contained_outward(
 /// function boundary: the site must be `[Body(i), Value]` where statement `i`
 /// is an explicit `Return` whose sealed exit transfer targets this function.
 pub(crate) fn map_return_outward(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     return_site: &SourceStmtSiteV1,
 ) -> Result<(ScopeId, RegionId), &'static str> {
     use crate::mir::resolved_semantics::{
         ResolvedControlTransferV1, ResolvedExitOriginV1, ResolvedExitSiteV1,
     };
-    let function = input.function();
+    let function = input.core();
     if site.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-map-owner");
     }

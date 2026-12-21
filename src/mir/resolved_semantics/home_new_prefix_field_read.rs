@@ -47,7 +47,7 @@ pub(crate) struct ScalarFieldReadSourceV1 {
 
 impl ScalarFieldReadSourceV1 {
     fn issue(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         binding: BindingRefV1,
         request: LocalFieldReadRequestV1,
     ) -> Option<Self> {
@@ -60,7 +60,7 @@ impl ScalarFieldReadSourceV1 {
             return None;
         }
         let mut declarations = input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .filter(|row| row.binding() == binding && row.initializer_site() == Some(site));
@@ -69,7 +69,7 @@ impl ScalarFieldReadSourceV1 {
             return None;
         }
         let statement = input
-            .function()
+            .core()
             .source_site_inventory()
             .containing_statement(site)?;
         let declaration_matches = matches!(
@@ -184,7 +184,7 @@ pub(crate) enum LocalFieldReadDemandV1 {
 /// site, its binding, and the stored-local provenance; the predicate alone
 /// decides the field declaration and result class.
 pub(super) fn observe_local_field_read<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &[LiveHomeV1],
@@ -198,7 +198,7 @@ pub(super) fn observe_local_field_read<E>(
             return Ok(None);
         };
         let mut rows = input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .filter(|row| row.initializer_site() == Some(site));
@@ -354,7 +354,7 @@ impl LocalFieldReadRequestV1 {
 }
 
 pub(super) fn field_read_request(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> Option<LocalFieldReadRequestV1> {
@@ -373,7 +373,7 @@ pub(super) fn field_read_request(
     {
         return None;
     }
-    let receiver = match input.function().variable_ref(object) {
+    let receiver = match input.core().variable_ref(object) {
         Some(ResolvedLexicalRefV1::Local(receiver)) => receiver,
         _ => match shape.expression_shape(object) {
             Some(BodyExpressionShapeV1::Me {
@@ -433,7 +433,7 @@ pub(super) fn field_read_request(
 /// A nested path keeps its genuine root binding; its immediate receiver is
 /// another original field expression, never a fabricated local declaration.
 pub(super) fn expression_field_read_request(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -469,7 +469,7 @@ pub(super) fn expression_field_read_request(
 
 /// Install an already-observed local read, retaining the same receiver request.
 pub(super) fn install_local_field_read_result(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     binding: BindingRefV1,
     locals: &mut PrefixLocalFlow<'_>,
@@ -536,7 +536,7 @@ pub(super) fn probed_text_field_seed_v1<E>(
 /// A probe that fails leaves its read unseeded (the previous behavior for that statement): the
 /// same request still goes through the caller's final field batch, which reports a real failure.
 pub(super) fn text_field_seeds_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     locals: &PrefixLocalFlow<'_>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,

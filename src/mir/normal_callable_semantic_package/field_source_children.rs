@@ -222,7 +222,7 @@ impl StoredChildFieldSourceV1 {
     /// incoming-call closure, ownership, or permission to execute.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn local_child_uses_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         receiver: crate::mir::resolved_semantics::BindingRefV1,
     ) -> bool {
         use crate::mir::resolved_semantics::{
@@ -291,7 +291,7 @@ impl StoredChildFieldSourceV1 {
                 permitted.insert(object.clone());
             }
         }
-        let source = input.function().expression_source();
+        let source = input.core().expression_source();
         for binary in source.binaries() {
             if !matches!(
                 binary.operator(),

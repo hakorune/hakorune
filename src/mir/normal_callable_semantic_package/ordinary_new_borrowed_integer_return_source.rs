@@ -1,6 +1,6 @@
 //! Read-only source Return consult over the one original draft partition.
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::BorrowedViewUseRequestV1;
 
 impl PreparedBorrowedFormalIngressV1 {
@@ -43,7 +43,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// original product. A malformed selected row must not disappear as false.
     pub(in crate::mir::normal_callable_semantic_package) fn integer_mul_return_target(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> bool {
         let Some(sites) = input
             .body_shape()
@@ -63,7 +63,7 @@ impl PreparedBorrowedFormalIngressV1 {
 
     pub(in crate::mir::normal_callable_semantic_package) fn consult_view_use_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
         request: BorrowedViewUseRequestV1<'_>,
     ) -> Result<bool, String> {
@@ -86,7 +86,7 @@ impl PreparedBorrowedFormalIngressV1 {
                         if original.owner() == input.owner() && original.site() == call
                             && required.matches_source(input, index, binding, root)
                             && reach.operand() == (row.binding, row.formal, site) && reach.corroborates(input)
-                            && input.function().method_call(call).is_some_and(|call|
+                            && input.core().method_call(call).is_some_and(|call|
                                 call.selector() == "set" && call.arity() == 2
                                     && call.arguments().first().is_some_and(|arg| arg.ordinal() == 0 && arg.site() == index)
                                     && call.arguments().get(1).is_some_and(|arg| arg.ordinal() == 1 && arg.site() == site.site())))))

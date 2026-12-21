@@ -82,7 +82,7 @@ impl<'source> PrefixLocalFlow<'source> {
         if self.source_loop.is_some() {
             return None;
         }
-        let function = self.input.function();
+        let function = self.input.core();
         let LiveHomeV1::Text(prior) = homes.last()? else { return None };
         let declarations = function.scope(scope)?.declarations();
         let old = prior.binding();
@@ -179,7 +179,7 @@ impl<'source> PrefixLocalFlow<'source> {
         homes: &mut HomesV1,
         unavailable: &mut Option<HomePrefixUnavailableV1>,
     ) -> Option<std::rc::Rc<LexicalBodyEndV1>> {
-        let Some(record) = self.input.function().scope(scope) else {
+        let Some(record) = self.input.core().scope(scope) else {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             return None;
         };
@@ -244,7 +244,7 @@ impl<'source> PrefixLocalFlow<'source> {
             unproved && (cleanup_can_fault
                 || self
                     .input
-                    .function()
+                    .core()
                     .binding(*binding)
                     .is_some_and(|record| scopes.contains(&record.owner_scope())))
         })
@@ -257,7 +257,7 @@ impl<'source> PrefixLocalFlow<'source> {
             return;
         };
         let mut points = self.branch_text_ends.borrow_mut();
-        let function = self.input.function();
+        let function = self.input.core();
         for (site, _) in function.method_calls() {
             if function.source_site_inventory().containing_statement(site) == Some(statement) {
                 points.insert(site.node().clone(), ends.clone());

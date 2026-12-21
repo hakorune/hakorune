@@ -100,7 +100,7 @@ pub(super) fn resolve_formal_domains_v1(
 /// Direct declared Integer-lane parameter evidence only, including exact usize.
 /// This is not an i64 Return/range grant; no scalar-local alias inference.
 pub(super) fn declared_integer_seed_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     binding: BindingRefV1,
 ) -> bool {
@@ -108,7 +108,7 @@ pub(super) fn declared_integer_seed_v1(
     let Some(contract) = owners.next() else {
         return false;
     };
-    let function = input.function();
+    let function = input.core();
     let mut formals = contract
         .parameters
         .iter()
@@ -548,7 +548,7 @@ mod tests {
                     .batch()
                     .with_lowering_input(slot, |input| {
                         let initializer = input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .next()
@@ -559,7 +559,7 @@ mod tests {
                             initializer.binding()
                         ));
                         let observed = input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .last()

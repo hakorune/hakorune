@@ -212,12 +212,12 @@ impl<'a, 't> FieldWalkV1<'a, 't> {
         let parts = self.batch.with_lowering_input(self.slot(read)?, |input| {
             let Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) =
                 input.body_shape().and_then(|shape| shape.expression_shape(read.site())) else { return Ok(None); };
-            let Some(ResolvedLexicalRefV1::Local(parent)) = input.function().variable_ref(object)
+            let Some(ResolvedLexicalRefV1::Local(parent)) = input.core().variable_ref(object)
                 else { return Ok(None); };
-            if !matches!(input.function().binding(parent).map(|row| row.kind()), Some(BindingKindV1::Local { .. })) {
+            if !matches!(input.core().binding(parent).map(|row| row.kind()), Some(BindingKindV1::Local { .. })) {
                 return Ok(None);
             }
-            let mut initializers = input.function().expression_source().initializers().filter(|row| row.binding() == parent);
+            let mut initializers = input.core().expression_source().initializers().filter(|row| row.binding() == parent);
             let Some(initializer) = initializers.next() else { return Ok(None); };
             if initializers.next().is_some() { return Err("returned-field/parent-initializer-duplicate"); }
             let Some(site) = initializer.initializer_site() else { return Ok(None); };
@@ -290,7 +290,7 @@ impl<'a, 't> FieldWalkV1<'a, 't> {
     fn actual(&mut self, site: &OwnedExprSiteV1, expected: CanonicalObjectIdV1) -> Result<(), &'static str> {
         let slot = self.slot(site)?;
         let null = self.batch.with_lowering_input(slot, |input|
-            matches!(input.function().expression_source().literal(site.site()), Some(ResolvedLiteralSourceV1::Null)))
+            matches!(input.core().expression_source().literal(site.site()), Some(ResolvedLiteralSourceV1::Null)))
             .map_err(|_| "returned-field/actual-input")?;
         if null { return self.leaf(site, &ResultValueOriginV1::Null, expected); }
         if let Some((_, child)) = self.field(site)? {

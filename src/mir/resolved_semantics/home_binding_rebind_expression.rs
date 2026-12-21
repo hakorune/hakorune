@@ -2,7 +2,7 @@
 //! Qualification neither assigns a physical value nor closes a Loop Header.
 use super::super::{BindingRefV1, SourceExprSiteV1};
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
 };
@@ -130,7 +130,7 @@ impl CheckedBindingRebindFrameV1 {
 }
 
 pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: super::leaves::PreparedExpressionCallsV1,
     mut destination: BindingRebindDestinationV1,
     scalar_can_rebind_dynamic: bool,
@@ -174,7 +174,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         }};
     }
     let Some(ResolvedAssignmentTargetV1::BindingRebind(target)) =
-        input.function().assignment_target(assignment.target_site())
+        input.core().assignment_target(assignment.target_site())
     else {
         return Ok(None);
     };
@@ -376,7 +376,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
 
 /// A move preserves the original acquisition and extends the holder's scope.
 fn lexical_dynamic_move_source_v2<'a>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     target: BindingRefV1,
     evaluation: &'a CheckedExpressionEvaluationV1,
 ) -> Option<&'a Rc<CheckedInitializerExpressionFrameV1>> {
@@ -393,7 +393,7 @@ fn lexical_dynamic_move_source_v2<'a>(
     {
         return None;
     }
-    let function = input.function();
+    let function = input.core();
     let from = function.binding(initializer.binding())?.owner_scope();
     let to = function.binding(target)?.owner_scope();
     (!function.scopes_until(from, to)?.is_empty()).then_some(initializer)
@@ -416,7 +416,7 @@ mod tests {
                 VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
             let input = unit.root_function_input().unwrap();
             let initializer = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .next()
@@ -474,7 +474,7 @@ mod tests {
                 VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
             let input = unit.root_function_input().unwrap();
             let initializers = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .take(2)
@@ -542,7 +542,7 @@ mod tests {
                 assignment_expression_source_plan_v1(&ledger, input.body_shape().unwrap(), row)
                     .unwrap();
             let initializer = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .next()
@@ -642,7 +642,7 @@ mod tests {
             .callable_source_ledger(input.owner())
             .unwrap();
         let initializers: Vec<_> = input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .collect();
@@ -720,7 +720,7 @@ mod tests {
             .observe(initializers[2].initializer_site().unwrap())
             .unwrap();
         locals.install_observed(initializers[2].binding(), observed);
-        let returned = input.function().variable_refs().filter(|(site, _)| {
+        let returned = input.core().variable_refs().filter(|(site, _)| {
             site.node().segments().first()
                 == Some(&crate::mir::resolved_semantics::SourcePathSegmentV1::Body(
                     5,

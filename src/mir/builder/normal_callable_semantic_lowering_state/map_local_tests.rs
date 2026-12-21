@@ -1,5 +1,5 @@
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::core_method_op::CoreMethodOp;
 use crate::mir::resolved_semantics::{
@@ -42,7 +42,7 @@ fn fixture_from(source: &str) -> CallableSemanticLoweringState {
         syntax.function().root_profile(),
     )
     .expect("fixture projection");
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         function,
         &forest,
         &projection,
@@ -97,7 +97,7 @@ fn core_method_fixture() -> (
         syntax.function().root_profile(),
     )
     .expect("core-method projection");
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         function,
         &forest,
         &projection,

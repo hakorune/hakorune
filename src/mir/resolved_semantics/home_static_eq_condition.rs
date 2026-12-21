@@ -11,21 +11,21 @@ struct StaticEqPairV1 {
 }
 
 fn source_pair(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root: &SourceExprSiteV1,
 ) -> Option<StaticEqPairV1> {
     let statement = input
-        .function()
+        .core()
         .with_if_region_for_condition(root, |row| row.site().clone())
         .ok()?;
-    let binary = input.function().expression_source().binary(root)?;
+    let binary = input.core().expression_source().binary(root)?;
     if binary.operator() != ResolvedBinaryOperatorV1::Equal
         || binary_children_v1(root, binary).is_none()
     {
         return None;
     }
-    let lhs = input.function().method_call(binary.lhs())?;
-    let rhs = input.function().method_call(binary.rhs())?;
+    let lhs = input.core().method_call(binary.lhs())?;
+    let rhs = input.core().method_call(binary.rhs())?;
     let [argument] = lhs.arguments() else {
         return None;
     };
@@ -33,7 +33,7 @@ fn source_pair(
         || rhs.receiver() != ResolvedMethodCallReceiverSourceV1::CurrentOwner
         || !rhs.arguments().is_empty()
         || !matches!(
-            input.function().variable_ref(argument.site()),
+            input.core().variable_ref(argument.site()),
             Some(ResolvedLexicalRefV1::Local(_))
         )
     {
@@ -47,7 +47,7 @@ fn source_pair(
 }
 
 fn checked_pair<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root: &SourceExprSiteV1,
     static_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
 ) -> Result<Option<StaticEqPairV1>, E> {
@@ -77,14 +77,14 @@ fn checked_pair<E>(
 /// Source eligibility borrows the same exact If-Eq law before Home issuance.
 /// A matching pair still needs both later Home observations.
 pub(in crate::mir) fn contains_exact_lhs<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     lhs: &OwnedExprSiteV1,
     static_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
 ) -> Result<bool, E> {
     if lhs.owner() != input.owner() {
         return Ok(false);
     }
-    for if_site in input.function().if_region_sites() {
+    for if_site in input.core().if_region_sites() {
         let root = SourcePathV1::from_node(if_site.node())
             .child(SourcePathSegmentV1::IfCondition)
             .expr();
@@ -96,7 +96,7 @@ pub(in crate::mir) fn contains_exact_lhs<E>(
 }
 
 pub(super) fn contains_source_request<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root: &SourceExprSiteV1,
     static_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
 ) -> Result<bool, E> {
@@ -104,7 +104,7 @@ pub(super) fn contains_source_request<E>(
 }
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root: &SourceExprSiteV1,
     statement: &SourceStmtSiteV1,
     homes: &[LiveHomeV1],

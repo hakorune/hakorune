@@ -93,7 +93,7 @@ pub(super) fn collect_static_argument_sources_v1(
                     else {
                         continue;
                     };
-                    let source = input.function()
+                    let source = input.core()
                         .method_call(call.site())
                         .ok_or_else(|| freeze("borrowed-static/call-source"))?;
                     let shared_source = if let Some(shared) = call_sources.get(call) {
@@ -125,7 +125,7 @@ pub(super) fn collect_static_argument_sources_v1(
                         || argument.site() != row.site.site()
                         || row.site.owner() != *owner
                         || row.binding.owner() != *owner
-                        || input.function().variable_ref(argument.site())
+                        || input.core().variable_ref(argument.site())
                             != Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(
                                 row.binding,
                             ))

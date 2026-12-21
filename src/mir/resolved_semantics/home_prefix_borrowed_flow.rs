@@ -32,11 +32,11 @@ impl BorrowedReadFlowV1 {
     pub(crate) fn statement(&self) -> &SourceStmtSiteV1 { &self.statement }
     pub(crate) fn declared_type(&self) -> &str { &self.class }
     pub(crate) fn has_literal_null(&self) -> bool { self.terminals.values().any(Option::is_none) }
-    pub(crate) fn matches_read(&self, input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1) -> bool {
-        let Some(flow) = input.function().expression_source().value_flow() else { return false; };
-        let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(site) else { return false; };
+    pub(crate) fn matches_read(&self, input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceExprSiteV1) -> bool {
+        let Some(flow) = input.core().expression_source().value_flow() else { return false; };
+        let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(site) else { return false; };
         Arc::ptr_eq(flow, &self.flow) && flow.read(site, binding).and_then(|value|
-            flow.alias_terminal_with_expression_boundary(value, |at| input.function().variable_ref(at), |_| false)) == Some(self.value)
+            flow.alias_terminal_with_expression_boundary(value, |at| input.core().variable_ref(at), |_| false)) == Some(self.value)
     }
     pub(crate) fn incoming_loans(&self, index: usize) -> Option<Vec<&Loan>> {
         let (_, incoming) = self.flow.branch_join(&self.statement, self.binding)?;
@@ -50,16 +50,16 @@ impl BorrowedReadFlowV1 {
         let (_, incoming) = self.flow.branch_join(&self.statement, self.binding)?;
         match self.flow.origin(incoming.get(index)?.1)? { Origin::Expression(site) => Some(site), _ => None }
     }
-    fn branch_terminals(input: ResolvedFunctionLoweringInputV1<'_>, flow: &VerifiedSourceValueFlowV1,
+    fn branch_terminals(input: ResolvedOwnerLoweringInputV1<'_>, flow: &VerifiedSourceValueFlowV1,
         value: SourceValueRefV1, state: &StoredLocal,
     ) -> Option<BTreeMap<SourceValueRefV1, Option<Loan>>> {
         let candidates = match state {
             StoredLocal::BorrowedNullable(state) => {
                 if let Some(source) = state.flow_source() {
-                    let original = input.function().expression_source().value_flow()?;
+                    let original = input.core().expression_source().value_flow()?;
                     if !Arc::ptr_eq(&source.flow, original)
                         || flow.alias_terminal_with_expression_boundary(value,
-                            |at| input.function().variable_ref(at), |_| false) != Some(source.value) { return None; }
+                            |at| input.core().variable_ref(at), |_| false) != Some(source.value) { return None; }
                 }
                 state.loans().collect::<Vec<_>>()
             },
@@ -68,19 +68,19 @@ impl BorrowedReadFlowV1 {
         };
         let mut terminals = BTreeMap::new();
         let mut used = BTreeSet::new();
-        for origin in flow.alias_origins_v1(value, |at| input.function().variable_ref(at))? {
+        for origin in flow.alias_origins_v1(value, |at| input.core().variable_ref(at))? {
             let Origin::Expression(site) = flow.origin(origin)? else { return None; };
             let matches = candidates.iter().filter(|loan| loan.call().owner() == input.owner() && loan.call().site() == site).collect::<Vec<_>>();
             let loan = match matches.as_slice() {
                 [loan] if loan.is_declared_read_v1() => {
-                    let mut original = input.function().expression_source().initializers().filter(|row| row.initializer_site() == Some(site));
+                    let mut original = input.core().expression_source().initializers().filter(|row| row.initializer_site() == Some(site));
                     let original_row = original.next()?;
                     if original_row.binding() != loan.destination() || original_row.declaration_site() != loan.declaration()
                         || original.next().is_some() { return None; }
                     used.insert(loan.call().clone());
                     Some((***loan).clone())
                 }
-                [] if input.function().expression_source().literal(site) == Some(&ResolvedLiteralSourceV1::Null) => None,
+                [] if input.core().expression_source().literal(site) == Some(&ResolvedLiteralSourceV1::Null) => None,
                 _ => return None,
             };
             terminals.insert(origin, loan);
@@ -89,10 +89,10 @@ impl BorrowedReadFlowV1 {
         (used.len() == candidates.len()).then_some(terminals)
     }
 
-    pub(super) fn issue_join(input: ResolvedFunctionLoweringInputV1<'_>, binding: BindingRefV1,
+    pub(super) fn issue_join(input: ResolvedOwnerLoweringInputV1<'_>, binding: BindingRefV1,
         statement: &SourceStmtSiteV1, left: &StoredLocal, right: &StoredLocal,
     ) -> Option<Self> {
-        let flow = input.function().expression_source().value_flow()?;
+        let flow = input.core().expression_source().value_flow()?;
         if binding.owner() != input.owner() || flow.owner() != input.owner() { return None; }
         let (value, incoming) = flow.branch_join(statement, binding)?;
         let [(Edge::ThenNormal, left_value), (Edge::ElseNormal, right_value)] = incoming else { return None; };
@@ -118,7 +118,7 @@ impl PrefixLocalFlow<'_> {
     pub(super) fn branch_borrowed_read_join_v1(&self, other: &Self, binding: BindingRefV1,
         statement: &SourceStmtSiteV1,
     ) -> Option<borrowed_nullable::BorrowedNullableStateV1> {
-        if !std::ptr::eq(self.input.function(), other.input.function())
+        if !std::ptr::eq(self.input.core(), other.input.core())
             || !std::ptr::eq(self.input.forest(), other.input.forest()) { return None; }
         let left = self.locals.get(&binding)?;
         let right = other.locals.get(&binding)?;
@@ -197,16 +197,16 @@ pub(crate) struct BorrowedFlowReadV1 {
     binding: BindingRefV1,
 }
 impl BorrowedFlowReadV1 {
-    pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn issue(input: ResolvedFunctionLoweringInputV1<'_>, source: std::rc::Rc<BorrowedReadFlowV1>, site: &SourceExprSiteV1) -> Option<Self> {
-        let ResolvedLexicalRefV1::Local(binding) = input.function().variable_ref(site)? else { return None; };
+    pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn issue(input: ResolvedOwnerLoweringInputV1<'_>, source: std::rc::Rc<BorrowedReadFlowV1>, site: &SourceExprSiteV1) -> Option<Self> {
+        let ResolvedLexicalRefV1::Local(binding) = input.core().variable_ref(site)? else { return None; };
         source.matches_read(input, site).then(|| Self { source, binding, read: OwnedExprSiteV1::new(input.owner(), site.clone()) })
     }
     pub(crate) fn source(&self) -> &std::rc::Rc<BorrowedReadFlowV1> { &self.source }
     pub(crate) fn same_flow_v1(&self, flow: &Arc<VerifiedSourceValueFlowV1>) -> bool { Arc::ptr_eq(&self.source.flow, flow) }
     pub(crate) fn read(&self) -> &OwnedExprSiteV1 { &self.read }
     pub(crate) fn binding(&self) -> BindingRefV1 { self.binding }
-    pub(crate) fn corroborates(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
-        self.read.owner() == input.owner() && input.function().variable_ref(self.read.site()) == Some(ResolvedLexicalRefV1::Local(self.binding))
+    pub(crate) fn corroborates(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
+        self.read.owner() == input.owner() && input.core().variable_ref(self.read.site()) == Some(ResolvedLexicalRefV1::Local(self.binding))
             && self.source.matches_read(input, self.read.site())
     }
 }

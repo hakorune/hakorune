@@ -12,35 +12,35 @@ pub(crate) enum ObservedCallReceiverV1 {
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum BorrowedCallActualRequestV1<'a> {
     /// Same admitted Call's source-proven moves, before any physical emission.
-    CallEntryHomes(crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>),
+    CallEntryHomes(crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>),
     NamedArrayHolderInitializer(super::BindingRefV1),
     NamedArrayAppendStatement {
         binding: super::BindingRefV1,
         source: &'a crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
     },
     Observe(
-        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         &'a [BorrowedCallActualCandidateV1],
         Option<&'a ObservedCallReceiverV1>,
     ),
     ObserveQualifiedArguments(
-        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         &'a [BorrowedCallActualCandidateV1],
         Option<&'a ObservedCallReceiverV1>,
         &'a [std::rc::Rc<super::CheckedArgumentExpressionFrameV1>],
     ),
     ProspectiveComputedArgumentSource(
-        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         &'a BorrowedCallActualCandidateV1,
     ),
     /// Original argument plan and optional Core loan; no evaluation permission.
     ArgumentExpressionSource(
-        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         u32,
         Option<&'a super::CurrentScalarReadV1>,
     ),
     CompleteArgumentExpression {
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         frame: &'a std::rc::Rc<super::CheckedArgumentExpressionFrameV1>,
     },
     ArgumentTextEntryRead {
@@ -50,7 +50,7 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
         root: super::BindingRefV1,
     },
     FieldArrayTextEntryRead {
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         source: &'a crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1,
         plan: &'a std::rc::Rc<
             crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
@@ -60,7 +60,7 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
         root: super::BindingRefV1,
     },
     FiniteEntryRead {
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         plan: &'a std::rc::Rc<
             crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
         >,
@@ -71,7 +71,7 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
     /// Exact original untyped formal read; preserves its runtime tag and grants
     /// no concrete Dynamic alternative from source `Other`.
     DynamicEntryRead {
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         plan: &'a std::rc::Rc<
             crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
         >,
@@ -81,7 +81,7 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
         integer_order: Option<&'a crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>,
     },
     ExpressionCoreSource {
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         plan: &'a std::rc::Rc<
             crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
         >,
@@ -89,7 +89,7 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
     /// Exact selected Dynamic target for this ordinary expression. The
     /// source loan remains separate from physical invocation admission.
     DynamicInvocationSource {
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
         plan: &'a std::rc::Rc<
             crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
         >,

@@ -18,7 +18,7 @@ pub(super) fn with_source_product<R>(
     body: &str,
     change: impl FnOnce(&mut OwnedCallableParameterContractDeclarationV1),
     check: impl FnOnce(
-        ResolvedFunctionLoweringInputV1<'_>,
+        ResolvedOwnerLoweringInputV1<'_>,
         Result<BorrowedFormalSourceProductV1, BorrowedFormalUseDraftErrorV1>,
     ) -> R,
 ) -> R {
@@ -29,7 +29,7 @@ pub(super) fn try_with_source_product<R>(
     body: &str,
     change: impl FnOnce(&mut OwnedCallableParameterContractDeclarationV1),
     check: impl FnOnce(
-        ResolvedFunctionLoweringInputV1<'_>,
+        ResolvedOwnerLoweringInputV1<'_>,
         Result<BorrowedFormalSourceProductV1, BorrowedFormalUseDraftErrorV1>,
     ) -> R,
 ) -> Result<R, crate::mir::normal_callable_semantic_package::NormalCallableSemanticPackageIssueV1> {
@@ -108,7 +108,7 @@ fn opaque_subexpression_is_not_a_direct_argument_forward() {
         assert!(matches!(product.draft, Err(BorrowedFormalUseDraftErrorV1::UnsupportedUse(_))));
         let original = &product.original;
         assert_eq!(original.reads().map(|(site, reference)| (site.clone(), *reference)).collect::<Vec<_>>(),
-            input.function().variable_refs().map(|(site, reference)| (site.clone(), *reference)).collect::<Vec<_>>());
+            input.core().variable_refs().map(|(site, reference)| (site.clone(), *reference)).collect::<Vec<_>>());
         let formal = *original.roots().keys().next().unwrap();
         let (site, _) = original.reads().find(|(_, reference)| **reference == ResolvedLexicalRefV1::Local(formal)).unwrap();
         let read = original.lend_read(site, formal, formal).unwrap();
@@ -673,7 +673,7 @@ fn probe_contract(
                 .with_lowering_input(contract.batch_slot, |input| {
                     contract.parameters.iter().any(|parameter| {
                         input
-                            .function()
+                            .core()
                             .binding(parameter.binding)
                             .is_some_and(|row| row.diagnostic_name() == "p")
                     })

@@ -367,10 +367,10 @@ impl<'a> StaticIncomingSourceLoanV1<'a> {
 
     pub(in crate::mir::normal_callable_semantic_package) fn retain(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<Rc<StaticIncomingSourceV1>, String> {
         let method_source = input
-            .function()
+            .core()
             .method_call_source_v1(self.call.site())
             .ok_or("[freeze:contract][borrowed-static/original-method-source]")?;
         if input.owner() != self.call.owner() || !std::ptr::eq(method_source.as_ref(), self.source)

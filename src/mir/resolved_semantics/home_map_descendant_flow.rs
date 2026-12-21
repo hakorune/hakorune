@@ -20,7 +20,7 @@ use crate::mir::resolved_semantics::{
 /// failures produce `Unavailable` rows without touching the caller's
 /// `unavailable` — the enclosing statement already owns that record.
 pub(super) fn observe_descendant_maps<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
@@ -30,7 +30,7 @@ pub(super) fn observe_descendant_maps<E>(
     let Some(shape) = input.body_shape() else {
         return Ok(());
     };
-    let function = input.function();
+    let function = input.core();
     let prefix = statement.node().segments();
     let mut used = std::collections::BTreeSet::new();
     for row in shape.expressions() {
@@ -107,7 +107,7 @@ pub(super) fn observe_descendant_maps<E>(
 /// reached (post-terminal statements, nested bodies without coverage). One
 /// row per literal keeps the loop1 invariant fail-closed.
 pub(super) fn issue_unobserved_descendants(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     maps: &mut Vec<MapHomeObservation>,
 ) {
     let Some(shape) = input.body_shape() else {

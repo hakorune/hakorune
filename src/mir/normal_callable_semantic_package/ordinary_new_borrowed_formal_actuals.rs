@@ -162,7 +162,7 @@ pub(in crate::mir::normal_callable_semantic_package) type PendingBorrowedFormalA
 /// pending actual row. The source retains the original kind; runtime checks
 /// the selected provider's formal contract after selecting its row.
 pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocation_argument_actuals_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     target: &crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1,
     actuals: &[BorrowedCallActualCandidateV1],
     previous: Option<&Result<PreparedBorrowedCallActualsV1, String>>,
@@ -180,7 +180,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_dynamic_invocati
         return Err(reject());
     }
     let method = input
-        .function()
+        .core()
         .method_call_source_v1(target.call_site())
         .ok_or_else(reject)?;
     if method.owner() != input.owner()

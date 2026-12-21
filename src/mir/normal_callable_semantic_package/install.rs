@@ -22,7 +22,7 @@ use crate::mir::builder::{
     SelectedNormalCallableKeyV1,
 };
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSourceIdentityV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::VerifiedResolvedBlockExpressionExpectationV1;
 use crate::parser::{ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1};
 
@@ -132,7 +132,7 @@ pub(crate) struct InstalledNormalCallableSemanticPackageV1 {
 }
 
 pub(crate) struct SelectedCallableLoweringInputRefV1<'loan> {
-    source: ResolvedFunctionLoweringInputV1<'loan>,
+    source: ResolvedOwnerLoweringInputV1<'loan>,
     parameter_contracts: &'loan [super::model::OwnedCallableParameterContractV1],
     block_expr_expectation: &'loan VerifiedResolvedBlockExpressionExpectationV1,
     result_contract: Option<CallableResultContractRefV1<'loan>>,

@@ -1,7 +1,7 @@
 //! Atomic semantic source authority for one selected callable batch.
 
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     CallableSemanticSourceLedgerView, FunctionOwnerIdV1, VerifiedSemanticOwnerForestV1,
@@ -52,12 +52,12 @@ pub(in crate::mir) struct VerifiedNormalCallableSemanticLoanV1<'source, 'loan> {
 /// drops it after preserving its existing behavior.
 #[derive(Debug)]
 pub(in crate::mir) struct VerifiedNormalCallableSourceIngressReceiptV1<'source> {
-    input: ResolvedFunctionLoweringInputV1<'source>,
+    input: ResolvedOwnerLoweringInputV1<'source>,
     ledger: CallableSemanticSourceLedgerView<'source>,
 }
 
 impl<'source> VerifiedNormalCallableSourceIngressReceiptV1<'source> {
-    pub(in crate::mir) const fn input(&self) -> ResolvedFunctionLoweringInputV1<'_> {
+    pub(in crate::mir) const fn input(&self) -> ResolvedOwnerLoweringInputV1<'_> {
         self.input
     }
 
@@ -171,7 +171,7 @@ impl<'source> VerifiedNormalCallableSemanticSourceV1<'source> {
         if !std::ptr::eq(projected, function) {
             return Err("[freeze:contract][mir/callable-semantic/root-identity]".to_owned());
         }
-        let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+        let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
             function,
             &row.forest,
             &row.projection,

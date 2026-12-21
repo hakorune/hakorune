@@ -24,7 +24,7 @@ fn direct_return_emitter_rejects_taken_row_before_builder_effects() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .any(|(_, call)| call.selector() == "make")
                         .then(|| CallableSemanticLoweringState::from_exact_source(input).unwrap())

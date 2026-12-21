@@ -69,7 +69,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                     input.owner() == contract.owner
                         && formal.ordinal == index
                         && formal.binding.owner() == contract.owner
-                        && input.function().binding(formal.binding).is_some_and(|binding|
+                        && input.core().binding(formal.binding).is_some_and(|binding|
                             binding.kind() == BindingKindV1::Parameter { index })
                 }).map_err(|_| freeze("lexical-instance-call/batch-loan"))?;
                 if !valid { return Err(freeze("lexical-instance-call/batch-loan")); }
@@ -135,7 +135,7 @@ impl LexicalReceiverClassSourceV1<'_> {
             };
             let boundary = |site: &SourceExprSiteV1| site == acquisition.site() || site == &need.call_site;
             input.owner() == need.owner && start < end
-                && input.function().variable_ref(&need.receiver_site) == Some(Ref::Local(loan.destination()))
+                && input.core().variable_ref(&need.receiver_site) == Some(Ref::Local(loan.destination()))
                 && ledger.uncaptured_binding(loan.destination())
                 && shape.effects().iter().filter(|effect| inside(&effect.site))
                     .all(|effect| effect.kind == Effect::Call && boundary(&effect.site)
@@ -145,7 +145,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                                     if site.node() == effect.site.node())))
                 && !ledger.direct_call_observations().any(|(site, _)| inside(site))
                 && ledger.method_calls().filter(|(site, _)| inside(site)).all(|(site, _)| boundary(site))
-                && !input.function().expression_source().constructions().any(|new| inside(new.site()))
+                && !input.core().expression_source().constructions().any(|new| inside(new.site()))
                 && ledger.capture_demands().is_empty()
         }).map_err(|_| freeze("lexical-instance-call/batch-loan"))?;
         if !caller { return Ok(false); }
@@ -154,7 +154,7 @@ impl LexicalReceiverClassSourceV1<'_> {
             let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else { return false; };
             if ledger.method_calls().next().is_some() || ledger.direct_call_observations().next().is_some()
                 || !ledger.capture_demands().is_empty()
-                || input.function().expression_source().constructions().next().is_some()
+                || input.core().expression_source().constructions().next().is_some()
                 || shape.effects().iter().any(|effect| effect.kind != Effect::Write
                     && !(matches!(loan, BorrowedReceiverSourceV1::DirectMapGet(_)) && effect.kind == Effect::NonLocalControl
                         && shape.statements().iter().any(|row| matches!(row,
@@ -164,7 +164,7 @@ impl LexicalReceiverClassSourceV1<'_> {
             let writes: Vec<_> = self.field_write_claims.writes().iter().filter(|write| write.owner() == input.owner()).collect();
             if assignments.len() != writes.len() { return false; }
             assignments.iter().all(|assignment| {
-                let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) = input.function().assignment_target(assignment.target_site())
+                let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) = input.core().assignment_target(assignment.target_site())
                     else { return false; };
                 matches!(shape.expression_shape(receiver), Some(Shape::Me { receiver: BodyMeReceiverV1::Lexical(binding), .. })
                     if writes.iter().filter(|write| write.assignment() == assignment && write.receiver() == Some(*binding)).count() == 1)
@@ -207,14 +207,14 @@ impl LexicalReceiverClassSourceV1<'_> {
                         }
                     }
                     if need.rebound {
-                        let acquired = input.function().local_result_read(&need.receiver_site, need.receiver_binding)
-                            .filter(|origin| input.function().local_value_writes(input.body_shape()).any(|write| {
+                        let acquired = input.core().local_result_read(&need.receiver_site, need.receiver_binding)
+                            .filter(|origin| input.core().local_value_writes(input.body_shape()).any(|write| {
                                 write.binding == need.receiver_binding && write.value == *origin
                             }))
                             .and_then(|origin| self.new_classes.get(&OwnedExprSiteV1::new(need.owner, origin.clone())));
                         return Ok(acquired.map(|class| (class.clone(), None)));
                     }
-                    let Some(initializer_site) = input.function().expression_source().sole_initializer(need.receiver_binding)
+                    let Some(initializer_site) = input.core().expression_source().sole_initializer(need.receiver_binding)
                         .and_then(|initializer| initializer.initializer_site()) else {
                         return Ok(None);
                     };
@@ -241,7 +241,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         selected: &VerifiedSelectedCallableBatchMapV1,
         batch_slot: u32,
         owner: FunctionOwnerIdV1,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         initializer_site: &SourceExprSiteV1,
         depth: u32,
     ) -> Result<Option<Box<str>>, String> {
@@ -259,9 +259,9 @@ impl LexicalReceiverClassSourceV1<'_> {
         }
         // A move keeps the original nominal class; it never grants a new Home.
         // Retain this receiver's binding and use the same operand flow as Home.
-        if let Some(unary) = input.function().expression_source().moved(initializer_site) {
+        if let Some(unary) = input.core().expression_source().moved(initializer_site) {
             use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, source_value_flow::SourceValueOriginV1};
-            let function = input.function();
+            let function = input.core();
             let Some(flow) = function.expression_source().value_flow() else { return Ok(None); };
             let Ok(ledger) = input.forest().callable_source_ledger(owner) else { return Ok(None); };
             let Some(scope) = function.exact_scope_containing(initializer_site.node()) else { return Ok(None); };
@@ -303,11 +303,11 @@ impl LexicalReceiverClassSourceV1<'_> {
                 ..
             }) => {
                 let Some(ResolvedLexicalRefV1::Local(receiver_binding)) =
-                    input.function().variable_ref(object)
+                    input.core().variable_ref(object)
                 else {
                     // K10: a qualified static call carries the callee's result
                     // class the same way an instance call does.
-                    let Some(call) = input.function().method_call(initializer_site) else {
+                    let Some(call) = input.core().method_call(initializer_site) else {
                         return Ok(None);
                     };
                     let Some(identity) = call.qualified_receiver_identity() else {
@@ -365,16 +365,16 @@ impl LexicalReceiverClassSourceV1<'_> {
         selected: &VerifiedSelectedCallableBatchMapV1,
         batch_slot: u32,
         owner: FunctionOwnerIdV1,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         binding: BindingRefV1,
         depth: u32,
     ) -> Result<Option<Box<str>>, String> {
         if binding.owner() != owner
-            || !super::super::result_class_claim::binding_is_unrebound(input.function(), binding)
+            || !super::super::result_class_claim::binding_is_unrebound(input.core(), binding)
         {
             return Ok(None);
         }
-        let Some(record) = input.function().binding(binding) else {
+        let Some(record) = input.core().binding(binding) else {
             return Ok(None);
         };
         match record.kind() {
@@ -382,7 +382,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                 self.taken_parameter_class(batch, selected, batch_slot, index)
             }
             BindingKindV1::Local { .. } => {
-                let Some(initializer_site) = input.function().expression_source().sole_initializer(binding)
+                let Some(initializer_site) = input.core().expression_source().sole_initializer(binding)
                     .and_then(|initializer| initializer.initializer_site()) else {
                     return Ok(None);
                 };
@@ -507,7 +507,7 @@ impl LexicalReceiverClassSourceV1<'_> {
     /// Its payload is checked against the closed SUM after nominal selection.
     fn borrowed_sum_receiver_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         need: &LexicalInstanceCallNeedV1,
         origin: &crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1,
         class: Option<&str>,
@@ -532,7 +532,7 @@ impl LexicalReceiverClassSourceV1<'_> {
                 .then(|| (read.declared_type().into(), Some(BorrowedReceiverSourceV1::DeclaredRead(read)))));
         }
         let SourceValueOriginV1::Expression(site) = origin else { return Ok(None); };
-        let Some(original) = input.function().method_call(site) else { return Ok(None); };
+        let Some(original) = input.core().method_call(site) else { return Ok(None); };
         let at = OwnedExprSiteV1::new(input.owner(), site.clone());
         if let Some(source) = map_gets.gets.borrow().get(&at).cloned().transpose()?.flatten() {
             let payload = source.payload_source_v1().payload_class_v1();

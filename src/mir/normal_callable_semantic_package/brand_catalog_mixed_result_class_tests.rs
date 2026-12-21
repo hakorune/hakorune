@@ -53,7 +53,7 @@ fn initializer_destination(
                     .batch()
                     .with_lowering_input(declaration.batch_slot(), |input| {
                         input
-                            .function()
+                            .core()
                             .expression_source()
                             .initializers()
                             .find(|row| row.initializer_site() == Some(site.site()))
@@ -77,7 +77,7 @@ fn null_return_owner(
             package
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
-                    let function = input.function();
+                    let function = input.core();
                     declaration
                         .body_shape()
                         .statements()
