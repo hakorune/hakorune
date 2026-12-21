@@ -41,6 +41,12 @@ pub(crate) enum ExpressionPlanRootV1 {
     Assignment {
         assignment: ResolvedAssignmentSourceV1,
     },
+    /// The subscript of an index assignment's target (`values[i] = v`):
+    /// evaluated before the assignment's value.
+    IndexSubscript {
+        assignment: ResolvedAssignmentSourceV1,
+        subscript: SourceExprSiteV1,
+    },
     IfCondition {
         statement: SourceStmtSiteV1,
         condition: SourceExprSiteV1,
@@ -83,6 +89,7 @@ impl ExpressionPlanRootV1 {
             Self::NewArgument { construction, .. } => Some(construction.site()),
             Self::LocalInitializer { initializer, .. } => initializer.initializer_site(),
             Self::Assignment { assignment } => Some(assignment.value_site()),
+            Self::IndexSubscript { subscript, .. } => Some(subscript),
             Self::IfCondition { condition, .. } | Self::LoopCondition { condition, .. } => Some(condition),
             Self::Statement { value, .. } => Some(value),
         }
@@ -93,14 +100,14 @@ impl ExpressionPlanRootV1 {
             | Self::IfCondition { statement, .. } | Self::LoopCondition { statement, .. } => {
                 statement
             }
-            Self::Assignment { assignment } => assignment.statement_site(),
+            Self::Assignment { assignment } | Self::IndexSubscript { assignment, .. } => assignment.statement_site(),
         }
     }
     pub(crate) fn initializer(&self) -> Option<&ResolvedInitializerRelationV1> {
         match self {
             Self::LocalInitializer { initializer, .. } => Some(initializer),
             Self::CallArgument { .. } | Self::NewArgument { .. } | Self::Statement { .. } | Self::Assignment { .. }
-            | Self::IfCondition { .. } | Self::LoopCondition { .. } => None,
+            | Self::IndexSubscript { .. } | Self::IfCondition { .. } | Self::LoopCondition { .. } => None,
         }
     }
 }
@@ -436,6 +443,33 @@ pub(crate) fn assignment_expression_source_plan_v1(
             assignment: assignment.clone(),
         },
         assignment.value_site(),
+    )
+}
+
+/// The subscript of one plain index assignment on a resolved IndexWrite target.
+pub(crate) fn index_write_subscript_expression_source_plan_v1(
+    ledger: &CallableSemanticSourceLedgerView<'_>,
+    shape: &VerifiedResolvedBodyShapeInventoryV1,
+    assignment: &ResolvedAssignmentSourceV1,
+) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
+    use ExpressionChildIssueV1 as Issue;
+    if shape.owner() != ledger.owner() {
+        return Err(Issue::ForeignOwner);
+    }
+    let subscript = SourcePathV1::from_node(assignment.target_site().node())
+        .child(SourcePathSegmentV1::Argument(0)).expr();
+    if !shape.assignment_sources().iter().any(|row| row == assignment)
+        || !matches!(ledger.assignment_target(assignment.target_site()),
+            Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::IndexWrite { .. }))
+        || !ledger.source_site_inventory().contains_expression(&subscript)
+    {
+        return Err(Issue::ChildIdentity);
+    }
+    build_plan(
+        ledger,
+        Some(shape),
+        ExpressionPlanRootV1::IndexSubscript { assignment: assignment.clone(), subscript: subscript.clone() },
+        &subscript,
     )
 }
 

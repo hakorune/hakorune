@@ -22,6 +22,8 @@ pub(crate) enum NamedArrayHomeObservationV1 {
         call: OwnedExprSiteV1,
         candidate: OwnedExprSiteV1,
         value_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
+        /// A Set or Insert's index: a passive I64 evaluated before the value.
+        index_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
         counted_support: Option<LiveHomeV1>,
         availability: Result<(), HomePrefixUnavailableV1>,
         prior_homes: Box<[LiveHomeV1]>,
@@ -117,23 +119,44 @@ pub(super) fn observe_append<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<bool, E> {
-    if !matches!(statement.node(), ASTNode::MethodCall { .. }) {
-        return Ok(false);
-    }
     let call = OwnedExprSiteV1::new(
         input.owner(),
         SourceExprSiteV1::from_node(statement.site().node().clone()),
     );
-    let Some(original) = input.function().method_call_source_v1(call.site()) else {
-        return Ok(false);
+    // The write's statement: a method call, or a plain index assignment.
+    let (write, receiver_site, binding) = match statement.node() {
+        ASTNode::MethodCall { .. } => {
+            let Some(original) = input.function().method_call_source_v1(call.site()) else {
+                return Ok(false);
+            };
+            let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
+                original.receiver()
+            else {
+                return Ok(false);
+            };
+            (WriteStatementV1::Call(original), original.receiver_site(), binding)
+        }
+        ASTNode::Assignment { target, .. } if matches!(target.as_ref(), ASTNode::Index { .. }) => {
+            let Some(assignment) = input.body_shape().and_then(|shape| shape.assignment_sources().iter()
+                .find(|row| row.statement_site() == statement.site()))
+            else {
+                return Ok(false);
+            };
+            let Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::IndexWrite { receiver }) =
+                input.function().assignment_target(assignment.target_site())
+            else {
+                return Ok(false);
+            };
+            let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(receiver) else {
+                return Ok(false);
+            };
+            (WriteStatementV1::Assignment(assignment), receiver, binding)
+        }
+        _ => return Ok(false),
     };
-    let receiver_site = original.receiver_site();
-    let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
-        original.receiver()
-    else {
-        return Ok(false);
-    };
-    if let Some(requirement) = fields.array_integer_append_source(&call) {
+    // A field-resident integer Push is a method call only.
+    if let (WriteStatementV1::Call(original), Some(requirement)) = (&write, fields.array_integer_append_source(&call)) {
+        let original = *original;
         let Some(loop_site) = locals.current_source_loop_site_v1().cloned() else {
             unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone()));
             return Ok(true);
@@ -188,9 +211,33 @@ pub(super) fn observe_append<E>(
     if source.owns_counted_maps_v1() && counted_support.is_none() {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
     }
+    // A Set or Insert evaluates its index (argument 0) before its value
+    // (argument 1); the index is a passive integer expression, so the write
+    // itself still owns the call's only Fault edge and Home unwind.
+    let index = source.write_row_v1(&call).and_then(|row| row.index()).cloned();
+    let index_evaluation = match (&index, source.owns_plain_values_v1() && unavailable.is_none()) {
+        (Some(index), true) => match write.index_plan(input) {
+            Some(plan) => passive_integer_evaluation(input, plan, index, &call, locals, homes, calls, borrow)?,
+            None => None,
+        },
+        _ => None,
+    };
+    if index.is_some() {
+        match &index_evaluation {
+            Some(evaluation) => {
+                if let Err(issue) = locals.commit_expression_end_v1(evaluation, homes) {
+                    unavailable.get_or_insert(issue);
+                }
+            }
+            None => {
+                unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone()));
+            }
+        }
+    }
+    let value_ordinal = u32::from(index.is_some());
     let value_evaluation = if source.owns_plain_values_v1() && unavailable.is_none() {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
-        let evaluation = match crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(input, original, 0) {
+        let evaluation = match write.value_plan(input, value_ordinal) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
                 let class = if source.append_carrier_producer_v1(&call).is_some() {
                     Class::Dynamic
@@ -238,6 +285,7 @@ pub(super) fn observe_append<E>(
         call,
         candidate,
         value_evaluation,
+        index_evaluation,
         counted_support,
         availability: unavailable.as_ref().cloned().map_or(Ok(()), Err),
         // Match expression/Call source order; the unwind owner reverses once.
@@ -263,8 +311,6 @@ fn field_append_argument<E>(
     borrow: &mut impl FnMut(&OwnedExprSiteV1, BorrowedCallActualRequestV1<'_>)
         -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>, E> {
-    use crate::mir::resolved_value_profile::{expression_class::ExpressionValueClassV1,
-        expression_plan::call_argument_expression_source_plan_v1};
     if requirement.binding() != binding || requirement.owner() != call.owner()
         || requirement.call() != call.site()
         || input.function().variable_ref(original.receiver_site()) != Some(ResolvedLexicalRefV1::Local(binding))
@@ -273,14 +319,73 @@ fn field_append_argument<E>(
     if !matches!(original.arguments(), [argument] if argument.site() == requirement.argument()) {
         return Ok(None);
     }
-    let Ok(plan) = call_argument_expression_source_plan_v1(input, original, 0) else { return Ok(None); };
+    let Ok(plan) = crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(
+        input, original, 0) else { return Ok(None); };
+    passive_integer_evaluation(input, plan, requirement.argument(), call, locals, homes, calls, borrow)
+}
+
+/// The statement a local holder's write comes from, and where its index and
+/// value plans start: a method call's arguments or an index assignment.
+enum WriteStatementV1<'a> {
+    Call(&'a std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>),
+    Assignment(&'a crate::mir::resolved_semantics::ResolvedAssignmentSourceV1),
+}
+
+impl WriteStatementV1<'_> {
+    fn index_plan(
+        &self,
+        input: ResolvedFunctionLoweringInputV1<'_>,
+    ) -> Option<std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>> {
+        use crate::mir::resolved_value_profile::expression_plan as plans;
+        match self {
+            Self::Call(original) => plans::call_argument_expression_source_plan_v1(input, original, 0).ok(),
+            Self::Assignment(assignment) => {
+                let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
+                plans::index_write_subscript_expression_source_plan_v1(&ledger, input.body_shape()?, assignment).ok()
+            }
+        }
+    }
+
+    fn value_plan(
+        &self,
+        input: ResolvedFunctionLoweringInputV1<'_>,
+        ordinal: u32,
+    ) -> Result<std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>, ()> {
+        use crate::mir::resolved_value_profile::expression_plan as plans;
+        match self {
+            Self::Call(original) => plans::call_argument_expression_source_plan_v1(input, original, ordinal).map_err(|_| ()),
+            Self::Assignment(assignment) => {
+                let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| ())?;
+                let shape = input.body_shape().ok_or(())?;
+                plans::assignment_expression_source_plan_v1(&ledger, shape, assignment).map_err(|_| ())
+            }
+        }
+    }
+}
+
+/// One planned expression as a passive integer: no field read, no Core call
+/// and no Fault frame. The write itself owns the call's Fault edge and the
+/// associated Home unwind.
+fn passive_integer_evaluation<E>(
+    input: ResolvedFunctionLoweringInputV1<'_>,
+    plan: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+    site: &crate::mir::resolved_semantics::SourceExprSiteV1,
+    call: &OwnedExprSiteV1,
+    locals: &PrefixLocalFlow<'_>,
+    homes: &[LiveHomeV1],
+    calls: &[LocalCallObservationV1],
+    borrow: &mut impl FnMut(&OwnedExprSiteV1, BorrowedCallActualRequestV1<'_>)
+        -> Result<Option<BorrowedCallArgumentsV1>, E>,
+) -> Result<Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>, E> {
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
+    if plan.nodes().first().is_none_or(|node| node.site() != site) {
+        return Ok(None);
+    }
     let result = super::expression_plan::prepare_value_evaluation_v1(
         input, plan, ExpressionValueClassV1::I64, call, locals, homes, calls, borrow, None,
         &std::collections::BTreeMap::new(), None, None, &mut |_| None,
     )?;
     Ok(result.ok().and_then(|(evaluation, fields)| {
-        // The argument is a passive integer expression. The Push itself
-        // owns the call's Fault edge and the associated Home unwind.
         (fields.is_empty()
             && evaluation.cores().is_empty()
             && !evaluation.requires_fault_frame_v1(true, |_| None))

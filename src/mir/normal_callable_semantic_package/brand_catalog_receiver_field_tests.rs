@@ -24,6 +24,7 @@ fn receiver_field_operations_are_home_neutral() {
             local n = me.items.length()
             local b = me.items.has(v)
             me.items.set(n, v)
+            me.items.insert(0, n)
             if n > 0 {
                 me.items.push(n)
                 local w = me.items.get(0)
@@ -105,9 +106,9 @@ fn ordinary_new_receiver_field_call_stays_fail_closed() {
         ("discarded-get", "me.items.get(0)"),
         // `local x = ..` can never bind a `NoValue` result.
         ("novalue-in-local", "local x = me.items.set(0, 1)"),
-        // Manifest-absent selectors keep the boundary.
+        // Manifest-absent selectors keep the boundary. (`insert` has its
+        // contract row: like `set`, a NoValue statement is covered.)
         ("pop", "me.items.pop()"),
-        ("insert", "me.items.insert(0, 1)"),
         ("clear", "me.items.clear()"),
         ("contains", "local x = me.items.contains(0)"),
         // A non-`me` receiver is not a self field call.

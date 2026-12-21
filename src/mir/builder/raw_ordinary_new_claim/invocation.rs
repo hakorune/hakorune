@@ -98,7 +98,14 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         method: &str,
         arity: usize,
     ) -> Result<bool, String> {
-        self.emit_owned_array_append_v1(builder, method, arity, &[])
+        self.emit_owned_array_append_v1(builder, Some((method, arity)), &[])
+            .map(|packet| packet.is_some())
+    }
+    fn try_emit_owned_array_index_write(
+        &mut self,
+        builder: &mut crate::mir::MirBuilder,
+    ) -> Result<bool, String> {
+        self.emit_owned_array_append_v1(builder, None, &[])
             .map(|packet| packet.is_some())
     }
     fn emit_terminal_i64_call_exit(

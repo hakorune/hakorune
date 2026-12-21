@@ -608,6 +608,8 @@ impl EmittedExpressionValueV1 {
         borrow_carrier: bool,
         integer: bool,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+        (kind, producer): (crate::mir::ArrayElementWriteKind, crate::mir::ArrayWriteProducerKind),
+        index: Option<ValueId>,
     ) -> Result<(Binding, Binding), String> {
         use crate::mir::instruction::ArrayElementWriteValueV1 as Value;
         let operand = frame.borrowed_carrier_operand_v1(0, self.value.as_operand()?);
@@ -619,14 +621,11 @@ impl EmittedExpressionValueV1 {
             _ => return Err(freeze("array-append/value-source")),
         };
         let site_id = builder.next_array_write_site_id();
-        let operation = InvokeOperation::ArrayElementWrite {
-            site_id,
-            kind: crate::mir::ArrayElementWriteKind::Push,
-            producer: crate::mir::ArrayWriteProducerKind::MethodCall,
-            receiver,
-            index: None,
-            value,
-        };
+        // The original row issued the surface; the operand only has to fit it.
+        if !value.valid_for(kind, producer, index) {
+            return Err(freeze("array-append/value-source"));
+        }
+        let operation = InvokeOperation::ArrayElementWrite { site_id, kind, producer, receiver, index, value };
         let frame = self.body.required_fault_frame_v1()?;
         let (terminal, continuation) = emit_body_continuation(
             builder,

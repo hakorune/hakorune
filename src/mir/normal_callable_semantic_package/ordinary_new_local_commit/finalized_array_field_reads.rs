@@ -341,11 +341,10 @@ impl FinalizedRootSourceHandoffV1 {
         if !module.functions.get(&function.signature.name).is_some_and(|stored| std::ptr::eq(stored, function)) {
             return Err(freeze("finished-array-write/function-membership"));
         }
-        let row = |kind, producer| move |binding| FinishedArrayWriteV1 { binding, kind, producer };
         let mut writes: Vec<_> = self.finished_named_array_appends_v1(module, function, arrays)?
-            .into_iter().map(row(ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall)).collect();
-        writes.extend(self.finished_array_literal_appends_v1(function)?
-            .into_iter().map(row(ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal)));
+            .into_iter().map(|(binding, (kind, producer))| FinishedArrayWriteV1 { binding, kind, producer }).collect();
+        writes.extend(self.finished_array_literal_appends_v1(function)?.into_iter().map(|binding| FinishedArrayWriteV1 {
+            binding, kind: ArrayElementWriteKind::LiteralAppend, producer: ArrayWriteProducerKind::Literal }));
         Ok(writes)
     }
 }
@@ -382,13 +381,15 @@ impl FinalizedRootSourceHandoffV1 {
         Ok(result)
     }
 
-    /// Borrow original Push packets through the finalized group and its Array
-    /// emission. Neither opcode shape nor a symbol selects the packet.
+    /// Borrow original Push, Set and Insert packets through the finalized
+    /// group and its Array emission, each with the surface its original row
+    /// issued. Neither opcode shape nor a symbol selects the packet.
     fn finished_named_array_appends_v1(
         &self, module: &crate::mir::MirModule, function: &MirFunction,
         arrays: &[EmittedNamedArrayRequirementV1],
-    ) -> Result<Vec<Binding>, String> {
+    ) -> Result<Vec<(Binding, (ArrayElementWriteKind, ArrayWriteProducerKind))>, String> {
         let mut result = Vec::new();
+        let mut surfaces = Vec::new();
         for (owner, groups) in &self.local_calls {
             let groups = super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups);
             if !groups.iter().any(|group| {
@@ -404,9 +405,10 @@ impl FinalizedRootSourceHandoffV1 {
                 for group in groups {
                     let field = group.field_array_append();
                     let local = group.owned_array_append().filter(|packet| packet.source().value_evaluation_v1().is_some());
-                    let (site, original) = match (field, local) {
-                        (Some(packet), None) => (packet.source().site(), packet.invoke_binding()),
-                        (None, Some(packet)) => (packet.source().site(), packet.invoke_binding()),
+                    let (site, original, surface) = match (field, local) {
+                        (Some(packet), None) => (packet.source().site(), packet.invoke_binding(),
+                            (ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall)),
+                        (None, Some(packet)) => (packet.source().site(), packet.invoke_binding(), packet.source().write_surface_v1()),
                         (None, None) => continue,
                         _ => return Err(freeze("finished-field-append/source-owner")),
                     };
@@ -438,10 +440,11 @@ impl FinalizedRootSourceHandoffV1 {
                         || projection.recorded().iter().filter(|row| **row == finished).count() != 1
                     { return Err(freeze("finished-field-append/invoke-membership")); }
                     result.push(finished);
+                    surfaces.push(surface);
                 }
                 Ok(())
             })?;
         }
-        Ok(result)
+        Ok(result.into_iter().zip(surfaces).collect())
     }
 }

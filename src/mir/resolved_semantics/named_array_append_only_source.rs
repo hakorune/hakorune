@@ -23,6 +23,22 @@ pub(in crate::mir) fn named_array_core_method_op_v1(
     lookup_core_method_result_row_v2("ArrayBox", call.selector(), call.arity()).map(|row| row.op)
 }
 
+/// The checked element write an Array call names, by its contract row.
+pub(in crate::mir) fn named_array_call_write_kind_v1(selector: &str, arity: u32) -> Option<crate::mir::ArrayElementWriteKind> {
+    named_array_write_kind_v1(lookup_core_method_result_row_v2("ArrayBox", selector, arity)?.op)
+}
+
+/// The checked element write a contract operation is, for a local holder.
+pub(in crate::mir) fn named_array_write_kind_v1(op: CoreMethodOp) -> Option<crate::mir::ArrayElementWriteKind> {
+    use crate::mir::ArrayElementWriteKind as Kind;
+    Some(match op {
+        CoreMethodOp::ArrayPush => Kind::Push,
+        CoreMethodOp::ArraySet => Kind::Set,
+        CoreMethodOp::ArrayInsert => Kind::Insert,
+        _ => return None,
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NamedArrayAppendOnlySourceIssueV1 {
     Construction(NamedArrayRequirementIssueV1),
@@ -60,6 +76,11 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     /// A plain I64 element: the argument's own proof is an integer.
     integer: bool,
     map_binding: Option<super::BindingRefV1>,
+    /// The write's own surface: a Push, or a Set or Insert at `index` (a
+    /// method call's argument 0 or an index target's subscript).
+    kind: crate::mir::ArrayElementWriteKind,
+    producer: crate::mir::ArrayWriteProducerKind,
+    index: Option<SourceExprSiteV1>,
 }
 impl NamedArrayAppendSourceV1 {
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -73,6 +94,12 @@ impl NamedArrayAppendSourceV1 {
     }
     pub(crate) fn null_candidate(&self) -> bool {
         self.null_candidate
+    }
+    pub(crate) fn surface(&self) -> (crate::mir::ArrayElementWriteKind, crate::mir::ArrayWriteProducerKind) {
+        (self.kind, self.producer)
+    }
+    pub(crate) fn index(&self) -> Option<&SourceExprSiteV1> {
+        self.index.as_ref()
     }
 }
 
@@ -167,6 +194,11 @@ impl NamedArrayAppendOnlySourceV1 {
     pub(crate) fn is_value_append(&self) -> bool {
         self.has_appends()
             && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some() || append.integer)
+    }
+
+    /// The write row of `call`: its surface and, for Set and Insert, its index.
+    pub(crate) fn write_row_v1(&self, call: &SourceExprSiteV1) -> Option<&NamedArrayAppendSourceV1> {
+        self.appends.iter().find(|append| append.call() == call)
     }
 
     pub(crate) fn appends_integer_v1(&self, call: &SourceExprSiteV1) -> bool {
@@ -377,9 +409,16 @@ impl NamedArrayAppendOnlySourceV1 {
                 return Err(E::UnsupportedUse);
             }
             let op = named_array_core_method_op_v1(call);
-            let argument = match call.arguments() {
-                [argument] if argument.ordinal() == 0 && call.arity() == 1 => Some(argument),
-                [] if value_holder && op == Some(CoreMethodOp::ArrayLen) && call.arity() == 0 => None,
+            // A counted local holder also takes Set and Insert: index, then
+            // value. Their contract rows fix the arity the call resolved with.
+            let indexed = local_uses.is_some()
+                && matches!(op, Some(CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert));
+            let (index_argument, argument) = match call.arguments() {
+                [argument] if argument.ordinal() == 0 && call.arity() == 1 => (None, Some(argument)),
+                arguments if indexed && arguments.len() == call.arity() as usize
+                    && arguments.iter().zip(0..).all(|(argument, ordinal)| argument.ordinal() == ordinal) =>
+                    (arguments.first(), arguments.last()),
+                [] if value_holder && op == Some(CoreMethodOp::ArrayLen) && call.arity() == 0 => (None, None),
                 _ => return Err(E::Argument),
             };
             let segments = site.node().segments();
@@ -486,6 +525,43 @@ impl NamedArrayAppendOnlySourceV1 {
                         carrier_producer,
                         integer,
                         map_binding,
+                        kind: crate::mir::ArrayElementWriteKind::Push,
+                        producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+                        index: None,
+                    });
+                }
+                CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert => {
+                    let (index, value) = (index_argument.ok_or(E::Argument)?, argument.ok_or(E::Argument)?);
+                    // A Set or Insert has no value: it is the statement itself,
+                    // never an argument or an operand.
+                    if ledger.source_site_inventory().containing_statement(site)
+                        .is_none_or(|statement| statement.node() != site.node())
+                    {
+                        return Err(E::UnsupportedUse);
+                    }
+                    // Plain I64 only: both the index and the value are proved integers.
+                    let integer = |operand: &SourceExprSiteV1| ledger
+                        .value_source_at(operand, core_result, result_sources)
+                        .is_some_and(|proof| proof.is_integer());
+                    if !integer(index.site()) || !integer(value.site()) {
+                        return Err(E::ValueSourceMissing {
+                            push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
+                        });
+                    }
+                    let kind = named_array_write_kind_v1(op).ok_or(E::UnsupportedUse)?;
+                    appends.push(NamedArrayAppendSourceV1 {
+                        call: site.clone(),
+                        receiver: call.receiver_site().clone(),
+                        candidate: value.site().clone(),
+                        null_candidate: false,
+                        text_copy: false,
+                        has_text_marker: false,
+                        carrier_producer: None,
+                        integer: true,
+                        map_binding: None,
+                        kind,
+                        producer: crate::mir::ArrayWriteProducerKind::MethodCall,
+                        index: Some(index.site().clone()),
                     });
                 }
                 CoreMethodOp::ArrayGet => {
@@ -535,6 +611,58 @@ impl NamedArrayAppendOnlySourceV1 {
                     counts.push(std::sync::Arc::clone(original));
                 }
                 _ => return Err(E::UnsupportedUse),
+            }
+        }
+        // A counted local holder also takes plain index assignments
+        // (`values[i] = v`): a Set whose index and value are proved integers.
+        if let (Some((uses, _)), Some(shape)) = (&local_uses, body_shape) {
+            for assignment in shape.assignment_sources() {
+                let Some(super::ResolvedAssignmentTargetV1::IndexWrite { receiver }) =
+                    ledger.assignment_target(assignment.target_site())
+                else {
+                    continue;
+                };
+                if !uses.contains(receiver) {
+                    continue;
+                }
+                if assignment.form() != super::assignment_source::ResolvedAssignmentFormV1::Plain
+                    || ledger.variable_ref(receiver) != Some(ResolvedLexicalRefV1::Local(binding))
+                    || !receivers.insert(receiver.clone())
+                {
+                    return Err(E::UnsupportedUse);
+                }
+                let order = assignment.statement_site().node().segments().iter().find_map(|segment| match segment {
+                    SourcePathSegmentV1::Body(order) => Some(*order),
+                    _ => None,
+                });
+                if !matches!((order, construction_order), (Some(order), Some(new)) if order > new) {
+                    return Err(E::SourceOrder);
+                }
+                let index = super::SourcePathV1::from_node(assignment.target_site().node())
+                    .child(SourcePathSegmentV1::Argument(0)).expr();
+                let site = SourceExprSiteV1::from_node(assignment.statement_site().node().clone());
+                let integer = |operand: &SourceExprSiteV1| ledger
+                    .value_source_at(operand, core_result, result_sources)
+                    .is_some_and(|proof| proof.is_integer());
+                if !integer(&index) || !integer(assignment.value_site()) {
+                    return Err(E::ValueSourceMissing {
+                        push: super::OwnedExprSiteV1::new(ledger.owner(), site),
+                    });
+                }
+                appends.push(NamedArrayAppendSourceV1 {
+                    call: site,
+                    receiver: receiver.clone(),
+                    candidate: assignment.value_site().clone(),
+                    null_candidate: false,
+                    text_copy: false,
+                    has_text_marker: false,
+                    carrier_producer: None,
+                    integer: true,
+                    map_binding: None,
+                    kind: crate::mir::ArrayElementWriteKind::Set,
+                    producer: crate::mir::ArrayWriteProducerKind::IndexAssignment,
+                    index: Some(index),
+                });
             }
         }
         let returned_values: Vec<_> = if let Some(shape) = body_shape {

@@ -52,6 +52,7 @@ CORE_OPS = {
     "ArrayHas",
     "ArraySet",
     "ArrayPush",
+    "ArrayInsert",
     "AnyGet",
     "AnyHas",
     "MapGet",

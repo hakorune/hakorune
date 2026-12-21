@@ -16,7 +16,7 @@
     "status",
     "guards"
   ],
-  "row_count": 17,
+  "row_count": 18,
   "rows": [
     {
       "box": "ArrayBox",
@@ -110,6 +110,24 @@
       "status": "seed",
       "guards": [],
       "id": "ArrayBox.push/1"
+    },
+    {
+      "box": "ArrayBox",
+      "canonical": "insert",
+      "aliases": [],
+      "arity": "2",
+      "semantic_law": {
+        "2": "Unprojected"
+      },
+      "effect": "mutates_shape",
+      "core_op": "ArrayInsert",
+      "result_kind": "NoValue",
+      "lowering_tier": "cold_fallback",
+      "cold_lowering": "nyash.array.checked_insert_i64_v1",
+      "runtime_owner": ".hako ArrayBox contract / Rust array substrate",
+      "status": "seed",
+      "guards": [],
+      "id": "ArrayBox.insert/2"
     },
     {
       "box": "MapBox",

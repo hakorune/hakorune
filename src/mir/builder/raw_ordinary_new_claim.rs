@@ -14,6 +14,10 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
     fn try_emit_owned_array_append(
         &mut self, _builder: &mut crate::mir::MirBuilder, _method: &str, _arity: usize,
     ) -> Result<bool, String> { Ok(false) }
+    /// A plain index assignment on a counted local holder (`values[i] = v`).
+    fn try_emit_owned_array_index_write(
+        &mut self, _builder: &mut crate::mir::MirBuilder,
+    ) -> Result<bool, String> { Ok(false) }
     fn emit_terminal_i64_call_exit(
         &mut self,
         _builder: &mut crate::mir::MirBuilder,
@@ -213,8 +217,7 @@ impl super::RawInvocationChildPortV1<'_, '_> {
     pub(in crate::mir::builder) fn emit_owned_array_append_v1(
         &mut self,
         builder: &mut crate::mir::MirBuilder,
-        method: &str,
-        arity: usize,
+        call: Option<(&str, usize)>,
         nested_argument_frames: &[std::rc::Rc<
             crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
         >],
@@ -248,9 +251,16 @@ impl super::RawInvocationChildPortV1<'_, '_> {
             .prepare_append_v1(&site)?
             .ok_or("[freeze:contract][array-append/source-missing]")?;
         self.check_new_emission_scope(&site)?;
-        if hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method, arity)
-            != Some(hakorune_runtime::boxes::array::ArrayMethodId::Push)
-        {
+        // A call's contract row names its operation (Push, Set or Insert);
+        // an index assignment is a Set. It must be the write the original
+        // row issued.
+        let surface = match call {
+            Some((method, arity)) => crate::mir::resolved_semantics::named_array_call_write_kind_v1(
+                method, u32::try_from(arity).unwrap_or(u32::MAX))
+                .map(|kind| (kind, crate::mir::ArrayWriteProducerKind::MethodCall)),
+            None => Some((crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)),
+        };
+        if surface != Some(append.write_surface_v1()) {
             return Err("[freeze:contract][array-append/syntax-drift]".into());
         }
         let candidate = if append.null_candidate()

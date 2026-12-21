@@ -121,8 +121,7 @@ pub(super) fn emit_array_append(
     port.with_prepared_child_source_v1(source, |port| {
         let packet = port.emit_owned_array_append_v1(
             builder,
-            original.selector(),
-            original.arity() as usize,
+            Some((original.selector(), original.arity() as usize)),
             &nested_argument_frames,
         )?
             .ok_or_else(|| freeze("array-append-source-missing"))?;

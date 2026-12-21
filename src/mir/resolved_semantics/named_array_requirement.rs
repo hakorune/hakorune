@@ -361,6 +361,15 @@ impl NamedArrayHolderSourceLoanV1 {
             && self.append_only.as_ref().is_some_and(|source| source.appends_integer_v1(call.site()))
     }
 
+    /// The original write row of `call`: its surface (Push, Set, Insert) and index.
+    pub(crate) fn write_row_v1(
+        &self,
+        call: &OwnedExprSiteV1,
+    ) -> Option<&super::named_array_append_only_source::NamedArrayAppendSourceV1> {
+        (call.owner() == self.binding().owner()).then_some(())?;
+        self.append_only.as_ref()?.write_row_v1(call.site())
+    }
+
     pub(crate) fn append_carrier_producer_v1(&self, call: &OwnedExprSiteV1) -> Option<&SourceExprSiteV1> {
         (call.owner() == self.binding().owner()).then_some(())?;
         self.append_only.as_ref()?.carrier_producer_v1(call.site())
