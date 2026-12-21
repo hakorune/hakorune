@@ -7,7 +7,10 @@
 use super::error::OwnershipSsaErrorV1 as Error;
 use super::model::OwnershipFunctionOwnerV1;
 use super::published_homes::{verify_homes, PublishedHomeVerdictV1};
-use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1, InvokeOperation};
+use crate::mir::instruction::{
+    CountedBoxInvokeOperation, CountedBoxTargetV1, InvokeOperation, StringInvokeOperand,
+    StringInvokeOperation,
+};
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirType};
 use std::collections::BTreeMap;
 
@@ -19,9 +22,9 @@ pub(crate) struct ClosedArrayRootV1(());
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct ClosedBoxRootV1(());
 
-/// Counted Arrays: no parameters, an i64 result, no external declarations or
+/// Counted Arrays: scalar parameters, an i64 result, no external declarations or
 /// placement dependency, and local direct counted Arrays as the only managed
-/// values. User boxes: see `verify_closed_boxes`, which reads the carrier
+/// values (a print of a scalar or static text manages none). User boxes: see `verify_closed_boxes`, which reads the carrier
 /// list its caller checked (a document's list never reaches the function's
 /// metadata). Nothing here reads the source module or a source owner.
 pub(crate) fn verify_closed_homes(
@@ -31,7 +34,9 @@ pub(crate) fn verify_closed_homes(
     if !super::contains_counted_box_v1(function) {
         return verify_closed_boxes(function, carriers);
     }
-    let closed = function.has_nullary_i64_signature()
+    // Scalar parameters carry no Home across the boundary, as for boxes.
+    let closed = function.signature.params.iter().all(|ty| matches!(ty, MirType::Integer | MirType::Bool))
+        && function.signature.return_type == MirType::Integer
         && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
         && function.blocks.values().flat_map(|block| block.all_instructions()).all(|row| match row {
             MirInstruction::Invoke { operation, .. } => local_array_operation(operation),
@@ -96,6 +101,14 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
         // checks that the receiver is a live, published local Array.
         || matches!(operation, InvokeOperation::ArrayElementWrite { kind, producer, index, value, .. }
             if value.scalar().is_some() && value.valid_for(*kind, *producer, *index))
+        || matches!(operation, InvokeOperation::String(StringInvokeOperation::Print { value })
+            if unmanaged_print_operand(value))
+}
+
+/// A print of a scalar or static text holds no managed value.
+fn unmanaged_print_operand(value: &StringInvokeOperand) -> bool {
+    matches!(value, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::NormalBool(_)
+        | StringInvokeOperand::StaticText { .. })
 }
 
 /// A closed root's Fault polarity, carried by the one Home walk. A Fault

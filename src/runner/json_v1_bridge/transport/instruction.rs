@@ -154,6 +154,22 @@ pub(super) fn parse(
             fields(row, &keys[..4 + usize::from(search.from().is_some())], &[])?;
             I::StringSearch { dst: dst()?, value: string_operand(&row["value"])?, needle: string_operand(&row["needle"])?, search }
         }
+        // v3's Array reads: pure rows with the site Lower gave them. A
+        // read always gives a value; the count's is an i64 by the row.
+        "array_element_read" | "array_count_read" if profile.objects.is_some() => {
+            let element = op == "array_element_read";
+            fields(row, &["op", "site_id", "dst", "receiver", "index"][..4 + usize::from(element)], &[])?;
+            I::ArrayRead {
+                site_id: crate::mir::ArrayReadSiteId(id(row, "site_id")?),
+                dst: Some(dst()?),
+                receiver: operand("receiver")?,
+                operation: if element {
+                    crate::mir::instruction::ArrayReadOperationV1::Element { index: operand("index")? }
+                } else {
+                    crate::mir::instruction::ArrayReadOperationV1::Count
+                },
+            }
+        }
         "string_residence_install" if strings => {
             fields(row, &["op", "value"], &[])?;
             I::StringResidenceInstall { value: operand("value")?, replaces: None, returning: false }
@@ -169,7 +185,7 @@ pub(super) fn parse(
                 let table = plugin_table.ok_or_else(|| error("plugin-declaration-table"))?;
                 InvokeOperation::PluginInvoke(table.operation(value)?)
             } else if matches!(value["kind"].as_str(), Some("array_new" | "counted_box_release"))
-                || (!seed && profile.objects.is_none() && value["kind"] == "array_element_write")
+                || (!seed && value["kind"] == "array_element_write")
             {
                 parse_array_operation(value)?
             } else if let Some(operation) = parse_string_operation(value, profile.version)? {
@@ -318,8 +334,8 @@ fn parse_string_operation(
 }
 
 /// Exactly the approved local Array allocation, share release and checked
-/// I64 element write. Retain, other targets, nullable shares and End steps
-/// are outside this transport.
+/// I64 element write (the write in v1 and v3, never in the seed). Retain,
+/// other targets, nullable shares and End steps are outside this transport.
 fn parse_array_operation(row: &Value) -> Result<InvokeOperation, String> {
     use crate::mir::instruction::{ArrayElementWriteValueV1, CountedBoxInvokeOperation, CountedBoxTargetV1, MapPlacementV1};
     use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind, ArrayWriteSiteId};

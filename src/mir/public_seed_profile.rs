@@ -261,6 +261,8 @@ pub(crate) fn direct_scalar_result(row: &MirInstruction) -> Option<(ValueId, Mir
         I::Const { dst, value: ConstValue::Integer(_) } => Some((*dst, MirType::Integer)),
         I::Const { dst, value: ConstValue::Bool(_) } | I::Compare { dst, .. } =>
             Some((*dst, MirType::Bool)),
+        I::ArrayRead { dst: Some(dst), operation: super::instruction::ArrayReadOperationV1::Count, .. } =>
+            Some((*dst, MirType::Integer)),
         _ => row.scalar_read_result_v1(),
     }
 }

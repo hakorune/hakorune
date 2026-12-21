@@ -84,7 +84,8 @@ pub(super) fn validate(
                     Some(MirType::Bool)
                 }
                 Some("invoke_normal_result" | "string_length" | "string_index_of" | "string_index_of_from"
-                    | "string_last_index_of" | "string_last_index_of_from" | "string_contains") => {
+                    | "string_last_index_of" | "string_last_index_of_from" | "string_contains"
+                    | "array_count_read") => {
                     producer_types.get(&ValueId::new(id(row, "dst")?)).cloned()
                 }
                 Some("canonical_call") => {
