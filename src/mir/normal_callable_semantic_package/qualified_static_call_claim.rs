@@ -365,7 +365,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn caller_key_for_function(
 pub(in crate::mir::normal_callable_semantic_package) fn local_static_call_predicate<'index>(
     claims: &'index QualifiedStaticCallClaimIndexV1,
     caller_key: Option<CanonicalSameModuleCallableKeyV1>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'index>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'index>,
     selected: &'index super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
     contracts: &'index super::model::OwnedCallableParameterContractsV1,
     app_main: Option<&'index super::ordinary_new_coseal::BorrowedAppMainSourceLoanV1<'_>>,
@@ -416,7 +416,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn local_static_call_predic
         Ok(claim)
     };
     let mut needs_static_source_walk = has_current_owner_i64_source;
-    for (site, call) in input.function().method_calls() {
+    for (site, call) in input.core().method_calls() {
         let owned =
             crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), site.clone());
         let Some(claim) = claim_at(&owned)? else { continue; };
@@ -458,7 +458,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn local_static_call_predic
 pub(in crate::mir::normal_callable_semantic_package) fn claim_for_source_site_v1(
     claims: &QualifiedStaticCallClaimIndexV1,
     caller_key: Option<&CanonicalSameModuleCallableKeyV1>,
-    input: &crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: &crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     selected: &super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
     contracts: &super::model::OwnedCallableParameterContractsV1,
@@ -495,7 +495,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn claim_for_source_site_v1
             .is_some_and(|shape| shape.return_value_sites().any(|value| value == site.site()));
     if let Some(claim) = claims.claim(key, site.site()) {
         if returns_call_value {
-            if let Some(call) = input.function().method_call(site.site()) {
+            if let Some(call) = input.core().method_call(site.site()) {
                 let original = claims.incoming_source(key, site, call, selected, contracts, None, app_main)
                     .map_err(|issue| super::ordinary_new_coseal::OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), issue))?;
                 if original.is_some_and(|row| {
@@ -522,7 +522,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn claim_for_source_site_v1
         return Err(reject());
     }
     let mut calls = input
-        .function()
+        .core()
         .method_calls()
         .filter(|(observed, _)| *observed == site.site());
     let Some((_, call)) = calls.next() else {

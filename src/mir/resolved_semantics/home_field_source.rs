@@ -55,7 +55,7 @@ pub(crate) trait HomeFieldSourceConsultV1<E> {
     ) -> Result<Option<Vec<LocalFieldReadResultV1>>, E> { Ok(None) }
     fn owned_local_write(
         &mut self,
-        _input: ResolvedFunctionLoweringInputV1<'_>,
+        _input: ResolvedOwnerLoweringInputV1<'_>,
         _acquisition: &OwnedExprSiteV1,
         _root: BindingRefV1,
         _construction: &Rc<
@@ -68,7 +68,7 @@ pub(crate) trait HomeFieldSourceConsultV1<E> {
     }
     fn entry_write(
         &mut self,
-        _input: ResolvedFunctionLoweringInputV1<'_>,
+        _input: ResolvedOwnerLoweringInputV1<'_>,
         _target: &SourceExprSiteV1,
     ) -> Result<Option<crate::mir::normal_callable_semantic_package::EntryFieldWriteSourceV1>, E>
     {
@@ -82,7 +82,7 @@ pub(crate) trait HomeFieldSourceConsultV1<E> {
     }
     fn array_text_append_source(
         &mut self,
-        _input: ResolvedFunctionLoweringInputV1<'_>,
+        _input: ResolvedOwnerLoweringInputV1<'_>,
         _site: &SourceExprSiteV1,
     ) -> Result<
         Option<Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>>,
@@ -105,7 +105,7 @@ pub(crate) trait HomeFieldSourceConsultV1<E> {
     /// executable carrier is issued by this source-only consultation.
     fn finite_entry_read(
         &mut self,
-        _input: ResolvedFunctionLoweringInputV1<'_>,
+        _input: ResolvedOwnerLoweringInputV1<'_>,
         _plan: &Rc<ExpressionSourcePlanV1>,
         _read: &SourceExprSiteV1,
         _binding: BindingRefV1,

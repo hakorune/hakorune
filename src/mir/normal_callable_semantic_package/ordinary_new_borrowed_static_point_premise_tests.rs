@@ -36,7 +36,7 @@ fn static_source_domain_core_point_premises_keep_original_reaching_definitions()
         let mut checked = 0;
         for declaration in package.batch().declarations() {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-                for (site, method) in input.function().method_calls().filter(|(_, method)| method.selector() == "substring") {
+                for (site, method) in input.core().method_calls().filter(|(_, method)| method.selector() == "substring") {
                     // This cache follows original actual/New demands, not
                     // every Core call. The scan's local ch feeds only control;
                     // its execution remains owned by Loop Facts/Recipe.
@@ -45,7 +45,7 @@ fn static_source_domain_core_point_premises_keep_original_reaching_definitions()
                     let receipt = source.closed_core_source_v1(&OwnedExprSiteV1::new(input.owner(), site.clone()));
                     assert_eq!(receipt.is_some(), closed, "{setup}; {actual}; {site:?}");
                     if let Some(receipt) = receipt {
-                        assert!(std::sync::Arc::ptr_eq(receipt.method(), input.function().method_call_source_v1(site).unwrap()));
+                        assert!(std::sync::Arc::ptr_eq(receipt.method(), input.core().method_call_source_v1(site).unwrap()));
                         assert_eq!(receipt.manifest().arity(), method.arity());
                     }
                     checked += 1;

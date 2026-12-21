@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, OwnedExprSiteV1, RegionId, ResolvedLexicalRefV1, ResolvedScopeRegionPairV1,
     ScopeId, SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1,
@@ -63,7 +63,7 @@ impl CheckedIntegerOperandReachV1 {
         &self.guard
     }
 
-    pub(in crate::mir::normal_callable_semantic_package) fn corroborates(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+    pub(in crate::mir::normal_callable_semantic_package) fn corroborates(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
         self.site.owner() == input.owner()
             && self
                 .guard
@@ -82,7 +82,7 @@ impl CheckedIntegerGuardV1 {
     /// broaden the existing Return or outgoing-argument reach rules.
     pub(super) fn normal_path_for_operand(
         self: &Rc<Self>,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         formal: BindingRefV1,
         binding: BindingRefV1,
         site: &SourceExprSiteV1,
@@ -99,12 +99,12 @@ impl CheckedIntegerGuardV1 {
 
     fn normal_operand_path(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         formal: BindingRefV1,
         binding: BindingRefV1,
         site: &SourceExprSiteV1,
     ) -> Option<CheckedIntegerNormalPathV1> {
-        let function = input.function();
+        let function = input.core();
         if self.formal != formal
             || binding.owner() != input.owner()
             || function.variable_ref(site) != Some(ResolvedLexicalRefV1::Local(binding))
@@ -152,12 +152,12 @@ impl CheckedIntegerGuardV1 {
     }
 
     pub(super) fn from_compare(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         formal: BindingRefV1,
         binary: &OwnedExprSiteV1,
         source: Rc<BorrowedCompareSourceV1>,
     ) -> Result<Self, BorrowedFormalUseDraftErrorV1> {
-        let function = input.function();
+        let function = input.core();
         let (statement, control) = function
             .with_if_region_for_condition(binary.site(), |row| {
                 (row.site().node().clone(), row.bundle().control())
@@ -191,7 +191,7 @@ impl CheckedIntegerGuardV1 {
     /// value Return. Aliases and rebound/capture closure stay with its caller.
     pub(super) fn return_kind(
         self: &Rc<Self>,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         formal: BindingRefV1,
         binding: BindingRefV1,
         site: &SourceExprSiteV1,
@@ -199,7 +199,7 @@ impl CheckedIntegerGuardV1 {
         use crate::mir::resolved_semantics::BodyStatementShapeV1;
         if self.formal != formal
             || binding.owner() != input.owner()
-            || input.function().variable_ref(site) != Some(ResolvedLexicalRefV1::Local(binding))
+            || input.core().variable_ref(site) != Some(ResolvedLexicalRefV1::Local(binding))
             || !self.corroborates(input)
             || !self.precedes(input, site)
         {
@@ -225,7 +225,7 @@ impl CheckedIntegerGuardV1 {
 
     fn precedes(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
     ) -> bool {
         let guard = self.statement.segments();
@@ -235,7 +235,7 @@ impl CheckedIntegerGuardV1 {
         };
         if path.len() <= prefix.len()
             || &path[..prefix.len()] != prefix
-            || input.function().exact_scope_containing(site.node()) != Some(self.scope)
+            || input.core().exact_scope_containing(site.node()) != Some(self.scope)
         {
             return false;
         }
@@ -250,8 +250,8 @@ impl CheckedIntegerGuardV1 {
         }
     }
 
-    fn corroborates(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
-        let function = input.function();
+    fn corroborates(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
+        let function = input.core();
         if self.binary.owner() != input.owner() || self.formal.owner() != input.owner() {
             return false;
         }
@@ -295,7 +295,7 @@ pub(crate) struct BorrowedGuardedActualV1 {
 
 impl BorrowedGuardedActualV1 {
     pub(super) fn from_call(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         guard: Rc<CheckedIntegerGuardV1>,
         call: &SourceExprSiteV1,
         ordinal: u32,
@@ -352,12 +352,12 @@ impl BorrowedGuardedActualV1 {
 
     pub(crate) fn corroborates(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         call: &OwnedExprSiteV1,
         ordinal: u32,
         site: &SourceExprSiteV1,
     ) -> bool {
-        let function = input.function();
+        let function = input.core();
         let Some(original) = function.method_call(call.site()) else {
             return false;
         };

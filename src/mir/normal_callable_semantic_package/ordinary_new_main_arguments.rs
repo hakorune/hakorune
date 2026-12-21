@@ -18,7 +18,7 @@ impl OrdinaryNewClaimLedgerV1 {
     /// Lend the same source-only policy to ABI selection and physical emission.
     pub(in crate::mir) fn main_arguments_source_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         identity: &crate::parser::CallableDeclarationIdentityV1,
     ) -> Result<Rc<MainArgumentsSourceV1>, String> {
         let source = self.main_arguments_source.as_ref().ok_or_else(|| fault("source-missing"))?;

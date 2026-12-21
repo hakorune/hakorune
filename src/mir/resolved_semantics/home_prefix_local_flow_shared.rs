@@ -92,7 +92,7 @@ impl<'source> PrefixLocalFlow<'source> {
         homes: &mut HomesV1,
     ) -> bool {
         let input = self.input;
-        let function = input.function();
+        let function = input.core();
         let to = relation.binding();
         let Some(site) = relation.initializer_site() else { return false; };
         let acquisition = super::OwnedExprSiteV1::new(input.owner(), site.clone());

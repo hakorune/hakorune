@@ -103,7 +103,7 @@ box Holder {
         assert_eq!(input.body_shape().unwrap().owner(), nested);
         assert!(matches!(input.source().root(), crate::ast::ASTNode::Lambda { .. }));
         assert!(input.callable_index().is_none());
-        assert_eq!(input.function().brand_call_relations().count(), 1);
+        assert_eq!(input.core().brand_call_relations().count(), 1);
         assert!(std::ptr::eq(input.forest(), root.forest()));
         assert!(rows[1].lowering_input_for_owner(loan.program(), nested).is_err());
         assert!(root.for_owner(nested, root.body_shape().unwrap()).is_err());
@@ -149,7 +149,7 @@ fn birth_semantic_row_issues_distinct_non_global_publication_key() {
             assert_eq!(shape.owner(), input.owner());
             assert_eq!(
                 shape.body_root(),
-                &input.function().root_profile().body_root()
+                &input.core().root_profile().body_root()
             );
         })
         .unwrap();

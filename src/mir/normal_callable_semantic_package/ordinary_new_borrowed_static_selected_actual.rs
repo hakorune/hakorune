@@ -65,7 +65,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// still checks the actual call's original tag, SSA payload and order.
     pub(in crate::mir::normal_callable_semantic_package) fn proves_tagged_static_argument_use_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         read: &OwnedExprSiteV1,
         binding: BindingRefV1,
         formal: BindingRefV1,
@@ -78,7 +78,7 @@ impl PreparedBorrowedFormalIngressV1 {
             return Ok(false);
         };
         let site = SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(parent.to_vec()));
-        let Some(method) = input.function().method_call_source_v1(&site) else {
+        let Some(method) = input.core().method_call_source_v1(&site) else {
             return Ok(false);
         };
         let call = OwnedExprSiteV1::new(input.owner(), site);

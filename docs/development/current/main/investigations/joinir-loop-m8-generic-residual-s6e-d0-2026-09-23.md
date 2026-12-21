@@ -162,7 +162,7 @@ Missing (the row's deliverable):
 
 | File | Change | Owner boundary |
 | --- | --- | --- |
-| `compiler/generic_residual_projection.rs` (new) | `issue_generic_residual_source_projection_v1` + `VerifiedGenericResidualSourceProjectionV1` | resolver sites only; consumes `ResolvedFunctionLoweringInputV1`; no AST, route, Recipe, or physical IDs |
+| `compiler/generic_residual_projection.rs` (new) | `issue_generic_residual_source_projection_v1` + `VerifiedGenericResidualSourceProjectionV1` | resolver sites only; consumes `ResolvedOwnerLoweringInputV1`; no AST, route, Recipe, or physical IDs |
 | `compiler/generic_residual_typed_map.rs` + `generic_residual_typed_map_issue.rs` (new) | role-keyed row schema + `issue_generic_residual_typed_source_map_v1` | sole sealer; verifies carrier decl, condition triple, ordered decl/rebind/step rows against the resolver ledger; typed rejects only |
 | `loop_route_policy/generic_residual.rs` (new) | `issue_generic_residual_policy_demand_v1(typed_map, schedule)` + demand/receipt | frozen-schedule evaluation; winner must be `GenericLoopV1` (position 18); overlap winner is typed Unresolved; no re-observation, no sixth family tag |
 | `loop_recipe_contract/producer_id.rs` | add `GenericResidualV1` | one new variant + id string; never `GenericG0`/`GenericLoopV0` reuse |

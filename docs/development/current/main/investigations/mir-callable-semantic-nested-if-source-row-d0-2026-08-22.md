@@ -83,7 +83,7 @@ The parser source and semantic projection remain one authority chain:
 same parser invocation
   -> VerifiedNormalCallableSemanticSourceV1::seal
   -> exact source loan / VerifiedSourceProjectionV1
-  -> ResolvedFunctionLoweringInputV1
+  -> ResolvedOwnerLoweringInputV1
   -> CallableSemanticLoweringState::from_exact_source
   -> current source-site read
   -> existing physical lowerer

@@ -15,7 +15,7 @@ NextCard: MIR-CALL-PARSER-LOOPBREAK-COMPOSITE-FOREST-BOUNDARY-D0
 ```text
 Decision: extend the existing LoopBreak source owner with a typed composite
   projection product; keep direct and composite candidates explicitly typed.
-Source authority + canonical issuer: one ResolvedFunctionLoweringInputV1,
+Source authority + canonical issuer: one ResolvedOwnerLoweringInputV1,
   its resolver loop forest/exit ledger, and the existing LoopBreak source owner.
 Non-authority: LoopCond reclassification, LoopRouteContext, legacy routes,
   AST/name/line rescans, Recipe keys, BodyId/StmtRef, physical IDs, fallback,

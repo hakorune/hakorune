@@ -1,7 +1,7 @@
 //! Checked loop source retained from Resolve through physical emission.
 use super::*;
 use crate::mir::builder::control_flow::plan::LoopFactsPolicyFrameV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{ExprChildRoleV1, LoopExecutionFrameKeyV1,
     SourceStmtSiteV1, VerifiedResolvedLoopSourceV1};
 use crate::mir::resolved_value_profile::expression_plan::{
@@ -34,14 +34,14 @@ pub(crate) struct RetainedCallableLoopSourceV1 {
 }
 
 pub(in crate::mir) fn issue_preissued_callable_loop_source_plan_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceStmtSiteV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceStmtSiteV1,
     policy: LoopFactsPolicyFrameV1,
 ) -> Result<PreissuedCallableLoopSourcePlanV1, String> {
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|e| format!("{e:?}"))?;
     let membership = ledger.resolved_loop_source(site).map_err(|e| format!("{e:?}"))?;
     let source = input.source();
     let statement = source.stmt_at(&membership).map_err(|e| format!("{e:?}"))?;
-    if !membership.source().matches_identity(input.function().function_origin(), input.function().source_kind(), statement.site()) {
+    if !membership.source().matches_identity(input.core().function_origin(), input.core().source_kind(), statement.site()) {
         return Err("[freeze:contract][preissued-loop/source-identity]".into());
     }
     let condition = source.child_expr_from_stmt(&statement, ExprChildRoleV1::LoopCondition).map_err(|e| format!("{e:?}"))?;
@@ -57,7 +57,7 @@ pub(in crate::mir) fn issue_preissued_callable_loop_source_plan_v1(
     let (source, frame, _) = membership.into_parts();
     // The original ledger includes reads inside opaque children too. Do not
     // replace this complete passive census with only traversable plan leaves.
-    let condition_reads = input.function().variable_refs().filter_map(|(site, reference)| {
+    let condition_reads = input.core().variable_refs().filter_map(|(site, reference)| {
         let crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) = reference else { return None; };
         site.node().segments().starts_with(condition.site().node().segments())
             .then(|| (site.node().clone(), *binding))
@@ -88,11 +88,11 @@ impl RetainedCallableLoopSourceV1 {
     pub(in crate::mir) fn frame(&self) -> &LoopExecutionFrameKeyV1 { &self.frame }
     /// Reborrow one canonical condition plan, including its original purpose.
     /// This source loan cannot promote an uncovered Home prefix.
-    pub(in crate::mir) fn condition_source_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> Option<&Rc<ExpressionSourcePlanV1>> {
-        if input.owner() != self.owner || !self.source.matches_identity(input.function().function_origin(), input.function().source_kind(), self.site())
+    pub(in crate::mir) fn condition_source_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> Option<&Rc<ExpressionSourcePlanV1>> {
+        if input.owner() != self.owner || !self.source.matches_identity(input.core().function_origin(), input.core().source_kind(), self.site())
             || !self.condition_matches_source_v1() { return None; }
         let ExpressionPlanRootV1::LoopCondition { bundle, .. } = self.condition.root() else { return None };
-        (input.function().loop_region_bundle(self.site()).ok() == Some(bundle)).then_some(&self.condition)
+        (input.core().loop_region_bundle(self.site()).ok() == Some(bundle)).then_some(&self.condition)
     }
     fn condition_matches_source_v1(&self) -> bool {
         matches!(self.condition.root(), ExpressionPlanRootV1::LoopCondition { statement, condition, frame, .. }
@@ -146,7 +146,7 @@ impl PreissuedCallableLoopSourcePlanV1 {
     pub(in crate::mir) fn owner(&self) -> FunctionOwnerIdV1 { self.source.owner() }
     pub(in crate::mir) fn site(&self) -> &SourceStmtSiteV1 { self.source.site() }
     pub(in crate::mir) fn frame(&self) -> &LoopExecutionFrameKeyV1 { self.source.frame() }
-    pub(in crate::mir) fn condition_source_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> Option<&Rc<ExpressionSourcePlanV1>> {
+    pub(in crate::mir) fn condition_source_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> Option<&Rc<ExpressionSourcePlanV1>> {
         self.source.condition_source_v1(input)
     }
     pub(super) fn into_issuance(self, owner: FunctionOwnerIdV1, site: &SourceNodeSiteV1,

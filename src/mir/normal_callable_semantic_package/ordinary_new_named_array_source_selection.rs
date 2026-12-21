@@ -9,7 +9,7 @@ use crate::mir::resolved_semantics::{
 };
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue) fn select_failed_array_initializer_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     targets: &super::super::super::lexical_instance_call::PreparedLexicalInstanceCallSourceTargetsV1,
@@ -78,7 +78,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn issue_counted_array_sources_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     source: Option<&super::super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1>,
@@ -154,7 +154,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn com
 /// Mandatory holders retain their original error and source evidence. The
 /// optional counted allocation is already selected when this consult runs.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue) fn named_array_initializer_source_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     source: Option<&super::super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1>,

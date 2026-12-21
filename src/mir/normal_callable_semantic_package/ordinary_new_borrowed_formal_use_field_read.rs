@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyExpressionShapeV1, OwnedExprSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
 };
@@ -24,7 +24,7 @@ use super::{use_dominated_by_if, BorrowedFormalUseDraftErrorV1, BorrowedFormalUs
 /// and ambiguous receivers (the same ref claimed by two FieldAccess rows)
 /// stay unsupported.
 pub(super) fn field_read_operand_kind(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     formal: BindingRefV1,
     null_guards: &BTreeMap<BindingRefV1, Vec<SourceNodeSiteV1>>,
     site: &SourceExprSiteV1,
@@ -45,7 +45,7 @@ pub(super) fn field_read_operand_kind(
         return Ok(None);
     }
     // A FieldAccess used as an assignment target belongs to the write owner.
-    if input.function().assignment_target(access).is_some() {
+    if input.core().assignment_target(access).is_some() {
         return Ok(None);
     }
     let dominated = null_guards

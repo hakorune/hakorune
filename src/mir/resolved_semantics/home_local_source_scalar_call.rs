@@ -148,7 +148,7 @@ pub(super) enum SourceScalarDemandV1 {
 }
 
 pub(super) fn demand_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     receiver_acquisition: Option<&super::super::HomePrefixUnavailableV1>,
     borrowed_arguments: &mut impl FnMut(
@@ -200,7 +200,7 @@ pub(super) fn observation_v1(
 }
 
 fn result_matches_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     loan: &LocalCallResultSourceV1,
     arguments: &[LocalCallArgumentV1],
@@ -237,7 +237,7 @@ fn result_matches_source_v1(
     input.owner() == site.owner()
         && loan.call_site() == site
         && input
-            .function()
+            .core()
             .method_call(site.site())
             .is_some_and(|call| {
                 call.owner() == input.owner()
@@ -287,7 +287,7 @@ pub(crate) enum SourceScalarConditionCallV1 {
 }
 
 pub(crate) fn issue_source_scalar_condition_call_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     prior_homes: &[LiveHomeV1],
@@ -297,9 +297,9 @@ pub(crate) fn issue_source_scalar_condition_call_v1<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<SourceScalarConditionCallV1, E> {
-    if input.function().method_call(site.site()).is_none()
+    if input.core().method_call(site.site()).is_none()
         || input
-            .function()
+            .core()
             .with_if_region_for_condition(site.site(), |row| row.site().clone())
             .ok()
             .as_ref()
@@ -337,7 +337,7 @@ pub(crate) fn issue_source_scalar_condition_call_v1<E>(
 
 /// Borrow the exact resolved condition root and its original method call.
 fn condition_call_source_v1<'a>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &'a crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     site: &OwnedExprSiteV1,
 ) -> Option<(&'a SourceStmtSiteV1, &'a SourceExprSiteV1)> {
@@ -346,7 +346,7 @@ fn condition_call_source_v1<'a>(
     };
     let (statement, condition) = match source.root() {
         Root::IfCondition { statement, condition, bundle } => {
-            let exact = input.function().with_if_region_for_condition(condition, |row|
+            let exact = input.core().with_if_region_for_condition(condition, |row|
                 row.site() == statement && row.bundle() == *bundle
             ).ok()?;
             if !exact { return None; }
@@ -355,9 +355,9 @@ fn condition_call_source_v1<'a>(
         Root::LoopCondition { statement, condition, bundle, frame } => {
             let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
             let membership = ledger.resolved_loop_source(statement).ok()?;
-            if input.function().loop_region_bundle(statement).ok() != Some(bundle)
+            if input.core().loop_region_bundle(statement).ok() != Some(bundle)
                 || !membership.source().matches_identity(
-                    input.function().function_origin(), input.function().source_kind(), statement)
+                    input.core().function_origin(), input.core().source_kind(), statement)
                 || membership.scope_region() != bundle.loop_pair()
                 || !membership.frame().matches(frame)
             {
@@ -378,7 +378,7 @@ fn condition_call_source_v1<'a>(
 /// A whole original condition borrows both primitive scalar result kinds
 /// from the same canonical demand. Print and direct-Bool entry policies stay exact.
 pub(crate) fn issue_source_scalar_frame_call_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &std::rc::Rc<
         crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
@@ -423,7 +423,7 @@ pub(crate) fn issue_source_scalar_frame_call_v1<E>(
 /// argument-frame position, into the same whole-condition expression frame. The static result and its original arguments remain owned by the
 /// sealed source-result loan; this creates no alternate Bool inference path.
 pub(crate) fn issue_source_static_scalar_frame_call_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &std::rc::Rc<
         crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
@@ -484,7 +484,7 @@ pub(crate) fn issue_source_static_scalar_frame_call_v1<E>(
 /// One mutable callback lends either the original Core receipt or the existing
 /// ordinary Call proof. A refused selected request never enters another writer.
 pub(crate) fn issue_source_expression_call_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &std::rc::Rc<
         crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
@@ -644,7 +644,7 @@ impl LocalCallObservationV1 {
 /// Borrow the first exact CurrentOwner I64 result that selects the checked
 /// comparison owner. The expression walk still verifies every operand.
 pub(crate) fn select_static_comparison_operand_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     homes: &[LiveHomeV1],
     path_calls: &std::collections::BTreeSet<OwnedExprSiteV1>,
@@ -667,7 +667,7 @@ pub(crate) fn select_static_comparison_operand_v1<E>(
         let site = OwnedExprSiteV1::new(input.owner(), operand.clone());
         if path_calls.contains(&site)
             || !input
-                .function()
+                .core()
                 .method_call(operand)
                 .is_some_and(|call| call.receiver() == ResolvedMethodCallReceiverSourceV1::CurrentOwner)
         {

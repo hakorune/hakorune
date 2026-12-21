@@ -22,14 +22,14 @@ enum CompletingTerminalKindV1 {
 }
 
 pub(super) fn verify_generalized_return_completion(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     body: &LocatedBodyV1<'_>,
     declared_result: DeclaredFunctionResultContractV1,
     target_function: RegionId,
     terminal: &LocatedStmtV1<'_>,
     exits: &[(&ResolvedExitSiteV1, &ResolvedExitRecordV1)],
 ) -> Result<VerifiedFunctionCompletionV1, FunctionCompletionVerificationErrorV1> {
-    let product = input.function();
+    let product = input.core();
     let mut sites = Vec::with_capacity(exits.len());
     let mut common_value = None;
     for (exit_site, exit) in exits.iter().copied() {
@@ -162,7 +162,7 @@ pub(super) fn verify_generalized_return_completion(
 }
 
 fn seal_explicit_return_set(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     declared_result: DeclaredFunctionResultContractV1,
     target_function: RegionId,
     sites: Vec<SourceStmtSiteV1>,
@@ -198,7 +198,7 @@ fn seal_explicit_return_set(
 /// sealed non-fallthrough proof (literal `true` condition plus no `Break`
 /// transfer targeting its region).
 fn completing_terminal(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<Option<CompletingTerminalKindV1>, FunctionCompletionVerificationErrorV1> {
@@ -213,7 +213,7 @@ fn completing_terminal(
 }
 
 fn body_terminal_completes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     body: &LocatedBodyV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
@@ -227,7 +227,7 @@ fn body_terminal_completes(
 }
 
 fn stmt_completes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
@@ -240,7 +240,7 @@ fn stmt_completes(
 }
 
 fn if_completes(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {
@@ -269,7 +269,7 @@ fn if_completes(
 /// `loop(true)` with no `Break` transfer targeting its region never falls
 /// through: every iteration either continues, returns, or diverges.
 fn loop_never_falls_through(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     stmt: &LocatedStmtV1<'_>,
 ) -> Result<bool, FunctionCompletionVerificationErrorV1> {

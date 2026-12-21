@@ -22,7 +22,7 @@ fn rows() -> Vec<(OwnedExprSiteV1, field_reads::LocalFieldRead)> {
                         continue;
                     };
                     let Some(ResolvedLexicalRefV1::Local(receiver)) =
-                        input.function().variable_ref(object)
+                        input.core().variable_ref(object)
                     else {
                         panic!("receiver");
                     };
@@ -111,9 +111,9 @@ fn scalar_expression_batch_cached_drift_rejects_before_new_row_commit() {
     let ledger = &package.ordinary_new_claim_ledger;
     let (qualified, without_root_flow, foreign_loan) = package.batch().declarations().find_map(|declaration| {
         package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-            let initializer = input.function().expression_source().initializers()
+            let initializer = input.core().expression_source().initializers()
                 .find(|row| row.initializer_site().is_some_and(|site|
-                    input.function().expression_source().binary(site).is_some()))?;
+                    input.core().expression_source().binary(site).is_some()))?;
             let source_ledger = input.forest().callable_source_ledger(input.owner()).unwrap();
             let flow = ledger.completion_for_owner(input.owner()).unwrap().cleanup().root_flow().unwrap().clone();
             let original_frame = flow.expression_plans().iter().find(|frame|
@@ -507,7 +507,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                         &mut |_| None,
                         &mut |site| {
                             let Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) = shape.expression_shape(site) else { return None };
-                            let Some(ResolvedLexicalRefV1::Local(receiver)) = input.function().variable_ref(object) else { return None };
+                            let Some(ResolvedLexicalRefV1::Local(receiver)) = input.core().variable_ref(object) else { return None };
                             Some(crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1 {
                                 site: OwnedExprSiteV1::new(input.owner(), site.clone()), receiver_site: object.clone(),
                                 receiver, home: receiver, home_acquisition: None, construction_origin: None, shared_support: None, alias_class: None, nullable: false, formal: false, received: None, path: None, alias_path: None, field: field.clone(), owned_ready: None,
@@ -664,29 +664,29 @@ fn nullable_child_guard_never_infers_cross_field_correlation() {
                 batch.with_lowering_input(declaration.batch_slot(), |input| {
                     use crate::mir::resolved_semantics::{BindingKindV1, BodyMeReceiverV1};
                     let shape = input.body_shape().unwrap();
-                    let receiver = input.function().bindings().find_map(|(binding, record)|
+                    let receiver = input.core().bindings().find_map(|(binding, record)|
                         (record.kind() == BindingKindV1::Receiver).then_some(binding)).unwrap();
-                    let call = input.function().method_calls().find_map(|(site, call)|
-                        (call.selector() == "itemCheck").then(|| input.function().method_call_source_v1(site).unwrap())).unwrap();
+                    let call = input.core().method_calls().find_map(|(site, call)|
+                        (call.selector() == "itemCheck").then(|| input.core().method_call_source_v1(site).unwrap())).unwrap();
                     let BodyExpressionShapeV1::FieldAccess { object, .. } = shape.expression_shape(call.receiver_site()).unwrap() else { panic!("field receiver"); };
                     assert!(matches!(shape.expression_shape(object), Some(BodyExpressionShapeV1::Me {
                         receiver: BodyMeReceiverV1::Lexical(binding), .. }) if *binding == receiver));
                     assert_eq!(crate::mir::normal_callable_semantic_package::instance_constructor_non_escape::verify_receiver_non_escape_v1(
-                        input.function(), shape, input.forest()).is_ok(), parent_ok);
+                        input.core(), shape, input.forest()).is_ok(), parent_ok);
                     assert_eq!(pair.local_child_uses_v1(input, receiver), child_ok);
                     let guard = super::stored_child_nonnull_guard_v1(batch, constructors, input, call, receiver, object, "TreeNode", &pair).unwrap();
                     assert_eq!(guard.is_some(), guard_ok);
                     if let Some(guard) = guard {
-                        let binary = input.function().expression_source().binary(&guard.condition).unwrap();
+                        let binary = input.core().expression_source().binary(&guard.condition).unwrap();
                         assert!((binary.lhs() == &guard.field_site && binary.rhs() == &guard.null_site)
                             || (binary.rhs() == &guard.field_site && binary.lhs() == &guard.null_site));
                         assert_eq!(guard.call.site(), call.site());
                         assert_eq!(guard.field, pair.field());
                         assert_eq!(guard.call_field, pair.field());
-                        let right_call = input.function().method_calls().find_map(|(site, candidate)| {
+                        let right_call = input.core().method_calls().find_map(|(site, candidate)| {
                             let BodyExpressionShapeV1::FieldAccess { field, .. } = shape.expression_shape(candidate.receiver_site())? else { return None; };
                             (candidate.selector() == "itemCheck" && field.as_ref() == "right")
-                                .then(|| input.function().method_call_source_v1(site).unwrap())
+                                .then(|| input.core().method_call_source_v1(site).unwrap())
                         }).unwrap();
                         let right_pair = super::field_source::declared_stored_child_field_v1(
                             batch, constructors, &facts, "TreeNode", "right", &site, true).unwrap().unwrap();

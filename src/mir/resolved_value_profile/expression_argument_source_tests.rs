@@ -16,8 +16,8 @@ fn original_call_argument_plan_keeps_outer_identity_ordinal_and_nearest_statemen
     let input = unit.root_function_input().unwrap();
     let mut checked = 0;
     let mut statements = std::collections::BTreeSet::new();
-    for (site, _) in input.function().method_calls().filter(|(_, call)| call.selector() == "take") {
-        let call = input.function().method_call_source_v1(site).unwrap();
+    for (site, _) in input.core().method_calls().filter(|(_, call)| call.selector() == "take") {
+        let call = input.core().method_call_source_v1(site).unwrap();
         for ordinal in 0..2 {
             let plan = call_argument_expression_source_plan_v1(input, call, ordinal).unwrap();
             let ExpressionPlanRootV1::CallArgument { statement, call: retained, ordinal: retained_ordinal } = plan.root() else { panic!("argument purpose") };
@@ -26,7 +26,7 @@ fn original_call_argument_plan_keeps_outer_identity_ordinal_and_nearest_statemen
             assert_eq!(plan.nodes()[0].site(), call.arguments()[ordinal as usize].site());
             assert!(!plan.nodes().iter().any(|node| node.site() == site));
             assert_eq!(plan.ordered_postorder_v1().unwrap().len(), plan.nodes().len());
-            assert_eq!(input.function().source_site_inventory().containing_statement(site), Some(statement));
+            assert_eq!(input.core().source_site_inventory().containing_statement(site), Some(statement));
             assert!(plan.root().initializer().is_none());
             statements.insert(statement.clone());
             checked += 1;
@@ -141,13 +141,13 @@ fn statement_expression_roots_keep_original_print_and_return_roles() {
         )).unwrap();
         let unit = VerifiedResolvedSourceUnitV1::resolve_function(method_declaration(&root, "Helpers", "value")).unwrap();
         let input = unit.root_function_input().unwrap();
-        let statement = input.function().if_region_sites().next().unwrap();
+        let statement = input.core().if_region_sites().next().unwrap();
         let plan = super::expression_plan::condition_expression_source_plan_v1(input, statement).unwrap();
         assert_eq!(plan.owner(), input.owner());
         assert!(matches!(plan.root(), super::expression_plan::ExpressionPlanRootV1::IfCondition {
             statement: original, condition, bundle,
         } if original == statement && condition == plan.nodes()[0].site()
-            && Some(bundle) == input.function().if_region_bundle(statement).ok()));
+            && Some(bundle) == input.core().if_region_bundle(statement).ok()));
         assert_eq!(plan.nodes().len(), 3);
         assert_eq!(plan.ordered_postorder_v1().unwrap(), vec![1, 2, 0]);
         let super::expression_children::ExpressionChildrenV1::Known(children) = plan.nodes()[0].children()

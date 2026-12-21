@@ -34,7 +34,7 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
             ledger.ingress_for_test(),
             Some(&package.parameter_contracts), &site, Some(&previous), Some(&mut staged)).unwrap();
         let prepared = ledger.ingress_for_test();
-        let method = input.function().method_call_source_v1(site.site()).unwrap();
+        let method = input.core().method_call_source_v1(site.site()).unwrap();
         let ordinary = super::super::call_result_source::ordinary_argument_call_source_v1(
             prepared, &site, method).unwrap().unwrap();
         ordinary.validate_input_v1(input, prepared, Some(&package.parameter_contracts)).unwrap();
@@ -42,7 +42,7 @@ fn original_instance_forward_source_refuses_execution_and_snapshot_drift() {
             "passive Instance syntax cannot replace the complete declaration census");
         let foreign = issue_fixture(source);
         foreign.batch().with_lowering_input(slot, |other| {
-            let method = other.function().method_call_source_v1(site.site()).unwrap();
+            let method = other.core().method_call_source_v1(site.site()).unwrap();
             assert!(super::super::call_result_source::ordinary_argument_call_source_v1(
                 prepared, &site, method).is_err(), "equal syntax cannot replace the retained original method");
         }).unwrap();
@@ -361,14 +361,14 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                 assert!(Arc::ptr_eq(method, &again));
                 let mut issued = crate::mir::resolved_semantics::issue_resolved_method_call_sources_v1(
                     input.body_shape().unwrap(),
-                    input.function().expression_source().value_flow().map(std::sync::Arc::as_ref),
+                    input.core().expression_source().value_flow().map(std::sync::Arc::as_ref),
                 ).unwrap();
                 let reissued = Arc::new(issued.remove(&candidates[0].site).unwrap());
                 assert_eq!(method.as_ref(), reissued.as_ref());
                 assert!(!Arc::ptr_eq(method, &reissued));
-                let other = input.function().method_calls().find(|(site, row)|
+                let other = input.core().method_calls().find(|(site, row)|
                     *site != &candidates[0].site && row.selector() == "get").unwrap().0;
-                (reissued, input.function().method_call_source_v1(other).unwrap().clone())
+                (reissued, input.core().method_call_source_v1(other).unwrap().clone())
             }).unwrap();
             for mutation in 0..4 {
                 let mut changed = candidates.clone();

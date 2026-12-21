@@ -6,7 +6,7 @@ impl<'source> PrefixLocalFlow<'source> {
         &self, other: &Self, binding: BindingRefV1, site: &SourceStmtSiteV1,
     ) -> Option<std::rc::Rc<BranchNormalTextSourceV1>> {
         let debug = crate::config::env::builder_debug_enabled();
-        let flow = self.input.function().expression_source().value_flow()?;
+        let flow = self.input.core().expression_source().value_flow()?;
         if other.input.owner() != self.input.owner() {
             return None;
         }
@@ -69,7 +69,7 @@ impl<'source> PrefixLocalFlow<'source> {
                 let definition = acquisition.source().nodes().first()?.site();
                 let origin = flow.alias_origin_with_expression_boundary(
                     value,
-                    |site| self.input.function().variable_ref(site),
+                    |site| self.input.core().variable_ref(site),
                     |site| site == definition,
                 )?;
                 matches!(flow.origin(origin), Some(crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Expression(site)) if site == definition)

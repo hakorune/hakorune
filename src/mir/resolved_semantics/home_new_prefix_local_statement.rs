@@ -24,7 +24,7 @@ pub(super) fn observe<'a, E>(
     } = walk;
     let input = *input;
     let scalar_field = &mut **scalar_field;
-    let function = input.function();
+    let function = input.core();
     if crate::config::env::builder_debug_enabled() {
         if let Some(issue) = unavailable.as_ref() {
             eprintln!(
@@ -391,7 +391,7 @@ pub(super) fn observe<'a, E>(
             continue;
         }
         let receiver_alias = input
-            .function()
+            .core()
             .method_call(owned.site())
             .and_then(|call| match call.receiver() {
                 crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1::Lexical(

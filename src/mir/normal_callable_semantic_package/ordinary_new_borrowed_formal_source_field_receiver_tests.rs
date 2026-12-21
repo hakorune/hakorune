@@ -30,7 +30,7 @@ fn formal_owner_named(
                 .with_lowering_input(row.batch_slot, |input| {
                     row.parameters.iter().any(|formal| {
                         input
-                            .function()
+                            .core()
                             .binding(formal.binding)
                             .is_some_and(|binding| binding.diagnostic_name() == name)
                     })

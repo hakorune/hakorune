@@ -42,7 +42,7 @@ impl NamedArrayHomeObservationV1 {
 }
 
 pub(super) fn observe_initializer<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
     locals: &mut PrefixLocalFlow<'_>,
@@ -104,7 +104,7 @@ pub(super) fn observe_initializer<E>(
 }
 
 pub(super) fn observe_append<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
@@ -126,7 +126,7 @@ pub(super) fn observe_append<E>(
     // The write's statement: a method call, or a plain index assignment.
     let (write, receiver_site, binding) = match statement.node() {
         ASTNode::MethodCall { .. } => {
-            let Some(original) = input.function().method_call_source_v1(call.site()) else {
+            let Some(original) = input.core().method_call_source_v1(call.site()) else {
                 return Ok(false);
             };
             let ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) =
@@ -143,11 +143,11 @@ pub(super) fn observe_append<E>(
                 return Ok(false);
             };
             let Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::IndexWrite { receiver }) =
-                input.function().assignment_target(assignment.target_site())
+                input.core().assignment_target(assignment.target_site())
             else {
                 return Ok(false);
             };
-            let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(receiver) else {
+            let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(receiver) else {
                 return Ok(false);
             };
             (WriteStatementV1::Assignment(assignment), receiver, binding)
@@ -300,7 +300,7 @@ pub(super) fn observe_append<E>(
 }
 
 fn field_append_argument<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     call: &OwnedExprSiteV1,
     original: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
     binding: BindingRefV1,
@@ -313,7 +313,7 @@ fn field_append_argument<E>(
 ) -> Result<Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>, E> {
     if requirement.binding() != binding || requirement.owner() != call.owner()
         || requirement.call() != call.site()
-        || input.function().variable_ref(original.receiver_site()) != Some(ResolvedLexicalRefV1::Local(binding))
+        || input.core().variable_ref(original.receiver_site()) != Some(ResolvedLexicalRefV1::Local(binding))
         || !locals.has_array_field_residence_v1(requirement)
     { return Ok(None); }
     if !matches!(original.arguments(), [argument] if argument.site() == requirement.argument()) {
@@ -334,7 +334,7 @@ enum WriteStatementV1<'a> {
 impl WriteStatementV1<'_> {
     fn index_plan(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Option<std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>> {
         use crate::mir::resolved_value_profile::expression_plan as plans;
         match self {
@@ -348,7 +348,7 @@ impl WriteStatementV1<'_> {
 
     fn value_plan(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         ordinal: u32,
     ) -> Result<std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>, ()> {
         use crate::mir::resolved_value_profile::expression_plan as plans;
@@ -367,7 +367,7 @@ impl WriteStatementV1<'_> {
 /// and no Fault frame. The write itself owns the call's Fault edge and the
 /// associated Home unwind.
 fn passive_integer_evaluation<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     plan: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
     call: &OwnedExprSiteV1,

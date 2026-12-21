@@ -76,10 +76,10 @@ impl BorrowedCallActualCandidateV1 {
 /// Original source spelling only. A Binding has no flow, Home or entry grant.
 /// The same observer below supplies those proofs from the prefix-local state.
 pub(crate) fn borrowed_actual_source_atom_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<BorrowedCallActualValueV1> {
-    let source = input.function().expression_source();
+    let source = input.core().expression_source();
     match source.literal(site) {
         Some(ResolvedLiteralSourceV1::Integer(value)) => {
             Some(BorrowedCallActualValueV1::Integer(*value))
@@ -90,11 +90,11 @@ pub(crate) fn borrowed_actual_source_atom_v1(
         _ => source
             .negative_integer_immediate(site)
             .map(BorrowedCallActualValueV1::Integer)
-            .or_else(|| match input.function().variable_ref(site) {
+            .or_else(|| match input.core().variable_ref(site) {
                 Some(ResolvedLexicalRefV1::Local(binding)) => {
                     Some(BorrowedCallActualValueV1::Binding(binding))
                 }
-                _ => input.function().method_call_source_v1(site).map(|source| BorrowedCallActualValueV1::MethodCall(std::sync::Arc::clone(source)))
+                _ => input.core().method_call_source_v1(site).map(|source| BorrowedCallActualValueV1::MethodCall(std::sync::Arc::clone(source)))
                     .or_else(|| matches!(input.body_shape().and_then(|shape| shape.expression_shape(site)),
                         Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. }))
                         .then_some(BorrowedCallActualValueV1::FieldAccess))
@@ -104,7 +104,7 @@ pub(crate) fn borrowed_actual_source_atom_v1(
 }
 
 fn observe_one_borrowed_call_actuals(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
@@ -114,7 +114,7 @@ fn observe_one_borrowed_call_actuals(
         return None;
     }
     let (_, call) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed, _)| *observed == site.site())?;
     Some(
@@ -122,14 +122,14 @@ fn observe_one_borrowed_call_actuals(
             .iter()
             .map(|argument| {
                 let site = argument.site();
-                let moved = input.function().expression_source().moved(site);
-                let read_site = input.function().expression_source().stored_value_operand(site);
+                let moved = input.core().expression_source().moved(site);
+                let read_site = input.core().expression_source().stored_value_operand(site);
                 let value = match borrowed_actual_source_atom_v1(input, read_site) {
                     Some(BorrowedCallActualValueV1::FieldAccess) => {
                         let received = prefix_known.then(|| {
                             let crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { object, .. } =
                                 input.body_shape()?.expression_shape(site)? else { return None; };
-                            let ResolvedLexicalRefV1::Local(parent) = input.function().variable_ref(object)?
+                            let ResolvedLexicalRefV1::Local(parent) = input.core().variable_ref(object)?
                                 else { return None; };
                             if !prior_homes.iter().any(|home| home.binding() == parent) { return None; }
                             let (acquisition, nullable) = locals.received_call_acquisition(parent)?;
@@ -147,9 +147,9 @@ fn observe_one_borrowed_call_actuals(
                             // trivial scalar observations are entry-stable
                             // facts, never branch-dependent evidence.
                             // Everything else stays `Unknown`.
-                            match input.function().variable_ref(read_site) {
+                            match input.core().variable_ref(read_site) {
                                 Some(ResolvedLexicalRefV1::Local(binding))
-                                    if input.function().binding(binding).is_some_and(
+                                    if input.core().binding(binding).is_some_and(
                                         |record| {
                                             matches!(
                                                 record.kind(),
@@ -177,7 +177,7 @@ fn observe_one_borrowed_call_actuals(
                                 _ => BorrowedCallActualValueV1::Unknown,
                             }
                         } else {
-                            match input.function().variable_ref(read_site) {
+                            match input.core().variable_ref(read_site) {
                                 Some(ResolvedLexicalRefV1::Local(binding)) => match locals
                                     .observe(read_site)
                                 {
@@ -258,7 +258,7 @@ fn observe_one_borrowed_call_actuals(
 /// order. The callback stages each original inner call before its enclosing
 /// call; this does not turn a CallResult into an opaque payload candidate.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_borrowed_call_actuals(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
@@ -279,7 +279,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_borrowed_call
             continue;
         }
         let Some((_, call)) = input
-            .function()
+            .core()
             .method_calls()
             .find(|(candidate, _)| *candidate == site.site())
         else {
@@ -314,7 +314,7 @@ pub(super) fn contains_borrowed_actual_v1(arguments: &[super::LocalCallArgumentV
 /// statements retain their exact root; value statements use the same
 /// postorder source traversal as other whole-expression consumers.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_statement_actuals<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
@@ -341,11 +341,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_statement_actua
             // An argument-position New becomes walkable only after its
             // destination-less Home membership was issued for this call.
             let has_unowned_construction = source.nodes().iter()
-                .filter_map(|node| input.function().method_call(node.site()))
+                .filter_map(|node| input.core().method_call(node.site()))
                 .flat_map(|call| call.arguments())
                 .any(|argument| {
                     let site = argument.site();
-                    input.function().expression_source().construction(site).is_some()
+                    input.core().expression_source().construction(site).is_some()
                         && !result_sites.contains(&OwnedExprSiteV1::new(input.owner(), site.clone()))
                 });
             if has_unowned_construction {
@@ -390,7 +390,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_statement_actua
 /// Stage original actuals once, then qualify only from this real covered point.
 /// Nested/unobserved source staging continues to use Observe without this grant.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_argument_expressions<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     root: &OwnedExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -421,7 +421,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_argument_expres
 /// Qualify actuals at the same real expression-entry Prefix. Conditional
 /// subtrees retain their control owner; this grants no execution or temporary Home.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actuals_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     locals: &PrefixLocalFlow<'_>,
@@ -461,7 +461,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_expression_actu
 
 /// Prepare the actuals of an already selected Call on its original control lane.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_selected_call_actuals_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     call: &OwnedExprSiteV1,
@@ -501,7 +501,7 @@ fn expression_call_roots(
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn select_condition_actuals_v1<T, E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     locals: &PrefixLocalFlow<'_>,
     local_calls: &mut Vec<LocalCallObservationV1>,
@@ -532,7 +532,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn select_condition_actu
 }
 
 fn stage_argument_roots_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     roots: impl IntoIterator<Item = OwnedExprSiteV1>,
     locals: &PrefixLocalFlow<'_>,

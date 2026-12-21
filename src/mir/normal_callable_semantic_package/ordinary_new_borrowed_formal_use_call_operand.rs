@@ -40,14 +40,14 @@ impl IntegerCallOperandSourceV1 {
 }
 
 pub(super) fn integer_call_operand_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     context: Option<&StaticOperandContextV1<'_>>,
 ) -> Result<Option<IntegerCallOperandSourceV1>, BorrowedFormalUseDraftErrorV1> {
     let Some(context) = context else {
         return Ok(None);
     };
-    let Some(source) = input.function().method_call(site) else {
+    let Some(source) = input.core().method_call(site) else {
         return Ok(None);
     };
     if source.owner() != input.owner() {

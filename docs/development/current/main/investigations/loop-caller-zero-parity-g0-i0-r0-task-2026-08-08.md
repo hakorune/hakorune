@@ -12,7 +12,7 @@ resolver input capability with the neutral S4 Recipe product and proves the
 complete fifteen-row common demand before any Builder/MIR effect.
 
 ```text
-exact ResolvedFunctionLoweringInputV1<'source>
+exact ResolvedOwnerLoweringInputV1<'source>
  + existing resolver ledger/source receipt
  + neutral VerifiedGenericRecipeProductG0
  + exact G0 entry-input and After capability
@@ -99,7 +99,7 @@ instead of adding a workaround.
 
 `src/mir/compiler/generic_g0_physical_prepare.rs` now provides the
 `cfg(test)`-only compiler-side ingress. It pairs the exact resolver-issued
-`ResolvedFunctionLoweringInputV1` with the existing S4 product, validates the
+`ResolvedOwnerLoweringInputV1` with the existing S4 product, validates the
 owner/source/frame/forest/entry/tail relations, consumes the G0 After once into
 neutral continuation plus `VerifiedGenericG0TailCapabilityV1`, and calls the
 common demand's `prepare_all` for all fifteen Recipe items. The positive and

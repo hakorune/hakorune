@@ -50,7 +50,7 @@ fn mul_source_preserves_original_order_alias_guard_and_complete_use_coverage() {
                     ));
                     assert!(draft.mul_operand_at(input, site).unwrap().is_some());
                     let original = input
-                        .function()
+                        .core()
                         .expression_source()
                         .binary(binary.site())
                         .unwrap();

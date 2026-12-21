@@ -68,7 +68,7 @@ impl SourceNullExclusionV1 {
     }
     pub(crate) fn corroborates_initializer(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         binding: BindingRefV1,
         initializer: &SourceExprSiteV1,
         read: &SourceExprSiteV1,
@@ -81,28 +81,28 @@ impl SourceNullExclusionV1 {
         else {
             return false;
         };
-        let Some(flow) = input.function().expression_source().value_flow() else {
+        let Some(flow) = input.core().expression_source().value_flow() else {
             return false;
         };
         *root == binding
             && site == initializer
             && Arc::ptr_eq(flow, &self.flow)
             && flow.read(&self.guard_read, self.binding) == Some(self.value)
-            && flow.alias_origin(self.value, |site| input.function().variable_ref(site))
+            && flow.alias_origin(self.value, |site| input.core().variable_ref(site))
                 == Some(*origin)
             && flow.read(read, binding).and_then(|value| {
-                flow.alias_origin(value, |site| input.function().variable_ref(site))
+                flow.alias_origin(value, |site| input.core().variable_ref(site))
             }) == Some(*origin)
     }
     pub(crate) fn corroborates_result_read_v1(&self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         view: &super::DeclaredReadValueV1,
     ) -> bool {
-        let Some(flow) = input.function().expression_source().value_flow() else { return false; };
+        let Some(flow) = input.core().expression_source().value_flow() else { return false; };
         if let NullRootV1::Flow { binding, value: root } = self.root {
             if binding != view.original_binding() || !Arc::ptr_eq(flow, &self.flow) || !view.corroborates_v1(input)
                 || flow.read(&self.guard_read, self.binding) != Some(self.value) { return false; }
-            let root_of = |value| flow.alias_terminal_with_expression_boundary(value, |at| input.function().variable_ref(at), |_| false);
+            let root_of = |value| flow.alias_terminal_with_expression_boundary(value, |at| input.core().variable_ref(at), |_| false);
             return root_of(self.value) == Some(root)
                 && flow.read(view.read().site(), view.binding()).and_then(root_of) == Some(root);
         }
@@ -111,9 +111,9 @@ impl SourceNullExclusionV1 {
         *binding == view.source().destination() && site == view.source().call().site()
             && Arc::ptr_eq(flow, &self.flow) && view.corroborates_v1(input)
             && flow.read(&self.guard_read, self.binding) == Some(self.value)
-            && flow.alias_origin_with_expression_boundary(self.value, |site| input.function().variable_ref(site), |at| at == site) == Some(*origin)
+            && flow.alias_origin_with_expression_boundary(self.value, |site| input.core().variable_ref(site), |at| at == site) == Some(*origin)
             && flow.read(view.read().site(), view.binding()).and_then(|value|
-                flow.alias_origin_with_expression_boundary(value, |site| input.function().variable_ref(site), |at| at == site)) == Some(*origin)
+                flow.alias_origin_with_expression_boundary(value, |site| input.core().variable_ref(site), |at| at == site)) == Some(*origin)
     }
     pub(crate) fn corroborates(
         &self,
@@ -133,41 +133,41 @@ impl SourceNullExclusionV1 {
 /// actually terminated and the surviving path is covered. No Object mark,
 /// may-Fault call, raw condition or unwalked branch can issue this evidence.
 pub(super) fn issue(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     condition: &SourceExprSiteV1,
     then_terminated: bool,
     else_terminated: bool,
 ) -> Option<Rc<SourceNullExclusionV1>> {
-    let (binding, operator) = null_guarded_local(input.function(), condition)?;
+    let (binding, operator) = null_guarded_local(input.core(), condition)?;
     if !(operator == ResolvedBinaryOperatorV1::Equal && then_terminated && !else_terminated
         || operator == ResolvedBinaryOperatorV1::NotEqual && else_terminated && !then_terminated)
     {
         return None;
     }
-    let bundle = input.function().if_region_bundle(statement).ok()?;
+    let bundle = input.core().if_region_bundle(statement).ok()?;
     let condition = input
-        .function()
+        .core()
         .expression_source()
         .binary(condition)?
         .clone();
     let guard_read = [condition.lhs(), condition.rhs()]
         .into_iter()
         .find(|site| {
-            input.function().variable_ref(site) == Some(ResolvedLexicalRefV1::Local(binding))
+            input.core().variable_ref(site) == Some(ResolvedLexicalRefV1::Local(binding))
         })?
         .clone();
-    let flow = input.function().expression_source().value_flow()?;
+    let flow = input.core().expression_source().value_flow()?;
     let value = flow.read(&guard_read, binding)?;
     let root = if let Some(formal) =
-        flow.alias_entry_origin(value, |site| input.function().variable_ref(site))
+        flow.alias_entry_origin(value, |site| input.core().variable_ref(site))
     {
         NullRootV1::Entry(formal)
     } else {
         if !flow.is_complete() {
             return None;
         }
-        if let Some(origin) = flow.alias_origin(value, |site| input.function().variable_ref(site)) {
+        if let Some(origin) = flow.alias_origin(value, |site| input.core().variable_ref(site)) {
         let crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Expression(
             site,
         ) = flow.origin(origin)?
@@ -175,7 +175,7 @@ pub(super) fn issue(
             return None;
         };
         let mut declarations = input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .filter(|row| row.initializer_site() == Some(site));
@@ -189,10 +189,10 @@ pub(super) fn issue(
             value: origin,
         }
         } else {
-            let root = flow.alias_terminal_with_expression_boundary(value, |at| input.function().variable_ref(at), |_| false)?;
+            let root = flow.alias_terminal_with_expression_boundary(value, |at| input.core().variable_ref(at), |_| false)?;
             if !matches!(flow.origin(root), Some(crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Join {
                 kind: crate::mir::resolved_semantics::source_value_flow::SourceValueJoinKindV1::BranchNormal, .. }))
-                || flow.alias_origins_v1(root, |at| input.function().variable_ref(at)).is_none() { return None; }
+                || flow.alias_origins_v1(root, |at| input.core().variable_ref(at)).is_none() { return None; }
             let crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Join { binding: root_binding, .. } = flow.origin(root)? else { return None; };
             NullRootV1::Flow { binding: *root_binding, value: root }
         }

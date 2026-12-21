@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::mir::callable_parameter_contract::CallableParameterContractKindV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1;
 use crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1;
 use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1;
@@ -276,7 +276,7 @@ impl BorrowedFormalUsesDraftV1 {
     /// correspondence. This is source proof, never entry or ABI permission.
     pub(super) fn integer_return_at(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         value: &OwnedExprSiteV1,
     ) -> Result<Option<&BorrowedFormalUseDraftRowV1>, BorrowedFormalUseDraftErrorV1> {
         if value.owner() != input.owner() {
@@ -377,7 +377,7 @@ pub(super) struct BorrowedFormalSourceProductV1 {
 /// Direct adapters borrow the same source product, never a second use scan.
 #[cfg(test)]
 pub(super) fn draft_borrowed_formal_uses_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &OwnedCallableParameterContractDeclarationV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -387,7 +387,7 @@ pub(super) fn draft_borrowed_formal_uses_v1(
 
 #[cfg(test)]
 pub(super) fn draft_borrowed_formal_source_product_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &OwnedCallableParameterContractDeclarationV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -404,7 +404,7 @@ pub(super) use original_uses::{OriginalFormalUseSourceV1, OriginalFormalReadLoan
 
 #[cfg(test)]
 pub(super) fn draft_borrowed_formal_source_product_with_origins_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, contract: &OwnedCallableParameterContractDeclarationV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, contract: &OwnedCallableParameterContractDeclarationV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     static_operands: Option<&StaticOperandContextV1<'_>>,
@@ -415,7 +415,7 @@ pub(super) fn draft_borrowed_formal_source_product_with_origins_v1(
 }
 
 pub(super) fn classify_original_formal_uses_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, contract: &OwnedCallableParameterContractDeclarationV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, contract: &OwnedCallableParameterContractDeclarationV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     static_operands: Option<&StaticOperandContextV1<'_>>,
@@ -430,12 +430,12 @@ pub(super) fn classify_original_formal_uses_v1(
 }
 
 fn instance_method_receiver_kind_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     use crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1 as Receiver;
-    let Some(call) = input.function().method_receiver_at(site).map_err(|()| {
+    let Some(call) = input.core().method_receiver_at(site).map_err(|()| {
         BorrowedFormalUseDraftErrorV1::AmbiguousUse(OwnedExprSiteV1::new(input.owner(), site.clone()))
     })? else {
         return Ok(None);
@@ -452,7 +452,7 @@ fn instance_method_receiver_kind_v1(
 }
 
 fn classify_borrowed_formal_source_product_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &OwnedCallableParameterContractDeclarationV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -460,7 +460,7 @@ fn classify_borrowed_formal_source_product_v1(
     source_uses: Option<&BorrowedFormalSourceUseContextV1<'_>>,
     original: Rc<OriginalFormalUseSourceV1>,
 ) -> Result<BorrowedFormalSourceProductV1, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     let mut origins = original.roots().clone();
 
     // Use Resolve's reaching value and follow only original declaration initializers.

@@ -49,7 +49,7 @@ impl PrefixLocalFlow<'_> {
         }
         let mut initializers = self
             .input
-            .function()
+            .core()
             .expression_source()
             .initializers()
             .filter(|row| row.binding() == binding);
@@ -59,12 +59,12 @@ impl PrefixLocalFlow<'_> {
         }
         let is_call = self
             .input
-            .function()
+            .core()
             .method_calls()
             .any(|(site, _)| site == acquisition.site())
             || self
                 .input
-                .function()
+                .core()
                 .direct_call_observations()
                 .any(|(site, _)| site == acquisition.site());
         is_call.then_some((acquisition, nullable))
@@ -90,7 +90,7 @@ impl PrefixLocalFlow<'_> {
         };
         let crate::mir::resolved_semantics::BindingOriginV1::Source(
             declaration @ super::super::SourceBindingSiteV1::Local { statement, .. },
-        ) = self.input.function().binding(binding)?.origin()
+        ) = self.input.core().binding(binding)?.origin()
         else {
             return None;
         };

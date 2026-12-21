@@ -3,7 +3,7 @@ use super::*;
 use super::super::call_result_source::{
     OrdinaryArgumentCallSourceV1, ordinary_argument_call_source_v1, original_argument_call_source_v1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionReferenceV1, CurrentScalarReadV1};
 use crate::mir::resolved_value_profile::expression_plan::{
     call_argument_expression_source_plan_v1, ExpressionPlanRootV1, ExpressionSourcePlanV1,

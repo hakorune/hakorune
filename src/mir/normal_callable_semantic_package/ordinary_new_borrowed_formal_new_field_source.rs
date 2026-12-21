@@ -249,14 +249,14 @@ impl OriginalNewSourceLoanV1 {
 /// Capture explicit source move hops with the existing all-owner New reads.
 /// This grants no transfer: Home planning and final SSA still verify moves.
 pub(super) fn observe_local_uses_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     initial: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     reads: &BTreeMap<BindingRefV1, BTreeSet<SourceExprSiteV1>>,
     counts: &BTreeMap<BindingRefV1, usize>,
     rebindings: &BTreeSet<BindingRefV1>, captures: &BTreeSet<BindingRefV1>,
 ) -> Option<OriginalNewLocalUsesV1> {
     use crate::mir::resolved_semantics::BindingKindV1;
-    let function = input.function();
+    let function = input.core();
     let mut result = OriginalNewLocalUsesV1 { initializer: initial.clone(), reads: BTreeSet::new(),
         bindings: BTreeSet::new(), moves: BTreeSet::new() };
     let mut current = initial;
@@ -304,7 +304,7 @@ impl OriginalNewSeedsV1 {
             let checked = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
                 batch, constructors, incoming.call.owner(), |_, input|
                     reference.matches_original_call_v1(input, method)
-                        && input.function().method_call_source_v1(method.site()).is_some_and(|original| std::sync::Arc::ptr_eq(original, method)));
+                        && input.core().method_call_source_v1(method.site()).is_some_and(|original| std::sync::Arc::ptr_eq(original, method)));
             if checked != Ok(true) { return false; }
             if let Some(stored) = incoming.source.original_stored_receiver_v1() {
                 use super::super::source::StoredReceiverSourceOriginV1;
@@ -324,7 +324,7 @@ impl OriginalNewSeedsV1 {
                             || !shape.effects().iter().all(|effect| match effect.kind {
                                 Effect::Call => inventory.source_rows_with_method_v1().any(|(row, original)|
                                     row.call.owner() == callee && row.callee == callee && row.call.site() == &effect.site
-                                        && original.is_some_and(|original| input.function().method_call_source_v1(&effect.site)
+                                        && original.is_some_and(|original| input.core().method_call_source_v1(&effect.site)
                                             .is_some_and(|current| std::sync::Arc::ptr_eq(current, original)))),
                                 Effect::NonLocalControl => shape.statements().iter().any(|row|
                                     matches!(row, BodyStatementShapeV1::Return { site, .. } if site.node() == effect.site.node())),
@@ -336,7 +336,7 @@ impl OriginalNewSeedsV1 {
                                 receiver: BodyMeReceiverV1::Lexical(binding), .. }) if *binding == stored.parent_binding)
                             && stored.parent_binding.owner() == callee
                             && crate::mir::normal_callable_semantic_package::instance_constructor_non_escape::verify_receiver_non_escape_v1(
-                                input.function(), shape, input.forest()).is_ok()
+                                input.core(), shape, input.forest()).is_ok()
                             && pair.local_child_uses_v1(input, stored.parent_binding)
                             && if pair.nullable() {
                                 stored.guard.is_some() && crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue::source_claims::stored_child_nonnull_guard_v1(
@@ -384,14 +384,14 @@ impl OriginalNewSeedsV1 {
             let checked = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
                 batch, constructors, site.owner(), |_, input| reference.call_site == *site
                     && reference.callee_owner == row.callee && reference.matches_original_call_v1(input, method)
-                    && input.function().method_call_source_v1(site.site()).is_some_and(|held| std::sync::Arc::ptr_eq(held, method)));
+                    && input.core().method_call_source_v1(site.site()).is_some_and(|held| std::sync::Arc::ptr_eq(held, method)));
             if checked != Ok(true) { return false; }
             locals.push((site, original, None, Some((reference.target, callees.into_iter().cloned().collect::<Vec<_>>()))));
         }
         for (site, original, arity, call_roots) in locals {
             let checked = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
                 batch, constructors, site.owner(), |_, input| {
-                    let function = input.function();
+                    let function = input.core();
                     let binding = original.initializer.binding();
                     if original.initializer.initializer_site() != Some(site.site())
                         || binding.owner() != input.owner() { return false; }
@@ -478,14 +478,14 @@ impl OriginalNewSeedsV1 {
             batch, constructors, reference.call_site.owner(), |_, input| {
                 use crate::mir::resolved_semantics::{BodyExpressionShapeV1, BodyMeReceiverV1};
                 let Some(shape) = input.body_shape() else { return false; };
-                let Some(method) = input.function().method_call_source_v1(reference.call_site.site()) else { return false; };
+                let Some(method) = input.core().method_call_source_v1(reference.call_site.site()) else { return false; };
                 reference.matches_original_call_v1(input, method)
                     && matches!(shape.expression_shape(method.receiver_site()), Some(BodyExpressionShapeV1::FieldAccess { object, field, .. })
                         if object == &receiver.parent_site && field == &receiver.field_name)
                     && matches!(shape.expression_shape(&receiver.parent_site), Some(BodyExpressionShapeV1::Me {
                         receiver: BodyMeReceiverV1::Lexical(binding), .. }) if *binding == receiver.parent_binding)
                     && crate::mir::normal_callable_semantic_package::instance_constructor_non_escape::verify_receiver_non_escape_v1(
-                        input.function(), shape, input.forest()).is_ok()
+                        input.core(), shape, input.forest()).is_ok()
                     && pair.local_child_uses_v1(input, receiver.parent_binding)
                     && if pair.nullable() {
                         receiver.guard.is_some() && crate::mir::normal_callable_semantic_package::ordinary_new_coseal::coseal_issue::source_claims::stored_child_nonnull_guard_v1(

@@ -212,7 +212,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
             >,
         >,
         source_input: Option<
-            crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+            crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         >,
         source_target_probe: CallableLoopSourceTargetProbeV1,
     ) -> Result<ValueId, String> {

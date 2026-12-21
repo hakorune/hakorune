@@ -212,10 +212,10 @@ impl PrefixLocalFlow<'_> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(&Arc<VerifiedSourceValueFlowV1>, BindingRefV1, SourceValueRefV1)> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
-        let flow = self.input.function().expression_source().value_flow()?;
+        let flow = self.input.core().expression_source().value_flow()?;
         Some((flow, binding, flow.read(site, binding)?))
     }
 
@@ -308,7 +308,7 @@ impl PrefixLocalFlow<'_> {
         if otherwise.input.owner() != owner || self.source_loop_header_basis_v1(binding).is_some() {
             return None;
         }
-        let function = self.input.function();
+        let function = self.input.core();
         let flow = function.expression_source().value_flow()?;
         let arm = |locals: &Self, prior: &HomesV1, value| {
             if let Some((_, producer)) = locals.dynamic_producer_for_value_v1(binding, value, flow) {

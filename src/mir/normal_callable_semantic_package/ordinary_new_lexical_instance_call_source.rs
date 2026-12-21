@@ -50,15 +50,15 @@ pub(crate) struct DirectMapReceiverSourceV1 {
 }
 impl DirectMapReceiverSourceV1 {
     pub(super) fn issue(
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         binding: BindingRefV1, source: std::rc::Rc<super::super::StoredMapGetSourceLoanV1>,
     ) -> Option<Self> {
-        if !super::super::result_class_claim::binding_is_unrebound(input.function(), binding) { return None; }
-        let row = input.function().expression_source().sole_initializer(binding)?;
+        if !super::super::result_class_claim::binding_is_unrebound(input.core(), binding) { return None; }
+        let row = input.core().expression_source().sole_initializer(binding)?;
         let initializer = row.initializer_site()?.clone();
         if binding.owner() != input.owner()
             || source.get().owner() != input.owner() || source.get().site() != &initializer
-            || !input.function().method_call_source_v1(&initializer).is_some_and(|get| std::sync::Arc::ptr_eq(get, source.get()))
+            || !input.core().method_call_source_v1(&initializer).is_some_and(|get| std::sync::Arc::ptr_eq(get, source.get()))
             || !input.forest().callable_source_ledger(input.owner()).ok()?.uncaptured_binding(binding) { return None; }
         Some(Self { source, declaration: row.declaration_site().clone(), binding,
             initializer: OwnedExprSiteV1::new(input.owner(), initializer) })
@@ -68,7 +68,7 @@ impl DirectMapReceiverSourceV1 {
     /// The mint admission is the one observation of this owner's immutable
     /// source; later consumers only confirm they sit on the same owner.
     pub(crate) fn matches_original_v1(&self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     ) -> bool {
         input.owner() == self.initializer.owner()
     }
@@ -202,7 +202,7 @@ impl LexicalInstanceCallSourceTargetV1 {
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn matches_receiver(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> bool {
         if call.receiver_site() != self.receiver_site() {
@@ -305,7 +305,7 @@ pub(in crate::mir::normal_callable_semantic_package) struct StoredReceiverSource
 
 impl StoredReceiverSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn local_new_root_in_input_v1(
-        &self, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>, slot: u32,
+        &self, input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>, slot: u32,
     ) -> Result<Option<&std::rc::Rc<super::super::LocalNewRootSourceV1>>, String> {
         let Some((original_slot, root)) = &self.parent_new else { return Ok(None); };
         if !matches!(self.origin, StoredReceiverSourceOriginV1::Ordinary | StoredReceiverSourceOriginV1::ProvisionalDeclared(_)) || *original_slot != slot
@@ -334,7 +334,7 @@ impl StoredReceiverSourceV1 {
         let (source_field, source_child, source_class) =
             request.stored_child().ok_or_else(reject)?;
         let call = input
-            .function()
+            .core()
             .method_call(site.site())
             .ok_or_else(reject)?;
         let key = OriginalCallSourceCallerV1::Constructor { row, input }
@@ -365,10 +365,10 @@ impl StoredReceiverSourceV1 {
 
 /// Structure only: the original incoming obligation separately proves the root.
 pub(super) fn stored_parent_matches_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1, binding: BindingRefV1,
 ) -> bool {
-    binding.owner() == input.owner() && (input.function().variable_ref(site) == Some(ResolvedLexicalRefV1::Local(binding))
+    binding.owner() == input.owner() && (input.core().variable_ref(site) == Some(ResolvedLexicalRefV1::Local(binding))
         || input.body_shape().is_some_and(|shape| matches!(shape.expression_shape(site),
             Some(BodyExpressionShapeV1::Me { receiver: BodyMeReceiverV1::Lexical(actual), .. }) if *actual == binding)))
 }
@@ -421,12 +421,12 @@ impl CallTargetReferenceV1 {
 
     /// Corroboration only: canonical preparation still owns target selection.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn matches_original_call_v1(
-        &self, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        &self, input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> bool {
         self.call_site.owner() == input.owner() && call.owner() == input.owner()
             && self.call_site.site() == call.site()
-            && input.function().method_call(call.site()) == Some(call)
+            && input.core().method_call(call.site()) == Some(call)
             && self.receiver_site == *call.receiver_site()
             && self.target.namespace() == SameModuleCallableNamespaceV1::InstanceBoxMethod
             && self.target.name() == call.selector() && self.target.arity() == call.arity()
@@ -510,7 +510,7 @@ enum SourceReceiverNeedV1 {
 /// The existing checked Dynamic result contract keeps the original call
 /// tagged and obtains I64 only on the destination's Normal edge.
 pub(super) fn checked_i64_dynamic_destination_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     dynamic_calls: &[crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1],
 ) -> bool {
@@ -533,7 +533,7 @@ pub(super) fn prepare_lexical_source_targets_v1(
     omitted_static_callers: &BTreeMap<FunctionOwnerIdV1, CanonicalSameModuleCallableKeyV1>,
     stored_receiver: &mut impl FnMut(
         OriginalCallSourceCallerV1<'_>,
-        crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     ) -> Result<Option<StoredReceiverSourceV1>, String>,
     constructors: Option<&crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1>,
@@ -547,7 +547,7 @@ pub(super) fn prepare_lexical_source_targets_v1(
     );
     let mut needs = Vec::new();
     let mut collect = |caller: OriginalCallSourceCallerV1<'_>,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>| -> Result<(), String> {
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>| -> Result<(), String> {
                 let owner = input.owner();
                 let checked_returns = if input.declares_i64_result_v1()
                     && dynamic_calls.iter().any(|call| call.owner() == owner)
@@ -557,7 +557,7 @@ pub(super) fn prepare_lexical_source_targets_v1(
                 } else {
                     None
                 };
-                for (site, call) in input.function().method_calls() {
+                for (site, call) in input.core().method_calls() {
                     // A checked Dynamic result already owns this site.
                     // Incoming classes can still prove a loan, not a target.
                     if checked_returns.as_ref().is_some_and(|sites| sites.contains(site))
@@ -645,7 +645,7 @@ pub(super) fn prepare_lexical_source_targets_v1(
                     if binding.owner() != owner {
                         continue;
                     }
-                    let Some(record) = input.function().binding(binding) else {
+                    let Some(record) = input.core().binding(binding) else {
                         continue;
                     };
                     let (parameter_index, self_receiver) = match record.kind() {
@@ -657,7 +657,7 @@ pub(super) fn prepare_lexical_source_targets_v1(
                         BindingKindV1::Receiver => (None, true),
                         _ => continue,
                     };
-                    let rebound = input.function().assignment_targets().any(|(_, target)| {
+                    let rebound = input.core().assignment_targets().any(|(_, target)| {
                         matches!(
                             target,
                             ResolvedAssignmentTargetV1::BindingRebind(rebound)

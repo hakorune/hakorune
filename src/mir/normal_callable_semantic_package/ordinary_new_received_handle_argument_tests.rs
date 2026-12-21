@@ -103,7 +103,7 @@ fn received_handle_source_observation_preserves_opaque_typed_zero_and_original_h
             .batch()
             .with_lowering_input(slot, |input| {
                 let initializer = input
-                    .function()
+                    .core()
                     .expression_source()
                     .initializer(declaration)
                     .unwrap();

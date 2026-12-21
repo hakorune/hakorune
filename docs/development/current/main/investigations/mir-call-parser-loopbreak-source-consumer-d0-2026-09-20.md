@@ -215,7 +215,7 @@ to terminality predicates or logical role vocabulary is authorized in D0.
 ### Bridge ownership correction (worker recheck)
 
 `CallableLoopSourceBridgeV1` must not become a merged-package `LoopRouteId`
-inventory. It is constructed from one `ResolvedFunctionLoweringInputV1` and is
+inventory. It is constructed from one `ResolvedOwnerLoweringInputV1` and is
 therefore a per-callable source-evidence provider only. It does not issue route
 policy, terminality, catalog brand, or package-completeness meaning.
 
@@ -316,7 +316,7 @@ same-owner issuer remain separate obligations in the next design slice.
 The existing LoopCond/LoopTrue projectors establish the safe shape for this
 extension. A LoopBreak projector would start from the resolver-issued root
 `SourceStmtSiteV1`, open its exact condition/body through
-`ResolvedFunctionLoweringInputV1::source()`, and obtain parentage/exits only
+`ResolvedOwnerLoweringInputV1::source()`, and obtain parentage/exits only
 from `function().resolved_loop_source_forest(...)` and the resolved exit index.
 It must never rebuild a loop member from `LoopSourceBodySiteV1` coordinates.
 
@@ -364,7 +364,7 @@ has been proven. `NoSafeSlice` therefore remains the current disposition.
 
 1. **Source projection owner** — extend the existing compiler source-projector
    family with the direct LoopBreak shape above. Its only inputs are one
-   `ResolvedFunctionLoweringInputV1` and one resolver-issued root site; its
+   `ResolvedOwnerLoweringInputV1` and one resolver-issued root site; its
    output is source evidence, never a Recipe or physical ID.
 2. **Facts co-seal owner** — extend
    `CallableGenericLoopSourceFactsIssuerV1` with one exclusive LoopBreak branch

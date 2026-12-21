@@ -7,7 +7,7 @@ use crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1;
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expression_v1<
     E,
 >(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
@@ -37,12 +37,12 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         )
     });
     let binary = input
-        .function()
+        .core()
         .expression_source()
         .binary(value.site())
         .map(|row| row.operator());
     let copy = input
-        .function()
+        .core()
         .expression_source()
         .unary(value.site())
         .is_some_and(|unary| unary.is_explicit_copy_v1());
@@ -50,7 +50,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let bool_root = binary.is_some_and(
         crate::mir::resolved_value_profile::expression_class::binary_operator_yields_bool_v1,
     ) || input
-        .function()
+        .core()
         .expression_source()
         .unary(value.site())
         .is_some_and(|unary| {
@@ -62,7 +62,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         super::super::super::BorrowedCallActualRequestV1::CallEntryHomes(input),
     )?, Some(super::super::super::BorrowedCallArgumentsV1::CallEntryHomes { taken, instance_input: true, .. }) if !taken.is_empty());
     let owned_parameter_receiver = input
-        .function()
+        .core()
         .method_call_source_v1(value.site())
         .is_some_and(|call| {
             use crate::mir::resolved_semantics::{
@@ -74,7 +74,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
                 return false;
             };
             input
-                .function()
+                .core()
                 .binding(binding)
                 .is_some_and(|row| matches!(row.kind(), BindingKindV1::Parameter { .. }))
                 && homes.iter().any(|home| home.is_stable_binding(binding))
@@ -113,7 +113,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         .flatten();
     if planned.is_none() && !previous_scalar_candidate && borrowed_return.is_none()
         && input
-            .function()
+            .core()
             .method_call_source_v1(value.site())
             .is_none()
     {
@@ -167,7 +167,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let checked_i64 = declares_i64 && dynamic_source;
     let mut root_argument_evaluation = false;
     if !previous_scalar_candidate {
-        if let Some(call) = input.function().method_call_source_v1(value.site()) {
+        if let Some(call) = input.core().method_call_source_v1(value.site()) {
             use crate::mir::resolved_semantics::home_new_prefix::{
                 BorrowedCallActualRequestV1, BorrowedCallArgumentsV1,
             };

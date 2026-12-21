@@ -30,7 +30,7 @@ impl PrefixLocalFlow<'_> {
         if homes != product.source.condition.prior_homes() {
             return None;
         }
-        let function = self.input.function();
+        let function = self.input.core();
         let statement = function.source_site_inventory().containing_statement(site)?;
         let direct_return = self.input.body_shape()?.statements().iter().any(|row| {
             matches!(
@@ -74,7 +74,7 @@ impl PrefixLocalFlow<'_> {
         {
             return false;
         }
-        let flow = match self.input.function().expression_source().value_flow() {
+        let flow = match self.input.core().expression_source().value_flow() {
             Some(flow) => flow,
             None => return false,
         };

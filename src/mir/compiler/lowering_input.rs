@@ -223,7 +223,7 @@ pub(super) fn verified_source_unit_for_test(root: ASTNode) -> VerifiedResolvedSo
 #[cfg(test)]
 mod tests {
     use crate::ast::{ASTNode, DeclarationAttrs, LiteralValue, Span};
-    use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+    use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 
     use super::*;
 
@@ -250,7 +250,7 @@ mod tests {
     fn bare_constructor_does_not_fabricate_a_body_shape() {
         let root = function();
         let unit = verified_source_unit_for_test(root);
-        let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+        let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
             unit.syntax_root(),
             unit.forest(),
             unit.projection(),

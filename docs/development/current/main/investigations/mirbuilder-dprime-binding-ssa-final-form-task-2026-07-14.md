@@ -1200,7 +1200,7 @@ coverage, homogeneous If merge profiles, and explicit terminal dispositions.
 The analyzer is co-sealed with:
 
 ```text
-ResolvedFunctionLoweringInputV1
+ResolvedOwnerLoweringInputV1
 VerifiedFunctionCompletionV1
 VerifiedResolvedFunctionIfControlV1
 ```

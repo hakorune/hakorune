@@ -13,7 +13,7 @@ NextCard: LOOP-G0-CANONICAL-PREFLIGHT-ISSUER-D0
 
 ```text
 Decision: design one Generic G0 production handoff around the existing source parent; do not implement or switch a route yet.
-Source authority + canonical issuer: ResolvedFunctionLoweringInputV1 plus existing issue_generic_g0_source_parent_v1.
+Source authority + canonical issuer: ResolvedOwnerLoweringInputV1 plus existing issue_generic_g0_source_parent_v1.
 Non-authority: route_loop, cfg(test) ingress, physical admission/session, MIR observations, and tests-only parent/cohort witnesses.
 Fail-fast boundary: source-parent validation and the named consumer's typed rejection must complete before physical session/artifact effects.
 Smallest next slice: identify one real caller, replacement edge, terminal, split/re-pair-free parent path, and exclusive old-edge deletion set.
@@ -27,7 +27,7 @@ Callable, Dynamic, M8/M9, Call/R7, backend parity, and unrelated constructors.
 
 ## Existing authority and boundary
 
-The source authority is `ResolvedFunctionLoweringInputV1` plus the resolver
+The source authority is `ResolvedOwnerLoweringInputV1` plus the resolver
 selection evidence consumed by `generic_g0_source_parent.rs`. The canonical
 issuer already co-seals Generic demand/Recipe, source relations, ABI, effect,
 Completion, storage lane, and body coverage. It is caller-zero material, not
@@ -56,7 +56,7 @@ Therefore the non-test caller count for
 `issue_generic_g0_source_parent_v1` is zero. The existing Callable adapter
 cannot be relabeled as G0: it consumes a different source Facts receipt and
 `CallableGenericLoopV1SemanticRecipeV1`, while the G0 parent requires
-`ResolvedFunctionLoweringInputV1` plus canonical G0 selection evidence. Passing
+`ResolvedOwnerLoweringInputV1` plus canonical G0 selection evidence. Passing
 both products would create split/re-pair ingress.
 
 The only viable production-caller design candidate is the existing
@@ -71,7 +71,7 @@ accepted.
 The package choice is now narrowed to one admissible shape:
 
 ```text
-ResolvedFunctionLoweringInputV1
+ResolvedOwnerLoweringInputV1
   -> canonical G0 preflight issuer
   -> CanonicalLoopFamilyPlanV1::GenericG0
   -> ExactCanonicalPreflightPlanV1::Loop
@@ -100,7 +100,7 @@ proved, the design returns to `NoSafeSlice`; a new token is not a shortcut.
 
 The future plan payload may reuse the existing
 `issue_generic_g0_source_parent_v1` product, but its canonical preflight
-issuer must receive the same `ResolvedFunctionLoweringInputV1` source context
+issuer must receive the same `ResolvedOwnerLoweringInputV1` source context
 and issue the G0 selection/parent as one lineage. The current
 `CanonicalLoopFamilySelectionV1` is evidence, not a permission to call the
 test-only cohort/session wrappers from production. The production terminal

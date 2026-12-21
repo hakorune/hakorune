@@ -245,7 +245,7 @@ impl PrefixLocalFlow<'_> {
         site: &SourceExprSiteV1,
         homes: &[LiveHomeV1],
     ) -> Option<LoopTextReadV1> {
-        let function = self.input.function();
+        let function = self.input.core();
         let ResolvedLexicalRefV1::Local(binding) = function.variable_ref(site)? else {
             return None;
         };
@@ -324,7 +324,7 @@ impl PrefixLocalFlow<'_> {
         if binding.owner() != self.input.owner() || flow.owner() != binding.owner() {
             return None;
         }
-        let function = self.input.function();
+        let function = self.input.core();
         match self.locals.get(&binding)? {
             StoredLocal::StaticText { definition } => {
                 if homes.iter().any(|home| home.binding() == binding) {
@@ -474,7 +474,7 @@ impl PrefixLocalFlow<'_> {
         {
             return None;
         }
-        let flow = self.input.function().expression_source().value_flow()?;
+        let flow = self.input.core().expression_source().value_flow()?;
         let mut headers = BTreeMap::new();
         for (binding, role) in source.bindings().bindings() {
             if role != Role::Carrier {

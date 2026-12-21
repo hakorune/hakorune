@@ -22,12 +22,12 @@ impl LoopExpressionFaultContinuationV1 {
     pub(crate) fn crossed_scopes(&self) -> &[ScopeId] { &self.crossed_scopes }
 }
 pub(crate) fn issue_loop_expression_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, loop_site: &SourceStmtSiteV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, loop_site: &SourceStmtSiteV1,
     frame: &LoopExecutionFrameKeyV1, site: &OwnedExprSiteV1,
 ) -> Result<LoopExpressionFaultContinuationV1, &'static str> {
-    let function = input.function();
+    let function = input.core();
     if site.owner() != input.owner() || function.owner() != input.owner()
-        || !input.forest().owner(input.owner()).is_some_and(|owner| std::ptr::eq(owner, function)) {
+        || !input.forest().owner(input.owner()).is_some_and(|owner| std::ptr::eq(owner.core(), function)) {
         return Err("loop-expression-fault/foreign-owner");
     }
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| "loop-expression-fault/source-ledger")?;

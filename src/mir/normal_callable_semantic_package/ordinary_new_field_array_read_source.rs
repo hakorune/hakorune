@@ -3,7 +3,7 @@
 use super::lexical_instance_call::freeze;
 use super::*;
 use super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{BindingKindV1, BodyExpressionShapeV1, ResolvedLexicalRefV1, ResolvedAssignmentTargetV1};
 #[path = "ordinary_new_field_array_read_bounds.rs"]
 mod bounds;
@@ -62,21 +62,21 @@ pub(crate) struct CheckedFieldArrayAccessSourceV1 {
 
 impl CheckedFieldArrayAccessSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn matches_original_call_v1(
-        &self, input: ResolvedFunctionLoweringInputV1<'_>,
+        &self, input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> bool {
         self.matches_original_call_base_v1(input)
             && self.bounds.as_ref().is_none_or(|proof| proof.matches(input, self))
     }
     /// Original call identity without re-entering its optional bounds proof.
-    fn matches_original_call_base_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
-        let Some(call) = input.function().method_call_source_v1(self.call.site()) else { return false; };
+    fn matches_original_call_base_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
+        let Some(call) = input.core().method_call_source_v1(self.call.site()) else { return false; };
         if input.owner() != self.call.owner() || call.receiver_site() != self.receiver.site() { return false; }
         if self.receiver_root.owner() != input.owner() { return false; }
         if self.receiver_alias.is_none() && CanonicalArrayFieldReadSourceV1::original_receiver_v1(input, &self.receiver, self.field_name())
             .ok().flatten().is_none_or(|(_, binding)| binding != self.receiver_root) { return false; }
         if let Some(alias) = &self.receiver_alias {
             let Some((field, initializer)) = alias.fixed_source_v1() else { return false; };
-            if input.function().variable_ref(call.receiver_site()) != Some(ResolvedLexicalRefV1::Local(alias.binding()))
+            if input.core().variable_ref(call.receiver_site()) != Some(ResolvedLexicalRefV1::Local(alias.binding()))
                 || local_initializer(input, alias.binding()) != Some((initializer.declaration_site().clone(), field.site().site().clone()))
                 || input.forest().callable_source_ledger(input.owner()).ok()
                     .is_none_or(|ledger| !ledger.uncaptured_binding(alias.binding()))
@@ -105,7 +105,7 @@ impl CheckedFieldArrayAccessSourceV1 {
     }
     pub(crate) fn receiver_alias_v1(&self)
         -> Option<&crate::mir::resolved_semantics::home_new_prefix::BorrowedArrayFieldSourceV1> { self.receiver_alias.as_ref() }
-    pub(crate) fn receiver_root_binding_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> Option<BindingRefV1> {
+    pub(crate) fn receiver_root_binding_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> Option<BindingRefV1> {
         self.matches_original_call_v1(input).then_some(self.receiver_root)
     }
     pub(crate) fn matches_expression_receiver_v1(&self,
@@ -200,9 +200,9 @@ impl CheckedFieldArrayAccessSourceV1 {
 
 /// The original single, never-rebound local initializer. No AST recovery.
 pub(in crate::mir::normal_callable_semantic_package) fn local_initializer(
-    input: ResolvedFunctionLoweringInputV1<'_>, binding: BindingRefV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, binding: BindingRefV1,
 ) -> Option<(SourceBindingSiteV1, SourceExprSiteV1)> {
-    let function = input.function();
+    let function = input.core();
     if binding.owner() != input.owner()
         || function.binding(binding).is_none_or(|row| !matches!(row.kind(), BindingKindV1::Local { .. }))
         || function.assignment_targets().any(|(_, target)|
@@ -219,7 +219,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn local_initializer(
 /// later argument and Return owners borrow it instead of issuing another read.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::mir::normal_callable_semantic_package) fn capture_local_get(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     caller: &CanonicalSameModuleCallableKeyV1,
     binding: BindingRefV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
@@ -235,22 +235,22 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_local_get(
 /// Source-family selection shared by capture and late attachment. This only
 /// identifies the original own-Me Array get; it grants no element/index type.
 fn exact_get_candidate(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     call_site: &SourceExprSiteV1, selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1, constructors: &VerifiedInstanceConstructorSemanticBatchV1,
 ) -> Result<Option<(Box<str>, hakorune_mir_defs::CanonicalFieldRefV1)>, String> {
-    let Some(call) = input.function().method_call(call_site) else { return Ok(None) };
+    let Some(call) = input.core().method_call(call_site) else { return Ok(None) };
     if call.selector() != "get" || call.arity() != 1 { return Ok(None) }
     exact_array_field_candidate(input, caller, call_site, selected, batch, constructors)
 }
 
 fn exact_array_field_candidate(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     call_site: &SourceExprSiteV1, selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1, constructors: &VerifiedInstanceConstructorSemanticBatchV1,
 ) -> Result<Option<(Box<str>, hakorune_mir_defs::CanonicalFieldRefV1)>, String> {
     if caller.namespace() != SameModuleCallableNamespaceV1::InstanceBoxMethod { return Ok(None) }
-    let Some(call) = input.function().method_call(call_site) else { return Ok(None) };
+    let Some(call) = input.core().method_call(call_site) else { return Ok(None) };
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| freeze("array-read/source-loan"))?;
     let Some(shape) = input.body_shape() else { return Ok(None) };
     let Some(BodyExpressionShapeV1::FieldAccess { object, field, .. }) = shape.expression_shape(call.receiver_site()) else { return Ok(None) };
@@ -271,7 +271,7 @@ fn exact_array_field_candidate(
 
 #[allow(clippy::too_many_arguments)]
 pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_get(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     caller: &CanonicalSameModuleCallableKeyV1,
     call_site: &SourceExprSiteV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
@@ -280,7 +280,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_get(
     proven_fields: &BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
     let Some((field, field_ref)) = exact_get_candidate(input, caller, call_site, selected, batch, constructors)? else { return Ok(None) };
-    let function = input.function();
+    let function = input.core();
     let call = function.method_call(call_site).ok_or_else(|| freeze("array-read/original-call-missing"))?;
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| freeze("borrowed-result/source-loan"))?;
     let shape = input.body_shape().ok_or_else(|| freeze("array-read/original-shape-missing"))?;
@@ -408,12 +408,12 @@ fn capture_residence(
 
 #[allow(clippy::too_many_arguments)]
 pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_read(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     call_site: &SourceExprSiteV1, selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1, constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     writers: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
-    let Some(method) = input.function().method_call_source_v1(call_site) else { return Ok(None) };
+    let Some(method) = input.core().method_call_source_v1(call_site) else { return Ok(None) };
     use hakorune_runtime::boxes::array::ArrayMethodId;
     let (op, arity) = match ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize) {
         Some(ArrayMethodId::Length) => (crate::mir::core_method_op::CoreMethodOp::ArrayLen, 0),
@@ -425,7 +425,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_read(
         exact_array_field_candidate(input, caller, call_site, selected, batch, constructors)? {
         (field, canonical, None)
     } else {
-        let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(method.receiver_site()) else { return Ok(None); };
+        let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(method.receiver_site()) else { return Ok(None); };
         let Some((_, site)) = local_initializer(input, binding) else { return Ok(None); };
         let Some(alias) = capture_fixed_alias_v1(input, caller, &site, selected, batch, constructors, writers)? else { return Ok(None); };
         let Some((source, _)) = alias.fixed_source_v1() else { return Ok(None); };
@@ -468,7 +468,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_read(
 /// receivers and unsupported methods do not become operation permissions.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::mir::normal_callable_semantic_package) fn capture_alias_reads_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     alias: &crate::mir::resolved_semantics::home_new_prefix::BorrowedArrayFieldSourceV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1, constructors: &VerifiedInstanceConstructorSemanticBatchV1,
@@ -478,7 +478,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_alias_reads_v1(
         .map_err(|_| freeze("array-read/original-call-missing"))?;
     let mut reads = Vec::new();
     for (_, method) in ledger.method_calls() {
-        if input.function().variable_ref(method.receiver_site()) != Some(ResolvedLexicalRefV1::Local(alias.binding())) {
+        if input.core().variable_ref(method.receiver_site()) != Some(ResolvedLexicalRefV1::Local(alias.binding())) {
             continue;
         }
         let Some(read) = capture_exact_read(input, caller, method.site(), selected, batch, constructors, writers)? else { continue; };
@@ -492,24 +492,24 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_alias_reads_v1(
 
 #[allow(clippy::too_many_arguments)]
 pub(in crate::mir::normal_callable_semantic_package) fn capture_exact_count(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     call_site: &SourceExprSiteV1, selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1, constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     writers: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
-    let Some(method) = input.function().method_call_source_v1(call_site) else { return Ok(None); };
+    let Some(method) = input.core().method_call_source_v1(call_site) else { return Ok(None); };
     if hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize)
         != Some(hakorune_runtime::boxes::array::ArrayMethodId::Length) { return Ok(None); }
     capture_exact_read(input, caller, call_site, selected, batch, constructors, writers)
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn capture_text_append(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     box_source: &crate::parser::ParserOrdinaryBoxSourceRowV1, call_site: &SourceExprSiteV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     writers: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
 ) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String> {
-    let Some(method) = input.function().method_call_source_v1(call_site) else { return Ok(None) };
+    let Some(method) = input.core().method_call_source_v1(call_site) else { return Ok(None) };
     if caller.namespace() != SameModuleCallableNamespaceV1::InstanceBoxMethod || caller.owner() != box_source.name()
         || hakorune_runtime::boxes::array::ArrayMethodId::from_name_and_arity(method.selector(), method.arity() as usize)
             != Some(hakorune_runtime::boxes::array::ArrayMethodId::Push) { return Ok(None); }
@@ -559,7 +559,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn retain_argument_read(
     let Some(crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(caller)) =
         selected.key_for_batch_slot(declaration.batch_slot()) else { return Ok(()) };
     let candidate = batch.with_lowering_input(declaration.batch_slot(), |input| -> Result<bool, String> {
-        if input.function().variable_ref(argument.site()) != Some(ResolvedLexicalRefV1::Local(binding)) {
+        if input.core().variable_ref(argument.site()) != Some(ResolvedLexicalRefV1::Local(binding)) {
             return Err(freeze("array-read/argument-binding"));
         }
         let Some((_, call)) = local_initializer(input, binding) else { return Ok(false) };
@@ -631,7 +631,7 @@ impl CanonicalArrayFieldReadSourceV1 {
     /// The operation lends its original receiver, not permission to read an
     /// element or execute an append. Keep the same frame through affine reads.
     pub(in crate::mir::normal_callable_semantic_package) fn text_append_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         frame: Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedFieldArrayTextAppendV1>,
     ) -> Result<Self, String> {
         let source = frame.source();
@@ -651,7 +651,7 @@ impl CanonicalArrayFieldReadSourceV1 {
         match &self.origin { ArrayFieldReadOriginV1::TextAppend { frame } => Some(frame), _ => None }
     }
     pub(in crate::mir::normal_callable_semantic_package) fn fixed_receiver_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>, caller: CanonicalSameModuleCallableKeyV1,
+        input: ResolvedOwnerLoweringInputV1<'_>, caller: CanonicalSameModuleCallableKeyV1,
         site: &OwnedExprSiteV1, name: &str, source: Rc<field_write_claim::ObjectFieldClassSourceV1>,
     ) -> Result<Option<Self>, String> {
         let Some((receiver, binding)) = Self::original_receiver_v1(input, site, name)? else { return Ok(None); };
@@ -662,7 +662,7 @@ impl CanonicalArrayFieldReadSourceV1 {
         Ok(Some(Self { site: site.clone(), receiver, binding, field, name: name.into(),
             declared_type_name: declared.map(Into::into), origin: ArrayFieldReadOriginV1::FixedReceiver { caller, source } }))
     }
-    fn original_receiver_v1(input: ResolvedFunctionLoweringInputV1<'_>, site: &OwnedExprSiteV1, name: &str,
+    fn original_receiver_v1(input: ResolvedOwnerLoweringInputV1<'_>, site: &OwnedExprSiteV1, name: &str,
     ) -> Result<Option<(OwnedExprSiteV1, BindingRefV1)>, String> {
         use crate::mir::resolved_semantics::BodyMeReceiverV1;
         if input.owner() != site.owner() { return Err(freeze("array-read/receiver-source-owner")); }
@@ -673,13 +673,13 @@ impl CanonicalArrayFieldReadSourceV1 {
         let expected = crate::mir::resolved_semantics::SourcePathV1::from_node(site.site().node())
             .child(crate::mir::resolved_semantics::SourcePathSegmentV1::Receiver).expr();
         if object != &expected || binding.owner() != input.owner()
-            || input.function().binding(*binding).is_none_or(|row| row.kind() != BindingKindV1::Receiver) {
+            || input.core().binding(*binding).is_none_or(|row| row.kind() != BindingKindV1::Receiver) {
             return Err(freeze("array-read/receiver-source-binding"));
         }
         Ok(Some((OwnedExprSiteV1::new(input.owner(), object.clone()), *binding)))
     }
     pub(in crate::mir::normal_callable_semantic_package) fn matches_original_receiver_v1(
-        &self, input: ResolvedFunctionLoweringInputV1<'_>, site: &OwnedExprSiteV1, name: &str,
+        &self, input: ResolvedOwnerLoweringInputV1<'_>, site: &OwnedExprSiteV1, name: &str,
     ) -> Result<bool, String> {
         Ok(&self.site == site && self.name() == name
             && Self::original_receiver_v1(input, site, name)? == Some((self.receiver.clone(), self.binding)))
@@ -710,7 +710,7 @@ impl CanonicalArrayFieldReadSourceV1 {
 /// The sole fixed-provider local alias adapter. Count and the Home field walk
 /// retain this same source shape; neither can invent an operation or Home.
 pub(in crate::mir::normal_callable_semantic_package) fn capture_fixed_alias_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, caller: &CanonicalSameModuleCallableKeyV1,
     site: &SourceExprSiteV1, selected: &VerifiedSelectedCallableBatchMapV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1, constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     writers: &field_write_claim::OrdinaryNewFieldWriteClaimsV1,
@@ -726,7 +726,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn capture_fixed_alias_v1(
     let Some(BodyExpressionShapeV1::FieldAccess { field: name, .. }) = input.body_shape()
         .and_then(|shape| shape.expression_shape(site)) else { return Ok(None); };
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| freeze("array-read/receiver-source-owner"))?;
-    let mut initializers = input.function().expression_source().initializers().filter(|row| row.initializer_site() == Some(site));
+    let mut initializers = input.core().expression_source().initializers().filter(|row| row.initializer_site() == Some(site));
     let Some(initializer) = initializers.next() else { return Ok(None); };
     if initializers.next().is_some() || !ledger.uncaptured_binding(initializer.binding())
         || local_initializer(input, initializer.binding()) != Some((initializer.declaration_site().clone(), site.clone())) { return Ok(None); }

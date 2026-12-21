@@ -46,7 +46,7 @@ receipt, issuer, or design layer is opened by this review.
 The first real package-to-production probe exposed a separate authority gap
 before PHI emission. `SelectedCallableLoweringInputRefV1` is intentionally
 created by the semantic batch through
-`ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable`, so a
+`ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable`, so a
 selected non-AppMain child has no attached `VerifiedCallableIndexV1` or
 `VerifiedCallableHeaderV1`. The physicalizer currently requires both and
 stops at the named `[freeze:contract][callable-loop/missing-index]` boundary.
@@ -136,7 +136,7 @@ the parent's.
 The selected source-unit batch now reuses the existing
 `FunctionSemanticResolverSessionV1` callable index as its sole issuer. Exact
 top-level and static roots receive the shared index and an owner-matched
-`VerifiedCallableHeaderV1` through `ResolvedFunctionLoweringInputV1`; nested
+`VerifiedCallableHeaderV1` through `ResolvedOwnerLoweringInputV1`; nested
 owners stay unindexed. The observer-only batch entry remains unchanged, and
 the index is not copied into each row. The focused positive
 `freestatic_target_batch_lends_one_owner_matched_index_and_header` proves that
@@ -332,7 +332,7 @@ value-flow SSOT remains valid and unchanged.
 ### Direct-call target scope (same design stop)
 
 The selected CallableSingleLoop source map reads a prefix target from
-`ResolvedFunctionLoweringInputV1::function().direct_call_targets()`. The
+`ResolvedOwnerLoweringInputV1::function().direct_call_targets()`. The
 specialized package resolver intentionally gives only the App Main row a
 callable index and leaves other selected rows observer-only; an unissued
 observation is rejected by the package gate rather than repaired. The complete

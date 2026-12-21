@@ -38,7 +38,7 @@ fn reclaim_rejects_coordinated_duplicate_field_cleanup_after_healthy_control() {
         .batch()
         .with_lowering_input(owner_row.batch_slot(), |input| {
             input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .find(|row| row.initializer_site() == Some(site.site()))

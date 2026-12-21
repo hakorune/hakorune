@@ -15,7 +15,7 @@ NextCard: MIR-CALL-PARSER-LOOPBREAK-COMPOSITE-SOURCE-PHYSICAL-I2
 Decision: extend the existing LoopBreak package row with an explicit
   Direct|Composite candidate and map the composite body-role tree once into
   the existing Recipe vocabulary.
-Source authority + canonical issuer: ResolvedFunctionLoweringInputV1,
+Source authority + canonical issuer: ResolvedOwnerLoweringInputV1,
   resolver forest/exit ledger, and issue_loop_break_composite_source_projection_v1
   as the composite source issuer; issue_loop_break_source_package_v1 remains
   the package-row owner; build_loop_break_source_recipe remains the Recipe owner.

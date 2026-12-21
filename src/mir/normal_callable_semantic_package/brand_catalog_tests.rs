@@ -23,7 +23,7 @@ fn ordinary_new_claims_match_exact_local_initializers_without_effect_discovery()
             let declaration = package.batch().declarations()
                 .find(|row| row.owner() == claim.core().site().owner()).expect("exact owner");
             let binding = package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-                let function = input.function();
+                let function = input.core();
                 let initializer = function.expression_source().initializers()
                     .find(|row| row.initializer_site() == Some(claim.core().site().site()))
                     .expect("claim retains its source initializer relation");
@@ -419,7 +419,7 @@ fn ordinary_new_claim_records_parameter_handle_argument() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             input
-                .function()
+                .core()
                 .declaration_binding(&SourceBindingSiteV1::Parameter { index: 0 })
         })
         .expect("lowering input");
@@ -551,7 +551,7 @@ fn ordinary_new_fault_continuation_is_source_owned_and_not_normal_completion() {
             for claim in &claims {
                 let fault = claim.home_prefix().unwrap().outward_fault();
                 assert_eq!(fault.site(), claim.core().site());
-                assert_eq!(fault.target_function(), input.function().function_region());
+                assert_eq!(fault.target_function(), input.core().function_region());
                 assert_eq!(
                     issue_new_fault_continuation_v1(
                         input,
@@ -565,12 +565,12 @@ fn ordinary_new_fault_continuation_is_source_owned_and_not_normal_completion() {
                 claims[1].home_prefix().unwrap().outward_fault().site()
             );
             let scalar = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .find(|row| {
                     row.initializer_site().is_some_and(|site| {
-                        input.function().expression_source().literal(site).is_some()
+                        input.core().expression_source().literal(site).is_some()
                     })
                 })
                 .unwrap();

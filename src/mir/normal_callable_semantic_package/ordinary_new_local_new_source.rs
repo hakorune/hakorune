@@ -86,11 +86,11 @@ impl LocalNewRootSourceV1 {
     }
     pub(in crate::mir::normal_callable_semantic_package) fn corroborate_input(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         parent: &SourceExprSiteV1,
     ) -> Result<(), String> {
         let reject = || "[freeze:contract][local-new-source/original-input]".to_owned();
-        let function = input.function();
+        let function = input.core();
         let mut rows = function
             .expression_source()
             .initializers()

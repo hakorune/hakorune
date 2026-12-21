@@ -139,7 +139,7 @@ impl OriginalBorrowedFormalSourceV1 {
     /// Keep the original all-New census separate from the cached Integer domain.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn constructor_i64_inputs_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
         binding: BindingRefV1,
         constructor: &crate::parser::ConstructorSourceIdV1,
@@ -491,7 +491,7 @@ impl PreparedBorrowedFormalIngressV1 {
 /// actual together. Source domain agreement is not runtime liveness or entry.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn classify_mixed_actual_seed_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     results: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -513,18 +513,18 @@ pub(super) fn classify_mixed_actual_seed_v1(
     });
     let source = rows.next()?;
     let mut initializers = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .filter(|row| row.binding() == binding);
     let exact = initializers.next().is_some_and(|row| {
         row.initializer_site() == Some(source.call().site())
             && row.declaration_site() == source.declaration()
-            && input.function().declaration_binding(row.declaration_site()) == Some(binding)
+            && input.core().declaration_binding(row.declaration_site()) == Some(binding)
     });
     if rows.next().is_some() || initializers.next().is_some() || !exact
         || input.owner() != caller || binding.owner() != caller || source.call().owner() != caller
-        || input.function().assignment_targets().any(|(_, target)| matches!(target,
+        || input.core().assignment_targets().any(|(_, target)| matches!(target,
             crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding))
         || input.forest().semantic_owners().any(|(_, function)|
             function.assignment_targets().any(|(_, target)| matches!(target,
@@ -534,7 +534,7 @@ pub(super) fn classify_mixed_actual_seed_v1(
         return Some(OriginalFormalActualSeedV1::Conflict);
     }
     let Some(argument) = input
-        .function()
+        .core()
         .method_call(source.call().site())
         .and_then(|call| call.arguments().get(source.callee_ordinal() as usize))
     else {

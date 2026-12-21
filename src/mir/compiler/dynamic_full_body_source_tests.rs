@@ -10,7 +10,7 @@ use super::dynamic_full_body_source::{
     DynamicFullBodySourceIssueV1, DynamicFullBodySourceIssuerV1, DynamicFullBodySourceRoleV1,
     DynamicFullBodySourceSiteV1, VerifiedDynamicLoopFullBodySourceInventoryV1,
 };
-use super::function_input::ResolvedFunctionLoweringInputV1;
+use super::function_input::ResolvedOwnerLoweringInputV1;
 
 fn parsed_method(source: &str, box_name: &str, method_name: &str) -> ASTNode {
     let program = NyashParser::parse_from_string(source).expect("source parses");
@@ -28,7 +28,7 @@ fn parsed_method(source: &str, box_name: &str, method_name: &str) -> ASTNode {
         .expect("exact method declaration")
 }
 
-fn input_for(function: ASTNode) -> ResolvedFunctionLoweringInputV1<'static> {
+fn input_for(function: ASTNode) -> ResolvedOwnerLoweringInputV1<'static> {
     let unit = Box::leak(Box::new(
         super::VerifiedResolvedSourceUnitV1::resolve_function(function).expect("fixture resolves"),
     ));
@@ -146,7 +146,7 @@ fn iteration_local_closure_is_exactly_one_read_in_the_loop_body_scope() {
     assert_eq!(
         verify_iteration_local_source_closure(
             input,
-            input.function().function_scope(),
+            input.core().function_scope(),
             binding,
             read,
         ),

@@ -44,7 +44,7 @@ impl PendingBirthSelfCallV1 {
     }
 
     pub(super) fn capture(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         shape: &VerifiedResolvedBodyShapeInventoryV1,
         receiver: &BirthReceiverUsesV1,
     ) -> Option<Self> {
@@ -65,7 +65,7 @@ impl PendingBirthSelfCallV1 {
         }
         let statement = input.source().body_stmt(&body, prefix.len()).ok()?;
         let site = SourceExprSiteV1::from_node(statement.site().node().clone());
-        let call = input.function().method_call(&site)?;
+        let call = input.core().method_call(&site)?;
         if call.arity() != 0
             || !call.arguments().is_empty()
             || call.receiver_site() != unexplained
@@ -89,7 +89,7 @@ impl PendingBirthSelfCallV1 {
 
     pub(super) fn seal(
         self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         declaration: &ASTNode,
         definition: &CanonicalObjectDefinitionV1,
         object: CanonicalObjectIdV1,
@@ -100,7 +100,7 @@ impl PendingBirthSelfCallV1 {
             _site: self.receiver_site.clone(),
         };
         let call = input
-            .function()
+            .core()
             .method_call(&self.site)
             .ok_or_else(reject)?;
         let ASTNode::BoxDeclaration { name, methods, .. } = declaration else {
@@ -153,7 +153,7 @@ impl PendingBirthSelfCallV1 {
                 return Err(reject());
             };
             let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-                input.function().assignment_target(row.target_site())
+                input.core().assignment_target(row.target_site())
             else {
                 return Err(reject());
             };
@@ -186,7 +186,7 @@ impl PendingBirthSelfCallV1 {
                     return Err(reject());
                 }
                 let shape = callee.body_shape().ok_or_else(reject)?;
-                let receiver = capture_receiver_uses_v1(callee.function(), shape, callee.forest())?;
+                let receiver = capture_receiver_uses_v1(callee.core(), shape, callee.forest())?;
                 receiver.verify_non_escape()?;
                 if verify_function_completion_v1(callee)
                     .map_err(|_| reject())?
@@ -243,7 +243,7 @@ impl PendingBirthSelfCallV1 {
                 }
                 // The monotone set rejects escape even after rebinding. For
                 // a field lease, an alias itself must always denote this me.
-                for row in callee.function().expression_source().initializers() {
+                for row in callee.core().expression_source().initializers() {
                     if receiver.is_receiver_binding(row.binding())
                         && row
                             .initializer_site()
@@ -263,7 +263,7 @@ impl PendingBirthSelfCallV1 {
                 let mut scalars = BTreeSet::new();
                 loop {
                     let count = scalars.len();
-                    for row in callee.function().expression_source().initializers() {
+                    for row in callee.core().expression_source().initializers() {
                         if row.initializer_site().is_some_and(|site| {
                             scalar_expression(callee, site, &scalars, &scalar_fields)
                         }) {
@@ -278,11 +278,11 @@ impl PendingBirthSelfCallV1 {
                     scalar_expression(callee, site, &scalars, &scalar_fields)
                 };
                 for row in shape.assignment_sources() {
-                    match callee.function().assignment_target(row.target_site()) {
+                    match callee.core().assignment_target(row.target_site()) {
                         Some(ResolvedAssignmentTargetV1::BindingRebind(binding))
                             if matches!(
                                 callee
-                                    .function()
+                                    .core()
                                     .binding(*binding)
                                     .map(|binding| binding.kind()),
                                 Some(BindingKindV1::Local { .. })
@@ -308,7 +308,7 @@ impl PendingBirthSelfCallV1 {
                     match effect.kind {
                         BodyEffectKindV1::Write => {}
                         BodyEffectKindV1::Call => {
-                            let Some(call) = callee.function().method_call(&effect.site) else {
+                            let Some(call) = callee.core().method_call(&effect.site) else {
                                 return Err(Issue::UnprovenUse {
                                     _site: effect.site.clone(),
                                 });
@@ -325,7 +325,7 @@ impl PendingBirthSelfCallV1 {
                                     return None;
                                 }
                                 let new = input
-                                    .function()
+                                    .core()
                                     .expression_source()
                                     .construction(writes[&field])?;
                                 (new.class() == class
@@ -363,7 +363,7 @@ impl PendingBirthSelfCallV1 {
 }
 
 fn array_set_is_local_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     scalar: &impl Fn(&SourceExprSiteV1) -> bool,
     array_field: impl Fn(&SourceExprSiteV1) -> Option<()>,
@@ -380,13 +380,13 @@ fn array_set_is_local_v1(
         return false;
     };
     if !super::super::ordinary_new_coseal::result_class_claim::binding_is_unrebound(
-        input.function(),
+        input.core(),
         binding,
     ) {
         return false;
     }
     let Some(site) = input
-        .function()
+        .core()
         .expression_source()
         .sole_initializer(binding)
         .and_then(|row| row.initializer_site())
@@ -402,7 +402,7 @@ fn array_set_is_local_v1(
 }
 
 fn scalar_expression(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     scalar_bindings: &BTreeSet<BindingRefV1>,
     scalar_field: &impl Fn(&SourceExprSiteV1) -> bool,

@@ -9,7 +9,7 @@ use super::{
     SourceExprSiteV1, SourceStmtSiteV1,
 };
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::borrowed_integer_comparison;
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "home_call_entry_transfer.rs"]
@@ -134,7 +134,7 @@ pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
     pub(super) plugin_calls: std::rc::Rc<std::cell::RefCell<super::PluginHomeCallsV1>>,
     named_arrays:
         std::rc::Rc<std::cell::RefCell<Vec<super::named_array::NamedArrayHomeObservationV1>>>,
-    input: ResolvedFunctionLoweringInputV1<'source>,
+    input: ResolvedOwnerLoweringInputV1<'source>,
     locals: BTreeMap<BindingRefV1, StoredLocal>,
     pub(super) entry_receiver: Option<PrefixEntryReceiverV1>,
     scalar_field_reads: BTreeMap<
@@ -168,11 +168,11 @@ pub(super) use borrowed_integer_comparison::sources_by_statement as comparison_s
 
 impl<'source> PrefixLocalFlow<'source> {
     pub(super) fn loop_i64_prestate(&self, site: &SourceStmtSiteV1) -> Option<LoopI64PreStateRequestV1> {
-        self.input.function().loop_region_bundle(site).ok()?;
+        self.input.core().loop_region_bundle(site).ok()?;
         Some(LoopI64PreStateRequestV1 { owner: self.input.owner(), site: site.clone() })
     }
 
-    pub(super) fn new(input: ResolvedFunctionLoweringInputV1<'source>) -> Self {
+    pub(super) fn new(input: ResolvedOwnerLoweringInputV1<'source>) -> Self {
         let comparisons = comparison_sources(input, &mut |_, _, _| {
             Ok::<bool, std::convert::Infallible>(false)
         }, &mut |_| Ok(false)).unwrap();
@@ -180,7 +180,7 @@ impl<'source> PrefixLocalFlow<'source> {
     }
 
     pub(super) fn with_source_value_class_facts(
-        input: ResolvedFunctionLoweringInputV1<'source>,
+        input: ResolvedOwnerLoweringInputV1<'source>,
         source_value_class_facts: Option<std::rc::Rc<crate::mir::resolved_semantics::source_value_class::SourceValueClassFactsV1>>,
         comparisons: borrowed_integer_comparison::SourcesByStatement,
     ) -> Self {
@@ -229,7 +229,7 @@ impl<'source> PrefixLocalFlow<'source> {
             .filter_map(|fact| {
                 let statement = self
                     .input
-                    .function()
+                    .core()
                     .source_site_inventory()
                     .containing_statement(&fact.site)?;
                 self.comparison_sources
@@ -244,7 +244,7 @@ impl<'source> PrefixLocalFlow<'source> {
     }
 
     pub(super) fn apply_normal_integer_edge(&mut self, statement: &SourceStmtSiteV1) {
-        let function = self.input.function();
+        let function = self.input.core();
         let Some(flow) = function.expression_source().value_flow() else {
             return;
         };
@@ -405,7 +405,7 @@ impl<'source> PrefixLocalFlow<'source> {
             // non-null-narrowed path — `me` (Receiver) and rooted locals
             // keep their unconditional answer.
             if matches!(
-                self.input.function().binding(home).map(|row| row.kind()),
+                self.input.core().binding(home).map(|row| row.kind()),
                 Some(crate::mir::resolved_semantics::BindingKindV1::Parameter { .. })
             ) && !self.nonnull.contains(&home)
             {
@@ -413,7 +413,7 @@ impl<'source> PrefixLocalFlow<'source> {
             }
             return Some(home);
         }
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         (matches!(
@@ -494,7 +494,7 @@ impl<'source> PrefixLocalFlow<'source> {
         binding: BindingRefV1,
         site: &SourceExprSiteV1,
     ) {
-        let function = self.input.function();
+        let function = self.input.core();
         let inventoried = function
             .method_calls()
             .any(|(call_site, _)| call_site == site)
@@ -602,7 +602,7 @@ impl<'source> PrefixLocalFlow<'source> {
         site: &OwnedExprSiteV1,
     ) -> Option<(BindingRefV1, crate::mir::instruction::CountedBoxTargetV1, Option<super::CountedMapSlotReadV1>)> {
         use crate::mir::instruction::CountedBoxTargetV1;
-        let ResolvedLexicalRefV1::Local(support) = self.input.function().variable_ref(site.site())? else {
+        let ResolvedLexicalRefV1::Local(support) = self.input.core().variable_ref(site.site())? else {
             return None;
         };
         let object = match self.locals.get(&support)? {

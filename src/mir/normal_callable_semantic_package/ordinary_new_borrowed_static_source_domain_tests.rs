@@ -247,13 +247,13 @@ fn static_source_domain_never_omits_mixed_original_actuals() {
         let mut checked = 0;
         for declaration in package.batch().declarations() {
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
-                for (site, method) in input.function().method_calls() {
+                for (site, method) in input.core().method_calls() {
                     if method.selector() != "substring" && method.selector() != "length" && method.selector() != "indexOf" { continue; }
                     let closed = source.closed_core_source_v1(&OwnedExprSiteV1::new(input.owner(), site.clone()));
                     let expects_core = expected.is_some() && actual != "Values.substring(0,1)";
                     assert_eq!(closed.is_some(), expects_core, "closed original request: {actual}; {calls}");
                     if let Some(closed) = closed {
-                        assert!(std::sync::Arc::ptr_eq(closed.method(), input.function().method_call_source_v1(site).unwrap()));
+                        assert!(std::sync::Arc::ptr_eq(closed.method(), input.core().method_call_source_v1(site).unwrap()));
                         assert_eq!(closed.manifest().arity(), method.arity());
                     }
                     checked += 1;
@@ -338,7 +338,7 @@ fn static_source_domain_missing_claim_or_unsupported_body_never_seeds_a_callee()
             package.batch().with_lowering_input(declaration.batch_slot(), |root| {
                 if root.forest().owner(method.owner()).is_some() {
                     package.batch().with_owner_lowering_input(declaration.batch_slot(), method.owner(), |nested| {
-                        assert!(std::sync::Arc::ptr_eq(method, nested.function().method_call_source_v1(method.site()).unwrap()));
+                        assert!(std::sync::Arc::ptr_eq(method, nested.core().method_call_source_v1(method.site()).unwrap()));
                         matched = true;
                     }).unwrap();
                 }
@@ -347,7 +347,7 @@ fn static_source_domain_missing_claim_or_unsupported_body_never_seeds_a_callee()
         for birth in package.instance_constructors.rows() {
             if birth.forest().owner(method.owner()).is_some() {
                 let nested = birth.lowering_input_for_owner(package.batch().source_ast(), method.owner()).unwrap();
-                assert!(std::sync::Arc::ptr_eq(method, nested.function().method_call_source_v1(method.site()).unwrap()));
+                assert!(std::sync::Arc::ptr_eq(method, nested.core().method_call_source_v1(method.site()).unwrap()));
                 matched = true;
             }
         }
@@ -743,7 +743,7 @@ fn current_owner_source_domain_retains_all_contexts_without_executable_entry() {
     let mut checked = 0;
     for declaration in both.batch().declarations() {
         both.batch().with_lowering_input(declaration.batch_slot(), |input| {
-            for (site, call) in input.function().method_calls() {
+            for (site, call) in input.core().method_calls() {
                 let site = OwnedExprSiteV1::new(input.owner(), site.clone());
                 let observed = context.observe(declaration.batch_slot(), &site, call, input, &BTreeMap::new(),
                     &both.selected, &both.parameter_contracts, None).unwrap();
@@ -774,7 +774,7 @@ fn current_owner_source_domain_retains_all_contexts_without_executable_entry() {
     let caller = CanonicalSameModuleCallableKeyV1::static_box_method("Layout", "relay", 0);
     let slot = original.selected.batch_slot(&crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(caller.clone())).unwrap();
     original.batch().with_lowering_input(slot, |input| {
-        let (site, call) = input.function().method_calls().next().unwrap();
+        let (site, call) = input.core().method_calls().next().unwrap();
         let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
         assert!(original.source_static_claims_for_test.incoming_source(&caller, &owned,
             call, &original.selected, &original.parameter_contracts, None, None).unwrap().is_some());

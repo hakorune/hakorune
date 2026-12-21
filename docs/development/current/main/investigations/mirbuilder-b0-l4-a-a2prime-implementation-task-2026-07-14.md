@@ -83,7 +83,7 @@ Do not add a second freely constructible `ResolvedRegionFlowContextV1`.
 The repository already has:
 
 ```rust
-ResolvedFunctionLoweringInputV1<'a> {
+ResolvedOwnerLoweringInputV1<'a> {
     owner,
     source: FunctionSourceViewV1<'a>,
     function: &'a VerifiedResolvedFunctionV1,

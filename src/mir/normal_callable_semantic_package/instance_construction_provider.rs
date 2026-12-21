@@ -3,7 +3,7 @@
 use super::{ConstructionStoreRhsV1, ConstructionUnavailableV1, ProviderConstructionChildV1};
 use super::super::{OwnedFieldChildKindV1, OwnedFieldChildV1};
 use crate::ast::{ASTNode, LiteralValue};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::OwnedExprSiteV1;
 use crate::mir::resolved_semantics::{
     SourceExprSiteV1,
@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn issue_provider_rhs_v1(
     object_id: CanonicalObjectIdV1,
-    input: &ResolvedFunctionLoweringInputV1<'_>,
+    input: &ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     provider_static_sources: Option<(
         &hakorune_mir_defs::CanonicalSameModuleCallableKeyV1,
@@ -28,7 +28,7 @@ pub(super) fn issue_provider_rhs_v1(
     expressions: &mut BTreeSet<SourceExprSiteV1>,
 ) -> Result<ConstructionStoreRhsV1, ConstructionUnavailableV1> {
     use ConstructionUnavailableV1 as U;
-    let function = input.function();
+    let function = input.core();
     let construction = function
         .expression_source()
         .construction(site)

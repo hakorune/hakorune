@@ -1,7 +1,7 @@
 //! Checked body of one original expression, borrowed by its purpose wrapper.
 //! Acquisitions are source templates; only the physical Normal edge owns a value.
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::local_flow::PrefixLocalFlow;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1;
@@ -432,7 +432,7 @@ pub(super) use super::references::seed_current_expression_references_with_loop_t
 /// Shared original Text evaluation for terminal values and passive Map keys.
 /// The purpose chooses the source root; this function grants no result/Home ABI.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluation_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     source: std::rc::Rc<
         crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,

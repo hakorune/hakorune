@@ -418,7 +418,7 @@ fn non_map_terminal_call_retains_source_completion_and_scalar_row() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .direct_call_observations()
                         .next()
                         .map(|(site, _)| (input.owner(), site.clone()))

@@ -282,7 +282,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
                 let implicit = flow.implicit_exit().expect("same implicit key").expect("complete original Home obligations");
                 assert_eq!(implicit.implicit_origin(), Some((original_body, original_end)));
                 let mut locals = package.batch().with_lowering_input(row.source.target_batch_slot(), |input| {
-                    input.function().bindings().filter_map(|(binding, record)| match record.kind() {
+                    input.core().bindings().filter_map(|(binding, record)| match record.kind() {
                         crate::mir::resolved_semantics::BindingKindV1::Local { ordinal } => Some((ordinal, binding)),
                         _ => None,
                     }).collect::<Vec<_>>()
@@ -585,7 +585,7 @@ fn source_graph_common_loan_refuses_instance_collision_and_equal_reissued_static
     let reissued = static_package
         .batch()
         .with_lowering_input(main.batch_slot(), |input| {
-            let (_, call) = input.function().method_calls().next().unwrap();
+            let (_, call) = input.core().method_calls().next().unwrap();
             static_package
                 .source_static_claims_for_test
                 .incoming_source(

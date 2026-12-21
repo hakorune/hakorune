@@ -5,7 +5,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, MapFieldGetLoc
 use crate::mir::normal_callable_semantic_package::{BorrowedNullableLocalSourceLoanV1};
 use crate::mir::resolved_semantics::BorrowedLifetimeAnchorV1;
 use crate::mir::callable_semantic_batch::ResolvedCallableBorrowedResultDeclarationV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use std::{rc::Rc, sync::Arc};
 use crate::mir::resolved_semantics::{SourceStmtSiteV1, source_value_flow::{SourceValueEdgeV1, SourceValueJoinKindV1}};
 
@@ -22,12 +22,12 @@ pub(crate) struct SourceCallResultReadV1 {
     flow: Arc<VerifiedSourceValueFlowV1>,
 }
 impl SourceCallResultReadV1 {
-    pub(crate) fn issue_v1(input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1) -> Option<Self> {
-        let ResolvedLexicalRefV1::Local(binding) = input.function().variable_ref(site)? else { return None; };
+    pub(crate) fn issue_v1(input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceExprSiteV1) -> Option<Self> {
+        let ResolvedLexicalRefV1::Local(binding) = input.core().variable_ref(site)? else { return None; };
         if binding.owner() != input.owner() { return None; }
-        let flow = input.function().expression_source().value_flow()?;
+        let flow = input.core().expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
-        let origin = flow.unanimous_alias_origin(value, |at| input.function().variable_ref(at))?;
+        let origin = flow.unanimous_alias_origin(value, |at| input.core().variable_ref(at))?;
         let (producer, destination) = original_initializer_call_v1(input, flow, origin)?;
         if site.node().segments().starts_with(producer.node().segments()) { return None; }
         Some(Self { producer: OwnedExprSiteV1::new(input.owner(), producer.clone()), destination, binding,
@@ -40,23 +40,23 @@ impl SourceCallResultReadV1 {
     fn same_result_v1(&self, other: &Self) -> bool {
         self.producer == other.producer && self.destination == other.destination && self.origin == other.origin && Arc::ptr_eq(&self.flow, &other.flow)
     }
-    pub(crate) fn corroborates_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
-        input.owner() == self.read.owner() && input.function().variable_ref(self.read.site()) == Some(ResolvedLexicalRefV1::Local(self.binding))
-            && input.function().expression_source().value_flow().is_some_and(|flow| Arc::ptr_eq(flow, &self.flow)
+    pub(crate) fn corroborates_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
+        input.owner() == self.read.owner() && input.core().variable_ref(self.read.site()) == Some(ResolvedLexicalRefV1::Local(self.binding))
+            && input.core().expression_source().value_flow().is_some_and(|flow| Arc::ptr_eq(flow, &self.flow)
                 && flow.read(self.read.site(), self.binding) == Some(self.value))
     }
 }
 fn original_initializer_call_v1<'a>(
-    input: ResolvedFunctionLoweringInputV1<'_>, flow: &'a VerifiedSourceValueFlowV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, flow: &'a VerifiedSourceValueFlowV1,
     origin: SourceValueRefV1,
 ) -> Option<(&'a SourceExprSiteV1, BindingRefV1)> {
     let SourceValueOriginV1::Expression(producer) = flow.origin(origin)? else { return None; };
-    input.function().method_call_source_v1(producer)?;
-    let mut declarations = input.function().expression_source().initializers()
+    input.core().method_call_source_v1(producer)?;
+    let mut declarations = input.core().expression_source().initializers()
         .filter(|row| row.initializer_site() == Some(producer));
     let destination = declarations.next()?.binding();
     if declarations.next().is_some() { return None; }
-    let mut original = input.function().expression_source().initializers().filter(|row| row.binding() == destination);
+    let mut original = input.core().expression_source().initializers().filter(|row| row.binding() == destination);
     if original.next()?.initializer_site() != Some(producer) || original.next().is_some() { return None; }
     Some((producer, destination))
 }
@@ -82,12 +82,12 @@ impl PartialEq for BranchCallResultSourceV1 {
 }
 impl Eq for BranchCallResultSourceV1 {}
 impl BranchCallResultSourceV1 {
-    pub(crate) fn issue_v1(input: ResolvedFunctionLoweringInputV1<'_>,
+    pub(crate) fn issue_v1(input: ResolvedOwnerLoweringInputV1<'_>,
         statement: &SourceStmtSiteV1, binding: BindingRefV1,
     ) -> Option<Self> {
-        let flow = input.function().expression_source().value_flow()?;
+        let flow = input.core().expression_source().value_flow()?;
         let (value, _) = flow.branch_join(statement, binding)?;
-        let origin = flow.unanimous_alias_origin(value, |site| input.function().variable_ref(site))?;
+        let origin = flow.unanimous_alias_origin(value, |site| input.core().variable_ref(site))?;
         let (producer, destination) = original_initializer_call_v1(input, flow, origin)?;
         Some(Self { producer: OwnedExprSiteV1::new(input.owner(), producer.clone()), destination,
             binding, statement: statement.clone(), value, origin, flow: Arc::clone(flow) })
@@ -144,17 +144,17 @@ impl DeclaredCallReadSourceV1 {
     /// Only source signatures are folded here. Each terminal keeps its original
     /// declaration; live loans and caller support must be checked separately.
     pub(crate) fn issue_source_v1(
-        input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1,
+        input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceExprSiteV1,
         mut resolve: impl FnMut(&OwnedExprSiteV1, BindingRefV1) -> Result<Option<Arc<ResolvedCallableBorrowedResultDeclarationV1>>, &'static str>,
     ) -> Result<Option<Self>, &'static str> {
         if let Some(read) = SourceCallResultReadV1::issue_v1(input, site) {
             return Ok(resolve(read.producer(), read.destination())?.map(|declaration| Self::issue_v1(read, declaration)));
         }
-        let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(site) else { return Ok(None); };
+        let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(site) else { return Ok(None); };
         if binding.owner() != input.owner() { return Ok(None); }
-        let Some(flow) = input.function().expression_source().value_flow() else { return Ok(None); };
+        let Some(flow) = input.core().expression_source().value_flow() else { return Ok(None); };
         let Some(value) = flow.read(site, binding) else { return Ok(None); };
-        let Some(origins) = flow.alias_origins_v1(value, |at| input.function().variable_ref(at)) else { return Ok(None); };
+        let Some(origins) = flow.alias_origins_v1(value, |at| input.core().variable_ref(at)) else { return Ok(None); };
         let mut terminals = Vec::with_capacity(origins.len());
         let mut class: Option<Arc<ResolvedCallableBorrowedResultDeclarationV1>> = None;
         for origin in origins {
@@ -166,7 +166,7 @@ impl DeclaredCallReadSourceV1 {
                 class.get_or_insert_with(|| Arc::clone(&declaration));
                 Some((producer, destination, declaration))
             } else if matches!(flow.origin(origin), Some(SourceValueOriginV1::Expression(at))
-                if input.function().expression_source().literal(at) == Some(&crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Null)) {
+                if input.core().expression_source().literal(at) == Some(&crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Null)) {
                 None
             } else { return Ok(None); };
             terminals.push(DeclaredReadTerminalV1 { origin, call });
@@ -199,12 +199,12 @@ impl DeclaredCallReadSourceV1 {
             }
         }
     }
-    pub(crate) fn corroborates_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+    pub(crate) fn corroborates_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
         match &self.kind {
             DeclaredReadSourceKindV1::Single { read, .. } => read.corroborates_v1(input),
             DeclaredReadSourceKindV1::Flow { read, binding, value, flow, .. } => input.owner() == read.owner()
-                && input.function().variable_ref(read.site()) == Some(ResolvedLexicalRefV1::Local(*binding))
-                && input.function().expression_source().value_flow().is_some_and(|current| Arc::ptr_eq(current, flow)
+                && input.core().variable_ref(read.site()) == Some(ResolvedLexicalRefV1::Local(*binding))
+                && input.core().expression_source().value_flow().is_some_and(|current| Arc::ptr_eq(current, flow)
                     && current.read(read.site(), *binding) == Some(*value)),
         }
     }
@@ -267,7 +267,7 @@ impl AsRef<BorrowedNullableLocalSourceLoanV1> for BorrowedResultReadV1 {
     fn as_ref(&self) -> &BorrowedNullableLocalSourceLoanV1 { &self.source }
 }
 impl BorrowedResultReadV1 {
-    pub(crate) fn issue_v1(input: ResolvedFunctionLoweringInputV1<'_>, source: &BorrowedNullableLocalSourceLoanV1, site: &SourceExprSiteV1) -> Option<Self> {
+    pub(crate) fn issue_v1(input: ResolvedOwnerLoweringInputV1<'_>, source: &BorrowedNullableLocalSourceLoanV1, site: &SourceExprSiteV1) -> Option<Self> {
         let read = SourceCallResultReadV1::issue_v1(input, site)?;
         let declaration = Arc::clone(source.declared_read_result_v1()?);
         Self::from_declared_v1(source, DeclaredCallReadSourceV1::issue_v1(read, declaration))
@@ -292,7 +292,7 @@ impl BorrowedResultReadV1 {
         }
     }
     pub(crate) fn same_reference_v1(&self, other: &Self) -> bool { self.source == other.source && self.read.same_result_v1(&other.read) }
-    pub(crate) fn corroborates_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool { self.read.corroborates_v1(input) }
+    pub(crate) fn corroborates_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool { self.read.corroborates_v1(input) }
 }
 
 /// One readonly value surface; a multi-Call value never lends a representative loan.
@@ -318,7 +318,7 @@ impl DeclaredReadValueV1 {
     pub(crate) fn payload_nonnull(&self) -> bool {
         !matches!(self, Self::Flow(read) if read.source().has_literal_null()) && self.loans().all(|loan| loan.payload_nonnull_v1())
     }
-    pub(crate) fn corroborates_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+    pub(crate) fn corroborates_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
         match self { Self::Single(read) => read.corroborates_v1(input), Self::Flow(read) => read.corroborates(input) }
     }
     pub(crate) fn original_binding(&self) -> BindingRefV1 {

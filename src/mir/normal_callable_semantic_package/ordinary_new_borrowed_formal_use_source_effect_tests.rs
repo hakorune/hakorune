@@ -23,7 +23,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
         let BorrowedFormalUseDraftKindV1::InstanceMethodReceiver { call } = &row.kind else {
             panic!("receiver must not become a transport use: {row:?}");
         };
-        let original = input.function().method_call(call.site()).expect("same original method");
+        let original = input.core().method_call(call.site()).expect("same original method");
         assert_eq!(original.selector(), "sink");
         assert_eq!(original.receiver_site(), row.site.site());
         assert_eq!(draft.origins.get(&row.binding), Some(&row.formal));

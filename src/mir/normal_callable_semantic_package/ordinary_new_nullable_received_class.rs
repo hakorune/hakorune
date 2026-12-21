@@ -10,11 +10,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn nullable_received_result
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     candidates: &[OrdinaryNewCandidate],
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     home: BindingRefV1,
 ) -> Option<Box<str>> {
-    let function = input.function();
+    let function = input.core();
     if home.owner() != input.owner()
         || !matches!(function.binding(home)?.kind(), BindingKindV1::Local { .. })
         || function.assignment_targets().any(|(_, target)| {

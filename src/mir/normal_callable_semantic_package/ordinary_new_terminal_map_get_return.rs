@@ -88,7 +88,7 @@ impl StoredMapGetSourceLoanV1 {
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn issue_for_site_v1(
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         at: &OwnedExprSiteV1,
         payloads: &MapFieldPayloadLoansV1<'_>,
         selected: &super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
@@ -99,7 +99,7 @@ impl StoredMapGetSourceLoanV1 {
         fields: &super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     ) -> Result<Option<Self>, String> {
         if at.owner() != input.owner() { return Err(fault("source-drift")); }
-        let Some(original) = input.function().method_call_source_v1(at.site()) else { return Ok(None) };
+        let Some(original) = input.core().method_call_source_v1(at.site()) else { return Ok(None) };
         if original.selector() != "get" || original.arity() != 1 { return Ok(None); }
         let result = classes.map_stored_get_source_v1(at).map_err(fault)?;
         let (Some(receiver), Some(entry)) = (receiver, entry) else {
@@ -113,7 +113,7 @@ impl StoredMapGetSourceLoanV1 {
             use crate::mir::resolved_semantics::BodyExpressionShapeV1 as Shape;
             let Some(Shape::FieldAccess { object, field, .. }) = input.body_shape()
                 .and_then(|shape| shape.expression_shape(original.receiver_site())) else { return Ok(None); };
-            if !matches!(input.function().variable_ref(object),
+            if !matches!(input.core().variable_ref(object),
                 Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if binding == receiver.0)
                 || !matches!(input.body_shape().and_then(|shape| shape.expression_shape(object)),
                     Some(Shape::Me { receiver: crate::mir::resolved_semantics::BodyMeReceiverV1::Lexical(binding), .. }) if *binding == receiver.0)

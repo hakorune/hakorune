@@ -88,7 +88,7 @@ impl FieldCandidatesV1 {
                     base = false;
                     continue;
                 };
-                let prepare = |input: ResolvedFunctionLoweringInputV1<'_>| {
+                let prepare = |input: ResolvedOwnerLoweringInputV1<'_>| {
                     Rc::new(ResultExpressionSourceV1::prepare(
                         input,
                         Rc::clone(plan),

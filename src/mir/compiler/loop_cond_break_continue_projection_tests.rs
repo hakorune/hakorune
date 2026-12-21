@@ -126,7 +126,7 @@ pub(crate) fn positive_function() -> ASTNode {
 fn root_input_and_loop(
     unit: &VerifiedResolvedSourceUnitV1,
 ) -> (
-    crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     crate::mir::compiler::located::LocatedStmtV1<'_>,
 ) {
     let input = unit.root_function_input().expect("root function input");

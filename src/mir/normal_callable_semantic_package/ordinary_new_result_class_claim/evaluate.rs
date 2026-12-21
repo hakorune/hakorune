@@ -255,7 +255,7 @@ impl OrdinaryNewResultClassClaimDraftV1 {
                 }) {
                     return None;
                 }
-                let function = input.function();
+                let function = input.core();
                 let Some(body_shape) = input.body_shape() else {
                     return None;
                 };

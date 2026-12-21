@@ -1,6 +1,6 @@
 use super::super::CallableSemanticLoweringState;
 use super::{ExactBindingValueErrorV1, ExactReceiverValueErrorV1};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, CallableFunctionSyntaxViewV1, FunctionOwnerIssuerV1,
@@ -52,7 +52,7 @@ fn materialized_fixture(
         syntax.function().root_profile(),
     )
     .expect("fixture projection");
-    let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
         function,
         &forest,
         &projection,

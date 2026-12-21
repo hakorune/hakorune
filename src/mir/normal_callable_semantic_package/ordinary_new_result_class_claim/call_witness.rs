@@ -108,16 +108,16 @@ impl OriginalCallSourceV1 {
             let Some(Shape::Me { receiver: BodyMeReceiverV1::Lexical(holder), .. }) = shape.expression_shape(receiver)
                 else { return Err("borrowed-nullable/method-source"); };
             let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| "borrowed-nullable/caller-input")?;
-            let original = input.function().method_call_source_v1(self.call.site()).ok_or("borrowed-nullable/method-source")?;
+            let original = input.core().method_call_source_v1(self.call.site()).ok_or("borrowed-nullable/method-source")?;
             if input.owner() != self.call.owner() || caller.owner() != self.key.owner()
                 || caller.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
                 || original.receiver_site() != receiver || original.selector() != self.key.name()
                 || original.arguments().get(source.ordinal as usize).map(|arg| arg.site()) != Some(key.site.site())
-                || input.function().binding(*holder).is_none_or(|row| row.kind() != super::BindingKindV1::Receiver)
-                || !ledger.uncaptured_binding(*holder) || !super::binding_is_unrebound(input.function(), *holder)
+                || input.core().binding(*holder).is_none_or(|row| row.kind() != super::BindingKindV1::Receiver)
+                || !ledger.uncaptured_binding(*holder) || !super::binding_is_unrebound(input.core(), *holder)
                 || key_binding.owner() != input.owner() || !ledger.uncaptured_binding(key_binding)
-                || !super::binding_is_unrebound(input.function(), key_binding)
-                || input.function().variable_ref(key.site.site()) != Some(super::ResolvedLexicalRefV1::Local(key_binding))
+                || !super::binding_is_unrebound(input.core(), key_binding)
+                || input.core().variable_ref(key.site.site()) != Some(super::ResolvedLexicalRefV1::Local(key_binding))
             { return Err("borrowed-nullable/source-identity"); }
             Ok(Some(MapSlotCallSubstitutionV1 { source: Rc::clone(source), holder: *holder,
                 receiver: OwnedExprSiteV1::new(input.owner(), receiver.clone()), key: key.clone(),
@@ -171,7 +171,7 @@ impl OriginalCallSourceV1 {
         let exact = batch
             .with_lowering_input(self.caller_slot, |input| {
                 root.owner() == self.call.owner()
-                    && matches!(input.function().binding(root).map(|row| row.kind()),
+                    && matches!(input.core().binding(root).map(|row| row.kind()),
                     Some(super::BindingKindV1::Parameter { index }) if index == parameter.ordinal)
                     && matches!(
                         parameter.kind,
@@ -205,7 +205,7 @@ impl OriginalCallSourceV1 {
             }
         }
         let receiver = batch.with_lowering_input(self.caller_slot, |input|
-            original_receiver_actual_v1(input.function(), input.body_shape()?, self.call.site()))
+            original_receiver_actual_v1(input.core(), input.body_shape()?, self.call.site()))
             .map_err(|_| "borrowed-nullable/caller-input")?;
         CallWitnessSourceV1::verify(output, &self.call, &self.key, &self.actuals)
             .map(|source| source.with_receiver(receiver.as_ref()))
@@ -273,7 +273,7 @@ impl super::OrdinaryNewResultClassClaimsV1 {
         app_main: Option<AppMainSourceRefV1<'_>>,
         require_outcomes: bool,
         original_caller: Option<&CanonicalSameModuleCallableKeyV1>,
-        authenticate: impl FnOnce(crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>)
+        authenticate: impl FnOnce(crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>)
             -> Result<A, &'static str>,
     ) -> Result<Option<(A, OriginalCallSourceV1)>, &'static str> {
         let declaration = batch.unique_declaration_for_owner(call.owner())
@@ -291,7 +291,7 @@ impl super::OrdinaryNewResultClassClaimsV1 {
         } else { selected_or_main_caller_key_v1(batch, selected, parameters, app_main, call.owner(), slot)? };
         batch
             .with_lowering_input(slot, |input| {
-                let function = input.function();
+                let function = input.core();
                 let destination = authenticate(input)?;
                 let shape = input.body_shape().ok_or("borrowed-nullable/body-shape")?;
                 let Some((key, actuals)) = super::resolve_call_key(
@@ -366,7 +366,7 @@ impl super::OrdinaryNewResultClassClaimsV1 {
         { return Err("borrowed-nullable/callee-owner"); }
         batch.with_lowering_input(slot, |input| {
             let declaration = original_local_declaration_v1(input, call, destination)?;
-            let method = input.function().method_call(call.site())
+            let method = input.core().method_call(call.site())
                 .ok_or("borrowed-nullable/original-call")?;
             if !reference.matches_original_call_v1(input, method) {
                 return Err("borrowed-nullable/original-call");
@@ -375,7 +375,7 @@ impl super::OrdinaryNewResultClassClaimsV1 {
                 declaration, call_source: OriginalCallSourceV1 { receiver: Some(reference.receiver_site.clone()),
                 key: reference.target.clone(), callee_owner: reference.callee_owner,
                 caller_slot: slot,
-                actuals: super::call_actual_bindings(&reference.argument_sites, input.function()),
+                actuals: super::call_actual_bindings(&reference.argument_sites, input.core()),
                 call: call.clone(),
                 },
             })
@@ -408,7 +408,7 @@ impl super::OrdinaryNewResultClassClaimsV1 {
                 declaration, call_source: OriginalCallSourceV1 { receiver: Some(target.receiver_site().clone()),
                 key: target.target().clone(), callee_owner: target.callee_owner(),
                 caller_slot: caller.batch_slot(),
-                actuals: super::call_actual_bindings(target.argument_sites(), input.function()),
+                actuals: super::call_actual_bindings(target.argument_sites(), input.core()),
                 call: call.clone(),
                 },
             })
@@ -419,7 +419,7 @@ impl super::OrdinaryNewResultClassClaimsV1 {
 
 /// The Call itself must be the exact Return value, not a descendant expression.
 pub(super) fn original_return_statement_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &OwnedExprSiteV1,
 ) -> Option<crate::mir::resolved_semantics::SourceStmtSiteV1> {
     if input.owner() != call.owner() { return None; }
@@ -434,21 +434,21 @@ pub(super) fn original_return_statement_v1(
 /// Shared LOCAL spelling law. The owning returned-field DAG also rejects
 /// descendant UpvarRebinds before lending its immutable acquisition.
 pub(super) fn original_local_declaration_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &OwnedExprSiteV1,
     destination: super::BindingRefV1,
 ) -> Result<crate::mir::resolved_semantics::SourceBindingSiteV1, &'static str> {
-    if !super::binding_is_unrebound(input.function(), destination) { return Err("borrowed-nullable/local-initializer"); }
+    if !super::binding_is_unrebound(input.core(), destination) { return Err("borrowed-nullable/local-initializer"); }
     original_local_initializer_identity_v1(input, call, destination)
 }
 
 /// Declaration identity alone does not forbid later writes. Signature-only
 /// users separately retain the exact reaching-value read of this initializer.
 fn original_local_initializer_identity_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &OwnedExprSiteV1, destination: super::BindingRefV1,
 ) -> Result<crate::mir::resolved_semantics::SourceBindingSiteV1, &'static str> {
-    let function = input.function();
+    let function = input.core();
     let initializer = function.expression_source().sole_initializer(destination).ok_or("borrowed-nullable/local-initializer")?;
     if destination.owner() != input.owner() || call.owner() != input.owner()
         || !matches!(function.binding(destination).map(|row| row.kind()), Some(super::BindingKindV1::Local { .. }))

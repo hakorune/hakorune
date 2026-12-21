@@ -40,11 +40,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     BTreeMap<FunctionOwnerIdV1, Result<Option<OriginalReturnSourceLoanV1>, String>>;
 
 pub(super) fn exact_me_receiver_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     receiver: BindingRefV1,
 ) -> bool {
-    input.function().variable_ref(site) == Some(ResolvedLexicalRefV1::Local(receiver))
+    input.core().variable_ref(site) == Some(ResolvedLexicalRefV1::Local(receiver))
         && matches!(input.body_shape().and_then(|shape| shape.expression_shape(site)),
             Some(BodyExpressionShapeV1::Me { receiver: BodyMeReceiverV1::Lexical(original), .. }) if *original == receiver)
 }
@@ -52,7 +52,7 @@ pub(super) fn exact_me_receiver_v1(
 /// Capture each original Return tree once, then select passive field requests
 /// from those SAME plans. Numeric/Completion success cannot select this family.
 fn original_return_plans_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, receiver: BindingRefV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, receiver: BindingRefV1,
 ) -> Result<(Vec<Rc<ExpressionSourcePlanV1>>, Vec<SourceExprSiteV1>), String> {
     let shape = input.body_shape().ok_or_else(|| freeze("borrowed-result/original-return-shape"))?;
     let ledger = input.forest().callable_source_ledger(input.owner())
@@ -320,13 +320,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             let key = selected.key_for_batch_slot(contract.batch_slot).and_then(|key| match key {
                 crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(key) => Some(key), _ => None,
             }).ok_or_else(|| freeze("borrowed-result/original-return-key"))?;
-            if input.owner() != contract.owner || input.function().owner() != contract.owner
+            if input.owner() != contract.owner || input.core().owner() != contract.owner
                 || key.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod || key.arity() as usize != contract.parameters.len()
                 || contracts.for_owner(contract.owner).count() != 1
                 || contract.parameters.iter().enumerate().any(|(ordinal, row)|
                     row.ordinal as usize != ordinal || row.binding.owner() != input.owner())
             { return Err(freeze("borrowed-result/original-return-owner")); }
-            let mut receivers = input.function().bindings().filter(|(_, row)| row.kind() == BindingKindV1::Receiver);
+            let mut receivers = input.core().bindings().filter(|(_, row)| row.kind() == BindingKindV1::Receiver);
             let receiver = receivers.next().map(|(binding, _)| binding).ok_or_else(|| freeze("borrowed-result/original-return-receiver"))?;
             if receivers.next().is_some() { return Err(freeze("borrowed-result/original-return-receiver")); }
             let (plans, field_values) = original_return_plans_v1(input, receiver)?;
@@ -354,7 +354,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             };
             Ok(Some(OriginalReturnSourceLoanV1(Rc::new(OriginalReturnSourceV1 {
                 owner: input.owner(), batch_slot: contract.batch_slot, key: key.clone(), receiver,
-                flow: input.function().expression_source().value_flow().cloned(), body,
+                flow: input.core().expression_source().value_flow().cloned(), body,
             }))))
         }).map_err(|_| freeze("borrowed-result/original-return-input")).and_then(|result| result);
         (contract.owner, source)

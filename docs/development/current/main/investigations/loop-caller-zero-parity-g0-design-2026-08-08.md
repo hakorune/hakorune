@@ -56,7 +56,7 @@ CFG/SSA/PHI owner.
 ## Critical source-input gate
 
 The current S4 logical product does not visibly retain an exact
-`ResolvedFunctionLoweringInputV1` or Prelude source receipt. The implementation
+`ResolvedOwnerLoweringInputV1` or Prelude source receipt. The implementation
 row is therefore gated on an exact resolver-issued source/input/entry
 capability being preserved or moved into the G0 prepared product. Re-resolving,
 AST cloning, name/path inference, fabricated owner/frame/scope, or a second
@@ -116,7 +116,7 @@ The D0 design is accepted with the following frozen:
 ## D0 closeout (2026-08-08)
 
 The source-input audit confirms that the neutral S3/S4 path intentionally
-drops the compiler `ResolvedFunctionLoweringInputV1` after issuing its
+drops the compiler `ResolvedOwnerLoweringInputV1` after issuing its
 AST-free products. That is correct for the portable Recipe authority and is
 not repaired by adding compiler fields to `VerifiedGenericRecipeProductG0`.
 
@@ -125,7 +125,7 @@ ingress analogous to the callable ingress:
 
 ```text
 VerifiedGenericG0SourceIngressV1<'source>
-  = exact ResolvedFunctionLoweringInputV1<'source>
+  = exact ResolvedOwnerLoweringInputV1<'source>
   + existing resolver ledger/source receipt
   + neutral VerifiedGenericRecipeProductG0
   + exact G0 input/After capability

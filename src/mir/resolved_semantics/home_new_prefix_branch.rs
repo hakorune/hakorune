@@ -63,7 +63,7 @@ fn walk_branch<'a, E>(
 /// walk already stages those sites with real flow state, and a
 /// divergent re-staging freezes `repeated-walk-drift`.
 pub(super) fn stage_unobserved_statement_actuals<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
@@ -88,7 +88,7 @@ pub(super) fn stage_unobserved_statement_actuals<E>(
 /// nested inside another call's argument subtree rides the enclosing
 /// observation. The caller selects which lexical edges still need observation.
 pub(super) fn stage_subtree_call_actuals<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::SourceNodeSiteV1,
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
@@ -101,7 +101,7 @@ pub(super) fn stage_subtree_call_actuals<E>(
 ) -> Result<(), E> {
     let prefix = site.segments();
     let subtree_calls: Vec<SourceExprSiteV1> = input
-        .function()
+        .core()
         .method_calls()
         .map(|(site, _)| site.clone())
         .filter(|site| site.node().segments().starts_with(prefix))
@@ -142,7 +142,7 @@ pub(super) fn stage_subtree_call_actuals<E>(
 /// admission does not carry — the whole `If` keeps `PrefixNotCovered` and
 /// the tail pass issues their `Unavailable` rows.
 fn subtree_has_map_literal(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
 ) -> bool {
     let Some(shape) = input.body_shape() else {
@@ -172,7 +172,7 @@ pub(super) fn observe_if_statement<'a, E>(
     let input = walk.input;
     let prefix_known = unavailable.is_none();
     let condition = input.source().child_expr_from_stmt(statement, ExprChildRoleV1::IfCondition);
-    let bundle = match input.function().if_region_bundle(statement.site()) {
+    let bundle = match input.core().if_region_bundle(statement.site()) {
         Ok(bundle) => bundle,
         Err(_) => {
             // An `If` with no verified region row cannot carry a join —
@@ -347,7 +347,7 @@ pub(super) fn observe_if_statement<'a, E>(
 
     let base_covered = covered_statements.len();
     let base_selected = selected_seen.len();
-    let nullable_guard = null_guarded_local(input.function(), condition.site());
+    let nullable_guard = null_guarded_local(input.core(), condition.site());
     let fork = |locals: &PrefixLocalFlow<'a>,
                 homes: &HomesV1,
                 covered: &Vec<SourceStmtSiteV1>,
@@ -537,7 +537,7 @@ pub(super) fn observe_if_statement<'a, E>(
     // arm is the `else`. The joined state alone records the mark — an
     // arm's interior never sees it.
     let mut join_locals = join_locals;
-    let guarded = null_guarded_local(input.function(), condition.site());
+    let guarded = null_guarded_local(input.core(), condition.site());
     if let Some((binding, operator)) = guarded {
         let narrowed = matches!(operator, ResolvedBinaryOperatorV1::Equal) && then_path.terminated
             || matches!(operator, ResolvedBinaryOperatorV1::NotEqual) && else_path.terminated;

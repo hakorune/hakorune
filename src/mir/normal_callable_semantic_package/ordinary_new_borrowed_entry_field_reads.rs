@@ -44,7 +44,7 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(in crate::mir) fn stage_source_array_receiver_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
         name: &str,
     ) -> Result<(), String> {
@@ -316,7 +316,7 @@ impl OrdinaryNewClaimLedgerV1 {
             };
             if site.owner() != input.owner()
                 || entry.origins().get(&binding) != Some(&formal)
-                || input.function().variable_ref(object)
+                || input.core().variable_ref(object)
                     != Some(ResolvedLexicalRefV1::Local(binding))
             {
                 return Err(fault("borrowed-entry-read-origin"));

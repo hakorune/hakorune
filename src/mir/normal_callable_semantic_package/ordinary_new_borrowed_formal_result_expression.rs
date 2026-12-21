@@ -158,7 +158,7 @@ impl ResultExpressionSourceV1 {
         })
     }
     pub(super) fn prepare(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         plan: Rc<ExpressionSourcePlanV1>,
         class: &str,
         receiver: Option<BindingRefV1>,
@@ -207,7 +207,7 @@ impl ResultExpressionSourceV1 {
                             // A local's class is its initializer's class: the initializer's own
                             // expression decides, ahead of a source-sum reading of the binding.
                             let local = || {
-                                input.function().binding(*binding)
+                                input.core().binding(*binding)
                                     .is_some_and(|row| matches!(row.kind(), BindingKindV1::Local { .. }))
                                     .then(|| local_initializer_plan_v1(input, *binding))
                                     .flatten()
@@ -339,7 +339,7 @@ impl ResultExpressionSourceV1 {
                     let source_call = pending::exact_call_source_v1(input, node.site(), needs);
                     match source_call {
                         Ok(Some((reference, receiver, need))) => input
-                            .function()
+                            .core()
                             .method_call(node.site())
                             .map(|call| LeafV1::Call {
                                 reference,
@@ -582,11 +582,11 @@ impl ResultExpressionSourceV1 {
 /// The expression plan of a local's sole initializer, for a local that is never
 /// rebound or captured: its read has the class of that expression.
 fn local_initializer_plan_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     binding: BindingRefV1,
 ) -> Option<Rc<ExpressionSourcePlanV1>> {
     use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim;
-    let function = input.function();
+    let function = input.core();
     result_class_claim::sole_initializer_site(function, binding)?;
     let relation = function.expression_source().sole_initializer(binding)?;
     let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
@@ -595,7 +595,7 @@ fn local_initializer_plan_v1(
 }
 
 fn stored_receiver_field_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     plan: &ExpressionSourcePlanV1,
     field_site: &SourceExprSiteV1,
     needs: &[Result<Option<super::super::source::PreparedSourceCallNeedV1>, String>],
@@ -609,7 +609,7 @@ fn stored_receiver_field_v1(
         if !matches!(node.source(), ExpressionNodeSourceV1::MethodCall) {
             continue;
         }
-        let Some(call) = input.function().method_call(node.site()) else {
+        let Some(call) = input.core().method_call(node.site()) else {
             continue;
         };
         if call.receiver_site() != field_site {
@@ -646,12 +646,12 @@ pub(super) fn field_sources_v1(claims: &OrdinaryNewFieldWriteClaimsV1) -> FieldS
 /// Bind a local's original get to the complete Map payload-class census.
 /// This is not the Entry receiver and lends no nonnull or lifetime permission.
 fn map_local_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, binding: BindingRefV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, binding: BindingRefV1,
     class: &str, receiver: Option<BindingRefV1>,
     claims: &OrdinaryNewFieldWriteClaimsV1, payloads: &MapFieldPayloadLoansV1<'_>,
 ) -> Option<LeafV1> {
     use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::result_class_claim;
-    let function = input.function();
+    let function = input.core();
     let initializer = result_class_claim::sole_initializer_site(function, binding)?;
     let get = function.method_call_source_v1(&initializer)?;
     if get.owner() != input.owner() || get.selector() != "get" || get.arity() != 1

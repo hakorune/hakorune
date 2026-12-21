@@ -1033,7 +1033,7 @@ Inventory and decide, without changing Lower behavior:
    free/static function, constructor, instance/static method, inline/callable
    Main, script main, REPL, Lambda child, and CorePlan-produced body.
 2. Select one typed route boundary before Lower. Candidate canonical input is
-   `ResolvedFunctionLoweringInputV1 { syntax, sealed owner product/forest }`;
+   `ResolvedOwnerLoweringInputV1 { syntax, sealed owner product/forest }`;
    legacy and ProgramV0 inputs remain distinct typed non-authority routes.
 3. Select the owner of a borrowed structural source cursor from `Body(index)`
    through `BlockExprPrelude(index)` / `BlockExprTail` and every nested child.
@@ -1342,7 +1342,7 @@ and ProgramV0 are unsupported before any Builder/module effect.
 
 Required structure:
 
-1. Add `ResolvedFunctionLoweringInputV1` derived only from
+1. Add `ResolvedOwnerLoweringInputV1` derived only from
    `VerifiedResolvedSourceUnitV1`. It always carries one owner,
    `FunctionSourceViewV1`, the matching `VerifiedResolvedFunctionV1`, and the
    forest; syntax/product/definition origin cannot be supplied independently.
@@ -1399,7 +1399,7 @@ Closeout evidence:
 VerifiedResolvedSourceUnitV1::resolve_function production constructor = 1
 CanonicalLoweringPreflightV1 before candidate Builder = verified
 CanonicalModuleLoweringSessionV1 candidate commit/discard = verified
-ResolvedFunctionLoweringInputV1 independent assembly seams = 0
+ResolvedOwnerLoweringInputV1 independent assembly seams = 0
 CanonicalFunctionLowererV1 legacy recursive dispatch calls = 0
 canonical value environment key = BindingRefV1
 parameter/local/outbox exact adoption = verified

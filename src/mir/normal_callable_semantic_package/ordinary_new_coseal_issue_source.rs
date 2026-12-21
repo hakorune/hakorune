@@ -32,9 +32,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) use pr
 /// borrowing and lifecycle permission remain the subsequent walk's responsibility.
 pub(super) fn collect_local_candidates_v1(
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
 ) -> Result<Vec<OrdinaryNewCandidate>, OrdinaryNewCoSealIssueV1> {
-    let function = input.function();
+    let function = input.core();
     let owner = input.owner();
     let mut candidates = Vec::new();
     for write in function.local_value_writes(input.body_shape()) {
@@ -354,13 +354,13 @@ pub(super) fn collect_constructor_birth_sites_v1(
 /// all produce no entry: the index is additive-only and never replaces the
 /// existing downstream terminal.
 pub(super) fn collect_birth_site_index_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     claimed_sites: &BTreeSet<OwnedExprSiteV1>,
     index: &mut BTreeMap<OwnedExprSiteV1, (VerifiedOrdinaryNewBirthRecipeV1, BirthAbiHandoffV1)>,
 ) -> Result<(), OrdinaryNewCoSealIssueV1> {
-    for construction in input.function().expression_source().constructions() {
+    for construction in input.core().expression_source().constructions() {
         if is_direct_local_initializer(construction.site().node().segments()) {
             continue;
         }
@@ -430,7 +430,7 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
         super::super::lexical_instance_call::PreparedBorrowedFormalIngressV1,
         String,
     >,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'a>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
     results: &'a BorrowedResultCohortV1,
     census: &'a BTreeMap<Box<str>, BTreeSet<hakorune_mir_defs::CanonicalFieldRefV1>>,
     constructors: &'a VerifiedInstanceConstructorSemanticBatchV1,
@@ -493,7 +493,7 @@ pub(super) fn dominated_view_use_consult_v1<'a>(
 
 /// Share the source-port dispatch between the probe and the selected walk.
 pub(super) fn source_call_arguments_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     brands: Option<&crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1>,
     batch: &VerifiedResolvedCallableSemanticBatchV1, selected: &VerifiedSelectedCallableBatchMapV1,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,

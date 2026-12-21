@@ -27,10 +27,10 @@ pub(super) fn original_local_loan_v1(
     if !formal && !map && !receiver { return Ok(None); }
     let destination = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
         batch, constructors, reference.call_site.owner(), |context, input| {
-            let original = input.function().method_call(reference.call_site.site())
+            let original = input.core().method_call(reference.call_site.site())
                 .ok_or_else(|| freeze("caller-source-call"))?;
             context.constructor_key_for_call(&reference.call_site, original)?;
-            let mut initializers = input.function().expression_source().initializers()
+            let mut initializers = input.core().expression_source().initializers()
                 .filter(|row| row.initializer_site() == Some(reference.call_site.site()));
             let destination = initializers.next().map(|row| row.binding());
             if initializers.next().is_some() { return Err(freeze("initializer-not-unique")); }

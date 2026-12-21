@@ -1,6 +1,6 @@
 //! Retains the original loop source, its preissued plan and the sealed recipe.
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::SourceStmtSiteV1;
 
 #[derive(Debug)]
@@ -18,7 +18,7 @@ pub(crate) struct RetainedSourceLoopProductV1 {
 }
 impl RetainedSourceLoopProductV1 {
     pub(in crate::mir) fn issue(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceStmtSiteV1,
         policy: crate::mir::builder::LoopFactsPolicyFrameV1,
     ) -> std::rc::Rc<Self> {
@@ -43,7 +43,7 @@ impl RetainedSourceLoopProductV1 {
 impl RetainedSourceLoopProductV1 {
     pub(crate) fn observation_source_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Option<std::rc::Rc<crate::mir::builder::RetainedCallableLoopSourceV1>> {
         let source = self.source.as_ref()?;
         source.condition_source_v1(input)?;
@@ -53,7 +53,7 @@ impl RetainedSourceLoopProductV1 {
     /// failure is terminal, and this logical product grants no Home After.
     pub(crate) fn retain_source_recipe_v2(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         summary: crate::mir::resolved_semantics::home_new_prefix::SourceLoopScanSummaryV1,
     ) -> Result<
         std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,

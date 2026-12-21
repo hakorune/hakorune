@@ -5,7 +5,7 @@ use super::{
     SourceStmtSiteV1,
 };
 use crate::ast::{ASTNode, Span};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::dynamic_operator_contract::{
     issue_dynamic_operator_execution_envelope_v1, DynamicOperatorDomainV1,
     DynamicOperatorValueClassV1,
@@ -46,18 +46,18 @@ pub(crate) struct BorrowedIntegerComparisonSourceV1 {
 
 impl BorrowedIntegerComparisonSourceV1 {
     pub(crate) fn at(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
     ) -> Option<Self> {
         Self::at_with_integer_operands(input, site, |operand| Self::is_exact_integer(input, operand))
     }
 
     fn at_with_integer_operands(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
         mut is_integer: impl FnMut(&SourceExprSiteV1) -> bool,
     ) -> Option<Self> {
-        let function = input.function();
+        let function = input.core();
         let expressions = function.expression_source();
         let binary = expressions.binary(site)?;
         let [left, right] = [binary.lhs(), binary.rhs()];
@@ -94,10 +94,10 @@ impl BorrowedIntegerComparisonSourceV1 {
 
     fn has_read_only_uses<E>(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         borrows_at: &mut impl FnMut(&SourceExprSiteV1, BindingRefV1, BindingRefV1) -> Result<bool, E>,
     ) -> Result<bool, E> {
-        let function = input.function();
+        let function = input.core();
         let expressions = function.expression_source();
         let Some(flow) = expressions.value_flow() else { return Ok(false); };
         let formal = self.formal;
@@ -141,7 +141,7 @@ impl BorrowedIntegerComparisonSourceV1 {
     }
 
     fn declared_parameter_type(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         index: u32,
     ) -> Option<Option<&str>> {
         let ASTNode::FunctionDeclaration {
@@ -160,7 +160,7 @@ impl BorrowedIntegerComparisonSourceV1 {
     }
 
     fn is_exact_integer(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
     ) -> bool {
         scalar_comparison_class_v1(input, site) == Some(DynamicOperatorValueClassV1::I64)
@@ -215,11 +215,11 @@ impl BorrowedIntegerComparisonSourceV1 {
 
 /// Exact scalar source evidence shared by comparison demand and ordered-formal admission.
 pub(crate) fn scalar_comparison_class_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<DynamicOperatorValueClassV1> {
     use DynamicOperatorValueClassV1::{Bool, I64};
-    let function = input.function();
+    let function = input.core();
     let expressions = function.expression_source();
     let literal_class = |site| match expressions.literal(site) {
         Some(ResolvedLiteralSourceV1::Integer(_)) => Some(I64),
@@ -255,7 +255,7 @@ pub(crate) fn scalar_comparison_class_v1(
 }
 
 pub(crate) fn dynamic_scalar_comparison_demand_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     read: &SourceExprSiteV1,
     equality_only: bool,
     scalar: impl FnOnce(&SourceExprSiteV1) -> Option<DynamicOperatorValueClassV1>,
@@ -266,7 +266,7 @@ pub(crate) fn dynamic_scalar_comparison_demand_v1(
     let Some((side, parent)) = read.node().segments().split_last() else { return false; };
     if !matches!(side, SourcePathSegmentV1::Lhs | SourcePathSegmentV1::Rhs) { return false; }
     let parent = SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(parent.to_vec()));
-    let Some(binary) = input.function().expression_source().binary(&parent) else { return false; };
+    let Some(binary) = input.core().expression_source().binary(&parent) else { return false; };
     if binary.lhs() != read && binary.rhs() != read { return false; }
     let Some(family) = comparison_operator_family_v1(binary.operator()) else { return false; };
     if equality_only && !matches!(family, Equal | NotEqual) { return false; }
@@ -290,11 +290,11 @@ pub(in crate::mir) struct ComparisonPrefix {
 pub(in crate::mir) type ComparisonPrefixHomes = BTreeMap<OwnedExprSiteV1, Option<ComparisonPrefix>>;
 
 pub(super) fn sources_by_statement<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     borrows_at: &mut impl FnMut(&SourceExprSiteV1, BindingRefV1, BindingRefV1) -> Result<bool, E>,
     integer_field_at: &mut impl FnMut(&SourceExprSiteV1) -> Result<bool, E>,
 ) -> Result<SourcesByStatement, E> {
-    let function = input.function();
+    let function = input.core();
     if !function.declaration_sites().any(|site| matches!(site,
         super::SourceBindingSiteV1::Parameter { index }
             if BorrowedIntegerComparisonSourceV1::declared_parameter_type(input, *index) == Some(None)))

@@ -2,7 +2,7 @@
 //! assembly retains original execution/cleanup obligations; it grants no Home
 //! After or physical execution permission by itself.
 use std::{collections::BTreeMap, rc::Rc};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::builder::CallableLoopSourceBindingClassV1 as Role;
 use crate::mir::resolved_semantics::{BindingRefV1, ResolvedLiteralSourceV1 as Literal,
     ResolvedBinaryOperatorV1 as Binary, ResolvedControlTransferV1 as Transfer, SourceStmtSiteV1};
@@ -166,7 +166,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
         )
     }
     #[cfg(test)]
-    pub(crate) fn assert_schedule_for_test(&self, input: ResolvedFunctionLoweringInputV1<'_>) {
+    pub(crate) fn assert_schedule_for_test(&self, input: ResolvedOwnerLoweringInputV1<'_>) {
         super::source_loop_schedule::assert_original_schedule_for_test(input, self);
     }
     pub(crate) fn owns_expression_v2(&self, source: &Rc<Source>) -> bool {
@@ -653,7 +653,7 @@ pub(super) fn verify_text_add_source_v2(frame: &Evaluation, node: usize,
     }
     Ok(())
 }
-pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedFunctionLoweringInputV1<'_>, source: Summary)
+pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<'_>, source: Summary)
     -> Result<VerifiedSourceLoopRecipeProductV2, String> {
     source.validate_for_recipe_v1(input).map_err(reject)?;
     let (execution, returns) = super::source_loop_execution::verify(input, &source)?;

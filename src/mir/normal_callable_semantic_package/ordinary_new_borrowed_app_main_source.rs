@@ -61,10 +61,10 @@ impl MainArgumentsSourceV1 {
         self.parameters.iter().position(|row| row.kind == MainArgumentKindV1::ScriptArguments)
     }
     pub(in crate::mir) fn corroborates_input(
-        &self, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        &self, input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         identity: &crate::parser::CallableDeclarationIdentityV1,
     ) -> bool {
-        let function = input.function();
+        let function = input.core();
         self.identity.same_as(identity) && self.owner == input.owner()
             && function.declaration_sites().filter(|site| matches!(site,
                 crate::mir::resolved_semantics::SourceBindingSiteV1::Parameter { .. })).count() == self.parameters.len()
@@ -110,7 +110,7 @@ impl<'a> AppMainSourceRefV1<'a> {
             || row.parameters.iter().enumerate().any(|(index, formal)| formal.ordinal as usize != index || formal.binding.owner() != owner)
         { return Err("original-caller/app-main-contract"); }
         let exact = batch.with_lowering_input(slot, |input| input.owner() == owner
-            && row.parameters.iter().all(|formal| input.function().declaration_binding(
+            && row.parameters.iter().all(|formal| input.core().declaration_binding(
                 &crate::mir::resolved_semantics::SourceBindingSiteV1::Parameter { index: formal.ordinal }) == Some(formal.binding)))
             .map_err(|_| "original-caller/app-main-input")?;
         if !exact { return Err("original-caller/app-main-contract"); }
@@ -135,7 +135,7 @@ impl BorrowedAppMainSourceLoanV1<'_> {
         if !self.matches_contract(contract) { return Err("main-arguments/source-contract"); }
         batch.with_lowering_input(self.batch_slot, |input| {
             let parameters = contract.parameters.iter().map(|formal| {
-                let binding = input.function().binding(formal.binding)
+                let binding = input.core().binding(formal.binding)
                     .ok_or("main-arguments/source-binding")?;
                 let name = binding.diagnostic_name().to_owned();
                 let kind = if name == "args" { MainArgumentKindV1::ScriptArguments }

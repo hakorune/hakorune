@@ -13,7 +13,7 @@ pub(super) fn sum_checked(
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn exact_entry_i64_field_seed_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     site: &SourceExprSiteV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -74,7 +74,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn exact_entry_object_field_seed_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     coverage: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     site: &SourceExprSiteV1,
@@ -126,7 +126,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn exact_local_i64_field_initializer_seed_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     binding: BindingRefV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -136,7 +136,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         return Ok(None);
     }
     let mut initializers = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .filter(|initializer| initializer.binding() == binding);
@@ -147,7 +147,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         return Ok(None);
     };
     if input
-        .function()
+        .core()
         .declaration_binding(initializer.declaration_site())
         != Some(binding)
     {
@@ -160,7 +160,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn source_entry_seed_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     owner: FunctionOwnerIdV1,
@@ -185,18 +185,18 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn stable_source_binding_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     binding: BindingRefV1,
 ) -> bool {
     use crate::mir::resolved_semantics::ResolvedAssignmentTargetV1 as Target;
     uncaptured_source_binding_v1(input, binding)
-        && !input.function().assignment_targets().any(
+        && !input.core().assignment_targets().any(
             |(_, target)| matches!(target, Target::BindingRebind(actual) if *actual == binding),
         )
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn uncaptured_source_binding_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     binding: BindingRefV1,
 ) -> bool {
     input
@@ -209,10 +209,10 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 /// `binding` names its own source binding. Foreign, double-declared or
 /// non-variable initializers answer `None` and the walk conflicts.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call::borrowed_formal_source) fn alias_source_binding(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     binding: BindingRefV1,
 ) -> Option<BindingRefV1> {
-    let function = input.function();
+    let function = input.core();
     let mut matching = function
         .expression_source()
         .initializers()

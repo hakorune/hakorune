@@ -44,7 +44,7 @@ impl DirectResultExitsV1 {
                 return Self::default();
             };
             let Some(first) = sites.first() else { return Self::default(); };
-            let source = input.function().expression_source();
+            let source = input.core().expression_source();
             Self {
                 nullable: sites.iter().all(|site| {
                     matches!(source.literal(site), Some(ResolvedLiteralSourceV1::Null))

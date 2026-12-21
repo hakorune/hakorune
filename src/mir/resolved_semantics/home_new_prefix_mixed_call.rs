@@ -2,7 +2,7 @@
 use super::*;
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: &SourceBindingSiteV1,

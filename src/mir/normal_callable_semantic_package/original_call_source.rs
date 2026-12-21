@@ -1,7 +1,7 @@
 //! Borrow context for the existing source collectors, never execution authority.
 //! Constructor owners retain their real source input instead of a batch slot.
 use super::instance_constructor_semantic::VerifiedInstanceConstructorSemanticRowV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, VerifiedResolvedMethodCallSourceV1};
 use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1};
 
@@ -10,7 +10,7 @@ pub(in crate::mir::normal_callable_semantic_package) enum OriginalCallSourceCall
     Declaration { batch_slot: u32 },
     Constructor {
         row: &'a VerifiedInstanceConstructorSemanticRowV1,
-        input: ResolvedFunctionLoweringInputV1<'a>,
+        input: ResolvedOwnerLoweringInputV1<'a>,
     },
 }
 impl From<u32> for OriginalCallSourceCallerV1<'_> {
@@ -32,9 +32,9 @@ impl<'a> OriginalCallSourceCallerV1<'a> {
             || key.owner() != row.box_name() || key.arity() != row.source_arity()
             || row.forest().root() != site.owner()
             || !std::ptr::eq(row.forest(), input.forest())
-            || !row.forest().owner(site.owner()).is_some_and(|original| std::ptr::eq(original, input.function()))
+            || !row.forest().owner(site.owner()).is_some_and(|original| std::ptr::eq(original.core(), input.core()))
             || input.owner() != site.owner() || call.owner() != site.owner() || call.site() != site.site()
-            || input.function().method_call(site.site()) != Some(call)
+            || input.core().method_call(site.site()) != Some(call)
         { return Err(reject()); }
         Ok(Some(key))
     }
@@ -46,7 +46,7 @@ pub(super) fn with_original_source_input_v1<R>(
     batch: &crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
     constructors: &super::VerifiedInstanceConstructorSemanticBatchV1,
     owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    callback: impl for<'source> FnOnce(OriginalCallSourceCallerV1<'source>, ResolvedFunctionLoweringInputV1<'source>) -> R,
+    callback: impl for<'source> FnOnce(OriginalCallSourceCallerV1<'source>, ResolvedOwnerLoweringInputV1<'source>) -> R,
 ) -> Result<R, String> {
     let reject = || "[freeze:contract][original-call/source-owner]".to_owned();
     if let Some(declaration) = batch.unique_declaration_for_owner(owner).map_err(|_| reject())? {

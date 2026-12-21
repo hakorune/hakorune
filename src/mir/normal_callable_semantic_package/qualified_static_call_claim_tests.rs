@@ -141,7 +141,7 @@ fn qualified_static_call_claims_scalar_parameter_argument() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             input
-                .function()
+                .core()
                 .declaration_binding(&SourceBindingSiteV1::Parameter { index: 0 })
         })
         .expect("lowering input");
@@ -477,7 +477,7 @@ fn current_owner_source_retains_original_route_and_result_without_qualified_clai
     );
     let mut checked = 0;
     package.batch().with_lowering_input(slot, |input| {
-        for (site, call) in input.function().method_calls() {
+        for (site, call) in input.core().method_calls() {
             let row = claims.current_owner_source(&caller, site).expect("original current-owner source");
             assert_eq!(row.route().receiver(), CurrentOwnerStaticReceiverV1::CanonicalMe);
             assert_eq!(row.route().target(), &CanonicalSameModuleCallableKeyV1::static_box_method("Layout", call.selector(), 1));

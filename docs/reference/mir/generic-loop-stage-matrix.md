@@ -1657,7 +1657,7 @@ and full fifteen-row `prepare_all`; the active next design stop is
 ## Generic G0 parity D0/I0 boundary (2026-08-08)
 
 The neutral S4 product intentionally drops compiler source views. I0 therefore
-must receive an exact resolver-issued `ResolvedFunctionLoweringInputV1` and
+must receive an exact resolver-issued `ResolvedOwnerLoweringInputV1` and
 entry receipt alongside S4 in one compiler-side composite. It validates
 owner/origin/kind/site/frame/scope, forest, both G0 entry bindings, and
 `L0.After/b1` before Builder effect. Missing, duplicate, foreign, stale, or
@@ -1698,7 +1698,7 @@ this row.
 ## Source-backed Dynamic origin P0 receipt (2026-08-09)
 
 `GENERIC-LOOP-DYNAMIC-ORIGIN-P0-I0` is closed. The normal callable source loan
-now hands its exact `ResolvedFunctionLoweringInputV1` into one scoped semantic
+now hands its exact `ResolvedOwnerLoweringInputV1` into one scoped semantic
 lowering state. The existing `PreparedCallableEntryValuesV1` remains the only
 post-parameter-publication snapshot, while `CompletedLocalBindingV1` records
 each local ordinal plus its initializer/local physical pair. A private

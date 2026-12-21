@@ -387,7 +387,7 @@ mixed_loop(x: i64): i64 {
             .expect("mixed loop fixture resolves");
         let input = unit.root_function_input().expect("root input");
         let nested_site = input
-            .function()
+            .core()
             .loop_sites()
             .find(|site| site.node().segments().len() == 2)
             .expect("if-nested loop site")

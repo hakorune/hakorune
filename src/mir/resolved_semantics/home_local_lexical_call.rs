@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 /// Record the original qualified Handle source row, or the existing positively
 /// unselected literal lane. The package owns target/result/argument proof.
 pub(crate) fn issue_lexical_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -20,9 +20,9 @@ pub(crate) fn issue_lexical_local_call<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<LocalCallObservationV1>, E> {
-    let self_receiver = input.function().method_call(site.site()).is_some_and(|call| {
+    let self_receiver = input.core().method_call(site.site()).is_some_and(|call| {
         matches!(call.receiver(), ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
-            if input.function().binding(binding).is_some_and(|row|
+            if input.core().binding(binding).is_some_and(|row|
                 matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Receiver)))
     });
     if self_receiver {
@@ -36,10 +36,10 @@ pub(crate) fn issue_lexical_local_call<E>(
             result,
         ));
     }
-    let claim_local = input.function().method_call(site.site()).is_some_and(|call| {
+    let claim_local = input.core().method_call(site.site()).is_some_and(|call| {
         matches!(call.receiver(), ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
             if binding.owner() == input.owner()
-            && input.function().binding(binding).is_some_and(|row| matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Local { .. })))
+            && input.core().binding(binding).is_some_and(|row| matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Local { .. })))
     });
     if result == LocalCallResultClassV1::Handle && claim_local {
         if !corroborate_received_initializer_v1(
@@ -76,7 +76,7 @@ pub(crate) fn issue_lexical_local_call<E>(
         }
     }
     let Some((observed_site, call)) = input
-        .function()
+        .core()
         .method_calls()
         .find(|(observed_site, _)| *observed_site == site.site())
     else {
@@ -97,7 +97,7 @@ pub(crate) fn issue_lexical_local_call<E>(
         .iter()
         .map(|argument| {
             match input
-                .function()
+                .core()
                 .expression_source()
                 .literal(argument.site())
             {
@@ -128,7 +128,7 @@ pub(crate) fn issue_lexical_local_call<E>(
 /// owned receiver Home. Its exact alias class is checked against the original
 /// resolved call target by the package source callback.
 pub(crate) fn issue_received_producer_local_call_with_alias_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -141,7 +141,7 @@ pub(crate) fn issue_received_producer_local_call_with_alias_v1<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<Result<LocalCallObservationV1, HomePrefixUnavailableV1>>, E> {
     let receiver_binding = input
-        .function()
+        .core()
         .method_call(site.site())
         .and_then(|call| match call.receiver() {
             ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding)) => {
@@ -158,25 +158,25 @@ pub(crate) fn issue_received_producer_local_call_with_alias_v1<E>(
         return Ok(Some(Err(HomePrefixUnavailableV1::SourceMismatch)));
     }
     let claim_local = receiver_binding.is_some_and(|binding| {
-        input.function().binding(binding).is_some_and(|row|
+        input.core().binding(binding).is_some_and(|row|
             matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Local { .. }))
             && (prior_homes.iter().any(|home| home.binding() == binding)
                 || receiver_alias.as_ref().is_some_and(|(alias, _, _)| *alias == binding))
     });
     // Structural candidate only. The package must affirm the original Nullable
     // input loan before a self receiver can issue SourceObject below.
-    let self_receiver = input.function().method_call(site.site()).is_some_and(|call|
+    let self_receiver = input.core().method_call(site.site()).is_some_and(|call|
         matches!(call.receiver(), ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
-            if binding.owner() == input.owner() && input.function().binding(binding)
+            if binding.owner() == input.owner() && input.core().binding(binding)
                 .is_some_and(|row| row.kind() == crate::mir::resolved_semantics::BindingKindV1::Receiver)));
     let formal_receiver = receiver_binding.is_some_and(|binding| binding.owner() == input.owner()
-        && input.function().binding(binding).is_some_and(|row|
+        && input.core().binding(binding).is_some_and(|row|
             matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Parameter { .. })));
     // Structural candidate only: `me.<field>.m(..)`. The package must affirm the
     // stored-child source and the Nullable input loan; the child is never a Home.
     let stored_receiver = receiver_alias.is_none() && input.body_shape().is_some_and(|shape| {
         use crate::mir::resolved_semantics::BodyExpressionShapeV1 as Shape;
-        input.function().method_call(site.site()).is_some_and(|call|
+        input.core().method_call(site.site()).is_some_and(|call|
             matches!(shape.expression_shape(call.receiver_site()),
                 Some(Shape::FieldAccess { object, .. })
                     if matches!(shape.expression_shape(&object), Some(Shape::Me { .. }))))
@@ -264,7 +264,7 @@ pub(crate) fn issue_received_producer_local_call_with_alias_v1<E>(
 mod tests;
 
 pub(super) fn corroborate_received_initializer_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: &SourceBindingSiteV1,
@@ -272,21 +272,21 @@ pub(super) fn corroborate_received_initializer_v1(
     prior_homes: &[LiveHomeV1],
 ) -> bool {
     corroborate_local_initializer_v1(input, statement, site, declaration, destination, prior_homes)
-        && input.function().method_call(site.site()).is_some_and(|call|
+        && input.core().method_call(site.site()).is_some_and(|call|
             matches!(call.receiver(), ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
                 if binding.owner() == input.owner()
-                && input.function().binding(binding).is_some_and(|row| matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Local { .. }))))
+                && input.core().binding(binding).is_some_and(|row| matches!(row.kind(), crate::mir::resolved_semantics::BindingKindV1::Local { .. }))))
 }
 
 pub(super) fn corroborate_local_initializer_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: &SourceBindingSiteV1,
     destination: BindingRefV1,
     prior_homes: &[LiveHomeV1],
 ) -> bool {
-    let function = input.function();
+    let function = input.core();
     let Some(initializer) = function.expression_source().initializer(declaration) else {
         return false;
     };
@@ -305,11 +305,11 @@ pub(super) fn corroborate_local_initializer_v1(
 }
 
 pub(super) fn corroborate_received_arguments_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     arguments: &[LocalCallArgumentV1],
 ) -> bool {
-    let function = input.function();
+    let function = input.core();
     let Some(call) = function.method_call(site.site()) else {
         return false;
     };

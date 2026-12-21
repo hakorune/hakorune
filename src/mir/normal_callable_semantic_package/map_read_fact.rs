@@ -347,7 +347,7 @@ pub(super) fn issue_map_read_facts_v1(
                     ordinal,
                 })?;
             let issued = batch.with_lowering_input(declaration.batch_slot(), |input| {
-                chain::read_chains(input.function(), formal.binding, &call_site, ordinal, actual_flow, ledger)
+                chain::read_chains(input.core(), formal.binding, &call_site, ordinal, actual_flow, ledger)
             });
             // A failed loan admits no candidates — the former
             // `unwrap_or(false)` checks skipped the edge identically.

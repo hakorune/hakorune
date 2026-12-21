@@ -1,7 +1,7 @@
 //! Verified completion contract for the currently accepted function family.
 
 use crate::ast::{ASTNode, LiteralValue};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::located::SourceBodySiteV1;
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1, RegionId, ResolvedControlTransferV1, ResolvedExitOriginV1,
@@ -37,32 +37,32 @@ impl NewFaultContinuationV1 {
 }
 
 pub(crate) fn issue_new_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
     issue_local_new_fault_continuation_v1(input, site, false)
 }
 
 pub(crate) fn issue_scoped_local_new_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
     issue_local_new_fault_continuation_v1(input, site, true)
 }
 
 fn issue_local_new_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     allow_scoped_initializer: bool,
 ) -> Result<NewFaultContinuationV1, &'static str> {
     use crate::mir::resolved_semantics::SourceBindingSiteV1;
-    let function = input.function();
+    let function = input.core();
     if input.owner() != function.owner()
         || site.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-source-owner");
     }
@@ -120,17 +120,17 @@ fn prove_outward_scope_ancestry(
 /// child of a `Return` statement, so no initializer relation exists and
 /// none is required — the scope and outward-function target checks stay.
 pub(crate) fn issue_result_new_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
     use crate::mir::resolved_semantics::SourcePathSegmentV1;
-    let function = input.function();
+    let function = input.core();
     if input.owner() != function.owner()
         || site.owner() != input.owner()
         || !input
             .forest()
             .owner(input.owner())
-            .is_some_and(|owner| std::ptr::eq(owner, function))
+            .is_some_and(|owner| std::ptr::eq(owner.core(), function))
     {
         return Err("foreign-source-owner");
     }
@@ -153,13 +153,13 @@ pub(crate) fn issue_result_new_fault_continuation_v1(
 
 /// A Shared payload is the exact New operand of one original Local initializer.
 pub(crate) fn issue_shared_new_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     shared: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     binding: crate::mir::resolved_semantics::BindingRefV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
     use crate::mir::resolved_semantics::{ResolvedUnaryOperatorV1, SourceBindingSiteV1};
-    let function = input.function();
+    let function = input.core();
     if shared.owner() != input.owner() || binding.owner() != input.owner() { return Err("foreign-source-owner"); }
     let unary = function.expression_source().unary(shared.site()).ok_or("shared-source-missing")?;
     if unary.operator() != ResolvedUnaryOperatorV1::Shared || unary.operand() != site.site() {
@@ -177,12 +177,12 @@ pub(crate) fn issue_shared_new_fault_continuation_v1(
 }
 
 fn issue_outward_new_fault_continuation_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
 ) -> Result<NewFaultContinuationV1, &'static str> {
-    let function = input.function();
+    let function = input.core();
     if input.owner() != function.owner() || site.owner() != input.owner()
-        || !input.forest().owner(input.owner()).is_some_and(|owner| std::ptr::eq(owner, function)) {
+        || !input.forest().owner(input.owner()).is_some_and(|owner| std::ptr::eq(owner.core(), function)) {
         return Err("foreign-source-owner");
     }
     let scope = function
@@ -508,9 +508,9 @@ use declared_result::declared_result_contract;
 pub(crate) use new_homes::verify_function_completion_with_new_homes_and_argument_observations_v1;
 
 pub(crate) fn verify_function_completion_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
 ) -> Result<VerifiedFunctionCompletionV1, FunctionCompletionVerificationErrorV1> {
-    let product = input.function();
+    let product = input.core();
     if input.owner() != input.source().owner()
         || input.owner() != product.owner()
         || input.forest().owner(input.owner()).is_none()

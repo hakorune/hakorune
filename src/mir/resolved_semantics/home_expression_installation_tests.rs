@@ -206,13 +206,13 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         let assignment = &shape.assignment_sources()[0];
         let crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::FieldWrite { receiver } =
             input
-                .function()
+                .core()
                 .assignment_target(assignment.target_site())
                 .unwrap()
         else {
             panic!("field write")
         };
-        let binding = |site| match input.function().variable_ref(site).unwrap() {
+        let binding = |site| match input.core().variable_ref(site).unwrap() {
             crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) => binding,
             _ => panic!("local source"),
         };
@@ -311,7 +311,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         );
         let unit = VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
         let input = unit.root_function_input().unwrap();
-        let statement = input.function().if_region_sites().next().unwrap();
+        let statement = input.core().if_region_sites().next().unwrap();
         let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(input, statement).unwrap();
         let flow = PrefixLocalFlow::new(input);
         let sibling = flow.clone();
@@ -438,7 +438,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         );
         let unit = VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
         let input = unit.root_function_input().unwrap();
-        let statement = input.function().if_region_sites().next().unwrap();
+        let statement = input.core().if_region_sites().next().unwrap();
         for field_ok in [false, true] {
             let flow = PrefixLocalFlow::new(input);
             let mut calls = Vec::new();
@@ -481,7 +481,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                 "{expression}"
             );
             assert_eq!(batches, usize::from(accepted), "{expression}");
-            let expected = input.function().method_calls()
+            let expected = input.core().method_calls()
                 .filter(|(_, call)| call.selector() == "missing")
                 .map(|(site, _)| crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), site.clone()))
                 .collect::<std::collections::BTreeSet<_>>();
@@ -511,7 +511,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         let unit = VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
         let input = unit.root_function_input().unwrap();
         let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
-                input, input.function().if_region_sites().next().unwrap()).unwrap();
+                input, input.core().if_region_sites().next().unwrap()).unwrap();
         let mut batches = 0;
         assert!(qualify_bool_condition_v1::<()>(
             source,
@@ -544,7 +544,7 @@ fn initializer_scope_keeps_its_original_profile_and_home_snapshot() {
         .callable_source_ledger(input.owner())
         .unwrap();
     let initializers: Vec<_> = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .collect();
@@ -615,7 +615,7 @@ fn original_loop_condition_keeps_frame_and_conditional_reach_without_if_permissi
                 "static box Fixture {{ probe(flag) {{ loop(flag {operator} true) {{ break }} if true {{ return 1 }} return 0 }} }}"), "Fixture", "probe");
         let unit = VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
         let input = unit.root_function_input().unwrap();
-        let site = input.function().only_loop_site().unwrap();
+        let site = input.core().only_loop_site().unwrap();
         let source = loop_condition_expression_source_plan_v1(input, &site).unwrap();
         let ledger = input
             .forest()
@@ -625,7 +625,7 @@ fn original_loop_condition_keeps_frame_and_conditional_reach_without_if_permissi
         assert!(
             matches!(source.root(), ExpressionPlanRootV1::LoopCondition { statement, condition, bundle, frame }
                 if statement == &site && condition == source.nodes()[0].site()
-                    && Some(bundle) == input.function().loop_region_bundle(&site).ok()
+                    && Some(bundle) == input.core().loop_region_bundle(&site).ok()
                     && frame.matches(membership.frame()))
         );
         assert_eq!(source.root().statement(), &site);
@@ -643,7 +643,7 @@ fn original_loop_condition_keeps_frame_and_conditional_reach_without_if_permissi
             }
         );
         assert!(condition_expression_source_plan_v1(input, &site).is_err());
-        let if_site = input.function().if_region_sites().next().unwrap();
+        let if_site = input.core().if_region_sites().next().unwrap();
         assert!(loop_condition_expression_source_plan_v1(input, if_site).is_err());
         let mut batches = 0;
         assert!(

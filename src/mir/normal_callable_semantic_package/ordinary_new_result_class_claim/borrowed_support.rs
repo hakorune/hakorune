@@ -8,7 +8,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         batch: &VerifiedResolvedCallableSemanticBatchV1, selected: &VerifiedSelectedCallableBatchMapV1,
         fields: &super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
         parameters: &OwnedCallableParameterContractsV1,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &crate::mir::resolved_semantics::SourceExprSiteV1, app_main: Option<AppMainSourceRefV1<'_>>,
         caller: Option<&CanonicalSameModuleCallableKeyV1>,
     ) -> Result<Option<crate::mir::resolved_semantics::home_new_prefix::DeclaredCallReadSourceV1>, &'static str> {
@@ -26,7 +26,7 @@ impl OrdinaryNewResultClassClaimsV1 {
         batch: &VerifiedResolvedCallableSemanticBatchV1, selected: &VerifiedSelectedCallableBatchMapV1,
         fields: &super::super::super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
         parameters: &OwnedCallableParameterContractsV1,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &crate::mir::resolved_semantics::SourceExprSiteV1, app_main: Option<AppMainSourceRefV1<'_>>,
     ) -> Result<Option<BorrowedSupportReadV1>, &'static str> {
         let Some(source) = self.declared_read_source_at_v1(batch, selected, fields, parameters, input, site, app_main, None)? else { return Ok(None); };

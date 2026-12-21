@@ -180,7 +180,7 @@ impl SourceLoopReturnV1 {
         }
     }
 
-    pub(crate) fn corroborates(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+    pub(crate) fn corroborates(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
         use crate::mir::resolved_semantics::{
             ResolvedControlTransferV1 as Transfer, ResolvedExitOriginV1 as Origin,
         };
@@ -228,7 +228,7 @@ impl SourceLoopReturnV1 {
         };
         source_value
             && self.source.owner() == input.owner()
-            && input.function().resolved_exit(
+            && input.core().resolved_exit(
                 &crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(self.site.clone()),
             ) == Some(&self.record)
             && matches!(
@@ -399,7 +399,7 @@ impl PrefixLocalFlow<'_> {
                 .ok()?;
             let source = crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
                 &ledger, self.input.body_shape()?, site).ok()??;
-            let record = *self.input.function().resolved_exit(
+            let record = *self.input.core().resolved_exit(
                 &crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(site.clone()),
             )?;
             let observed = Rc::new(SourceLoopReturnV1 {
@@ -623,7 +623,7 @@ impl PrefixLocalFlow<'_> {
         };
         let mut draft = context.control.borrow_mut();
         if !available
-            || self.input.function().if_region_bundle(site).ok() != Some(&bundle)
+            || self.input.core().if_region_bundle(site).ok() != Some(&bundle)
             || else_body.is_some() != bundle.else_pair().is_some()
         {
             draft.fail("source control If region/availability");
@@ -643,7 +643,7 @@ impl PrefixLocalFlow<'_> {
             return;
         }
         for proof in &dynamic_joins {
-            let Some(initializer) = self.input.function().expression_source().sole_initializer(proof.binding()) else {
+            let Some(initializer) = self.input.core().expression_source().sole_initializer(proof.binding()) else {
                 continue;
             };
             let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. } = initializer.declaration_site() else {

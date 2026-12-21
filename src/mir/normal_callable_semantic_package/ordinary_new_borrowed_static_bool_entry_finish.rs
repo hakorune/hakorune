@@ -234,7 +234,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         input, row.call.site(),
                     ),
                     (input.owner() == row.call.owner()
-                        && matches!(input.function().variable_ref(&original.argument_sites()[0]),
+                        && matches!(input.core().variable_ref(&original.argument_sites()[0]),
                             Some(ResolvedLexicalRefV1::Local(found)) if found == formal.binding))
                     .then_some(formal.binding),
                 )

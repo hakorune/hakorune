@@ -225,7 +225,7 @@ impl BorrowedResultCohortV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn checked_nested_field_return_v1(
         &self,
         ingress: &PreparedBorrowedFormalIngressV1,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         site: &OwnedExprSiteV1,
         exit: &SourceStmtSiteV1,
         receiver: BindingRefV1,
@@ -266,7 +266,7 @@ impl BorrowedResultCohortV1 {
             || !proof.returns.contains(site)
             || expression.plan.root().statement() != exit
             || receiver.owner() != input.owner()
-            || !input.function().bindings().any(|(binding, row)| {
+            || !input.core().bindings().any(|(binding, row)| {
                 binding == receiver
                     && matches!(
                         row.kind(),

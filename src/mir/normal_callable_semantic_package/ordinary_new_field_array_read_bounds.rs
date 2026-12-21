@@ -15,7 +15,7 @@ pub(super) enum CheckedArrayGetBoundsSourceV1 {
     Loop(LoopBoundsV1),
 }
 impl CheckedArrayGetBoundsSourceV1 {
-    pub(super) fn matches(&self, input: ResolvedFunctionLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1) -> bool {
+    pub(super) fn matches(&self, input: ResolvedOwnerLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1) -> bool {
         match self {
             Self::Guard(proof) => proof.matches(input, get),
             Self::Loop(proof) => proof.matches(input, get),
@@ -30,8 +30,8 @@ pub(super) struct GuardBoundsV1 {
     count: Rc<CheckedFieldArrayAccessSourceV1>,
 }
 impl GuardBoundsV1 {
-    fn matches(&self, input: ResolvedFunctionLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1) -> bool {
-        let function = input.function();
+    fn matches(&self, input: ResolvedOwnerLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1) -> bool {
+        let function = input.core();
         let Some(shape) = input.body_shape() else { return false; };
         let Some(call) = function.method_call_source_v1(get.call.site()) else { return false; };
         let Some(index) = call.arguments().first().and_then(|arg| function.expression_source().literal(arg.site()))
@@ -89,13 +89,13 @@ impl GuardBoundsV1 {
 }
 
 pub(super) fn capture(
-    input: ResolvedFunctionLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1,
     mut count_source: impl FnMut(&SourceExprSiteV1) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String>,
 ) -> Result<Option<CheckedArrayGetBoundsSourceV1>, String> {
     if !get.is_dynamic_get() { return Ok(None); }
-    for guard in input.function().if_region_sites() {
+    for guard in input.core().if_region_sites() {
         let condition = SourcePathV1::from_node(guard.node()).child(Path::IfCondition).expr();
-        let Some(comparison) = input.function().expression_source().binary(&condition) else { continue; };
+        let Some(comparison) = input.core().expression_source().binary(&condition) else { continue; };
         if !matches!(comparison.operator(), Op::Equal | Op::LessEqual) { continue; }
         let Some(count) = count_source(comparison.lhs())? else { continue; };
         let witness = GuardBoundsV1 { guard: guard.clone(), comparison: comparison.clone(), count };
@@ -115,8 +115,8 @@ pub(super) struct LoopBoundsV1 {
     count: Rc<CheckedFieldArrayAccessSourceV1>,
 }
 
-fn local_ref(input: ResolvedFunctionLoweringInputV1<'_>, site: &SourceExprSiteV1) -> Option<BindingRefV1> {
-    match input.function().variable_ref(site)? { ResolvedLexicalRefV1::Local(binding) => Some(binding), _ => None }
+fn local_ref(input: ResolvedOwnerLoweringInputV1<'_>, site: &SourceExprSiteV1) -> Option<BindingRefV1> {
+    match input.core().variable_ref(site)? { ResolvedLexicalRefV1::Local(binding) => Some(binding), _ => None }
 }
 
 /// The nearest enclosing loop of `get`, as the loop statement and the body segment index.
@@ -127,12 +127,12 @@ fn enclosing_loop(get: &CheckedFieldArrayAccessSourceV1) -> Option<(SourceStmtSi
 }
 
 fn capture_loop(
-    input: ResolvedFunctionLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1,
     count_source: &mut impl FnMut(&SourceExprSiteV1) -> Result<Option<Rc<CheckedFieldArrayAccessSourceV1>>, String>,
 ) -> Result<Option<LoopBoundsV1>, String> {
     let Some((loop_stmt, _)) = enclosing_loop(get) else { return Ok(None); };
     let condition = SourcePathV1::from_node(loop_stmt.node()).child(Path::LoopCondition).expr();
-    let Some(comparison) = input.function().expression_source().binary(&condition) else { return Ok(None); };
+    let Some(comparison) = input.core().expression_source().binary(&condition) else { return Ok(None); };
     let (Some(index), Some(limit)) = (local_ref(input, comparison.lhs()), local_ref(input, comparison.rhs())) else { return Ok(None); };
     let Some((_, initializer)) = local_initializer(input, limit) else { return Ok(None); };
     let Some(count) = count_source(&initializer)? else { return Ok(None); };
@@ -141,8 +141,8 @@ fn capture_loop(
 }
 
 impl LoopBoundsV1 {
-    fn matches(&self, input: ResolvedFunctionLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1) -> bool {
-        let function = input.function();
+    fn matches(&self, input: ResolvedOwnerLoweringInputV1<'_>, get: &CheckedFieldArrayAccessSourceV1) -> bool {
+        let function = input.core();
         let Some(shape) = input.body_shape() else { return false; };
         let Some(call) = function.method_call_source_v1(get.call.site()) else { return false; };
         let loop_node = self.loop_stmt.node();

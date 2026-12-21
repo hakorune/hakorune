@@ -14,7 +14,7 @@ use crate::mir::resolved_semantics::{
     SourceStmtSiteV1, VerifiedCallableLoopMembershipV1,
 };
 
-use super::function_input::ResolvedFunctionLoweringInputV1;
+use super::function_input::ResolvedOwnerLoweringInputV1;
 use super::located::{LocatedExprV1, LocatedStmtV1};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -151,7 +151,7 @@ pub(crate) struct DynamicFullBodySourceIssuerV1;
 
 impl DynamicFullBodySourceIssuerV1 {
     pub(crate) fn issue(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         loop_membership: VerifiedCallableLoopMembershipV1,
         completion: VerifiedFunctionCompletionV1,
     ) -> Result<VerifiedDynamicLoopFullBodySourceInventoryV1, DynamicFullBodySourceIssueV1> {
@@ -311,7 +311,7 @@ impl DynamicFullBodySourceIssuerV1 {
             ),
         ] {
             let binding = input
-                .function()
+                .core()
                 .declaration_binding(&declaration)
                 .ok_or(DynamicFullBodySourceIssueV1::MissingResolverEvidence)?;
             bindings.push(DynamicFullBodyBindingRowV1 {
@@ -460,7 +460,7 @@ impl DynamicFullBodySourceIssuerV1 {
         if expected_returns != actual_returns
             || expected_returns.iter().any(|site| {
                 input
-                    .function()
+                    .core()
                     .resolved_exit(&ResolvedExitSiteV1::Statement(site.clone()))
                     .is_none()
             })
@@ -484,13 +484,13 @@ impl DynamicFullBodySourceIssuerV1 {
 /// only proves that the declaration belongs to the sealed Loop-body scope and
 /// that the same binding has one exact read with no write or nested capture.
 pub(super) fn verify_iteration_local_source_closure(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     loop_body_scope: ScopeId,
     binding: BindingRefV1,
     expected_read: &SourceExprSiteV1,
 ) -> Result<(), DynamicFullBodySourceIssueV1> {
     let record = input
-        .function()
+        .core()
         .binding(binding)
         .ok_or(DynamicFullBodySourceIssueV1::MissingResolverEvidence)?;
     if record.owner_scope() != loop_body_scope {
@@ -498,14 +498,14 @@ pub(super) fn verify_iteration_local_source_closure(
     }
 
     let reads = input
-        .function()
+        .core()
         .variable_refs()
         .filter_map(|(site, resolved)| {
             matches!(resolved, ResolvedLexicalRefV1::Local(actual) if *actual == binding)
                 .then_some(site)
         })
         .collect::<Vec<_>>();
-    let reassigned = input.function().assignment_targets().any(|(_, target)| {
+    let reassigned = input.core().assignment_targets().any(|(_, target)| {
         matches!(target, ResolvedAssignmentTargetV1::BindingRebind(actual) if *actual == binding)
     });
     let captured = input.forest().owners().any(|(owner, _)| {
@@ -605,11 +605,11 @@ fn local_site(statement: &SourceStmtSiteV1) -> SourceBindingSiteV1 {
 }
 
 fn require_local(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     expected: BindingRefV1,
 ) -> Result<(), DynamicFullBodySourceIssueV1> {
-    match input.function().variable_ref(site) {
+    match input.core().variable_ref(site) {
         Some(ResolvedLexicalRefV1::Local(actual)) if actual == expected => Ok(()),
         Some(_) => Err(DynamicFullBodySourceIssueV1::BindingMismatch),
         None => Err(DynamicFullBodySourceIssueV1::MissingResolverEvidence),
@@ -617,11 +617,11 @@ fn require_local(
 }
 
 fn require_assignment(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     expected: BindingRefV1,
 ) -> Result<(), DynamicFullBodySourceIssueV1> {
-    match input.function().assignment_target(site) {
+    match input.core().assignment_target(site) {
         Some(ResolvedAssignmentTargetV1::BindingRebind(actual)) if *actual == expected => Ok(()),
         Some(_) => Err(DynamicFullBodySourceIssueV1::BindingMismatch),
         None => Err(DynamicFullBodySourceIssueV1::MissingResolverEvidence),

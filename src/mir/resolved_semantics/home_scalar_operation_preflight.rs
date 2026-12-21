@@ -7,7 +7,7 @@ use crate::mir::resolved_value_profile::expression_source::{
 
 pub(super) fn preflight<E>(
     operation: &mut Option<HomeExpressionPlanV1>,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     ledger: &crate::mir::resolved_semantics::CallableSemanticSourceLedgerView<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -56,7 +56,7 @@ pub(super) fn preflight<E>(
     use SourceScalarKind as Kind;
     if matches!(row.operator(), Op::Equal | Op::NotEqual) {
         let alias_null = |value: &SourceExprSiteV1, null: &SourceExprSiteV1| {
-            let ResolvedLexicalRefV1::Local(binding) = input.function().variable_ref(value)? else {
+            let ResolvedLexicalRefV1::Local(binding) = input.core().variable_ref(value)? else {
                 return None;
             };
             let local_flow::FieldReadReceiverV1::Alias { class, root } =
@@ -85,7 +85,7 @@ pub(super) fn preflight<E>(
             // a local reference is never rewritten into a fresh literal.
             if local_initializer_profile && is_root && direct_null {
                 let mut initializers = input
-                    .function()
+                    .core()
                     .expression_source()
                     .initializers()
                     .filter(|initializer| initializer.initializer_site() == Some(site));

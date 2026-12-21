@@ -2,7 +2,7 @@
 use super::*;
 
 impl SourceLoopScheduleDraftV2 {
-    pub(super) fn verify(&self, input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary,
+    pub(super) fn verify(&self, input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary,
         verified: &VerifiedLoopRecipeV2, execution: &[SourceLoopEvaluationLifecycleV2],
         values: &[SourceLoopValueV2], control: &[SourceLoopItemV2], bindings: &BTreeMap<BindingRefV1, LoopBindingKeyV1>,
     ) -> Result<(), String> {

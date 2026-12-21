@@ -60,7 +60,7 @@ fn source_object_return_retains_direct_original_arguments_and_pending_boundary()
             .batch()
             .with_lowering_input(row.batch_slot(), |input| {
                 let call = input
-                    .function()
+                    .core()
                     .method_call(obligation.qualification().call().site())
                     .unwrap();
                 assert_eq!(

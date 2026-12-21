@@ -44,7 +44,7 @@ fn corroborates_argument_source_v1(
 /// Re-observation borrows every original argument plan Rc. This is source
 /// coverage only: literal, local and Core inputs share no execution shortcut.
 pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: Option<&crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1>,
     site: &OwnedExprSiteV1,
@@ -92,7 +92,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
             })
             .transpose()?
             .flatten();
-        let method = input.function().method_call_source_v1(site.site()).ok_or_else(reject)?;
+        let method = input.core().method_call_source_v1(site.site()).ok_or_else(reject)?;
         identity.argument_sources = model::bind_original_argument_plans_v1(
             input,
             super::super::super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(
@@ -136,7 +136,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
         || identity.source.call_site() != site
         || identity.candidates.len() != identity.source.argument_sites().len()
         || !input
-            .function()
+            .core()
             .method_call_source_v1(site.site())
             .is_some_and(|call| std::sync::Arc::ptr_eq(call, identity.source.method_source()))
     {
@@ -169,7 +169,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn bind_argument_sources_v1
             let receipt = identity.core_arguments.get(&ordinal).ok_or_else(reject)?;
             if !std::sync::Arc::ptr_eq(method, receipt.source().source())
                 || !input
-                    .function()
+                    .core()
                     .method_call_source_v1(method.site())
                     .is_some_and(|call| std::sync::Arc::ptr_eq(call, method))
                 || old.is_some_and(|old| {
@@ -484,7 +484,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn complete_argument_expression_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     pending: &mut PendingBorrowedFormalActualsV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,

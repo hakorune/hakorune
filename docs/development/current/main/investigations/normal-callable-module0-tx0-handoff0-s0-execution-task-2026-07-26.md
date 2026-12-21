@@ -216,7 +216,7 @@ struct DetachedTrivialBindingSsaProofV1 {
 impl DetachedTrivialBindingSsaProofV1 {
     fn bind<'source>(
         self,
-        input: ResolvedFunctionLoweringInputV1<'source>,
+        input: ResolvedOwnerLoweringInputV1<'source>,
     ) -> CanonicalTrivialBindingSsaPlanV1<'source>;
 }
 ```

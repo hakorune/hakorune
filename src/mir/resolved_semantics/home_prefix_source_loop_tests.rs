@@ -9,7 +9,7 @@ use crate::mir::resolved_semantics::{
 };
 
 pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     expected_control: bool,
     port: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -17,10 +17,10 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     ) -> Result<Option<super::super::super::super::BorrowedCallArgumentsV1>, E>,
 ) {
     let mut locals = PrefixLocalFlow::new(input);
-    for initializer in input.function().expression_source().initializers().take(3) {
+    for initializer in input.core().expression_source().initializers().take(3) {
         let site = initializer.initializer_site().unwrap();
         if matches!(
-            input.function().expression_source().literal(site),
+            input.core().expression_source().literal(site),
             Some(ResolvedLiteralSourceV1::String(_))
         ) {
             locals.install_static_text(initializer.binding(), site.clone());
@@ -177,7 +177,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     else {
         panic!("original If")
     };
-    assert_eq!(input.function().if_region_bundle(site).unwrap(), bundle);
+    assert_eq!(input.core().if_region_bundle(site).unwrap(), bundle);
     assert!(Rc::ptr_eq(condition, conditions[1].frame()));
     assert!(else_body.is_none());
     assert!(then_body.terminated);
@@ -189,7 +189,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         matches!(&summary.ports[*port].kind, SourceLoopPortKindV1::Break(original) if original == site)
     );
     assert_eq!(
-        input.function().resolved_exit(
+        input.core().resolved_exit(
             &crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(site.clone())
         ),
         Some(record)
@@ -267,7 +267,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         );
         assert_eq!(
             input
-                .function()
+                .core()
                 .scope(*port.crossed.last().unwrap())
                 .unwrap()
                 .kind(),
@@ -547,7 +547,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         );
         assert_eq!(
             fault.continuation.target_function(),
-            input.function().function_region()
+            input.core().function_region()
         );
         assert_eq!(fault.continuation.crossed_scopes().len(), 1);
     }

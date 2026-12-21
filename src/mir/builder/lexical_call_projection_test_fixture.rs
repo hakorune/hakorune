@@ -43,12 +43,12 @@ pub(in crate::mir) fn fixture() -> (
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == "pair")
                         .map(|(site, _)| {
                             let locals = input
-                                .function()
+                                .core()
                                 .expression_source()
                                 .initializers()
                                 .filter_map(|initializer| {
@@ -219,12 +219,12 @@ pub(in crate::mir) fn borrowed_fixture(
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == "probe")
                         .map(|_| {
                             let locals = input
-                                .function()
+                                .core()
                                 .expression_source()
                                 .initializers()
                                 .filter_map(|initializer| {
@@ -424,7 +424,7 @@ pub(in crate::mir) fn forwarded_fixture(
                 .map(|row| row.map(|row| row.formals().into()));
             let local_site = input
                 .source()
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .find_map(|initializer| match initializer.declaration_site() {
@@ -440,7 +440,7 @@ pub(in crate::mir) fn forwarded_fixture(
                 .unwrap();
             let receiver_local = input
                 .source()
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .filter_map(|initializer| match initializer.declaration_site() {
@@ -453,7 +453,7 @@ pub(in crate::mir) fn forwarded_fixture(
                 .unwrap();
             let call_site = input
                 .source()
-                .function()
+                .core()
                 .method_calls()
                 .find(|(_, call)| call.selector() == "probe")
                 .map(|(site, _)| {

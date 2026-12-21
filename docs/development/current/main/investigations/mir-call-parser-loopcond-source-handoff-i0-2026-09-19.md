@@ -203,7 +203,7 @@ compatibility retirement is implied until those four steps pass.
 
 Commit `688902ee67` adds the attach-only portion of this boundary. The
 existing `CallableSemanticLoweringState` now constructs one owned projection
-inventory from the package-scope `ResolvedFunctionLoweringInputV1`; the
+inventory from the package-scope `ResolvedOwnerLoweringInputV1`; the
 inventory has an exact-site, one-shot `take_for` operation and no resolver
 input lifetime is stored. The focused test
 `owned_inventory_takes_exact_loop_projection_once` is green, and quick library

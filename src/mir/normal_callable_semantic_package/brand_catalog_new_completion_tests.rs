@@ -44,7 +44,7 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
                 .batch()
                 .with_lowering_input(owner.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .find(|row| row.initializer_site() == Some(site.site()))

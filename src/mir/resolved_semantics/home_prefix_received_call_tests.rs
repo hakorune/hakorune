@@ -13,10 +13,10 @@ fn source_unit(text: &str) -> VerifiedResolvedSourceUnitV1 {
 }
 
 fn initializers(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
 ) -> Vec<(BindingRefV1, OwnedExprSiteV1)> {
     input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .map(|row| {
@@ -75,7 +75,7 @@ fn received_call_identity_preserves_both_classes_without_direct_new_home() {
     // pre-call Home set; the source spelling cannot repair missing liveness.
     use super::super::local_call_flow::BorrowedCallActualValueV1 as Actual;
     let call = input
-        .function()
+        .core()
         .method_calls()
         .find(|(_, call)| call.selector() == "consume")
         .unwrap()
@@ -180,7 +180,7 @@ fn received_return_borrows_original_call_row_and_fault_snapshot() {
     let mut flow = PrefixLocalFlow::new(input);
     flow.install_received_nullable(rows[0].0, &rows[0].1);
     let initializer = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .find(|row| row.binding() == rows[0].0)
@@ -220,7 +220,7 @@ fn received_return_borrows_original_call_row_and_fault_snapshot() {
         .received_call_observation(rows[0].0, &wrong, &covered)
         .is_none());
     let other_declaration = input
-        .function()
+        .core()
         .expression_source()
         .initializers()
         .find(|row| row.binding() == rows[1].0)
@@ -279,7 +279,7 @@ fn take_pending_move_invalidates_direct_and_aliased_uses_before_entry() {
         let mut flow = PrefixLocalFlow::new(input);
         flow.install_selected_normal_home(*p, acquisition.clone(), None);
         flow.install_observed(rows[1].0, OrdinaryObservation::Handle(*p));
-        let result = input.function().expression_source().initializers()
+        let result = input.core().expression_source().initializers()
             .find(|row| row.binding() == rows[2].0).unwrap();
         let SourceBindingSiteV1::Local { statement, .. } = result.declaration_site() else { panic!("local") };
         let call = LocalCallObservationV1::issue(input.owner(), statement.clone(), rows[2].1.clone(),
@@ -297,7 +297,7 @@ fn take_pending_move_invalidates_direct_and_aliased_uses_before_entry() {
             assert!(unavailable.is_none());
             assert!(flow.was_moved_out(*p));
             assert!(homes.is_empty());
-            let follow = input.function().expression_source().initializers()
+            let follow = input.core().expression_source().initializers()
                 .find(|row| row.binding() == rows[3].0).unwrap();
             let SourceBindingSiteV1::Local { statement, .. } = follow.declaration_site() else { panic!("local") };
             let call = LocalCallObservationV1::issue(input.owner(), statement.clone(), rows[3].1.clone(),
@@ -308,10 +308,10 @@ fn take_pending_move_invalidates_direct_and_aliased_uses_before_entry() {
                     Ok(Some(Arguments::CallEntryHomes { contract_proved: true, fresh: Box::new([]), arguments: Box::new([]), taken: Box::new([]), preserves_reads: false, instance_input: false }))
                 }).unwrap();
             assert!(matches!(unavailable, Some(Unavailable::UseAfterMove(site))
-                if input.function().variable_ref(&site) == Some(ResolvedLexicalRefV1::Local(rows[1].0))));
+                if input.core().variable_ref(&site) == Some(ResolvedLexicalRefV1::Local(rows[1].0))));
         } else {
             let Some(Unavailable::UseAfterMove(site)) = unavailable else { panic!("expected pending use refusal: {unavailable:?}") };
-            assert!(matches!(input.function().variable_ref(&site), Some(ResolvedLexicalRefV1::Local(binding))
+            assert!(matches!(input.core().variable_ref(&site), Some(ResolvedLexicalRefV1::Local(binding))
                 if binding == *p || binding == rows[1].0));
             assert_eq!(&*homes, &[LiveHomeV1::Stable(*p)][..], "argument Fault retains caller responsibility");
             assert!(!flow.was_moved_out(*p), "failed admission does not commit call entry");

@@ -568,7 +568,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                             let direct = owner_loan
                                 .is_some_and(|loan| loan.has_i64_call_abi(input, site));
                             let instance = is_app_main
-                                && input.function().method_calls().any(|(call_site, call)| {
+                                && input.core().method_calls().any(|(call_site, call)| {
                                     call_site == site.site()
                                         && call.arguments().is_empty()
                                         && matches!(

@@ -51,7 +51,7 @@ requirements, not implementation guesses.
 
 The sole issuer is the existing compiler-side Generic G0 source projector,
 because it is the only owner that can read the exact
-`ResolvedFunctionLoweringInputV1` and issue the structural, source-type,
+`ResolvedOwnerLoweringInputV1` and issue the structural, source-type,
 numeric, and return-ABI products together. The product name is fixed to
 `VerifiedGenericG0PolicyHandoffV1`; do not add a separate
 `GENERIC-SELECTION-CANDIDATE-HANDOFF-D0` row or a wrapper around the old

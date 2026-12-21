@@ -194,7 +194,7 @@ mod tests {
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn classify_original_actual_seed_in_scope(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     callable_result_classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -228,7 +228,7 @@ pub(super) fn classify_original_actual_seed_in_scope(
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn classify_original_actual_seed_with_seen_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     callable_result_classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -250,7 +250,7 @@ pub(super) fn classify_original_actual_seed_with_seen_v1(
             OriginalFormalActualSeedV1::Conflict
         };
     }
-    let function = input.function();
+    let function = input.core();
     // Move preserves the original operand's value class. Ownership and use
     // permission remain obligations of the source Home/call-entry analysis.
     if let Some(unary) = function.expression_source().moved(site) {
@@ -457,7 +457,7 @@ pub(super) fn classify_original_actual_seed_with_seen_v1(
             required_text: required_text.into_boxed_slice(),
             receiver_core: core_operand_request.filter(|request| request.manifest().row().op
                 == crate::mir::core_method_op::CoreMethodOp::ArrayLen)
-                .and_then(|_| input.function().method_call_source_v1(method.receiver_site()))
+                .and_then(|_| input.core().method_call_source_v1(method.receiver_site()))
                 .map(|inner| (std::sync::Arc::clone(inner), Box::new(classify(method.receiver_site())))),
         }));
     }

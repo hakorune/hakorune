@@ -32,7 +32,7 @@ Non-claims: no physical LoopBreak lowering, production caller switch, old-edge
 ## Authority and owners
 
 1. The compiler projector starts from one resolver-issued root
-   `SourceStmtSiteV1` and exact `ResolvedFunctionLoweringInputV1::source()`
+   `SourceStmtSiteV1` and exact `ResolvedOwnerLoweringInputV1::source()`
    children. It reuses the existing route-neutral forest/exit transport
    `VerifiedLoopCondBreakContinueSourceForestProjectionV1`; it adds only the
    direct LoopBreak source shape and verifies its relation to

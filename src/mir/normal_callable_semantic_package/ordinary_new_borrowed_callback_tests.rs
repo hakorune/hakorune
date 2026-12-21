@@ -36,7 +36,7 @@ fn borrowed_source_error_demands_parameter_target_but_not_strict_sibling() {
             .with_lowering_input(contract.batch_slot, |input| {
                 assert!(matches!(
                     input
-                        .function()
+                        .core()
                         .binding(target.receiver_binding().unwrap())
                         .unwrap()
                         .kind(),

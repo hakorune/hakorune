@@ -1,7 +1,7 @@
 //! Immutable resolver roles shared by source observation and affine execution.
 //! Borrowing this payload grants neither a Home After nor physical permission.
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, ResolvedLexicalRefV1};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -65,9 +65,9 @@ impl CallableLoopBindingProjectionDispositionV1 {
 
     /// Adapt original resolver rows to the existing projector. No role is
     /// classified here, and no physical state or inferred type is consulted.
-    pub(in crate::mir::builder) fn from_resolved_input(input: ResolvedFunctionLoweringInputV1<'_>,
+    pub(in crate::mir::builder) fn from_resolved_input(input: ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceStmtSiteV1, loop_true: bool) -> Result<Self, String> {
-        let function = input.function();
+        let function = input.core();
         let mut locals = BTreeMap::<_, BTreeMap<u32, BindingRefV1>>::new();
         for declaration in function.declaration_sites() {
             let SourceBindingSiteV1::Local { statement, ordinal } = declaration else { continue; };

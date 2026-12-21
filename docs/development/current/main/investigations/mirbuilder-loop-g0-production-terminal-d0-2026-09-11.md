@@ -69,7 +69,7 @@ The implementation card may add the smallest enum/consumer arms needed for
 this exact path:
 
 ```text
-ResolvedFunctionLoweringInputV1
+ResolvedOwnerLoweringInputV1
   -> issue_generic_g0_canonical_preflight_plan_v1
   -> CanonicalLoopFamilyPlanV1::GenericG0
   -> ExactCanonicalPreflightPlanV1::Loop

@@ -70,7 +70,7 @@ VerifiedNormalMainFunctionSourceUnitV1
        owns one exact source projection
        owns one Main function role
   -> borrow_function_input()
-  -> ResolvedFunctionLoweringInputV1
+  -> ResolvedOwnerLoweringInputV1
   -> NormalMainFunctionPreflightV1::seal()
   -> VerifiedNormalMainFunctionPlanV1
        CanonicalTrivialBindingSsaPlanV1

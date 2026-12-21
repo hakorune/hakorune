@@ -8,7 +8,7 @@ use crate::mir::builder::recursive_child_lowering::{
     RawOrdinaryNewClaimPortV1,
 };
 use crate::mir::builder::{ConditionMaterializationV1, MirBuilder};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
 use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1 as Prefix;
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, SourceNodeSiteV1};
@@ -94,7 +94,7 @@ pub(super) fn emit_array_append(
     if product.array_append_v2(&site) != Some(observation) {
         return Err(freeze("array-append-source-drift"));
     }
-    let original = input.function().method_call(site.site()).ok_or_else(|| freeze("array-append-original-missing"))?;
+    let original = input.core().method_call(site.site()).ok_or_else(|| freeze("array-append-original-missing"))?;
     if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. } = observation {
         let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
@@ -233,7 +233,7 @@ pub(super) fn emit_call(
         let value = if let Some((declaration, binding)) = observation.local_binding() {
         let SourceBindingSiteV1::Local { statement: original_statement, ordinal } = declaration
             else { return Err(freeze("call-local-declaration")); };
-        if original_statement != statement || input.function().declaration_binding(declaration) != Some(binding) {
+        if original_statement != statement || input.core().declaration_binding(declaration) != Some(binding) {
             return Err(freeze("call-local-declaration"));
         }
         let original = input.source().exact_stmt(statement).map_err(|error| format!("{error:?}"))?;
@@ -250,7 +250,7 @@ pub(super) fn emit_call(
         }
         Some((receipt.initializer(), receipt.local()))
         } else {
-        let original = input.function().method_calls().find(|(site, _)| *site == observation.site().site())
+        let original = input.core().method_calls().find(|(site, _)| *site == observation.site().site())
             .map(|(_, call)| call).ok_or_else(|| freeze("call-original-missing"))?;
         let source = context(port, observation.site().site().node())?;
         port.with_prepared_child_source_v1(source, |port| {
@@ -282,7 +282,7 @@ pub(super) fn emit_call(
 pub(super) fn input<'source>(
     port: &RawInvocationChildPortV1<'source, '_>,
     product: &Rc<Product>,
-) -> Result<ResolvedFunctionLoweringInputV1<'source>, String> {
+) -> Result<ResolvedOwnerLoweringInputV1<'source>, String> {
     let input = port
         .source_input
         .ok_or_else(|| freeze("source-input-missing"))?;

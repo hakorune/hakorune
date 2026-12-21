@@ -4,7 +4,7 @@ use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, NormalCatalogedBoxMethodDraftAdmissionV1,
     SelectedNormalCallableKeyV1, VerifiedMainStaticChildV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::SelectedSourceCoreMethodCallV1;
 use crate::parser::CallableDeclarationIdentityV1;
 
@@ -41,7 +41,7 @@ impl NormalCallableSemanticPackagePortV1<'_> {
         expected_key: &CanonicalSameModuleCallableKeyV1,
         expected_identity: &CallableDeclarationIdentityV1,
         callback: impl for<'source> FnOnce(
-            ResolvedFunctionLoweringInputV1<'source>,
+            ResolvedOwnerLoweringInputV1<'source>,
             crate::mir::callable_semantic_batch::VerifiedResolvedCallableSourceIdentityV1,
         ) -> R,
     ) -> Result<R, NormalCallableSemanticPackageInstallIssueV1> {

@@ -17,7 +17,7 @@ This is a boundary design, not a selector or a caller switch.
 NormalCallableSemanticLoanPortV1
   -> existing-owner ingress receipt
        CallableSemanticSourceLedgerView
-       ResolvedFunctionLoweringInputV1
+       ResolvedOwnerLoweringInputV1
        optional profile-specific callable index/header
        owner / frame / scope brand
   -> source/facts logical issuer S0
@@ -45,7 +45,7 @@ The current host is concrete but incomplete for this boundary:
 NormalCallableSemanticLoanPortV1
   owns: raw child port + VerifiedNormalCallableSemanticSourceV1 borrow
   currently does: loan -> CallableSemanticLoweringState -> raw body lowering
-  currently does not: issue ResolvedFunctionLoweringInputV1 or callable
+  currently does not: issue ResolvedOwnerLoweringInputV1 or callable
                        Index/Header paired with the same owner/frame/scope
 ```
 
@@ -71,7 +71,7 @@ The bounded candidate is:
 existing source loan + installed catalog
   -> one private move-only ingress receipt
        exact ledger view
-       exact ResolvedFunctionLoweringInputV1
+       exact ResolvedOwnerLoweringInputV1
        optional exact callable index/header (only when the profile requires it)
        one owner/frame/scope identity
 ```

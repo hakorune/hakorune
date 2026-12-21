@@ -79,13 +79,13 @@ impl<'source> PrefixLocalFlow<'source> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<TaggedDynamicReadV1> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         if !matches!(self.locals.get(&binding), Some(StoredLocal::TaggedDynamic)) {
             return None;
         }
-        let flow = self.input.function().expression_source().value_flow()?;
+        let flow = self.input.core().expression_source().value_flow()?;
         let points = self.source_value_class_facts.as_ref()?;
         let value = points.proves_read(flow, site, binding)?;
         Some(TaggedDynamicReadV1 {

@@ -1,7 +1,7 @@
 //! Shared original field-use and payload-class source owner. Observation and
 //! class qualification grant no Home, slot lifetime or executable operation.
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 use crate::mir::resolved_semantics::{BindingKindV1, BindingRefV1, BodyExpressionShapeV1,
     BodyMeReceiverV1, CallableSemanticSourceLedgerView, ResolvedAssignmentTargetV1,
@@ -153,7 +153,7 @@ fn method_aliases(
 
 /// Census one selected method of the Box.
 pub(super) fn capture_method_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     method: FieldUseMethodV1,
     fields: &BTreeSet<Box<str>>,
     census: &mut BTreeMap<Box<str>, FieldUseCensusV1>,
@@ -197,7 +197,7 @@ pub(super) fn capture_method_v1(
             continue;
         };
         receiver_sites.insert(call.receiver_site().clone());
-        let original = input.function().method_call_source_v1(call.site())
+        let original = input.core().method_call_source_v1(call.site())
             .ok_or(OrdinaryNewCoSealIssueV1::BatchLoan)?;
         census.entry(field).or_default().calls.push((method, std::sync::Arc::clone(original)));
     }
@@ -254,7 +254,7 @@ pub(super) fn with_method_input_v1<R>(
     birth: Option<&super::VerifiedInstanceConstructorSemanticRowV1>,
     source: &crate::ast::ASTNode,
     method: FieldUseMethodV1,
-    f: impl FnOnce(ResolvedFunctionLoweringInputV1<'_>) -> R,
+    f: impl FnOnce(ResolvedOwnerLoweringInputV1<'_>) -> R,
 ) -> Result<R, OrdinaryNewCoSealIssueV1> {
     match method {
         FieldUseMethodV1::Selected { slot, .. } => batch
@@ -489,9 +489,9 @@ impl MapFieldPayloadSourceV1 {
     }
 }
 pub(super) fn original_payload_new_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>, value: &SourceExprSiteV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, value: &SourceExprSiteV1,
 ) -> Option<crate::mir::resolved_semantics::ResolvedNewExpressionSourceV1> {
-    let function = input.function();
+    let function = input.core();
     let site = if function.expression_source().construction(value).is_some() { value.clone() }
         else {
             let ResolvedLexicalRefV1::Local(binding) = function.variable_ref(value)? else { return None };
@@ -539,7 +539,7 @@ mod tests {
             let mut checked = 0;
             for declaration in batch.declarations() {
                 batch.with_lowering_input(declaration.batch_slot(), |input| {
-                    if !input.function().method_calls().any(|(_, call)| call.selector() == "push") { return; }
+                    if !input.core().method_calls().any(|(_, call)| call.selector() == "push") { return; }
                     let fields = BTreeSet::from([Box::<str>::from("values")]);
                     let mut census = BTreeMap::new();
                     capture_method_v1(input, FieldUseMethodV1::Selected { slot: declaration.batch_slot(), is_birth: false },

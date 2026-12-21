@@ -165,7 +165,7 @@ pub(super) fn lower_app_main_root_body_v1(
                         // the ordinary route above. A shape that would have needed it is
                         // refused by name rather than lowered through a second writer.
                         if arity0 && !static_local_route
-                            && input.function().method_calls().any(|(_, call)| {
+                            && input.core().method_calls().any(|(_, call)| {
                                 call.receiver()
                                     == ResolvedMethodCallReceiverSourceV1::QualifiedUnbound
                             })

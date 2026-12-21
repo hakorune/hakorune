@@ -285,7 +285,7 @@ fn current_owner_integer_call_child_keeps_exact_loan_and_refusal_boundaries() {
                 return;
             }
             let draft = product.draft.unwrap();
-            let call_site = input.function().method_calls().find(|(_, row)| row.selector() == "limit").unwrap().0;
+            let call_site = input.core().method_calls().find(|(_, row)| row.selector() == "limit").unwrap().0;
             let owned = crate::mir::resolved_semantics::OwnedExprSiteV1::new(input.owner(), call_site.clone());
             let original = draft.static_operand_call_source_at(input, &owned).unwrap().unwrap();
             for row in &draft.uses {
@@ -311,7 +311,7 @@ fn current_owner_integer_call_child_keeps_exact_loan_and_refusal_boundaries() {
                 _ => None,
             }).unwrap();
             assert!(std::rc::Rc::ptr_eq(retained, observed));
-            for binary in input.function().expression_source().binaries()
+            for binary in input.core().expression_source().binaries()
                 .filter(|row| row.operator() == crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Multiply) {
                 let ledger = &package.ordinary_new_claim_ledger;
                 let completion = ledger.completion_for_owner(input.owner()).expect("original Mul Home completion");

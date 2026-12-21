@@ -172,7 +172,7 @@ fn local_field_read_claims_object_alias_on_selected_new_home() {
                 let BodyExpressionShapeV1::FieldAccess { site, field, .. } = row else {
                     return None;
                 };
-                (field.as_ref() == "page" && input.function().expression_source().initializers()
+                (field.as_ref() == "page" && input.core().expression_source().initializers()
                     .any(|initializer| initializer.initializer_site() == Some(site)))
                     .then(|| OwnedExprSiteV1::new(input.owner(), site.clone()))
             });
@@ -276,7 +276,7 @@ fn local_field_read_claims_entry_receiver_read() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == "get")
                         .map(|(site, _)| (declaration.owner(), site.clone()))
@@ -415,7 +415,7 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == "probe")
                         .map(|(site, _)| (declaration.owner(), site.clone()))
@@ -520,14 +520,14 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
     package.batch().with_lowering_input(declaration.batch_slot(), |input| {
         let condition = plan.condition_source_v1(input).unwrap();
         let root = condition.nodes()[0].site().node();
-        let reads: Vec<_> = input.function().variable_refs().filter_map(|(site, reference)| {
+        let reads: Vec<_> = input.core().variable_refs().filter_map(|(site, reference)| {
             let crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) = reference else { return None; };
             site.node().segments().starts_with(root.segments()).then(|| (site.node().clone(), *binding))
         }).collect();
         assert_eq!(reads.len(), 1, "original carrier read; bound is a literal");
         assert!(original.matches_condition_reads_v1(root, reads.clone()));
         assert!(!original.matches_condition_reads_v1(root, reads.iter().skip(1).cloned()));
-        let other = input.function().variable_refs().find_map(|(_, reference)| match reference {
+        let other = input.core().variable_refs().find_map(|(_, reference)| match reference {
             crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) if *binding != reads[0].1 => Some(*binding),
             _ => None,
         }).expect("distinct original local binding");
@@ -542,7 +542,7 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
         assert!(matches!(condition.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LoopCondition {
             statement, condition: original, bundle, frame,
         } if statement == &loop_site && original == condition.nodes()[0].site()
-            && Some(bundle) == input.function().loop_region_bundle(&loop_site).ok()
+            && Some(bundle) == input.core().loop_region_bundle(&loop_site).ok()
             && frame.matches(plan.frame())));
         assert!(crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(input, &loop_site).is_err(), "Loop is not an If purpose");
     }).unwrap();

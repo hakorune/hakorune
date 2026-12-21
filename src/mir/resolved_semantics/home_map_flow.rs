@@ -398,7 +398,7 @@ struct MapOuterHome {
 /// the local at its point, and a home consumed inside a child subtree is
 /// marked in the parent's `outer` at the parent's entry index.
 pub(super) fn observe_map<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     destination: MapDestinationV1,
     keys: &[Box<str>],

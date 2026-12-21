@@ -10,7 +10,7 @@ use crate::mir::resolved_value_profile::expression_plan::{
 /// the plan has no postorder). The whole-expression lane reads it and
 /// neither rebuilds the plan nor stages again.
 pub(super) fn prepare_initializer_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     initializer: &super::super::ResolvedInitializerRelationV1,
     root: &OwnedExprSiteV1,
@@ -44,7 +44,7 @@ pub(super) fn prepare_initializer_v1<E>(
 }
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     initializer: &super::super::ResolvedInitializerRelationV1,
     whole: Option<&std::rc::Rc<ExpressionSourcePlanV1>>,
@@ -80,7 +80,7 @@ pub(super) fn observe<E>(
         return declined(statement.site(), 3);
     }
     if matches!(
-        input.function().expression_source().literal(site),
+        input.core().expression_source().literal(site),
         Some(ResolvedLiteralSourceV1::String(_))
     ) {
         locals.install_static_text(initializer.binding(), site.clone());
@@ -141,7 +141,7 @@ pub(super) fn observe<E>(
         &mut |call_site| {
             let checked_local_text_inputs = branch_text_ended
                 && call_site == &owned
-                && input.function().method_call_source_v1(call_site.site()).is_some_and(|call| {
+                && input.core().method_call_source_v1(call_site.site()).is_some_and(|call| {
                     !call.arguments().is_empty()
                         && call.arguments().iter().all(|argument| {
                             locals.static_text_reference(argument.site()).is_some()
@@ -424,7 +424,7 @@ fn declined<E>(statement: &SourceStmtSiteV1, gate: u32) -> Result<bool, E> {
 
 #[cfg(test)]
 pub(crate) fn observe_for_test<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     parameters: Vec<(
         u32,
         BindingRefV1,
@@ -453,7 +453,7 @@ pub(crate) fn observe_for_test<E>(
         if !matches!(statement.node(), ASTNode::Local { .. }) {
             continue;
         }
-        let initializer = input.function().expression_source().initializers()
+        let initializer = input.core().expression_source().initializers()
             .find(|row| matches!(row.declaration_site(), SourceBindingSiteV1::Local { statement: site, ordinal: 0 } if site == statement.site())).unwrap();
         let root = OwnedExprSiteV1::new(
             input.owner(),

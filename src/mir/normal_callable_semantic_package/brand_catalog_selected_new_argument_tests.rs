@@ -113,7 +113,7 @@ fn selected_new_arguments_admit_inventoried_call_result_local() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .find(|row| row.initializer_site() != Some(claims[0].core().site().site()))

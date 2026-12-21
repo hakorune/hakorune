@@ -4,7 +4,7 @@ use super::super::super::borrowed_formal_uses::BorrowedMulSideV1;
 use super::*;
 
 pub(super) fn capture_mul_return(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     draft: &BorrowedFormalUsesDraftV1,
     site: &SourceExprSiteV1,
 ) -> Result<Option<Rc<BorrowedMulSourceV1>>, String> {

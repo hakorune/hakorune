@@ -19,7 +19,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     SelectedNewArgumentKindV1, SelectedNewArgumentV1,
 };
@@ -132,7 +132,7 @@ fn classify_argument(
 /// stable class evidence; every unresolvable or unclaimed edge simply
 /// produces no row.
 pub(super) fn observe_receiver_call_sites(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     receiver_proof: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     selected: &super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
     claims: &super::result_class_claim::OrdinaryNewResultClassClaimsV1,
@@ -142,7 +142,7 @@ pub(super) fn observe_receiver_call_sites(
     let Some((receiver, box_row)) = receiver_proof else {
         return Ok(());
     };
-    let function = input.function();
+    let function = input.core();
     let owner = input.owner();
     for initializer in function.expression_source().initializers() {
         let Some(site) = initializer.initializer_site() else {

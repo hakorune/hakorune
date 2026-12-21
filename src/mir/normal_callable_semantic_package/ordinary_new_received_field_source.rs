@@ -67,7 +67,7 @@ impl ReceivedFieldReadSourceV1 {
                     && loan.corroborates_v1(input) && exclusion.as_ref().is_none_or(|exclusion|
                         exclusion.corroborates_result_read_v1(input, loan));
             }
-            let mut rows = input.function().expression_source().initializers().filter(|row| row.binding() == request.receiver);
+            let mut rows = input.core().expression_source().initializers().filter(|row| row.binding() == request.receiver);
             rows.next().is_some_and(|row| row.initializer_site() == Some(acquisitions[0].site())) && rows.next().is_none()
         }).map_err(|_| fault("received/caller-input"))?;
         if !exact || acquisitions.iter().any(|acquisition| acquisition.owner() != request.site.owner()) { return Err(fault("received/initializer")); }

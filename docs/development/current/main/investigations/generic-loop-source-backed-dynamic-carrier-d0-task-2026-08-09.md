@@ -261,7 +261,7 @@ Canonical flow:
 
 ```text
 VerifiedNormalCallableSourceIngressReceiptV1
-  -> ResolvedFunctionLoweringInputV1
+  -> ResolvedOwnerLoweringInputV1
   -> SourceBackedDynamicCallableIssuerV1
   -> CallableDynamicOriginLoweringStateV1
 

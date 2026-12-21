@@ -318,7 +318,7 @@ fn static_expression_input_retains_original_frames_and_atomic_cohort() {
     let mut refused = 0;
     for declaration in unready.batch().declarations() {
         unready.batch().with_lowering_input(declaration.batch_slot(), |input| {
-            for (site, call) in input.function().method_calls().filter(|(_, call)| call.selector() == "sink") {
+            for (site, call) in input.core().method_calls().filter(|(_, call)| call.selector() == "sink") {
                 let error = unready.ordinary_new_claim_ledger.borrowed_expression_actual_source_v1(
                     &OwnedExprSiteV1::new(input.owner(), site.clone()), 0, call.arguments()[0].site()).unwrap_err();
                 assert!(error.contains("borrowed-view/declared-object-class"), "{error}");

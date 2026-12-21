@@ -9,7 +9,7 @@ use super::{
     LocalCallObservationV1, LocalCallResultClassV1, OwnedExprSiteV1, SourceBindingSiteV1,
     SourceStmtSiteV1, StaticScalarCallClaimV1,
 };
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LocalCallRouteV1 {
@@ -80,7 +80,7 @@ impl LocalCallRouteV1 {
 /// structure and seals the arguments. `nested_lexical_i64` answers only for
 /// argument calls nested in a lexical call, from the same route question.
 pub(super) fn issue_routed_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,

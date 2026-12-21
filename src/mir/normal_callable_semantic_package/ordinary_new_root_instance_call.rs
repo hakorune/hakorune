@@ -7,7 +7,7 @@
 use super::lexical_instance_call::freeze;
 use super::OrdinaryNewClaimLedgerV1;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1;
 use crate::mir::normal_callable_semantic_package::physical_signature::{
     PhysicalCallableLaneRoleV1, VerifiedCallablePhysicalSignatureCohortV1,
@@ -88,7 +88,7 @@ pub(super) type RootInstanceCallDispositionSlotV1 =
 impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn issue_root_instance_call_dispositions(
         &mut self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         selected: &VerifiedSelectedCallableBatchMapV1,
         results: &VerifiedCallableResultContractCohortV1,
         signatures: &VerifiedCallablePhysicalSignatureCohortV1,
@@ -102,7 +102,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("root-instance-call-owner"));
             }
             let Some((site, call)) = input
-                .function()
+                .core()
                 .method_calls()
                 .find(|(site, _)| *site == terminal.call_site())
             else {
@@ -189,18 +189,18 @@ impl OrdinaryNewClaimLedgerV1 {
                 crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired { binding: home, site } if *home == binding => Some(site.site()),
                 _ => None,
             }) {
-                if input.function().local_result_read(call.receiver_site(), binding) != Some(exact) {
+                if input.core().local_result_read(call.receiver_site(), binding) != Some(exact) {
                     return Err(freeze("root-instance-call-reassignment"));
                 }
                 exact
             } else {
-                if input.function().assignment_targets().any(|(_, target)| {
+                if input.core().assignment_targets().any(|(_, target)| {
                     matches!(target, ResolvedAssignmentTargetV1::BindingRebind(rebound) if *rebound == binding)
                 }) {
                     return Err(freeze("root-instance-call-reassignment"));
                 }
                 let mut initializers = input
-                    .function()
+                    .core()
                     .expression_source()
                     .initializers()
                     .filter(|initializer| initializer.binding() == origin);

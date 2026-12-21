@@ -291,9 +291,9 @@ fn map_completion_retains_transfer_replacement_and_fault_successors() {
                 )
                 .unwrap()
                 .0,
-                input.function().lowering_roots().body_pair().scope()
+                input.core().lowering_roots().body_pair().scope()
             );
-            assert_eq!(map.target_function(), input.function().function_region());
+            assert_eq!(map.target_function(), input.core().function_region());
             assert!(crate::mir::resolved_control_flow::map_source_outward(
                 input,
                 map.site(),
@@ -632,7 +632,7 @@ fn map_preflight_keeps_non_map_numeric_locals_and_foreign_same_name_separate() {
             .with_lowering_input(declaration.batch_slot(), |input| {
                 numeric_bindings.extend(
                     input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .filter(|row| row.declared_type_name() == Some("i64"))

@@ -78,7 +78,7 @@ fn new_prefixes(
         .batch()
         .with_lowering_input(batch_slot, |input| {
             let owner = input.owner();
-            let function = input.function();
+            let function = input.core();
             let mut new_sites = BTreeMap::new();
             for initializer in function.expression_source().initializers() {
                 let Some(initializer_site) = initializer.initializer_site() else {

@@ -73,7 +73,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             return Ok(None);
         };
         Ok(crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1::original_null_v1(
-            input.function().expression_source(), &site,
+            input.core().expression_source(), &site,
         ))
     }
 

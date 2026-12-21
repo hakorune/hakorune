@@ -471,7 +471,7 @@ impl ExpressionOwnershipV1 {
 
 /// The observation carries immutable source facts, never a mutable Home set.
 pub(crate) fn attach_expression_entry_facts_v1<E>(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     observation: &mut LocalCallObservationV1,
     port: &mut impl FnMut(
         &OwnedExprSiteV1,
@@ -497,7 +497,7 @@ pub(crate) fn attach_expression_entry_facts_v1<E>(
 /// Both ordinary observations and retained raw argument calls borrow the same
 /// exact site contract. No result type grants an empty transfer contract.
 pub(crate) fn expression_entry_facts_at_v1<E>(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     actuals: &[crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1],
     borrowed_input: bool,

@@ -21,7 +21,7 @@ pub(in crate::mir) use static_eq_condition::contains_exact_lhs as contains_stati
 
 pub(super) fn observe_local_initializer<E>(
     operation: &mut Option<HomeExpressionPlanV1>,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     field_source: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
@@ -57,7 +57,7 @@ pub(super) fn observe_local_initializer<E>(
 }
 
 pub(super) fn observe_scalar_expression<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     required: Option<SourceScalarKind>,
@@ -95,7 +95,7 @@ pub(super) fn observe_scalar_expression<E>(
 
 fn observe_scalar_expression_with_operation<E>(
     operation: &mut Option<HomeExpressionPlanV1>,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     required: Option<SourceScalarKind>,
@@ -148,7 +148,7 @@ fn observe_scalar_expression_with_operation<E>(
     // Its original ordered actuals can be staged and projected before the
     // generic scalar preflight, which still owns composed expressions.
     if required.is_none_or(|kind| kind == SourceScalarKind::Integer)
-        && input.function().method_call(site).is_some()
+        && input.core().method_call(site).is_some()
     {
         if let Some(call) = local_call_flow::issue_current_owner_i64_direct_value_call(
             input,
@@ -202,7 +202,7 @@ fn observe_scalar_expression_with_operation<E>(
             std::rc::Rc::clone(plan.source())
         } else {
             let mut rows = input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .filter(|row| row.initializer_site() == Some(site));
@@ -283,7 +283,7 @@ pub(super) enum GuardedMulReturnV1 {
 /// static I64 call. This is disjoint from the borrowed-formal Mul authority;
 /// no call observation is published until the complete expression is proved.
 pub(super) fn observe_local_mul_return<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     statement: &SourceStmtSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -295,7 +295,7 @@ pub(super) fn observe_local_mul_return<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<GuardedMulReturnV1, E> {
     let Some(binary) = input
-        .function()
+        .core()
         .expression_source()
         .binary(site)
         .filter(|row| row.operator() == ResolvedBinaryOperatorV1::Multiply)
@@ -335,7 +335,7 @@ pub(super) fn observe_local_mul_return<E>(
 /// Generic scalar expressions still exclude Multiply. Child observations are
 /// staged until every original call child is available.
 pub(super) fn observe_guarded_mul_return<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     statement: &SourceStmtSiteV1,
     homes: &[LiveHomeV1],
@@ -347,7 +347,7 @@ pub(super) fn observe_guarded_mul_return<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<GuardedMulReturnV1, E> {
     let Some(binary) = input
-        .function()
+        .core()
         .expression_source()
         .binary(site)
         .filter(|row| row.operator() == ResolvedBinaryOperatorV1::Multiply)
@@ -362,7 +362,7 @@ pub(super) fn observe_guarded_mul_return<E>(
     }
     let mut calls = Vec::new();
     for child in [binary.lhs(), binary.rhs()] {
-        if input.function().method_call(child).is_some() {
+        if input.core().method_call(child).is_some() {
             let Some(call) = local_call_flow::issue_static_i64_value_call(
                 input,
                 statement,
@@ -397,7 +397,7 @@ fn normal_integer_mul_available() -> bool {
 /// Select only the new field-expression condition responsibility. Existing
 /// conditions with no eligible field receiver keep their original admission.
 pub(super) fn contains_source_request<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     static_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
@@ -425,18 +425,18 @@ pub(super) fn contains_source_request<E>(
 /// Verify the complete binary and sibling before the selected actual port
 /// observes anything. The physical packet remains a separate obligation.
 fn if_current_owner_ge_zero_call(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     root: &SourceExprSiteV1,
 ) -> Option<(SourceStmtSiteV1, SourceExprSiteV1)> {
     let if_site = input
-        .function()
+        .core()
         .with_if_region_for_condition(root, |row| row.site().clone())
         .ok()?;
-    let binary = input.function().expression_source().binary(root)?;
+    let binary = input.core().expression_source().binary(root)?;
     if binary.operator() != ResolvedBinaryOperatorV1::GreaterEqual
         || binary_children_v1(root, binary).is_none()
         || !matches!(
-            input.function().expression_source().literal(binary.rhs()),
+            input.core().expression_source().literal(binary.rhs()),
             Some(ResolvedLiteralSourceV1::Integer(0))
         )
         || issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
@@ -448,7 +448,7 @@ fn if_current_owner_ge_zero_call(
     {
         return None;
     }
-    let call = input.function().method_call(binary.lhs())?;
+    let call = input.core().method_call(binary.lhs())?;
     (call.receiver() == ResolvedMethodCallReceiverSourceV1::CurrentOwner
         && call.arguments().len() == 1)
         .then(|| (if_site, binary.lhs().clone()))
@@ -458,13 +458,13 @@ fn if_current_owner_ge_zero_call(
 /// selects only through the SAME exact CurrentOwner I64 source proof. Bool,
 /// Text and unknown call siblings keep their original unselected scope.
 fn profile_scope<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     order_compare: bool,
     static_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<StaticScalarCallClaimV1>, E>,
 ) -> Result<Option<bool>, E> {
-    if let Some(row) = input.function().expression_source().binary(site) {
+    if let Some(row) = input.core().expression_source().binary(site) {
         use ResolvedBinaryOperatorV1 as Op;
         if !matches!(
             row.operator(),
@@ -496,7 +496,7 @@ fn profile_scope<E>(
         return Ok(Some(left || right));
     }
     if input
-        .function()
+        .core()
         .method_calls()
         .any(|(observed, _)| observed == site)
     {
@@ -507,13 +507,13 @@ fn profile_scope<E>(
         );
     }
     if matches!(
-        input.function().expression_source().literal(site),
+        input.core().expression_source().literal(site),
         Some(
             crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(_)
                 | crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Bool(_)
         )
     ) || matches!(
-        input.function().variable_ref(site),
+        input.core().variable_ref(site),
         Some(ResolvedLexicalRefV1::Local(_))
     ) {
         return Ok(Some(false));
@@ -530,7 +530,7 @@ fn profile_scope<E>(
         shape.expression_shape(object),
         Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::Me { .. })
     );
-    let binding = match input.function().variable_ref(object) {
+    let binding = match input.core().variable_ref(object) {
         Some(ResolvedLexicalRefV1::Local(binding)) => binding,
         _ => match shape.expression_shape(object) {
             Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::Me {
@@ -591,7 +591,7 @@ mod tests {
             crate::mir::compiler::VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
         let input = source.root_function_input().unwrap();
         let binary = input
-            .function()
+            .core()
             .expression_source()
             .binaries()
             .find(|row| row.operator() == ResolvedBinaryOperatorV1::Multiply)
@@ -653,7 +653,7 @@ mod tests {
 /// The current Home state proves the entry receiver is still live; the lender
 /// alone checks the complete retained field-path expression before Completion.
 pub(super) fn observe_terminal_scalar_source<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     value: &SourceExprSiteV1,
     exit: &SourceStmtSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -664,7 +664,7 @@ pub(super) fn observe_terminal_scalar_source<E>(
         &site,
         BorrowedViewUseRequestV1::IntegerFieldArrayReturn { exit },
     )? || if let Some(receiver) = input
-        .function()
+        .core()
         .bindings()
         .find(|(_, row)| {
             matches!(
@@ -682,7 +682,7 @@ pub(super) fn observe_terminal_scalar_source<E>(
             )?
     } else {
         false
-    } || match input.function().variable_ref(value) {
+    } || match input.core().variable_ref(value) {
         Some(ResolvedLexicalRefV1::Local(binding)) => view_use(
             &site,
             BorrowedViewUseRequestV1::IntegerReturn { exit, binding },

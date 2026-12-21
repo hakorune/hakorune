@@ -4,23 +4,23 @@ use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
 
 pub(super) fn text_reference(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<(BindingRefV1, BindingRefV1)> {
-    let ResolvedLexicalRefV1::Local(binding) = input.function().variable_ref(site)? else {
+    let ResolvedLexicalRefV1::Local(binding) = input.core().variable_ref(site)? else {
         return None;
     };
     let OrdinaryObservation::Handle(root) = locals.observe(site)? else {
         return None;
     };
-    let super::super::BindingKindV1::Parameter { index } = input.function().binding(root)?.kind()
+    let super::super::BindingKindV1::Parameter { index } = input.core().binding(root)?.kind()
     else {
         return None;
     };
     (locals.is_self_rooted_handle(root)
         && input
-            .function()
+            .core()
             .declaration_binding(&SourceBindingSiteV1::Parameter { index })
             == Some(root))
     .then_some((binding, root))
@@ -28,7 +28,7 @@ pub(super) fn text_reference(
 
 /// An entry-formal read: a Text entry reference, else an untyped (opaque) entry formal.
 pub(super) fn entry_formal_reference(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<(BindingRefV1, BindingRefV1)> {
@@ -36,25 +36,25 @@ pub(super) fn entry_formal_reference(
 }
 
 pub(super) fn dynamic_formal_reference(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<(BindingRefV1, BindingRefV1)> {
     let binding = locals.opaque_formal_binding(site)?;
     let crate::mir::resolved_semantics::BindingKindV1::Parameter { index } =
-        input.function().binding(binding)?.kind()
+        input.core().binding(binding)?.kind()
     else {
         return None;
     };
     (input
-        .function()
+        .core()
         .declaration_binding(&SourceBindingSiteV1::Parameter { index })
         == Some(binding))
     .then_some((binding, binding))
 }
 
 pub(super) fn observe<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     call_site: &OwnedExprSiteV1,
     actuals: &[BorrowedCallActualCandidateV1],
@@ -241,7 +241,7 @@ pub(super) fn observe<E>(
 }
 
 fn qualify_observed_argument_v1<'flow, 'source, E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     call_site: &OwnedExprSiteV1,
     actual: &BorrowedCallActualCandidateV1,
@@ -488,7 +488,7 @@ fn retain_argument_calls_v1(
 
 #[cfg(test)]
 pub(crate) fn observe_for_test<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     parameters: Vec<(
         u32,
@@ -524,7 +524,7 @@ pub(crate) fn observe_for_test<E>(
 }
 
 pub(super) fn scalar_dynamic_demand_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     calls: &[LocalCallObservationV1],
     read: &SourceExprSiteV1,

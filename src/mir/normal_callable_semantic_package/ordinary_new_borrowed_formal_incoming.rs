@@ -4,7 +4,7 @@ use crate::mir::normal_callable_semantic_package::ObjectReturnCallQualificationV
 use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1;
 
 pub(in crate::mir::normal_callable_semantic_package) fn exact_bool_value_return_site_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> bool {
     input.body_shape().is_some_and(|shape| {
@@ -295,7 +295,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             | (CallableParameterDeclarationModeV1::StaticBoxMethod, crate::mir::callable_semantic_batch::ResolvedCallableDeclarationModeV1::StaticBoxMethod));
         let original_parameters = batch.with_lowering_input(contract.batch_slot, |input|
             input.owner() == contract.owner && contract.parameters.iter().all(|formal|
-                input.function().declaration_binding(&crate::mir::resolved_semantics::SourceBindingSiteV1::Parameter { index: formal.ordinal }) == Some(formal.binding)))
+                input.core().declaration_binding(&crate::mir::resolved_semantics::SourceBindingSiteV1::Parameter { index: formal.ordinal }) == Some(formal.binding)))
             .map_err(|_| BorrowedIncomingDraftErrorV1::BatchLoan)?;
         if key.namespace() != namespace || declaration.owner() != contract.owner || !same_mode
             || key.arity() as usize != contract.parameters.len() || !original_parameters
@@ -314,14 +314,14 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     let mut seen = std::collections::BTreeSet::new();
     let mut unvisited_omitted: std::collections::BTreeSet<_> = omitted_static_callers.keys().copied().collect();
     use crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1;
-    let mut collect = |caller: Option<OriginalCallSourceCallerV1<'_>>, input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>| -> Result<(), BorrowedIncomingDraftErrorV1> {
-            for (site, call) in input.function().method_calls() {
+    let mut collect = |caller: Option<OriginalCallSourceCallerV1<'_>>, input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>| -> Result<(), BorrowedIncomingDraftErrorV1> {
+            for (site, call) in input.core().method_calls() {
                 let owned = OwnedExprSiteV1::new(input.owner(), site.clone());
                 if let Some(caller) = caller {
                     caller.constructor_key_for_call(&owned, call)
                         .map_err(|_| BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()))?;
                 }
-                let method = input.function().method_call_source_v1(site)
+                let method = input.core().method_call_source_v1(site)
                     .filter(|row| std::ptr::eq(row.as_ref(), call)
                         && row.owner() == input.owner() && row.site() == site)
                     .ok_or_else(|| BorrowedIncomingDraftErrorV1::CallIdentity(owned.clone()))?;
@@ -526,7 +526,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         .zip(&contract.parameters)
                         .find_map(|(argument, formal)| match &formal.kind {
                             crate::mir::callable_parameter_contract::CallableParameterContractKindV1::DeclaredObject(class)
-                                if !formal.nullable_object && matches!(input.function().expression_source().literal(argument.site()),
+                                if !formal.nullable_object && matches!(input.core().expression_source().literal(argument.site()),
                                     Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Null)) =>
                                 Some((argument, class)),
                             _ => None,
@@ -556,7 +556,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         // the existing provider scalar ABI is not a LOCAL
                         // borrowed-transport capability. Decline the whole
                         // generic cohort, retaining every source observation.
-                        if legacy && !input.function().expression_source().initializers().any(|initializer|
+                        if legacy && !input.core().expression_source().initializers().any(|initializer|
                             initializer.initializer_site() == Some(site)) && !exact_bool_return {
                             unsupported_static_context.insert(*callee);
                         }
@@ -685,7 +685,7 @@ mod static_capability_tests;
 /// This issues no receiver inventory, incoming actual or physical permission.
 fn corroborate_stored_dispatch_v1(
     caller: crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1<'_>,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1,
     reference: &super::super::source::CallTargetReferenceV1,
     receiver: &super::super::source::StoredReceiverSourceV1,
@@ -712,7 +712,7 @@ fn corroborate_stored_dispatch_v1(
         None if receiver.parent_new.is_some() => return Err(invalid()),
         None => false,
     };
-    if !local_new && (input.function().binding(receiver.parent_binding)
+    if !local_new && (input.core().binding(receiver.parent_binding)
             .is_none_or(|row| row.kind() != crate::mir::resolved_semantics::BindingKindV1::Receiver)
         || !matches!(shape.expression_shape(&receiver.parent_site),
             Some(BodyExpressionShapeV1::Me { receiver: BodyMeReceiverV1::Lexical(binding), .. })

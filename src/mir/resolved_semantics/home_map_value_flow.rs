@@ -7,7 +7,7 @@ use super::*;
 /// live Home elements stay `MapCandidateNotCovered`; this slice never transfers
 /// a Home from an array element.
 pub(super) fn observe_array_elements<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
     locals: &mut PrefixLocalFlow<'_>,
     array_site: &SourceExprSiteV1,
@@ -95,7 +95,7 @@ pub(super) fn observe_array_elements<E>(
 /// Leaf entry/element source classification shared by map entry values and
 /// array elements. `None` keeps the caller's fail-closed boundary.
 pub(super) fn map_value_leaf(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<MapValueSource> {
@@ -113,7 +113,7 @@ pub(super) fn map_value_leaf(
         {
             Some(MapValueSource::MapLocal(root))
         }
-        _ => match input.function().expression_source().literal(site) {
+        _ => match input.core().expression_source().literal(site) {
             Some(ResolvedLiteralSourceV1::String(text)) => {
                 Some(MapValueSource::String(text.clone()))
             }
@@ -168,7 +168,7 @@ impl MapFieldInstallV1 {
 
 /// Use the original result-source census, never re-recognize a procedural set.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_field_install_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
@@ -226,7 +226,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_field_install
     else {
         return install_declined(input, statement, 6);
     };
-    if input.function().variable_ref(read)
+    if input.core().variable_ref(read)
         != Some(ResolvedLexicalRefV1::Local(source.receiver_v1().receiver()))
     {
         return install_declined(input, statement, 7);
@@ -319,15 +319,15 @@ impl MapFieldGetLocalV1 {
     /// This alone never permits a read or a non-null observation.
     fn matches_source_identity_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         uses: &crate::mir::resolved_semantics::CallableSemanticSourceLedgerView<'_>,
     ) -> bool {
         let get = self.source.get();
-        let exact = input.function().expression_source().sole_initializer(self.binding).is_some_and(|row| {
+        let exact = input.core().expression_source().sole_initializer(self.binding).is_some_and(|row| {
             row.initializer_site() == Some(self.site.site()) && row.declaration_site() == self.declaration()
         });
         input.owner() == self.site.owner() && self.binding.owner() == input.owner() && exact
-            && input.function().method_call_source_v1(self.site.site()).is_some_and(|original| std::sync::Arc::ptr_eq(original, get))
+            && input.core().method_call_source_v1(self.site.site()).is_some_and(|original| std::sync::Arc::ptr_eq(original, get))
             && uses.uncaptured_binding(self.binding) && uses.capture_demands().is_empty()
             && self.key.prior_homes() == self.prior_homes()
     }
@@ -340,7 +340,7 @@ impl MapFieldGetLocalV1 {
     /// (including a Provider call, which has no callee effect summary) refuses.
     fn region_is_passive_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         uses: &crate::mir::resolved_semantics::CallableSemanticSourceLedgerView<'_>,
         shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
     ) -> bool {
@@ -372,8 +372,8 @@ impl MapFieldGetLocalV1 {
                 Kind::Write => matches!(shape.expression_shape(&effect.site),
                     Some(Shape::FieldAccess { object, field, .. }) if is_me(&object) && field != map_field),
                 Kind::Call => {
-                    let Some(call) = input.function().method_call_source_v1(&effect.site) else { return false };
-                    if input.function().variable_ref(call.receiver_site()) == Some(ResolvedLexicalRefV1::Local(self.binding)) {
+                    let Some(call) = input.core().method_call_source_v1(&effect.site) else { return false };
+                    if input.core().variable_ref(call.receiver_site()) == Some(ResolvedLexicalRefV1::Local(self.binding)) {
                         return call.arity() == 0;
                     }
                     match shape.expression_shape(call.receiver_site()) {
@@ -395,7 +395,7 @@ impl MapFieldGetLocalV1 {
 
     /// A passive caller cannot replace, escape or mutate the supporting slot.
     /// This is source/lifetime evidence only, not execution or null exclusion.
-    pub(crate) fn matches_input(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+    pub(crate) fn matches_input(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
         let Some(shape) = input.body_shape() else {
             return false;
         };
@@ -407,7 +407,7 @@ impl MapFieldGetLocalV1 {
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_field_get_local_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     at: &OwnedExprSiteV1,
     declaration: &SourceBindingSiteV1,
     binding: BindingRefV1,
@@ -421,7 +421,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_field_get_loc
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Option<Result<(), HomePrefixUnavailableV1>>, E> {
-    let Some(original) = input.function().method_call_source_v1(at.site()) else {
+    let Some(original) = input.core().method_call_source_v1(at.site()) else {
         return Ok(None);
     };
     if original.selector() != "get" || original.arity() != 1 {
@@ -492,7 +492,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_field_get_loc
 
 /// Default-off (builder debug flag): which numbered check declined a Map field install.
 #[inline(never)]
-fn install_declined<E>(input: ResolvedFunctionLoweringInputV1<'_>, statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, check: u32) -> Result<bool, E> {
+fn install_declined<E>(input: ResolvedOwnerLoweringInputV1<'_>, statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, check: u32) -> Result<bool, E> {
     if crate::config::env::builder_debug_enabled() {
         eprintln!("[map-install] declined owner={:?} statement={:?} check={check}", input.owner(), statement.site());
     }

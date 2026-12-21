@@ -93,7 +93,7 @@ pub(super) fn initializer_core_i64_reads_require_original_producers_in_the_real_
                 .batch()
                 .with_lowering_input(contract.batch_slot, |input| {
                     let initializer = input
-                        .function()
+                        .core()
                         .expression_source()
                         .initializers()
                         .last()

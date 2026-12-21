@@ -1,6 +1,6 @@
 //! Main wrapper ingress resource, distinct from source-local Home/New.
 use super::NormalRuntimeInputSnapshotV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::instruction::InvokeOperation;
 use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1};
 use crate::mir::{
@@ -35,7 +35,7 @@ impl MainArgumentsEmissionV1 {
     /// Called only inside the original AppMain source loan after root selection.
     pub(super) fn emit(
         builder: &mut MirBuilder,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         identity: &CallableDeclarationIdentityV1,
         source: Rc<crate::mir::normal_callable_semantic_package::MainArgumentsSourceV1>,
         runtime: &NormalRuntimeInputSnapshotV1,

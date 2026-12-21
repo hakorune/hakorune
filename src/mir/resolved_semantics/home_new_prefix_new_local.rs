@@ -5,7 +5,7 @@ use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn observe_selected_new_local<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     write: super::super::assignment_source::ResolvedLocalWriteV1<'_>,
     owned: &OwnedExprSiteV1,
     selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
@@ -103,7 +103,7 @@ pub(super) fn observe_selected_new_local<E>(
 /// is derived from those same rows; qualified Text expressions borrow inputs.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn observe_new_arguments_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     new_site: &OwnedExprSiteV1,
     arity: usize,
     locals: &PrefixLocalFlow<'_>,
@@ -123,7 +123,7 @@ pub(super) fn observe_new_arguments_v1<E>(
     E,
 > {
     let source = input
-        .function()
+        .core()
         .expression_source()
         .construction(new_site.site());
     let Some(source) = source.filter(|source| {
@@ -166,7 +166,7 @@ pub(super) fn observe_new_arguments_v1<E>(
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             continue;
         }
-        let explicit_move = input.function().expression_source().moved(site).is_some();
+        let explicit_move = input.core().expression_source().moved(site).is_some();
         let observed = locals.observe_selected_argument(site, field_source)?;
         // Already-proved scalar leaves keep their exact old domain. Opaque
         // bindings/otherwise uncovered Text need their own original evaluation.
@@ -207,7 +207,7 @@ pub(super) fn observe_new_arguments_v1<E>(
                         moved.push(*binding);
                         // Only a local name or an explicit `move` names its own
                         // Home; other expressions merely bind a value to one.
-                        if explicit_move || input.function().variable_ref(site).is_some() {
+                        if explicit_move || input.core().variable_ref(site).is_some() {
                             transfer_sites.push(site.clone());
                         }
                     }

@@ -10,7 +10,7 @@ use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ast::{ASTNode, LiteralValue};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 use crate::mir::resolved_semantics::{
     BindingKindV1, BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, FunctionOwnerIdV1,
@@ -233,7 +233,7 @@ pub(super) fn issue_construction_source_v1(
     declaration: &ASTNode,
     birth: Option<(
         &crate::parser::ConstructorSourceIdV1,
-        ResolvedFunctionLoweringInputV1<'_>,
+        ResolvedOwnerLoweringInputV1<'_>,
         &super::instance_constructor_semantic::InstanceConstructorSourceDataV1,
     )>,
     provider_static_sources: Option<(
@@ -358,7 +358,7 @@ pub(super) fn issue_construction_source_v1(
         return Err(U::SourceRelationMissing);
     }
     plan.constructor = Some((source_id.clone(), input.owner()));
-    let function = input.function();
+    let function = input.core();
     let shape = input.body_shape().ok_or(U::SourceRelationMissing)?;
     if shape.owner() != input.owner() || input.forest().owners().count() != 1 {
         return Err(U::BodyFormUnsupported);
@@ -536,10 +536,10 @@ pub(super) fn issue_construction_source_v1(
             }
             ASTNode::Literal { value: LiteralValue::String(value), .. } =>
                 ConstructionStoreRhsV1::LiteralText(value.as_str().into()),
-            node if matches!(node, ASTNode::Variable { .. }) || input.function().expression_source().moved(row.value_site()).is_some() => {
+            node if matches!(node, ASTNode::Variable { .. }) || input.core().expression_source().moved(row.value_site()).is_some() => {
                 // `move <name>` is the only spelling that hands a `take` formal to the
                 // store (ownership.md rule 1); a bare name only borrows its formal.
-                let operand_site = input.function().expression_source().stored_value_operand(row.value_site()).clone();
+                let operand_site = input.core().expression_source().stored_value_operand(row.value_site()).clone();
                 let moved = &operand_site != row.value_site();
                 moved_operand = moved.then(|| operand_site.clone());
                 let binding = shape

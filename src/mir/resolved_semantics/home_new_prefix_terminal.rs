@@ -416,7 +416,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                 |ordinal: u32,
                                  site: &SourceExprSiteV1|
                                  -> Option<TerminalCallArgumentV1> {
-                                    match input.function().expression_source().literal(site) {
+                                    match input.core().expression_source().literal(site) {
                                         Some(ResolvedLiteralSourceV1::Integer(value)) => {
                                             return Some(TerminalCallArgumentV1::I64(*value));
                                         }
@@ -441,7 +441,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                     Some(TerminalCallArgumentV1::Map(owned))
                                 };
                             let arguments = input
-                                .function()
+                                .core()
                                 .direct_call_observations()
                                 .find(|(site, _)| *site == value.site())
                                 .and_then(|(_, row)| {
@@ -453,7 +453,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                 });
                             let arguments = arguments.or_else(|| {
                                 input
-                                    .function()
+                                    .core()
                                     .method_calls()
                                     .find(|(site, _)| *site == value.site())
                                     .and_then(|(_, row)| {
@@ -644,7 +644,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                                 // records the call site only
                                                 // and owns no callee, result
                                                 // class, or handoff authority.
-                                                if input.function().method_calls().any(
+                                                if input.core().method_calls().any(
                                             |(site, row)| {
                                                 *site == *value.site()
                                                     && matches!(

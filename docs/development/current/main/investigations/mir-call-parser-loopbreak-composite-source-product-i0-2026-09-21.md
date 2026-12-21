@@ -17,7 +17,7 @@ Decision: extend the existing LoopBreak source projector with one exact,
   resolver-branded body-role inventory for the selected direct source owner;
   keep the parser composite root as the next bounded source-product row.
 Source authority + canonical issuer: the same invocation's
-  ResolvedFunctionLoweringInputV1 source view, resolver forest/exit ledger,
+  ResolvedOwnerLoweringInputV1 source view, resolver forest/exit ledger,
   and CallableGenericLoopSourceFactsIssuerV1.
 Non-authority: RecipeItem/StmtRef/BodyId, AST/name/line rescan, LoopRouteContext,
   child-route inference, physical IDs, fallback, retry, or package filtering.

@@ -91,7 +91,7 @@ fn static_retention_main_literal_observation_uses_original_main_loan() {
         .batch()
         .with_lowering_input(main.batch_slot(), |input| {
             let (_, call) = input
-                .function()
+                .core()
                 .method_calls()
                 .find(|(key, _)| *key == site.site())
                 .unwrap();
@@ -312,7 +312,7 @@ fn static_retention_foreign_index_and_reissued_sibling_refuse() {
         .batch()
         .with_lowering_input(contract.batch_slot, |input| {
             let (_, source) = input
-                .function()
+                .core()
                 .method_calls()
                 .find(|(site, _)| *site == fact.call().site())
                 .unwrap();

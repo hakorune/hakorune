@@ -3,7 +3,7 @@
 use super::super::expression_plan::{prepare_value_evaluation_v1, qualify_text_evaluation_v1};
 use super::{
     ASTNode, BindingRefV1, FunctionOwnerIdV1, OrdinaryObservation, OwnedExprSiteV1,
-    PrefixLocalFlow, ResolvedFunctionLoweringInputV1, ResolvedLiteralSourceV1, SourceExprSiteV1,
+    PrefixLocalFlow, ResolvedOwnerLoweringInputV1, ResolvedLiteralSourceV1, SourceExprSiteV1,
     SourceStmtSiteV1,
 };
 
@@ -193,11 +193,11 @@ impl TerminalValueReturnV1 {
 /// binding classes come from the running local flow. Trivial scalar locals
 /// and i64-class forms are handled by `return_scalar` before this hook.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn terminal_returned_source(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> Option<TerminalReturnedSourceV1> {
-    match input.function().expression_source().literal(site) {
+    match input.core().expression_source().literal(site) {
         Some(ResolvedLiteralSourceV1::String(_)) => {
             return Some(TerminalReturnedSourceV1::StringLiteral);
         }
@@ -260,7 +260,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn terminal_returned_sou
 
 /// Borrow the original entry value at an exact Return; no scalar ABI grant.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn finite_entry_return<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     return_site: &SourceStmtSiteV1,
     value_site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
@@ -320,7 +320,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn finite_entry_return<E
 /// Seal one fresh Text result at its original ReturnValue destination. The
 /// existing residence-return path retains transfers of installed Text Homes.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_receiver_field_return_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, locals: &PrefixLocalFlow<'_>,
     homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
@@ -346,7 +346,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_receiver_fiel
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_text_return_expression_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
@@ -421,7 +421,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_text_return_e
             // probing it here must not demand scalar ingress ahead of that lane.
             // A Map element alias reads through its own checked StoredMapGet receiver.
             let stored_get = matches!(request.received, Some(crate::mir::resolved_semantics::home_new_prefix::ReceivedFieldReadRequestV1::StoredMapGet { .. }));
-            if !stored_get && input.function().binding(request.receiver).is_none_or(|binding|
+            if !stored_get && input.core().binding(request.receiver).is_none_or(|binding|
                 binding.kind() != crate::mir::resolved_semantics::BindingKindV1::Receiver) {
                 return text_return_declined(input, statement, 5);
             }
@@ -489,7 +489,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_text_return_e
 /// Selected storage Return never falls through to Fresh/object or scalar rules.
 /// Miss-path set/transfer remains unavailable until its Normal delta is qualified.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_stored_return_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     locals: &PrefixLocalFlow<'_>,
     homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
@@ -540,7 +540,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_stored_return
         };
         if installs.next().is_some()
             || homes.iter().any(|home| home.binding() == binding)
-            || input.function().variable_ref(value.site())
+            || input.core().variable_ref(value.site())
                 != Some(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(
                     binding,
                 ))
@@ -608,7 +608,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) use scalar_evaluation::o
 
 /// Default-off (builder debug flag): which numbered check declined a Text return expression.
 #[inline(never)]
-fn text_return_declined<T, E>(input: ResolvedFunctionLoweringInputV1<'_>, statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, check: u32) -> Result<Option<T>, E> {
+fn text_return_declined<T, E>(input: ResolvedOwnerLoweringInputV1<'_>, statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, check: u32) -> Result<Option<T>, E> {
     if crate::config::env::builder_debug_enabled() {
         eprintln!("[text-return] declined owner={:?} statement={:?} check={check}", input.owner(), statement.site());
     }
@@ -617,7 +617,7 @@ fn text_return_declined<T, E>(input: ResolvedFunctionLoweringInputV1<'_>, statem
 
 /// The same exact Return Call owns its source observation and current read.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_borrowed_call_return_v1<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>, locals: &PrefixLocalFlow<'_>,
     homes: &[super::super::LiveHomeV1],
     actuals: &mut impl FnMut(&OwnedExprSiteV1, super::super::BorrowedCallActualRequestV1<'_>)

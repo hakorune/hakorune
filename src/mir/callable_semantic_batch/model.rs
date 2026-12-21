@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 use crate::mir::resolved_semantics::{
     DeclaredInstanceCallEffectSourceDispositionV1, DeclaredInstanceCallSourceDispositionV1,
@@ -251,7 +251,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
     pub(crate) fn with_lowering_input<R>(
         &self,
         batch_slot: u32,
-        callback: impl for<'source> FnOnce(ResolvedFunctionLoweringInputV1<'source>) -> R,
+        callback: impl for<'source> FnOnce(ResolvedOwnerLoweringInputV1<'source>) -> R,
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
         self.with_lowering_input_and_method_source(batch_slot, |input, _| callback(input))
     }
@@ -262,7 +262,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
         &self,
         batch_slot: u32,
         owner: FunctionOwnerIdV1,
-        callback: impl for<'source> FnOnce(ResolvedFunctionLoweringInputV1<'source>) -> R,
+        callback: impl for<'source> FnOnce(ResolvedOwnerLoweringInputV1<'source>) -> R,
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
         self.with_lowering_input(batch_slot, |root| {
             if owner == root.owner() { return Ok(callback(root)); }
@@ -280,7 +280,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
         &self,
         batch_slot: u32,
         callback: impl for<'source> FnOnce(
-            ResolvedFunctionLoweringInputV1<'source>,
+            ResolvedOwnerLoweringInputV1<'source>,
             VerifiedResolvedCallableSourceIdentityV1,
         ) -> R,
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
@@ -300,7 +300,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
         &self,
         batch_slot: u32,
         callback: impl for<'source> FnOnce(
-            ResolvedFunctionLoweringInputV1<'source>,
+            ResolvedOwnerLoweringInputV1<'source>,
             Option<CallableMethodSourceObservationV1>,
         ) -> R,
     ) -> Result<R, ResolvedCallableSemanticBatchLoanErrorV1> {
@@ -316,7 +316,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
         &self,
         mut visit: impl for<'source> FnMut(
             u32,
-            ResolvedFunctionLoweringInputV1<'source>,
+            ResolvedOwnerLoweringInputV1<'source>,
         ) -> std::ops::ControlFlow<B>,
     ) -> Result<std::ops::ControlFlow<B>, ResolvedCallableSemanticBatchLoanErrorV1> {
         use std::ops::ControlFlow;
@@ -336,7 +336,7 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
     fn lowering_input_for_row<'source>(
         &'source self,
         semantic: &'source VerifiedResolvedCallableSemanticRowV1,
-    ) -> Result<ResolvedFunctionLoweringInputV1<'source>, ResolvedCallableSemanticBatchLoanErrorV1> {
+    ) -> Result<ResolvedOwnerLoweringInputV1<'source>, ResolvedCallableSemanticBatchLoanErrorV1> {
         // Batch issue checked the full syntax and parameter projection and
         // sealed this row against the same immutable parser source.
         let declaration = self
@@ -348,10 +348,10 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
                 || index.header_for_owner(semantic.owner).is_some()
         });
         let input = match callable_index {
-            Some(index) => ResolvedFunctionLoweringInputV1::from_exact_parts_with_callable_index(
+            Some(index) => ResolvedOwnerLoweringInputV1::from_exact_parts_with_callable_index(
                 declaration, &semantic.forest, &semantic.projection, index,
             ),
-            None => ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+            None => ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
                 declaration, &semantic.forest, &semantic.projection,
             ),
         }

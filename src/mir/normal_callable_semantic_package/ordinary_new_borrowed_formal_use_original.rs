@@ -29,10 +29,10 @@ struct OriginalFormalUseSourceV1
 }
 impl OriginalFormalUseSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn issue(
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         contract: &OwnedCallableParameterContractDeclarationV1,
     ) -> Result<Rc<Self>, BorrowedFormalUseDraftErrorV1> {
-        let function = input.function();
+        let function = input.core();
         if input.owner() != contract.owner
             || function.owner() != contract.owner
             || function
@@ -62,7 +62,7 @@ impl OriginalFormalUseSourceV1 {
             }
         }
 
-        let source_rows = function.core().data();
+        let source_rows = function.data();
         let reads = Rc::clone(&source_rows.variable_uses);
         let assignments = Rc::clone(&source_rows.assignment_targets);
         let return_plans = input.body_shape().and_then(|shape| {
@@ -146,7 +146,7 @@ impl OriginalFormalUseSourceV1 {
     }
     /// Original evaluation purposes select work before domain/use completion.
     /// A scalar SUM alone cannot activate a previously unsupported Return.
-    fn observe_scalar_expression_use_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>)
+    fn observe_scalar_expression_use_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>)
         -> Result<bool, BorrowedFormalUseDraftErrorV1> {
         use crate::mir::resolved_value_profile::expression_plan::{
             assignment_expression_source_plan_v1, condition_expression_source_plan_v1,
@@ -157,14 +157,14 @@ impl OriginalFormalUseSourceV1 {
         let Some(shape) = input.body_shape() else { return Ok(false) };
         let ledger = input.forest().callable_source_ledger(input.owner()).map_err(reject)?;
         let assignments = shape.assignment_sources().iter().filter(|assignment|
-            matches!(input.function().assignment_target(assignment.target_site()),
+            matches!(input.core().assignment_target(assignment.target_site()),
                 Some(ResolvedAssignmentTargetV1::FieldWrite { .. })))
             .map(|assignment| assignment_expression_source_plan_v1(&ledger, shape, assignment));
-        let conditions = input.function().if_region_sites()
+        let conditions = input.core().if_region_sites()
             .map(|site| condition_expression_source_plan_v1(input, site))
-            .chain(input.function().loop_sites()
+            .chain(input.core().loop_sites()
                 .map(|site| loop_condition_expression_source_plan_v1(input, site)));
-        let initializers = input.function().expression_source().initializers().filter(|row| row.initializer_site().is_some())
+        let initializers = input.core().expression_source().initializers().filter(|row| row.initializer_site().is_some())
             .map(|row| local_expression_source_plan_v1(&ledger, Some(shape), row));
         for plan in assignments.chain(conditions).chain(initializers) {
             let plan = plan.map_err(|_| BorrowedFormalUseDraftErrorV1::SourceIdentity)?;

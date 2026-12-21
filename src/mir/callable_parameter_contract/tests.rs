@@ -80,14 +80,14 @@ box InstanceApi {
             .with_lowering_input(declaration.batch_slot(), |input| {
                 assert_eq!(input.owner(), declaration.owner());
                 assert_eq!(
-                    input.function().function_origin(),
+                    input.core().function_origin(),
                     declaration.function_origin()
                 );
                 for parameter in declaration.parameters() {
                     assert_eq!(parameter.binding().owner(), declaration.owner());
                     assert_eq!(
                         input
-                            .function()
+                            .core()
                             .declaration_binding(&SourceBindingSiteV1::Parameter {
                                 index: parameter.ordinal(),
                             })
@@ -96,7 +96,7 @@ box InstanceApi {
                     );
                     assert_eq!(
                         input
-                            .function()
+                            .core()
                             .binding(parameter.binding())
                             .expect("exact resolved parameter")
                             .kind(),

@@ -197,7 +197,7 @@ pub(crate) struct OrdinaryNewResultClassClaimDraftV1 {
 /// `statements()` list misread a nested trailing `if`/`loop` return as
 /// the body tail.
 pub(in crate::mir::normal_callable_semantic_package) fn verified_value_return_sites(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
 ) -> Option<Vec<SourceExprSiteV1>> {
     let completion =
@@ -497,7 +497,7 @@ fn resolve_call_key_source(
 fn resolve_forward_local(
     binding: BindingRefV1,
     returned: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     body_shape: &VerifiedResolvedBodyShapeInventoryV1,
     caller_key: &CanonicalSameModuleCallableKeyV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -505,7 +505,7 @@ fn resolve_forward_local(
     field_write_claims: &super::field_write_claim::OrdinaryNewFieldWriteClaimsV1,
     declared_borrow: bool,
 ) -> Option<PendingExitV1> {
-    let function = input.function();
+    let function = input.core();
     let record = function.binding(binding)?;
     if !matches!(record.kind(), BindingKindV1::Local { .. }) {
         return None;
@@ -570,11 +570,11 @@ impl OrdinaryNewResultClassClaimDraftV1 {
     /// after solving. Other unclassifiable values drop the complete row.
     pub(crate) fn observe_function(
         &mut self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         key: &CanonicalSameModuleCallableKeyV1,
         declaration: VerifiedResolvedCallableSemanticDeclarationRefV1<'_>,
     ) {
-        let function = input.function();
+        let function = input.core();
         if declaration.owner() != input.owner() || declaration.function_origin() != function.function_origin() { return; }
         let batch_slot = declaration.batch_slot();
         let borrowed_result = declaration.borrowed_result();

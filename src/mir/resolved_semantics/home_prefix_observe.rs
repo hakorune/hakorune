@@ -170,7 +170,7 @@ impl<'source> PrefixLocalFlow<'source> {
         statement: &SourceStmtSiteV1,
     ) {
         use crate::mir::dynamic_operator_contract::DynamicOperatorValueClassV1 as Class;
-        let function = self.input.function();
+        let function = self.input.core();
         for binary in function.expression_source().binaries() {
             if function.source_site_inventory().containing_statement(binary.site()) != Some(statement)
                 || crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
@@ -205,7 +205,7 @@ impl<'source> PrefixLocalFlow<'source> {
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe(&self, site: &SourceExprSiteV1) -> Option<OrdinaryObservation> {
-        match self.input.function().expression_source().literal(site) {
+        match self.input.core().expression_source().literal(site) {
             Some(ResolvedLiteralSourceV1::Integer(value)) => {
                 return Some(OrdinaryObservation::Integer(*value));
             }
@@ -217,7 +217,7 @@ impl<'source> PrefixLocalFlow<'source> {
             }
             _ => {}
         }
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         match self.locals.get(&binding)? {
@@ -283,7 +283,7 @@ impl<'source> PrefixLocalFlow<'source> {
         // An explicit `move x` actual is the operand's own handle transfer.
         if let Some(moved) = self
             .input
-            .function()
+            .core()
             .expression_source()
             .moved(site)
         {
@@ -313,7 +313,7 @@ impl<'source> PrefixLocalFlow<'source> {
             return Ok(None);
         };
         let Some(ResolvedLexicalRefV1::Local(binding)) =
-            self.input.function().variable_ref(receiver.site())
+            self.input.core().variable_ref(receiver.site())
         else {
             return Ok(None);
         };
@@ -374,7 +374,7 @@ impl<'source> PrefixLocalFlow<'source> {
         site: &SourceExprSiteV1,
         homes: &[LiveHomeV1],
     ) -> Option<super::super::DirectLocalReadV1> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         let acquisition = match self.locals.get(&binding)? {
@@ -394,7 +394,7 @@ impl<'source> PrefixLocalFlow<'source> {
         &self,
         site: &SourceExprSiteV1,
     ) -> Option<(BindingRefV1, &super::super::OwnedExprSiteV1)> {
-        let ResolvedLexicalRefV1::Local(binding) = self.input.function().variable_ref(site)? else {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
             return None;
         };
         match self.locals.get(&binding)? {

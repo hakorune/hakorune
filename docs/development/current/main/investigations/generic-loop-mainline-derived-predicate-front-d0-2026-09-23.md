@@ -22,7 +22,7 @@ Decision: select the existing Main0 derived-predicate source profile
   finalize chain. BoxCount: one new admitted shape, no behavior change to
   the two landed profiles.
 Source authority + canonical issuer: same installed package/batch one-shot
-  App Main loan + ResolvedFunctionLoweringInputV1 Core; a bounded
+  App Main loan + ResolvedOwnerLoweringInputV1 Core; a bounded
   main0_derived_predicate syntax-Facts -> source-map -> LoopRecipeDraftV1
   co-seal mirroring compiler/main0_in_body_step_*; the portable producer
   alone issues Recipe keys; existing JoinSig/Completion owners retain

@@ -4,7 +4,7 @@ use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 pub(crate) fn issue_borrowed_nullable_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -31,7 +31,7 @@ pub(crate) fn issue_borrowed_nullable_local_call<E>(
         || loan.declaration() != &declaration
         || loan.support_root().owner() != input.owner()
         || !input
-            .function()
+            .core()
             .method_call(site.site())
             .is_some_and(|call| call.receiver_site() == loan.receiver())
         || !lexical_local_call::corroborate_local_initializer_v1(
@@ -69,7 +69,7 @@ pub(crate) fn issue_borrowed_nullable_local_call<E>(
 
 /// An expression result retains its real Return site and acquires no Home.
 pub(crate) fn issue_borrowed_nullable_return_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>, statement: &SourceStmtSiteV1,
+    input: ResolvedOwnerLoweringInputV1<'_>, statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1, prior_homes: &[LiveHomeV1],
     borrowed_arguments: &mut impl FnMut(&OwnedExprSiteV1, BorrowedCallActualRequestV1<'_>)
         -> Result<Option<BorrowedCallArgumentsV1>, E>,
@@ -84,7 +84,7 @@ pub(crate) fn issue_borrowed_nullable_return_call<E>(
         || !input.body_shape().is_some_and(|shape| shape.statements().iter().any(|row|
             matches!(row, crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site: original, value: Some(value) }
                 if original == statement && value == site.site())))
-        || !input.function().method_call(site.site()).is_some_and(|call| call.receiver_site() == loan.receiver())
+        || !input.core().method_call(site.site()).is_some_and(|call| call.receiver_site() == loan.receiver())
         || !lexical_local_call::corroborate_received_arguments_v1(input, site, &arguments) {
         return Ok(refusal());
     }

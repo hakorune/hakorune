@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, OwnedExprSiteV1,
@@ -25,14 +25,14 @@ use super::{BorrowedCompareSourceV1, BorrowedFormalUseDraftErrorV1, BorrowedForm
 /// or `me.<field>` whose declaration the entry-receiver proof resolves to a
 /// numeric-integer name. Anything else stays outside the draft profile.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn compare_operand_kind(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     site: &SourceExprSiteV1,
     static_operands: Option<&super::StaticOperandContextV1<'_>>,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     if !matches!(function.variable_ref(site), Some(ResolvedLexicalRefV1::Local(binding))
         if origins.contains_key(&binding))
     {
@@ -125,13 +125,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 /// Whether the sibling operand of a checked compare proves the logical
 /// Normal-Integer class without inspecting storage spelling.
 pub(super) fn normal_integer_operand(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     site: &SourceExprSiteV1,
 ) -> Result<bool, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     if matches!(
         function.expression_source().literal(site),
         Some(ResolvedLiteralSourceV1::Integer(_))
@@ -176,7 +176,7 @@ pub(super) fn normal_integer_operand(
 /// closure still proves block dominance; this draft admits only the exact
 /// guarded shape.
 pub(super) fn add_operand_kind(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -184,7 +184,7 @@ pub(super) fn add_operand_kind(
     guards: &BTreeMap<BindingRefV1, Vec<SourceNodeSiteV1>>,
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     let mut matching = function
         .expression_source()
         .binaries()
@@ -236,22 +236,22 @@ pub(super) fn add_operand_kind(
 /// admitted compare proves nothing about class, lifetime or the Integer
 /// lane — the false successor supplies non-null only.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn null_compare_operand_kind(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     null_compare_operand_within_v1(input, site, |binary| {
-        input.function().with_if_region_for_condition(binary, |_| ()).is_ok()
+        input.core().with_if_region_for_condition(binary, |_| ()).is_ok()
     })
 }
 
 /// Read the original comparison occurrence. The caller proves its containing
 /// condition; only the whole-If caller uses the result as a dominance guard.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn null_compare_operand_within_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     contains_comparison: impl FnOnce(&SourceExprSiteV1) -> bool,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     let mut matching = function
         .expression_source()
         .binaries()
@@ -313,11 +313,11 @@ pub(super) fn use_dominated_by_if(use_node: &SourceNodeSiteV1, guard: &SourceNod
 }
 
 pub(super) fn loop_condition_operand_kind_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
     use crate::mir::resolved_semantics::ResolvedLoopPlacementV1;
-    let function = input.function();
+    let function = input.core();
     let mut found = None;
     for loop_site in function.loop_sites() {
         let placement = function

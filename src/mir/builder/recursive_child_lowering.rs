@@ -248,7 +248,7 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
         crate::mir::normal_callable_semantic_package::OwnedArrayLifecycleSourceLoanV1<'port>,
     >,
     pub(in crate::mir::builder) source_input:
-        Option<crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'port>>,
+        Option<crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'port>>,
     /// Existing source Loop product retained only while one scheduled child
     /// lowers; its checked argument frames remain owned by that product.
     pub(in crate::mir::builder) active_source_loop_product:

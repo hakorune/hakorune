@@ -404,7 +404,7 @@ closed with the S2A coverage receipt below.
 
 - Extend the existing projector test sibling with exactly one parsed
   nested-`IfThen` source shape from S2A. Navigate through the existing
-  `ResolvedFunctionLoweringInputV1`/`FunctionSourceViewV1` path and co-seal the
+  `ResolvedOwnerLoweringInputV1`/`FunctionSourceViewV1` path and co-seal the
   resolver-issued outer/inner forest, exact source sites, `BindingRefV1` pair,
   function/source-kind/frame identity, and a test-only facts identity receipt
   in one private non-`Clone` witness. This does not create the future neutral

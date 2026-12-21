@@ -575,7 +575,7 @@ fn static_entry_refuses_same_shaped_reissued_incoming_rc() {
     let reissued = package
         .batch()
         .with_lowering_input(main.batch_slot(), |input| {
-            let (_, call) = input.function().method_calls().next().unwrap();
+            let (_, call) = input.core().method_calls().next().unwrap();
             package
                 .source_static_claims_for_test
                 .incoming_source(

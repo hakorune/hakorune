@@ -287,7 +287,7 @@ fn retained_dynamic_argument_result_v1(
 
 /// Lend the original expression before its owned result is qualified.
 pub(in crate::mir::normal_callable_semantic_package) fn prospective_computed_argument_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     pending: &PendingBorrowedFormalActualsV1,
     site: &OwnedExprSiteV1,
@@ -361,7 +361,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prospective_computed_arg
 /// The covered observer selects original Text source roles in the same pending
 /// argument product. Core results and local/reference reads keep distinct proof.
 pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     pending: &PendingBorrowedFormalActualsV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -372,7 +372,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
     if input.owner() != site.owner() {
         return Err(freeze("borrowed-static/core-source-identity"));
     }
-    let Some(call) = input.function().method_call_source_v1(site.site()) else {
+    let Some(call) = input.core().method_call_source_v1(site.site()) else {
         return Ok(None);
     };
     let Some(arg) = call
@@ -469,7 +469,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn observed_argument_source
             return Ok(None);
         }
         if !input
-            .function()
+            .core()
             .method_call_source_v1(arg.site())
             .is_some_and(|method| std::sync::Arc::ptr_eq(method, core.source().source()))
         {
@@ -568,7 +568,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_text_entry_read_v1(
 pub(in crate::mir::normal_callable_semantic_package) fn lend_field_array_text_entry_read_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &OwnedExprSiteV1,
     source: &crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1,
     plan: &Rc<ExpressionSourcePlanV1>,
@@ -618,7 +618,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_field_array_text_en
 /// Retain qualification in the SAME pending ordinal as its original source.
 /// Repeated completion within one observation reuses the exact current frame.
 pub(in crate::mir::normal_callable_semantic_package) fn lend_expression_core_source_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     plan: &Rc<ExpressionSourcePlanV1>,
@@ -646,7 +646,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_expression_core_sou
 }
 
 fn lend_core_text_entry_receiver_read_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: &PreparedBorrowedFormalIngressV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     plan: &Rc<ExpressionSourcePlanV1>,
@@ -682,7 +682,7 @@ fn lend_core_text_entry_receiver_read_v1(
         }
         return Ok(None);
     };
-    let Some(flow) = input.function().expression_source().value_flow() else {
+    let Some(flow) = input.core().expression_source().value_flow() else {
         if debug {
             eprintln!(
                 "[core-entry-read] site={:?} source value flow unavailable",
@@ -694,7 +694,7 @@ fn lend_core_text_entry_receiver_read_v1(
     let Some(root) = flow
         .read(source.receiver_site(), binding)
         .and_then(|value| {
-            flow.alias_entry_origin(value, |site| input.function().variable_ref(site))
+            flow.alias_entry_origin(value, |site| input.core().variable_ref(site))
         })
     else {
         if debug {

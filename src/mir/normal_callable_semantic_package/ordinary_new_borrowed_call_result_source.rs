@@ -6,7 +6,7 @@ use super::static_source::{
     validate_static_source_actuals_v1,
 };
 use super::*;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::result_contract::CompletedCallResultSourceV1;
 use crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
@@ -51,14 +51,14 @@ impl OrdinaryArgumentCallSourceV1 {
     }
     pub(super) fn validate_input_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         prepared: &PreparedBorrowedFormalIngressV1,
         contracts: Option<&crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1>,
     ) -> Result<(), String> {
         let reject = || freeze("borrowed-actual/text-call-source-identity");
         if input.owner() != self.call_site().owner()
             || !input
-                .function()
+                .core()
                 .method_call_source_v1(self.call_site().site())
                 .is_some_and(|method| std::sync::Arc::ptr_eq(method, &self.method))
         {
@@ -241,9 +241,9 @@ impl OrdinaryResultSourceLoanV1 {
             OrdinaryResultOriginV1::Instance { source, .. } => source.target(),
         }
     }
-    pub(crate) fn corroborates_input_v1(&self, input: ResolvedFunctionLoweringInputV1<'_>) -> bool {
+    pub(crate) fn corroborates_input_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
         let Some(call) = input
-            .function()
+            .core()
             .method_call_source_v1(self.call_site().site())
         else {
             return false;

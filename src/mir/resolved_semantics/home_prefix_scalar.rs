@@ -233,7 +233,7 @@ impl PrefixLocalFlow<'_> {
         let OrdinaryObservation::TrivialLocal(binding, Some(kind)) = observed? else {
             return None;
         };
-        let function = self.input.function();
+        let function = self.input.core();
         let Some(flow) = function.expression_source().value_flow() else {
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[scalar-read] {site:?} no value flow");
@@ -317,7 +317,7 @@ impl PrefixLocalFlow<'_> {
                 SourceScalarKind::Integer => frame.is_i64(),
                 SourceScalarKind::Bool => frame.is_bool(),
             };
-            let function = self.input.function();
+            let function = self.input.core();
             let flow = function.expression_source().value_flow()?;
             // A completed source rebind is its own producer, including `x = x`.
             // Preserve it before following aliases; it is never an initializer.

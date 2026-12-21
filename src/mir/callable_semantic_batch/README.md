@@ -16,7 +16,7 @@ VerifiedFinalCallableProgramSourceV1
 The issuer traverses the complete final-anchor declaration loan, calls
 `resolve_selected_callable_forests` once, verifies every root/profile/source
 projection, and only then publishes the non-Clone batch. Callers may borrow an
-exact `ResolvedFunctionLoweringInputV1` inside a scoped callback; they cannot
+exact `ResolvedOwnerLoweringInputV1` inside a scoped callback; they cannot
 move out syntax, the parameter catalog, a forest, or a projection.
 The lowering loan also borrows the same row's resolver-issued body shape,
 including ordered Map EntryValue relations. The batch issuer has already

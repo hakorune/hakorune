@@ -19,7 +19,7 @@ effect and consumed once by a DirectAccum lowering facade inside the existing
 unpublished compile candidate.
 
 ```text
-ResolvedFunctionLoweringInputV1 + exact source/frame
+ResolvedOwnerLoweringInputV1 + exact source/frame
   -> VerifiedDirectAccumSingletonObservationV1
   -> VerifiedDirectAccumPolicyHandoffV1
   -> CanonicalDirectAccumPlanV1

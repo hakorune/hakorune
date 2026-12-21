@@ -76,7 +76,7 @@ fn real_bin_size_if_condition_uses_checked_formal_source_for_home() {
                         Segment::Body(2),
                     ]),
                 );
-                input.function().if_region_bundle(&site).is_ok()
+                input.core().if_region_bundle(&site).is_ok()
             })
             .unwrap();
         outcomes.push((name, home, selected, bundle));

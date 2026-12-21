@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, OwnedExprSiteV1,
@@ -25,7 +25,7 @@ use super::{
 /// envelope's integer sibling; a `.set` on any other receiver surface or a
 /// different argument position stays `UnresolvedArgument`.
 pub(super) fn array_element_value_kind(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
@@ -39,7 +39,7 @@ pub(super) fn array_element_value_kind(
     binding: BindingRefV1,
     context: Option<&super::BorrowedFormalSourceUseContextV1<'_>>,
 ) -> Result<Option<BorrowedFormalUseDraftKindV1>, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     if call.owner() != input.owner() || call.selector() != "set" || call.arity() != 2 {
         return Ok(None);
     }
@@ -111,12 +111,12 @@ pub(super) fn array_element_value_kind(
 /// is not a `normal_integer_operand` widening: it names only the exact
 /// proven `.get` initializer, never a `Dynamic` element type.
 fn get_result_index(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     constructors: &VerifiedInstanceConstructorSemanticBatchV1,
     receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
     site: &SourceExprSiteV1,
 ) -> Result<bool, BorrowedFormalUseDraftErrorV1> {
-    let function = input.function();
+    let function = input.core();
     let Some(ResolvedLexicalRefV1::Local(binding)) = function.variable_ref(site) else {
         return Ok(false);
     };
@@ -201,12 +201,12 @@ impl GuardedFormalFieldIndexV1 {
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn matches_source(
-        &self, input: ResolvedFunctionLoweringInputV1<'_>, index: &SourceExprSiteV1,
+        &self, input: ResolvedOwnerLoweringInputV1<'_>, index: &SourceExprSiteV1,
         binding: BindingRefV1, root: BindingRefV1,
     ) -> bool {
         self.access.owner() == input.owner() && self.access.site() == index
             && self.binding == binding && self.formal == root
-            && input.function().variable_ref(self.receiver.site()) == Some(ResolvedLexicalRefV1::Local(binding))
+            && input.core().variable_ref(self.receiver.site()) == Some(ResolvedLexicalRefV1::Local(binding))
             && input.body_shape().is_some_and(|shape| matches!(shape.expression_shape(index),
                 Some(BodyExpressionShapeV1::FieldAccess { object, .. }) if object == self.receiver.site()))
             && use_dominated_by_if(index.node(), &self.guard)
@@ -214,7 +214,7 @@ impl GuardedFormalFieldIndexV1 {
 }
 
 fn guarded_field_index_value(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     origins: &BTreeMap<BindingRefV1, BindingRefV1>,
     null_guards: &BTreeMap<BindingRefV1, Vec<SourceNodeSiteV1>>,
     integer_guards: &BTreeMap<BindingRefV1, Vec<std::rc::Rc<super::guarded_actual::CheckedIntegerGuardV1>>>,
@@ -231,7 +231,7 @@ fn guarded_field_index_value(
     let Some(shape) = input.body_shape() else { return Ok(None); };
     let Some(BodyExpressionShapeV1::FieldAccess { object, .. }) = shape.expression_shape(index)
         else { return Ok(None); };
-    let Some(ResolvedLexicalRefV1::Local(receiver)) = input.function().variable_ref(object)
+    let Some(ResolvedLexicalRefV1::Local(receiver)) = input.core().variable_ref(object)
         else { return Ok(None); };
     let Some(root) = origins.get(&receiver).copied() else { return Ok(None); };
     let Some(BorrowedFormalUseDraftKindV1::FieldReadOperand { site: access }) =

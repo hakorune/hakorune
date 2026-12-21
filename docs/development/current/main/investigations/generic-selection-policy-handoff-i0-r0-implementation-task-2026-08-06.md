@@ -14,7 +14,7 @@ post-loop return BindingRef relation in one issuer.
 ## Allowed slice
 
 ```text
-ResolvedFunctionLoweringInputV1
+ResolvedOwnerLoweringInputV1
   -> sole Generic G0 source projector / handoff issuer
   -> existing Generic G0 policy admission
   -> existing row normalization / Ready assembler / selector tests only

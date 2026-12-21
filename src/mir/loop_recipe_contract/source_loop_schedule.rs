@@ -2,7 +2,7 @@
 //! expression evaluator or new execution permission lives in this owner.
 use super::{ids::*, schema_v2::*, source_loop_v2::{reject, Summary, Source, SourceLoopItemV2, SourceLoopValueV2},
     source_loop_execution::SourceLoopEvaluationLifecycleV2, typed_schema_v2::VerifiedLoopRecipeV2};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{BindingRefV1, OwnedExprSiteV1, ResolvedIfRegionBundleV1,
     ResolvedExitRecordV1, ResolvedExitSiteV1, ResolvedExitOriginV1,
     ResolvedControlTransferV1, SourceStmtSiteV1};
@@ -226,7 +226,7 @@ impl SourceLoopScheduleDraftV2 {
         };
         *end = total;
     }
-    pub(super) fn finish(self, input: ResolvedFunctionLoweringInputV1<'_>, source: &Summary,
+    pub(super) fn finish(self, input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary,
         recipe: &VerifiedLoopRecipeV2, execution: &[SourceLoopEvaluationLifecycleV2],
         values: &[SourceLoopValueV2], control: &[SourceLoopItemV2], bindings: &BTreeMap<BindingRefV1, LoopBindingKeyV1>,
     ) -> Result<VerifiedSourceLoopScheduleV2, String> {
@@ -248,7 +248,7 @@ mod child;
 struct ScheduleCheck<'a, 'source> {
     draft: &'a SourceLoopScheduleDraftV2,
     recipe: &'a LoopRecipeV2,
-    input: ResolvedFunctionLoweringInputV1<'source>,
+    input: ResolvedOwnerLoweringInputV1<'source>,
     source: &'a Summary,
     bindings: &'a BTreeMap<BindingRefV1, LoopBindingKeyV1>,
     values: &'a [SourceLoopValueV2],
@@ -566,7 +566,7 @@ impl ScheduleCheck<'_, '_> {
                     if block.items.get(position) != Some(item) || !self.items.insert(*item)
                         || self.frames.last() != Some(condition) { return Err(reject("schedule-if-order")); }
                     let frame = &self.draft.frames[*condition];
-                    if frame.items.end != position || self.input.function().if_region_bundle(site).ok() != Some(bundle)
+                    if frame.items.end != position || self.input.core().if_region_bundle(site).ok() != Some(bundle)
                         || !matches!(frame.prefix(), Prefix::BoolCondition { .. }) || frame.prefix.statement() != site
                         || !matches!(self.recipe.items[item.raw() as usize].item,
                             LoopRecipeItemV2::If { condition: value, then_block: yes, else_block: no }
@@ -672,8 +672,8 @@ impl ScheduleCheck<'_, '_> {
                     self.control.push((source.site.clone(), *item)); position = operations.end + 1; alive = false;
                 }
                 SourceLoopScheduledStepV2::Exit { item, site, record, port, exit } => {
-                    let original = self.input.function().resolved_exit(&ResolvedExitSiteV1::Statement(site.clone()));
-                    let target = self.input.function().loop_region_bundle(self.source.source.site())
+                    let original = self.input.core().resolved_exit(&ResolvedExitSiteV1::Statement(site.clone()));
+                    let target = self.input.core().loop_region_bundle(self.source.source.site())
                         .map_err(|_| reject("schedule-exit-target"))?.loop_pair().region();
                     let (kind, expected) = match (record.origin(), record.transfer()) {
                         (ResolvedExitOriginV1::ExplicitBreak, ResolvedControlTransferV1::Break { target_loop }) if target_loop == target =>
@@ -701,7 +701,7 @@ impl ScheduleCheck<'_, '_> {
 }
 
 #[cfg(test)]
-pub(super) fn assert_original_schedule_for_test(input: ResolvedFunctionLoweringInputV1<'_>,
+pub(super) fn assert_original_schedule_for_test(input: ResolvedOwnerLoweringInputV1<'_>,
     product: &super::source_loop_v2::VerifiedSourceLoopRecipeProductV2,
 ) {
     let original = &product.schedule().0;

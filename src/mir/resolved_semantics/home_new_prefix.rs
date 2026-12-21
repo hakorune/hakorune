@@ -17,7 +17,7 @@ use super::{
     VerifiedInstanceEntryHomeLoanV1,
 };
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 
 use crate::mir::normal_callable_semantic_package::ObjectReturnCallQualificationV1;
 use crate::mir::resolved_control_flow::{
@@ -373,7 +373,7 @@ use scan::{scan_statement_flow, PrefixWalkContext};
 /// One source walk supplies both New-failure prefixes and terminal ownership.
 /// The caller must take the terminal from the Completion verified on this input.
 pub(crate) fn scan_new_home_flow<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     selected: &BTreeMap<OwnedExprSiteV1, BindingRefV1>,
     parameters: impl IntoIterator<
         Item = (
@@ -437,7 +437,7 @@ pub(crate) fn scan_new_home_flow<E>(
     let mut argument_observations = BTreeMap::new();
     let mut result_prefixes = BTreeMap::new();
     let mut no_displaced_homes = Vec::new();
-    let function = input.function();
+    let function = input.core();
     // Capture demands are never covered by an entry loan — they keep the
     // named unavailability either way. A receiver demand is covered only by
     // the sole Home ABI issuer's loan for this exact declaration.
@@ -659,7 +659,7 @@ pub(in crate::mir) type PluginHomeCallsV1 = BTreeMap<
 
 /// Observe the selected producer at its resolved lexical result destination.
 fn observe_external_write_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     write: super::ResolvedLocalWriteV1<'_>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,

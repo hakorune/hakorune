@@ -3,7 +3,7 @@ use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
 pub(crate) fn issue_mixed_local_call<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
     site: &OwnedExprSiteV1,
     declaration: SourceBindingSiteV1,
@@ -30,7 +30,7 @@ pub(crate) fn issue_mixed_local_call<E>(
         || loan.declaration() != &declaration
         || loan.support().owner() != input.owner()
         || !input
-            .function()
+            .core()
             .method_call(site.site())
             .is_some_and(|call| call.receiver_site() == loan.receiver())
         || !lexical_local_call::corroborate_local_initializer_v1(

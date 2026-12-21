@@ -37,7 +37,7 @@ pub(super) fn call_site_of(
                 .batch()
                 .with_lowering_input(declaration.batch_slot(), |input| {
                     input
-                        .function()
+                        .core()
                         .method_calls()
                         .find(|(_, call)| call.selector() == selector)
                         .map(|(site, _)| (declaration.owner(), site.clone()))
@@ -161,7 +161,7 @@ fn lexical_i64_call_claims_parameter_argument() {
         .batch()
         .with_lowering_input(declaration.batch_slot(), |input| {
             input
-                .function()
+                .core()
                 .declaration_binding(&SourceBindingSiteV1::Parameter { index: 0 })
         })
         .expect("lowering input");

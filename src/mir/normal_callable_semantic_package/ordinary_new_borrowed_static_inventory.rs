@@ -43,7 +43,7 @@ impl StaticIncomingContextV1<'_> {
         caller: impl Into<crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1<'caller>>,
         site: &OwnedExprSiteV1,
         source: &VerifiedResolvedMethodCallSourceV1,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         omitted: &BTreeMap<FunctionOwnerIdV1, CanonicalSameModuleCallableKeyV1>,
         selected: &super::super::super::VerifiedSelectedCallableBatchMapV1,
         contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -102,7 +102,7 @@ impl StaticIncomingContextV1<'_> {
                 self.claims.incoming_source(caller, site, source, selected, contracts, Some(omitted), self.main)?
                     .ok_or_else(|| freeze("borrowed-static/claim-unavailable"))?
             };
-            let original_method = input.function().method_call_source_v1(site.site())
+            let original_method = input.core().method_call_source_v1(site.site())
                 .ok_or_else(|| freeze("borrowed-static/original-method-source"))?;
             if input.owner() != site.owner() || !std::ptr::eq(original_method.as_ref(), source) {
                 return Err(freeze("borrowed-static/original-method-source"));

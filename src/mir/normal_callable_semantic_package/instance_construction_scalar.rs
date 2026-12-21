@@ -1,7 +1,7 @@
 //! Existing scalar store-fold helpers under the sole construction issuer.
 use super::{ConstructionStoreRhsV1, ConstructionStoreV1, ConstructionUnavailableV1};
 use crate::ast::{ASTNode, LiteralValue};
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, BodyExpressionShapeV1, BodyMeReceiverV1, OwnedExprSiteV1,
     SourceExprSiteV1, VerifiedResolvedBodyShapeInventoryV1,
@@ -67,7 +67,7 @@ pub(super) fn me_field_read_row(
 /// rows the caller registers (operand site plus any `me` site) and the
 /// `me` receiver sites the store must observe at take time.
 pub(super) fn scalar_literal_operand(
-    input: &ResolvedFunctionLoweringInputV1<'_>,
+    input: &ResolvedOwnerLoweringInputV1<'_>,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     receiver: BindingRefV1,
     object_id: CanonicalObjectIdV1,

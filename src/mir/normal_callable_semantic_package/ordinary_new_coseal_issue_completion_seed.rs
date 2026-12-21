@@ -3,7 +3,7 @@ use super::super::super::physical_header::CallablePhysicalHeaderIssueV1;
 use super::super::lexical_instance_call::BorrowedResultCohortV1;
 use super::*;
 use crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticDeclarationRefV1;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_control_flow::verify_function_completion_v1;
 use crate::mir::resolved_control_flow::{
     FunctionCompletionVerificationErrorV1, VerifiedFunctionCompletionV1,
@@ -11,7 +11,7 @@ use crate::mir::resolved_control_flow::{
 use crate::mir::resolved_semantics::home_new_prefix::issue_terminal_integer_literal_return_from_completion_v1;
 
 pub(super) fn issue_plain_completion(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     declaration: VerifiedResolvedCallableSemanticDeclarationRefV1<'_>,
     selected: &VerifiedSelectedCallableBatchMapV1,
     seed_completion: bool,

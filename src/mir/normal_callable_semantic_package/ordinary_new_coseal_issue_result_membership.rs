@@ -3,11 +3,11 @@
 
 use super::*;
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1};
 
 pub(super) fn issue_destinationless_new_membership_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     candidates: &[OrdinaryNewCandidate],
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     instance_constructors: &VerifiedInstanceConstructorSemanticBatchV1,
@@ -20,7 +20,7 @@ pub(super) fn issue_destinationless_new_membership_v1(
 {
     let mut resolutions = Vec::new();
     let mut sites = BTreeSet::new();
-    for construction in input.function().expression_source().constructions() {
+    for construction in input.core().expression_source().constructions() {
         let segments = construction.site().node().segments();
         let return_parent = match segments.split_last() {
             Some((SourcePathSegmentV1::Value, parent)) => Some(parent),
@@ -36,13 +36,13 @@ pub(super) fn issue_destinationless_new_membership_v1(
         });
         let is_shared_payload =
             input
-                .function()
+                .core()
                 .expression_source()
                 .initializers()
                 .any(|initializer| {
                     initializer
                         .initializer_site()
-                        .and_then(|site| input.function().expression_source().unary(site))
+                        .and_then(|site| input.core().expression_source().unary(site))
                         .is_some_and(|unary| {
                             unary.operator()
                                 == crate::mir::resolved_semantics::ResolvedUnaryOperatorV1::Shared

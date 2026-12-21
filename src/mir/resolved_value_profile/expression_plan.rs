@@ -497,14 +497,14 @@ pub(crate) fn statement_expression_source_plan_v1(
 /// The resolver's exact If bundle owns this root; the shared builder retains
 /// every original child and conditional reach without granting execution.
 pub(crate) fn condition_expression_source_plan_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
 ) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
     use ExpressionChildIssueV1 as Issue;
-    let bundle = *input.function().if_region_bundle(statement).map_err(|_| Issue::MissingSource)?;
+    let bundle = *input.core().if_region_bundle(statement).map_err(|_| Issue::MissingSource)?;
     let condition = SourcePathV1::from_node(statement.node())
         .child(SourcePathSegmentV1::IfCondition).expr();
-    let exact = input.function().with_if_region_for_condition(&condition, |row|
+    let exact = input.core().with_if_region_for_condition(&condition, |row|
         row.site() == statement && row.bundle() == bundle).map_err(|_| Issue::MissingSource)?;
     if !exact { return Err(Issue::ForeignOwner); }
     build_condition_source_plan_v1(input, statement, condition.clone(), SourcePathSegmentV1::IfCondition,
@@ -514,14 +514,14 @@ pub(crate) fn condition_expression_source_plan_v1(
 /// Original Loop condition purpose. Membership owns its frame and region;
 /// keeping source children never grants Header, Home or execution permission.
 pub(crate) fn loop_condition_expression_source_plan_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1,
 ) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
     use ExpressionChildIssueV1 as Issue;
-    let bundle = *input.function().loop_region_bundle(statement).map_err(|_| Issue::MissingSource)?;
+    let bundle = *input.core().loop_region_bundle(statement).map_err(|_| Issue::MissingSource)?;
     let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| Issue::ForeignOwner)?;
     let membership = ledger.resolved_loop_source(statement).map_err(|_| Issue::MissingSource)?;
-    if !membership.source().matches_identity(input.function().function_origin(), input.function().source_kind(), statement)
+    if !membership.source().matches_identity(input.core().function_origin(), input.core().source_kind(), statement)
         || membership.scope_region() != bundle.loop_pair() {
         return Err(Issue::ForeignOwner);
     }
@@ -533,7 +533,7 @@ pub(crate) fn loop_condition_expression_source_plan_v1(
 
 /// One source inventory and exact child-relation check for both condition kinds.
 fn build_condition_source_plan_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     statement: &SourceStmtSiteV1, condition: SourceExprSiteV1, role: SourcePathSegmentV1,
     root: ExpressionPlanRootV1,
 ) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
@@ -558,7 +558,7 @@ fn build_condition_source_plan_v1(
 /// Source purpose for one exact original actual. The nearest registered
 /// statement is topology, never a claim that its Prefix is covered.
 pub(crate) fn call_argument_expression_source_plan_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     call: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
     ordinal: u32,
 ) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
@@ -583,7 +583,7 @@ pub(crate) fn call_argument_expression_source_plan_v1(
 /// Borrow the exact original New and ordinal. All siblings and overrides stay
 /// on the root for later source replay; this grants no argument execution.
 pub(crate) fn new_argument_expression_source_plan_v1(
-    input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     new_site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     ordinal: u32,
 ) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
@@ -592,7 +592,7 @@ pub(crate) fn new_argument_expression_source_plan_v1(
     let inventory = ledger.source_site_inventory();
     if input.owner() != new_site.owner() || ledger.owner() != input.owner()
         || !inventory.contains_expression(new_site.site()) { return Err(Issue::ChildIdentity); }
-    let construction = input.function().expression_source().construction(new_site.site()).ok_or(Issue::MissingSource)?;
+    let construction = input.core().expression_source().construction(new_site.site()).ok_or(Issue::MissingSource)?;
     let argument = construction.arguments().get(ordinal as usize).ok_or(Issue::ChildIdentity)?;
     if construction.site() != new_site.site() || !argument.is_argument_of(new_site.site(), ordinal)
         || !inventory.contains_expression(argument) { return Err(Issue::ChildIdentity); }

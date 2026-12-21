@@ -3,7 +3,7 @@
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1,
     VerifiedCallableIndexV1, VerifiedResolvedBodyShapeInventoryV1,
-    VerifiedResolvedFunctionV1, VerifiedSemanticOwnerForestV1,
+    VerifiedResolvedOwnerCoreV1, VerifiedSemanticOwnerForestV1,
 };
 
 use super::lowering_input::{CanonicalLoweringErrorV1, VerifiedResolvedSourceUnitV1};
@@ -11,12 +11,12 @@ use super::source_projection::VerifiedSourceProjectionV1;
 use super::source_view::FunctionSourceViewV1;
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct ResolvedFunctionLoweringInputV1<'a> {
+pub(crate) struct ResolvedOwnerLoweringInputV1<'a> {
     owner: FunctionOwnerIdV1,
     local_new_targets: Option<&'a crate::mir::plugin_source_calls::NewSourceTargetsV1>,
     plugin_calls: Option<&'a crate::mir::plugin_source_calls::PluginSourceCallsV1>,
     source: FunctionSourceViewV1<'a>,
-    function: &'a VerifiedResolvedFunctionV1,
+    core: &'a VerifiedResolvedOwnerCoreV1,
     forest: &'a VerifiedSemanticOwnerForestV1,
     body_shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
     callable_index: Option<&'a VerifiedCallableIndexV1>,
@@ -30,8 +30,8 @@ pub(crate) struct ResolvedFunctionLoweringInputV1<'a> {
 impl VerifiedResolvedSourceUnitV1 {
     pub(crate) fn root_function_input(
         &self,
-    ) -> Result<ResolvedFunctionLoweringInputV1<'_>, CanonicalLoweringErrorV1> {
-        let input = ResolvedFunctionLoweringInputV1::from_exact_parts_without_callable(
+    ) -> Result<ResolvedOwnerLoweringInputV1<'_>, CanonicalLoweringErrorV1> {
+        let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
             self.syntax_root(),
             self.forest(),
             self.projection(),
@@ -45,7 +45,7 @@ impl VerifiedResolvedSourceUnitV1 {
     }
 }
 
-impl<'a> ResolvedFunctionLoweringInputV1<'a> {
+impl<'a> ResolvedOwnerLoweringInputV1<'a> {
     pub(in crate::mir) fn from_exact_parts_without_callable(
         syntax_root: &'a crate::ast::ASTNode,
         forest: &'a VerifiedSemanticOwnerForestV1,
@@ -68,7 +68,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
             local_new_targets: None,
             plugin_calls: None,
             source,
-            function,
+            core: function.core(),
             forest,
             body_shape: None,
             callable_index: None,
@@ -106,7 +106,7 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         let source = self.source.for_owner(owner).map_err(|error|
             CanonicalLoweringErrorV1::SourceNavigation { detail: error.to_string() })?;
         Ok(Self {
-            owner, source, function, forest: self.forest, body_shape: Some(shape),
+            owner, source, core: function.core(), forest: self.forest, body_shape: Some(shape),
             local_new_targets: self.local_new_targets.filter(|_| owner == self.owner),
             plugin_calls: self.plugin_calls.filter(|_| owner == self.owner),
             callable_index: if owner == self.owner { self.callable_index } else { None },
@@ -169,8 +169,8 @@ impl<'a> ResolvedFunctionLoweringInputV1<'a> {
         self.source
     }
 
-    pub(crate) const fn function(self) -> &'a VerifiedResolvedFunctionV1 {
-        self.function
+    pub(crate) const fn core(self) -> &'a VerifiedResolvedOwnerCoreV1 {
+        self.core
     }
 
     pub(crate) const fn forest(self) -> &'a VerifiedSemanticOwnerForestV1 {

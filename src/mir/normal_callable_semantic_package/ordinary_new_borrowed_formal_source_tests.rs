@@ -427,7 +427,7 @@ fn checked_integer_return_walk_trigger_keeps_source_only_membership_passive() {
                 for exit in exits {
                     let site = OwnedExprSiteV1::new(owner, SourcePathV1::from_node(exit.node())
                         .child(SourcePathSegmentV1::Value).expr());
-                    if input.function().expression_source().binary(site.site())
+                    if input.core().expression_source().binary(site.site())
                         .is_some_and(|row| row.operator() == crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Multiply) {
                         assert!(source.consult_view_use_v1(input, &site,
                             BorrowedViewUseRequestV1::IntegerMulReturn { exit }).unwrap());

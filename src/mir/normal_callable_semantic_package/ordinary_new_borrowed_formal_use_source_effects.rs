@@ -11,7 +11,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
 }
 
 pub(super) fn source_effect_kind_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     contract: &OwnedCallableParameterContractDeclarationV1,
     context: Option<&BorrowedFormalSourceUseContextV1<'_>>,
     formal: BindingRefV1,
@@ -36,7 +36,7 @@ pub(super) fn source_effect_kind_v1(
         let receiver = object == site;
         let value = assignment.value_site() == site;
         if !receiver && !value { continue; }
-        if receiver && value || !matches!(input.function().assignment_target(assignment.target_site()),
+        if receiver && value || !matches!(input.core().assignment_target(assignment.target_site()),
             Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) if receiver == object)
         { return Err(BorrowedFormalUseDraftErrorV1::SourceIdentity); }
         let source = context.writes.original_write_source_v1(input.owner(), assignment.target_site())
@@ -123,7 +123,7 @@ pub(super) fn require_declared_read_use_v1(
 /// Classify the operand's source purpose. The checked expression still owns
 /// its comparison envelope and the physical verifier corroborates the use.
 pub(super) fn dynamic_comparison_use_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     context: Option<&BorrowedFormalSourceUseContextV1<'_>>,
 ) -> Option<BorrowedFormalUseDraftKindV1> {
@@ -136,7 +136,7 @@ pub(super) fn dynamic_comparison_use_v1(
         }) {
         return None;
     }
-    let mut comparisons = input.function().expression_source().binaries().filter(|binary| {
+    let mut comparisons = input.core().expression_source().binaries().filter(|binary| {
         binary.operator().compare_op().is_some() && (binary.lhs() == site || binary.rhs() == site)
     });
     let binary = comparisons.next()?;

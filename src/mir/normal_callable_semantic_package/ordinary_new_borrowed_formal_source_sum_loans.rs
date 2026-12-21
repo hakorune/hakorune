@@ -505,7 +505,7 @@ impl OriginalBorrowedFormalSourceV1 {
     /// Source agreement plus the original stable use, not entry agreement alone.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn integer_origin_at_v1(
         &self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'_>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         site: &SourceExprSiteV1,
         constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
         definitions: &BTreeMap<FunctionOwnerIdV1, BorrowedFormalUsesDraftV1>,
@@ -539,7 +539,7 @@ impl OriginalBorrowedFormalSourceV1 {
             if !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
                 return None;
             }
-            let flow = input.function().expression_source().value_flow()?;
+            let flow = input.core().expression_source().value_flow()?;
             let sum = lend_original_point_sum(&self.seeds, &self.inventory, flow, site, binding)?;
             return sum
                 .signed_only()
@@ -586,7 +586,7 @@ impl OriginalReceiverSumsV1<'_> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
     fn lexical_receiver_observation_v1<'sum, 'source>(
         &'sum self,
-        input: crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1<'source>,
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'source>,
         site: &SourceExprSiteV1,
         binding: BindingRefV1,
         entry_formal: bool,
@@ -595,7 +595,7 @@ impl OriginalReceiverSumsV1<'_> {
         &'source crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1,
     )> {
         use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
-        let flow = input.function().expression_source().value_flow()?;
+        let flow = input.core().expression_source().value_flow()?;
         if !super::super::super::actual_seed::uncaptured_source_binding_v1(input, binding) {
             return None;
         }

@@ -23,7 +23,7 @@ impl PrefixLocalFlow<'_> {
         &self,
         moved: &crate::mir::resolved_semantics::ResolvedUnaryExpressionSourceV1,
     ) -> Result<BindingRefV1, HomePrefixUnavailableV1> {
-        match self.input.function().variable_ref(moved.operand()) {
+        match self.input.core().variable_ref(moved.operand()) {
             Some(ResolvedLexicalRefV1::Local(binding)) => Ok(binding),
             _ => Err(HomePrefixUnavailableV1::MoveUnsupported(moved.site().clone())),
         }
@@ -127,7 +127,7 @@ impl PrefixLocalFlow<'_> {
         let mut simulated = self.clone();
         let mut pending = vec![(call.site().clone(), false)];
         while let Some((site, after)) = pending.pop() {
-            let moved = input.function().expression_source().moved(&site);
+            let moved = input.core().expression_source().moved(&site);
             if after {
                 if let Some(moved) = moved {
                     let binding = simulated.move_operand_binding_v1(moved)?;
@@ -138,13 +138,13 @@ impl PrefixLocalFlow<'_> {
                 } else if transfer_sites.contains(&site) {
                     // A plain `new` argument whose Home leaves the frame transfers
                     // without a `move` operator; the caller already proved the Home.
-                    if let Some(ResolvedLexicalRefV1::Local(binding)) = input.function().variable_ref(&site) {
+                    if let Some(ResolvedLexicalRefV1::Local(binding)) = input.core().variable_ref(&site) {
                         simulated.consume_argument_home(binding);
                     }
                 }
                 continue;
             }
-            let reference = input.function().variable_ref(&site).and_then(|reference| match reference {
+            let reference = input.core().variable_ref(&site).and_then(|reference| match reference {
                 ResolvedLexicalRefV1::Local(binding) => Some(binding), _ => None,
             });
             // Retain the alias root even after a previous statement moved it;
@@ -158,7 +158,7 @@ impl PrefixLocalFlow<'_> {
             if let Some(issue) = simulated.use_after_move_v1(reference.into_iter().chain(root), &site) {
                 return Err(issue);
             }
-            if let Some(method) = input.function().method_call_source_v1(&site) {
+            if let Some(method) = input.core().method_call_source_v1(&site) {
                 if let crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1::Lexical(
                     ResolvedLexicalRefV1::Local(binding)) = method.receiver() {
                     if let Some(issue) = simulated.use_after_move_v1([binding], method.receiver_site()) {
@@ -166,7 +166,7 @@ impl PrefixLocalFlow<'_> {
                     }
                 }
             }
-            let children: Vec<SourceExprSiteV1> = if let Some(construction) = input.function().expression_source().construction(&site) {
+            let children: Vec<SourceExprSiteV1> = if let Some(construction) = input.core().expression_source().construction(&site) {
                 // Arguments evaluate in source order, always.
                 construction.arguments().to_vec()
             } else {

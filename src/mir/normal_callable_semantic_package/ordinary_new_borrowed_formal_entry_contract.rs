@@ -238,7 +238,7 @@ impl OrdinaryNewClaimLedgerV1 {
             hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod => false,
             _ => return Ok(None),
         };
-        let has_receiver = input.source().function().declaration_sites().any(|site| {
+        let has_receiver = input.source().core().declaration_sites().any(|site| {
             matches!(
                 site,
                 crate::mir::resolved_semantics::SourceBindingSiteV1::Receiver

@@ -221,7 +221,7 @@ Reuse the existing canonical owners and navigation only:
 
 ```text
 VerifiedResolvedSourceUnitV1::resolve_function
-ResolvedFunctionLoweringInputV1 / root function input
+ResolvedOwnerLoweringInputV1 / root function input
 FunctionSourceViewV1::{root_body,body_stmt}
 LocatedStmtV1
 VerifiedResolvedFunctionV1::{resolved_loop_source,
@@ -441,7 +441,7 @@ failure is a typed terminal pre-effect reject. It never retries Generic, A+,
 the registry, or a legacy AST route.
 
 The sole authority remains
-`VerifiedResolvedSourceUnitV1 -> ResolvedFunctionLoweringInputV1 /
+`VerifiedResolvedSourceUnitV1 -> ResolvedOwnerLoweringInputV1 /
 FunctionSourceViewV1 -> resolved_loop_source/forest/frame`, while
 `issue_direct_accum_plan_v1` remains the sole DirectAccum plan owner. The D4
 receipt is transport only. The migration must retain exactly one ingress:

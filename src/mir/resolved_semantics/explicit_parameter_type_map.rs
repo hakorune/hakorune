@@ -51,9 +51,9 @@ impl<'a> VerifiedExplicitParameterSourceReceiptV1<'a> {
         Ok(Self {
             source,
             source_owner: input.owner(),
-            source_origin: input.function().function_origin(),
-            source_kind: input.function().source_kind(),
-            function: input.function(),
+            source_origin: input.core().function_origin(),
+            source_kind: input.core().source_kind(),
+            function: input.core(),
         })
     }
 
@@ -223,9 +223,9 @@ static box Fixture {
         VerifiedExplicitParameterSourceReceiptV1::from_test_parts(
             CallableFunctionSyntaxViewV1::from_function_ast(ast).expect("function view"),
             input.owner(),
-            input.function().function_origin(),
-            input.function().source_kind(),
-            input.function(),
+            input.core().function_origin(),
+            input.core().source_kind(),
+            input.core(),
         )
     }
 
@@ -306,9 +306,9 @@ static box Fixture {
         let receipt = VerifiedExplicitParameterSourceReceiptV1::from_test_parts(
             source,
             source_input.owner(),
-            source_input.function().function_origin(),
-            source_input.function().source_kind(),
-            input.function(),
+            source_input.core().function_origin(),
+            source_input.core().source_kind(),
+            input.core(),
         );
         assert_eq!(
             issue_explicit_parameter_type_map_v1(receipt),

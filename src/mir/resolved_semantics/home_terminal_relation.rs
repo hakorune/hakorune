@@ -8,7 +8,7 @@ use super::{
     SourceExprSiteV1, SourceStmtSiteV1,
 };
 use crate::ast::ASTNode;
-use crate::mir::compiler::function_input::ResolvedFunctionLoweringInputV1;
+use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::BodyExpressionShapeV1;
 
 #[path = "home_terminal_returned_value.rs"]
@@ -101,7 +101,7 @@ impl TerminalIntegerLiteralReturnV1 {
 
 /// Exact scalar literal from the original Return of a plain Completion.
 pub(crate) fn issue_terminal_integer_literal_return_from_completion_v1(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     completion: &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1,
 ) -> Result<Option<TerminalIntegerLiteralReturnV1>, HomePrefixUnavailableV1> {
     if completion.owner() != input.owner() {
@@ -137,7 +137,7 @@ pub(crate) fn issue_terminal_integer_literal_return_from_completion_v1(
         .child_expr_from_stmt(&statement, ExprChildRoleV1::ReturnValue)
         .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)?;
     let Some(ResolvedLiteralSourceV1::Integer(integer)) =
-        input.function().expression_source().literal(value.site())
+        input.core().expression_source().literal(value.site())
     else {
         return Ok(None);
     };
@@ -173,7 +173,7 @@ impl TerminalUnitReturnV1 {
 /// are membership facts; positions (initializer, return value, container slot)
 /// stay the caller's concern.
 pub(super) fn map_literal_keys<'a>(
-    input: ResolvedFunctionLoweringInputV1<'a>,
+    input: ResolvedOwnerLoweringInputV1<'a>,
     site: &SourceExprSiteV1,
 ) -> Option<&'a [Box<str>]> {
     input
@@ -192,7 +192,7 @@ pub(super) fn map_literal_keys<'a>(
 /// Sealed ArrayLiteral element count at an exact expression site. Element
 /// children are the sealed `Element(ordinal)` relations on the same shape.
 pub(super) fn array_literal_element_count(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<u32> {
     match input.body_shape()?.expression_shape(site)? {
@@ -227,12 +227,12 @@ impl ReturnScalar {
 // still belongs to the local-flow observation. Field authority is borrowed from the exact
 // selected New's source definition, never from runtime layout or MIR types.
 pub(super) fn return_scalar(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> Option<ReturnScalar> {
     if matches!(
-        input.function().expression_source().literal(site),
+        input.core().expression_source().literal(site),
         Some(ResolvedLiteralSourceV1::Integer(_))
     ) {
         return Some(ReturnScalar::Integer);
@@ -407,13 +407,13 @@ impl TerminalMapGetReturnV1 {
 /// flow row lives in the callee is readable for the same reason: the
 /// callee could only have installed tagged payloads.
 pub(super) fn terminal_map_get(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     return_site: &SourceStmtSiteV1,
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> Option<TerminalMapGetReturnV1> {
     let row = input
-        .function()
+        .core()
         .method_calls()
         .find(|(call_site, _)| **call_site == *site)
         .map(|(_, row)| row)?;
@@ -436,7 +436,7 @@ pub(super) fn terminal_map_get(
         return None;
     };
     let key = match input
-        .function()
+        .core()
         .expression_source()
         .literal(argument.site())
     {

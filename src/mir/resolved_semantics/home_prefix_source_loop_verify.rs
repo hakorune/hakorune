@@ -29,7 +29,7 @@ impl ports::SourceLoopScanSummaryV1 {
     /// before Recipe assembly. Success alone still grants no Home After.
     pub(crate) fn validate_for_recipe_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<(), &'static str> {
         use ports::SourceLoopPortKindV1 as Port;
         if self.refused || self.ports.iter().any(|port| port.unavailable.is_some()) {
@@ -44,7 +44,7 @@ impl ports::SourceLoopScanSummaryV1 {
         }
         let incoming = self.incoming.as_ref().map_err(|reason| *reason)?;
         let flow = input
-            .function()
+            .core()
             .expression_source()
             .value_flow()
             .ok_or("source Loop value flow missing")?;
@@ -168,7 +168,7 @@ impl ports::SourceLoopScanSummaryV1 {
         fn visit<'a>(
             body: &'a CheckedSourceLoopBodyV1,
             summary: &'a ports::SourceLoopScanSummaryV1,
-            input: ResolvedFunctionLoweringInputV1<'_>,
+            input: ResolvedOwnerLoweringInputV1<'_>,
             roots: &mut Vec<
                 &'a Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
             >,
@@ -199,7 +199,7 @@ impl ports::SourceLoopScanSummaryV1 {
                             || original.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(
                                 ResolvedLexicalRefV1::Local(binding))
                             || original.arguments().get(1).is_none_or(|value| value.site() != store.entry().site())
-                            || input.function().variable_ref(store.entry().site())
+                            || input.core().variable_ref(store.entry().site())
                                 != Some(ResolvedLexicalRefV1::Local(child.binding()))
                             || ledger.resolved_loop_placement(summary.source.site(), call.site()).ok()
                                 != Some(Some(ResolvedLoopPlacementV1::Body))
@@ -330,9 +330,9 @@ impl ports::SourceLoopScanSummaryV1 {
                             return Err("source Loop call identity");
                         }
                         if let Some((declaration, binding)) = observation.local_binding() {
-                            if input.function().declaration_binding(declaration) != Some(binding)
+                            if input.core().declaration_binding(declaration) != Some(binding)
                                 || !input
-                                    .function()
+                                    .core()
                                     .expression_source()
                                     .initializers()
                                     .any(|row| {
@@ -444,7 +444,7 @@ impl ports::SourceLoopScanSummaryV1 {
                         {
                             return Err("source control branch outcome mismatch");
                         }
-                        if input.function().if_region_bundle(site).ok() != Some(bundle)
+                        if input.core().if_region_bundle(site).ok() != Some(bundle)
                             || condition.source().root().statement() != site
                         {
                             return Err("source Loop If identity");
@@ -570,7 +570,7 @@ impl ports::SourceLoopScanSummaryV1 {
                         let child = input.source().child_body_from_stmt(&statement,
                             crate::mir::resolved_semantics::BodyChildRoleV1::ProgramBody,
                         ).map_err(|_| "source Loop lexical source")?;
-                        let scope = input.function().program_body_scope(&child.site().root())
+                        let scope = input.core().program_body_scope(&child.site().root())
                             .ok_or("source Loop lexical scope")?;
                         if child.site() != &body.site || body.terminated == normal_end.is_some()
                             || normal_end.as_ref().is_some_and(|end| end.scope() != scope)
@@ -587,7 +587,7 @@ impl ports::SourceLoopScanSummaryV1 {
                         }
                     }
                     CheckedSourceLoopStatementV1::Exit { site, record, port } => {
-                        let original = input.function().resolved_exit(
+                        let original = input.core().resolved_exit(
                             &crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(
                                 site.clone(),
                             ),
@@ -597,7 +597,7 @@ impl ports::SourceLoopScanSummaryV1 {
                             .get(*port)
                             .ok_or("source Loop Exit port missing")?;
                         let target = input
-                            .function()
+                            .core()
                             .loop_region_bundle(summary.source.site())
                             .map_err(|_| "source Loop Exit target missing")?
                             .loop_pair()

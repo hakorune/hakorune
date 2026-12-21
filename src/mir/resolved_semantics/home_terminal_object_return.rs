@@ -53,7 +53,7 @@ impl TerminalObjectReturnObligationV1 {
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn observe_object_return_source<E>(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     loan: ObjectReturnCallQualificationV1,
     locals: &PrefixLocalFlow<'_>,
@@ -83,7 +83,7 @@ pub(super) fn observe_object_return_source<E>(
     // received-call prior_homes representation remains untouched.
     let exit_homes: Box<[LiveHomeV1]> = homes.iter().rev().cloned().collect();
     let acquisition = if loan.call() == loan.value() {
-        let Some(call) = input.function().method_call(value.site()) else {
+        let Some(call) = input.core().method_call(value.site()) else {
             return Ok(Err(unavailable()));
         };
         if call.owner() != input.owner()
@@ -116,7 +116,7 @@ pub(super) fn observe_object_return_source<E>(
         }
     } else {
         let Some(ResolvedLexicalRefV1::Local(binding)) =
-            input.function().variable_ref(value.site())
+            input.core().variable_ref(value.site())
         else {
             return Ok(Err(unavailable()));
         };

@@ -170,7 +170,7 @@ impl ProviderStaticArgumentSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn construction_argument(
         &self,
         caller: &CanonicalSameModuleCallableKeyV1,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         original: &ResolvedNewExpressionSourceV1,
         ordinal: usize,
     ) -> Option<&Kind> {
@@ -181,7 +181,7 @@ impl ProviderStaticArgumentSourceV1 {
                 ordinal,
             )
             && input
-                .function()
+                .core()
                 .expression_source()
                 .construction(original.site())
                 == Some(&self.original)
@@ -193,7 +193,7 @@ impl ProviderStaticArgumentSourceV1 {
 /// Sole qualified-Static literal-tuple issuer. No construction readiness is
 /// consulted and no second Return solver or target selection is performed.
 fn seal_arguments(
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     original: &ResolvedNewExpressionSourceV1,
     caller: &CanonicalSameModuleCallableKeyV1,
     claims: &QualifiedStaticCallClaimIndexV1,
@@ -204,11 +204,11 @@ fn seal_arguments(
     let new_site = OwnedExprSiteV1::new(input.owner(), original.site().clone());
     let mut sealed = Vec::new();
     for (ordinal, site) in original.arguments().iter().enumerate() {
-        let kind = match input.function().expression_source().literal(site) {
+        let kind = match input.core().expression_source().literal(site) {
             Some(Literal::Integer(value)) => Kind::Integer(*value),
             Some(Literal::Bool(value)) => Kind::Bool(*value),
             _ => {
-                let call = input.function().method_call(site)?;
+                let call = input.core().method_call(site)?;
                 let (claim, target) = claims.claim_target(caller, site)?;
                 let Some(crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::ExactI64 {
                     required_i64_arguments,
@@ -232,7 +232,7 @@ fn seal_arguments(
                         return None;
                     }
                     let actual = match input
-                        .function()
+                        .core()
                         .expression_source()
                         .literal(argument.site())
                     {
@@ -267,7 +267,7 @@ pub(super) fn issue_provider_static_sources_v1(
     constructor: &ConstructorSourceIdV1,
     object: CanonicalObjectIdV1,
     declaration: &ASTNode,
-    input: ResolvedFunctionLoweringInputV1<'_>,
+    input: ResolvedOwnerLoweringInputV1<'_>,
     caller: &CanonicalSameModuleCallableKeyV1,
     claims: &QualifiedStaticCallClaimIndexV1,
 ) -> Box<[Rc<ProviderStaticArgumentSourceV1>]> {
@@ -283,13 +283,13 @@ pub(super) fn issue_provider_static_sources_v1(
             continue;
         }
         let Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) =
-            input.function().assignment_target(assignment.target_site())
+            input.core().assignment_target(assignment.target_site())
         else {
             continue;
         };
         if !matches!(shape.expression_shape(receiver), Some(BodyExpressionShapeV1::Me {
             receiver: BodyMeReceiverV1::Lexical(binding), ..
-        }) if input.function().binding(*binding).is_some_and(|row| row.kind() == crate::mir::resolved_semantics::BindingKindV1::Receiver))
+        }) if input.core().binding(*binding).is_some_and(|row| row.kind() == crate::mir::resolved_semantics::BindingKindV1::Receiver))
         {
             continue;
         }
@@ -314,7 +314,7 @@ pub(super) fn issue_provider_static_sources_v1(
             continue;
         };
         let Some(original) = input
-            .function()
+            .core()
             .expression_source()
             .construction(assignment.value_site())
         else {
@@ -367,7 +367,7 @@ impl VerifiedInstanceConstructorSemanticBatchV1 {
     }
     pub(in crate::mir::normal_callable_semantic_package) fn provider_static_argument_source_v1(
         &self,
-        input: ResolvedFunctionLoweringInputV1<'_>,
+        input: ResolvedOwnerLoweringInputV1<'_>,
         original: &ResolvedNewExpressionSourceV1,
         ordinal: usize,
         claims: &QualifiedStaticCallClaimIndexV1,
@@ -386,7 +386,7 @@ impl VerifiedInstanceConstructorSemanticBatchV1 {
         };
         if rows.next().is_some()
             || input
-                .function()
+                .core()
                 .expression_source()
                 .construction(original.site())
                 != Some(original)

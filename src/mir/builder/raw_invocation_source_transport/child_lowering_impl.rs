@@ -203,7 +203,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             return Ok(None);
         };
         Ok(crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1::proven_positive_divisor_at_v1(
-            input.function(),
+            input.core(),
             &crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
         ))
     }

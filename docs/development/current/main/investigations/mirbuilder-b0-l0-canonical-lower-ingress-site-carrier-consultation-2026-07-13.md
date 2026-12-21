@@ -148,7 +148,7 @@ name-keyed Planner state
 先に次を設計・導入する。
 
 ```text
-ResolvedFunctionLoweringInputV1 {
+ResolvedOwnerLoweringInputV1 {
   borrowed syntax,
   sealed function product or owner forest,
 }
