@@ -73,20 +73,6 @@ pub struct VerifiedResolvedOwnerCoreV1 {
     pub(in crate::mir::resolved_semantics) loop_regions: ResolvedLoopRegionIndexV1,
 }
 
-impl VerifiedResolvedOwnerCoreV1 {
-    pub(crate) const fn data(&self) -> &ResolvedFunctionDataV1 {
-        &self.data
-    }
-
-    pub(crate) const fn normalized_graph(&self) -> &NormalizedResolvedFunctionGraphV1 {
-        &self.normalized
-    }
-
-    pub(crate) fn expression_sites(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
-        self.source_sites.expression_sites()
-    }
-}
-
 /// Immutable declared-function/Lambda authority. The public wrapper remains
 /// stable while the forest evolves to hold additional root profiles.
 #[derive(Debug)]
@@ -190,6 +176,17 @@ impl std::ops::Deref for VerifiedResolvedFunctionV1 {
 
 /// Reads of any resolved owner, declared function or Script alike.
 impl VerifiedResolvedOwnerCoreV1 {
+    pub(crate) const fn data(&self) -> &ResolvedFunctionDataV1 {
+        &self.data
+    }
+
+    pub(crate) const fn normalized_graph(&self) -> &NormalizedResolvedFunctionGraphV1 {
+        &self.normalized
+    }
+
+    pub(crate) fn expression_sites(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
+        self.source_sites.expression_sites()
+    }
 
     pub const fn owner(&self) -> FunctionOwnerIdV1 {
         self.data.owner
@@ -565,10 +562,6 @@ impl VerifiedResolvedScriptV1 {
     pub(crate) const fn body_shape(&self) -> &VerifiedResolvedBodyShapeInventoryV1 {
         &self.body_shape
     }
-
-
-
-
 
     pub(crate) fn record_literal_demands(&self) -> impl Iterator<Item = (&SourceExprSiteV1, u32)> {
         self.record_literal_demands

@@ -53,6 +53,7 @@ impl SourceBodySiteV1 {
         match (self.kind, self.parent.as_ref()) {
             (SourceBodyKindV1::Function, None) => SourcePathV1::function_body().node(),
             (SourceBodyKindV1::Lambda, None) => SourcePathV1::lambda_body().node(),
+            (SourceBodyKindV1::Program, None) => SourcePathV1::program_body().node(),
             (kind, Some(parent)) => SourcePathV1::from_node(parent)
                 .child(kind.root_segment().expect("child body has root segment"))
                 .node(),
@@ -68,6 +69,9 @@ impl SourceBodySiteV1 {
             None => match self.kind {
                 SourceBodyKindV1::Function => SourcePathV1::root_body(index as usize).stmt(),
                 SourceBodyKindV1::Lambda => SourcePathV1::lambda_body_item(index as usize).stmt(),
+                SourceBodyKindV1::Program => SourcePathV1::program_body()
+                    .child(crate::mir::resolved_semantics::SourcePathSegmentV1::ProgramBody(index))
+                    .stmt(),
                 _ => unreachable!("[freeze:contract][canonical_source/root_body_kind]"),
             },
         }

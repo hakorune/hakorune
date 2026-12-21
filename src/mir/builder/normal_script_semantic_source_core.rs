@@ -82,4 +82,24 @@ impl<'source> ScriptSemanticSourceCoreV1<'source> {
     pub(super) fn runtime_source_indices(&self) -> &[usize] {
         &self.runtime_source_indices
     }
+
+    /// The Script root as an owner input over this core's forest and projection.
+    /// Only observations read it until the Script root lowering does.
+    #[cfg(test)]
+    pub(super) fn root_input(
+        &self,
+    ) -> Result<
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
+        crate::mir::compiler::CanonicalLoweringErrorV1,
+    > {
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1::for_script_root(
+            self.source,
+            &self.forest,
+            &self.projection,
+        )
+    }
 }
+
+#[cfg(test)]
+#[path = "normal_script_semantic_source_core_tests.rs"]
+mod tests;

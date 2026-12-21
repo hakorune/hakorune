@@ -513,7 +513,7 @@ pub(crate) fn verify_function_completion_v1(
     let product = input.core();
     if input.owner() != input.source().owner()
         || input.owner() != product.owner()
-        || input.forest().owner(input.owner()).is_none()
+        || input.forest().semantic_owner(input.owner()).is_none()
     {
         return Err(FunctionCompletionVerificationErrorV1::OwnerClosureMismatch);
     }
