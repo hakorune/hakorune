@@ -15,8 +15,8 @@ pub(super) enum IntegerProofV1 {
     /// A constant, an i64 formal on the existing i64 lane (or with no list),
     /// or a copy of one: what a field write or a Birth actual may carry.
     Direct,
-    /// Also arithmetic, PHIs with proven inputs, and an i64 call result:
-    /// what a declared `i64` return may give back.
+    /// Also arithmetic, PHIs with proven inputs, an i64 call result and an
+    /// Array count: what a declared `i64` return may give back.
     Derived,
 }
 
@@ -138,6 +138,10 @@ impl<'a> IntegersV1<'a> {
                 return (block != self.function.entry_block && !inputs.is_empty())
                     .then(|| inputs.iter().map(|(_, value)| *value).collect());
             }
+            // An Array count: the row fixes its i64 result.
+            row @ MI::ArrayRead { .. } if proof == IntegerProofV1::Derived => return
+                crate::mir::public_seed_profile::direct_scalar_result(row)
+                    .is_some_and(|(_, ty)| ty == MirType::Integer).then(Vec::new),
             MI::InvokeNormalResult { invoke_block, .. } if proof == IntegerProofV1::Derived => return matches!(
                 self.function.blocks.get(invoke_block).and_then(|block| block.terminator.as_ref()),
                 Some(MI::Invoke { operation: InvokeOperation::Call { result: InvokeCallResultKind::I64, .. }, .. })

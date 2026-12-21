@@ -4336,6 +4336,9 @@ runner::build::build_shared::tests::hakorune_cli_bin_path_prefers_primary_binary
 runner::build::build_shared::tests::hakorune_cli_bin_path_returns_primary_when_no_binary_exists
 runner::dump::tests::does_not_write_when_dump_path_is_unset
 runner::dump::tests::writes_file_when_dump_path_is_set
+runner::json_v1_bridge::transport::array_read_tests::one_encoder_spells_both_reads_and_the_v3_grammar_reads_them_back
+runner::json_v1_bridge::transport::array_read_tests::v3_array_reads_refuse_a_missing_value_and_a_drifted_type
+runner::json_v1_bridge::transport::array_read_tests::v3_document_round_trips_a_count_read_and_its_print
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_a_well_formed_leak_before_physical_issue
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_an_extra_function_before_or_after_main
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_double_release_and_fault_path_drift

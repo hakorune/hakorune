@@ -45,10 +45,8 @@ pub(super) fn emit(
                     json!({"kind":"call","result":"i64","call":call_payload(call)?})
                 }
                 InvokeOperation::PluginInvoke(call) => plugin_declarations.ok_or(outside)?.operation(call)?,
-                InvokeOperation::String(operation) =>
-                    crate::mir::public_seed_profile::encode_string_invoke(operation).ok_or(outside)?,
-                operation if transport.boxes() => super::boxes::row(operation).ok_or(outside)?.to_json(),
-                operation => crate::mir::public_seed_profile::encode_array_invoke(operation).ok_or(outside)?,
+                operation => super::super::canonical_transport::spelled_operation(operation, transport)
+                    .ok_or(outside)?,
             };
             json!({"op":"invoke", "operation":operation, "fault_frame":fault_frame.as_u32(),
                 "normal":normal_landing.as_u32(), "fault":fault_landing.as_u32()})

@@ -21,9 +21,12 @@ pub(super) struct ObjectDefinitionsV1 {
 }
 
 pub(super) fn collect(module: &MirModule) -> Result<ObjectDefinitionsV1, String> {
-    let definitions = module.canonical_object_definitions().ok_or(OUTSIDE)?;
+    // A module that names no box (one with counted Arrays only) has no table
+    // to read; asking it for a number is the refusal.
+    let definitions = module.canonical_object_definitions();
     let number = |name: &str| {
         definitions
+            .ok_or(OUTSIDE)?
             .iter()
             .position(|definition| definition.diagnostic_name() == name)
             .and_then(|index| u32::try_from(index).ok())
@@ -36,10 +39,16 @@ pub(super) fn collect(module: &MirModule) -> Result<ObjectDefinitionsV1, String>
         }
     }
     for function in module.functions.values() {
+        // A built-in Array result is its producer's projection, never a row
+        // of this table: the writer hides its type row and the reader
+        // restores it.
+        let projected = crate::mir::public_seed_profile::ProjectedResultsV1::of(function);
         let types = function.signature.params.iter()
             .chain(std::iter::once(&function.signature.return_type))
             .chain(&function.locals)
-            .chain(function.metadata.value_types.values());
+            .chain(function.metadata.value_types.iter()
+                .filter(|(value, _)| !projected.contains(**value))
+                .map(|(_, ty)| ty));
         for ty in types {
             if let MirType::Box(name) = ty {
                 objects.insert(number(name)?);
@@ -55,7 +64,7 @@ pub(super) fn collect(module: &MirModule) -> Result<ObjectDefinitionsV1, String>
     }
     let mut table = ObjectDefinitionsV1 { rows: Vec::with_capacity(objects.len()), names: BTreeSet::new() };
     for object in objects {
-        let definition = definitions.get(object as usize).ok_or(OUTSIDE)?;
+        let definition = definitions.and_then(|rows| rows.get(object as usize)).ok_or(OUTSIDE)?;
         if definition.destruction_disposition() != ObjectDestructionDispositionV1::NUMERIC_NO_HOOK {
             return Err(OUTSIDE.to_owned());
         }

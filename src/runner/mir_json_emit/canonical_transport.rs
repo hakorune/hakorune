@@ -6,8 +6,9 @@ use serde_json::{json, Value};
 
 /// How a module is written, chosen once: the executable seed (its one
 /// portable root, version 2), the canonical fallible document (version 1),
-/// the canonical document with user boxes (version 3), or the generic
-/// document. The version is this value's, never re-derived from rows.
+/// the canonical document with user boxes or counted Arrays (version 3), or
+/// the generic document. The version is this value's, never re-derived
+/// from rows.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TransportV1 {
     Generic,
@@ -27,7 +28,8 @@ impl TransportV1 {
         self == Self::Seed
     }
 
-    /// The declaration table, user box handles and box operations.
+    /// The declaration table, user box handles, box operations and the
+    /// Array rows of a public document.
     pub(super) fn boxes(self) -> bool {
         self == Self::Boxes
     }
@@ -64,7 +66,7 @@ pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
     if crate::mir::public_seed_profile::root(module).is_some() {
         TransportV1::Seed
     } else if invokes(module) {
-        if reader == ReaderV1::Public && spells_box_operations(module) {
+        if reader == ReaderV1::Public && (spells_box_operations(module) || has_counted_arrays(module)) {
             TransportV1::Boxes
         } else {
             TransportV1::Canonical
@@ -83,6 +85,12 @@ fn spells_box_operations(module: &MirModule) -> bool {
         matches!(&block.terminator, Some(MirInstruction::Invoke { operation, .. })
             if super::emitters::boxes::row(operation).is_some())
     })
+}
+
+/// A module that allocates a counted Array: a public reader gets its Array
+/// rows in v3. The seed's profile reads the same answer.
+fn has_counted_arrays(module: &MirModule) -> bool {
+    module.functions.values().any(crate::mir::public_seed_profile::creates_counted_array)
 }
 
 fn invokes(module: &MirModule) -> bool {
@@ -129,6 +137,32 @@ pub(super) fn module(
     value
 }
 
+/// The `operation` of a canonical Invoke row other than an ordinary i64
+/// Call or a plugin call: the one table of which operations each version
+/// spells, and how. `None` outside the version. The early check below and
+/// the row's emitter both read it.
+/// - v2: its String operations and the seed's Arrays.
+/// - v1: the Array allocation, share release and checked write.
+/// - v3: its box operations, the same Array rows, and the String print.
+pub(super) fn spelled_operation(
+    operation: &crate::mir::instruction::InvokeOperation,
+    transport: TransportV1,
+) -> Option<Value> {
+    use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
+    match operation {
+        InvokeOperation::String(string)
+            if transport.seed() || (transport.boxes() && matches!(string, StringInvokeOperation::Print { .. })) =>
+        {
+            crate::mir::public_seed_profile::encode_string_invoke(string)
+        }
+        InvokeOperation::String(_) => None,
+        operation if transport.boxes() => super::emitters::boxes::row(operation)
+            .map(|row| row.to_json())
+            .or_else(|| crate::mir::public_seed_profile::encode_array_invoke(operation)),
+        operation => crate::mir::public_seed_profile::encode_array_invoke(operation),
+    }
+}
+
 /// The refusals a canonical function reports before anything else: the
 /// seed's scalar operands, or an Invoke outside the canonical call profile.
 /// Every other row is checked where it is written (`instruction`, `ty`).
@@ -148,8 +182,7 @@ pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) ->
                 matches!(instruction, MirInstruction::Invoke { operation, .. }
                 if !matches!(operation, crate::mir::instruction::InvokeOperation::Call {
                     result: crate::mir::instruction::InvokeCallResultKind::I64, ..
-                }) && !(transport.boxes() && super::emitters::boxes::row(operation).is_some())
-                    && !(!transport.boxes() && crate::mir::public_seed_profile::encode_array_invoke(operation).is_some()))
+                }) && spelled_operation(operation, transport).is_none())
             })
     }) {
         return Err(
@@ -162,7 +195,8 @@ pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) ->
 
 /// Whether one original row of a canonical (non-seed) function is in the
 /// profile; its Phi type is checked by `ty` where the row is written. v3
-/// adds Text and Null constants and Boolean Not.
+/// adds Text and Null constants, Boolean Not and the Array reads that give
+/// a value.
 pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) -> Result<(), String> {
     match instruction {
         MirInstruction::Const { value: crate::mir::ConstValue::String(_), .. } if transport.boxes() => {}
@@ -194,7 +228,8 @@ pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) 
             ..
         } => {}
         MirInstruction::BinOp { op: crate::mir::BinaryOp::Mod, .. }
-        | MirInstruction::StringLength { .. } if transport.boxes() => {}
+        | MirInstruction::StringLength { .. }
+        | MirInstruction::ArrayRead { dst: Some(_), .. } if transport.boxes() => {}
         MirInstruction::Phi { .. } => {}
         _ => return Err(
             "[freeze:contract][mir-json/canonical-transport/instruction-outside-profile]"

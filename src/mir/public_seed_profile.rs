@@ -64,7 +64,9 @@ enum Profile {
     LocalArrays,
 }
 
-fn creates_counted_array(function: &MirFunction) -> bool {
+/// Whether a function allocates a counted Array: the seed's profile, and
+/// the public document's version, are chosen from this one answer.
+pub(crate) fn creates_counted_array(function: &MirFunction) -> bool {
     function.blocks.values().any(|block| matches!(
         &block.terminator,
         Some(MirInstruction::Invoke { operation, .. })
@@ -142,6 +144,26 @@ pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Va
         }
         _ => return None,
     })
+}
+
+/// Public spelling of an Array read, a pure row and not an Invoke: the
+/// element read and the count read, with the site Lower gave the row. The
+/// generic document and v3 both write it here; which of them may carry a
+/// row is each one's own vocabulary.
+pub(crate) fn encode_array_read(
+    site_id: super::ArrayReadSiteId,
+    dst: Option<ValueId>,
+    receiver: ValueId,
+    operation: super::instruction::ArrayReadOperationV1,
+) -> serde_json::Value {
+    use super::instruction::ArrayReadOperationV1 as Read;
+    let dst = dst.map(|value| value.as_u32());
+    match operation {
+        Read::Element { index } => serde_json::json!({"op": "array_element_read", "site_id": site_id.0,
+            "dst": dst, "receiver": receiver.as_u32(), "index": index.as_u32()}),
+        Read::Count => serde_json::json!({"op": "array_count_read", "site_id": site_id.0,
+            "dst": dst, "receiver": receiver.as_u32()}),
+    }
 }
 
 pub(crate) fn encode_string_read(row: &MirInstruction) -> Option<serde_json::Value> {
@@ -241,6 +263,8 @@ pub(crate) fn direct_scalar_result(row: &MirInstruction) -> Option<(ValueId, Mir
         I::Const { dst, value: ConstValue::Integer(_) } => Some((*dst, MirType::Integer)),
         I::Const { dst, value: ConstValue::Bool(_) } | I::Compare { dst, .. } =>
             Some((*dst, MirType::Bool)),
+        I::ArrayRead { dst: Some(dst), operation: super::instruction::ArrayReadOperationV1::Count, .. } =>
+            Some((*dst, MirType::Integer)),
         _ => row.scalar_read_result_v1(),
     }
 }

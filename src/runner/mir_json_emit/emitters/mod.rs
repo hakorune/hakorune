@@ -139,6 +139,11 @@ fn emit_instruction(
             return Ok(row);
         }
     }
+    // v3 spells both Array reads; the generic allowlist below knows only
+    // the element read. `canonical_transport::instruction` admitted the row.
+    if let (true, I::ArrayRead { site_id, dst, receiver, operation }) = (transport.boxes(), inst) {
+        return Ok(crate::mir::public_seed_profile::encode_array_read(*site_id, *dst, *receiver, *operation));
+    }
     if !crate::mir::contracts::backend_core_ops::is_supported_mir_json_instruction(inst)
         || (transport.canonical() && matches!(inst, I::NullCompare { .. }))
     {
@@ -404,18 +409,10 @@ fn emit_supported_instruction(
         } => Ok(array_write::emit(
             *site_id, *dst, *kind, *producer, *receiver, *index, *value,
         )),
-        I::ArrayRead {
-            site_id,
-            dst,
-            receiver,
-            operation: crate::mir::instruction::ArrayReadOperationV1::Element { index },
-        } => Ok(serde_json::json!({
-            "op": "array_element_read",
-            "site_id": site_id.0,
-            "dst": dst.map(|value| value.as_u32()),
-            "receiver": receiver.as_u32(),
-            "index": index.as_u32(),
-        })),
+        // The generic allowlist admits only the element read.
+        I::ArrayRead { site_id, dst, receiver, operation } => Ok(
+            crate::mir::public_seed_profile::encode_array_read(*site_id, *dst, *receiver, *operation),
+        ),
         I::Call(call) => Ok(calls::emit_call(
             &call.dst,
             &call.callee,
