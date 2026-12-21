@@ -4337,6 +4337,7 @@ runner::build::build_shared::tests::hakorune_cli_bin_path_returns_primary_when_n
 runner::dump::tests::does_not_write_when_dump_path_is_unset
 runner::dump::tests::writes_file_when_dump_path_is_set
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_a_well_formed_leak_before_physical_issue
+runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_an_extra_function_before_or_after_main
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_double_release_and_fault_path_drift
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_fault_side_result_use
 runner::json_v1_bridge::transport::array_seed_tests::local_array_seed_refuses_other_targets_shares_end_steps_and_types
