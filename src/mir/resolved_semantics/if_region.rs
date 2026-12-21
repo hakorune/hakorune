@@ -2,13 +2,13 @@
 //!
 //! This module owns no syntax or lowering policy. Its index builder is invoked
 //! exactly once during seal, validates the authoritative If/branch topology,
-//! and publishes an ID-only lookup witness inside `VerifiedResolvedFunctionV1`.
+//! and publishes an ID-only lookup witness inside `VerifiedResolvedOwnerCoreV1`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::ids::{RegionId, ScopeId};
 use super::product::{
-    ResolvedFunctionDataV1, ResolvedScopeRegionPairV1, VerifiedResolvedFunctionV1,
+    ResolvedFunctionDataV1, ResolvedScopeRegionPairV1,
 };
 use super::records::{RegionKindV1, RegionOriginV1, ScopeKindV1, ScopeOriginV1};
 use super::source_site::{SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1};
@@ -82,7 +82,7 @@ impl ResolvedIfRegionIndexV1 {
     }
 }
 
-impl VerifiedResolvedFunctionV1 {
+impl super::product::VerifiedResolvedOwnerCoreV1 {
     /// Looks up `site` relative to this product's function owner.
     ///
     /// `SourceStmtSiteV1` has no owner brand. Cross-owner closure is therefore
@@ -91,7 +91,7 @@ impl VerifiedResolvedFunctionV1 {
         &self,
         site: &SourceStmtSiteV1,
     ) -> Result<&ResolvedIfRegionBundleV1, ResolvedIfRegionLookupErrorV1> {
-        self.core
+        self
             .if_regions
             .get(site)
             .ok_or_else(|| ResolvedIfRegionLookupErrorV1::MissingExactBundle(site.clone()))
@@ -106,7 +106,7 @@ impl VerifiedResolvedFunctionV1 {
         condition: &SourceExprSiteV1,
         callback: impl for<'condition> FnOnce(ResolvedIfConditionRegionRefV1<'condition>) -> R,
     ) -> Result<R, ResolvedIfRegionLookupErrorV1> {
-        let mut matching = self.core.if_regions.by_site.iter().filter(|(site, _)| {
+        let mut matching = self.if_regions.by_site.iter().filter(|(site, _)| {
             SourcePathV1::from_node(site.node())
                 .child(SourcePathSegmentV1::IfCondition)
                 .expr()
@@ -126,7 +126,7 @@ impl VerifiedResolvedFunctionV1 {
     }
 
     pub(crate) fn if_region_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.core.if_regions.by_site.keys()
+        self.if_regions.by_site.keys()
     }
 }
 

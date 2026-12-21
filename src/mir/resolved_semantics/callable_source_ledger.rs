@@ -204,15 +204,15 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     }
 
     pub(crate) const fn function_origin(&self) -> FunctionOriginV1 {
-        self.function.function_origin()
+        self.function.core().function_origin()
     }
 
     pub(crate) const fn source_kind(&self) -> SemanticOwnerSourceKindV1 {
-        self.function.source_kind()
+        self.function.core().source_kind()
     }
 
     pub(crate) const fn source_site_inventory(&self) -> &VerifiedResolvedSourceSiteInventoryV1 {
-        self.function.source_site_inventory()
+        self.function.core().source_site_inventory()
     }
 
     pub(crate) fn declaration_sites(&self) -> impl Iterator<Item = &SourceBindingSiteV1> {
@@ -611,7 +611,7 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
     }
 }
 
-impl VerifiedResolvedFunctionV1 {
+impl super::product::VerifiedResolvedOwnerCoreV1 {
     /// Issues one resolver-owned Loop membership/frame product.
     ///
     /// This is the single constructor used by source-ledger consumers. It

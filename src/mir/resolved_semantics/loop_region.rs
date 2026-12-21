@@ -2,14 +2,14 @@
 //!
 //! This module owns no syntax, flow, or lowering policy. Its index builder is
 //! invoked exactly once during seal and publishes only an ID pair inside
-//! `VerifiedResolvedFunctionV1`.
+//! `VerifiedResolvedOwnerCoreV1`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::ids::{RegionId, ScopeId};
 use super::owner_source_kind::SemanticOwnerSourceKindV1;
 use super::product::{
-    ResolvedFunctionDataV1, ResolvedScopeRegionPairV1, VerifiedResolvedFunctionV1,
+    ResolvedFunctionDataV1, ResolvedScopeRegionPairV1,
 };
 use super::records::{RegionKindV1, RegionOriginV1, ScopeKindV1, ScopeOriginV1};
 use super::source_site::{
@@ -206,14 +206,14 @@ impl ResolvedLoopRegionIndexV1 {
     }
 }
 
-impl VerifiedResolvedFunctionV1 {
+impl super::product::VerifiedResolvedOwnerCoreV1 {
     /// Borrows every sealed Loop site in deterministic source-path order.
     ///
     /// Consumers that need complete coverage must use this inventory instead
     /// of repeatedly calling `only_loop_site` and thereby narrowing valid
     /// multi-Loop callables to a singleton cohort.
     pub(crate) fn loop_sites(&self) -> impl Iterator<Item = &SourceStmtSiteV1> {
-        self.core.loop_regions.sites()
+        self.loop_regions.sites()
     }
 
     /// Issues the sole Loop site only when the sealed index proves exactly one.
@@ -222,13 +222,13 @@ impl VerifiedResolvedFunctionV1 {
     pub(crate) fn only_loop_site(
         &self,
     ) -> Result<SourceStmtSiteV1, ResolvedLoopRegionLookupErrorV1> {
-        let mut sites = self.core.loop_regions.sites();
+        let mut sites = self.loop_regions.sites();
         let Some(site) = sites.next() else {
             return Err(ResolvedLoopRegionLookupErrorV1::NoUniqueLoopSite { actual: 0 });
         };
         if sites.next().is_some() {
             return Err(ResolvedLoopRegionLookupErrorV1::NoUniqueLoopSite {
-                actual: self.core.loop_regions.len(),
+                actual: self.loop_regions.len(),
             });
         }
         Ok(site.clone())
@@ -258,7 +258,7 @@ impl VerifiedResolvedFunctionV1 {
         &self,
         site: &SourceStmtSiteV1,
     ) -> Result<&ResolvedLoopRegionBundleV1, ResolvedLoopRegionLookupErrorV1> {
-        self.core
+        self
             .loop_regions
             .get(site)
             .ok_or_else(|| ResolvedLoopRegionLookupErrorV1::MissingExactBundle(site.clone()))
@@ -292,7 +292,7 @@ impl VerifiedResolvedFunctionV1 {
     /// Returns only the sealed cardinality for future source/flow bijection.
     #[cfg(test)]
     pub(crate) fn loop_region_bundle_count(&self) -> usize {
-        self.core.loop_regions.len()
+        self.loop_regions.len()
     }
 
     /// Issues exact Loop source identity only after the sealed site lookup.
@@ -318,13 +318,12 @@ impl VerifiedResolvedFunctionV1 {
         root: &SourceStmtSiteV1,
     ) -> Result<VerifiedResolvedLoopSourceForestV1, ResolvedLoopSourceForestRejectV1> {
         require_declared_function_owner(self.source_kind())?;
-        if !self.core.loop_regions.by_site.contains_key(root) {
+        if !self.loop_regions.by_site.contains_key(root) {
             return Err(ResolvedLoopSourceForestRejectV1::MissingRoot(root.clone()));
         }
 
         let root_segments = root.node().segments();
         let mut sites = self
-            .core
             .loop_regions
             .sites()
             .filter(|site| site.node().segments().starts_with(root_segments))
@@ -346,7 +345,7 @@ fn require_declared_function_owner(
 }
 
 fn build_source_forest(
-    owner: &VerifiedResolvedFunctionV1,
+    owner: &super::product::VerifiedResolvedOwnerCoreV1,
     root: &SourceStmtSiteV1,
     sites: Vec<SourceStmtSiteV1>,
 ) -> Result<VerifiedResolvedLoopSourceForestV1, ResolvedLoopSourceForestRejectV1> {
@@ -380,7 +379,7 @@ fn build_source_forest(
 
 #[cfg(test)]
 pub(super) fn build_source_forest_for_test(
-    owner: &VerifiedResolvedFunctionV1,
+    owner: &super::product::VerifiedResolvedOwnerCoreV1,
     root: &SourceStmtSiteV1,
     sites: Vec<SourceStmtSiteV1>,
 ) -> Result<VerifiedResolvedLoopSourceForestV1, ResolvedLoopSourceForestRejectV1> {

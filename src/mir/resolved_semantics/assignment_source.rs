@@ -9,7 +9,7 @@ use super::source_site::{SourceExprSiteV1, SourceStmtSiteV1};
 use super::source_site::{SourcePathSegmentV1, SourcePathV1};
 use super::{
     BindingKindV1, BindingOriginV1, BindingRefV1, ResolvedAssignmentTargetV1, ResolvedInitializerRelationV1,
-    SourceBindingSiteV1, VerifiedResolvedFunctionV1,
+    SourceBindingSiteV1,
 };
 use crate::ast::ASTNode;
 
@@ -73,7 +73,7 @@ impl<'a> ResolvedLocalWriteV1<'a> {
     }
 }
 
-impl VerifiedResolvedFunctionV1 {
+impl super::product::VerifiedResolvedOwnerCoreV1 {
     pub(crate) fn local_assignment_write<'a>(
         &'a self,
         assignment: &'a ResolvedAssignmentSourceV1,
