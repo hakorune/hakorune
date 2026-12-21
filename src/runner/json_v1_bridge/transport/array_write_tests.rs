@@ -137,6 +137,9 @@ fn canonical_document_round_trips_each_checked_write_surface() {
     let read = decode_canonical_document(&document, None, None).unwrap().last().map(writes).unwrap();
     assert_eq!(read, writes(&module.functions["main"]));
     assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
+    // A write is outside the seed content, and the v3 grammar has no write row.
+    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-profile]")));
+    assert!(decode_canonical_document(&super::array_seed_tests::as_v3(&document), None, None).is_err());
 }
 
 #[test]

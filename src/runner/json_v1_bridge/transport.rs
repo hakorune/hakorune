@@ -80,6 +80,13 @@ fn admit(
     admission.root(functions)
 }
 
+/// The seed owner's content rules on a document of any version, past the
+/// version line that SEED-V3b removes.
+#[cfg(test)]
+fn admit_content(document: &Value) -> Result<VerifiedSeedRootV1, String> {
+    admit(document, None, SeedAdmissionV1::content_only())
+}
+
 pub(crate) fn parse_wire_json(json: &str) -> Result<Value, String> {
     unique_json::parse(json)
 }

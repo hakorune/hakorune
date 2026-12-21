@@ -102,6 +102,7 @@ fn check_ordinary_integer_call() {
     document["canonical_transport_v1"]["callable_definitions"] =
         json!([{"key": target, "symbol": "Calc.bump/1"}]);
     assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
+    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-root]")));
 
     let mut non_integer_exit = document.clone();
     functions(&mut non_integer_exit)[1]["blocks"][0]["instructions"][1] =
@@ -137,6 +138,7 @@ fn check_directional_text_add() {
         json!({}), 4));
     assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
     assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
+    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-profile]")));
 
     let mut reversed = document.clone();
     let function = &mut functions(&mut reversed)[0];
@@ -206,8 +208,9 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
     assert!(birth.blocks.values().any(|block| matches!(block.terminator,
         Some(crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::FieldSet { field, .. }, .. })
             if field.object().declaration_index() == 1 && field.declaration_ordinal() == 0)));
-    // The executable seed stays v2 alone.
+    // The executable seed stays v2 alone; user boxes are outside its content.
     assert!(decode_string_seed(&document).is_err());
+    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-root]")));
     let empty = bare_document(main_fn());
     parse_canonical_document_transport_v1(&empty.to_string()).unwrap();
     assert!(matches!(decode_string_seed(&empty), Err(reason) if reason.contains("/seed-version]")));
@@ -398,6 +401,8 @@ fn v1_and_v2_documents_keep_their_vocabulary() {
     seed["canonical_transport_v1"]["object_definitions"] = json!([]);
     validate_canonical_document_transport_v1(&seed).unwrap();
     assert!(matches!(decode_string_seed(&seed), Err(reason) if reason.contains("/seed-version]")));
+    // The same Text root passes the content rules from v3.
+    admit_content(&seed).unwrap();
 
     let mut bad_index = seed.clone();
     bad_index["functions"][0]["blocks"][0]["instructions"][1]["value"] =
@@ -587,6 +592,7 @@ fn check_modulo_operands() {
     let document = bare_document(root);
     assert_eq!(parse_canonical_document_transport_v1(&document.to_string()).unwrap(), document);
     assert!(matches!(decode_string_seed(&document), Err(error) if error.contains("/seed-version]")));
+    assert!(matches!(admit_content(&document), Err(error) if error.contains("/string-program-profile]")));
 
     for (index, replacement) in [
         (1, integer(1, 0)),

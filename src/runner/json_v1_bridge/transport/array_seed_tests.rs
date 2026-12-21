@@ -87,7 +87,7 @@ fn refusal(document: &Value) -> String {
     decode_string_seed(document).err().expect("refused")
 }
 
-fn as_v3(document: &Value) -> Value {
+pub(super) fn as_v3(document: &Value) -> Value {
     let mut document = document.clone();
     let transport = &mut document["canonical_transport_v1"];
     transport["version"] = json!(3);
@@ -128,6 +128,31 @@ fn local_array_seed_round_trips_new_and_release() {
             Some(&crate::mir::public_seed_profile::projected_array_type()));
     }
     assert!(matches!(decode_string_seed(&v3), Err(reason) if reason.contains("/seed-version]")));
+    // The content rules admit the same root from v3: only the version line refuses it.
+    assert_eq!(admit_content(&v3).unwrap().function().blocks.len(), 5);
+}
+
+/// One more function at either end is refused for the whole document, before
+/// any function is read: never the first or last function alone.
+#[test]
+fn local_array_seed_refuses_an_extra_function_before_or_after_main() {
+    for v3 in [false, true] {
+        for at_head in [true, false] {
+            let mut document = if v3 { as_v3(&seed()) } else { seed() };
+            let mut extra = document["functions"][0].clone();
+            extra["name"] = json!("helper");
+            extra["metadata"]["canonical_transport_v1"]["signature"]["name"] = json!("helper");
+            let functions = document["functions"].as_array_mut().unwrap();
+            if at_head { functions.insert(0, extra) } else { functions.push(extra) }
+            if v3 {
+                assert_eq!(decode_canonical_document(&document, None, None).unwrap().len(), 2);
+            } else {
+                assert!(refusal(&document).contains("/string-program-root]"));
+            }
+            let issue = admit_content(&document).err().expect("refused");
+            assert!(issue.contains("/string-program-root]"), "{issue}");
+        }
+    }
 }
 
 #[test]
