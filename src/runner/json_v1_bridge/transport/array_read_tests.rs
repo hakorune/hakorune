@@ -97,9 +97,8 @@ fn v3_document_round_trips_a_count_read_and_its_print() {
     let decoded = decode_canonical_document(&document, None, None).unwrap();
     assert_eq!(reads(&decoded[0]), reads(&module.functions["main"]));
     assert_eq!(decoded[0].metadata.value_types.get(&ValueId::new(3)), Some(&MirType::Integer));
-    // Still no seed: the version line refuses it, and its content is outside.
-    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
-    assert!(admit_content(&document).is_err());
+    // Still no seed: a print beside an Array is outside the seed content.
+    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/string-program-profile]")));
 }
 
 #[test]

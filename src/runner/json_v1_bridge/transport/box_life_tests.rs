@@ -111,8 +111,7 @@ fn v3_local_box_is_allocated_born_and_ended_on_every_path() {
     assert!(matches!(main.blocks[&BasicBlockId::new(8)].terminator,
         Some(I::Invoke { operation: InvokeOperation::Birth(ref birth), .. })
             if birth.receiver == ValueId::new(5) && birth.effects.bits() == 32766));
-    assert!(decode_string_seed(&document).is_err());
-    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-root]")));
+    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/string-program-root]")));
 }
 
 #[test]
@@ -147,8 +146,8 @@ fn v3_local_box_refuses_missing_reversed_repeated_and_healed_steps() {
         ("undeclared-object", 13, Box::new(|b| block(b, 0)["instructions"][1]["operation"]["object"] = json!(3))),
         ("birth-receiver", 13, Box::new(|b| block(b, 8)["instructions"][1]["operation"]["receiver"] = json!(4))),
         ("invoke-arity", 13, Box::new(|b| block(b, 8)["instructions"][1]["operation"] = birth_call(json!([5])))),
-        // Shared has no v3 operation.
-        ("missing-or-unknown-field", 13, Box::new(|b| block(b, 9)["instructions"][7]["operation"] =
+        // Shared has no v3 operation: refused by its kind.
+        ("invoke-outside-profile", 13, Box::new(|b| block(b, 9)["instructions"][7]["operation"] =
             json!({"kind": "shared_new", "payload": 6}))),
         // A release with no allocation: its handle names no Home.
         ("handle-definition", 13, Box::new(|b| {

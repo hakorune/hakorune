@@ -2,7 +2,8 @@ mod helpers;
 mod transport;
 
 pub(crate) use transport::{
-    decode_string_seed, parse_wire_json, validate_canonical_document_from_source, VerifiedSeedRootV1,
+    decode_string_seed, parse_wire_json, validate_canonical_document_from_source,
+    validate_seed_document_from_source, VerifiedSeedRootV1,
 };
 /// The source-free reader of saved document bytes, for the writer's tests.
 #[cfg(test)]

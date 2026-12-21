@@ -137,9 +137,8 @@ fn canonical_document_round_trips_each_checked_write_surface() {
     assert!(rows.iter().all(|row| row["op"] == "invoke" && row["fault_frame"] == 1));
     let read = decode_canonical_document(&document, None, None).unwrap().last().map(writes).unwrap();
     assert_eq!(read, writes(&module.functions["main"]));
-    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
     // A write is outside the seed content, and the seed grammar has no write row.
-    assert!(matches!(admit_content(&document), Err(reason) if reason.contains("/string-program-profile]")));
+    assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/string-program-profile]")));
     let mut seed = document.clone();
     seed["canonical_transport_v1"]["version"] = json!(2);
     seed["canonical_transport_v1"].as_object_mut().unwrap().remove("object_definitions");
