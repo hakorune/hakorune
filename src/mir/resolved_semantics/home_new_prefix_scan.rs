@@ -289,6 +289,12 @@ pub(super) fn scan_statement_flow<'a, E>(
             }
             continue;
         }
+        // A literal statement reads, acquires and consumes nothing; a
+        // Script's tail value is one. A checked source loop still needs an
+        // execution root for it, so it stays uncovered there.
+        if matches!(statement.node(), ASTNode::Literal { .. }) && !locals.in_source_loop_v1() {
+            continue;
+        }
         let expression_site = SourceExprSiteV1::from_node(statement.site().node().clone());
         if let Some(call) = input.plugin_call(&expression_site) {
             if unavailable.is_none()

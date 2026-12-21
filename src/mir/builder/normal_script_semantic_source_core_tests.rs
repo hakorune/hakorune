@@ -88,11 +88,11 @@ fn script_root_completion_is_a_program_body_fallthrough() {
 }
 
 /// Observation only: the Home walk over the Script root with every
-/// callable-only context absent. An Array local asks for its holder source
-/// (SR-2b answers it); unanswered, the walk stops at that statement, and an
-/// Array-free Script stops at its tail value. Neither stop is "no release".
+/// callable-only context absent. An Array local asks for its holder source;
+/// unanswered, the walk stays unfinished at that statement, which is not "no
+/// release". The literal tail value is covered.
 #[test]
-fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished() {
+fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished_without_it() {
     for (text, _, has_array) in SCRIPTS {
         let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
         let core = ScriptSemanticSourceCoreV1::seal(&ast, script_forest(&ast), Box::new([])).unwrap();
@@ -112,11 +112,15 @@ fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished() {
         let Ok(Ok((completion, ..))) = observed else { panic!("{text}: {observed:?}") };
         let flow = completion.cleanup().root_flow().unwrap_or_else(|| panic!("{text}: root flow"));
         assert_eq!(holders.len(), usize::from(has_array), "{text}");
-        assert!(flow.named_arrays().is_empty() && !flow.all_exits_ready(), "{text}");
-        assert!(matches!(
-            flow.first_exit_issue(),
-            Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site))
-                if site == statement(0)
-        ), "{text}: {:?}", flow.first_exit_issue());
+        assert!(flow.named_arrays().is_empty(), "{text}");
+        if has_array {
+            assert!(matches!(
+                flow.first_exit_issue(),
+                Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site))
+                    if site == statement(0)
+            ), "{text}: {:?}", flow.first_exit_issue());
+        } else {
+            assert!(matches!(flow.implicit_exit(), Some(Ok(row)) if row.homes().is_empty()), "{text}");
+        }
     }
 }
