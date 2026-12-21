@@ -418,7 +418,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Ok(Some(&[]));
             }
         }
-        if original.is_current_owner_i64_source_v1() && original.argument_sites().len() == 1 {
+        if original.is_current_owner_i64_source_v1() && original.arity() == 1 {
             return self.checked_static_scalar_packet_actuals_v1(original)?
                 .map(Some)
                 .ok_or_else(|| freeze("ordinary-new/borrowed-entry/source-only-static-actuals"));

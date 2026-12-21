@@ -202,7 +202,7 @@ impl PreparedBorrowedFormalIngressV1 {
                         matches!(use_.kind, BorrowedFormalUseDraftKindV1::MulOperand { .. })
                     })
                 }))
-            || original.parameters().len() != 1
+            || original.arity() != 1
             || !original.parameters()[0].kind.is_ordinary_borrowed_handle()
             || (original.required_i64_arguments() != [0]
                 && !(compare_only && original.required_i64_arguments().is_empty()))
