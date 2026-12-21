@@ -123,10 +123,10 @@ fn local_array_seed_round_trips_new_and_release() {
     let root = decode_string_seed(&document).unwrap();
     assert_eq!(root.function().blocks.len(), 5);
     let v3 = as_v3(&document);
-    decode_canonical_document(&v3, None, |function| {
+    for function in decode_canonical_document(&v3, None, None).unwrap() {
         assert_eq!(function.metadata.value_types.get(&ValueId::new(2)),
             Some(&crate::mir::public_seed_profile::projected_array_type()));
-    }).unwrap();
+    }
     assert!(matches!(decode_string_seed(&v3), Err(reason) if reason.contains("/seed-version]")));
 }
 

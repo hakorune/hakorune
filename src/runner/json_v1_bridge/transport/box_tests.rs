@@ -200,7 +200,7 @@ fn v3_document_reads_declarations_text_and_borrowed_field_writes() {
     let document = document();
     validate_canonical_document_transport_v1(&document).unwrap();
     let mut read = Vec::new();
-    decode_canonical_document(&document, None, |function| read.push(function)).unwrap();
+    read.extend(decode_canonical_document(&document, None, None).unwrap());
     let birth = read.iter().find(|function| function.signature.name == "B.birth/0").unwrap();
     assert_eq!(birth.signature.params, vec![crate::mir::MirType::Box("B".into())]);
     assert!(birth.blocks.values().any(|block| matches!(block.terminator,
@@ -251,12 +251,12 @@ fn check_null_void_and_boolean_not() {
             "return_env": null, "return_env_layout": null}]),
         json!({"0": "void", "1": "void", "2": "i1", "3": "i1"}), 4,
     ));
-    decode_canonical_document(&document, None, |function| {
+    for function in decode_canonical_document(&document, None, None).unwrap() {
         let rows = &function.blocks[&function.entry_block].instructions;
         assert!(matches!(rows[0], MirInstruction::Const { value: ConstValue::Null, .. }));
         assert!(matches!(rows[1], MirInstruction::Const { value: ConstValue::Void, .. }));
         assert!(matches!(rows[3], MirInstruction::UnaryOp { op: UnaryOp::Not, .. }));
-    }).unwrap();
+    }
     assert!(matches!(decode_string_seed(&document), Err(reason) if reason.contains("/seed-version]")));
 
     for (index, field, changed, reason) in [
@@ -465,14 +465,9 @@ fn v3_field_value_is_an_integer_only_when_backed() {
 }
 
 fn decoded(document: &Value, name: &str) -> crate::mir::MirFunction {
-    let mut found = None;
-    decode_canonical_document(document, None, |function| {
-        if function.signature.name == name {
-            found = Some(function);
-        }
-    })
-    .unwrap();
-    found.unwrap()
+    decode_canonical_document(document, None, None).unwrap().into_iter()
+        .find(|function| function.signature.name == name)
+        .unwrap()
 }
 
 /// Rebuild the exact numeric entries and keep a borrowed tagged formal

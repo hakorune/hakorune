@@ -311,6 +311,10 @@ impl ObjectTable {
         Ok(())
     }
 
+    pub(super) fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
     /// No declared box may go unreferenced.
     pub(super) fn verify_used(&self) -> Result<(), String> {
         if self.used.borrow().len() != self.rows.len() {

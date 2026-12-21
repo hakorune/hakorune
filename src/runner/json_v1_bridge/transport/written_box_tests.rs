@@ -45,10 +45,9 @@ fn written(path: &str) -> (Functions, String) {
 fn read_again(bytes: &str) -> (Value, Functions) {
     let document = parse_canonical_document_transport_v1(bytes).unwrap();
     let mut functions = Functions::new();
-    decode_canonical_document(&document, None, |function| {
+    for function in decode_canonical_document(&document, None, None).unwrap() {
         functions.insert(function.signature.name.clone(), function);
-    })
-    .unwrap();
+    }
     (document, functions)
 }
 

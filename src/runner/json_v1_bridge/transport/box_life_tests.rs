@@ -91,12 +91,11 @@ fn again(blocks: &mut Value, exit: u32, step: Value) {
 
 fn main_of(document: &Value) -> MirFunction {
     let mut main = None;
-    decode_canonical_document(document, None, |function| {
+    for function in decode_canonical_document(document, None, None).unwrap() {
         if function.signature.name == "main" {
             main = Some(function);
         }
-    })
-    .unwrap();
+    }
     main.unwrap()
 }
 

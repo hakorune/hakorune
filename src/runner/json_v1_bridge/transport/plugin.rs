@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::shape::{array, error, fields, handle_name, id, string, transport_type};
+use super::shape::{array, error, fields, handle_name, id, string, transport_type, VersionV1};
 use hakorune_runtime::box_callable::model::PluginCallableDeclarationV1;
 use hakorune_runtime::box_callable::providers::plugin_declarations::{
     resolve_plugin_toml, SelectedPluginConfigV1,
@@ -32,16 +32,17 @@ pub(super) struct PluginTable {
 }
 
 impl PluginTable {
+    /// The declaration table is a v2 key: no other version's grammar has it.
     pub(super) fn bind(
         document: &Value,
-        executable: bool,
+        version: VersionV1,
         source: Option<&PluginInvokeV1>,
     ) -> Result<Option<Self>, String> {
         if document.get("plugin_declarations").is_none() {
             return Ok(None);
         }
         let rows = array(document, "plugin_declarations")?;
-        if !executable || rows.is_empty() {
+        if version != VersionV1::Seed || rows.is_empty() {
             return Err(error("plugin-declaration-table"));
         }
         let (config, registry) = if let Some(source) = source {
