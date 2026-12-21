@@ -296,9 +296,7 @@ fn issue_field_residence_requirement(
         .published_birth_key()
         .ok_or(E::NamedArrayResidence(I::ProviderMissing))?
         .clone();
-    let [birth_owner] = birth.forest().roots() else {
-        return Err(E::NamedArrayResidence(I::ProviderShape));
-    };
+    let birth_owner = &birth.forest().root();
     let birth_ledger = birth
         .forest()
         .callable_source_ledger(*birth_owner)
@@ -415,9 +413,7 @@ fn issue_array_get_read_contract(
     else {
         return Err(E::NamedArrayResidence(I::ProviderMissing));
     };
-    let [birth_owner] = birth.forest().roots() else {
-        return Err(E::NamedArrayResidence(I::ProviderShape));
-    };
+    let birth_owner = &birth.forest().root();
     let birth_ledger = birth
         .forest()
         .callable_source_ledger(*birth_owner)

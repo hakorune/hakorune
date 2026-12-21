@@ -57,7 +57,7 @@ fn resolver_callable_contract_co_seals_condition_length_and_generated_target() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let (call_site, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringLen, 0)
@@ -105,7 +105,7 @@ fn resolver_callable_contract_co_seals_body_substring_and_generated_target() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringSubstring, 2)
@@ -149,7 +149,7 @@ fn resolver_callable_contract_co_seals_condition_substring_and_generated_target(
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringSubstring, 2)
@@ -207,7 +207,7 @@ fn resolver_callable_contract_rejects_condition_claimed_body_only_target() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let view = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+    let view = forest.callable_source_ledger(forest.root()).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::ArrayPush, 1).unwrap();
     let mut target_issuer =
@@ -244,7 +244,7 @@ fn resolver_callable_contract_rejects_non_lexical_receiver() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let view = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+    let view = forest.callable_source_ledger(forest.root()).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringLen, 0).unwrap();
     let mut target_issuer =
@@ -279,7 +279,7 @@ fn resolver_callable_contract_rejects_argument_arity_drift() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let view = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+    let view = forest.callable_source_ledger(forest.root()).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringSubstring, 2).unwrap();
     let mut target_issuer =
@@ -321,7 +321,7 @@ fn resolver_callable_contract_rejects_call_outside_selected_loop_body() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringLen, 0)
@@ -361,7 +361,7 @@ fn resolver_callable_contract_rejects_target_placement_drift() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let view = forest.callable_source_ledger(owner).unwrap();
     let (_, call) = view.method_calls().next().expect("one method call");
     let membership = view.resolved_loop_source(&stmt(1)).unwrap();
@@ -403,14 +403,14 @@ fn resolver_callable_contract_rejects_foreign_loop_membership() {
     let first = first_session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let first_view = first.callable_source_ledger(first.roots()[0]).unwrap();
+    let first_view = first.callable_source_ledger(first.root()).unwrap();
     let (_, call) = first_view.method_calls().next().expect("one method call");
 
     let mut second_session = FunctionSemanticResolverSessionV1::new(1).unwrap();
     let second = second_session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let second_view = second.callable_source_ledger(second.roots()[0]).unwrap();
+    let second_view = second.callable_source_ledger(second.root()).unwrap();
     let foreign_membership = second_view.resolved_loop_source(&stmt(1)).unwrap();
 
     let row = issue_core_method_manifest_row_ref_v2(CoreMethodOp::StringLen, 0)

@@ -40,9 +40,7 @@ impl VerifiedScriptLoweringProjectionV1 {
         boundaries: &ScriptBoundaryReceiptPackV1,
         demands: &ScriptOperationalDemandReceiptPackV1,
     ) -> Result<Self, String> {
-        let [root] = core.forest().roots() else {
-            return Err(freeze("root-cardinality"));
-        };
+        let root = &core.forest().root();
         let owner = core
             .forest()
             .semantic_owner(*root)

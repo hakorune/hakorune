@@ -48,9 +48,7 @@ impl CallableSemanticLoweringState {
         }
         .map_err(|error| error.to_string())?;
         let forest = input.forest();
-        let [root] = forest.roots() else {
-            return Err(freeze("root-cardinality"));
-        };
+        let root = &forest.root();
         let owner = forest.owner(*root).ok_or_else(|| freeze("root-owner"))?;
         let owner_id = owner.owner();
         let brand_constructors = super::super::brand_constructor_lowering_projection::BrandConstructorLoweringProjectionV1::from_verified_owner(

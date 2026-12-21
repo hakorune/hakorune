@@ -137,13 +137,18 @@ pub(crate) fn match_len_call(inst: &MirInstruction) -> Option<(ValueId, ValueId,
             let view = method_call_operand_view(*receiver, call.args, 0)?;
             Some((dst, view.operand_receiver, call.effects))
         }
-        Callee::Extern(name) if call.args.len() == 1 && is_runtime_len_handle_export(name) => {
-            Some((dst, call.args[0], call.effects))
-        }
-        Callee::Global(name)
-            if call.args.len() == 1 && is_lowered_len_global(&name.display_name()) =>
-        {
-            Some((dst, call.args[0], call.effects))
+        callee => lowered_len_handle(callee, call.args).map(|handle| (dst, handle, call.effects)),
+    }
+}
+
+/// The handle a lowered length call reads: the runtime length export or the
+/// lowered length global, each with its one handle argument. The one
+/// judgement both the corridor and the dead-text plan read.
+pub(crate) fn lowered_len_handle(callee: &Callee, args: &[ValueId]) -> Option<ValueId> {
+    match callee {
+        Callee::Extern(name) if args.len() == 1 && is_runtime_len_handle_export(name) => Some(args[0]),
+        Callee::Global(name) if args.len() == 1 && is_lowered_len_global(&name.display_name()) => {
+            Some(args[0])
         }
         _ => None,
     }
@@ -167,20 +172,27 @@ pub(crate) fn match_substring_call(
 ) -> Option<(ValueId, ValueId, ValueId, ValueId, EffectMask)> {
     let call = call_shape(inst)?;
     let dst = call.dst?;
+    let (receiver, start, end) = substring_operands(&call)?;
+    Some((dst, receiver, start, end, call.effects))
+}
+
+/// Receiver, start and end of a substring call: the slice method with its
+/// two explicit operands, or the runtime substring export's three handles.
+fn substring_operands(call: &CallShape<'_>) -> Option<(ValueId, ValueId, ValueId)> {
     match call.callee {
         Callee::Method {
             method,
-            receiver: Some(receiver),
+            receiver: Some(source),
             ..
         } if is_slice_method_name(method) => {
-            let view = method_call_operand_view(*receiver, call.args, 2)?;
+            let view = method_call_operand_view(*source, call.args, 2)?;
             let [start, end] = view.explicit_args else {
                 return None;
             };
-            Some((dst, view.operand_receiver, *start, *end, call.effects))
+            Some((view.operand_receiver, *start, *end))
         }
         Callee::Extern(name) if call.args.len() == 3 && is_runtime_substring_export(name) => {
-            Some((dst, call.args[0], call.args[1], call.args[2], call.effects))
+            Some((call.args[0], call.args[1], call.args[2]))
         }
         _ => None,
     }
@@ -247,24 +259,7 @@ pub(crate) fn match_method_set_call(inst: &MirInstruction) -> Option<MethodSetCa
 }
 
 pub(crate) fn extract_substring_args(inst: &MirInstruction) -> Option<(ValueId, ValueId, ValueId)> {
-    let call = call_shape(inst)?;
-    match call.callee {
-        Callee::Method {
-            method,
-            receiver: Some(source),
-            ..
-        } if is_slice_method_name(method) => {
-            let view = method_call_operand_view(*source, call.args, 2)?;
-            let [start, end] = view.explicit_args else {
-                return None;
-            };
-            Some((view.operand_receiver, *start, *end))
-        }
-        Callee::Extern(name) if call.args.len() == 3 && is_runtime_substring_export(name) => {
-            Some((call.args[0], call.args[1], call.args[2]))
-        }
-        _ => None,
-    }
+    substring_operands(&call_shape(inst)?)
 }
 
 pub(crate) fn match_substring_call_shape(

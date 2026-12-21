@@ -50,8 +50,7 @@ impl StaticInputFinishV1 {
             }
             && (original.required_i64_arguments() == [0]
                 || original.required_i64_arguments().is_empty())
-            && original.parameters().len() == 1
-            && original.argument_sites().len() == 1
+            && original.arity() == 1
             && completion.owner() == original.callee_owner()
     }
 }
@@ -220,7 +219,7 @@ pub(super) fn checked_ready_scalar_rows_v1<'a>(
             || !original.is_scalar_argument_source_v1()
             || !(original.required_i64_arguments() == [0]
                 || original.required_i64_arguments().is_empty())
-            || original.parameters().len() != 1
+            || original.arity() != 1
             || !original.parameters()[0].kind.is_ordinary_borrowed_handle()
             || call.arguments.as_ref()
                 != [(
@@ -355,7 +354,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     return false;
                 };
                 if original.callee_owner() != owner
-                    || original.parameters().len() != 1
+                    || original.arity() != 1
                     || !static_source::matches_original_static_incoming_v1(row, original)
                     || !Rc::ptr_eq(&actual.source, original)
                 {
@@ -371,7 +370,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         ExactTrivialParameterAbiV1::USIZE))
                     && original.is_current_owner_i64_source_v1()
                     && original.required_i64_arguments().is_empty()
-                    && original.parameters().len() == 1
+                    && original.arity() == 1
                     && original.parameters()[0].kind.is_ordinary_borrowed_handle()
             })
     }
@@ -509,7 +508,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     } else {
                         original.required_i64_arguments() != [0]
                     })
-                    || original.parameters().len() != 1
+                    || original.arity() != 1
                     || !original.parameters()[0].kind.is_ordinary_borrowed_handle()
             }) {
                 continue;

@@ -138,7 +138,7 @@ fn birth_semantic_row_issues_distinct_non_global_publication_key() {
     let completion = rows[0]
         .birth_completion()
         .expect("source-owned birth completion");
-    assert_eq!(completion.owner(), rows[0].forest().roots()[0]);
+    assert_eq!(completion.owner(), rows[0].forest().root());
     assert!(!completion.returns_value());
     package
         .with_normal_program_source_loan(|loan| {

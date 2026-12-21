@@ -78,9 +78,7 @@ fn callable_shadow_excludes_constructor_from_direct_calls_and_seals_unwrap() {
     let [forest] = forests.as_ref() else {
         panic!("one forest")
     };
-    let [owner] = forest.roots() else {
-        panic!("one owner")
-    };
+    let owner = &forest.root();
     let product = forest.owner(*owner).unwrap();
     let relations = product
         .brand_call_relations()
@@ -114,9 +112,7 @@ fn selected_callable_retains_direct_call_observation_without_issuing_target() {
     let [forest] = forests.as_ref() else {
         panic!("one forest")
     };
-    let [owner] = forest.roots() else {
-        panic!("one owner")
-    };
+    let owner = &forest.root();
     let product = forest.owner(*owner).unwrap();
     let observations = product.direct_call_observations().collect::<Vec<_>>();
     assert_eq!(observations.len(), 1);
@@ -142,9 +138,7 @@ fn selected_callable_keeps_direct_call_argument_sites_in_source_order() {
     let [forest] = forests.as_ref() else {
         panic!("one forest")
     };
-    let [owner] = forest.roots() else {
-        panic!("one owner")
-    };
+    let owner = &forest.root();
     let product = forest.owner(*owner).unwrap();
     let observations = product.direct_call_observations().collect::<Vec<_>>();
     let [(_, observation)] = observations.as_slice() else {
@@ -184,9 +178,7 @@ fn script_owner_uses_the_same_catalog_relation() {
     let ResolveScriptForestOutcomeV1::Complete(forest) = outcome else {
         panic!("Brand Script relation must complete")
     };
-    let [owner] = forest.roots() else {
-        panic!("one Script owner")
-    };
+    let owner = &forest.root();
     let product = forest
         .semantic_owner(*owner)
         .and_then(|product| product.as_script())

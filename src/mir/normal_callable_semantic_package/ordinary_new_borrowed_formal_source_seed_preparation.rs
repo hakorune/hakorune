@@ -217,7 +217,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                 match constructor.lowering_input_for_owner(loan.program(), owner) {
                     Ok(input) => {
                     let source_context = if constructor.kind() == crate::parser::ConstructorSourceKindV1::Birth
-                        && constructor.forest().roots() == [owner] {
+                        && constructor.forest().root() == owner {
                         OriginalActualSourceContextV1::checked(
                             crate::mir::normal_callable_semantic_package::original_call_source::OriginalCallSourceCallerV1::Constructor { row: constructor, input },
                             input, batch, selected, contracts, static_claims, app_main, omitted)?.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value))

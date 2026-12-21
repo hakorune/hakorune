@@ -175,7 +175,7 @@ fn statement_expression_roots_keep_original_print_and_return_roles() {
         );
         let (forest, shapes) = FunctionSemanticResolverSessionV1::new(0).unwrap()
             .resolve_forest_with_body_shapes(syntax).unwrap();
-        let owner = forest.roots()[0];
+        let owner = forest.root();
         let ledger = forest.callable_source_ledger(owner).unwrap();
         let initializer = ledger.initializer_relations().next().unwrap();
         let shaped = super::expression_plan::local_expression_source_plan_v1(

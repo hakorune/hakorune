@@ -87,7 +87,7 @@ impl OriginalNewCallSeedsV1 {
             && ctor.is_some_and(|ctor| {
                 ctor.kind() == ConstructorSourceKindV1::Birth
                     && ctor.box_name() == self.original.class()
-                    && ctor.forest().roots() == [*owner]
+                    && ctor.forest().root() == *owner
                     && ctor
                         .formal_contracts()
                         .iter()
@@ -221,37 +221,35 @@ impl OriginalNewSeedsV1 {
             let birth = match batch.ordinary_box_coverage().row_for(original.class()) {
                 Ok(Some(source)) => {
                     match constructors.birth_for(source, original.arguments().len()) {
-                        Ok(Some(row)) => match row.forest().roots() {
-                            [owner] => {
-                                let formals = row.formal_contracts();
-                                let function = row.forest().owner(*owner);
-                                if formals.len() != original.arguments().len()
-                                    || !formals.iter().enumerate().all(|(index, formal)| {
-                                        formal.ordinal() as usize == index
-                                            && formal.binding().owner() == *owner
-                                            && function.is_some_and(|function| {
-                                                function.declaration_binding(
-                                                    &SourceBindingSiteV1::Parameter {
-                                                        index: formal.ordinal(),
-                                                    },
-                                                ) == Some(formal.binding())
-                                            })
-                                    })
-                                {
-                                    OriginalNewBirthV1::Unavailable
-                                } else {
-                                    OriginalNewBirthV1::Birth {
-                                        source: row.source_id().clone(),
-                                        owner: *owner,
-                                        unit_completion: row.unit_birth_completion_v1().is_some(),
-                                        formals: formals
-                                            .iter()
-                                            .map(|formal| formal.binding())
-                                            .collect(),
-                                    }
+                        Ok(Some(row)) => {
+                            let owner = &row.forest().root();
+                            let formals = row.formal_contracts();
+                            let function = row.forest().owner(*owner);
+                            if formals.len() != original.arguments().len()
+                                || !formals.iter().enumerate().all(|(index, formal)| {
+                                    formal.ordinal() as usize == index
+                                        && formal.binding().owner() == *owner
+                                        && function.is_some_and(|function| {
+                                            function.declaration_binding(
+                                                &SourceBindingSiteV1::Parameter {
+                                                    index: formal.ordinal(),
+                                                },
+                                            ) == Some(formal.binding())
+                                        })
+                                })
+                            {
+                                OriginalNewBirthV1::Unavailable
+                            } else {
+                                OriginalNewBirthV1::Birth {
+                                    source: row.source_id().clone(),
+                                    owner: *owner,
+                                    unit_completion: row.unit_birth_completion_v1().is_some(),
+                                    formals: formals
+                                        .iter()
+                                        .map(|formal| formal.binding())
+                                        .collect(),
                                 }
                             }
-                            _ => OriginalNewBirthV1::Unavailable,
                         },
                         Ok(None) => OriginalNewBirthV1::NoBirth,
                         Err(_) => OriginalNewBirthV1::Unavailable,
@@ -266,7 +264,7 @@ impl OriginalNewSeedsV1 {
                         if key.namespace() == hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod => Some(key.owner()),
                     _ => None,
                 }).or_else(|| constructors.rows().iter().find(|row|
-                    row.kind() == ConstructorSourceKindV1::Birth && row.forest().roots() == [input.owner()])
+                    row.kind() == ConstructorSourceKindV1::Birth && row.forest().root() == input.owner())
                     .map(|row| row.box_name()));
             let fields = original.arguments().iter().map(|site| {
                 use crate::mir::resolved_semantics::{BodyExpressionShapeV1, BodyMeReceiverV1, BindingKindV1, ResolvedLexicalRefV1};
@@ -447,7 +445,7 @@ pub(super) fn stable_constructor_formal_v1(
         .rows()
         .iter()
         .find(|row| {
-            row.kind() == ConstructorSourceKindV1::Birth && row.forest().roots() == [input.owner()]
+            row.kind() == ConstructorSourceKindV1::Birth && row.forest().root() == input.owner()
         })?
         .formal_contracts();
     let mut binding = arg_site_binding(input, site)?;

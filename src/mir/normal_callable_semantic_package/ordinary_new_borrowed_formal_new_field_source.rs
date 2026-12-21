@@ -37,7 +37,7 @@ impl OriginalNewSeedsV1 {
         let target = targets.next()?;
         if targets.next().is_some()
             || target.kind() != ConstructorSourceKindV1::Birth
-            || target.forest().roots() != [formal.owner()]
+            || target.forest().root() != formal.owner()
         {
             return None;
         }

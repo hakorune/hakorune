@@ -237,9 +237,7 @@ impl BirthAbiHandoffV1 {
         if row.published_birth_key() != Some(&target) {
             return Err("target");
         }
-        let [owner] = row.forest().roots() else {
-            return Err("root-count");
-        };
+        let owner = &row.forest().root();
         let owner = row.forest().semantic_owner(*owner).ok_or("root-missing")?;
         if !matches!(
             owner.root_profile(),

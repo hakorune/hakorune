@@ -144,7 +144,7 @@ fn literal_program_seals_one_shared_script_owner_and_projection() {
     assert_eq!(product.runtime_source_indices(), &[0]);
     assert!(product
         .projection()
-        .owner_root(source.source_ast(), product.forest().roots()[0])
+        .owner_root(source.source_ast(), product.forest().root())
         .is_ok());
 }
 

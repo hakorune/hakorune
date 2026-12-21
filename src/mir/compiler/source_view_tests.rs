@@ -78,7 +78,7 @@ fn loop_fixture_function() -> ASTNode {
 #[test]
 fn located_navigation_keeps_exact_nested_blockexpr_sites() {
     let unit = verified_source_unit_for_test(fixture_function());
-    let owner = unit.forest().roots()[0];
+    let owner = unit.forest().root();
     let view = unit.root_function_input().unwrap().source();
     assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
@@ -134,7 +134,7 @@ fn located_navigation_keeps_exact_nested_blockexpr_sites() {
 #[test]
 fn navigator_rejects_wrong_roles_and_out_of_bounds_sites() {
     let unit = verified_source_unit_for_test(fixture_function());
-    let owner = unit.forest().roots()[0];
+    let owner = unit.forest().root();
     let view = unit.root_function_input().unwrap().source();
     assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();
@@ -163,7 +163,7 @@ fn navigator_rejects_wrong_roles_and_out_of_bounds_sites() {
 #[test]
 fn stmt_at_reopens_only_resolver_inventory_sites() {
     let unit = verified_source_unit_for_test(loop_fixture_function());
-    let owner = unit.forest().roots()[0];
+    let owner = unit.forest().root();
     let view = unit.root_function_input().unwrap().source();
     assert_eq!(view.owner(), owner);
 
@@ -177,7 +177,7 @@ fn stmt_at_reopens_only_resolver_inventory_sites() {
     assert!(matches!(located.node(), ASTNode::Loop { .. }));
 
     let foreign_unit = verified_source_unit_for_test(loop_fixture_function());
-    let foreign_owner = foreign_unit.forest().roots()[0];
+    let foreign_owner = foreign_unit.forest().root();
     let foreign_membership =
         CallableSemanticSourceLedgerView::from_forest(foreign_unit.forest(), foreign_owner)
             .unwrap()
@@ -195,7 +195,7 @@ fn stmt_at_reopens_only_resolver_inventory_sites() {
 #[test]
 fn lambda_child_view_preserves_owner_and_rejects_foreign_carriers() {
     let unit = verified_source_unit_for_test(fixture_function());
-    let root_owner = unit.forest().roots()[0];
+    let root_owner = unit.forest().root();
     let root_view = unit.root_function_input().unwrap().source();
     assert_eq!(root_view.owner(), root_owner);
     let root_body = root_view.root_body().unwrap();
@@ -256,7 +256,7 @@ fn projection_rejects_syntax_and_semantic_product_mismatch() {
 #[test]
 fn body_stmt_rejects_index_overflow() {
     let unit = verified_source_unit_for_test(fixture_function());
-    let owner = unit.forest().roots()[0];
+    let owner = unit.forest().root();
     let view = unit.root_function_input().unwrap().source();
     assert_eq!(view.owner(), owner);
     let body = view.root_body().unwrap();

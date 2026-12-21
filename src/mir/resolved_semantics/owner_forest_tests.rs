@@ -99,7 +99,7 @@ fn seal_derives_roots_and_child_index_from_primary_topology() {
     draft.insert_parent(child, edge).unwrap();
     let forest = draft.seal().unwrap();
 
-    assert_eq!(forest.roots(), &[parent]);
+    assert_eq!(forest.root(), parent);
     assert_eq!(child_for_definition(&forest, &definition_site), Some(child));
     assert_eq!(forest.parent(child).unwrap().parent_owner(), parent);
     assert_eq!(forest.owner_count(), 2);
@@ -156,7 +156,7 @@ fn resolver_seals_one_noncapturing_lambda_as_a_child_owner() {
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
 
-    let root = forest.roots()[0];
+    let root = forest.root();
     let definition_site = OwnedExprSiteV1::new(
         root,
         SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(vec![
@@ -228,7 +228,7 @@ fn resolver_seals_read_only_ancestor_use_as_structural_upvar() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let definition = OwnedExprSiteV1::new(
         root,
         SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(vec![
@@ -267,7 +267,7 @@ fn resolver_seals_outer_parameter_read_as_structural_upvar() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
         root,
         expr_site(vec![
@@ -317,7 +317,7 @@ fn resolver_deduplicates_multiple_reads_and_rebinds_of_the_same_structural_upvar
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
         root,
         expr_site(vec![
@@ -381,7 +381,7 @@ fn resolver_flattens_grandparent_rebind_to_the_original_binding_ref() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let parent = child_for_definition(&forest, &OwnedExprSiteV1::new(
         root,
         expr_site(vec![
@@ -445,7 +445,7 @@ fn resolver_child_local_shadow_prevents_structural_upvar() {
     let forest = session
         .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
-    let root = forest.roots()[0];
+    let root = forest.root();
     let child = child_for_definition(&forest, &OwnedExprSiteV1::new(
         root,
         expr_site(vec![
@@ -503,7 +503,7 @@ fn resolver_seals_receiver_read_as_structural_upvar() {
         .unwrap();
 
     assert_eq!(forest.upvars().len(), 1);
-    assert_eq!(forest.upvars()[0].source().owner(), forest.roots()[0]);
+    assert_eq!(forest.upvars()[0].source().owner(), forest.root());
 }
 
 #[test]
@@ -596,7 +596,7 @@ fn normalized_forest_is_independent_of_owner_issuer_brand() {
         .resolve_forest(view)
         .unwrap();
 
-    assert_ne!(first.roots(), second.roots());
+    assert_ne!(first.root(), second.root());
     assert_eq!(first.normalized_graph(), second.normalized_graph());
 }
 
@@ -625,7 +625,7 @@ fn normalized_forest_with_structural_upvars_is_independent_of_owner_issuer_brand
         .resolve_forest(view)
         .unwrap();
 
-    assert_ne!(first.roots(), second.roots());
+    assert_ne!(first.root(), second.root());
     assert_eq!(first.upvars().len(), 1);
     assert_eq!(second.upvars().len(), 1);
     let [demand] = first.ordered_capture_demands(first.upvars()[0].capturing_owner()) else {

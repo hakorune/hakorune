@@ -139,9 +139,7 @@ pub(super) fn issue_birth_formal_contracts(
     {
         return Err(BirthFormalContractIssueV1::Arity);
     }
-    let [owner] = row.forest().roots() else {
-        return Err(BirthFormalContractIssueV1::Declaration);
-    };
+    let owner = &row.forest().root();
     let owner = row
         .forest()
         .semantic_owner(*owner)

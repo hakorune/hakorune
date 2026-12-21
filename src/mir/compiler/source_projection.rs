@@ -122,7 +122,7 @@ impl VerifiedSourceProjectionV1 {
         syntax_root: &ASTNode,
         forest: &VerifiedSemanticOwnerForestV1,
     ) -> Result<Self, SourceNavigationErrorV1> {
-        let root_owner = forest.roots()[0];
+        let root_owner = forest.root();
         let profile = forest
             .owner(root_owner)
             .ok_or(SourceNavigationErrorV1::UnknownOwner(root_owner))?
@@ -135,7 +135,7 @@ impl VerifiedSourceProjectionV1 {
         forest: &VerifiedSemanticOwnerForestV1,
         root_profile: SemanticOwnerRootProfileV1,
     ) -> Result<Self, SourceNavigationErrorV1> {
-        let root_owner = forest.roots()[0];
+        let root_owner = forest.root();
         if !root_matches_profile(syntax_root, root_profile) {
             return Err(SourceNavigationErrorV1::InvalidOwnerRoot {
                 owner: root_owner,

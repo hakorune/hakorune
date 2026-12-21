@@ -286,11 +286,7 @@ impl CanonicalScriptCDispositionIssuerV1 {
 fn script_product(
     parts: &ScriptSemanticSourcePreEffectPartsV1,
 ) -> Result<&VerifiedResolvedScriptV1, CanonicalScriptAIssueV1> {
-    let [root] = parts.forest().roots() else {
-        return Err(CanonicalScriptAIssueV1::Incomplete(
-            super::model::CanonicalScriptAIncompleteV1::ScriptRootMissing,
-        ));
-    };
+    let root = &parts.forest().root();
     parts
         .forest()
         .semantic_owner(*root)

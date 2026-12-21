@@ -93,9 +93,7 @@ fn collect_direct_call_rows_v1(
     let mut rows = Vec::new();
     batch
         .with_lowering_input(batch_slot, |input| {
-            let [root] = input.forest().roots() else {
-                return Err(DirectCallDispositionIssueV1::SourceCoverage);
-            };
+            let root = &input.forest().root();
             if *root != owner {
                 return Err(DirectCallDispositionIssueV1::SourceCoverage);
             }

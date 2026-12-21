@@ -25,7 +25,7 @@ fn resolve_shape(view: FunctionSyntaxViewV1<'_>) -> Result<ResolvedShapeFixture,
     let mut resolver = FunctionSemanticResolverSessionV1::new(0)
         .map_err(ResolveOwnerForestErrorV1::Function)?;
     let (forest, mut shapes) = resolver.resolve_forest_with_body_shapes(view)?;
-    let shape = shapes.remove(&forest.roots()[0]).expect("root body shape");
+    let shape = shapes.remove(&forest.root()).expect("root body shape");
     Ok(ResolvedShapeFixture { forest, shape })
 }
 

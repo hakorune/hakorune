@@ -122,7 +122,7 @@ impl ProviderStaticArgumentSourceV1 {
             return false;
         };
         rows.next().is_none()
-            && row.forest().roots() == [self.argument.owner()]
+            && row.forest().root() == self.argument.owner()
             && row.published_birth_key() == Some(&self.caller)
             && row.object == self.field.object()
             && row
@@ -380,7 +380,7 @@ impl VerifiedInstanceConstructorSemanticBatchV1 {
         let mut rows = self
             .rows()
             .iter()
-            .filter(|row| row.forest().roots() == [input.owner()]);
+            .filter(|row| row.forest().root() == input.owner());
         let Some(row) = rows.next() else {
             return Ok(None);
         };

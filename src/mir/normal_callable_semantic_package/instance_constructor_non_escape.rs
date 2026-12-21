@@ -75,7 +75,7 @@ pub(super) fn capture_receiver_uses_v1(
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     forest: &VerifiedSemanticOwnerForestV1,
 ) -> Result<BirthReceiverUsesV1, BirthReceiverNonEscapeIssueV1> {
-    if shape.owner() != function.owner() || forest.roots() != [function.owner()] {
+    if shape.owner() != function.owner() || forest.root() != function.owner() {
         return Err(BirthReceiverNonEscapeIssueV1::OwnerMismatch);
     }
     let receivers: Vec<_> = function

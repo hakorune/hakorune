@@ -78,9 +78,7 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
         forest: VerifiedSemanticOwnerForestV1,
         window: &VerifiedScriptRootDemandWindowV1,
     ) -> Result<Self, String> {
-        let [root] = forest.roots() else {
-            return Err("[mir/script-semantic/forest] expected one Script root".to_owned());
-        };
+        let root = &forest.root();
         let product = forest
             .semantic_owner(*root)
             .and_then(VerifiedSemanticOwnerProductV1::as_script)

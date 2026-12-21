@@ -219,7 +219,7 @@ fn app_main_owner_forest_relation_is_validated_before_install() {
             observed.identity().same_as(&identity)
                 && observed.owner() == owner
                 && input.owner() == owner
-                && input.forest().roots() == std::slice::from_ref(&owner)
+                && input.forest().root() == owner
                 && forest_owner_count >= 2
                 && input.function().owner() == owner
                 && input.function().function_origin() == function_origin

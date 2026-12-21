@@ -394,9 +394,7 @@ fn capture_residence(
         .ok_or_else(|| freeze("borrowed-result/array-read-provider-missing"))?;
     let provider = birth.published_birth_key()
         .ok_or_else(|| freeze("borrowed-result/array-read-provider-key"))?.clone();
-    let [provider_owner] = birth.forest().roots() else {
-        return Err(freeze("borrowed-result/array-read-provider-owner"));
-    };
+    let provider_owner = &birth.forest().root();
     let provider_ledger = birth.forest().callable_source_ledger(*provider_owner)
         .map_err(|_| freeze("borrowed-result/array-read-provider-source"))?;
     let provider_shape = birth.body_shape()

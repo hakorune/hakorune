@@ -67,7 +67,7 @@ fn multiple_boxes_share_one_complete_batch() {
     batch
         .with_lowering_input(0, |input| {
             assert_eq!(input.owner(), rows[0].owner());
-            assert_eq!(input.forest().roots(), [rows[0].owner()]);
+            assert_eq!(input.forest().root(), rows[0].owner());
         })
         .expect("first method lowering input belongs to the complete batch");
 }
@@ -85,7 +85,7 @@ fn lowering_input_borrows_the_same_forest_owner_and_parameter_binding() {
                 .declaration_binding(&SourceBindingSiteV1::Parameter { index: 0 })
                 .expect("parameter binding");
             assert_eq!(binding.owner(), row.owner());
-            assert_eq!(input.forest().roots(), [row.owner()]);
+            assert_eq!(input.forest().root(), row.owner());
         })
         .unwrap();
 }

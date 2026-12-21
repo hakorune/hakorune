@@ -297,6 +297,12 @@ impl StaticIncomingSourceV1 {
     pub(in crate::mir) fn argument_sites(&self) -> &[SourceExprSiteV1] {
         &self.argument_sites
     }
+    /// The call's arity, from its resolved target key. `retain` checked that
+    /// the argument sites and the declaration's parameters have exactly
+    /// this many entries, so readers ask this instead of either length.
+    pub(in crate::mir::normal_callable_semantic_package) fn arity(&self) -> usize {
+        self.target.arity() as usize
+    }
     pub(in crate::mir::normal_callable_semantic_package) fn parameters(
         &self,
     ) -> &[super::super::model::OwnedCallableParameterContractV1] {

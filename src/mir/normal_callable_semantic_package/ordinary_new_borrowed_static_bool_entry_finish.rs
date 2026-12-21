@@ -61,8 +61,7 @@ impl StaticBoolEntryFinishV1 {
             && Rc::ptr_eq(&self.completion, completion)
             && completion.owner() == original.callee_owner()
             && original.is_current_owner_bool_source_v1()
-            && original.argument_sites().len() == 1
-            && original.parameters().len() == 1
+            && original.arity() == 1
             && original.parameters()[0].kind.is_ordinary_borrowed_handle()
             && self.binding.owner() == original.call_site().owner()
             && actual.ordered_arguments.as_ref()
@@ -211,8 +210,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("static-bool-entry/source-kind"));
             };
             if !original.is_current_owner_bool_source_v1()
-                || original.parameters().len() != 1
-                || original.argument_sites().len() != 1
+                || original.arity() != 1
                 || !original.parameters()[0].kind.is_ordinary_borrowed_handle()
                 || !static_source::matches_original_static_incoming_v1(row, original)
                 || !source.checked_static_input(original.parameters()[0].binding)

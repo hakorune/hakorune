@@ -491,7 +491,7 @@ fn map_contract_verifier_independently_rejects_drifted_targets() {
         let forest = session
             .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
             .unwrap();
-        let view = forest.callable_source_ledger(forest.roots()[0]).unwrap();
+        let view = forest.callable_source_ledger(forest.root()).unwrap();
         let (_, call) = view.method_calls().next().expect("one method call");
         let row = issue_core_method_manifest_row_ref_v2(op, arity).unwrap();
         let issue = |mutate: fn(&mut VerifiedCoreMethodInstanceTargetV1)| {

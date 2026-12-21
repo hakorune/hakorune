@@ -79,7 +79,7 @@ fn core_method_fixture() -> (
         panic!("core-method fixture unexpectedly deferred")
     };
     let forest = forests.into_vec().pop().expect("core-method root forest");
-    let owner = forest.roots()[0];
+    let owner = forest.root();
     let ledger = forest
         .callable_source_ledger(owner)
         .expect("core-method source ledger");
