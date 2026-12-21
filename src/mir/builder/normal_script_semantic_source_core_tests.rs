@@ -56,3 +56,67 @@ fn script_root_input_holds_the_script_core_and_no_callable_part() {
         assert!(format!("{refused:?}").contains("verified_forest_root_product_missing"), "{text}");
     }
 }
+
+const SCRIPTS: [(&str, u32, bool); 3] = [
+    // (Script, statements, has an Array local)
+    ("local a = []\n30", 2, true),
+    ("local a = [10, 20]\n30", 2, true),
+    ("30", 1, false),
+];
+
+fn statement(index: u32) -> crate::mir::resolved_semantics::SourceStmtSiteV1 {
+    SourcePathV1::program_body().child(SourcePathSegmentV1::ProgramBody(index)).stmt()
+}
+
+/// Observation only: the owner completion check reads the Script root as a
+/// Program body that falls through its last statement. It carries no root
+/// flow; that is the Home walk's.
+#[test]
+fn script_root_completion_is_a_program_body_fallthrough() {
+    for (text, statements, _) in SCRIPTS {
+        let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
+        let core = ScriptSemanticSourceCoreV1::seal(&ast, script_forest(&ast), Box::new([])).unwrap();
+        let completion = crate::mir::resolved_control_flow::verify_function_completion_v1(core.root_input().unwrap())
+            .unwrap_or_else(|error| panic!("{text}: {error:?}"));
+        assert_eq!(completion.owner(), core.forest().root(), "{text}");
+        assert!(completion.explicit_site().is_none(), "{text}");
+        assert!(completion.cleanup().root_flow().is_none(), "{text}");
+        let exit = format!("{:?}", completion.function_exit_contract());
+        assert!(exit.contains("kind: Program") && exit.contains(&format!("body_end: {statements}"))
+            && exit.contains("ImplicitFallthrough"), "{text}: {exit}");
+    }
+}
+
+/// Observation only: the Home walk over the Script root with every
+/// callable-only context absent. An Array local asks for its holder source
+/// (SR-2b answers it); unanswered, the walk stops at that statement, and an
+/// Array-free Script stops at its tail value. Neither stop is "no release".
+#[test]
+fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished() {
+    for (text, _, has_array) in SCRIPTS {
+        let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
+        let core = ScriptSemanticSourceCoreV1::seal(&ast, script_forest(&ast), Box::new([])).unwrap();
+        let mut holders = Vec::new();
+        let observed = crate::mir::resolved_control_flow::verify_function_completion_with_new_homes_and_argument_observations_v1::<String>(
+            core.root_input().unwrap(), None, &Default::default(), std::iter::empty(), None, None,
+            &mut |_, _| Ok(false), &mut |_| Ok(false), &mut |_| Ok(None), &Default::default(),
+            &mut crate::mir::resolved_semantics::home_new_prefix::NoScalarFieldSourceV1,
+            &mut |site, request| {
+                if let crate::mir::resolved_semantics::home_new_prefix::BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) = request {
+                    holders.push((site.site().clone(), binding));
+                }
+                Ok(None)
+            },
+            &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
+        );
+        let Ok(Ok((completion, ..))) = observed else { panic!("{text}: {observed:?}") };
+        let flow = completion.cleanup().root_flow().unwrap_or_else(|| panic!("{text}: root flow"));
+        assert_eq!(holders.len(), usize::from(has_array), "{text}");
+        assert!(flow.named_arrays().is_empty() && !flow.all_exits_ready(), "{text}");
+        assert!(matches!(
+            flow.first_exit_issue(),
+            Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site))
+                if site == statement(0)
+        ), "{text}: {:?}", flow.first_exit_issue());
+    }
+}

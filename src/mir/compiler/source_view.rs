@@ -128,6 +128,7 @@ impl<'a> FunctionSourceViewV1<'a> {
         let kind = BodyChildRoleV1::FunctionBody
             .kind_for(self.owner_root)
             .or_else(|| BodyChildRoleV1::LambdaBody.kind_for(self.owner_root))
+            .or_else(|| BodyChildRoleV1::ProgramBody.kind_for(self.owner_root))
             .ok_or_else(|| self.invalid_root_site("owner_root_has_no_body"))?;
         let seal = SourceViewSealV1::new();
         let site = SourceBodySiteV1::new_root(self.owner, kind, seal);
