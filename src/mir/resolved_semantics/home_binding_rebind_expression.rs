@@ -269,7 +269,8 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         }
         BindingRebindDestinationV1::CarrierReplacement(_)
             if prior_homes.iter().filter(|home| **home == LiveHomeV1::Stable(*target)).count() != 1
-                || !matches!(SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments()), Some((_, []))) =>
+                || !SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+                    .is_some_and(|(_, nested)| nested.is_empty()) =>
         {
             reject_rebind!("carrier-replacement-outside-straight-line");
         }
