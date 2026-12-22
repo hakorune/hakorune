@@ -62,6 +62,12 @@ Rust 側はランナー/ポータビリティ維持の thin layer とし、WASM 
 - Rust の WASM backend（`src/backend/wasm*`、cargo feature `wasm-backend`、依存の `wasmtime`と`wabt`）は、`.hako` 版を待たずに、承認済みの順番の④（3bと旧経路の撤退）で撤退する。
 - このため、④から`.hako`版ができるまで、WASM の出力は無い。下の「Retire Done Criteria」（`.hako`のデモが緑になってから撤去）は、この決定で置き換える。
 
+## 2026-12-23 ユーザー決定（2026-11-06 の「selfhost の後」を一部だけ前に出す）
+- 小さい WASM 出力だけを、seed と selfhost の前に `.hako` で作る。範囲は整数の計算・関数呼び出し・`return` で、出力は WAT（文字の形式）。
+- 始める時期は、P2〜P6 と static-v2 の配列の道の撤退が終わった後。目的は、selfhost に足りない言語機能を先に見つける事。
+- 文字列・配列・canvas・binary 出力など残りの WASM は、selfhost の後に足す。
+- Rust の WASM backend を撤退する決定は変えない。Rust 版へ戻る fallback も作らない。
+
 ## Current Boundary (as-is)
 1. 現在の WASM codegen/runtime の主実装は Rust (`src/backend/wasm/*`)。
 2. `.hako` 側は段階移行中で、契約固定（fixture/smoke/SSOT）が主役。
