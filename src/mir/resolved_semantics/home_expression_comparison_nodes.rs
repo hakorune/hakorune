@@ -226,9 +226,11 @@ impl CheckedExpressionEvaluationV1 {
                 })
                 .flatten());
         }
+        // The Text compare borrows either carrier; two carriers only test equality.
         if matches!(
-            (domain.left(), domain.right()),
-            (Class::String, Class::Dynamic) | (Class::Dynamic, Class::String)
+            (domain.left(), domain.right(), operator),
+            (Class::String, Class::Dynamic, _) | (Class::Dynamic, Class::String, _)
+                | (Class::Dynamic, Class::Dynamic, Eq | Ne)
         ) {
             return Ok(plan(Kind::Checked {
                 integer_carrier_left: None,

@@ -1019,7 +1019,8 @@ fn checked_string_mixed_equality_checks_both_carriers_without_consuming_them() {
                         !order.is_gt(), order.is_gt(), !order.is_lt()][op as usize];
                     assert_eq!((status, out), (0, i64::from(expected)));
                 } else if op < 2 {
-                    let equal = left_index == 3 && right_index == 3;
+                    // null, Integer and Bool carriers each equal themselves by kind and value.
+                    let equal = left_index == right_index && left_index >= 3;
                     assert_eq!((status, out), (0, i64::from(equal == (op == 0))),
                         "operands {left_index}/{right_index}, op {op}");
                 } else {
@@ -1029,6 +1030,30 @@ fn checked_string_mixed_equality_checks_both_carriers_without_consuming_them() {
             }
         }
     }
+    // Scalar carriers compare by kind and value: 1 is not true, 1 is not 2.
+    let scalars = [dynamic::DynamicInvocationValueV1::Integer(1), dynamic::DynamicInvocationValueV1::Integer(1),
+        dynamic::DynamicInvocationValueV1::Integer(2), dynamic::DynamicInvocationValueV1::Bool(true),
+        dynamic::DynamicInvocationValueV1::Bool(true)].map(|value| dynamic::publish_immediate_v1(value).unwrap());
+    for (left, right, equal) in [(0, 1, 1), (0, 2, 0), (0, 3, 0), (3, 4, 1)] {
+        for op in 0..2 {
+            let mut frame = FaultFrame::new();
+            let mut out = 777;
+            let status = unsafe { api::compare((&mut frame as *mut FaultFrame).cast(), 75, op,
+                &carrier(scalars[left].raw_v1()), &carrier(scalars[right].raw_v1()), &mut out) };
+            assert_eq!((status, out), (0, i64::from((equal == 1) == (op == 0))));
+        }
+    }
+    for token in scalars { token.end_v1().unwrap(); }
+    // Two carriers of another kind contradict the source proof: no result.
+    let boxed = dynamic::publish_array_get_v1(Box::new(hakorune_runtime::boxes::array::ArrayBox::new())).unwrap();
+    for op in 0..2 {
+        let mut frame = FaultFrame::new();
+        let mut out = 777;
+        let status = unsafe { api::compare((&mut frame as *mut FaultFrame).cast(), 76, op,
+            &carrier(boxed.raw_v1()), &carrier(boxed.raw_v1()), &mut out) };
+        assert_eq!((status, out), (2, 777));
+    }
+    boxed.end_v1().unwrap();
     let mut owner_frame = FaultFrame::new();
     let owner_pointer = (&mut owner_frame as *mut FaultFrame).cast();
     let mut owned = api::OwnedText { handle: 0, token: 0 };

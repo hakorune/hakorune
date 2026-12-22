@@ -409,3 +409,22 @@ token and leaves the operand borrowed.
 
 Unsupported or incomplete source relations fail closed. There is no
 name-based repair, runtime inference, retry, or fallback.
+
+## Equality of two runtime-kinded values
+
+`Equal` and `NotEqual` are admitted for two Dynamic operands only when the
+source proves that each side can be nothing but String, Integer, Bool or
+missing. The bare class pair `(Dynamic, Dynamic)` grants nothing, and ordering
+is not part of this contract.
+
+```text
+order     = left operand once, then right operand once
+operands  = borrowed; each stays live under its holder's End obligation
+equal     = both missing, or the same kind with the same value (1 != true)
+NotEqual  = the negation of the same decision
+outcome   = Normal(TrivialBool); no TypeError; no End obligation of its own
+```
+
+A physical value that contradicts the source proof is an InvalidContract and
+writes no result. Two Boxes compare by identity (`types.md` section 4.3) and are
+not admitted through this contract.
