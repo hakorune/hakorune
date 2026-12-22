@@ -178,8 +178,10 @@ impl ArrayElementWriteValueV1 {
                     && kind.accepts_index(index)
             }
             Self::Text(value) => {
-                kind == ArrayElementWriteKind::Push
-                    && producer == ArrayWriteProducerKind::MethodCall
+                matches!((kind, producer, value),
+                    (ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall, _)
+                    | (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal,
+                        StringInvokeOperand::StaticText { .. }))
                     && kind.accepts_index(index)
                     && value.is_text()
             }
@@ -196,5 +198,19 @@ mod tests {
         assert!(ArrayElementWriteKind::Push.validate_shape(None).is_ok());
         let error = ArrayElementWriteKind::Set.validate_shape(None).unwrap_err();
         assert!(error.contains(INVALID_SHAPE_TAG));
+    }
+
+    #[test]
+    fn a_literal_writes_static_text_only() {
+        use ArrayElementWriteKind::{LiteralAppend, Push};
+        use ArrayWriteProducerKind::{Literal, MethodCall};
+        let text = |operand| ArrayElementWriteValueV1::Text(operand);
+        let fixed = text(StringInvokeOperand::StaticText { utf8: "p".into() });
+        assert!(fixed.valid_for(LiteralAppend, Literal, None));
+        assert!(fixed.valid_for(Push, MethodCall, None));
+        assert!(!fixed.valid_for(LiteralAppend, MethodCall, None));
+        let owned = text(StringInvokeOperand::OwnedString(ValueId::new(1)));
+        assert!(!owned.valid_for(LiteralAppend, Literal, None));
+        assert!(owned.valid_for(Push, MethodCall, None));
     }
 }

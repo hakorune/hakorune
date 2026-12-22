@@ -91,13 +91,15 @@ pub(in crate::mir::builder) fn emit_literal_append(
     ledger: &OrdinaryNewClaimLedgerV1,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     array: ValueId,
-    value: ValueId,
+    value: crate::mir::instruction::ArrayElementWriteValueV1,
 ) -> Result<(), String> {
     if owner != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
-    if builder.function_state.type_ctx.value_types.get(&value) != Some(&MirType::Integer) {
+    if let crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value) = &value {
+      if builder.function_state.type_ctx.value_types.get(value) != Some(&MirType::Integer) {
         return Err(freeze("array-literal/value-source"));
+      }
     }
     use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
     let mut unwind = vec![crate::mir::normal_callable_semantic_package::HomeCleanupActionV1::from(
@@ -113,7 +115,7 @@ pub(in crate::mir::builder) fn emit_literal_append(
         producer: crate::mir::ArrayWriteProducerKind::Literal,
         receiver: array,
         index: None,
-        value: crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value),
+        value,
     };
     super::invoke_operation::emit(builder, frame, operation, fault, &mut bindings)?;
     ledger.record_owned_array_construction(site, array, bindings)

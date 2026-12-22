@@ -109,6 +109,10 @@ impl PreparedOwnedArrayConstructionV1 {
         self.named_holder_source().and_then(|holder| holder.literal_element_count_v1())
     }
 
+    pub(crate) fn literal_static_text_v1(&self, index: usize) -> Option<&str> {
+        self.named_holder_source().and_then(|holder| holder.literal_static_text_v1(index))
+    }
+
     pub(crate) fn for_holder_v1(
         source: super::super::NamedArrayHolderSourceLoanV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,

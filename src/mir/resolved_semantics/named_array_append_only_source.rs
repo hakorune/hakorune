@@ -71,6 +71,8 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     candidate: SourceExprSiteV1,
     null_candidate: bool,
     text_copy: bool,
+    /// An Array literal's Text element, written as that static text.
+    static_text: Option<Box<str>>,
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
     /// A plain I64 element: the argument's own proof is an integer.
@@ -90,7 +92,7 @@ impl NamedArrayAppendSourceV1 {
     ) -> Self {
         Self {
             call, receiver, candidate, kind, producer, index: None, null_candidate: false,
-            text_copy: false, has_text_marker: false, carrier_producer: None,
+            text_copy: false, static_text: None, has_text_marker: false, carrier_producer: None,
             integer: false, map_binding: None,
         }
     }
@@ -180,6 +182,11 @@ impl NamedArrayAppendOnlySourceV1 {
 
     pub(crate) fn has_count_v1(&self, site: &SourceExprSiteV1) -> bool {
         self.counts.iter().any(|read| read.site() == site)
+    }
+
+    pub(crate) fn literal_text_v1(&self, element: &SourceExprSiteV1) -> Option<&str> {
+        self.appends.iter().find(|row| row.producer == crate::mir::ArrayWriteProducerKind::Literal
+            && row.call() == element)?.static_text.as_deref()
     }
 
     pub(crate) fn has_appends(&self) -> bool {
@@ -392,22 +399,30 @@ impl NamedArrayAppendOnlySourceV1 {
             });
         let mut receivers = BTreeSet::new();
         let mut appends = Vec::new();
-        // An Array literal's elements are its LiteralAppend rows: a counted
-        // local holder accepts them only as proved plain I64 values.
+        // An Array literal's elements are its LiteralAppend rows, proved by the
+        // same value rule as the other writes. A Text element is a static
+        // literal: it owns no temporary.
         if let Some(elements) = construction.literal_elements() {
             if local_uses.is_none() {
                 return Err(foreign());
             }
             for element in elements {
-                if !ledger.value_source_at(element, core_result, result_sources)
-                    .is_some_and(|proof| proof.is_integer())
-                {
+                let static_text: Option<Box<str>> = match ledger.literal_source(element) {
+                    Some(super::ResolvedLiteralSourceV1::String(text)) => Some(text.as_ref().into()),
+                    _ => None,
+                };
+                let integer = static_text.is_none() && ledger
+                    .value_source_at(element, core_result, result_sources)
+                    .is_some_and(|proof| proof.is_integer());
+                if static_text.is_none() && !integer {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
                     });
                 }
                 appends.push(NamedArrayAppendSourceV1 {
-                    integer: true,
+                    text_copy: static_text.is_some(),
+                    static_text,
+                    integer,
                     ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
                         crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal)
                 });

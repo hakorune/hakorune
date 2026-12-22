@@ -509,6 +509,14 @@ impl super::MirBuilder {
                     scoped.complete_exact_demands_v1()?;
                     return Ok(value);
                 };
+                // A Text element is the holder row's static text; only the I64
+                // elements are lowered as children.
+                let texts: Vec<Option<String>> = (0..element_count)
+                    .map(|index| prepared.literal_static_text_v1(index).map(str::to_owned))
+                    .collect();
+                let sources = sources.into_iter().zip(&texts)
+                    .filter_map(|(source, text)| text.is_none().then_some(source))
+                    .collect();
                 let site = prepared.site();
                 let array = port.emit_owned_array_construction(self, prepared)?;
                 let mut scoped =
@@ -517,8 +525,12 @@ impl super::MirBuilder {
                         sources,
                         Vec::new(),
                     );
-                for element in elements {
-                    let value = drive_legacy_expression_v1(self, &mut scoped, element)?;
+                for (element, text) in elements.into_iter().zip(texts) {
+                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+                    let value = match text {
+                        Some(utf8) => Value::Text(StringInvokeOperand::StaticText { utf8 }),
+                        None => Value::Scalar(drive_legacy_expression_v1(self, &mut scoped, element)?),
+                    };
                     scoped.child_mut().emit_owned_array_literal_append(self, &site, array, value)?;
                 }
                 scoped.complete_exact_demands_v1()?;
