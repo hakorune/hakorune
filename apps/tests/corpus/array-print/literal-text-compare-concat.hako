@@ -1,0 +1,8 @@
+static box Main {
+  main() {
+    local a = ["p", "q"]
+    if a.get(0) == "p" { print("yes") } else { print("no") }
+    print("v=" + a.get(0))
+    return 0
+  }
+}

@@ -376,8 +376,8 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
         check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
-        // Each element of an Array literal is one LiteralAppend of a Scalar to
-        // this Array; its Fault edge ends the incomplete Array, then unwinds.
+        // Each element of an Array literal is one LiteralAppend of its I64
+        // Scalar or its static Text to this Array; its Fault edge ends the incomplete Array, then unwinds.
         let appends = literal_appends(bindings);
         match row.source.literal_element_count_v1() {
             Some(count) if appends.len() == count => {
@@ -386,8 +386,14 @@ impl OrdinaryNewClaimLedgerV1 {
                     CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, *array, false),
                 ))];
                 release.extend(expected.iter().cloned());
-                for (_, receiver, value, append_frame, fault) in appends {
-                    if receiver != *array || !matches!(value, crate::mir::instruction::ArrayElementWriteValueV1::Scalar(_))
+                for (ordinal, (_, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
+                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+                    let expected_value = match (row.source.literal_static_text_v1(ordinal), value) {
+                        (None, Value::Scalar(_)) => true,
+                        (Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
+                        _ => false,
+                    };
+                    if receiver != *array || !expected_value
                         || append_frame != frame
                     {
                         return Err(freeze("owned-array-literal-append-drift"));

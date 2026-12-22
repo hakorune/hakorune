@@ -146,6 +146,15 @@ fn canonical_document_round_trips_each_checked_write_surface() {
 }
 
 #[test]
+fn canonical_document_round_trips_a_static_text_literal_element() {
+    let module = written_root(&SURFACES[..1], |_| ArrayElementWriteValueV1::Text(
+        crate::mir::instruction::StringInvokeOperand::StaticText { utf8: "p".into() }));
+    let document = parse_wire_json(&emit(&module).unwrap()).unwrap();
+    let read = decode_canonical_document(&document, None, None).unwrap().last().map(writes).unwrap();
+    assert_eq!(read, writes(&module.functions["main"]));
+}
+
+#[test]
 fn canonical_document_refuses_writes_outside_the_checked_i64_spelling() {
     let text = written_root(&SURFACES[1..2], |_| ArrayElementWriteValueV1::Text(
         crate::mir::instruction::StringInvokeOperand::StaticText { utf8: "x".into() }));

@@ -1,0 +1,7 @@
+static box Main {
+  main() {
+    local a = [7, -8]
+    print(a.get(1))
+    return 0
+  }
+}

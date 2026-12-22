@@ -599,7 +599,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         builder: &mut crate::mir::MirBuilder,
         site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
         array: crate::mir::ValueId,
-        value: crate::mir::ValueId,
+        value: crate::mir::instruction::ArrayElementWriteValueV1,
     ) -> Result<(), String> {
         let mut state = self
             .source_ledger.callable()

@@ -9,7 +9,7 @@ use super::model::OwnershipFunctionOwnerV1;
 use super::published_homes::{verify_homes, PublishedHomeVerdictV1};
 use crate::mir::instruction::{
     CountedBoxInvokeOperation, CountedBoxTargetV1, InvokeOperation, StringInvokeOperand,
-    StringInvokeOperation,
+    StringInvokeOperation, ArrayElementWriteValueV1,
 };
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, MirType};
 use std::collections::BTreeMap;
@@ -22,7 +22,7 @@ pub(crate) struct ClosedArrayRootV1(());
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct ClosedBoxRootV1(());
 
-/// Counted Arrays: scalar parameters, an i64 result, no external declarations or
+/// Counted Arrays: scalar parameters, an i64 or Void result, no external declarations or
 /// placement dependency, and local direct counted Arrays as the only managed
 /// values (a print of a scalar or static text manages none). User boxes: see `verify_closed_boxes`, which reads the carrier
 /// list its caller checked (a document's list never reaches the function's
@@ -36,7 +36,7 @@ pub(crate) fn verify_closed_homes(
     }
     // Scalar parameters carry no Home across the boundary, as for boxes.
     let closed = function.signature.params.iter().all(|ty| matches!(ty, MirType::Integer | MirType::Bool))
-        && function.signature.return_type == MirType::Integer
+        && matches!(function.signature.return_type, MirType::Integer | MirType::Void)
         && function.metadata.physical_param_carriers.as_deref().is_none_or(<[_]>::is_empty)
         && function.blocks.values().flat_map(|block| block.all_instructions()).all(|row| match row {
             MirInstruction::Invoke { operation, .. } => local_array_operation(operation),
@@ -97,10 +97,13 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
     operation.counted_container_new_target() == Some(CountedBoxTargetV1::Array)
         || matches!(operation, InvokeOperation::CountedBox(counted)
             if counted.target() == CountedBoxTargetV1::Array)
-        // A checked I64 element write borrows its Array: the shared walk
-        // checks that the receiver is a live, published local Array.
+        // A checked element write of an I64 or a static Text borrows its
+        // Array: the shared walk checks that the receiver is a live, published
+        // local Array. A static Text is no managed value.
         || matches!(operation, InvokeOperation::ArrayElementWrite { kind, producer, index, value, .. }
-            if value.scalar().is_some() && value.valid_for(*kind, *producer, *index))
+            if (value.scalar().is_some() || matches!(value,
+                    ArrayElementWriteValueV1::Text(StringInvokeOperand::StaticText { .. })))
+                && value.valid_for(*kind, *producer, *index))
         || matches!(operation, InvokeOperation::String(StringInvokeOperation::Print { value })
             if unmanaged_print_operand(value))
 }

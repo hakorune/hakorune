@@ -1,0 +1,9 @@
+static box Main {
+  main() {
+    local a = ["p", "q"]
+    print(a.length())
+    print(a.get(0))
+    print(a.get(5))
+    return 0
+  }
+}

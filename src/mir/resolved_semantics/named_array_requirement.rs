@@ -322,6 +322,12 @@ impl NamedArrayHolderSourceLoanV1 {
         self.construction.literal_elements().map(<[_]>::len)
     }
 
+    /// The static text of a literal's element `index`; `None` for an I64 element.
+    pub(crate) fn literal_static_text_v1(&self, index: usize) -> Option<&str> {
+        let element = self.construction.literal_elements()?.get(index)?;
+        self.append_only.as_ref()?.write_row_v1(element)?.static_text.as_deref()
+    }
+
     pub(super) fn with_share_v1(&self, binding: BindingRefV1, site: OwnedExprSiteV1) -> Option<Self> {
         self.is_counted_local_v1().then(|| Self { share: Some((binding, site)), ..self.clone() })
     }

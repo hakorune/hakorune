@@ -115,7 +115,7 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
     fn emit_owned_array_literal_append(
         &mut self, _builder: &mut crate::mir::MirBuilder,
         _site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-        _array: crate::mir::ValueId, _value: crate::mir::ValueId,
+        _array: crate::mir::ValueId, _value: crate::mir::instruction::ArrayElementWriteValueV1,
     ) -> Result<(), String> {
         Err("[freeze:contract][owned-array/no-physical-owner]".into())
     }
