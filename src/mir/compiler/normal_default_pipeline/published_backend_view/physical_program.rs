@@ -574,8 +574,12 @@ pub(super) fn issue_function_with_module<'module>(
             });
         }
         let terminator_index = block.instructions.len();
+        // A Unit root returns no value: a Script's proved exit, or a Void value.
         let unit_return = script_unit_exit.is_some_and(|(block, value)|
-            block == id && matches!(terminator, MirInstruction::Return { value: Some(actual) } if *actual == value));
+            block == id && matches!(terminator, MirInstruction::Return { value: Some(actual) } if *actual == value))
+            || (role.wire_name() == "root_unit" && script.is_none() && matches!(terminator,
+                MirInstruction::Return { value: Some(value) }
+                    if function.metadata.value_types.get(value) == Some(&crate::mir::MirType::Void)));
         if script_unit_exit.is_some() && !unit_return && matches!(terminator, MirInstruction::Return { .. }) {
             let reason = "script-unproved-unit-exit";
             admission_gap(&mut gaps, &InstructionRefusalV1 { capability: true, reason },

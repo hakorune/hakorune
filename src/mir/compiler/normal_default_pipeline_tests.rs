@@ -533,7 +533,7 @@ fn direct_i64_field_return_reaches_completed_entry_contract() {
 }
 
 #[test]
-fn explicit_bare_return_retains_unit_source_before_physical_stop() {
+fn explicit_bare_return_publishes_a_unit_root() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let source = "box Pair { left: i64 right: i64 birth(left, right) { me.left = left me.right = right } } static box Main { main() { local pair = new Pair(10, 20) return } }";
@@ -543,8 +543,8 @@ fn explicit_bare_return_retains_unit_source_before_physical_stop() {
             assert!(matches!(view.retained_root_result().unwrap(),
                 Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::UnitReturn { owner })
                     if source.terminal_unit_return().is_some_and(|relation| relation.owner() == owner)));
-            let error = view.issue_lifecycle_physical_abi_input().expect_err("Unit physical input remains unsupported");
-            assert!(error.contains("root-result-unavailable"), "{error}");
+            let input = view.issue_lifecycle_physical_abi_input()?;
+            assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::Unit);
             Ok(())
         }).unwrap();
     });
