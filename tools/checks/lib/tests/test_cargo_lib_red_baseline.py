@@ -5,6 +5,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -86,6 +87,40 @@ class CargoLibRedBaselineTest(unittest.TestCase):
         report = baseline.observation_report(observation, ("a::some_test", "b::some_test"), ())
         self.assertEqual(report["inventory"]["rename_candidates"], [])
         self.assertEqual(report["inventory"]["removed"], ["a::some_test", "b::some_test"])
+
+    def test_parts_must_cover_every_test_once(self):
+        def part(size, failed=0, *, total=5, exit_code=None, ran=None):
+            ran = size if ran is None else ran
+            status = "FAILED" if failed else "ok"
+            summary = baseline.CargoSummary(status, ran - failed, failed, 0, 0, total - ran)
+            names = tuple(f"part{size}::red{index}" for index in range(failed))
+            return size, summary, names, (101 if failed else 0) if exit_code is None else exit_code
+
+        summary, failures, exit_code = baseline.combine_parts([part(3, 1), part(2)], 5)
+        self.assertEqual(summary, baseline.CargoSummary("FAILED", 4, 1, 0, 0, 0))
+        self.assertEqual((failures, exit_code), (("part3::red0",), 101))
+        for broken in (
+            [part(3)],                        # a part is missing
+            [part(3), part(2, ran=1)],        # a listed test did not run
+            [part(3), part(2, exit_code=-6)], # a part aborted
+            [part(3, 1), part(3, 1, total=6)],
+        ):
+            with self.assertRaises(baseline.BaselineError):
+                baseline.combine_parts(broken, 5)
+
+    def test_issued_files_are_collected_and_must_agree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            first, second, target = (Path(temporary) / name for name in ("a", "b", "target"))
+            for directory in (first, second, target):
+                directory.mkdir()
+            (first / "hako-issued-x.json").write_text("1")
+            (second / "scratch.txt").write_text("left behind")
+            baseline.collect_issued_files([first, second], target)
+            self.assertEqual([path.name for path in target.iterdir()], ["hako-issued-x.json"])
+            (first / "hako-issued-y.json").write_text("1")
+            (second / "hako-issued-y.json").write_text("2")
+            with self.assertRaises(baseline.BaselineError):
+                baseline.collect_issued_files([first, second], target)
 
 
 if __name__ == "__main__":

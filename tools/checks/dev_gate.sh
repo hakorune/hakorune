@@ -28,14 +28,14 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # Keep the single-entry gate bounded even when the caller did not export the
 # repository's day-to-day Cargo limit.  A smaller caller value is respected;
-# values above the four-job ceiling are clamped before any child Cargo step.
-requested_cargo_jobs="${CARGO_BUILD_JOBS:-4}"
+# values above the eight-job ceiling are clamped before any child Cargo step.
+requested_cargo_jobs="${CARGO_BUILD_JOBS:-8}"
 if [[ "$requested_cargo_jobs" =~ ^[0-9]+$ ]] && (( requested_cargo_jobs > 0 )); then
-  if (( requested_cargo_jobs > 4 )); then
-    requested_cargo_jobs=4
+  if (( requested_cargo_jobs > 8 )); then
+    requested_cargo_jobs=8
   fi
 else
-  requested_cargo_jobs=4
+  requested_cargo_jobs=8
 fi
 export CARGO_BUILD_JOBS="$requested_cargo_jobs"
 

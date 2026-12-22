@@ -5,7 +5,7 @@ profile = "quick"
 package = "nyash_kernel"
 test_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "-p", "nyash_kernel", "--lib", "--", "--test-threads=1"]
 list_command = ["cargo", "test", "--profile", "quick", "--config", "profile.quick.package.nyash-rust.opt-level=0", "-p", "nyash_kernel", "--lib", "--", "--list"]
-environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "1", CARGO_INCREMENTAL = "0" }
+environment = { RUST_MIN_STACK = "16777216", CARGO_BUILD_JOBS = "8", CARGO_INCREMENTAL = "0" }
 expected_status = "ok"
 expected_exit_code = 0
 expected_passed = 377

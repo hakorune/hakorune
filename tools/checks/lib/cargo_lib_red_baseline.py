@@ -5,23 +5,33 @@ By default, compare one complete Cargo summary and test inventory with the
 checked-in receipt. An explicit --refresh records a fresh, complete run of the
 same fixed commands. Compile, link, abort and unnamed failures cannot refresh
 the baseline.
+
+The complete roster runs in TEST_PARTS processes at once. Each process keeps
+--test-threads=1, because tests change process-wide environment variables, and
+has its own temporary directory. Every listed test runs in exactly one part.
+The issued programs that the C ABI tests read (ISSUED_FILES) are then moved to
+the caller's temporary directory, where one process would have left them.
 """
 
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
 
 
+TEST_PARTS = 8
+ISSUED_FILES = "hako-issued-*"
 DEFAULT_MANIFEST = Path("tools/checks/manifests/cargo_lib_red_baseline.toml")
 SUMMARY_RE = re.compile(
     r"test result:\s+(?P<status>ok|FAILED)\.\s+"
@@ -240,6 +250,35 @@ def compare_observation(
         raise BaselineError("failure-name hash does not match manifest")
 
 
+def combine_parts(
+    parts: list[tuple[int, CargoSummary, tuple[str, ...], int]], total: int
+) -> tuple[CargoSummary, tuple[str, ...], int]:
+    """Join (size, summary, failures, exit code) of parts that cover ``total`` tests."""
+    if sum(size for size, *_ in parts) != total:
+        raise BaselineError("test parts do not cover the inventory")
+    for size, summary, _, exit_code in parts:
+        if summary.total != size or summary.filtered != total - size:
+            raise BaselineError(f"a test part ran {summary.total} of its {size} tests")
+        if (summary.status, exit_code) != (("FAILED", 101) if summary.failed else ("ok", 0)):
+            raise BaselineError(f"a test part ended with exit={exit_code}")
+    failures = tuple(sorted(name for _, _, names, _ in parts for name in names))
+    if len(failures) != len(set(failures)):
+        raise BaselineError("a failure was reported by two test parts")
+    counts = [sum(getattr(summary, field) for _, summary, _, _ in parts)
+              for field in ("passed", "failed", "ignored", "measured")]
+    status, exit_code = ("FAILED", 101) if failures else ("ok", 0)
+    return CargoSummary(status, *counts, 0), failures, exit_code
+
+
+def collect_issued_files(sources: list[Path], target: Path) -> None:
+    moved: dict[str, bytes] = {}
+    for path in (path for source in sources for path in sorted(source.glob(ISSUED_FILES))):
+        content = path.read_bytes()
+        if moved.setdefault(path.name, content) != content:
+            raise BaselineError(f"two test parts issued different {path.name}")
+        shutil.move(path, target / path.name)
+
+
 def _run(command: tuple[str, ...], root: Path, environment: tuple[tuple[str, str], ...]) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.update(dict(environment))
@@ -254,13 +293,27 @@ def observe(root: Path, spec: BaselineSpec) -> Observation:
     if listed.returncode != 0:
         raise BaselineError(f"cargo --list failed with exit={listed.returncode}")
     inventory = parse_test_list(listed.stdout + "\n" + listed.stderr)
-    tested = _run(spec.test_command, root, spec.environment)
-    output = tested.stdout + "\n" + tested.stderr
-    try:
-        summary, failures = parse_test_output(output)
-    except BaselineError as exc:
-        raise BaselineError(f"cargo run has no complete summary (exit={tested.returncode}): {exc}") from exc
-    return Observation(summary, inventory, failures, tested.returncode)
+    names = [inventory[index::TEST_PARTS] for index in range(min(TEST_PARTS, len(inventory)))]
+
+    def run_part(part: tuple[str, ...], temporary: Path) -> tuple[int, CargoSummary, tuple[str, ...], int]:
+        temporary.mkdir()
+        tested = _run((*spec.test_command, "--exact", *part), root,
+                      (*spec.environment, ("TMPDIR", str(temporary))))
+        try:
+            summary, failures = parse_test_output(tested.stdout + "\n" + tested.stderr)
+        except BaselineError as exc:
+            raise BaselineError(
+                f"cargo run has no complete summary (exit={tested.returncode}): {exc}"
+            ) from exc
+        return len(part), summary, failures, tested.returncode
+
+    with tempfile.TemporaryDirectory(prefix="cargo-lib-parts-") as temporary:
+        homes = [Path(temporary) / str(index) for index in range(len(names))]
+        with ThreadPoolExecutor(max_workers=len(names)) as executor:
+            parts = list(executor.map(run_part, names, homes))
+        collect_issued_files(homes, Path(tempfile.gettempdir()))
+    summary, failures, exit_code = combine_parts(parts, len(inventory))
+    return Observation(summary, inventory, failures, exit_code)
 
 
 def name_changes(
