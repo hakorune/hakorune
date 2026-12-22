@@ -371,7 +371,10 @@ pub(super) fn scan_statement_flow<'a, E>(
             )? {
                 continue;
             }
-            if matches!(statement.node(), ASTNode::MethodCall { .. }) {
+            // An operator only needs a frame while something is held.
+            if matches!(statement.node(), ASTNode::MethodCall { .. })
+                || matches!(statement.node(), ASTNode::BinaryOp { .. }) && !homes.is_empty()
+            {
                 if let Some(call) = local_call_flow::issue_lexical_i64_discard_call(
                     input,
                     &statement,
@@ -386,7 +389,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                     locals.commit_statement_takes_v1(statement.site(), walk.local_calls, homes, unavailable, &mut walk.borrowed_actuals)?;
                     continue;
                 }
-                // A result-owning call whose value is dropped at the statement end.
+                // A result-owning call or operator whose value is dropped at the statement end.
                 if super::print::observe(
                     input,
                     &statement,

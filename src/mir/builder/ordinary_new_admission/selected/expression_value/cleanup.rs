@@ -665,7 +665,8 @@ fn emit_body_continuation(
     );
     writer.append_terminated(builder, clean, continuation.1.clone(), &mut body.bindings)?;
     let plan = make_plan(body)?;
-    let instruction = if matches!(consumer, BodyContinuationV1::Statement(_)) || !plan.normal().is_empty() {
+    // A statement with no sink and nothing to end needs no Fault landing.
+    let instruction = if matches!(consumer, BodyContinuationV1::Statement(Some(_))) || !plan.normal().is_empty() {
         let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(
             &mut writer, builder, fault_frame, clean, &plan, None, &mut body.bindings,
         )?;

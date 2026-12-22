@@ -2,12 +2,34 @@
 use super::*;
 
 impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_> {
+    fn try_emit_discarded_frame_v1(
+        &mut self,
+        builder: &mut crate::mir::MirBuilder,
+    ) -> Result<bool, String> {
+        let (Some(ledger), Some(owner), Some(node)) = (
+            self.ordinary_new_claim_ledger.as_ref(),
+            self.callable_owner_v1(),
+            self.current_source_site_v1(),
+        ) else {
+            return Ok(false);
+        };
+        let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
+        let Some(frame) = ledger.discard_expression_frame_v1(owner, &statement) else {
+            return Ok(false);
+        };
+        self.emit_checked_print_value_v1(builder, frame)?;
+        Ok(true)
+    }
+
     fn try_emit_unit_discard(
         &mut self,
         builder: &mut crate::mir::MirBuilder,
         method: &str,
         arity: usize,
     ) -> Result<bool, String> {
+        if self.try_emit_discarded_frame_v1(builder)? {
+            return Ok(true);
+        }
         let (Some(ledger), Some(node)) = (
             self.ordinary_new_claim_ledger.as_ref(),
             self.current_source_site_v1(),
@@ -21,13 +43,6 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             owner,
             crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
         );
-        if let Some(frame) = ledger.discard_expression_frame_v1(
-            owner,
-            &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(site.site().node().clone()),
-        ) {
-            self.emit_checked_print_value_v1(builder, frame)?;
-            return Ok(true);
-        }
         let constructor = match self.source_ledger.callable() {
             Some(state) => state.borrow().has_next_constructor_call_v1(&site)?,
             None => false,

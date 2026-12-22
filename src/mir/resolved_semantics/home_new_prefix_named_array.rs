@@ -182,6 +182,10 @@ pub(super) fn observe_append<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     };
+    // Only a write row is a write; a read statement is a discarded value.
+    if source.append_candidate(&call).is_none() {
+        return Ok(false);
+    }
     let response = borrow(
         &call,
         BorrowedCallActualRequestV1::NamedArrayAppendStatement {

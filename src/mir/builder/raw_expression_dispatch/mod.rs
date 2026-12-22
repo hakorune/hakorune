@@ -189,6 +189,9 @@ impl super::MirBuilder {
             ASTNode::Literal { value, .. } => self.build_literal_with_port_v1(port, value),
 
             node @ ASTNode::BinaryOp { .. } => {
+                if port.try_emit_discarded_frame_v1(self)? {
+                    return crate::mir::builder::emission::constant::emit_void(self);
+                }
                 let left_source =
                     port.prepare_expression_child_source_v1(&node, ExprChildRoleV1::BinaryLeft)?;
                 let right_source =
