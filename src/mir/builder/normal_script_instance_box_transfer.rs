@@ -292,9 +292,16 @@ box Holder {
 
     #[test]
     fn physical_constructor_demands_retain_one_parser_source_id() {
-        for source in [
-            "box Holder { init(value) { return value } }",
-            "box Holder<T> { init(value) { return value } }",
+        use NormalScriptProgramItemAdmissionV1 as Kind;
+        for (source, kind) in [
+            (
+                "box Holder { init(value) { return value } }",
+                Kind::InstancePrefixCompatibility,
+            ),
+            (
+                "box Holder<T> { init(value) { return value } }",
+                Kind::NonPlainInstanceFullLifecycle,
+            ),
         ] {
             let source = crate::mir::test_support::callable_source_without_macros_with_config(
                 source,
@@ -341,8 +348,7 @@ box Holder {
             let PreparedProgramRootRuntimeWorkV1::SelectedNormal(runtime) = &parts.runtime else {
                 panic!("expected selected runtime")
             };
-            assert!(matches!(runtime.admission_at(0),
-            crate::mir::builder::normal_script_runtime_work::NormalScriptRuntimeStatementAdmissionV1::InstanceDeclarationCompletion));
+            assert_eq!(runtime[0].kind, kind);
         }
     }
 

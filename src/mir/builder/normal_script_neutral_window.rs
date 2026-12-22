@@ -40,7 +40,6 @@ use super::normal_script_composite_partition::{
     CanonicalScriptCompositeProgramPartitionDispositionV1,
     CanonicalScriptCompositeProgramPartitionIssuerV1, CanonicalScriptCompositeProgramPartitionV1,
 };
-use super::normal_script_deferred_residual_registry::ScriptDeferredResidualRegistryBuilderV1;
 use super::normal_script_instance_box_transfer::{
     ScriptInstanceBoxTransferIssueV1, VerifiedScriptInstanceBoxTransferCohortV1,
 };
@@ -135,7 +134,6 @@ impl PreparedCanonicalScriptNeutralProgramWindowV1 {
         let declaration_catalog = package.declaration_catalog();
         let selected_callable_sources = package.selected_callable_sources();
         let mut entries = Vec::with_capacity(statement_count);
-        let mut residuals = ScriptDeferredResidualRegistryBuilderV1::new();
         for row in loan.statements() {
             let position = usize::try_from(row.position()).map_err(|_| {
                 CanonicalScriptNeutralProgramWindowIssueV1::StatementPositionOverflow
@@ -153,12 +151,6 @@ impl PreparedCanonicalScriptNeutralProgramWindowV1 {
                 selected_callable_sources,
                 package,
             )?;
-            residuals.record(
-                position,
-                row.statement(),
-                decision.admission,
-                decision.semantic,
-            );
             let site = SourcePathV1::program_body()
                 .child(SourcePathSegmentV1::ProgramBody(row.position()))
                 .stmt();
@@ -173,7 +165,6 @@ impl PreparedCanonicalScriptNeutralProgramWindowV1 {
         Ok(Self {
             admission: PreparedScriptRootAdmissionV1::from_neutral_issuer(
                 window,
-                residuals.seal(),
                 loan.invocation_witness().clone(),
             ),
             instance_box_transfers,
@@ -219,7 +210,6 @@ impl PreparedCanonicalScriptPostInstallRemainderV1 {
 
 #[derive(Clone, Copy, Debug)]
 struct NeutralScriptRootDecisionV1 {
-    admission: NormalScriptProgramItemAdmissionV1,
     semantic: ScriptRootSemanticDispositionV1,
     runtime: ScriptRootRuntimeDispositionV1,
 }
@@ -383,7 +373,6 @@ impl NeutralScriptRootDecisionV1 {
 
         validate_source_boundary(statement, semantic)?;
         Ok(Self {
-            admission,
             semantic,
             runtime,
         })

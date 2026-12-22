@@ -3,7 +3,6 @@
 //! The neutral source issuer owns source-shape decisions and calls the one
 //! canonical window seal.
 
-use super::normal_script_deferred_residual_registry::PreparedScriptDeferredResidualRegistryV1;
 use crate::mir::resolved_semantics::VerifiedScriptRootDemandWindowV1;
 use crate::parser::ParserInvocationWitnessV1;
 
@@ -11,19 +10,16 @@ use crate::parser::ParserInvocationWitnessV1;
 #[derive(Debug)]
 pub(super) struct PreparedScriptRootAdmissionV1 {
     window: VerifiedScriptRootDemandWindowV1,
-    deferred_residuals: PreparedScriptDeferredResidualRegistryV1,
     invocation_witness: ParserInvocationWitnessV1,
 }
 
 impl PreparedScriptRootAdmissionV1 {
     pub(super) fn from_neutral_issuer(
         window: VerifiedScriptRootDemandWindowV1,
-        deferred_residuals: PreparedScriptDeferredResidualRegistryV1,
         invocation_witness: ParserInvocationWitnessV1,
     ) -> Self {
         Self {
             window,
-            deferred_residuals,
             invocation_witness,
         }
     }
@@ -34,11 +30,6 @@ impl PreparedScriptRootAdmissionV1 {
 
     pub(super) fn is_from_invocation(&self, witness: &ParserInvocationWitnessV1) -> bool {
         self.invocation_witness.same_as(witness)
-    }
-
-    #[cfg(test)]
-    pub(super) fn deferred_residuals(&self) -> &PreparedScriptDeferredResidualRegistryV1 {
-        &self.deferred_residuals
     }
 }
 

@@ -8,11 +8,9 @@ use super::normal_instance_constructor_admission::{
 use super::normal_instance_constructor_admission::{
     NormalInstanceConstructorSourceBatchV1, VerifiedInstanceConstructorPhysicalSourceCohortV1,
 };
-use super::normal_script_program_item_admission::NormalScriptProgramItemAdmissionV1;
+use super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
 use super::normal_script_root_demand_window::PreparedScriptRootAdmissionV1;
-use super::normal_script_runtime_work::{
-    PreparedNormalScriptRuntimeInputV1, PreparedNormalScriptRuntimeWorkV1,
-};
+use super::normal_script_runtime_work::PreparedNormalScriptRuntimeInputV1;
 use super::MirBuilder;
 use crate::ast::{ASTNode, DeclarationAttrs, FieldDecl, ParamDecl};
 
@@ -85,7 +83,7 @@ impl ProgramRootTerminalScheduleV1 {
     /// Places the source tail on the runtime body; it does not choose it again.
     fn script_runtime(
         tail: ScriptTailV1,
-        statements: &[PreparedProgramRootRuntimeStatementV1],
+        statements: &[PreparedNormalScriptRuntimeInputV1],
     ) -> Result<Self, String> {
         let ScriptTailV1::Expression(source) = tail else {
             return Ok(Self::ScriptRuntime(tail));
@@ -149,41 +147,19 @@ pub(super) enum ProgramRootWorkPlanAdmissionV1 {
 #[derive(Debug)]
 pub(super) enum PreparedProgramRootRuntimeWorkV1 {
     RawCompatibility(Box<[ASTNode]>),
-    SelectedNormal(PreparedNormalScriptRuntimeWorkV1),
-}
-#[derive(Debug)]
-struct PreparedProgramRootRuntimeStatementV1 {
-    source_statement_index: usize,
-    statement: ASTNode,
-    normal_script_kind: Option<NormalScriptProgramItemAdmissionV1>,
+    SelectedNormal(Box<[PreparedNormalScriptRuntimeInputV1]>),
 }
 impl PreparedProgramRootRuntimeWorkV1 {
     fn prepare(
-        statements: Vec<PreparedProgramRootRuntimeStatementV1>,
+        statements: Vec<PreparedNormalScriptRuntimeInputV1>,
         admission: ProgramRootWorkPlanAdmissionV1,
     ) -> Self {
         match admission {
-            ProgramRootWorkPlanAdmissionV1::RawCompatibility => Self::RawCompatibility(
-                statements
-                    .into_iter()
-                    .map(|statement| statement.statement)
-                    .collect(),
-            ),
+            ProgramRootWorkPlanAdmissionV1::RawCompatibility => {
+                Self::RawCompatibility(statements.into_iter().map(|row| row.statement).collect())
+            }
             ProgramRootWorkPlanAdmissionV1::SelectedNormal => {
-                Self::SelectedNormal(PreparedNormalScriptRuntimeWorkV1::prepare(
-                    statements
-                        .into_iter()
-                        .map(|statement| {
-                            PreparedNormalScriptRuntimeInputV1::preclassified_at(
-                                statement.source_statement_index,
-                                statement.statement,
-                                statement
-                                    .normal_script_kind
-                                    .expect("selected Script runtime classifier"),
-                            )
-                        })
-                        .collect(),
-                ))
+                Self::SelectedNormal(statements.into_boxed_slice())
             }
         }
     }
@@ -191,7 +167,7 @@ impl PreparedProgramRootRuntimeWorkV1 {
     fn len(&self) -> usize {
         match self {
             Self::RawCompatibility(statements) => statements.len(),
-            Self::SelectedNormal(work) => work.len(),
+            Self::SelectedNormal(rows) => rows.len(),
         }
     }
 }
@@ -203,14 +179,14 @@ impl PreparedProgramDeferredStaticBoxWorkV1 {
 enum ProgramRootStatementDispositionV1 {
     ImmediateAndRuntime {
         work: PreparedProgramRootImmediateWorkV1,
-        runtime: PreparedProgramRootRuntimeStatementV1,
+        runtime: PreparedNormalScriptRuntimeInputV1,
     },
     ImmediateOnly(PreparedProgramRootImmediateWorkV1),
     DeferredAndRuntime {
         work: PreparedProgramDeferredStaticBoxWorkV1,
-        runtime: PreparedProgramRootRuntimeStatementV1,
+        runtime: PreparedNormalScriptRuntimeInputV1,
     },
-    RuntimeOnly(PreparedProgramRootRuntimeStatementV1),
+    RuntimeOnly(PreparedNormalScriptRuntimeInputV1),
 }
 impl PreparedProgramRootWorkPlanV1 {
     pub(super) fn into_parts(self) -> PreparedProgramRootWorkPlanPartsV1 {
@@ -364,13 +340,12 @@ fn classify_statement(
     is_app_mode: bool,
     statement_index: usize,
     work_plan_admission: ProgramRootWorkPlanAdmissionV1,
-    normal_script_kind: Option<NormalScriptProgramItemAdmissionV1>,
     constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
 ) -> ProgramRootStatementDispositionV1 {
-    let runtime = |statement| PreparedProgramRootRuntimeStatementV1 {
+    let runtime = |statement| PreparedNormalScriptRuntimeInputV1 {
         source_statement_index: statement_index,
+        kind: classify_normal_script_program_item_v1(&statement),
         statement,
-        normal_script_kind,
     };
     match &statement {
         ASTNode::BoxDeclaration {

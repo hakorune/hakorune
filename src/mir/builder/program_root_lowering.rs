@@ -14,6 +14,7 @@ use super::module_lowering_invocation::ModuleLoweringPortV1;
 use super::nonmain_static_box_method_batch::PreparedNonMainStaticBoxMethodBatchV1;
 use super::normal_callable_semantic_loan_port::NormalCallableSemanticPackagePortAdapterV1;
 use super::normal_script_pre_effect_source_observation::CanonicalScriptCPreparedLoweringSourceV1;
+use super::normal_script_runtime_block_port::NormalScriptRuntimeBlockPortV1;
 use super::pinned_text_invocation_binding::PinnedTextCompileInvocationBindingRefV1;
 use super::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
 use super::program_root_work_plan::{
@@ -25,6 +26,7 @@ use super::raw_invocation_source_transport::{
     RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };
 use super::recursive_child_lowering::RawInvocationChildPortV1;
+use super::stmts::block_driver::{drive_legacy_block_with_result_v1, legacy_block_value_v1};
 use crate::mir::normal_callable_semantic_package::NormalCallableSemanticPackagePortV1;
 
 use super::{
@@ -420,7 +422,11 @@ impl MirBuilder {
                 VerifiedRawRootExpansionV1::Script,
                 PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
             ) => port.with_phase2160_raw_compat_runtime_box_fate_v1(|scoped| {
-                let value = scoped.lower_script_body_v1(self, statements.into_vec(), tail.result_index())?;
+                let value = scoped.lower_script_body_v1(
+                    self,
+                    statements.into_vec(),
+                    tail.result_index(),
+                )?;
                 self.finish_script_result(tail, value)
             }),
             (
@@ -520,11 +526,20 @@ impl MirBuilder {
                     (
                         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
                         PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
-                    ) => callables.lower_script_body_v1(self, statements.into_vec(), tail.result_index()),
+                    ) => callables.lower_script_body_v1(
+                        self,
+                        statements.into_vec(),
+                        tail.result_index(),
+                    ),
                     (
                         ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-                        PreparedProgramRootRuntimeWorkV1::SelectedNormal(work),
-                    ) => work.lower_with_port_v1(self, callables, tail.result_index()),
+                        PreparedProgramRootRuntimeWorkV1::SelectedNormal(rows),
+                    ) => drive_legacy_block_with_result_v1(
+                        self,
+                        &mut NormalScriptRuntimeBlockPortV1::new(rows, callables),
+                        tail.result_index(),
+                        legacy_block_value_v1,
+                    ),
                     _ => Err(
                         "[freeze:contract][mir/program-root-work-plan/runtime-admission-drift]"
                             .to_owned(),
@@ -558,7 +573,9 @@ impl MirBuilder {
     ) -> Result<ProgramRootCompletionV1, String> {
         // A join which every branch left by `return` is never reached.
         let falls_through = !self.is_current_block_terminated()
-            && self.function_state.current_block
+            && self
+                .function_state
+                .current_block
                 .zip(self.function_state.current_function.as_ref())
                 .is_some_and(|(block, function)| {
                     crate::mir::function::cfg::compute_reachable_blocks(function).contains(&block)

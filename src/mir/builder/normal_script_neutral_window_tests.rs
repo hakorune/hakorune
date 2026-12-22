@@ -68,7 +68,10 @@ fn neutral_issuer_keeps_non_composite_source_explicitly_complete() {
             .semantic(),
         ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::LexicalCore)
     ));
-    assert!(admission.deferred_residuals().entries().is_empty());
+    assert!(admission.window().entries().iter().all(|entry| !matches!(
+        entry.semantic(),
+        ScriptRootSemanticDispositionV1::Deferred(_)
+    )));
 }
 
 #[test]
@@ -103,7 +106,10 @@ fn parser_scan_loop_box_catalog_transfer() {
             ScriptTransferredBoundaryV1::StaticCallableCatalogTransfer
         )
     ));
-    assert!(admission.deferred_residuals().entries().is_empty());
+    assert!(admission.window().entries().iter().all(|entry| !matches!(
+        entry.semantic(),
+        ScriptRootSemanticDispositionV1::Deferred(_)
+    )));
 
     let method_count = package
         .declaration_catalog()

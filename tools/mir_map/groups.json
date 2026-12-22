@@ -336,7 +336,6 @@
   "src/mir/builder/normal_script_block_expr_tests.rs": "builder/normal_script/",
   "src/mir/builder/normal_script_boundary_receipt_pack.rs": "builder/top: normal_script_* (other)",
   "src/mir/builder/normal_script_composite_partition.rs": "builder/top: normal_script_* (other)",
-  "src/mir/builder/normal_script_deferred_residual_registry.rs": "builder/top: normal_script_* (other)",
   "src/mir/builder/normal_script_direct_statement_owner.rs": "builder/normal_script_direct_statement_owner/",
   "src/mir/builder/normal_script_direct_statement_owner/tests.rs": "builder/normal_script_direct_statement_owner/",
   "src/mir/builder/normal_script_direct_statement_owner_fastmem_failure_test.rs": "builder/normal_script_direct_statement_owner/",

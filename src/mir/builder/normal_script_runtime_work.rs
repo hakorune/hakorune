@@ -1,126 +1,21 @@
 //! Selected-normal Script runtime descent: one Program classification, ordered existing terminals.
 
-#[cfg(test)]
-use super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
 use super::normal_script_program_item_admission::NormalScriptProgramItemAdmissionV1;
-use super::normal_script_runtime_block_port::NormalScriptRuntimeBlockPortV1;
 use crate::ast::ASTNode;
 use crate::mir::builder::emission::constant::emit_void;
 use crate::mir::builder::module_lifecycle::RootCallableCapturePortV1;
 use crate::mir::builder::raw_expression_dispatch::{
     reject_sync_box_lowering_v1, PreparedRawNonMainStaticBoxLifecycleV1,
 };
-use crate::mir::builder::stmts::block_driver::{
-    drive_legacy_block_with_result_v1, legacy_block_value_v1,
-};
 use crate::mir::{MirBuilder, ValueId};
 
-#[derive(Debug)]
-pub(super) struct PreparedNormalScriptRuntimeWorkV1 {
-    statements: Box<[ASTNode]>,
-    admissions: Box<[LocatedNormalScriptRuntimeAdmissionV1]>,
-}
+/// One located runtime statement of the selected Script, with the kind its
+/// source admission gave it. The work plan and the block port share this row.
 #[derive(Debug)]
 pub(super) struct PreparedNormalScriptRuntimeInputV1 {
-    source_statement_index: usize,
-    statement: ASTNode,
-    kind: NormalScriptProgramItemAdmissionV1,
-}
-impl PreparedNormalScriptRuntimeInputV1 {
-    pub(super) fn preclassified_at(
-        source_statement_index: usize,
-        statement: ASTNode,
-        kind: NormalScriptProgramItemAdmissionV1,
-    ) -> Self {
-        Self {
-            source_statement_index,
-            statement,
-            kind,
-        }
-    }
-}
-#[derive(Debug)]
-pub(super) struct LocatedNormalScriptRuntimeAdmissionV1 {
     pub(super) source_statement_index: usize,
-    pub(super) admission: NormalScriptRuntimeStatementAdmissionV1,
-}
-#[derive(Debug)]
-pub(super) enum NormalScriptRuntimeStatementAdmissionV1 {
-    DirectPrint,
-    DirectIfStatement,
-    DirectFastMemRegion,
-    DirectPortAwareExpression,
-    DirectStaticConstRuntimeCompletion,
-    DirectEnumDeclarationRuntimeCompletion,
-    DirectSelectedUnsupportedStatement,
-    RawCompatibility,
-    CatalogedNonMainStaticBox,
-    StaticMainCompatibility,
-    SyncBoxRejection,
-    InstanceDeclarationCompletion,
-}
-impl PreparedNormalScriptRuntimeWorkV1 {
-    pub(super) fn prepare(inputs: Vec<PreparedNormalScriptRuntimeInputV1>) -> Self {
-        use NormalScriptProgramItemAdmissionV1 as Kind;
-        use NormalScriptRuntimeStatementAdmissionV1 as Admission;
-        let mut statements = Vec::with_capacity(inputs.len());
-        let mut admissions = Vec::with_capacity(inputs.len());
-        for input in inputs {
-            let source_statement_index = input.source_statement_index;
-            let admission = match input.kind {
-                Kind::DirectPrint => Admission::DirectPrint,
-                Kind::DirectIfStatement => Admission::DirectIfStatement,
-                Kind::DirectFastMemRegion => Admission::DirectFastMemRegion,
-                Kind::DirectPortAwareExpression => Admission::DirectPortAwareExpression,
-                Kind::DirectStaticConstRuntimeCompletion => {
-                    Admission::DirectStaticConstRuntimeCompletion
-                }
-                Kind::DirectEnumDeclarationRuntimeCompletion => {
-                    Admission::DirectEnumDeclarationRuntimeCompletion
-                }
-                Kind::DirectSelectedUnsupportedStatement => {
-                    Admission::DirectSelectedUnsupportedStatement
-                }
-                Kind::RawCompatibility => Admission::RawCompatibility,
-                Kind::CatalogedNonMainStaticBox => Admission::CatalogedNonMainStaticBox,
-                Kind::StaticMainCompatibility => Admission::StaticMainCompatibility,
-                Kind::SyncBoxRejection => Admission::SyncBoxRejection,
-                Kind::InstancePrefixCompatibility | Kind::NonPlainInstanceFullLifecycle => {
-                    Admission::InstanceDeclarationCompletion
-                }
-            };
-            statements.push(input.statement);
-            admissions.push(LocatedNormalScriptRuntimeAdmissionV1 {
-                source_statement_index,
-                admission,
-            });
-        }
-        Self {
-            statements: statements.into_boxed_slice(),
-            admissions: admissions.into_boxed_slice(),
-        }
-    }
-    pub(super) fn len(&self) -> usize {
-        self.statements.len()
-    }
-
-    pub(super) fn lower_with_port_v1<Port>(
-        self,
-        builder: &mut MirBuilder,
-        port: &mut Port,
-        result_index: Option<usize>,
-    ) -> Result<ValueId, String>
-    where
-        Port: RootCallableCapturePortV1,
-    {
-        let mut block_port =
-            NormalScriptRuntimeBlockPortV1::new(self.statements, self.admissions, port);
-        drive_legacy_block_with_result_v1(builder, &mut block_port, result_index, legacy_block_value_v1)
-    }
-    #[cfg(test)]
-    pub(super) fn admission_at(&self, index: usize) -> &NormalScriptRuntimeStatementAdmissionV1 {
-        &self.admissions[index].admission
-    }
+    pub(super) statement: ASTNode,
+    pub(super) kind: NormalScriptProgramItemAdmissionV1,
 }
 
 pub(super) fn lower_cataloged_nonmain_static_box_v1<Port>(
@@ -201,6 +96,7 @@ pub(super) fn complete_instance_declaration_v1(
 mod tests {
     use std::collections::HashMap;
 
+    use super::super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
     use super::*;
     use crate::ast::{DeclarationAttrs, Span};
     use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
@@ -305,55 +201,27 @@ mod tests {
         };
         *is_record = true;
 
-        let work = PreparedNormalScriptRuntimeWorkV1::prepare(vec![
-            PreparedNormalScriptRuntimeInputV1::preclassified_at(
-                0,
-                plain_box("Helpers", true),
-                classify_normal_script_program_item_v1(&plain_box("Helpers", true)),
-            ),
-            PreparedNormalScriptRuntimeInputV1::preclassified_at(
-                0,
-                plain_box("Page", false),
-                classify_normal_script_program_item_v1(&plain_box("Page", false)),
-            ),
-            PreparedNormalScriptRuntimeInputV1::preclassified_at(
-                0,
-                plain_box("Main", true),
-                classify_normal_script_program_item_v1(&plain_box("Main", true)),
-            ),
-            PreparedNormalScriptRuntimeInputV1::preclassified_at(
-                0,
-                sync_box.clone(),
-                classify_normal_script_program_item_v1(&sync_box),
-            ),
-            PreparedNormalScriptRuntimeInputV1::preclassified_at(
-                0,
-                record_box.clone(),
-                classify_normal_script_program_item_v1(&record_box),
-            ),
-        ]);
+        let helpers = NyashParser::parse_from_string("static box H { f() { return 1 } }")
+            .expect("method source");
+        let ASTNode::Program { statements, .. } = &helpers else {
+            panic!("Program")
+        };
+        let ASTNode::BoxDeclaration { methods, .. } = &statements[0] else {
+            panic!("Box")
+        };
+        let function = methods.iter_compat_name_order().next().expect("method");
 
-        assert_eq!(work.len(), 5);
-        assert!(matches!(
-            work.admission_at(0),
-            NormalScriptRuntimeStatementAdmissionV1::CatalogedNonMainStaticBox
-        ));
-        assert!(matches!(
-            work.admission_at(1),
-            NormalScriptRuntimeStatementAdmissionV1::InstanceDeclarationCompletion
-        ));
-        assert!(matches!(
-            work.admission_at(2),
-            NormalScriptRuntimeStatementAdmissionV1::StaticMainCompatibility
-        ));
-        assert!(matches!(
-            work.admission_at(3),
-            NormalScriptRuntimeStatementAdmissionV1::SyncBoxRejection
-        ));
-        assert!(matches!(
-            work.admission_at(4),
-            NormalScriptRuntimeStatementAdmissionV1::InstanceDeclarationCompletion
-        ));
+        use NormalScriptProgramItemAdmissionV1 as Kind;
+        for (statement, kind) in [
+            (function.declaration().clone(), Kind::RawCompatibility),
+            (plain_box("Helpers", true), Kind::CatalogedNonMainStaticBox),
+            (plain_box("Page", false), Kind::InstancePrefixCompatibility),
+            (plain_box("Main", true), Kind::StaticMainCompatibility),
+            (sync_box, Kind::SyncBoxRejection),
+            (record_box, Kind::NonPlainInstanceFullLifecycle),
+        ] {
+            assert_eq!(classify_normal_script_program_item_v1(&statement), kind);
+        }
     }
 
     #[test]
@@ -396,8 +264,9 @@ print(1)
                 .expect_err("legacy Script box stays on the retired compat boundary");
             assert!(legacy_error.contains(diagnostic), "{legacy_error}");
             let mut normal_compiler = MirCompiler::with_options(false);
-            let request = NormalCompileRequestV1::for_mir_mode(normal_ast, Some(path), HashMap::new())
-                .expect("normal Script request");
+            let request =
+                NormalCompileRequestV1::for_mir_mode(normal_ast, Some(path), HashMap::new())
+                    .expect("normal Script request");
             let normal_error = normal_compiler
                 .compile_normal(request)
                 .expect_err("normal Script box stays on the retired compat boundary");
@@ -479,7 +348,8 @@ print(1)
             )
             .expect_err("corrected Script static box stays on the retired compat boundary");
         assert!(
-            corrected_error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/static]"),
+            corrected_error
+                .contains("[freeze:contract][raw-compat/runtime-box-fate-retired/static]"),
             "{corrected_error}"
         );
     }
