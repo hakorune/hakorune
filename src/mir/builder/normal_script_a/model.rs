@@ -1,5 +1,6 @@
 //! Private linear products for canonical Script A and C.
 
+use crate::mir::builder::program_root_work_plan::ScriptTailV1;
 use std::collections::BTreeMap;
 
 use crate::mir::builder::normal_script_direct_static_join_handoff::ScriptDirectStaticRequiredArgumentProofDispositionV1;
@@ -142,7 +143,7 @@ impl CanonicalScriptCTransportV1 {
     pub(in crate::mir::builder) fn split_for_work_plan(
         self,
     ) -> (
-        PreparedScriptRootAdmissionV1,
+        (PreparedScriptRootAdmissionV1, ScriptTailV1),
         CanonicalScriptCPostWindowTransportV1,
     ) {
         let Self {
@@ -153,7 +154,7 @@ impl CanonicalScriptCTransportV1 {
             ..
         } = self;
         (
-            source_window,
+            (source_window, parts.boundaries.tail()),
             CanonicalScriptCPostWindowTransportV1 {
                 invocation,
                 parts,

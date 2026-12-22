@@ -37,12 +37,42 @@ pub(super) enum ProgramRootTerminalScheduleV1 {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ScriptTailV1 {
+    /// The source `ProgramBody` ordinal before the work plan places it, and the
+    /// runtime body ordinal after.
     Expression(usize),
     Statement,
     Empty,
 }
 
 impl ScriptTailV1 {
+    /// A Script's result is its last statement which is not a declaration.
+    pub(super) fn of_source(statements: &[ASTNode]) -> Self {
+        let tail = statements.iter().enumerate().rfind(|(_, statement)| {
+            !matches!(
+                statement,
+                ASTNode::BoxDeclaration { .. }
+                    | ASTNode::FunctionDeclaration { .. }
+                    | ASTNode::EnumDeclaration { .. }
+                    | ASTNode::BrandDeclaration { .. }
+                    | ASTNode::TypeAliasDeclaration { .. }
+                    | ASTNode::StaticConstTable { .. }
+                    | ASTNode::GlobalVar { .. }
+                    | ASTNode::UsingStatement { .. }
+                    | ASTNode::ImportStatement { .. }
+            )
+        });
+        match tail {
+            Some((index, statement))
+                if statement.is_expression()
+                    || matches!(statement, ASTNode::ExplicitExternCall { .. }) =>
+            {
+                Self::Expression(index)
+            }
+            Some(_) => Self::Statement,
+            None => Self::Empty,
+        }
+    }
+
     pub(super) fn result_index(self) -> Option<usize> {
         match self {
             Self::Expression(index) => Some(index),
@@ -52,21 +82,19 @@ impl ScriptTailV1 {
 }
 
 impl ProgramRootTerminalScheduleV1 {
-    fn from_runtime(statements: &[PreparedProgramRootRuntimeStatementV1], is_app_mode: bool) -> Self {
-        if is_app_mode {
-            return Self::VerifiedAppMain;
-        }
-        let tail = statements.iter().enumerate().rfind(|(_, item)| item.executable);
-        Self::ScriptRuntime(match tail {
-            Some((index, item))
-                if item.statement.is_expression()
-                    || matches!(item.statement, ASTNode::ExplicitExternCall { .. }) =>
-            {
-                ScriptTailV1::Expression(index)
-            }
-            Some(_) => ScriptTailV1::Statement,
-            None => ScriptTailV1::Empty,
-        })
+    /// Places the source tail on the runtime body; it does not choose it again.
+    fn script_runtime(
+        tail: ScriptTailV1,
+        statements: &[PreparedProgramRootRuntimeStatementV1],
+    ) -> Result<Self, String> {
+        let ScriptTailV1::Expression(source) = tail else {
+            return Ok(Self::ScriptRuntime(tail));
+        };
+        let index = statements
+            .iter()
+            .position(|item| item.source_statement_index == source)
+            .ok_or_else(|| "[freeze:contract][mir/program-root-work-plan/tail-site]".to_owned())?;
+        Ok(Self::ScriptRuntime(ScriptTailV1::Expression(index)))
     }
 }
 #[derive(Debug)]
@@ -128,9 +156,6 @@ struct PreparedProgramRootRuntimeStatementV1 {
     source_statement_index: usize,
     statement: ASTNode,
     normal_script_kind: Option<NormalScriptProgramItemAdmissionV1>,
-    // Some declarations retain a completion in the physical runtime body.
-    // That completion must not replace the result of the last executable item.
-    executable: bool,
 }
 impl PreparedProgramRootRuntimeWorkV1 {
     fn prepare(
@@ -342,11 +367,10 @@ fn classify_statement(
     normal_script_kind: Option<NormalScriptProgramItemAdmissionV1>,
     constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
 ) -> ProgramRootStatementDispositionV1 {
-    let runtime = |statement, executable| PreparedProgramRootRuntimeStatementV1 {
+    let runtime = |statement| PreparedProgramRootRuntimeStatementV1 {
         source_statement_index: statement_index,
         statement,
         normal_script_kind,
-        executable,
     };
     match &statement {
         ASTNode::BoxDeclaration {
@@ -396,7 +420,7 @@ fn classify_statement(
                         weak_fields: weak_fields.clone(),
                     },
                 ),
-                runtime: runtime(statement, false),
+                runtime: runtime(statement),
             }
         }
         ASTNode::BoxDeclaration {
@@ -411,7 +435,7 @@ fn classify_statement(
                     name: name.clone(),
                     methods: methods.clone(),
                 },
-                runtime: runtime(statement, false),
+                runtime: runtime(statement),
             }
         }
         ASTNode::FunctionDeclaration {
@@ -438,18 +462,7 @@ fn classify_statement(
                 PreparedProgramRootImmediateWorkV1::TopLevelFunction(parts),
             )
         }
-        ASTNode::BoxDeclaration { .. }
-        | ASTNode::FunctionDeclaration { .. }
-        | ASTNode::EnumDeclaration { .. }
-        | ASTNode::BrandDeclaration { .. }
-        | ASTNode::TypeAliasDeclaration { .. }
-        | ASTNode::StaticConstTable { .. }
-        | ASTNode::GlobalVar { .. }
-        | ASTNode::UsingStatement { .. }
-        | ASTNode::ImportStatement { .. } => {
-            ProgramRootStatementDispositionV1::RuntimeOnly(runtime(statement, false))
-        }
-        _ => ProgramRootStatementDispositionV1::RuntimeOnly(runtime(statement, true)),
+        _ => ProgramRootStatementDispositionV1::RuntimeOnly(runtime(statement)),
     }
 }
 #[cfg(test)]

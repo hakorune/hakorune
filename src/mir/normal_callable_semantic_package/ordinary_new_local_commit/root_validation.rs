@@ -57,7 +57,7 @@ impl OrdinaryNewClaimLedgerV1 {
             self.validate_field_reads(owner, function)?;
             self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
         }
-        let observation = self.finalized_root_observation(owner);
+        let observation = self.finalized_root_observation(owner)?;
         let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
         *state = RootNewValidation::Checked(owner, boundary);
         Ok(observation)
@@ -286,9 +286,10 @@ impl OrdinaryNewClaimLedgerV1 {
                 self.rebind_root_call_entry(owner, site, &projection)?;
             }
         }
+        let observation = self.finalized_root_observation(owner)?;
         if artifact
             && !matches!(
-                self.finalized_root_observation(owner),
+                observation,
                 RootOrdinaryNewObservation::SourceCompleteAtFinalization
                     | RootOrdinaryNewObservation::NoSelectedLocalNew
             )
@@ -296,7 +297,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(format!(
                 "{} owner={owner:?} debug={:?} pending_return={} homes={:?}",
                 freeze("artifact-source-unavailable"),
-                self.finalized_root_observation(owner),
+                observation,
                 self.has_pending_object_return_v1(owner),
                 self.root_completion
                     .as_ref()
@@ -305,7 +306,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     .map(|flow| flow.terminal_homes().map(|homes| homes.len())),
             ));
         }
-        if self.finalized_root_observation(owner) != function.root_ordinary_new_observation() {
+        if observation != function.root_ordinary_new_observation() {
             return Err(freeze("root-observation-drift"));
         }
         if artifact {

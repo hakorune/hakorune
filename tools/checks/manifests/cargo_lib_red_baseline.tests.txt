@@ -989,6 +989,8 @@ mir::builder::program_root_lowering::tests::deferred_static_context_scope_restor
 mir::builder::program_root_lowering::tests::deferred_static_context_scope_restores_prior_context_after_unwind
 mir::builder::program_root_work_plan::tests::raw_runtime_keeps_the_neutral_statement_carrier
 mir::builder::program_root_work_plan::tests::raw_top_level_functions_do_not_issue_selected_receipts
+mir::builder::program_root_work_plan::tests::script_tail_ordinal_moves_onto_the_runtime_body
+mir::builder::program_root_work_plan::tests::script_tail_skips_declarations_and_keeps_its_source_ordinal
 mir::builder::program_root_work_plan::tests::selected_normal_without_constructor_cohort_rejects_before_partition
 mir::builder::program_root_work_plan::tests::selected_top_level_functions_reject_duplicate_physical_projection
 mir::builder::program_static_table_metadata::tests::commits_source_ordered_spec_and_plan_pairs_together

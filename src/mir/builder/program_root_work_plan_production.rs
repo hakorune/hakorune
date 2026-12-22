@@ -14,7 +14,7 @@ use super::{
     classify_statement, collect_constructor_demand_expectations, issue_manifest_for_disposition,
     PreparedProgramRootRuntimeWorkV1, PreparedProgramRootWorkPlanSealV1,
     PreparedProgramRootWorkPlanV1, ProgramRootStatementDispositionV1,
-    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1,
+    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1, ScriptTailV1,
 };
 use crate::ast::ASTNode;
 
@@ -27,6 +27,7 @@ impl PreparedProgramRootWorkPlanV1 {
         selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
         constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
         script_root_admission: Option<PreparedScriptRootAdmissionV1>,
+        sealed_script_tail: Option<ScriptTailV1>,
     ) -> Result<Self, String> {
         assert_eq!(
             selected_callable_sources.is_some(),
@@ -53,6 +54,19 @@ impl PreparedProgramRootWorkPlanV1 {
             })?;
             cohort.validate_program(&statements)?;
         }
+        // A selected Script's tail is sealed with its source. Raw compatibility
+        // has no source seal, so its tail is read here.
+        let script_tail = match (is_app_mode, work_plan_admission) {
+            (true, _) => None,
+            (false, ProgramRootWorkPlanAdmissionV1::RawCompatibility) => {
+                Some(ScriptTailV1::of_source(&statements))
+            }
+            (false, ProgramRootWorkPlanAdmissionV1::SelectedNormal) => {
+                Some(sealed_script_tail.ok_or_else(|| {
+                    "[freeze:contract][mir/program-root-work-plan/tail-missing]".to_owned()
+                })?)
+            }
+        };
         let mut immediate = Vec::new();
         let mut deferred_static = Vec::new();
         let mut runtime_statements = Vec::new();
@@ -89,7 +103,12 @@ impl PreparedProgramRootWorkPlanV1 {
                 }
             }
         }
-        let terminal = ProgramRootTerminalScheduleV1::from_runtime(&runtime_statements, is_app_mode);
+        let terminal = match script_tail {
+            None => ProgramRootTerminalScheduleV1::VerifiedAppMain,
+            Some(tail) => {
+                ProgramRootTerminalScheduleV1::script_runtime(tail, &runtime_statements)?
+            }
+        };
         let runtime =
             PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);
         let constructor_demand_manifest = match work_plan_admission {

@@ -202,6 +202,7 @@ mod tests {
         let ASTNode::Program { statements, .. } = package.source_ast().clone() else {
             panic!("Program source")
         };
+        let tail = crate::mir::builder::program_root_work_plan::ScriptTailV1::of_source(&statements);
         PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
             statements,
             false,
@@ -209,6 +210,7 @@ mod tests {
             Some(package.selected_callable_sources()),
             Some(&constructor_source_cohort),
             Some(admission),
+            Some(tail),
         )
         .expect("physical source transfer")
     }

@@ -1,5 +1,6 @@
 //! Typed Script boundaries which retain their existing operational terminal.
 
+use super::program_root_work_plan::ScriptTailV1;
 use crate::ast::ASTNode;
 use crate::mir::resolved_semantics::{
     BindingRefV1, ScriptDiagnosticBoundaryV1, ScriptRootRuntimeDispositionV1,
@@ -12,6 +13,7 @@ pub(super) struct ScriptBoundaryReceiptPackV1 {
     outbox_materializations: Box<[VerifiedScriptOutboxMaterializationV1]>,
     _static_const_completions: Box<[VerifiedScriptStaticConstCompletionV1]>,
     runtime_source_indices: Box<[usize]>,
+    tail: ScriptTailV1,
 }
 
 #[derive(Debug)]
@@ -136,11 +138,16 @@ impl ScriptBoundaryReceiptPackV1 {
             outbox_materializations: outbox_materializations.into_boxed_slice(),
             _static_const_completions: static_const_completions.into_boxed_slice(),
             runtime_source_indices: runtime_source_indices.into_boxed_slice(),
+            tail: ScriptTailV1::of_source(statements),
         })
     }
 
     pub(super) fn runtime_source_indices(&self) -> &[usize] {
         &self.runtime_source_indices
+    }
+
+    pub(super) fn tail(&self) -> ScriptTailV1 {
+        self.tail
     }
 
     pub(super) fn outbox_materializations(&self) -> &[VerifiedScriptOutboxMaterializationV1] {

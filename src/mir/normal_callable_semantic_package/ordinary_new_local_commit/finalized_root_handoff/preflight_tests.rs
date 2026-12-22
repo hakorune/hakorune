@@ -294,20 +294,37 @@ fn late_child_entry_or_projection_failure_leaves_root_calls_and_local_pool_uncon
 
 #[test]
 fn late_birth_and_identity_failures_precede_root_batch_take() {
-    for failure in 0..3 {
+    for failure in 0..5 {
         let birth_source = source(false, false, false, false).replace(
             "box Spare {}",
             "box Spare { tag: i64 birth() { me.tag = 0 } }",
         );
-        let (key, module, mut ledger, mut keys, cohort) = completed(&birth_source)
-            .document_preflight_parts_for_test(true)
-            .expect("real Birth document finishing");
+        let document = || {
+            completed(&birth_source)
+                .document_preflight_parts_for_test(true)
+                .expect("real Birth document finishing")
+        };
+        let (key, module, mut ledger, mut keys, cohort) = document();
         match failure {
             0 => {
                 assert!(keys.pop_last().is_some());
             }
             1 => Rc::get_mut(&mut ledger).unwrap().app_main_identity = None,
             2 => Rc::get_mut(&mut ledger).unwrap().app_main_catalog_key = None,
+            // Losing both halves is not a different kind of root.
+            3 => {
+                let ledger = Rc::get_mut(&mut ledger).unwrap();
+                ledger.app_main_identity = None;
+                ledger.app_main_catalog_key = None;
+            }
+            // The same shape from another compilation differs only by owner.
+            4 => {
+                let (_, _, mut other, _, _) = document();
+                std::mem::swap(
+                    &mut Rc::get_mut(&mut ledger).unwrap().root_completion,
+                    &mut Rc::get_mut(&mut other).unwrap().root_completion,
+                );
+            }
             _ => unreachable!(),
         }
         let before = snapshot(&ledger);
@@ -318,7 +335,8 @@ fn late_birth_and_identity_failures_precede_root_batch_take() {
             error.contains(match failure {
                 0 => "artifact-birth-construction-missing",
                 1 => "artifact-root-identity-unavailable",
-                2 => "artifact-root-catalog-key-unavailable",
+                2 | 3 => "artifact-root-catalog-key-unavailable",
+                4 => "artifact-root-finished-identity",
                 _ => unreachable!(),
             }),
             "{error}"
