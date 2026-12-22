@@ -16,7 +16,7 @@ pub(super) struct TerminalScalarLiteralEmissionV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir::normal_callable_semantic_package) fn root_owner(
+    pub(in crate::mir) fn root_owner(
         &self,
     ) -> Option<crate::mir::resolved_semantics::FunctionOwnerIdV1> {
         self.root_completion

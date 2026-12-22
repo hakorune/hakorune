@@ -379,21 +379,16 @@ impl super::MirBuilder {
     ) -> Result<MirModule, String> {
         // Hint: scope leave at function end (id=0 for main)
         self.hint_scope_leave(0);
-        // A body end that already returns Unit on every path keeps that type,
-        // whatever its last statement evaluated.
+        // A root whose completion returns no value keeps its Unit type when its
+        // end already returns, whatever its last statement evaluated.
         let unit_body_end = self.function_state.current_block
             .zip(self.function_state.current_function.as_ref())
             .is_some_and(|(block, function)| {
-                if !function.get_block(block).is_some_and(|block| block.is_terminated()) {
-                    return false;
-                }
-                let mut returns = function.blocks.values().filter_map(|block| match block.terminator {
-                    Some(MirInstruction::Return { value }) => Some(value),
-                    _ => None,
-                }).peekable();
-                returns.peek().is_some() && returns.all(|value| value.is_none_or(|value|
-                    self.function_state.type_ctx.value_types.get(&value) == Some(&MirType::Void)))
-            });
+                function.get_block(block).is_some_and(|block| block.is_terminated())
+            })
+            && phi_source
+                .and_then(|ledger| ledger.root_owner().and_then(|owner| ledger.completion_for_owner(owner)))
+                .is_some_and(|completion| !completion.returns_value());
         if let Some(block_id) = self.function_state.current_block {
             if let Some(ref mut function) = self.function_state.current_function {
                 if let Some(block) = function.get_block_mut(block_id) {
