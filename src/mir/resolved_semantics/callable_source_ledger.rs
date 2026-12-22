@@ -5,6 +5,8 @@
 //! or lower a Recipe.  Each source family keeps its typed key and has one
 //! explicit query instead of being flattened into a route-local map.
 
+use std::collections::BTreeMap;
+
 #[cfg(test)]
 use super::direct_call::ResolvedDirectCallTargetV1;
 use super::ids::BindingRefV1;
@@ -14,7 +16,8 @@ use super::records::{
     ResolvedAssignmentTargetV1, ResolvedBindingRecordV1, ResolvedExitRecordV1, ResolvedLexicalRefV1,
 };
 use super::source_site::{
-    FunctionOriginV1, ResolvedExitSiteV1, SourceBindingSiteV1, SourceExprSiteV1, SourceStmtSiteV1,
+    FunctionOriginV1, ResolvedExitSiteV1, SourceBindingSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
+    SourceStmtSiteV1,
 };
 use super::{
     FunctionOwnerIdV1, LoopExecutionFrameKeyV1, RegionId, ResolvedIfConditionRegionRefV1,
@@ -203,6 +206,15 @@ impl<'a> std::ops::Deref for CallableSemanticSourceLedgerView<'a> {
     }
 }
 
+/// One owner's local reads, local rebinds and explicit externs, keyed by the
+/// source node. An expression site wraps only its node, so keys stay unique.
+#[derive(Debug, Default)]
+pub(crate) struct OwnerLocalUseIndexesV1 {
+    pub(crate) variables: BTreeMap<SourceNodeSiteV1, BindingRefV1>,
+    pub(crate) rebinds: BTreeMap<SourceNodeSiteV1, BindingRefV1>,
+    pub(crate) externs: BTreeMap<SourceNodeSiteV1, Box<str>>,
+}
+
 /// Source reads of one resolved owner, declared function or Script alike:
 /// the queries Array source selection and the Home walk share.
 #[derive(Debug)]
@@ -223,6 +235,34 @@ impl<'a> OwnerSourceReadsV1<'a> {
 
     pub(crate) const fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
+    }
+
+    /// The error names the refusal; each caller adds its own prefix.
+    pub(crate) fn local_use_indexes_v1(&self) -> Result<OwnerLocalUseIndexesV1, &'static str> {
+        let own = |binding: BindingRefV1, refusal| {
+            (binding.owner() == self.owner)
+                .then_some(binding)
+                .ok_or(refusal)
+        };
+        let mut indexes = OwnerLocalUseIndexesV1::default();
+        for (site, reference) in self.core.variable_refs() {
+            if let ResolvedLexicalRefV1::Local(binding) = reference {
+                let binding = own(*binding, "foreign-variable-binding")?;
+                indexes.variables.insert(site.node().clone(), binding);
+            }
+        }
+        for (site, target) in self.core.assignment_targets() {
+            if let ResolvedAssignmentTargetV1::BindingRebind(binding) = target {
+                let binding = own(*binding, "foreign-assignment-binding")?;
+                indexes.rebinds.insert(site.node().clone(), binding);
+            }
+        }
+        indexes.externs = self
+            .core
+            .explicit_extern_calls()
+            .map(|(site, call)| (site.node().clone(), call.symbol().into()))
+            .collect();
+        Ok(indexes)
     }
 
     pub(crate) const fn function_origin(&self) -> FunctionOriginV1 {

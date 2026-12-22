@@ -10,9 +10,8 @@ use super::normal_script_boundary_receipt_pack::ScriptBoundaryReceiptPackV1;
 use super::normal_script_operational_demand_receipt_pack::ScriptOperationalDemandReceiptPackV1;
 use super::normal_script_semantic_source_core::ScriptSemanticSourceCoreV1;
 use crate::mir::resolved_semantics::{
-    BindingRefV1, EnumVariantAdmissionV1, ResolvedAssignmentTargetV1,
-    ResolvedInitializerRelationV1, ResolvedLexicalRefV1, SourceBindingSiteV1, SourceExprSiteV1,
-    SourceNodeSiteV1, SourcePathSegmentV1,
+    BindingRefV1, EnumVariantAdmissionV1, ResolvedInitializerRelationV1, SourceBindingSiteV1,
+    SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1,
 };
 
 /// Source-only lowering facts derived exactly once while the semantic product
@@ -22,14 +21,14 @@ pub(super) struct VerifiedScriptLoweringProjectionV1 {
     locals: Box<[(SourceNodeSiteV1, ResolvedInitializerRelationV1)]>,
     nowaits: Box<[(SourceNodeSiteV1, BindingRefV1)]>,
     outboxes: Box<[(SourceNodeSiteV1, Box<[BindingRefV1]>)]>,
-    variables: Box<[(SourceExprSiteV1, BindingRefV1)]>,
-    assignments: Box<[(SourceExprSiteV1, BindingRefV1)]>,
+    variables: BTreeMap<SourceNodeSiteV1, BindingRefV1>,
+    assignments: BTreeMap<SourceNodeSiteV1, BindingRefV1>,
     lambda_captures: Box<[(SourceNodeSiteV1, Box<[(Box<str>, BindingRefV1)]>)]>,
     record_literal_demands: Box<[(SourceNodeSiteV1, u32)]>,
     enum_variant_demands: Box<[(SourceNodeSiteV1, EnumVariantAdmissionV1)]>,
     enum_match_scrutinee_receipts: Box<[SourceNodeSiteV1]>,
     qmark_propagation_receipts: Box<[SourceNodeSiteV1]>,
-    explicit_extern_calls: Box<[(SourceNodeSiteV1, Box<str>)]>,
+    explicit_extern_calls: BTreeMap<SourceNodeSiteV1, Box<str>>,
     _brand_constructors:
         super::brand_constructor_lowering_projection::BrandConstructorLoweringProjectionV1,
 }
@@ -53,14 +52,7 @@ impl VerifiedScriptLoweringProjectionV1 {
             owner.core().data().brand_call_relations.iter(),
         )
         .map_err(|error| format!("{} {error:?}", freeze("brand-projection")))?;
-        let explicit_extern_calls = owner
-            .core()
-            .data()
-            .explicit_extern_calls
-            .iter()
-            .map(|(site, call)| (site.node().clone(), call.symbol().into()))
-            .collect();
-
+        // One local row per statement; the callable keeps ordinals.
         let mut local_bindings = BTreeMap::new();
         let mut nowaits = BTreeMap::new();
         for site in owner.core().data().declarations.keys() {
@@ -94,32 +86,15 @@ impl VerifiedScriptLoweringProjectionV1 {
             owner.core().expression_sites(),
         )?;
 
-        let mut variables = BTreeMap::new();
-        for (site, reference) in owner.core().data().variable_uses.iter() {
-            let ResolvedLexicalRefV1::Local(binding) = reference else {
-                continue;
-            };
-            if binding.owner() != owner_id {
-                return Err(freeze("foreign-variable-binding"));
-            }
-            if variables.insert(site.clone(), *binding).is_some() {
-                return Err(freeze("duplicate-variable-site"));
-            }
-        }
+        let indexes = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(
+            core.forest(),
+            owner_id,
+        )
+        .ok_or_else(|| freeze("root-owner"))?
+        .local_use_indexes_v1()
+        .map_err(freeze)?;
 
-        let mut assignments = BTreeMap::new();
-        for (site, target) in owner.core().data().assignment_targets.iter() {
-            let ResolvedAssignmentTargetV1::BindingRebind(binding) = target else {
-                continue;
-            };
-            if binding.owner() != owner_id {
-                return Err(freeze("foreign-assignment-binding"));
-            }
-            if assignments.insert(site.clone(), *binding).is_some() {
-                return Err(freeze("duplicate-assignment-site"));
-            }
-        }
-
+        // Not the callable's rule: every child owner counts, from any source owner.
         let mut lambda_captures = BTreeMap::new();
         for (child, _) in core.forest().semantic_owners() {
             let Some(parent) = core.forest().parent(child) else {
@@ -198,22 +173,20 @@ impl VerifiedScriptLoweringProjectionV1 {
             locals: locals.into_iter().collect(),
             nowaits: nowaits.into_iter().collect(),
             outboxes: outboxes.into_iter().collect(),
-            variables: variables.into_iter().collect(),
-            assignments: assignments.into_iter().collect(),
+            variables: indexes.variables,
+            assignments: indexes.rebinds,
             lambda_captures: lambda_captures.into_iter().collect(),
             record_literal_demands: record_literal_demands.into_iter().collect(),
             enum_variant_demands: enum_variant_demands.into_iter().collect(),
             enum_match_scrutinee_receipts: enum_match_scrutinee_receipts.into_iter().collect(),
             qmark_propagation_receipts: qmark_propagation_receipts.into_iter().collect(),
-            explicit_extern_calls,
+            explicit_extern_calls: indexes.externs,
             _brand_constructors: brand_constructors,
         })
     }
 
     pub(super) fn explicit_extern_symbol_at(&self, site: &SourceNodeSiteV1) -> Option<&str> {
-        self.explicit_extern_calls
-            .iter()
-            .find_map(|(candidate, symbol)| (candidate == site).then_some(symbol.as_ref()))
+        self.explicit_extern_calls.get(site).map(Box::as_ref)
     }
 
     pub(super) fn local_relation_at(
@@ -226,15 +199,11 @@ impl VerifiedScriptLoweringProjectionV1 {
     }
 
     pub(super) fn variable_binding_at(&self, site: &SourceNodeSiteV1) -> Option<BindingRefV1> {
-        self.variables
-            .iter()
-            .find_map(|(candidate, binding)| (candidate.node() == site).then_some(*binding))
+        self.variables.get(site).copied()
     }
 
     pub(super) fn assignment_binding_at(&self, site: &SourceNodeSiteV1) -> Option<BindingRefV1> {
-        self.assignments
-            .iter()
-            .find_map(|(candidate, binding)| (candidate.node() == site).then_some(*binding))
+        self.assignments.get(site).copied()
     }
 
     pub(super) fn nowait_binding_at(&self, site: &SourceNodeSiteV1) -> Option<BindingRefV1> {
