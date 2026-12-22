@@ -193,11 +193,8 @@ fn evaluation(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, frame: 
             } else {
                 use crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1 as Family;
                 frame.class(node) == Some(Leaf::Value(Class::Dynamic))
-                    && match dynamic_i64_arithmetic(envelope) {
-                        Some(Family::Add) => !owns_result,
-                        Some(Family::Sub) => owns_result,
-                        _ => false,
-                    }
+                    && matches!(dynamic_i64_arithmetic(envelope), Some(Family::Add | Family::Sub))
+                    && owns_result
             };
             if !valid {
                 return Err(reject("execution-dynamic-operation-domain"));

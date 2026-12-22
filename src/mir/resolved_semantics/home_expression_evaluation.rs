@@ -183,6 +183,21 @@ impl CheckedExpressionEvaluationV1 {
             _ => operand.clone(),
         }
     }
+    /// The two operands a checked Dynamic `+` borrows: a local carrier read is
+    /// an opaque carrier, a formal stays a tagged pair.
+    pub(crate) fn dynamic_add_operands_v1(
+        &self,
+        binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+        left: crate::mir::instruction::StringInvokeOperand,
+        right: crate::mir::instruction::StringInvokeOperand,
+    ) -> [crate::mir::instruction::StringInvokeOperand; 2] {
+        [(binary.lhs(), left), (binary.rhs(), right)].map(|(site, operand)| {
+            match self.source.nodes().iter().position(|node| node.site() == site) {
+                Some(node) => self.borrowed_carrier_operand_v1(node, &operand),
+                None => operand,
+            }
+        })
+    }
     /// A Dynamic invocation-result local read on the String Add right side is
     /// consumed as an opaque carrier, never as a tagged formal.
     pub(crate) fn string_add_right_operand_v1(
@@ -378,6 +393,8 @@ impl CheckedExpressionEvaluationV1 {
         self.root_class() == ExpressionLeafClassV1::Value(ExpressionValueClassV1::Dynamic)
             && (self.cores.get(&0).is_some_and(|core|
                 core.local_array_v1().is_some() && core.is_array_dynamic_get_v1())
+                || self.operations().iter().any(|loan| loan.node() == 0 && loan.normal_result_v1()
+                    == Some(crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier))
                 || self.calls().iter().any(|call| {
                     call.site().owner() == self.source.owner()
                         && call.site().site() == self.source.nodes()[0].site()

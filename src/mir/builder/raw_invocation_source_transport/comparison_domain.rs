@@ -16,7 +16,13 @@ pub(in crate::mir::builder) fn refuse_comparison_domain_v1(
     let observed = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
         ledger.observed_comparison_operand_class_v1(owner, site)
     };
-    match ComparisonDomainRecordV1::of(input, observed).first_refused() {
+    let record = ComparisonDomainRecordV1::of(input, observed);
+    if let Some((left, right)) = record.first_refused_addition() {
+        return Err(format!(
+            "[freeze:contract][addition/operand-domain-unsupported] lhs={left:?} rhs={right:?}"
+        ));
+    }
+    match record.first_refused() {
         Some((family, left, right)) => Err(format!(
             "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
         )),

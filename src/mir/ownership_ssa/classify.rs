@@ -139,7 +139,8 @@ pub(super) fn classify(
                         Some(MirInstruction::Invoke { operation, .. })
                             if managed_string_checked_in_module && abi.owner().is_source()
                                 && matches!(operation, crate::mir::instruction::InvokeOperation::DynamicArrayGet { .. }
-                                    | crate::mir::instruction::InvokeOperation::DynamicMaterializeBorrowed { .. }) =>
+                                    | crate::mir::instruction::InvokeOperation::DynamicMaterializeBorrowed { .. }
+                                    | crate::mir::instruction::InvokeOperation::DynamicAdd { .. }) =>
                         {
                             insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
                         }

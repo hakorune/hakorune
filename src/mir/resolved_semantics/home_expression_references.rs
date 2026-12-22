@@ -25,19 +25,24 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     Direct(DirectLocalReadV1),
 }
 
-/// Whether an expression node's value comes from a Core result with a finite set
-/// of candidates: its own Core, or the Core behind the local it reads.
+/// Whether an expression node's value comes from a result with a finite set of
+/// candidates: its own Core, its own checked operator (`+` yields Integer or
+/// Text, `-` Integer), or the source behind the local it reads.
 pub(super) fn node_result_finite_v1(
     node: usize,
     cores: &std::collections::BTreeMap<
         usize,
         crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
     >,
+    operations: &[std::rc::Rc<super::operator_loan::CheckedExpressionOperationLoanV1>],
     references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
 ) -> bool {
+    use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1 as Normal;
     match cores.get(&node) {
         Some(core) => core.result_finite_v1(),
-        None => references.get(&node).is_some_and(|read| read.original_result_finite_v1()),
+        None => operations.iter().any(|loan| loan.node() == node
+                && loan.normal_result_v1() == Some(Normal::SelfContainedNonAliasingDynamicCarrier))
+            || references.get(&node).is_some_and(|read| read.original_result_finite_v1()),
     }
 }
 
@@ -71,7 +76,7 @@ impl CheckedExpressionReferenceV1 {
             return false;
         };
         let evaluation = frame.evaluation();
-        node_result_finite_v1(0, evaluation.cores(), evaluation.references())
+        node_result_finite_v1(0, evaluation.cores(), evaluation.operations(), evaluation.references())
     }
     pub(crate) fn is_static_argument_local_carrier_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;

@@ -77,8 +77,11 @@ pub(crate) fn binary_expression_class_v1(
     use ExpressionValueClassV1 as Class;
     use ResolvedBinaryOperatorV1 as Op;
     match operator {
-        Op::Add if lhs == Class::String || rhs == Class::String => Ok(Class::String),
-        Op::Add if lhs == Class::Dynamic && rhs == Class::I64 => Ok(Class::Dynamic),
+        // A String left side concatenates. A Dynamic side defers the choice to
+        // the checked runtime `+`; any other String right side is a type error.
+        Op::Add if lhs == Class::String => Ok(Class::String),
+        Op::Add if matches!((lhs, rhs), (Class::Dynamic, Class::I64 | Class::String | Class::Dynamic)
+            | (Class::I64, Class::Dynamic)) => Ok(Class::Dynamic),
         // The Dynamic-left subtraction contract accepts only the exact
         // source I64 RHS; its checked result remains a tagged Dynamic value.
         Op::Subtract if lhs == Class::Dynamic && rhs == Class::I64 => Ok(Class::Dynamic),

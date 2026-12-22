@@ -598,85 +598,21 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(result)
     }
 
-    fn dynamic_add_original_v1(&self, index: usize, result: ValueId) -> Result<Binding, String> {
-        use crate::mir::dynamic_operator_contract::{
-            DynamicOperatorFamilyV1 as Family, DynamicOperatorNormalResultV1 as Normal,
-            DynamicOperatorValueClassV1 as Class,
-        };
-        let source = self.frame.source();
-        let node = source
-            .nodes()
-            .get(index)
-            .ok_or_else(|| freeze("print-expression/dynamic-add-node"))?;
-        let Node::Binary(binary) = node.source() else {
-            return Err(freeze("print-expression/dynamic-add-node"));
-        };
-        let operand = |site| -> Result<Operand, String> {
-            let value = source
-                .nodes()
-                .iter()
-                .position(|node| node.site() == site)
-                .and_then(|node| self.values[node].as_ref())
-                .ok_or_else(|| freeze("print-expression/dynamic-add-operand"))?;
-            Ok(value.as_operand()?.clone())
-        };
-        let (Operand::Dynamic(lhs), Operand::NormalInteger(rhs)) =
-            (operand(binary.lhs())?, operand(binary.rhs())?)
-        else {
-            return Err(freeze("print-expression/dynamic-add-operands"));
-        };
-        if self
-            .values
-            .get(index)
-            .and_then(Option::as_ref)
-            .and_then(|value| value.as_operand().ok())
-            != Some(&Operand::Dynamic(result))
-        {
-            return Err(freeze("print-expression/dynamic-add-result"));
-        }
-        let loan = self
-            .frame
-            .operations()
-            .iter()
-            .find(|loan| loan.node() == index && Rc::ptr_eq(loan.source(), source))
-            .ok_or_else(|| freeze("print-expression/operator-source-missing"))?;
-        let envelope = loan
-            .single_envelope()
-            .ok_or_else(|| freeze("print-expression/operator-envelope"))?;
-        let domain = envelope.domain();
-        if loan.normal_result_v1() != Some(Normal::SelfContainedNonAliasingDynamicCarrier)
-            || domain.family() != Family::Add
-            || domain.left() != Class::Dynamic
-            || domain.right() != Class::I64
-            || self.frame.owned_result_nodes().contains(&index)
-        {
-            return Err(freeze("print-expression/dynamic-add-contract"));
-        }
-        Ok(self
-            .require_unique(|row| {
-                matches!(row, MirInstruction::BinOp {
-            dst, op: crate::mir::BinaryOp::Add, lhs: actual_lhs, rhs: actual_rhs,
-        } if *dst == result && *actual_lhs == lhs && *actual_rhs == rhs)
-            })?
-            .clone())
-    }
-
-    fn dynamic_sub_original_v1(
+    pub(super) fn dynamic_operator_original_v1(
         &self,
         index: usize,
         result: ValueId,
     ) -> Result<[Binding; 2], String> {
         use crate::mir::dynamic_operator_contract::{
             DynamicOperatorFamilyV1 as Family, DynamicOperatorNormalResultV1 as Normal,
-            DynamicOperatorValueClassV1 as Class,
         };
         let source = self.frame.source();
         let node = source
             .nodes()
             .get(index)
-            .ok_or_else(|| freeze("print-expression/dynamic-sub-node"))?;
+            .ok_or_else(|| freeze("print-expression/dynamic-operator-node"))?;
         let Node::Binary(binary) = node.source() else {
-            return Err(freeze("print-expression/dynamic-sub-node"));
+            return Err(freeze("print-expression/dynamic-operator-node"));
         };
         let operand = |site| -> Result<Operand, String> {
             let value = source
@@ -684,14 +620,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 .iter()
                 .position(|node| node.site() == site)
                 .and_then(|node| self.values[node].as_ref())
-                .ok_or_else(|| freeze("print-expression/dynamic-sub-operand"))?;
+                .ok_or_else(|| freeze("print-expression/dynamic-operator-operand"))?;
             Ok(value.as_operand()?.clone())
         };
-        let (Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier), Operand::NormalInteger(rhs)) =
-            (operand(binary.lhs())?, operand(binary.rhs())?)
-        else {
-            return Err(freeze("print-expression/dynamic-sub-operands"));
-        };
+        let (left, right) = (operand(binary.lhs())?, operand(binary.rhs())?);
         if self
                 .values
                 .get(index)
@@ -699,40 +631,48 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 .and_then(|value| value.as_operand().ok())
                 != Some(&Operand::DynamicCarrier(result))
         {
-            return Err(freeze("print-expression/dynamic-sub-operands"));
+            return Err(freeze("print-expression/dynamic-operator-operands"));
         }
         let loan = self
             .frame
             .operations()
             .iter()
             .find(|loan| loan.node() == index && Rc::ptr_eq(loan.source(), source))
-            .ok_or_else(|| freeze("print-expression/dynamic-sub-source"))?;
+            .ok_or_else(|| freeze("print-expression/dynamic-operator-source"))?;
         let envelope = loan
             .single_envelope()
-            .ok_or_else(|| freeze("print-expression/dynamic-sub-envelope"))?;
-        let domain = envelope.domain();
+            .ok_or_else(|| freeze("print-expression/dynamic-operator-envelope"))?;
         if loan.normal_result_v1() != Some(Normal::SelfContainedNonAliasingDynamicCarrier)
-            || domain.family() != Family::Sub
-            || domain.left() != Class::Dynamic
-            || domain.right() != Class::I64
             || !self.frame.owned_result_nodes().contains(&index)
         {
-            return Err(freeze("print-expression/dynamic-sub-contract"));
+            return Err(freeze("print-expression/dynamic-operator-contract"));
         }
+        let expected = match envelope.domain().family() {
+            Family::Add => {
+                let [left, right] = self.frame.dynamic_add_operands_v1(binary, left, right);
+                InvokeOperation::DynamicAdd { left, right }
+            }
+            Family::Sub => {
+                let (Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier), Operand::NormalInteger(rhs)) =
+                    (left, right)
+                else {
+                    return Err(freeze("print-expression/dynamic-operator-operands"));
+                };
+                InvokeOperation::DynamicCarrierSubI64 { carrier, rhs }
+            }
+            _ => return Err(freeze("print-expression/dynamic-operator-contract")),
+        };
         let projection = self.require_unique(|row|
             matches!(row, MirInstruction::InvokeNormalResult { dst, .. } if *dst == result))?.clone();
         let MirInstruction::InvokeNormalResult { invoke_block, .. } = projection.1 else {
-            return Err(freeze("print-expression/dynamic-sub-projection"));
+            return Err(freeze("print-expression/dynamic-operator-projection"));
         };
         let invoke = self.require_unique(|row|
-            matches!(row, MirInstruction::Invoke {
-                operation: InvokeOperation::DynamicCarrierSubI64 { carrier: actual_carrier, rhs: actual_rhs },
-                normal_landing,
-                ..
-            } if *actual_carrier == carrier && *actual_rhs == rhs && *normal_landing == projection.0)
+            matches!(row, MirInstruction::Invoke { operation, normal_landing, .. }
+                if *operation == expected && *normal_landing == projection.0)
         )?.clone();
         if invoke.0 != invoke_block || invoke.0 == projection.0 {
-            return Err(freeze("print-expression/dynamic-sub-invoke"));
+            return Err(freeze("print-expression/dynamic-operator-invoke"));
         }
         Ok([invoke, projection])
     }
