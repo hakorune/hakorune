@@ -522,7 +522,8 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
-    fn finalized_root_observation(&self, owner: FunctionOwnerIdV1) -> RootOrdinaryNewObservation {
+    /// An `Err` is broken evidence, never a missing capability.
+    fn finalized_root_observation(&self, owner: FunctionOwnerIdV1) -> Result<RootOrdinaryNewObservation, String> {
         use RootOrdinaryNewObservation::{
             NoSelectedLocalNew, SourceCompleteAtFinalization, Unavailable,
         };
@@ -530,18 +531,18 @@ impl OrdinaryNewClaimLedgerV1 {
         let rows = self.local_commits.borrow();
         let mut selected = rows.values().filter(|row| row.owner() == owner).peekable();
         if selected.peek().is_none() {
-            return NoSelectedLocalNew;
+            return Ok(NoSelectedLocalNew);
         }
         let completion = match &self.root_completion {
-            None => return Unavailable(CompletionMissing),
-            Some(Err(_)) => return Unavailable(CompletionRejected),
+            None => return Ok(Unavailable(CompletionMissing)),
+            Some(Err(_)) => return Ok(Unavailable(CompletionRejected)),
             Some(Ok(completion)) => completion,
         };
         if self.has_pending_object_return_v1(owner) {
-            return Unavailable(TerminalHomesUnavailable);
+            return Ok(Unavailable(TerminalHomesUnavailable));
         }
-        if !self.root_home_flow_ready_v1(completion).unwrap_or(false) {
-            return Unavailable(TerminalHomesUnavailable);
+        if !self.root_home_flow_ready_v1(completion)? {
+            return Ok(Unavailable(TerminalHomesUnavailable));
         }
         if selected.any(|row| {
             let emission = match row {
@@ -558,7 +559,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 matches!(emission, NewEmissionProgress::RetainedUnavailable { .. })
             })
         }) {
-            return Unavailable(NewEmissionUnavailable);
+            return Ok(Unavailable(NewEmissionUnavailable));
         }
         // Every explicit exit keeps its own progress row; a single
         // `Unavailable` or missing row means the physical root is not
@@ -571,15 +572,15 @@ impl OrdinaryNewClaimLedgerV1 {
             match progress {
                 RootHomeExitProgress::Emitted { .. } => complete = true,
                 RootHomeExitProgress::Unavailable => {
-                    return Unavailable(RootExitUnavailable);
+                    return Ok(Unavailable(RootExitUnavailable));
                 }
                 _ => unreachable!("final root validation rejects unconsumed exit"),
             }
         }
-        match complete {
+        Ok(match complete {
             true => SourceCompleteAtFinalization,
             false => unreachable!("final root validation rejects unconsumed exit"),
-        }
+        })
     }
 
     /// The caller supplies exact BindingRefs from the existing callable state
