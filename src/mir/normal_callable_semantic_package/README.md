@@ -3984,7 +3984,7 @@ Each ordered append also retains the Literal/Binding/Add subtree returned by
 that same complete Integer census. Rechecking uses the same original resolver
 sites, literal payloads, binding identities and operand order. Its source loan
 requires the SAME canonical Completion and unique Home-flow proof membership;
-`all_exits_ready` is not this contract, because it deliberately excludes implicit
+`explicit_exits_only_ready` is not this contract, because it deliberately excludes implicit
 body ends. Physical Home End availability remains the selected writer's duty.
 The sole value normalizer now retains output correspondence for those three
 expression forms. Variable leaves reuse the existing exact lexical read and its

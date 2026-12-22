@@ -47,7 +47,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(flow) = completion.cleanup().root_flow() else {
             return Ok(false);
         };
-        if flow.all_exits_ready() {
+        if flow.explicit_exits_only_ready() {
             return Ok(true);
         }
         let Some(selected) = self.implicit_unit_completion_source_v1(completion.owner())? else {

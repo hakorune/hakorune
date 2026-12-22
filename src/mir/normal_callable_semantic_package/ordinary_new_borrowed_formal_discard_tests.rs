@@ -328,7 +328,7 @@ fn branch_discards_keep_distinct_sites_and_only_their_own_exit_groups() {
         .cleanup()
         .root_flow()
         .expect("complete branch flow");
-    assert!(flow.all_exits_ready());
+    assert!(flow.explicit_exits_only_ready());
     assert_eq!(completion.explicit_sites().len(), 2);
     assert_eq!(flow.local_calls().len(), 2);
     assert_ne!(flow.local_calls()[0].site(), flow.local_calls()[1].site());

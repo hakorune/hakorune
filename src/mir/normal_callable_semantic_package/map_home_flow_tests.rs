@@ -873,7 +873,7 @@ fn stored_map_get_keeps_its_original_local_source() {
             .filter_map(|operation| operation.nullable_null_v1())
             .any(|(_, _, observed)| observed.map_frame().is_some_and(|original| std::rc::Rc::ptr_eq(frame, original))),
             "null check consumes the original get frame");
-        assert!(flow.all_exits_ready(), "field initializer and final return must be covered");
+        assert!(flow.explicit_exits_only_ready(), "field initializer and final return must be covered");
         let field_site = input.body_shape().unwrap().expressions().iter().find_map(|shape| match shape {
             crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { site, field, .. }
                 if field.as_ref() == "value" => Some(OwnedExprSiteV1::new(input.owner(), site.clone())),

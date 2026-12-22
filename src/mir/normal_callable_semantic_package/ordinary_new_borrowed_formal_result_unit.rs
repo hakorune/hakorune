@@ -154,6 +154,15 @@ impl OrdinaryNewClaimLedgerV1 {
                 if completion.returns_value() || !completion.explicit_sites().is_empty()
                     || completion.implicit_body_end().is_none() { return Ok(None); }
                 let Some(flow) = completion.cleanup().root_flow() else { return Ok(None); };
+                // App Main falls off its body into the same exit, once the
+                // walk proved it. An unproven exit keeps its own refusal.
+                if self.root_completion.as_ref().and_then(|row| row.as_ref().ok())
+                    .is_some_and(|root| Rc::ptr_eq(root, completion))
+                {
+                    if !matches!(flow.implicit_exit(), Some(Ok(_))) { return Ok(None); }
+                    self.implicit_root_home_source_v1(owner, completion)?;
+                    return Ok(Some(Rc::clone(completion)));
+                }
                 let mut appends = flow.named_arrays().iter().filter_map(|observation| match observation {
                     crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site, call, .. } =>
                         Some((observation, loop_site, call)),

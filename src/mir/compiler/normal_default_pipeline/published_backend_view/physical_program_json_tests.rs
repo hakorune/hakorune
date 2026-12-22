@@ -502,7 +502,7 @@ fn serializer_rejects_nonissued_instruction_vocabulary() {
 }
 
 #[test]
-fn direct_physical_input_rejects_unit_root_before_c() {
+fn direct_physical_input_accepts_unit_root() {
     let source = r#"
 box Pair { left: i64 right: i64
   birth(left, right) { me.left = left me.right = right }
@@ -515,9 +515,9 @@ static box Main { main() { local pair = new Pair(10, 20) return } }
         let result = compiler.compile_normal_with_published(request(source), |view, _| match view
             .issue_lifecycle_physical_abi_input()
         {
-            Err(error) if error.contains("root-result-unavailable") => Ok(()),
+            Ok(input) if input.entry().root_result() == super::super::CompiledEntryRootResultV1::Unit => Ok(()),
+            Ok(_) => Err("Unit root lost its result".into()),
             Err(error) => Err(format!("unexpected direct-input rejection: {error}")),
-            Ok(_) => Err("Unit root unexpectedly entered direct physical input".into()),
         });
         if let Err(error) = result {
             panic!("{error}");

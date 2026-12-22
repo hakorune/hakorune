@@ -119,6 +119,12 @@ impl FinalizedRootSourceHandoffV1 {
                 Some(_) => return Ok(None),
             }
         }
+        // A body that falls off its end returns Unit from the same exit.
+        if self.terminals.is_empty()
+            && self.ledger.implicit_unit_completion_source_v1(self.owner)?.is_some()
+        {
+            return Ok(Some(FinalizedRootResultAbiV1::UnitReturn { owner: self.owner }));
+        }
         Ok(abi)
     }
 }

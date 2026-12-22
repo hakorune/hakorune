@@ -48,6 +48,8 @@ pub(super) enum ScanRequestV1 {
     DirectCallOwnerLoan,
     /// A call that returns an object.
     ObjectCallReturn,
+    /// App Main falls off its body; the walk issues that exit's Home flow.
+    ImplicitBodyEnd,
 }
 
 impl ScanRequestV1 {

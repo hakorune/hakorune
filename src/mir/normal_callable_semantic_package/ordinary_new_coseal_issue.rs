@@ -476,6 +476,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                             app_main.is_some() || requirement.residence().is_some()))));
                 requests.require(ScanRequestV1::DirectCallOwnerLoan, owner_loan.is_some());
                 requests.require(ScanRequestV1::ObjectCallReturn, callable_result_classes.has_object_call_return(owner) || walk_triggers::has_nullable_result_v1(&callable_result_classes, selected, batch_slot));
+                requests.require(ScanRequestV1::ImplicitBodyEnd, is_app_main
+                    && walk_triggers::falls_off_unit_body_v1(input));
                 // S3b-R2: the one decision of this function's ownership route.
                 let route = OwnershipRouteV1::decide(
                     &requests,
@@ -634,7 +636,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 if completion
                                     .cleanup()
                                     .root_flow()
-                                    .is_some_and(|flow| flow.all_exits_ready())
+                                    .is_some_and(|flow| flow.explicit_exits_only_ready())
                                 {
 
 

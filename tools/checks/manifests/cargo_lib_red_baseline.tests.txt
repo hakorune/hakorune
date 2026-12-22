@@ -1491,6 +1491,8 @@ mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_c
 mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::tests::map_cleanup_coordinates_follow_physical_block_contraction
 mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::tests::per_new_actuals_survive_definition_dedup_and_are_consumed_once
 mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::tests::provider_publication_selects_original_birth_caller_closure
+mir::compiler::normal_default_pipeline::published_backend_view::falling_main_tests::falling_main_ends_the_same_homes_as_a_bare_return
+mir::compiler::normal_default_pipeline::published_backend_view::falling_main_tests::falling_main_rejects_a_missing_or_repeated_end
 mir::compiler::normal_default_pipeline::published_backend_view::lifecycle::profile_tests::storage_profile_is_finite_and_rejects_legacy_backends
 mir::compiler::normal_default_pipeline::published_backend_view::map_body_index::tests::map_literal_index_borrows_the_exact_instruction_and_operation_site
 mir::compiler::normal_default_pipeline::published_backend_view::map_body_index::tests::map_literal_index_rejects_duplicate_ssa_and_formal_definitions
@@ -1633,7 +1635,7 @@ mir::compiler::normal_default_pipeline::published_backend_view::physical_program
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::const_f64_bits_row_preserves_signed_zero_and_nan_payload_bits
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::declared_text_slot_fields_publish_dynamic_text_and_refuse_other_tags
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::diagnostic_finishing_accepts_the_same_optimized_pair_cleanup
-mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::direct_physical_input_rejects_unit_root_before_c
+mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::direct_physical_input_accepts_unit_root
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::exact_i64_birth_formals_keep_their_declaration_to_the_physical_input
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::installed_owned_array_child_publishes_residence_marks
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::map_argument_edge_serializes_corroborated_map_pair
@@ -1681,7 +1683,7 @@ mir::compiler::normal_default_pipeline::tests::current_outbox_acceptance_reaches
 mir::compiler::normal_default_pipeline::tests::direct_i64_field_return_reaches_completed_entry_contract
 mir::compiler::normal_default_pipeline::tests::exact_i64_return_selects_verified_publication
 mir::compiler::normal_default_pipeline::tests::exact_parameter_profile_selects_verified_publication
-mir::compiler::normal_default_pipeline::tests::explicit_bare_return_retains_unit_source_before_physical_stop
+mir::compiler::normal_default_pipeline::tests::explicit_bare_return_publishes_a_unit_root
 mir::compiler::normal_default_pipeline::tests::llvm_request_transports_one_invocation_target_capability_without_reissuing_it
 mir::compiler::normal_default_pipeline::tests::normal_ingress_materializes_required_callable_main_without_changing_script
 mir::compiler::normal_default_pipeline::tests::post_macro_whole_file_seal_accepts_program_and_rejects_non_program

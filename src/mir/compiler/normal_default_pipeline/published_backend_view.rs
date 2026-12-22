@@ -739,3 +739,6 @@ pub(crate) use map_named_allocations::NamedAllocationConsumer;
 
 #[cfg(test)]
 mod named_array_source_tests;
+
+#[cfg(test)]
+mod falling_main_tests;
