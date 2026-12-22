@@ -1,0 +1,6 @@
+static box Main {
+  main(): void {
+    local a = ["p"]
+    print("x")
+  }
+}

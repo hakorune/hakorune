@@ -1,0 +1,6 @@
+static box Main {
+  main() {
+    local a = [[1]]
+    print("x")
+  }
+}

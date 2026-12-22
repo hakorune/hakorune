@@ -432,9 +432,10 @@ impl MirBuilder {
                     "[freeze:contract][mir/program-root-work-plan/raw-compat-materialization-missing]"
                         .to_owned()
                 })?;
-                self.build_verified_static_main_box_raw_compat_with_port_v1(port, main, receipt)
-                    .map(ProgramRootCompletionV1::WrapperBody)
-                    .map_err(|error| error.to_string())
+                let value = self
+                    .build_verified_static_main_box_raw_compat_with_port_v1(port, main, receipt)
+                    .map_err(|error| error.to_string())?;
+                self.finish_app_main_result(value)
             }
             _ => Err(
                 "[freeze:contract][mir/program-root-work-plan/raw-compat-terminal-drift]"
@@ -534,17 +535,40 @@ impl MirBuilder {
             (
                 ProgramRootTerminalScheduleV1::VerifiedAppMain,
                 VerifiedRawRootExpansionV1::App(main),
-            ) => self
-                .build_verified_static_main_box_with_port_v1(
-                    callables,
-                    main,
-                    materialization,
-                    runtime_inputs,
-                )
-                .map(ProgramRootCompletionV1::WrapperBody)
-                .map_err(|error| error.to_string()),
+            ) => {
+                let value = self
+                    .build_verified_static_main_box_with_port_v1(
+                        callables,
+                        main,
+                        materialization,
+                        runtime_inputs,
+                    )
+                    .map_err(|error| error.to_string())?;
+                self.finish_app_main_result(value)
+            }
             _ => Err("[freeze:contract][mir/program-root-work-plan/terminal-drift]".to_owned()),
         }
+    }
+
+    /// App Main is an ordinary method: a body which falls through returns
+    /// Unit, never the value its last statement evaluated.
+    fn finish_app_main_result(
+        &mut self,
+        lowered_value: ValueId,
+    ) -> Result<ProgramRootCompletionV1, String> {
+        // A join which every branch left by `return` is never reached.
+        let falls_through = !self.is_current_block_terminated()
+            && self.function_state.current_block
+                .zip(self.function_state.current_function.as_ref())
+                .is_some_and(|(block, function)| {
+                    crate::mir::function::cfg::compute_reachable_blocks(function).contains(&block)
+                });
+        let value = if falls_through {
+            super::emission::constant::emit_void(self)?
+        } else {
+            lowered_value
+        };
+        Ok(ProgramRootCompletionV1::WrapperBody(value))
     }
 
     fn finish_script_result(

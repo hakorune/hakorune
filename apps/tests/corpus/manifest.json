@@ -59183,6 +59183,84 @@
           "exit": 2
         }
       }
+    },
+    {
+      "path": "apps/tests/corpus/app-main-end/string-array.hako",
+      "sha256": "5a98816953bcb98b86c2fea70f6d4393c5097f6095b73eddb208325d33ba99ac",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/app-main-end/sum.hako",
+      "sha256": "c3d3a0108e400228779377ad1a1b9e51a0fbff3e4224b07346c2512d82a3fb8d",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/app-main-end/bool-array-print.hako",
+      "sha256": "7496ef376de32a312fee94a2e5d6fb344925059e148a6a15f675044d72127fe1",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "x\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/app-main-end/nested-array-print.hako",
+      "sha256": "99bed0a2369d7e96761a90a9683b586c21532ea180a9fec24923ba92cc0ceaa4",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "x\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/app-main-end/string-array-local.hako",
+      "sha256": "8e017e201427e2a2adbc69bcaab74f6a4b98aa0243d8c90131d2aab2050a6de5",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "Result: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/app-main-end/void-result-print.hako",
+      "sha256": "1eaead7d6428771bcdb67e5a9c3269c3b99c4a544ca9aeb203bec78a962e7bd1",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "x\nResult: 0\n"
+      }
     }
   ]
 }
