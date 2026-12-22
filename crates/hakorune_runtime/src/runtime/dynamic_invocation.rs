@@ -139,6 +139,11 @@ impl DynamicCarrierTokenV1 {
         publish_carrier_v1(CarrierPayloadV1::Integer(lhs.wrapping_sub(rhs)))
     }
 
+    /// The one place that decides what integer `+` does on overflow: it wraps.
+    pub fn add_i64_v1(lhs: i64, rhs: i64) -> Result<Self, DynamicInvocationFailureV1> {
+        publish_carrier_v1(CarrierPayloadV1::Integer(lhs.wrapping_add(rhs)))
+    }
+
     /// End the exact opaque carrier once. Forwarding keeps the same token and
     /// does not call this method at the forwarding point.
     pub fn end_v1(self) -> Result<(), DynamicInvocationFailureV1> {

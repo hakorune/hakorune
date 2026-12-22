@@ -80,6 +80,7 @@ static int hako_physical_array_text_append(yyjson_val* op) {
 static size_t hako_physical_string_operand_count(yyjson_val* op) {
   const char* kind = yyjson_get_str(yyjson_obj_get(op, "kind"));
   if (hako_physical_array_text_append(op) || hako_physical_map_field_text_access(op)) return 1;
+  if (kind && !strcmp(kind, "dynamic_add")) return 2;
   if (!hako_physical_string_kind(kind) || !strcmp(kind, "string_end") || !strcmp(kind, "string_end_if_owned") || !strcmp(kind, "string_field_materialize")) return 0;
   if (!strcmp(kind, "string_substring")) return 3;
   return !strcmp(kind, "string_add") || !strcmp(kind, "string_compare") ? 2 : 1;
@@ -89,7 +90,7 @@ static yyjson_val* hako_physical_string_operand_at(yyjson_val* op, size_t ordina
   if (hako_physical_map_field_text_access(op)) return ordinal ? NULL : yyjson_obj_get(op, "key");
   if (kind && !strcmp(kind, "string_substring"))
     return yyjson_obj_get(op, ordinal == 0 ? "value" : ordinal == 1 ? "start" : ordinal == 2 ? "end" : "");
-  const char* field = kind && (!strcmp(kind, "string_add") || !strcmp(kind, "string_compare")) ? (ordinal ? "right" : "left") : "value";
+  const char* field = kind && (!strcmp(kind, "string_add") || !strcmp(kind, "string_compare") || !strcmp(kind, "dynamic_add")) ? (ordinal ? "right" : "left") : "value";
   return yyjson_obj_get(op, field);
 }
 /* The source-selected contract also names the borrowed operand. */
@@ -160,7 +161,7 @@ static int hako_physical_result_operation(yyjson_val* op, int native) {
   if (hako_physical_string_result(kind)) return 1;
   if (!strcmp(kind, "dynamic_invoke") || !strcmp(kind, "dynamic_array_get") || !strcmp(kind, "dynamic_carrier_integer") ||
       !strcmp(kind, "dynamic_carrier_sub_i64") || !strcmp(kind, "dynamic_borrowed_integer") ||
-      !strcmp(kind, "dynamic_materialize_borrowed")) return 1;
+      !strcmp(kind, "dynamic_materialize_borrowed") || !strcmp(kind, "dynamic_add")) return 1;
   if (!native && (!strcmp(kind, "shared_new") || !strcmp(kind, "shared_clone") || !strcmp(kind, "shared_borrow"))) return 1;
   if (native) return !strcmp(kind, "array_new");
   if (!strcmp(kind, "field_get") || !strcmp(kind, "object_field_borrow")) return 1;
@@ -335,6 +336,13 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         hako_physical_value_available_at(function, carrier, block, index) &&
         hako_physical_value_available_at(function, rhs, block, index) &&
         hako_physical_u64(yyjson_obj_get(operation, "site"), NULL);
+  }
+  if (!strcmp(kind, "dynamic_add")) {
+    static const char* const keys[] = {"kind", "left", "right", "site"};
+    return !native && hako_physical_exact_keys(operation, keys, 4) &&
+        hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
+        hako_physical_string_operand(function, yyjson_obj_get(operation, "left"), block, index, 0, 1, 1) &&
+        hako_physical_string_operand(function, yyjson_obj_get(operation, "right"), block, index, 0, 1, 1);
   }
   if (!strcmp(kind, "string_compare")) {
     static const char* const keys[] = {"kind", "comparison", "left", "right", "site"};

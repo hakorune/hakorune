@@ -7,7 +7,9 @@ use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_HANDLE_V1,
 };
 use super::{Diagnostic, FaultFrame, Status};
-use hakorune_runtime::runtime::dynamic_invocation::{DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1};
+use hakorune_runtime::runtime::dynamic_invocation::{
+    self as invocation, DynamicCarrierBorrowV1, DynamicCarrierTextBorrowV1, DynamicCarrierTokenV1,
+};
 use hakorune_runtime::runtime::dynamic_v2_lease as lease;
 use hakorune_runtime::boxes::string_ops;
 use std::{ffi::c_void, io::Write, num::NonZeroU64};
@@ -592,39 +594,130 @@ pub unsafe extern "C" fn add(
         Ok(v) => v,
         Err(s) => return s as u32,
     };
-    let suffix = match right.kind {
-        TAGGED_DYNAMIC => match unsafe { dynamic_text(right) } {
-            Ok(value) => value,
-            Err(DynamicDisplayFailure::TypeError) => return fault(frame, site, TYPE_ERROR),
-            Err(DynamicDisplayFailure::InvalidContract) => return Status::InvalidContract as u32,
-        },
-        DYNAMIC_CARRIER => {
-            let carrier = match dynamic_carrier(right) { Ok(value) => value, Err(status) => return status };
-            if let Ok(DynamicCarrierBorrowV1::Text(text)) = carrier.borrow_sync_v1() {
-                return unsafe { append_text(frame, site, result, text.as_str(), out) };
-            }
-            match carrier.string_add_suffix_v1() {
-                Ok(value) => value,
-                Err(hakorune_runtime::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
-                    return fault(frame, site, TYPE_ERROR);
-                }
-                Err(_) => return Status::InvalidContract as u32,
-            }
-        }
-        _ => match unsafe { text(right) } {
-            Ok(v) => v,
-            Err(s) => return s as u32,
-        },
+    let suffix = match unsafe { add_suffix(frame, site, right) } {
+        Ok(v) => v,
+        Err(status) => return status,
     };
     unsafe { append_text(frame, site, result, &suffix, out) }
 }
 
-unsafe fn append_text(frame: &mut FaultFrame, site: u64, mut result: String,
-    suffix: &str, out: *mut OwnedText) -> u32 {
-    if result.try_reserve(suffix.len()).is_err() {
-        return fault(frame, site, ALLOCATION_FAILED);
+/// The text the right operand of a Text `+` contributes.
+unsafe fn add_suffix(frame: &mut FaultFrame, site: u64, right: &Operand) -> Result<String, u32> {
+    match right.kind {
+        TAGGED_DYNAMIC => match unsafe { dynamic_text(right) } {
+            Ok(value) => Ok(value),
+            Err(DynamicDisplayFailure::TypeError) => Err(fault(frame, site, TYPE_ERROR)),
+            Err(DynamicDisplayFailure::InvalidContract) => Err(Status::InvalidContract as u32),
+        },
+        DYNAMIC_CARRIER => {
+            let carrier = dynamic_carrier(right)?;
+            if let Ok(DynamicCarrierBorrowV1::Text(text)) = carrier.borrow_sync_v1() {
+                return Ok(text.as_str().to_owned());
+            }
+            match carrier.string_add_suffix_v1() {
+                Ok(value) => Ok(value),
+                Err(hakorune_runtime::runtime::dynamic_invocation::DynamicInvocationFailureV1::ArgumentTypeMismatch) => {
+                    Err(fault(frame, site, TYPE_ERROR))
+                }
+                Err(_) => Err(Status::InvalidContract as u32),
+            }
+        }
+        _ => unsafe { text(right) }.map_err(|status| status as u32),
     }
+}
+
+enum Addend {
+    Integer(i64),
+    Text(Operand),
+    /// A value `+` has no law for: missing, Bool or an object.
+    Other,
+}
+
+unsafe fn addend(value: *const Operand) -> Result<Addend, u32> {
+    let descriptor = unsafe { operand_with_max_tag(value, super::checked_program_dispatch::TYPED_STORE_BORROW) }
+        .map_err(|status| status as u32)?;
+    let integer = descriptor.kind == NORMAL_INTEGER
+        || descriptor.kind == TAGGED_DYNAMIC && descriptor.reserved == NYRT_DYNAMIC_TAG_I64_V1;
+    if integer {
+        if !descriptor.bytes.is_null() || descriptor.len != 0 || descriptor.handle != 0 || descriptor.token != 0 {
+            return Err(Status::InvalidContract as u32);
+        }
+        return Ok(Addend::Integer(descriptor.integer));
+    }
+    Ok(match unsafe { comparable(value) }? {
+        Comparable::Text(text) => Addend::Text(text),
+        Comparable::Scalar((false, value)) => Addend::Integer(value),
+        _ => Addend::Other,
+    })
+}
+
+/// `+` on operands whose kinds are known only at run time. Both are borrowed;
+/// Normal publishes one fresh caller-owned carrier and Fault publishes none.
+#[export_name = "nyash.dynamic.checked_add_v1"]
+pub unsafe extern "C" fn dynamic_add(
+    storage: *mut c_void,
+    site: u64,
+    left: *const Operand,
+    right: *const Operand,
+    out: *mut u64,
+) -> u32 {
+    if out.is_null() || !out.is_aligned() {
+        return Status::InvalidContract as u32;
+    }
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
+        Ok(v) => v,
+        Err(s) => return s as u32,
+    };
+    let lhs = match unsafe { addend(left) } {
+        Ok(v) => v,
+        Err(status) => return status,
+    };
+    let published = match lhs {
+        Addend::Integer(lhs) => match unsafe { addend(right) } {
+            Ok(Addend::Integer(rhs)) => DynamicCarrierTokenV1::add_i64_v1(lhs, rhs),
+            Ok(_) => return fault(frame, site, TYPE_ERROR),
+            Err(status) => return status,
+        },
+        Addend::Text(lhs) => {
+            let prefix = match unsafe { text(&lhs) } {
+                Ok(v) => v,
+                Err(s) => return s as u32,
+            };
+            let right = match unsafe { operand(right) } {
+                Ok(v) => v,
+                Err(s) => return s as u32,
+            };
+            let suffix = match unsafe { add_suffix(frame, site, right) } {
+                Ok(v) => v,
+                Err(status) => return status,
+            };
+            let Some(joined) = concat(prefix, &suffix) else {
+                return fault(frame, site, ALLOCATION_FAILED);
+            };
+            invocation::publish_string_v1(joined)
+        }
+        Addend::Other => return fault(frame, site, TYPE_ERROR),
+    };
+    match published {
+        Ok(token) => {
+            unsafe { out.write(token.raw_v1()) };
+            Status::Normal as u32
+        }
+        Err(failure) => super::checked_dynamic::record_failure(frame, site, failure),
+    }
+}
+
+fn concat(mut result: String, suffix: &str) -> Option<String> {
+    result.try_reserve(suffix.len()).ok()?;
     result.push_str(suffix);
+    Some(result)
+}
+
+unsafe fn append_text(frame: &mut FaultFrame, site: u64, result: String,
+    suffix: &str, out: *mut OwnedText) -> u32 {
+    let Some(result) = concat(result, suffix) else {
+        return fault(frame, site, ALLOCATION_FAILED);
+    };
     unsafe { publish(frame, site, result, out) }
 }
 
@@ -744,5 +837,39 @@ mod tests {
         let object = invocation::publish_array_get_v1(Box::new(ArrayBox::new())).unwrap();
         assert_eq!(unsafe { display(&operand(object.raw_v1())) }, Err(Status::InvalidContract));
         object.end_v1().unwrap();
+    }
+
+    #[test]
+    fn dynamic_add_adds_or_joins_and_publishes_nothing_on_a_type_error() {
+        use hakorune_runtime::runtime::dynamic_invocation as invocation;
+        let tagged = |tag, payload| Operand { kind: TAGGED_DYNAMIC, reserved: tag,
+            bytes: std::ptr::null(), len: 0, handle: 0, token: 0, integer: payload };
+        let text = invocation::publish_string_v1("p".to_owned()).unwrap();
+        let carrier = Operand::borrow_carrier(text.raw_v1());
+        let int = tagged(NYRT_DYNAMIC_TAG_I64_V1, i64::MAX);
+        let one = tagged(NYRT_DYNAMIC_TAG_I64_V1, 1);
+        let null = tagged(NYRT_DYNAMIC_TAG_NULL_V1, 0);
+        let add = |left: &Operand, right: &Operand| {
+            let mut frame = FaultFrame::new();
+            let mut out = 0u64;
+            let status = unsafe {
+                dynamic_add((&mut frame as *mut FaultFrame).cast(), 31, left, right, &mut out)
+            };
+            (status, out, frame.diagnostics().ok().and_then(|rows| rows.0).map(|row| (row.reason, row.site)))
+        };
+        for (left, right, shown) in [
+            (&int, &one, "-9223372036854775808"),
+            (&carrier, &one, "p1"),
+            (&carrier, &carrier, "pp"),
+        ] {
+            let (status, out, _) = add(left, right);
+            assert_eq!(status, Status::Normal as u32);
+            assert_eq!(unsafe { display(&Operand::borrow_carrier(out)) }.unwrap(), shown);
+            invocation::DynamicCarrierTokenV1::from_raw_v1(out).unwrap().end_v1().unwrap();
+        }
+        for (left, right) in [(&one, &carrier), (&null, &carrier), (&carrier, &null), (&one, &null)] {
+            assert_eq!(add(left, right), (Status::Fault as u32, 0, Some((TYPE_ERROR, 31))));
+        }
+        text.end_v1().unwrap();
     }
 }

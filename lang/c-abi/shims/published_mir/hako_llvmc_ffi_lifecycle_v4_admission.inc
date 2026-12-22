@@ -249,7 +249,8 @@ static int lv4_string_invoke_operands_live(hako_lv4_function_index* fn,
   for (size_t role = 0; role < hako_physical_string_operand_count(op); role++) {
     yyjson_val* operand = hako_physical_string_operand_at(op, role);
     int tagged = lv4_is(operand, "kind", "tagged_dynamic");
-    int tagged_add = tagged && role == 1 && lv4_is(op, "kind", "string_add");
+    int tagged_add = tagged && ((role == 1 && lv4_is(op, "kind", "string_add")) ||
+        lv4_is(op, "kind", "dynamic_add"));
     if (tagged_add) {
       yyjson_val* param = lv4_original_borrowed_formal_parameter(fn, lv4_u(operand, "value"));
       if (param && hako_physical_input_domain(param)) continue;
