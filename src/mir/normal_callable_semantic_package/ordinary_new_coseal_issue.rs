@@ -636,7 +636,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                 if completion
                                     .cleanup()
                                     .root_flow()
-                                    .is_some_and(|flow| flow.all_exits_ready())
+                                    .is_some_and(|flow| flow.explicit_exits_only_ready())
                                 {
 
 

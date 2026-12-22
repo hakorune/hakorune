@@ -121,7 +121,7 @@ impl ArrayElementSourceLoanV1 {
                 if call.site() == original.call() && candidate.site() == original.candidate()
             )).count() != 1 { return Err(freeze("array-home/append-coverage")); }
         }
-        if !flow.all_exits_ready() {
+        if !flow.explicit_exits_only_ready() {
             return Ok(None);
         }
         for site in completion.explicit_sites() {

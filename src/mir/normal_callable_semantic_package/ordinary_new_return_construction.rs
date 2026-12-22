@@ -34,7 +34,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut ready = completion
             .cleanup()
             .root_flow()
-            .is_some_and(|flow| flow.all_exits_ready())
+            .is_some_and(|flow| flow.explicit_exits_only_ready())
             && !completion.explicit_sites().is_empty();
         for exit in completion.explicit_sites() {
             let Some(relation) = terminals.get(exit) else {

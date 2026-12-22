@@ -186,9 +186,10 @@ impl RootHomeFlow {
             .map(|row| row.as_ref())
     }
 
-    /// Every verified explicit exit has a proven obligation and no exit
-    /// lacks a site — the only state where per-exit consumption may run.
-    pub(crate) fn all_exits_ready(&self) -> bool {
+    /// The body has no implicit end and every explicit exit has a proven
+    /// obligation: the only state where per-exit consumption may run. A body
+    /// end is judged with it by the ledger's `root_home_flow_ready_v1`.
+    pub(crate) fn explicit_exits_only_ready(&self) -> bool {
         !self.exits.contains_key(&RootHomeExitKeyV1::ImplicitBodyEnd)
             && !self.exits.is_empty()
             && self.exits.values().all(|row| row.is_ok())

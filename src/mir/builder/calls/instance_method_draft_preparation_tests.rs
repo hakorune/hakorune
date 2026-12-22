@@ -108,7 +108,7 @@ fn source_result_finalizer_checks_every_return_operand_without_first_type_defaul
             .filter_map(|declaration| ledger.callable_scalar_result_source_v1(declaration.owner()).unwrap())
             .find(|loan| loan.kind() == kind).unwrap_or_else(|| panic!("original source scalar participant {kind:?}"));
         let flow = loan.completion().cleanup().root_flow().expect("original full callee Home walk");
-        assert!(flow.all_exits_ready());
+        assert!(flow.explicit_exits_only_ready());
         for exit in loan.completion().explicit_sites() {
             assert!(flow.exit_row(exit).unwrap().unwrap().homes().is_empty(), "pure literal callee Homes");
         }

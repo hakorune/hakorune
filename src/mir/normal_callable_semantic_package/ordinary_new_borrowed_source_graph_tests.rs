@@ -291,7 +291,7 @@ fn source_graph_retains_raw_no_incoming_and_projects_final_callee_only() {
                 let expected: Vec<_> = locals.into_iter().rev().map(|(_, binding)| crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Stable(binding)).collect();
                 assert_eq!(implicit.homes(), expected.as_slice(), "same LIFO as explicit exits");
                 assert_eq!(expected.len(), 2);
-                assert!(!flow.all_exits_ready(), "physical implicit consumer remains closed");
+                assert!(!flow.explicit_exits_only_ready(), "physical implicit consumer remains closed");
             }
 
             assert!(!unit.matches_unit_completion_v1(package.ordinary_new_claim_ledger.root_completion_for_test()));

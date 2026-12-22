@@ -116,7 +116,7 @@ fn map_argument_edge(
         || !caller
             .cleanup()
             .root_flow()
-            .is_some_and(|flow| flow.all_exits_ready())
+            .is_some_and(|flow| flow.explicit_exits_only_ready())
     {
         return false;
     }
@@ -143,7 +143,7 @@ fn map_argument_edge(
         .rows()
         .iter()
         .any(|fact| fact.owner() == callee_owner && fact.call_site() == site);
-    if !flow.all_exits_ready() && !source_fact_edge {
+    if !flow.explicit_exits_only_ready() && !source_fact_edge {
         return false;
     }
     let terminal_receiver =
@@ -251,7 +251,7 @@ pub(super) fn completion_ready(
     completion: &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1,
 ) -> bool {
     completion.returns_value()
-        && completion.cleanup().root_flow().is_some_and(|flow| flow.all_exits_ready())
+        && completion.cleanup().root_flow().is_some_and(|flow| flow.explicit_exits_only_ready())
 }
 
 pub(super) fn exact_formals(
@@ -565,7 +565,7 @@ impl DirectCallDispositionLoanV1 {
                 return Err(reject);
             }
             let flow = callee.completion().cleanup().root_flow().ok_or(reject)?;
-            if !flow.all_exits_ready()
+            if !flow.explicit_exits_only_ready()
                 || flow.maps().iter().any(|map| map.complete().is_none())
                 || argument_count != row.argument_sites.len()
             {

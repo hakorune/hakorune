@@ -156,14 +156,14 @@ fn bin_size_signed_immediate_return_uses_exact_home_terminal_source() {
             let ledger = &package.ordinary_new_claim_ledger;
             let flow = ledger.completion_for_owner(input.owner()).unwrap().cleanup().root_flow().unwrap();
             if expected {
-                assert!(flow.all_exits_ready());
+                assert!(flow.explicit_exits_only_ready());
                 assert!(matches!(flow.exit_row(&exit), Some(Ok(_))));
                 assert!(matches!(ledger.terminal_relation_for_owner_at(input.owner(), &exit),
                     Some(TerminalRelationV1::IntegerLiteral(row)) if row.value() == -1));
             } else {
                 assert!(matches!(flow.exit_row(&exit),
                     Some(Err(HomePrefixUnavailableV1::ReturnValueNotCovered(site))) if site == &exit));
-                assert!(!flow.all_exits_ready());
+                assert!(!flow.explicit_exits_only_ready());
                 assert!(ledger.terminal_relation_for_owner_at(input.owner(), &exit).is_none());
             }
         }).unwrap();
@@ -192,7 +192,7 @@ fn bin_size_signed_immediate_return_uses_exact_home_terminal_source() {
                         .cleanup()
                         .root_flow()
                         .unwrap();
-                    assert!(flow.all_exits_ready());
+                    assert!(flow.explicit_exits_only_ready());
                     assert!(
                         matches!(ledger.terminal_relation_for_owner_at(input.owner(), &exit),
                     Some(TerminalRelationV1::IntegerLiteral(row)) if row.value() == -1)

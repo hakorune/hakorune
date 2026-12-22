@@ -571,7 +571,7 @@ fn direct_call_result_source_retains_terminal_relations_for_declared_borrows() {
                 .root_flow()
                 .unwrap();
             assert!(
-                flow.all_exits_ready(),
+                flow.explicit_exits_only_ready(),
                 "annotated={annotated} owner={owner:?} flow={flow:?}"
             );
         }

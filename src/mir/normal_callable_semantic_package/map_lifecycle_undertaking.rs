@@ -512,7 +512,7 @@ impl super::VerifiedNormalCallableSemanticPackageV1 {
             if !completion
                 .cleanup()
                 .root_flow()
-                .is_some_and(|flow| flow.all_exits_ready())
+                .is_some_and(|flow| flow.explicit_exits_only_ready())
             {
                 let cause = completion
                     .cleanup()
