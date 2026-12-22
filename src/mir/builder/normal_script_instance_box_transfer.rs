@@ -341,8 +341,10 @@ box Holder {
             let PreparedProgramRootRuntimeWorkV1::SelectedNormal(runtime) = &parts.runtime else {
                 panic!("expected selected runtime")
             };
-            assert!(matches!(runtime.admission_at(0),
-            crate::mir::builder::normal_script_runtime_work::NormalScriptRuntimeStatementAdmissionV1::InstanceDeclarationCompletion));
+            assert_eq!(
+                runtime[0].kind,
+                NormalScriptProgramItemAdmissionV1::InstancePrefixCompatibility
+            );
         }
     }
 

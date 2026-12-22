@@ -8,7 +8,6 @@ use super::super::callable_declaration_catalog::VerifiedSelectedNormalCallableSo
 use super::super::normal_instance_constructor_admission::{
     InstanceConstructorDemandManifestBuilderV1, VerifiedInstanceConstructorPhysicalSourceCohortV1,
 };
-use super::super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
 use super::super::normal_script_root_demand_window::PreparedScriptRootAdmissionV1;
 use super::{
     classify_statement, collect_constructor_demand_expectations, issue_manifest_for_disposition,
@@ -19,7 +18,6 @@ use super::{
 use crate::ast::ASTNode;
 
 impl PreparedProgramRootWorkPlanV1 {
-
     pub(in crate::mir::builder) fn prepare_with_script_root_admission_and_constructor_sources(
         statements: Vec<ASTNode>,
         is_app_mode: bool,
@@ -72,15 +70,11 @@ impl PreparedProgramRootWorkPlanV1 {
         let mut runtime_statements = Vec::new();
         let mut demand_manifest = InstanceConstructorDemandManifestBuilderV1::default();
         for (statement_index, statement) in statements.into_iter().enumerate() {
-            let normal_script_kind = (work_plan_admission
-                == ProgramRootWorkPlanAdmissionV1::SelectedNormal)
-                .then(|| classify_normal_script_program_item_v1(&statement));
             let disposition = classify_statement(
                 statement,
                 is_app_mode,
                 statement_index,
                 work_plan_admission,
-                normal_script_kind,
                 constructor_source_cohort,
             );
             if work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal {
@@ -105,9 +99,7 @@ impl PreparedProgramRootWorkPlanV1 {
         }
         let terminal = match script_tail {
             None => ProgramRootTerminalScheduleV1::VerifiedAppMain,
-            Some(tail) => {
-                ProgramRootTerminalScheduleV1::script_runtime(tail, &runtime_statements)?
-            }
+            Some(tail) => ProgramRootTerminalScheduleV1::script_runtime(tail, &runtime_statements)?,
         };
         let runtime =
             PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);
