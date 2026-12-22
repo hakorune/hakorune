@@ -549,16 +549,16 @@ conform to that contract; it is not the semantic authority.
 
 #### Runtime display for `String + any`
 
-This table is the language contract for the right operand of String addition;
-it is shared by the VM and checked physical operators. Null and Void are
-rejected before display and produce TypeError without a result. The current
-runtime tags display as follows:
+This table is the one display contract for built-in values. String addition
+uses it for the right operand and rejects Null and Void before display with a
+TypeError. [`print`](function-call-evaluation.md#what-print-displays) uses the
+same table and shows a missing value as `null`. The runtime tags display as:
 
 | Runtime tag | String contribution |
 | --- | --- |
 | Integer | Base-10 signed decimal |
 | ExactNumeric | Its exact base-10 integer value |
-| Float | The runtime's shortest round-trip decimal representation |
+| Float | Shortest round-trip decimal, never with an exponent: `1.5`, `1` for `1.0`, `-0`, `NaN`, `inf`, `-inf` |
 | Bool | `true` or `false` in lowercase |
 | String | Its contents unchanged |
 | BoxRef | `to_string_box().value` |

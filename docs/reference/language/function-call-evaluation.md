@@ -268,3 +268,43 @@ Compiler retention note: successful callable lowering preserves the original
 ordinary Completion and its same-package formal/selected correspondence through
 finalization. This is ownership transport only; it does not admit ordinary
 lifecycle Call execution or infer an absent result/cleanup contract.
+
+## What `print` displays
+
+Decision: accepted (maintainer, 2026-12-22). The implementation does not follow
+this section yet; see "Current gaps" below.
+
+`print(expr)` evaluates its argument once, borrows the value, writes its display
+text and one line feed to standard output, and completes with Unit. The text
+comes from the [display table](types.md#runtime-display-for-string--any), the
+same table String addition uses. The same value gives the same text wherever it
+came from: a literal, a local, an Array element or a call result.
+
+| Statement | Output |
+| --- | --- |
+| `print("p")` | `p` |
+| `print(7)` | `7` |
+| `print(true)` | `true` |
+| `print(1.5)` | `1.5` |
+| `print(1.0)` | `1` |
+| `print(null)`, `print(void)` | `null` |
+
+- Text is written without quotes, so `print(true)` and `print("true")` look the
+  same. A display that shows the type of a value is a separate, later feature.
+- `null` and `void` are the same missing value ([types.md](types.md)), so both
+  show `null`. A call that completes with Unit gives no value to print. In
+  String addition a missing value stays a TypeError.
+- `print` does not call a source-level `toString` method.
+- An Array, a Map or another Box is shown only where a safe built-in display
+  exists. A record or an enum value has no display yet and is refused.
+- An internal handle number, or a `0` that stands for a lost value, is never a
+  valid display. A route that cannot keep the kind of the value must refuse.
+
+Current gaps, measured on 2026-12-22 with native executables:
+
+| Source | Script | `Main.main` |
+| --- | --- | --- |
+| `print(true)` | shows `1` | refused |
+| `print(1.5)`, `print(null)` | shows `0` | refused |
+| `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `2` |
+| `print("v=" + null)` | shows `v=0`; the rule is a TypeError | refused, not as a TypeError |
