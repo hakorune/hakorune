@@ -159,6 +159,9 @@ pub(super) fn observe<E>(
             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) {
             SourceScalarKind::Bool
         } else { SourceScalarKind::Integer };
+        if frame.replaced_carrier_v1().is_some() {
+            locals.release_replaced_carrier_v1(homes, *target);
+        }
         locals.install_scalar_call_result(*target, kind);
     }
     Ok(true)

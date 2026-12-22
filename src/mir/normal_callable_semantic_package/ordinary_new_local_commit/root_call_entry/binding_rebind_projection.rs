@@ -282,6 +282,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
                 entry: Some(&self.entry),
                 residence: self.contract.install.as_ref(),
                 displaced: displaced.as_ref(),
+                replaces_carrier: self.contract.frame.replaced_carrier_v1().is_some(),
                 forwarded_dynamic_carrier: self.contract.frame.retains_dynamic_root_v2()
                     .then(|| (self.contract.receipt.rhs(), CarrierHandoffV1::Rebind)),
                 purpose_acquisition: self.contract.purpose_acquisition.as_ref(),

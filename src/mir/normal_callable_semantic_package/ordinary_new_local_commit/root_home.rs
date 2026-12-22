@@ -138,32 +138,43 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
     ) -> Result<Option<HomeCleanupActionV1>, String> {
+        if let Some(initializer) = frame.replaced_carrier_v1() {
+            return self.initializer_carrier_end_v1(initializer).map(Some);
+        }
         match frame.previous_dynamic_home_v2() {
             Some(previous) => self.lexical_dynamic_home_end_v1(&previous),
             None => Ok(self.text_rebind_displaced_end_v1(frame)?.map(Into::into)),
         }
     }
 
+    /// The End of the carrier an initializer acquired. Its acquisition is still
+    /// the original published initializer after sealing.
+    fn initializer_carrier_end_v1(
+        &self,
+        initializer: &crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1,
+    ) -> Result<HomeCleanupActionV1, String> {
+        let site = OwnedExprSiteV1::new(
+            initializer.source().owner(), initializer.source().nodes()[0].site().clone(),
+        );
+        let homes = self.local_commits.borrow();
+        let home = homes.get(&site).filter(|home|
+            matches!(home, LocalCommitV1::DynamicCarrierResidence(_)))
+            .ok_or_else(|| freeze("rebind-expression/moved-acquisition-missing"))?;
+        if home.binding() != Some(initializer.binding()) || home.declaration() != initializer.source()
+            .root().initializer().map(|row| row.declaration_site())
+        {
+            return Err(freeze("rebind-expression/moved-acquisition-identity"));
+        }
+        let token = home.local().ok_or_else(|| freeze("rebind-expression/moved-acquisition-missing"))?;
+        Ok(HomeCleanupActionV1::dynamic_end(token, None))
+    }
+
     fn lexical_dynamic_home_end_v1(&self, home: &LiveHomeV1) -> Result<Option<HomeCleanupActionV1>, String> {
         match home {
             LiveHomeV1::DynamicRebind(frame) => {
                 if let Some(initializer) = frame.moved_dynamic_initializer_v2() {
-                    // The move changes who owes the End. Its acquisition is
-                    // still the original published initializer after sealing.
-                    let site = OwnedExprSiteV1::new(
-                        initializer.source().owner(), initializer.source().nodes()[0].site().clone(),
-                    );
-                    let homes = self.local_commits.borrow();
-                    let home = homes.get(&site).filter(|home|
-                        matches!(home, LocalCommitV1::DynamicCarrierResidence(_)))
-                        .ok_or_else(|| freeze("rebind-expression/moved-acquisition-missing"))?;
-                    if home.binding() != Some(initializer.binding()) || home.declaration() != initializer.source()
-                        .root().initializer().map(|row| row.declaration_site())
-                    {
-                        return Err(freeze("rebind-expression/moved-acquisition-identity"));
-                    }
-                    let token = home.local().ok_or_else(|| freeze("rebind-expression/moved-acquisition-missing"))?;
-                    return Ok(Some(HomeCleanupActionV1::dynamic_end(token, None)));
+                    // The move changes who owes the End.
+                    return self.initializer_carrier_end_v1(initializer).map(Some);
                 }
                 CallValidationContextV1::Lowering(self)
                     .with_original_rebind_v1(frame, |packet| {

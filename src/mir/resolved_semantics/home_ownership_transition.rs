@@ -413,6 +413,15 @@ impl<'source> PrefixLocalFlow<'source> {
         self.install_text_rebind(std::rc::Rc::clone(frame));
     }
 
+    /// A scalar takes the place of an owned carrier: the Home leaves with it.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn release_replaced_carrier_v1(
+        &mut self,
+        homes: &mut HomesV1,
+        target: BindingRefV1,
+    ) {
+        homes.release(target);
+    }
+
     /// Arguments leave the caller at Call entry on both entered outcomes.
     /// Preparation retains the pre-entry responsibility list for its Faults.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn release_to_callee(
