@@ -561,11 +561,11 @@ impl ModuleBuilderInvocationSessionV1 {
                             None
                         }
                     };
-                let (script_root_admission_for_work, mut pre_effect_script_observation) =
+                let (script_root_for_work, mut pre_effect_script_observation) =
                     match pre_effect_script_source.take() {
                         Some(observation) => {
-                            let (admission, observation) = observation.split_for_work_plan();
-                            (Some(admission), Some(observation))
+                            let (root, observation) = observation.split_for_work_plan();
+                            (Some(root), Some(observation))
                         }
                         None => (None, None),
                     };
@@ -609,12 +609,12 @@ impl ModuleBuilderInvocationSessionV1 {
                                 )
                             })?;
                         let (work_plan_admission, selected_callable_sources, constructor_sources,
-                            script_root_admission) = match has_installed_package {
+                            script_root) = match has_installed_package {
                             true => (
                                 ProgramRootWorkPlanAdmissionV1::SelectedNormal,
                                 Some(declarations.selected_source_inventory()),
                                 constructor_source_cohort.as_ref(),
-                                script_root_admission_for_work,
+                                script_root_for_work,
                             ),
                             false => (
                                 ProgramRootWorkPlanAdmissionV1::RawCompatibility,
@@ -623,6 +623,7 @@ impl ModuleBuilderInvocationSessionV1 {
                                 None,
                             ),
                         };
+                        let (script_root_admission, script_tail) = script_root.unzip();
                         let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
                             lowering_statements,
                             preflight_is_app_mode,
@@ -630,6 +631,7 @@ impl ModuleBuilderInvocationSessionV1 {
                             selected_callable_sources,
                             constructor_sources,
                             script_root_admission,
+                            script_tail,
                         )
                         .map_err(|error| {
                             NormalDefaultRootCatalogLifecycleErrorV1::RootLower(error.into())

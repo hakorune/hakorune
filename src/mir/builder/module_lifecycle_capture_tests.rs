@@ -270,7 +270,7 @@ fn lower_compatibility_root(
         statements,
         expansion.is_app_mode(),
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-        None, None, None,
+        None, None, None, None,
     )?;
     let completion = builder.lower_prepared_program_root_with_callable_port_v1(
             work.into_parts(), root, expansion, &materialization,
