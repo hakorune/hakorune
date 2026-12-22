@@ -146,10 +146,21 @@ pub(crate) fn encode_array_invoke(op: &InvokeOperation) -> Option<serde_json::Va
         InvokeOperation::IntrinsicArrayNew { placement } => encode_array_new(*placement),
         InvokeOperation::CountedBox(counted) => encode_counted_box(counted),
         InvokeOperation::ArrayElementWrite { site_id, kind, producer, receiver, index, value } => {
-            let value = value.scalar().filter(|_| value.valid_for(*kind, *producer, *index))?;
+            use super::instruction::ArrayElementWriteValueV1 as Value;
+            if !value.valid_for(*kind, *producer, *index) {
+                return None;
+            }
+            // An I64 value is named by its id; an Array literal's static Text
+            // element is spelled as the String operand it is.
+            let value = match value {
+                Value::Scalar(value) => serde_json::json!(value.as_u32()),
+                Value::Text(operand @ StringInvokeOperand::StaticText { .. })
+                    if *kind == crate::mir::ArrayElementWriteKind::LiteralAppend => serde_json::json!(operand),
+                _ => return None,
+            };
             serde_json::json!({"kind": "array_element_write", "write_kind": kind.as_str(),
                 "producer": producer.as_str(), "site_id": site_id.0, "receiver": receiver.as_u32(),
-                "index": index.map(|index| index.as_u32()), "value": value.as_u32()})
+                "index": index.map(|index| index.as_u32()), "value": value})
         }
         _ => return None,
     })

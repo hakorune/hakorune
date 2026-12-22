@@ -351,7 +351,14 @@ fn parse_array_operation(row: &Value) -> Result<InvokeOperation, String> {
         let producer = row["producer"].as_str().and_then(ArrayWriteProducerKind::from_wire)
             .ok_or_else(|| error("array-write-producer"))?;
         let index = if row["index"].is_null() { None } else { Some(ValueId::new(id(row, "index")?)) };
-        let value = ArrayElementWriteValueV1::Scalar(ValueId::new(id(row, "value")?));
+        let value = match row["value"].is_object() {
+            false => ArrayElementWriteValueV1::Scalar(ValueId::new(id(row, "value")?)),
+            true => match string_operand(&row["value"])? {
+                operand @ StringInvokeOperand::StaticText { .. }
+                    if kind == ArrayElementWriteKind::LiteralAppend => ArrayElementWriteValueV1::Text(operand),
+                _ => return Err(error("array-write-shape")),
+            },
+        };
         if !value.valid_for(kind, producer, index) {
             return Err(error("array-write-shape"));
         }
