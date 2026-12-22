@@ -432,9 +432,10 @@ impl MirBuilder {
                     "[freeze:contract][mir/program-root-work-plan/raw-compat-materialization-missing]"
                         .to_owned()
                 })?;
-                self.build_verified_static_main_box_raw_compat_with_port_v1(port, main, receipt)
-                    .map(ProgramRootCompletionV1::WrapperBody)
-                    .map_err(|error| error.to_string())
+                let value = self
+                    .build_verified_static_main_box_raw_compat_with_port_v1(port, main, receipt)
+                    .map_err(|error| error.to_string())?;
+                self.finish_app_main_result(value)
             }
             _ => Err(
                 "[freeze:contract][mir/program-root-work-plan/raw-compat-terminal-drift]"
@@ -534,17 +535,33 @@ impl MirBuilder {
             (
                 ProgramRootTerminalScheduleV1::VerifiedAppMain,
                 VerifiedRawRootExpansionV1::App(main),
-            ) => self
-                .build_verified_static_main_box_with_port_v1(
-                    callables,
-                    main,
-                    materialization,
-                    runtime_inputs,
-                )
-                .map(ProgramRootCompletionV1::WrapperBody)
-                .map_err(|error| error.to_string()),
+            ) => {
+                let value = self
+                    .build_verified_static_main_box_with_port_v1(
+                        callables,
+                        main,
+                        materialization,
+                        runtime_inputs,
+                    )
+                    .map_err(|error| error.to_string())?;
+                self.finish_app_main_result(value)
+            }
             _ => Err("[freeze:contract][mir/program-root-work-plan/terminal-drift]".to_owned()),
         }
+    }
+
+    /// App Main is an ordinary method: a body which falls through returns
+    /// Unit, never the value its last statement evaluated.
+    fn finish_app_main_result(
+        &mut self,
+        lowered_value: ValueId,
+    ) -> Result<ProgramRootCompletionV1, String> {
+        let value = if self.is_current_block_terminated() {
+            lowered_value
+        } else {
+            super::emission::constant::emit_void(self)?
+        };
+        Ok(ProgramRootCompletionV1::WrapperBody(value))
     }
 
     fn finish_script_result(
