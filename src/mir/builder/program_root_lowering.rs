@@ -556,10 +556,17 @@ impl MirBuilder {
         &mut self,
         lowered_value: ValueId,
     ) -> Result<ProgramRootCompletionV1, String> {
-        let value = if self.is_current_block_terminated() {
-            lowered_value
-        } else {
+        // A join which every branch left by `return` is never reached.
+        let falls_through = !self.is_current_block_terminated()
+            && self.function_state.current_block
+                .zip(self.function_state.current_function.as_ref())
+                .is_some_and(|(block, function)| {
+                    crate::mir::function::cfg::compute_reachable_blocks(function).contains(&block)
+                });
+        let value = if falls_through {
             super::emission::constant::emit_void(self)?
+        } else {
+            lowered_value
         };
         Ok(ProgramRootCompletionV1::WrapperBody(value))
     }
