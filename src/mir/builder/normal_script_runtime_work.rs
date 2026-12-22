@@ -201,8 +201,19 @@ mod tests {
         };
         *is_record = true;
 
+        let helpers = NyashParser::parse_from_string("static box H { f() { return 1 } }")
+            .expect("method source");
+        let ASTNode::Program { statements, .. } = &helpers else {
+            panic!("Program")
+        };
+        let ASTNode::BoxDeclaration { methods, .. } = &statements[0] else {
+            panic!("Box")
+        };
+        let function = methods.iter_compat_name_order().next().expect("method");
+
         use NormalScriptProgramItemAdmissionV1 as Kind;
         for (statement, kind) in [
+            (function.declaration().clone(), Kind::RawCompatibility),
             (plain_box("Helpers", true), Kind::CatalogedNonMainStaticBox),
             (plain_box("Page", false), Kind::InstancePrefixCompatibility),
             (plain_box("Main", true), Kind::StaticMainCompatibility),
