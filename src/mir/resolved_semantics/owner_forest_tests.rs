@@ -737,3 +737,55 @@ fn seal_rejects_parent_scope_that_is_not_the_definition_scope() {
         Err(SemanticOwnerForestVerificationErrorV1::ParentScopeMismatch(owner)) if owner == child
     ));
 }
+
+#[test]
+fn local_use_indexes_hold_only_their_own_owner_rows() {
+    let body = || {
+        vec![
+            local("x", int(1)),
+            assign("x", int(2)),
+            return_value(variable("x")),
+        ]
+    };
+    let tree = function(vec![
+        local("a", lambda(&[], body())),
+        local("b", lambda(&[], body())),
+        return_value(variable("a")),
+    ]);
+    let mut session = FunctionSemanticResolverSessionV1::new(0).unwrap();
+    let forest = session
+        .resolve_forest(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
+        .unwrap();
+    let indexes = |owner| {
+        super::OwnerSourceReadsV1::from_forest(&forest, owner)
+            .expect("owner")
+            .local_use_indexes_v1()
+            .expect("own rows")
+    };
+    let root = indexes(forest.root());
+    let children: Vec<_> = forest
+        .owners()
+        .map(|(owner, _)| owner)
+        .filter(|owner| *owner != forest.root())
+        .collect();
+    assert_eq!(children.len(), 2);
+    for &owner in &children {
+        let child = indexes(owner);
+        assert_eq!((child.variables.len(), child.rebinds.len()), (1, 1));
+        for (site, binding) in child.variables.iter().chain(&child.rebinds) {
+            assert_eq!(binding.owner(), owner);
+            // The root never answers for a site of another owner.
+            assert_eq!(root.variables.get(site), None);
+            assert_eq!(root.rebinds.get(site), None);
+        }
+        for site in root.variables.keys() {
+            assert_eq!(child.variables.get(site), None);
+        }
+    }
+    // A site carries no owner: equal shapes share keys, and each index answers
+    // with its own binding only.
+    let (first, second) = (indexes(children[0]), indexes(children[1]));
+    for (site, binding) in &first.variables {
+        assert!(second.variables.get(site).is_some_and(|other| other != binding));
+    }
+}

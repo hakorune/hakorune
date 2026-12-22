@@ -67,6 +67,7 @@ impl CallableSemanticLoweringState {
         }
         let mut receiver = None;
         let mut parameters = BTreeMap::new();
+        // Ordinal rows per statement; Script keeps one local row.
         let mut locals = BTreeMap::<_, BTreeMap<_, _>>::new();
         let mut declared = BTreeSet::new();
         let mut binding_names = BTreeMap::new();
@@ -116,36 +117,15 @@ impl CallableSemanticLoweringState {
             })
             .collect::<Result<_, _>>()?;
 
-        let mut variables = BTreeMap::new();
-        for (site, reference) in owner.variable_refs() {
-            let ResolvedLexicalRefV1::Local(binding) = reference else {
-                continue;
-            };
-            if binding.owner() != owner_id {
-                return Err(freeze("foreign-variable-binding"));
-            }
-            if variables.insert(site.node().clone(), *binding).is_some() {
-                return Err(freeze("duplicate-variable-site"));
-            }
-        }
+        let indexes = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(
+            forest,
+            owner_id,
+        )
+        .ok_or_else(|| freeze("root-owner"))?
+        .local_use_indexes_v1()
+        .map_err(freeze)?;
 
-        let mut assignments = BTreeMap::new();
-        let explicit_extern_calls = owner
-            .explicit_extern_calls()
-            .map(|(site, call)| (site.node().clone(), call.symbol().into()))
-            .collect();
-        for (site, target) in owner.assignment_targets() {
-            let ResolvedAssignmentTargetV1::BindingRebind(binding) = target else {
-                continue;
-            };
-            if binding.owner() != owner_id {
-                return Err(freeze("foreign-assignment-binding"));
-            }
-            if assignments.insert(site.node().clone(), *binding).is_some() {
-                return Err(freeze("duplicate-assignment-site"));
-            }
-        }
-
+        // Not Script's rule: direct children only, capturing this owner's bindings.
         let mut direct_lambda_captures = BTreeMap::new();
         for (child, _) in forest.owners() {
             let Some(edge) = forest.parent(child) else {
@@ -187,10 +167,10 @@ impl CallableSemanticLoweringState {
             receiver,
             parameters,
             locals,
-            variables,
-            assignments,
+            variables: indexes.variables,
+            assignments: indexes.rebinds,
             binding_names,
-            explicit_extern_calls,
+            explicit_extern_calls: indexes.externs,
             brand_constructors,
             direct_lambda_captures,
             values: MaterializedValuesV1::default(),
