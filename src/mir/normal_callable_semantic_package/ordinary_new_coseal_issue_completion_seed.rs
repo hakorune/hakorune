@@ -41,6 +41,9 @@ pub(super) fn issue_plain_completion(
         };
         completion.attach_no_displaced_homes(take_no_displaced_homes());
         let completion = Rc::new(completion);
+        if app_main_integer_result && !completion.returns_value() {
+            *root_completion = Some(Ok(Rc::clone(&completion)));
+        }
         if let Some(relation) = relation {
             *root_completion = Some(Ok(Rc::clone(&completion)));
             root_terminal_relation.insert(
