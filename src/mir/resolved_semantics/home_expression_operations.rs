@@ -33,6 +33,7 @@ pub(super) fn qualify_comparison_operation_v1(
     index: usize,
     classes: &[Leaf],
     cores: &std::collections::BTreeMap<usize, crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1>,
+    references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
 ) -> Option<Rc<CheckedExpressionOperationLoanV1>> {
     let binary = source.nodes()[index].binary()?;
     let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator())?;
@@ -48,8 +49,8 @@ pub(super) fn qualify_comparison_operation_v1(
     };
     let (lhs, rhs) = (class(binary.lhs()), class(binary.rhs()));
     let finite = |site| source.nodes().iter().position(|node| node.site() == site)
-        .and_then(|node| cores.get(&node).filter(|core| core.matches_plan(source, node)))
-        .is_some_and(|core| core.result_finite_v1());
+        .filter(|node| cores.get(node).map_or(true, |core| core.matches_plan(source, *node)))
+        .is_some_and(|node| super::references::node_result_finite_v1(node, cores, references));
     let envelope = if lhs == Some(DynamicOperatorValueClassV1::Dynamic)
         && rhs == Some(DynamicOperatorValueClassV1::Dynamic)
     {
@@ -318,7 +319,7 @@ pub(super) fn qualify_expression_operations_v1(
                     continue;
                 }
             }
-            operations.push(qualify_comparison_operation_v1(source, index, classes, cores)?);
+            operations.push(qualify_comparison_operation_v1(source, index, classes, cores, references)?);
             continue;
         }
         let (lhs, rhs) = (

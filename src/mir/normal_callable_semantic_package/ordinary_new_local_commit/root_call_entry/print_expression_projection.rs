@@ -66,7 +66,7 @@ impl ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>> {
             )
         } else {
             matches!((self.terminal.as_ref(), self.values.first()),
-                (Some((_, MirInstruction::Invoke { operation: InvokeOperation::String(Operation::Print { value }), .. })), Some(Some(root))) if root.as_operand().is_ok_and(|root| value == root))
+                (Some((_, MirInstruction::Invoke { operation: InvokeOperation::String(Operation::Print { value }), .. })), Some(Some(root))) if root.as_operand().is_ok_and(|root| *value == self.contract.evaluation().borrowed_carrier_operand_v1(0, root)))
         };
         if !sink
             || !matches!(
