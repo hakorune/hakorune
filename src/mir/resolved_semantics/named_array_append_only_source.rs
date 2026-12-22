@@ -72,7 +72,7 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     null_candidate: bool,
     text_copy: bool,
     /// An Array literal's Text element, written as that static text.
-    static_text: Option<Box<str>>,
+    pub(super) static_text: Option<Box<str>>,
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
     /// A plain I64 element: the argument's own proof is an integer.
@@ -182,11 +182,6 @@ impl NamedArrayAppendOnlySourceV1 {
 
     pub(crate) fn has_count_v1(&self, site: &SourceExprSiteV1) -> bool {
         self.counts.iter().any(|read| read.site() == site)
-    }
-
-    pub(crate) fn literal_text_v1(&self, element: &SourceExprSiteV1) -> Option<&str> {
-        self.appends.iter().find(|row| row.producer == crate::mir::ArrayWriteProducerKind::Literal
-            && row.call() == element)?.static_text.as_deref()
     }
 
     pub(crate) fn has_appends(&self) -> bool {
