@@ -300,11 +300,12 @@ came from: a literal, a local, an Array element or a call result.
 - An internal handle number, or a `0` that stands for a lost value, is never a
   valid display. A route that cannot keep the kind of the value must refuse.
 
-Current gaps, measured on 2026-12-22 with native executables:
+Current gaps, measured on 2026-12-23 with native executables:
 
 | Source | Script | `Main.main` |
 | --- | --- | --- |
 | `print(true)` | shows `1` | refused |
 | `print(1.5)`, `print(null)` | shows `0` | refused |
-| `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `2` |
+| `print(a.get(0))` with `a = ["p"]` | shows `2` | none: shows `p` |
+| the same after `a.set(0, "z")` | not measured | shows a handle number, or refused before `return` |
 | `print("v=" + null)` | shows `v=0`; the rule is a TypeError | refused, not as a TypeError |
