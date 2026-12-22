@@ -1,0 +1,8 @@
+static box Main {
+  main() {
+    local a = new ArrayBox()
+    a.push("p")
+    print(a.get(0))
+    return 0
+  }
+}

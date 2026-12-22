@@ -1153,3 +1153,10 @@ fn ordinary_text_search_repeated_owned_operand_is_a_read() {
         }
     }
 }
+#[test]
+fn print_borrows_a_carrier_but_not_an_unowned_dynamic_value() {
+    let carrier = Operand::DynamicCarrier(ValueId(1));
+    assert!(Op::Print { value: carrier }.valid_operand_domains());
+    let dynamic = Operand::Dynamic(ValueId(1));
+    assert!(!Op::Print { value: dynamic }.valid_operand_domains());
+}

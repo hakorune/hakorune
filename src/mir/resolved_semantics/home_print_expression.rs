@@ -121,7 +121,13 @@ pub(crate) fn qualify_print_expression_v1<E>(
     else {
         return Ok(None);
     };
-    if !super::qualification::admits_statement_value_v1(&evaluation) {
+    // Print also borrows an owned Dynamic result whose every retained value
+    // candidate has a display. The producer of the candidates is not asked.
+    let borrows_displayable = matches!(
+        source.root(),
+        ExpressionPlanRootV1::Statement { role: StatementExpressionRoleV1::PrintValue, .. }
+    ) && evaluation.cores().get(&0).is_some_and(|core| core.result_displayable_v1());
+    if !borrows_displayable && !super::qualification::admits_statement_value_v1(&evaluation) {
         return Ok(None);
     }
     let frame = Rc::new(CheckedPrintExpressionFrameV1 { evaluation });

@@ -4015,6 +4015,7 @@ mir::verification::invoke::plugin::tests::rejects_changed_method_id_result_type_
 mir::verification::invoke::string::source::tests::text_read_occurrences_follow_the_supplied_carrier_image_and_actual_end
 mir::verification::invoke::string::tests::checked_string_normal_fault_prefixes_are_affine_and_do_not_escape
 mir::verification::invoke::string::tests::ordinary_text_search_repeated_owned_operand_is_a_read
+mir::verification::invoke::string::tests::print_borrows_a_carrier_but_not_an_unowned_dynamic_value
 mir::verification::invoke::string::tests::string_length_phi_preserves_i64_without_type_metadata
 mir::verification::invoke::string::tests::string_length_rows_keep_domain_lifetime_and_definition_order
 mir::verification::invoke::tests::allocation_identity_requires_definition_and_is_not_a_value_operand

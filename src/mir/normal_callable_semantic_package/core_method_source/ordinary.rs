@@ -276,6 +276,11 @@ impl ExpressionCoreSourceLoanV1 {
         self.original.operands.local_array_v1()
     }
 
+    /// Every original result candidate is Text, Integer, Bool or missing.
+    pub(in crate::mir) fn result_displayable_v1(&self) -> bool {
+        self.original.operands.result_sum_v1().finite_input()
+    }
+
     pub(crate) fn counts_named_array_v1(&self) -> bool {
         use crate::mir::core_method_result_kind::CoreMethodSemanticLawV2;
         self.local_array_v1().is_some()

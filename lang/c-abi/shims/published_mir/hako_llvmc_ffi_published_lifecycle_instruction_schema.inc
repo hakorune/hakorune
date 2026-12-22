@@ -378,7 +378,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     if (!hako_physical_exact_keys(operation, keys, 3) ||
         !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL)) return 0;
     return !strcmp(kind, "string_print")
-        ? hako_physical_string_operand(function, yyjson_obj_get(operation, "value"), block, index, 0, 0, 0)
+        ? hako_physical_string_operand(function, yyjson_obj_get(operation, "value"), block, index, 0, 0, 1)
         : hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
             hako_physical_value_available_at(function, value, block, index);
   }

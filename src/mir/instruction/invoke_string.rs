@@ -98,7 +98,7 @@ impl StringInvokeOperation {
             Self::Substring { value, start, end } => value.is_text()
                 && matches!(start, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_))
                 && end.as_ref().is_none_or(|end| matches!(end, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::Dynamic(_))),
-            Self::Print { value } => !matches!(value, StringInvokeOperand::Dynamic(_) | StringInvokeOperand::DynamicCarrier(_)),
+            Self::Print { value } => !matches!(value, StringInvokeOperand::Dynamic(_)),
             Self::End { .. } | Self::EndIfOwned { .. } | Self::FieldMaterialize { .. } => true,
         }
     }
