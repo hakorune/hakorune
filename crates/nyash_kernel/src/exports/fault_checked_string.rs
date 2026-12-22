@@ -189,6 +189,26 @@ unsafe fn text(value: &Operand) -> Result<String, Status> {
     unsafe { text_operand(value) }
 }
 
+/// Print's text for one borrowed value. A carrier keeps its kind: it is read by
+/// one borrow and shown by the runtime display table, missing as `null`. Any
+/// other carrier payload is refused before output. `text()` stays Text-only.
+unsafe fn display(value: &Operand) -> Result<String, Status> {
+    if value.kind != DYNAMIC_CARRIER {
+        return unsafe { text(value) };
+    }
+    use hakorune_runtime::runtime::semantics::{display_string_add_value, StringAddDisplayValue};
+    use DynamicCarrierBorrowV1 as Borrow;
+    let token = dynamic_carrier(value).map_err(|_| Status::InvalidContract)?;
+    let shown = match token.borrow_sync_v1() {
+        Ok(Borrow::Null) => return Ok("null".to_owned()),
+        Ok(Borrow::Text(text)) => return Ok(text.as_str().to_owned()),
+        Ok(Borrow::Integer(value)) => StringAddDisplayValue::Integer(value),
+        Ok(Borrow::Bool(value)) => StringAddDisplayValue::Bool(value),
+        Ok(Borrow::Unsupported) | Err(_) => return Err(Status::InvalidContract),
+    };
+    display_string_add_value(shown).map_err(|_| Status::InvalidContract)
+}
+
 pub(super) unsafe fn text_operand(value: *const Operand) -> Result<String, Status> {
     unsafe { with_text_operands([Some(value)], |[text]| text.unwrap_or_default().to_owned()) }
 }
@@ -622,7 +642,7 @@ pub unsafe extern "C" fn print(storage: *mut c_void, site: u64, value: *const Op
         Ok(v) => v,
         Err(s) => return s as u32,
     };
-    let value = match unsafe { text(value) } {
+    let value = match unsafe { display(value) } {
         Ok(v) => v,
         Err(s) => return s as u32,
     };
@@ -676,5 +696,39 @@ mod tests {
             assert_eq!((diagnostic.reason, diagnostic.site), (TYPE_ERROR, 27));
             assert_eq!(output, prior);
         }
+    }
+
+    #[test]
+    fn print_shows_a_carrier_by_its_own_kind_and_refuses_the_rest() {
+        use hakorune_runtime::boxes::array::ArrayBox;
+        use hakorune_runtime::runtime::dynamic_invocation as invocation;
+        use invocation::DynamicInvocationValueV1 as Value;
+        let operand = |token| Operand {
+            kind: DYNAMIC_CARRIER,
+            reserved: 0,
+            bytes: std::ptr::null(),
+            len: 0,
+            handle: 0,
+            token,
+            integer: 0,
+        };
+        for (value, shown) in [
+            (Value::Integer(-9), "-9"),
+            (Value::Bool(true), "true"),
+            (Value::Null, "null"),
+        ] {
+            let token = invocation::publish_immediate_v1(value).unwrap();
+            let raw = token.raw_v1();
+            assert_eq!(unsafe { display(&operand(raw)) }.unwrap(), shown);
+            token.end_v1().unwrap();
+            // An ended token is a broken physical contract, not a `null`.
+            assert_eq!(unsafe { display(&operand(raw)) }, Err(Status::InvalidContract));
+        }
+        let text = invocation::publish_string_v1("p".to_owned()).unwrap();
+        assert_eq!(unsafe { display(&operand(text.raw_v1())) }.unwrap(), "p");
+        text.end_v1().unwrap();
+        let object = invocation::publish_array_get_v1(Box::new(ArrayBox::new())).unwrap();
+        assert_eq!(unsafe { display(&operand(object.raw_v1())) }, Err(Status::InvalidContract));
+        object.end_v1().unwrap();
     }
 }

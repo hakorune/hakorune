@@ -59261,6 +59261,45 @@
         "exit": 0,
         "stdout": "x\nResult: 0\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/array-print/integer-get.hako",
+      "sha256": "cdf9225afe986cd3c860a4ff1e337b1f30a4efee67c7f82f3bc52e39b1aa78e0",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "7\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/array-print/missing-get.hako",
+      "sha256": "34e9382e800565266ad9df3dea08449e75fd8dee0cda8533f1ca2d3cd7715dbc",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "null\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/array-print/pushed-string-get.hako",
+      "sha256": "81eb411576bf36bf7d2d975245981e15cc135bbb6b665f32862657cb965d5ab4",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "p\nResult: 0\n"
+      }
     }
   ]
 }
