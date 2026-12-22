@@ -49,6 +49,7 @@ exports::fault::checked_program_dispatch::tests::program_dispatch_never_enters_b
 exports::fault::checked_program_dispatch::tests::program_dispatch_reentrant_pin_closes_on_normal_and_fault
 exports::fault::checked_program_dispatch::tests::typed_store_borrow_is_an_operator_type_error_at_the_comparison_site
 exports::fault::checked_string::tests::checked_text_destination_faults_before_publishing_a_non_text_borrow
+exports::fault::checked_string::tests::dynamic_add_adds_or_joins_and_publishes_nothing_on_a_type_error
 exports::fault::checked_string::tests::print_shows_a_carrier_by_its_own_kind_and_refuses_the_rest
 exports::fault::tests::c_entry_initializes_records_and_invalidates_once
 exports::fault::tests::checked_c_operations_preserve_primary_and_out_slot
