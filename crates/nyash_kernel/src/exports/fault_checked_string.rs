@@ -234,10 +234,17 @@ pub unsafe extern "C" fn compare(storage: *mut c_void, site: u64, op: u32,
     let right = match unsafe { comparable(right) } { Ok(v) => v, Err(status) => return status };
     let both_null = matches!((&left, &right), (Comparable::Null, Comparable::Null));
     let descriptors = [left.text_descriptor(), right.text_descriptor()];
+    // Two carriers outside the finite kinds contradict the source proof:
+    // their equality is not decided here.
+    if op < 2 && matches!((&left, &right), (Comparable::Unsupported, Comparable::Unsupported)) {
+        return Status::InvalidContract as u32;
+    }
+    let same_scalar = matches!((&left, &right),
+        (Comparable::Scalar(left), Comparable::Scalar(right)) if left == right);
     let result = unsafe { with_text_operands(descriptors.each_ref().map(|value|
         value.as_ref().map(std::ptr::from_ref)), |[left, right]| match (left, right) {
             (Some(left), Some(right)) => Some(compare_text_value(op, left, right)),
-            _ if op < 2 => Some(i64::from(both_null == (op == 0))),
+            _ if op < 2 => Some(i64::from((both_null || same_scalar) == (op == 0))),
             _ => None,
         }) };
     match result {
@@ -251,13 +258,17 @@ pub unsafe extern "C" fn compare(storage: *mut c_void, site: u64, op: u32,
 enum Comparable {
     Text(Operand),
     Null,
+    /// An Integer or Bool carrier, equal only to the same kind and value.
+    Scalar((bool, i64)),
+    /// A carrier of any other kind.
+    Unsupported,
     Other,
 }
 impl Comparable {
     fn text_descriptor(&self) -> Option<Operand> {
         match self {
             Self::Text(value) => Some(*value),
-            Self::Null | Self::Other => None,
+            Self::Null | Self::Scalar(_) | Self::Unsupported | Self::Other => None,
         }
     }
 }
@@ -309,7 +320,9 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
     match carrier.borrow_sync_v1() {
         Ok(DynamicCarrierBorrowV1::Null) => Ok(Comparable::Null),
         Ok(DynamicCarrierBorrowV1::Text(_)) => Ok(Comparable::Text(*descriptor)),
-        Ok(_) => Ok(Comparable::Other),
+        Ok(DynamicCarrierBorrowV1::Integer(value)) => Ok(Comparable::Scalar((false, value))),
+        Ok(DynamicCarrierBorrowV1::Bool(value)) => Ok(Comparable::Scalar((true, value.into()))),
+        Ok(DynamicCarrierBorrowV1::Unsupported) => Ok(Comparable::Unsupported),
         Err(_) => Err(Status::InvalidContract as u32),
     }
 }
@@ -482,7 +495,8 @@ pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *co
         // The caller unwraps a Text borrow to its original descriptor.
         // Validate the remaining Dynamic tags before reporting a type fault.
         return match unsafe { comparable(value) } {
-            Ok(Comparable::Null | Comparable::Other) => fault(frame, site, TYPE_ERROR),
+            Ok(Comparable::Null | Comparable::Scalar(_) | Comparable::Unsupported | Comparable::Other) =>
+                fault(frame, site, TYPE_ERROR),
             Ok(Comparable::Text(_)) => Status::InvalidContract as u32,
             Err(status) => status,
         };

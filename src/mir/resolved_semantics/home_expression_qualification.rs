@@ -121,6 +121,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
             &transferred,
             &reference_proofs,
             &fields,
+            &cores,
             coverage,
         )
     else {

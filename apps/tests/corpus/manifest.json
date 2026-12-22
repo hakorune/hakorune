@@ -59300,6 +59300,32 @@
         "exit": 0,
         "stdout": "p\nResult: 0\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/array-print/two-reads-compare.hako",
+      "sha256": "ec2a3c4daf0e8b59859d4939383dbc0500e1acfd1d8e14dd211bb4ac264f6043",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "same\ndiffer\nsame\ndiffer\nsame\ndiffer\nResult: 0\n"
+      }
+    },
+    {
+      "path": "apps/tests/corpus/array-print/discarded-values.hako",
+      "sha256": "79ea6d560a794952641bca3d82808872158eaa5225c7a202fc5b71bba3907fde",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "2\nResult: 0\n"
+      }
     }
   ]
 }

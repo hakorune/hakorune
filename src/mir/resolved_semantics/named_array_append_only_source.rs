@@ -83,6 +83,17 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     index: Option<SourceExprSiteV1>,
 }
 impl NamedArrayAppendSourceV1 {
+    /// One write of `candidate`; the caller sets the facts its proof showed.
+    fn write(
+        call: SourceExprSiteV1, receiver: SourceExprSiteV1, candidate: SourceExprSiteV1,
+        kind: crate::mir::ArrayElementWriteKind, producer: crate::mir::ArrayWriteProducerKind,
+    ) -> Self {
+        Self {
+            call, receiver, candidate, kind, producer, index: None, null_candidate: false,
+            text_copy: false, has_text_marker: false, carrier_producer: None,
+            integer: false, map_binding: None,
+        }
+    }
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
         &self.call
     }
@@ -338,21 +349,6 @@ impl NamedArrayAppendOnlySourceV1 {
             _ => return Err(foreign()),
         }
         let binding = construction.binding();
-        // An Array literal's elements are its LiteralAppend sources: a counted
-        // local holder accepts them only as proved plain I64 values.
-        if let Some(elements) = construction.literal_elements() {
-            if local_uses.is_none() {
-                return Err(foreign());
-            }
-            if let Some(element) = elements.iter().find(|element| !ledger
-                .value_source_at(element, core_result, result_sources)
-                .is_some_and(|proof| proof.is_integer()))
-            {
-                return Err(E::ValueSourceMissing {
-                    push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
-                });
-            }
-        }
         let initializer = ledger
             .initializer_relations()
             .find(|row| row.binding() == binding)
@@ -396,6 +392,27 @@ impl NamedArrayAppendOnlySourceV1 {
             });
         let mut receivers = BTreeSet::new();
         let mut appends = Vec::new();
+        // An Array literal's elements are its LiteralAppend rows: a counted
+        // local holder accepts them only as proved plain I64 values.
+        if let Some(elements) = construction.literal_elements() {
+            if local_uses.is_none() {
+                return Err(foreign());
+            }
+            for element in elements {
+                if !ledger.value_source_at(element, core_result, result_sources)
+                    .is_some_and(|proof| proof.is_integer())
+                {
+                    return Err(E::ValueSourceMissing {
+                        push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
+                    });
+                }
+                appends.push(NamedArrayAppendSourceV1 {
+                    integer: true,
+                    ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
+                        crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal)
+                });
+            }
+        }
         let mut reads = Vec::new();
         let mut counts = Vec::new();
         for (site, call) in direct_calls() {
@@ -516,18 +533,14 @@ impl NamedArrayAppendOnlySourceV1 {
                             _ => return Err(E::CandidateSource),
                         };
                     appends.push(NamedArrayAppendSourceV1 {
-                        call: site.clone(),
-                        receiver: call.receiver_site().clone(),
-                        candidate: argument.site().clone(),
                         null_candidate,
                         text_copy,
                         has_text_marker,
                         carrier_producer,
                         integer,
                         map_binding,
-                        kind: crate::mir::ArrayElementWriteKind::Push,
-                        producer: crate::mir::ArrayWriteProducerKind::MethodCall,
-                        index: None,
+                        ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), argument.site().clone(),
+                            crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall)
                     });
                 }
                 CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert => {
@@ -550,18 +563,10 @@ impl NamedArrayAppendOnlySourceV1 {
                     }
                     let kind = named_array_write_kind_v1(op).ok_or(E::UnsupportedUse)?;
                     appends.push(NamedArrayAppendSourceV1 {
-                        call: site.clone(),
-                        receiver: call.receiver_site().clone(),
-                        candidate: value.site().clone(),
-                        null_candidate: false,
-                        text_copy: false,
-                        has_text_marker: false,
-                        carrier_producer: None,
                         integer: true,
-                        map_binding: None,
-                        kind,
-                        producer: crate::mir::ArrayWriteProducerKind::MethodCall,
                         index: Some(index.site().clone()),
+                        ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), value.site().clone(),
+                            kind, crate::mir::ArrayWriteProducerKind::MethodCall)
                     });
                 }
                 CoreMethodOp::ArrayGet => {
@@ -650,18 +655,10 @@ impl NamedArrayAppendOnlySourceV1 {
                     });
                 }
                 appends.push(NamedArrayAppendSourceV1 {
-                    call: site,
-                    receiver: receiver.clone(),
-                    candidate: assignment.value_site().clone(),
-                    null_candidate: false,
-                    text_copy: false,
-                    has_text_marker: false,
-                    carrier_producer: None,
                     integer: true,
-                    map_binding: None,
-                    kind: crate::mir::ArrayElementWriteKind::Set,
-                    producer: crate::mir::ArrayWriteProducerKind::IndexAssignment,
                     index: Some(index),
+                    ..NamedArrayAppendSourceV1::write(site, receiver.clone(), assignment.value_site().clone(),
+                        crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)
                 });
             }
         }
@@ -728,8 +725,7 @@ impl NamedArrayAppendOnlySourceV1 {
         }
         // A plain I64 holder keeps one element kind: no Text and no Dynamic
         // carrier share its storage.
-        let literal_integers = construction.literal_elements().is_some_and(|elements| !elements.is_empty());
-        if (literal_integers || appends.iter().any(|append| append.integer))
+        if appends.iter().any(|append| append.integer)
             && appends.iter().any(|append| !append.integer)
         {
             return Err(E::CandidateSource);

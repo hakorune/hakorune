@@ -129,6 +129,23 @@ const fn checked_comparison(
 const LESS_DYNAMIC_DYNAMIC: VerifiedDynamicOperatorExecutionEnvelopeV1 = checked_comparison(
     DynamicOperatorFamilyV1::Less, DynamicOperatorValueClassV1::Dynamic, DynamicOperatorValueClassV1::Dynamic,
 );
+/// Equality of two runtime-kinded values whose sources are both finite.
+const FINITE_DYNAMIC_EQUALITIES: [VerifiedDynamicOperatorExecutionEnvelopeV1; 2] = [
+    mixed_dynamic_comparison(DynamicOperatorFamilyV1::Equal,
+        DynamicOperatorValueClassV1::Dynamic, DynamicOperatorValueClassV1::Dynamic),
+    mixed_dynamic_comparison(DynamicOperatorFamilyV1::NotEqual,
+        DynamicOperatorValueClassV1::Dynamic, DynamicOperatorValueClassV1::Dynamic),
+];
+/// The classes alone never grant this contract: the caller holds both finite
+/// source proofs. Ordering is not part of it.
+pub(crate) const fn issue_finite_dynamic_equality_v1(
+    family: DynamicOperatorFamilyV1,
+) -> Option<&'static VerifiedDynamicOperatorExecutionEnvelopeV1> {
+    match comparison_index(family) {
+        Some(index) if index < ORDERING_START => Some(&FINITE_DYNAMIC_EQUALITIES[index]),
+        _ => None,
+    }
+}
 /// Signed ordering has the same checked contract in either source order.
 const fn mixed_integer_ordering(
     left: DynamicOperatorValueClassV1,

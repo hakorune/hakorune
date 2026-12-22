@@ -26,11 +26,13 @@ pub(super) fn qualify_copy_operation_v1(
 
 /// One comparison of exact Text and/or opaque Dynamic operands, of two exact
 /// Bools, or of two exact i64 values, producing a trivial Bool. The shared
-/// operator contract owns the law.
+/// operator contract owns the law. Two Dynamic operands compare only for
+/// equality, and only when both lent Core results have finite sources.
 pub(super) fn qualify_comparison_operation_v1(
     source: &Rc<ExpressionSourcePlanV1>,
     index: usize,
     classes: &[Leaf],
+    cores: &std::collections::BTreeMap<usize, crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1>,
 ) -> Option<Rc<CheckedExpressionOperationLoanV1>> {
     let binary = source.nodes()[index].binary()?;
     let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator())?;
@@ -45,14 +47,24 @@ pub(super) fn qualify_comparison_operation_v1(
         }
     };
     let (lhs, rhs) = (class(binary.lhs()), class(binary.rhs()));
-    if lhs == Some(DynamicOperatorValueClassV1::Dynamic) && rhs == Some(DynamicOperatorValueClassV1::Dynamic) {
-        return None;
-    }
-    // A refused or undetermined pair has no loan; the law answers once.
-    let crate::mir::dynamic_operator_contract::ComparisonDomainVerdictV1::Permitted(envelope) =
-        crate::mir::dynamic_operator_contract::comparison_domain_verdict_v1(family, lhs, rhs)
-    else {
-        return None;
+    let finite = |site| source.nodes().iter().position(|node| node.site() == site)
+        .and_then(|node| cores.get(&node).filter(|core| core.matches_plan(source, node)))
+        .is_some_and(|core| core.result_finite_v1());
+    let envelope = if lhs == Some(DynamicOperatorValueClassV1::Dynamic)
+        && rhs == Some(DynamicOperatorValueClassV1::Dynamic)
+    {
+        if !finite(binary.lhs()) || !finite(binary.rhs()) {
+            return None;
+        }
+        crate::mir::dynamic_operator_contract::issue_finite_dynamic_equality_v1(family)?
+    } else {
+        // A refused or undetermined pair has no loan; the law answers once.
+        let crate::mir::dynamic_operator_contract::ComparisonDomainVerdictV1::Permitted(envelope) =
+            crate::mir::dynamic_operator_contract::comparison_domain_verdict_v1(family, lhs, rhs)
+        else {
+            return None;
+        };
+        envelope
     };
     if envelope.normal_result() != DynamicOperatorNormalResultV1::TrivialBool {
         return None;
@@ -102,6 +114,7 @@ pub(super) fn qualify_expression_operations_v1(
     transferred: &BTreeSet<usize>,
     reference_proofs: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
     fields: &[LocalFieldReadRequestV1],
+    cores: &std::collections::BTreeMap<usize, crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1>,
     coverage: super::leaves::ExpressionLeafProfileV1,
 ) -> Option<(
     Vec<Rc<CheckedExpressionOperationLoanV1>>,
@@ -305,7 +318,7 @@ pub(super) fn qualify_expression_operations_v1(
                     continue;
                 }
             }
-            operations.push(qualify_comparison_operation_v1(source, index, classes)?);
+            operations.push(qualify_comparison_operation_v1(source, index, classes, cores)?);
             continue;
         }
         let (lhs, rhs) = (

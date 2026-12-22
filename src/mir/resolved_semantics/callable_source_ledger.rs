@@ -411,6 +411,10 @@ impl<'a> OwnerSourceReadsV1<'a> {
             };
             return Some(evidence(Result::Scalar { kind, core: None }));
         }
+        // The sealed signed immediate is the same constant as an integer literal.
+        if self.negative_integer_immediate(site).is_some() {
+            return Some(evidence(Result::Scalar { kind: Scalar::Integer, core: None }));
+        }
         if let Some(contract) = core_method(site) {
             if contract.owner() != self.owner()
                 || contract.call_site() != site

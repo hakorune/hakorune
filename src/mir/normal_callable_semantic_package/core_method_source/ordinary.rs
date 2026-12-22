@@ -277,7 +277,7 @@ impl ExpressionCoreSourceLoanV1 {
     }
 
     /// Every original result candidate is Text, Integer, Bool or missing.
-    pub(in crate::mir) fn result_displayable_v1(&self) -> bool {
+    pub(in crate::mir) fn result_finite_v1(&self) -> bool {
         self.original.operands.result_sum_v1().finite_input()
     }
 

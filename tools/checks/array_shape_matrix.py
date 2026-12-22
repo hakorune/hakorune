@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Compare two compilers on generated `static box Main` programs that use an Array.
+
+Every program is either (how the Array is made) x (body) x (how main ends), or,
+without that Array, (what main holds) x (operator statement) x (end). Both sides
+build a closed EXE and run it; the report sorts each program into: success that
+became a refusal, changed output or exit, refusal that became a success, changed
+refusal name, or the same. There are no expected values: a new success is only
+listed, never counted as right.
+
+  array_shape_matrix.py --base-bin B --base-runtime DIR --bin C --runtime DIR
+                        --out rows.tsv [--jobs N] [--filter TEXT]
+
+Exit status 1 when a success became a refusal or an output changed.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ARRAYS = {
+    'text': ['local a = ["p", "q"]'],
+    'int': ['local a = [1, 2]'],
+    'empty': ['local a = []'],
+    'push-text': ['local a = new ArrayBox()', 'a.push("p")', 'a.push("q")'],
+    'push-int': ['local a = new ArrayBox()', 'a.push(1)', 'a.push(2)'],
+}
+
+BODIES = {
+    'nothing': [],
+    'print-literal': ['print("x")'],
+    'discard-add': ['1 + 2'],
+    'discard-get': ['a.get(0)'],
+    'discard-get-missing': ['a.get(9)'],
+    'discard-length': ['a.length()'],
+    'print-length': ['print(a.length())'],
+    'print-get': ['print(a.get(0))'],
+    'print-get-twice': ['print(a.get(0))', 'print(a.get(1))'],
+    'print-missing': ['print(a.get(9))'],
+    'print-length-add': ['print(a.length() + 1)'],
+    'eq-two-gets': ['if a.get(0) == a.get(1) { print("y") } else { print("n") }'],
+    'eq-get-text': ['if a.get(0) == "p" { print("y") } else { print("n") }'],
+    'eq-get-int': ['if a.get(0) == 1 { print("y") } else { print("n") }'],
+    'print-get-add-get': ['print(a.get(0) + a.get(1))'],
+    'print-get-add-text': ['print(a.get(0) + "v")'],
+    'print-get-add-int': ['print(a.get(0) + 1)'],
+    'print-text-add-get': ['print("v=" + a.get(0))'],
+    'local-get-unused': ['local s = a.get(0)'],
+    'local-get-print': ['local s = a.get(0)', 'print(s)'],
+    'local-get-eq': ['local s = a.get(0)', 'if s == "p" { print("y") } else { print("n") }'],
+    'local-get-concat': ['local s = a.get(0)', 'print("v=" + s)'],
+    'local-get-rebind': ['local s = a.get(0)', 's = "r"', 'print(s)'],
+    'local-sum': ['local s = a.get(0) + a.get(1)'],
+    'local-sum-print': ['local s = a.get(0) + a.get(1)', 'print(s)'],
+    'local-length': ['local n = a.length()', 'print(n)'],
+    'push-get': ['a.push("z")', 'print(a.get(2))'],
+    'push-int-get': ['a.push(3)', 'print(a.get(2))'],
+    'alias-push': ['local b = a', 'b.push("z")', 'print(a.length())'],
+    'set-text': ['a.set(0, "r")', 'print(a.get(0))'],
+    'set-int': ['a.set(0, 9)', 'print(a.get(0))'],
+    'insert-int': ['a.insert(0, 9)', 'print(a.get(0))'],
+    'index-assign': ['a[0] = 9', 'print(a.get(0))'],
+    'if-push': ['if 1 == 1 { a.push("z") }', 'print(a.length())'],
+    'if-get': ['if 1 == 1 { print(a.get(0)) }'],
+    'else-discard': ['if 1 == 2 { print("y") } else { a.get(0) }'],
+    'loop-print': ['local i = 0', 'loop(i < 2) {', '  print(a.get(i))', '  i = i + 1', '}'],
+    'loop-push': ['local i = 0', 'loop(i < 2) {', '  a.push("z")', '  i = i + 1', '}', 'print(a.length())'],
+    'second-array': ['local b = [3]', 'print(b.get(0))', 'print(a.get(0))'],
+    'arithmetic': ['local x = 1', 'x = x + 1', 'print(x)'],
+}
+
+ENDS = {'implicit': [], 'return-0': ['return 0'], 'return-length': ['return a.length()']}
+
+# What `main` holds before an operator statement whose value may be dropped.
+HOLDINGS = {
+    'none': [], 'int-local': ['local x = 4'], 'text-local': ['local x = "s"'],
+    'array': ['local a = [1, 2]'], 'map': ['local m = %{ "k" => 1 }'], 'box': ['local b = new B()'],
+}
+
+OPERATORS = {
+    'add': ['1 + 2'], 'less': ['1 < 2'], 'equal': ['"a" == "a"'], 'concat': ['"a" + "b"'],
+    'and': ['true && false'], 'divide-zero': ['1 / 0'], 'add-mixed': ['1 + "a"'],
+    'subtract-text': ['"a" - 1'], 'in-if': ['if true { 1 + 2 }'],
+    'in-loop': ['local i = 0', 'loop(i < 2) {', '  i = i + 1', '  i + 1', '}'],
+    'on-local': ['local y = 3', 'y + y'], 'then-print': ['1 + 2', 'print("z")'],
+}
+
+REFUSAL = re.compile(r'\[([a-z][A-Za-z0-9_.:/ -]*/[^\]\n]*|freeze:contract)\](?:\[[^\]\n]*\])*')
+
+
+def program(lines, before=''):
+    text = ''.join(f'    {line}\n' for line in lines)
+    return before + 'static box Main {\n  main() {\n' + text + '  }\n}\n'
+
+
+def programs(wanted):
+    for array, made in ARRAYS.items():
+        for body, lines in BODIES.items():
+            for end, tail in ENDS.items():
+                name = f'{array}.{body}.{end}'
+                if wanted in name:
+                    yield name, program(made + lines + tail)
+    for holding, made in HOLDINGS.items():
+        for operator, lines in OPERATORS.items():
+            for end in ('implicit', 'return-0'):
+                name = f'holds-{holding}.{operator}.{end}'
+                if wanted in name:
+                    yield name, program(made + lines + ENDS[end], 'box B { }\n' if holding == 'box' else '')
+
+
+def refusal(stderr):
+    tags = [m.group(0) for m in REFUSAL.finditer(stderr)]
+    named = [t for t in tags if not t.startswith(('[WARN', '[plugin'))]
+    detail = re.search(r'\b(?:[A-Z][a-z]+){2,}(?=[ ({])', stderr)
+    if not named:
+        reason = re.search(r'\breason=\S+|error: [^;\n]{0,80}', stderr)
+        return reason.group(0) if reason else ''
+    return ''.join(dict.fromkeys(named))[:160] + (f' {detail.group(0)}' if detail else '')
+
+
+def observe(side, source, directory):
+    binary, runtime = side
+    directory.mkdir()
+    (directory / 'main.hako').write_text(source)
+    env = dict(os.environ, NYASH_DISABLE_PLUGINS='1', TMPDIR=str(directory),
+               HAKO_AOT_FFI_LIB=str(runtime / 'libhako_llvmc_ffi.so'),
+               NYASH_NY_LLVM_COMPILER=str(runtime / 'ny-llvmc'))
+    env.setdefault('NYASH_NY_LLVM_OPT_TOOL', 'opt-18')
+    env.setdefault('NYASH_NY_LLVM_LLC_TOOL', 'llc-18')
+    built = subprocess.run([binary, '--emit-exe', 'main.exe', '--emit-exe-nyrt', str(runtime), 'main.hako'],
+                           cwd=directory, env=env, capture_output=True, text=True, errors='replace', timeout=300)
+    if built.returncode != 0 or not (directory / 'main.exe').is_file():
+        return ('refused', refusal(built.stderr))
+    try:
+        ran = subprocess.run([directory / 'main.exe'], cwd=directory, env=env, capture_output=True,
+                             text=True, errors='replace', timeout=20)
+    except subprocess.TimeoutExpired:
+        return ('ran', 'timeout')
+    return ('ran', f'exit={ran.returncode} out={ran.stdout!r}')
+
+
+def require_tools(sides):
+    """A missing tool would refuse both sides alike and hide every difference."""
+    for _, runtime in sides:
+        for name in ('libhako_llvmc_ffi.so', 'ny-llvmc'):
+            if not (runtime / name).is_file():
+                sys.exit(f'{runtime / name}: not found')
+
+
+def kind(base, new):
+    if base == new:
+        return 'same'
+    if base[0] == 'ran':
+        return 'success-to-refusal' if new[0] == 'refused' else 'value-changed'
+    return 'refusal-to-success' if new[0] == 'ran' else 'refusal-name'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    for flag in ('--base-bin', '--base-runtime', '--bin', '--runtime', '--out'):
+        parser.add_argument(flag, required=True, type=lambda p: Path(p).resolve())
+    parser.add_argument('--jobs', type=int, default=16)
+    parser.add_argument('--filter', default='')
+    args = parser.parse_args()
+    sides = ((args.base_bin, args.base_runtime), (args.bin, args.runtime))
+    require_tools(sides)
+    selected = list(programs(args.filter))
+    with TemporaryDirectory(prefix='array-shapes-') as work:
+        def one(item):
+            index, (name, source) = item
+            results = [observe(side, source, Path(work) / f'{index}-{n}') for n, side in enumerate(sides)]
+            return (kind(*results), name, *results)
+        with ThreadPoolExecutor(args.jobs) as pool:
+            rows = list(pool.map(one, enumerate(selected)))
+    args.out.write_text(''.join(
+        f'{k}\t{name}\t{base[0]}\t{base[1]}\t{new[0]}\t{new[1]}\n' for k, name, base, new in rows))
+    counts = {}
+    for row in rows:
+        counts[row[0]] = counts.get(row[0], 0) + 1
+    ran = [sum(row[side][0] == 'ran' for row in rows) for side in (2, 3)]
+    print(f'programs={len(rows)} base_ran={ran[0]} new_ran={ran[1]} ' + ' '.join(
+        f'{k}={v}' for k, v in sorted(counts.items())))
+    for label in ('success-to-refusal', 'value-changed'):
+        for k, name, base, new in rows:
+            if k == label:
+                print(f'{label}\t{name}\t{base[1]}\t=>\t{new[1]}')
+    return 1 if counts.get('success-to-refusal') or counts.get('value-changed') else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -10,8 +10,8 @@ use crate::mir::resolved_semantics::{
 pub(crate) enum StatementExpressionRoleV1 {
     PrintValue,
     ReturnValue,
-    /// A bare statement call: the statement node is the value and its result
-    /// is a temporary that ends with the statement.
+    /// A bare statement call or operator: the statement node is the value and
+    /// its result is a temporary that ends with the statement.
     DiscardValue,
 }
 
@@ -46,8 +46,9 @@ pub(crate) fn statement_expression_root_v1<'a>(
         }
         BodyStatementShapeV1::SequenceItem { site } => {
             let value = SourceExprSiteV1::from_node(site.node().clone());
-            if !matches!(shape.expression_shape(&value),
+            if !(matches!(shape.expression_shape(&value),
                 Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::MethodCall { .. }))
+                    || ledger.binary_source(&value).is_some())
                 || !inventory.contains_expression(&value)
             {
                 return Ok(None);
