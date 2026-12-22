@@ -540,11 +540,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if self.has_pending_object_return_v1(owner) {
             return Unavailable(TerminalHomesUnavailable);
         }
-        if !completion
-            .cleanup()
-            .root_flow()
-            .is_some_and(|flow| flow.all_exits_ready())
-        {
+        if !self.root_home_flow_ready_v1(completion).unwrap_or(false) {
             return Unavailable(TerminalHomesUnavailable);
         }
         if selected.any(|row| {
