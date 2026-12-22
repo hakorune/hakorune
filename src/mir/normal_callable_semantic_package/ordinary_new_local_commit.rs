@@ -436,9 +436,15 @@ pub(super) fn installed_source_home<'a>(
     use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
     match home {
         LiveHomeV1::Stable(binding) => {
-            let row = installed_home(rows, *binding)?;
-            if matches!(row, LocalCommitV1::TextResidence(_)) {
-                return Err(HomeLookupError::Missing);
+            // A Text residence is keyed by its acquisition, so one that later
+            // replaced this binding's carrier is not a second stable Home.
+            let mut candidates = rows.values().filter(|row| {
+                !matches!(row, LocalCommitV1::Counted(_) | LocalCommitV1::TextResidence(_))
+                    && row.installs(*binding)
+            });
+            let row = candidates.next().ok_or(HomeLookupError::Missing)?;
+            if candidates.next().is_some() {
+                return Err(HomeLookupError::Duplicate);
             }
             Ok(row)
         }

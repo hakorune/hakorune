@@ -18,6 +18,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     pub inherited: Option<&'a ExpressionCallTransientPrefixV1<'frame>>,
     pub defer_owned_argument: bool,
     pub displaced: Option<&'a HomeCleanupActionV1>,
+    /// The displaced End replaces an owned carrier by a value with no End of its own.
+    pub replaces_carrier: bool,
     pub purpose_acquisition: Option<&'a [(BasicBlockId, MirInstruction); 2]>,
     pub forwarded_dynamic_carrier: Option<(ValueId, CarrierHandoffV1)>,
     pub normal_end_bindings: Option<&'a mut Vec<(BasicBlockId, MirInstruction)>>,

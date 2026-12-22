@@ -59315,6 +59315,19 @@
       }
     },
     {
+      "path": "apps/tests/corpus/array-print/held-read-rebind.hako",
+      "sha256": "2dad53e0f130c2e311739eb939713fd952e4a1418f4159882ec369b56fa4642a",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "p\np\nnull\ndiffer\nu\n7\np\np\nResult: 0\n"
+      }
+    },
+    {
       "path": "apps/tests/corpus/array-print/discarded-values.hako",
       "sha256": "79ea6d560a794952641bca3d82808872158eaa5225c7a202fc5b71bba3907fde",
       "groups": [

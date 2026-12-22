@@ -25,6 +25,22 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     Direct(DirectLocalReadV1),
 }
 
+/// Whether an expression node's value comes from a Core result with a finite set
+/// of candidates: its own Core, or the Core behind the local it reads.
+pub(super) fn node_result_finite_v1(
+    node: usize,
+    cores: &std::collections::BTreeMap<
+        usize,
+        crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
+    >,
+    references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
+) -> bool {
+    match cores.get(&node) {
+        Some(core) => core.result_finite_v1(),
+        None => references.get(&node).is_some_and(|read| read.original_result_finite_v1()),
+    }
+}
+
 /// A Local read the prefix proves at its read site: the one stable live Home
 /// of the binding, acquired in this owner (`acquisition`), or the stored null
 /// (`None`). It lends identity or nullness only; no share moves, and it is
@@ -47,6 +63,15 @@ impl CheckedExpressionReferenceV1 {
             },
             _ => false,
         }
+    }
+    /// Follow a local carrier to the evaluation that produced its value. An
+    /// alias has no Core of its own and asks the read it was made from.
+    fn original_result_finite_v1(&self) -> bool {
+        let Self::DynamicInvocationResult(frame) = self else {
+            return false;
+        };
+        let evaluation = frame.evaluation();
+        node_result_finite_v1(0, evaluation.cores(), evaluation.references())
     }
     pub(crate) fn is_static_argument_local_carrier_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;

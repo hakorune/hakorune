@@ -30,6 +30,9 @@ pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Res
             || rows.values().any(|row| {
                 row.binding() == Some(packet.binding())
                     && !matches!(row, LocalCommitV1::TextResidence(_))
+                    // A rebind to Text may follow the carrier it replaced.
+                    && !(matches!(row, LocalCommitV1::DynamicCarrierResidence(_))
+                        && matches!(packet, super::super::TextResidencePacketV1::Rebind(_)))
             })
         {
             return Err(freeze("initializer-expression/home-publication-conflict"));

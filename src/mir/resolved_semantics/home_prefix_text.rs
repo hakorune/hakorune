@@ -262,6 +262,13 @@ impl PrefixLocalFlow<'_> {
                 if self.source_loop_header_basis_v1(binding).is_none() =>
             {
                 let support = frame.dynamic_support_v1()?;
+                if support.binding() == binding {
+                    let aliased = self.locals.iter().any(|(other, local)| *other != binding
+                        && matches!(local, StoredLocal::DynamicInvocationResult { frame }
+                            if frame.dynamic_home_binding_v1() == Some(binding)));
+                    return (!aliased && support.supports_dynamic_read_v1(homes))
+                        .then(|| BindingRebindDestinationV1::CarrierReplacement(Rc::clone(frame)));
+                }
                 (support.binding() != binding && support.supports_dynamic_read_v1(homes))
                     .then_some(BindingRebindDestinationV1::DynamicLocal {
                         support: Some(support), moved: None,

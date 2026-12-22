@@ -126,7 +126,7 @@ pub(crate) fn qualify_print_expression_v1<E>(
     let borrows_displayable = matches!(
         source.root(),
         ExpressionPlanRootV1::Statement { role: StatementExpressionRoleV1::PrintValue, .. }
-    ) && evaluation.cores().get(&0).is_some_and(|core| core.result_finite_v1());
+    ) && super::references::node_result_finite_v1(0, evaluation.cores(), evaluation.references());
     if !borrows_displayable && !super::qualification::admits_statement_value_v1(&evaluation) {
         return Ok(None);
     }

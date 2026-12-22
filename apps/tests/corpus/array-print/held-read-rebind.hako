@@ -1,0 +1,23 @@
+static box Main {
+  main() {
+    local t = new ArrayBox()
+    t.push("p")
+    t.push("q")
+    local s = t.get(0)
+    local m = t.get(9)
+    local n = t.get(1)
+    local u = t.get(0)
+    print(s)
+    print(s)
+    print(m)
+    if s == t.get(1) { print("same") } else { print("differ") }
+    s = "r"
+    s = "u"
+    n = 7
+    print(s)
+    print(n)
+    print(u)
+    print(t.get(0))
+    return 0
+  }
+}

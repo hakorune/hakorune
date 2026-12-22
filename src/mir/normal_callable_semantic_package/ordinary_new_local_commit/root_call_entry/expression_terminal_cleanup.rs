@@ -97,7 +97,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         policy: ExpressionContinuationPolicyV1<'_, '_>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let ExpressionContinuationPolicyV1 {
-            entry, residence, inherited, defer_owned_argument, displaced,
+            entry, residence, inherited, defer_owned_argument, displaced, replaces_carrier,
             purpose_acquisition, forwarded_dynamic_carrier, mut normal_end_bindings,
         } = policy;
         if let Some(entry) = entry {
@@ -368,6 +368,9 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     crate::mir::instruction::StringInvokeOperation::End { value }
                     | crate::mir::instruction::StringInvokeOperation::EndIfOwned { value },
                 ))) => Some(*value),
+                // A replaced carrier is no String residence; only its End runs.
+                Some(HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { .. }))
+                    if replaces_carrier => None,
                 Some(_) => return Err(freeze("expression/residence-replacement-kind")),
                 None => None,
             };
@@ -448,7 +451,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     &mut full,
                     &mut normal_indices,
                     old,
-                    residence.is_some() || dynamic_replacement.is_some(),
+                    residence.is_some() || dynamic_replacement.is_some() || replaces_carrier,
                 )
             })
             .transpose()?

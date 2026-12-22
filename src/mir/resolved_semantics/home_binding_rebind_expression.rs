@@ -7,6 +7,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
     LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
 };
 use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1};
+use crate::mir::resolved_semantics::SourcePathSegmentV1;
 use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1 as Class, expression_plan::ExpressionPlanRootV1,
     expression_projection::ExpressionLeafClassV1 as Leaf,
@@ -22,6 +23,9 @@ pub(crate) enum BindingRebindDestinationV1 {
         moved: Option<Rc<CheckedInitializerExpressionFrameV1>>,
     },
     DynamicReplacement(Rc<CheckedBindingRebindFrameV1>),
+    /// The target owns the carrier of its initializer. The right-hand class
+    /// decides what takes its place; the old carrier ends after the install.
+    CarrierReplacement(Rc<CheckedInitializerExpressionFrameV1>),
     DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
     TextStatic(SourceExprSiteV1),
     TextRetiresScope {
@@ -43,8 +47,18 @@ impl CheckedBindingRebindFrameV1 {
     pub(crate) fn target(&self) -> BindingRefV1 {
         self.binding()
     }
+    pub(crate) fn replaced_carrier_v1(&self) -> Option<&Rc<CheckedInitializerExpressionFrameV1>> {
+        match &self.destination {
+            BindingRebindDestinationV1::CarrierReplacement(initializer) => Some(initializer),
+            _ => None,
+        }
+    }
+    fn replaces_carrier_with_v1(&self, class: Class) -> bool {
+        self.replaced_carrier_v1().is_some() && self.evaluation.root_class() == Leaf::Value(class)
+    }
     pub(crate) fn is_trivial_scalar_rebind_v1(&self) -> bool {
         matches!(self.destination, BindingRebindDestinationV1::Integer | BindingRebindDestinationV1::Bool)
+            || self.replaces_carrier_with_v1(Class::I64)
     }
     pub(crate) fn is_text_residence(&self) -> bool {
         matches!(
@@ -53,7 +67,7 @@ impl CheckedBindingRebindFrameV1 {
                 | BindingRebindDestinationV1::TextRetiresScope { .. }
                 | BindingRebindDestinationV1::TextResidence(_)
                 | BindingRebindDestinationV1::TextLoopCarrier(_)
-        )
+        ) || self.replaces_carrier_with_v1(Class::String)
     }
     pub(crate) fn materializes_root(&self) -> bool {
         self.is_text_residence() && self.evaluation.owned_text_root_node_v1().is_none()
@@ -253,6 +267,13 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         {
             return Ok(None)
         }
+        BindingRebindDestinationV1::CarrierReplacement(_)
+            if prior_homes.iter().filter(|home| **home == LiveHomeV1::Stable(*target)).count() != 1
+                || !SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+                    .is_some_and(|(_, nested)| nested.is_empty()) =>
+        {
+            reject_rebind!("carrier-replacement-outside-straight-line");
+        }
         _ => {}
     }
     if !source.children_always_known_v1() {
@@ -323,6 +344,12 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         BindingRebindDestinationV1::DynamicLoopCarrier(_)
         | BindingRebindDestinationV1::DynamicLocal { .. }
         | BindingRebindDestinationV1::DynamicReplacement(_) => Class::Dynamic,
+        BindingRebindDestinationV1::CarrierReplacement(_) => match evaluation.root_class() {
+            Leaf::Value(Class::I64) => Class::I64,
+            // No lowering reads a straight-line Dynamic replacement yet.
+            Leaf::Value(Class::Dynamic) => reject_rebind!("carrier-replacement-dynamic-value"),
+            _ => Class::String,
+        },
         _ => Class::String,
     };
     let text = class == Class::String;
@@ -359,6 +386,12 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         if !supported {
             reject_rebind!("owned-result-destination");
         }
+    }
+    // A scalar installs nothing, so its Ends cannot wrap other temporaries.
+    if matches!(destination, BindingRebindDestinationV1::CarrierReplacement(_))
+        && class == Class::I64 && !evaluation.owned_result_nodes().is_empty()
+    {
+        reject_rebind!("carrier-replacement-scalar-with-temporaries");
     }
     let frame = CheckedBindingWriteV1::new(evaluation, *target, destination);
     let candidate = HomeExpressionPlanV1 {

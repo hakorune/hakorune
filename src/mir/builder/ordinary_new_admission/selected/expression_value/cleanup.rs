@@ -389,7 +389,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
             builder,
             expression,
             None,
-            None,
+            displaced.filter(|_| frame.replaced_carrier_v1().is_some()),
             frame.is_dynamic_rebind_v1(),
         );
     }
@@ -471,6 +471,8 @@ fn finish_body_continuation(
             Some(HomeCleanupActionV1::Invoke(InvokeOperation::String(
                 Operation::End { value } | Operation::EndIfOwned { value },
             ))) => Some(*value),
+            // A replaced carrier is no String residence; only its End runs.
+            Some(HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { .. })) => None,
             Some(_) => return Err(freeze("expression/residence-replacement-kind")),
             None => None,
         };
@@ -573,7 +575,7 @@ impl EmittedExpressionValueV1 {
                 None
             } else {
                 Some(InvokeOperation::String(Operation::Print {
-                    value: self.value.as_operand()?.clone(),
+                    value: frame.evaluation().borrowed_carrier_operand_v1(0, self.value.as_operand()?),
                 }))
             };
             emit_body_continuation(
