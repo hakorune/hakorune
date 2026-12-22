@@ -1,4 +1,5 @@
 use crate::ast::ASTNode;
+use crate::parser::ParserOrdinaryBoxSourceCoverageV1;
 
 use super::super::composite_source::{
     parser_composite_source_loan_from_statements, ParserCompositeSourceLoanRejectV1,
@@ -23,6 +24,7 @@ pub(crate) struct ParserNormalProgramSourceLoanV1<'source> {
     authority: &'source ParserNormalProgramSourceAuthorityV1,
     program: &'source ASTNode,
     statements: &'source [ASTNode],
+    ordinary_boxes: &'source ParserOrdinaryBoxSourceCoverageV1,
 }
 
 #[derive(Debug)]
@@ -40,6 +42,7 @@ pub(crate) struct ParserNormalProgramStatementLoanV1<'source> {
 pub(crate) fn with_parser_normal_program_source_loan<R>(
     disposition: &ParserNormalProgramSourceAuthorityDispositionV1,
     ast: &ASTNode,
+    ordinary_boxes: &ParserOrdinaryBoxSourceCoverageV1,
     callback: impl for<'source> FnOnce(ParserNormalProgramSourceLoanV1<'source>) -> R,
 ) -> Result<R, ParserNormalProgramSourceLoanRejectV1> {
     let ParserNormalProgramSourceAuthorityDispositionV1::Ready(authority) = disposition else {
@@ -68,6 +71,7 @@ pub(crate) fn with_parser_normal_program_source_loan<R>(
         authority,
         program: ast,
         statements,
+        ordinary_boxes,
     }))
 }
 
@@ -137,6 +141,11 @@ impl<'source> ParserNormalProgramSourceLoanV1<'source> {
 
     pub(crate) fn statement_count(&self) -> usize {
         self.statements.len()
+    }
+
+    /// The parser's Box declarations of the same Program.
+    pub(crate) fn ordinary_box_coverage(&self) -> &'source ParserOrdinaryBoxSourceCoverageV1 {
+        self.ordinary_boxes
     }
 
     /// Borrow the exact parser-owned Program only inside the existing HRTB
