@@ -198,8 +198,7 @@ pub(super) fn has_dynamic_local_initializer_v1(
     })
 }
 
-/// Keep the existing plain root literal path separate from a selected Static
-/// continuation's canonical root flow. This predicates source membership only.
+/// The body reaches its end without any explicit exit and returns no value.
 pub(super) fn falls_off_unit_body_v1(input: ResolvedOwnerLoweringInputV1<'_>) -> bool {
     crate::mir::resolved_control_flow::verify_function_completion_v1(input).is_ok_and(|completion| {
         !completion.returns_value()
@@ -208,6 +207,8 @@ pub(super) fn falls_off_unit_body_v1(input: ResolvedOwnerLoweringInputV1<'_>) ->
     })
 }
 
+/// Keep the existing plain root literal path separate from a selected Static
+/// continuation's canonical root flow. This predicates source membership only.
 pub(super) fn plain_main_integer_result_v1(
     input: ResolvedOwnerLoweringInputV1<'_>,
     is_main: bool,
