@@ -45,15 +45,17 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 }
             }
             if binary.operator() != crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Add
-                || loan.normal_result_v1() != Some(Normal::OwnedStringValue)
+                || !matches!(loan.normal_result_v1(), Some(Normal::OwnedStringValue
+                    | Normal::SelfContainedNonAliasingDynamicCarrier))
             {
                 continue;
             }
             if !Rc::ptr_eq(loan.source(), frame.source()) {
                 return Err(freeze("print-expression/add-source"));
             }
-            let Some(EvaluatedExpressionValueV1::Operand(Operand::OwnedString(result))) =
-                self.values.get(index).and_then(Option::as_ref)
+            let Some(EvaluatedExpressionValueV1::Operand(
+                Operand::OwnedString(result) | Operand::DynamicCarrier(result),
+            )) = self.values.get(index).and_then(Option::as_ref)
             else {
                 return Err(freeze("print-expression/add-values"));
             };
@@ -65,8 +67,9 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 unreachable!()
             };
             let invoke = self.require_unique(|row| matches!(row,
-                MirInstruction::Invoke { operation: InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::Add { .. }), normal_landing, .. }
-                    if *normal_landing == normal.0))?;
+                MirInstruction::Invoke { operation, normal_landing, .. }
+                    if *normal_landing == normal.0 && operation.borrowed_text_operation_v1().is_some_and(|operation|
+                        matches!(*operation, crate::mir::instruction::StringInvokeOperation::Add { .. }))))?;
             if invoke.0 != invoke_block {
                 return Err(freeze("print-expression/add-producer"));
             }

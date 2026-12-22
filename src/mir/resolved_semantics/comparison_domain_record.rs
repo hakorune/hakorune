@@ -1,5 +1,6 @@
-//! Resolve's one record of the comparison-domain law for a function: every
-//! comparison site with the law's answer (permitted, refused, undetermined).
+//! Resolve's one record of the operand-domain law for a function: every
+//! comparison site with the law's answer (permitted, refused, undetermined),
+//! and every `+` whose fixed operand pair is a type error.
 //! The record is built from the function's own resolved source, so it exists
 //! for every function whether or not a lifecycle walk kept a root flow; a
 //! Local the source leaves open takes the class that walk observed, if any.
@@ -18,7 +19,11 @@ pub(crate) type RefusedComparisonV1 =
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ComparisonDomainRecordV1 {
     verdicts: BTreeMap<SourceExprSiteV1, ComparisonDomainVerdictV1>,
+    additions: BTreeMap<SourceExprSiteV1, RefusedAdditionV1>,
 }
+
+/// A `+` whose right side is String while the left side is a fixed other class.
+pub(crate) type RefusedAdditionV1 = (DynamicOperatorValueClassV1, DynamicOperatorValueClassV1);
 
 impl ComparisonDomainRecordV1 {
     pub(crate) fn of(
@@ -41,7 +46,22 @@ impl ComparisonDomainRecordV1 {
                 Some((binary.site().clone(), verdict))
             })
             .collect();
-        Self { verdicts }
+        let additions = source
+            .binaries()
+            .filter(|binary| binary.operator() == super::ResolvedBinaryOperatorV1::Add)
+            .filter_map(|binary| {
+                use DynamicOperatorValueClassV1 as Class;
+                let (left, right) = (class(binary.lhs())?, class(binary.rhs())?);
+                (right == Class::String && !matches!(left, Class::String | Class::Dynamic))
+                    .then(|| (binary.site().clone(), (left, right)))
+            })
+            .collect();
+        Self { verdicts, additions }
+    }
+
+    /// The first refused `+` of the function, by source site.
+    pub(crate) fn first_refused_addition(&self) -> Option<RefusedAdditionV1> {
+        self.additions.values().next().copied()
     }
 
     /// The first refused ordering of the function, by source site.

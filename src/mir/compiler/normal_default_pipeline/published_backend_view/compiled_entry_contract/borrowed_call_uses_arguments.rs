@@ -372,11 +372,10 @@ impl FunctionUses {
         let mut seen = BTreeSet::new();
         for (coordinate, instruction) in indexed {
             let string_read = match instruction {
-                MirInstruction::Invoke { operation: InvokeOperation::String(operation), .. }
-                    if matches!(operation, crate::mir::instruction::StringInvokeOperation::Add { .. }
+                MirInstruction::Invoke { operation, .. } => operation.borrowed_text_operation_v1()
+                    .filter(|operation| matches!(**operation, crate::mir::instruction::StringInvokeOperation::Add { .. }
                         | crate::mir::instruction::StringInvokeOperation::Compare { .. }
-                        | crate::mir::instruction::StringInvokeOperation::Materialize { .. }) =>
-                    Some(operation),
+                        | crate::mir::instruction::StringInvokeOperation::Materialize { .. })),
                 _ => None,
             };
             if let Some(operation) = string_read {

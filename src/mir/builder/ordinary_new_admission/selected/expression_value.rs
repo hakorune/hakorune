@@ -4,7 +4,6 @@ use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
 use super::*;
 use crate::mir::dynamic_operator_contract::{
     DynamicOperatorFamilyV1 as OperatorFamily, DynamicOperatorNormalResultV1 as ResultKind,
-    DynamicOperatorValueClassV1 as OperatorClass,
 };
 use crate::mir::instruction::{StringInvokeOperand as Operand, StringInvokeOperation as Operation};
 use crate::mir::normal_callable_semantic_package::{EmittedDynamicInvocationCallProjectionV1, EmittedLexicalCallProjectionV1, ExpressionReferenceReadV1, CallValidationContextV1, ExpressionCallTransientPrefixV1};
@@ -589,48 +588,31 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     }
                     ResultKind::SelfContainedNonAliasingDynamicCarrier => {
                         let envelope = operation.single_envelope().ok_or_else(|| freeze("print-expression/operator-envelope"))?;
-                        let domain = envelope.domain();
-                        if domain.left() != OperatorClass::Dynamic
-                            || domain.right() != OperatorClass::I64
-                        {
-                            return Err(freeze("print-expression/dynamic-add-contract"));
+                        if !frame.owned_result_nodes().contains(&index) {
+                            return Err(freeze("print-expression/dynamic-operator-contract"));
                         }
-                        match domain.family() {
-                            OperatorFamily::Add if !frame.owned_result_nodes().contains(&index) => {
-                                let (Operand::Dynamic(lhs), Operand::NormalInteger(rhs)) = (&left, &right) else {
-                                    return Err(freeze("print-expression/dynamic-add-operands"));
-                                };
-                                let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
-                                let value = builder.next_value_id();
-                                let binding = (block, MirInstruction::BinOp {
-                                    dst: value, op: crate::mir::BinaryOp::Add, lhs: *lhs, rhs: *rhs,
-                                });
-                                builder.emit_instruction(binding.1.clone())?;
-                                bindings.push(binding);
-                                Operand::Dynamic(value)
+                        let operation = match envelope.domain().family() {
+                            OperatorFamily::Add => {
+                                let [left, right] = frame.dynamic_add_operands_v1(binary, left, right);
+                                InvokeOperation::DynamicAdd { left, right }
                             }
-                            OperatorFamily::Sub if frame.owned_result_nodes().contains(&index) => {
+                            OperatorFamily::Sub => {
                                 let (Operand::Dynamic(lhs) | Operand::DynamicCarrier(lhs), Operand::NormalInteger(rhs)) = (&left, &right) else {
                                     return Err(freeze("print-expression/dynamic-sub-operands"));
                                 };
-                                let pending = FaultCleanupPlanV1::pending(&temporaries,
-                    if root_cleanup.is_some() { &[] } else { &homes })?;
-                                let (value, result, _) = emit_scalar_operation_with_pending_v1(
-                                    builder,
-                                    &mut writer,
-                                    InvokeOperation::DynamicCarrierSubI64 { carrier: *lhs, rhs: *rhs },
-                                    require_fault_frame()?,
-                                    &pending,
-                                    &mut bindings,
-                                )?;
-                                if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
-                                    return Err(freeze("print-expression/dynamic-sub-result"));
-                                }
-                                temporaries.push((index, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
-                                Operand::DynamicCarrier(value)
+                                InvokeOperation::DynamicCarrierSubI64 { carrier: *lhs, rhs: *rhs }
                             }
                             _ => return Err(freeze("print-expression/dynamic-operator-contract")),
+                        };
+                        let pending = FaultCleanupPlanV1::pending(&temporaries,
+                            if root_cleanup.is_some() { &[] } else { &homes })?;
+                        let (value, result, _) = emit_scalar_operation_with_pending_v1(
+                            builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
+                        if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
+                            return Err(freeze("print-expression/dynamic-operator-result"));
                         }
+                        temporaries.push((index, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
+                        Operand::DynamicCarrier(value)
                     }
                     _ => return Err(freeze("print-expression/operator-result")),
                 }

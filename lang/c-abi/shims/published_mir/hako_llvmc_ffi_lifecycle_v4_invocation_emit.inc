@@ -29,6 +29,7 @@ static void lv4_invocation_declarations(FILE* f) {
       "declare i32 @\"nyash.dynamic.checked_borrowed_integer_v1\"(ptr, i64, i32, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_materialize_borrowed_v1\"(ptr, i64, i32, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_sub_i64_v1\"(ptr, i64, i64, i64, ptr)\n"
+      "declare i32 @\"nyash.dynamic.checked_add_v1\"(ptr, i64, ptr, ptr, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_publish_text_or_null_v1\"(ptr, i64, i64, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.checked_is_null_v1\"(ptr, i64, i64, ptr)\n"
       "declare i32 @\"nyash.dynamic.scalar_equal_v1\"(ptr, i32, i32, i64, i32, i32, i64)\n"
@@ -48,6 +49,10 @@ static void lv4_invocation_alloca(FILE* f, yyjson_val* op, uint32_t block) {
   } else if (lv4_is(op, "kind", "dynamic_carrier_integer") ||
       lv4_is(op, "kind", "dynamic_borrowed_integer")) {
     fprintf(f, "  %%dynint%u = alloca i64, align 8\n", block);
+  } else if (lv4_is(op, "kind", "dynamic_add")) {
+    fprintf(f, "  %%strarg%u_0 = alloca %%nyrt.string.operand, align 8\n"
+        "  %%strarg%u_1 = alloca %%nyrt.string.operand, align 8\n"
+        "  %%dynout%u = alloca i64, align 8\n", block, block, block);
   } else if (lv4_is(op, "kind", "dynamic_carrier_sub_i64") ||
       lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
     fprintf(f, "  %%dynout%u = alloca i64, align 8\n", block);
@@ -146,7 +151,7 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
       lv4_is(op, "kind", "dynamic_carrier_integer") ||
       lv4_is(op, "kind", "dynamic_borrowed_integer") ||
       lv4_is(op, "kind", "dynamic_materialize_borrowed") ||
-      lv4_is(op, "kind", "dynamic_carrier_sub_i64") ||
+      lv4_is(op, "kind", "dynamic_carrier_sub_i64") || lv4_is(op, "kind", "dynamic_add") ||
       lv4_is(op, "kind", "dynamic_carrier_end"))) return -1;
   site = yyjson_get_uint(yyjson_obj_get(op, "site"));
   if (lv4_is(op, "kind", "dynamic_invoke")) {
@@ -226,6 +231,17 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
         "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
         "  br label %%%s\n",
         block, checked, site, tag, payload, materializes ? "dynout" : "dynint", block,
+        block, block, fault, block, normal);
+    return !ferror(f);
+  }
+  if (lv4_is(op, "kind", "dynamic_add")) {
+    lv4_string_operand_emit(f, yyjson_obj_get(op, "left"), function, block, 0);
+    lv4_string_operand_emit(f, yyjson_obj_get(op, "right"), function, block, 1);
+    fprintf(f,
+        "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_add_v1\"(ptr %%frame, i64 %llu, ptr %%strarg%u_0, ptr %%strarg%u_1, ptr %%dynout%u)\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
+        "  br label %%%s\n",
+        block, site, block, block, block,
         block, block, fault, block, normal);
     return !ferror(f);
   }

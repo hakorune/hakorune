@@ -155,7 +155,8 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_dynamic_
         match operation {
             InvokeOperation::DynamicInvocation(_)
             | InvokeOperation::DynamicArrayGet { .. }
-            | InvokeOperation::DynamicCarrierSubI64 { .. } => true,
+            | InvokeOperation::DynamicCarrierSubI64 { .. }
+            | InvokeOperation::DynamicAdd { .. } => true,
             InvokeOperation::Call {
                 result: result @ (crate::mir::instruction::InvokeCallResultKind::NullableText | crate::mir::instruction::InvokeCallResultKind::OwnedDynamicCarrier),
                 ..

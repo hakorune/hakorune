@@ -6,17 +6,27 @@ use super::{
     VerifiedDynamicOperatorExecutionEnvelopeV1,
 };
 
-const ADD_DYNAMIC_I64: VerifiedDynamicOperatorExecutionEnvelopeV1 =
+/// `+` with a Dynamic side decides integer addition or concatenation at run
+/// time; its Normal value is always one independent carrier.
+const fn checked_dynamic_add_v1(
+    left: DynamicOperatorValueClassV1,
+    right: DynamicOperatorValueClassV1,
+) -> VerifiedDynamicOperatorExecutionEnvelopeV1 {
     VerifiedDynamicOperatorExecutionEnvelopeV1::sealed(
-        DynamicOperatorDomainV1::new(
-            DynamicOperatorFamilyV1::Add,
-            DynamicOperatorValueClassV1::Dynamic,
-            DynamicOperatorValueClassV1::I64,
-        ),
+        DynamicOperatorDomainV1::new(DynamicOperatorFamilyV1::Add, left, right),
         DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier,
         DynamicOperatorSuspensionV1::MaySuspend,
         Some(DynamicCarrierLifecycleObligationV1::EndExactlyOnceUnlessForwarded),
-    );
+    )
+}
+const ADD_DYNAMIC_I64: VerifiedDynamicOperatorExecutionEnvelopeV1 = checked_dynamic_add_v1(
+    DynamicOperatorValueClassV1::Dynamic, DynamicOperatorValueClassV1::I64);
+const ADD_I64_DYNAMIC: VerifiedDynamicOperatorExecutionEnvelopeV1 = checked_dynamic_add_v1(
+    DynamicOperatorValueClassV1::I64, DynamicOperatorValueClassV1::Dynamic);
+const ADD_DYNAMIC_STRING: VerifiedDynamicOperatorExecutionEnvelopeV1 = checked_dynamic_add_v1(
+    DynamicOperatorValueClassV1::Dynamic, DynamicOperatorValueClassV1::String);
+const ADD_DYNAMIC_DYNAMIC: VerifiedDynamicOperatorExecutionEnvelopeV1 = checked_dynamic_add_v1(
+    DynamicOperatorValueClassV1::Dynamic, DynamicOperatorValueClassV1::Dynamic);
 
 const SUB_DYNAMIC_I64: VerifiedDynamicOperatorExecutionEnvelopeV1 =
     VerifiedDynamicOperatorExecutionEnvelopeV1::sealed(
@@ -410,6 +420,21 @@ pub(crate) const fn issue_dynamic_operator_execution_envelope_v1(
             DynamicOperatorValueClassV1::Dynamic,
             DynamicOperatorValueClassV1::I64,
         ) => Ok(&ADD_DYNAMIC_I64),
+        (
+            DynamicOperatorFamilyV1::Add,
+            DynamicOperatorValueClassV1::I64,
+            DynamicOperatorValueClassV1::Dynamic,
+        ) => Ok(&ADD_I64_DYNAMIC),
+        (
+            DynamicOperatorFamilyV1::Add,
+            DynamicOperatorValueClassV1::Dynamic,
+            DynamicOperatorValueClassV1::String,
+        ) => Ok(&ADD_DYNAMIC_STRING),
+        (
+            DynamicOperatorFamilyV1::Add,
+            DynamicOperatorValueClassV1::Dynamic,
+            DynamicOperatorValueClassV1::Dynamic,
+        ) => Ok(&ADD_DYNAMIC_DYNAMIC),
         (
             DynamicOperatorFamilyV1::Sub,
             DynamicOperatorValueClassV1::Dynamic,

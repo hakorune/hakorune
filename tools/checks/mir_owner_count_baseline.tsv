@@ -8,7 +8,7 @@ emitted_projection_types	4
 dominator_calls	32
 predecessor_calls	5
 analysis_function_references	0
-raw_binop_constructors	11
+raw_binop_constructors	10
 raw_compare_constructors	9
 raw_unaryop_constructors	2
 qualified_alias_constructor_candidates	2
@@ -24,7 +24,7 @@ object_actual_phase_owners	1
 shape_len_literal_compares	209
 shape_len_matches	0
 shape_exact_slice_patterns	207
-shape_nested_matches	96
+shape_nested_matches	95
 builder_branch_terminator_writers	1
 static_incoming_source_entries	1
 branch_binding_join_entries	1

@@ -33,6 +33,7 @@ pub(super) fn qualify_comparison_operation_v1(
     index: usize,
     classes: &[Leaf],
     cores: &std::collections::BTreeMap<usize, crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1>,
+    operations: &[Rc<CheckedExpressionOperationLoanV1>],
     references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
 ) -> Option<Rc<CheckedExpressionOperationLoanV1>> {
     let binary = source.nodes()[index].binary()?;
@@ -50,7 +51,7 @@ pub(super) fn qualify_comparison_operation_v1(
     let (lhs, rhs) = (class(binary.lhs()), class(binary.rhs()));
     let finite = |site| source.nodes().iter().position(|node| node.site() == site)
         .filter(|node| cores.get(node).map_or(true, |core| core.matches_plan(source, *node)))
-        .is_some_and(|node| super::references::node_result_finite_v1(node, cores, references));
+        .is_some_and(|node| super::references::node_result_finite_v1(node, cores, operations, references));
     let envelope = if lhs == Some(DynamicOperatorValueClassV1::Dynamic)
         && rhs == Some(DynamicOperatorValueClassV1::Dynamic)
     {
@@ -319,7 +320,7 @@ pub(super) fn qualify_expression_operations_v1(
                     continue;
                 }
             }
-            operations.push(qualify_comparison_operation_v1(source, index, classes, cores, references)?);
+            operations.push(qualify_comparison_operation_v1(source, index, classes, cores, &operations, references)?);
             continue;
         }
         let (lhs, rhs) = (
@@ -421,8 +422,8 @@ pub(super) fn qualify_expression_operations_v1(
             }
         }
         let result = envelopes.first()?.normal_result();
-        if result == DynamicOperatorNormalResultV1::OwnedStringValue
-            || family == DynamicOperatorFamilyV1::Sub
+        if matches!(result, DynamicOperatorNormalResultV1::OwnedStringValue
+            | DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier)
         {
             owned_results.push(index);
         }

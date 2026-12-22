@@ -184,11 +184,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         .ok_or_else(|| freeze("print-expression/add-invoke"))?;
                     ordered.extend([invoke.clone(), result.clone()]);
                 }
-                Some(Operand::Dynamic(value)) => {
-                    ordered.push(self.dynamic_add_original_v1(index, *value)?);
-                }
                 Some(Operand::DynamicCarrier(value)) => {
-                    ordered.extend(self.dynamic_sub_original_v1(index, *value)?);
+                    ordered.extend(self.dynamic_operator_original_v1(index, *value)?);
                 }
                 _ => {}
             }

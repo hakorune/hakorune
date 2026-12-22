@@ -428,3 +428,23 @@ outcome   = Normal(TrivialBool); no TypeError; no End obligation of its own
 A physical value that contradicts the source proof is an InvalidContract and
 writes no result. Two Boxes compare by identity (`types.md` section 4.3) and are
 not admitted through this contract.
+
+## Checked Dynamic `+`
+
+A `+` with a Dynamic side, whose left side is not a proven String, is decided at
+run time. It is one checked operation, `dynamic_add`.
+
+```text
+order     = left operand once, then right operand once
+operands  = borrowed; each stays live under its holder's End obligation
+Integer + Integer = Integer addition (wraps on overflow)
+String left       = concatenation; the right side is shown as in checked String `+`
+otherwise         = TypeError (missing on either side, Integer + String, Bool)
+Normal    = one independent owned carrier, ended exactly once
+Fault     = no result and no rebind
+```
+
+A left side proven String keeps the checked String concatenation above and owns
+a String. A fixed pair that can only be a TypeError with a String on the right
+(`1 + "a"`) is refused at compile time as
+`addition/operand-domain-unsupported`.

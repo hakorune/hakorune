@@ -192,16 +192,6 @@ fn unsupported_domains_fail_without_fallback() {
             DynamicOperatorValueClassV1::String,
         ),
         (
-            DynamicOperatorFamilyV1::Add,
-            DynamicOperatorValueClassV1::Dynamic,
-            DynamicOperatorValueClassV1::Dynamic,
-        ),
-        (
-            DynamicOperatorFamilyV1::Add,
-            DynamicOperatorValueClassV1::I64,
-            DynamicOperatorValueClassV1::Dynamic,
-        ),
-        (
             DynamicOperatorFamilyV1::Mul,
             DynamicOperatorValueClassV1::String,
             DynamicOperatorValueClassV1::String,
@@ -226,6 +216,24 @@ fn unsupported_domains_fail_without_fallback() {
             issue(domain.0, domain.1, domain.2),
             Err(DynamicOperatorEnvelopeIssueV1::UnsupportedDomain)
         );
+    }
+}
+
+/// A `+` with a Dynamic side that is not a String left is decided at run time.
+#[test]
+fn dynamic_add_pairs_issue_one_checked_carrier_contract() {
+    use DynamicOperatorValueClassV1 as Class;
+    for (left, right) in [
+        (Class::Dynamic, Class::I64),
+        (Class::I64, Class::Dynamic),
+        (Class::Dynamic, Class::String),
+        (Class::Dynamic, Class::Dynamic),
+    ] {
+        let envelope = issue(DynamicOperatorFamilyV1::Add, left, right).unwrap();
+        assert_eq!(envelope.normal_result(),
+            DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier);
+        assert_eq!(envelope.lifecycle(),
+            Some(DynamicCarrierLifecycleObligationV1::EndExactlyOnceUnlessForwarded));
     }
 }
 

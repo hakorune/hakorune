@@ -265,7 +265,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     }
                     value
                 }
-                InvokeOperation::DynamicCarrierSubI64 { .. } => {
+                InvokeOperation::DynamicCarrierSubI64 { .. } | InvokeOperation::DynamicAdd { .. } => {
                     let mut values = self.frame.operations().iter().filter_map(|loan| {
                         let node = loan.node();
                         let value = self
@@ -278,7 +278,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                         else {
                             return None;
                         };
-                        let [invoke, _] = self.dynamic_sub_original_v1(node, *result).ok()?;
+                        let [invoke, _] = self.dynamic_operator_original_v1(node, *result).ok()?;
                         let actual = match finishing {
                             Some(boundary) => boundary.binding(invoke.0, &invoke.1).ok()??,
                             None => invoke,
@@ -287,7 +287,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     });
                     let value = values.next();
                     if values.next().is_some() {
-                        return Err(freeze("dynamic-expression/sub-source-ambiguous"));
+                        return Err(freeze("dynamic-expression/operator-source-ambiguous"));
                     }
                     value
                 }
@@ -297,6 +297,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 operation,
                 InvokeOperation::DynamicArrayGet { .. }
                     | InvokeOperation::DynamicCarrierSubI64 { .. }
+                    | InvokeOperation::DynamicAdd { .. }
                     | InvokeOperation::DynamicMaterializeBorrowed { .. }
             ) && dynamic_result.is_none()
             {

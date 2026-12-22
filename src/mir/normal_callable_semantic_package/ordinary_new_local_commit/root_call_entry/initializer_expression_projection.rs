@@ -186,6 +186,14 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             };
             return expression.core_normal_binding_v1(&operation, self.value());
         }
+        if self.frame().evaluation().operations().iter().any(|operation| operation.node() == 0) {
+            // A checked operator owns its result: its own Invoke is the source.
+            let expression = self.expression();
+            expression.dynamic_operator_original_v1(0, self.value())?;
+            return expression.require_unique(|row| {
+                matches!(row, MirInstruction::InvokeNormalResult { dst, .. } if *dst == self.value())
+            });
+        }
         let Some(root) = self.frame().source().nodes().first() else {
             return Err(freeze("initializer-expression/dynamic-source-root"));
         };

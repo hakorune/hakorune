@@ -555,7 +555,7 @@ fn verify_dynamic_add_source_v2(
         .and_then(|index| frame.class(index));
     if binary.operator() != Op::Add
         || frame.class(node) != Some(Leaf::Value(Value::Dynamic))
-        || frame.owned_result_nodes().contains(&node)
+        || !frame.owned_result_nodes().contains(&node)
         || class_at(binary.lhs()) != Some(Leaf::Value(Value::Dynamic))
         || class_at(binary.rhs()) != Some(Leaf::Value(Value::I64))
     {

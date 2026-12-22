@@ -104,6 +104,7 @@ pub(super) fn referenced_objects(
                             | InvokeOperation::DynamicBorrowedInteger { .. }
                             | InvokeOperation::DynamicMaterializeBorrowed { .. }
                             | InvokeOperation::DynamicCarrierSubI64 { .. }
+                            | InvokeOperation::DynamicAdd { .. }
                             | InvokeOperation::DynamicCarrierEnd { .. }
                             | InvokeOperation::DynamicCarrierArray(_) => {}
                             InvokeOperation::IntrinsicArrayNew { .. }
