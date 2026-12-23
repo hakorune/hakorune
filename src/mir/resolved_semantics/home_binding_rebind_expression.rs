@@ -118,8 +118,14 @@ impl CheckedBindingRebindFrameV1 {
         self.is_lexical_dynamic_rebind_v1()
             && (self.retains_dynamic_root_v2() || self.moved_dynamic_initializer_v2().is_some())
     }
+    /// A straight-line write of a Dynamic value over the initializer's carrier.
+    fn replaces_carrier_with_dynamic_v1(&self) -> bool {
+        self.replaces_carrier_with_v1(Class::Dynamic)
+    }
     pub(crate) fn previous_dynamic_home_v2(&self) -> Option<LiveHomeV1> {
         match &self.destination {
+            BindingRebindDestinationV1::CarrierReplacement(_) if self.replaces_carrier_with_dynamic_v1() =>
+                Some(LiveHomeV1::Stable(self.target())),
             BindingRebindDestinationV1::DynamicReplacement(previous) =>
                 Some(LiveHomeV1::DynamicRebind(Rc::clone(previous))),
             _ => None,
@@ -131,6 +137,7 @@ impl CheckedBindingRebindFrameV1 {
     pub(crate) fn is_lexical_dynamic_rebind_v1(&self) -> bool {
         matches!(self.destination, BindingRebindDestinationV1::DynamicLocal { .. }
             | BindingRebindDestinationV1::DynamicReplacement(_))
+            || self.replaces_carrier_with_dynamic_v1()
     }
     pub(crate) fn owned_dynamic_loop_carrier_v2(&self) -> Option<&Rc<LoopHeaderValueBasisV1>> {
         match &self.destination {
@@ -346,8 +353,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         | BindingRebindDestinationV1::DynamicReplacement(_) => Class::Dynamic,
         BindingRebindDestinationV1::CarrierReplacement(_) => match evaluation.root_class() {
             Leaf::Value(Class::I64) => Class::I64,
-            // No lowering reads a straight-line Dynamic replacement yet.
-            Leaf::Value(Class::Dynamic) => reject_rebind!("carrier-replacement-dynamic-value"),
+            Leaf::Value(Class::Dynamic) => Class::Dynamic,
             _ => Class::String,
         },
         _ => Class::String,
@@ -367,6 +373,10 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             BindingRebindDestinationV1::DynamicReplacement(_) => {
                 reject_rebind!("owned-result-destination");
             }
+            // An alias owns no result to take the replaced carrier's place.
+            BindingRebindDestinationV1::CarrierReplacement(_) if class == Class::Dynamic => {
+                reject_rebind!("owned-result-destination");
+            }
             _ => {}
         }
     }
@@ -375,7 +385,8 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     if !text && evaluation.owned_result_nodes().contains(&0) {
         let supported = match &destination {
             BindingRebindDestinationV1::DynamicLocal { .. }
-            | BindingRebindDestinationV1::DynamicReplacement(_) => true,
+            | BindingRebindDestinationV1::DynamicReplacement(_)
+            | BindingRebindDestinationV1::CarrierReplacement(_) => true,
             BindingRebindDestinationV1::DynamicLoopCarrier(basis) => match basis.entry_producer() {
                 SourceLoopValueProducerV1::Dynamic(entry) => entry.invocation_home_v1()
                     .is_some_and(|home| prior_homes.contains(&LiveHomeV1::Stable(home))),

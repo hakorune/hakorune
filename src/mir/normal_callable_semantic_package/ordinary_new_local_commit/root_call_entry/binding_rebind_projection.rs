@@ -357,6 +357,11 @@ impl OrdinaryNewClaimLedgerV1 {
         packet: Rc<ExpressionEmissionV1<BindingRebindExpressionContractV1>>,
         bindings: Vec<Binding>,
     ) -> Result<PreparedLifecyclePrefixBindingGroupV1<'_>, String> {
+        if packet.contract.frame.owns_lexical_dynamic_v2() && packet.contract.frame.retains_dynamic_root_v2() {
+            let frame = &packet.contract.frame;
+            let site = OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());
+            self.rebound_carriers.borrow_mut().insert(site, packet.value());
+        }
         self.prepare_local_call_binding_group(
             packet.contract.frame.source().owner(),
             RootLifecyclePrefixBindingGroupV1::new_rebind(packet, bindings)?,

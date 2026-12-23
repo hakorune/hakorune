@@ -72,10 +72,16 @@ impl CheckedExpressionReferenceV1 {
     /// Follow a local carrier to the evaluation that produced its value. An
     /// alias has no Core of its own and asks the read it was made from.
     fn original_result_finite_v1(&self) -> bool {
-        let Self::DynamicInvocationResult(frame) = self else {
-            return false;
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        let evaluation = match self {
+            Self::DynamicInvocationResult(frame) => frame.evaluation(),
+            // A straight-line rebinding holds what its right-hand side made.
+            Self::LoopDynamic(read) => match read.producer() {
+                Producer::BindingRebind(frame) if frame.is_lexical_dynamic_rebind_v1() => frame.evaluation(),
+                _ => return false,
+            },
+            _ => return false,
         };
-        let evaluation = frame.evaluation();
         node_result_finite_v1(0, evaluation.cores(), evaluation.operations(), evaluation.references())
     }
     pub(crate) fn is_static_argument_local_carrier_v1(&self) -> bool {

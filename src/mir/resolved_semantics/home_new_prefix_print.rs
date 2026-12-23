@@ -70,6 +70,7 @@ pub(super) fn observe<E>(
             use super::CheckedExpressionReferenceV1 as Reference;
             locals.dynamic_invocation_result_reference_v1(site)
                 .map(Reference::DynamicInvocationResult)
+                .or_else(|| locals.loop_dynamic_reference_v1(site).map(Reference::LoopDynamic))
         },
         &mut |site| super::field_read::expression_field_read_request(input, &source, site, locals),
         &field_seeds,

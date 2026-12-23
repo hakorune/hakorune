@@ -154,13 +154,13 @@ impl OrdinaryNewClaimLedgerV1 {
                     // The move changes who owes the End.
                     return initializer_carrier_end_v1(&self.local_commits.borrow(), initializer).map(Some);
                 }
-                CallValidationContextV1::Lowering(self)
-                    .with_original_rebind_v1(frame, |packet| {
-                        if !frame.owns_lexical_dynamic_v2() {
-                            return Err(freeze("rebind-expression/dynamic-carrier-source"));
-                        }
-                        Ok(Some(HomeCleanupActionV1::dynamic_end(packet.value(), None)))
-                    })
+                if !frame.owns_lexical_dynamic_v2() {
+                    return Err(freeze("rebind-expression/dynamic-carrier-source"));
+                }
+                let site = OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());
+                let carrier = *self.rebound_carriers.borrow().get(&site)
+                    .ok_or_else(|| freeze("rebind-expression/packet-missing"))?;
+                Ok(Some(HomeCleanupActionV1::dynamic_end(carrier, None)))
             }
             LiveHomeV1::DynamicBranch(source) => {
                 let point = self.branch_dynamic_observation_v1(source)?;

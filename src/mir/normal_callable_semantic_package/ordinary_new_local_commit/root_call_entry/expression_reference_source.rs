@@ -265,6 +265,43 @@ pub(super) fn loop_text_reference_relation_v1(
     }
     Ok(std::rc::Rc::clone(point.relation()))
 }
+/// The source of one Dynamic lexical read. A straight-line rebinding that owns
+/// its result is read from that acquisition; every other producer is a join.
+pub(super) fn loop_dynamic_producer_v1(
+    plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
+    node: usize,
+    source: &crate::mir::resolved_semantics::home_new_prefix::LoopDynamicReadV1,
+    read: &ExactLexicalReadV1,
+    context: CallValidationContextV1<'_>,
+    function: &MirFunction,
+    finishing: Option<&Finished>,
+) -> Result<ReferenceProducerV1, String> {
+    use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Source;
+    let Source::BindingRebind(frame) = source.producer() else {
+        return loop_dynamic_reference_relation_v1(plan, node, source, read, context, function, finishing)
+            .map(ReferenceProducerV1::Phi);
+    };
+    if !frame.retains_dynamic_root_v2() || frame.is_dynamic_loop_carrier_v1() {
+        return loop_dynamic_reference_relation_v1(plan, node, source, read, context, function, finishing)
+            .map(ReferenceProducerV1::Phi);
+    }
+    if !source.matches_source_node(plan, node) {
+        return Err(freeze("source-loop/dynamic-point-binding"));
+    }
+    ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+        source.binding(), source.producer(), read.binding_observation_v2(), context, function, finishing,
+    )?;
+    let mut definition = None;
+    context.with_original_rebind_v1(frame, |packet| {
+        definition = Some(packet.expression().require_unique(|row| matches!(row,
+            MirInstruction::InvokeNormalResult { dst, .. } if *dst == packet.value()))?.clone());
+        Ok(())
+    })?;
+    definition
+        .map(ReferenceProducerV1::Definition)
+        .ok_or_else(|| freeze("source-loop/dynamic-rebind-producer"))
+}
+
 pub(super) fn loop_dynamic_reference_relation_v1(
     plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     node: usize,
@@ -383,9 +420,6 @@ pub(super) fn reference_operand(
             if !original.matches_source_node(frame.source(), node) {
                 return Err(freeze("source-loop/dynamic-point-binding"));
             }
-            let ReferenceProducerV1::Phi(relation) = producer else {
-                return Err(freeze("source-loop/dynamic-point-binding"));
-            };
             let value = read
                 .value_for(
                     frame.source().owner(),
@@ -393,8 +427,12 @@ pub(super) fn reference_operand(
                     original.binding(),
                 )
                 .map_err(|error| error.to_string())?;
-            if relation.values().0 != value {
-                return Err(freeze("source-loop/dynamic-point-value"));
+            match producer {
+                ReferenceProducerV1::Phi(relation) if relation.values().0 == value => {}
+                // `loop_dynamic_producer_v1` proved the rebinding's acquisition.
+                ReferenceProducerV1::Definition(_) if matches!(original.producer(),
+                    crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1::BindingRebind(_)) => {}
+                _ => return Err(freeze("source-loop/dynamic-point-value")),
             }
             Ok(Operand::Dynamic(value))
         }
