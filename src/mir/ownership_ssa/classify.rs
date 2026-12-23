@@ -187,6 +187,12 @@ pub(super) fn classify(
                                     | MirInstruction::UnaryOp { .. }
                                     | MirInstruction::Compare { .. }
                                     | MirInstruction::NullCompare { .. }
+                                    // Text reads borrow their operands and
+                                    // answer a Bool or an Integer.
+                                    | MirInstruction::StringCompare { .. }
+                                    | MirInstruction::StringLength { .. }
+                                    | MirInstruction::StringIndexOf { .. }
+                                    | MirInstruction::StringSearch { .. }
                                     | MirInstruction::Copy { .. }
                                     | MirInstruction::FaultFrameEnter { .. }
                                     | MirInstruction::ObjectFieldGet { .. }
