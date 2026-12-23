@@ -18,7 +18,10 @@ pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Res
     let home = prepared.group.text_residence_v1();
     let dynamic_carrier = prepared.group.dynamic_carrier_residence_v1();
     let shared = prepared.group.shared_initializer_v1();
-    let mut homes = if home.is_some() || dynamic_carrier.is_some() || shared.is_some() {
+    let rebound = prepared.group.rebind().filter(|packet|
+        packet.frame().owns_lexical_dynamic_v2() && packet.frame().retains_dynamic_root_v2())
+        .map(|packet| packet.value());
+    let mut homes = if home.is_some() || dynamic_carrier.is_some() || shared.is_some() || rebound.is_some() {
         Some(ledger.local_commits.borrow_mut())
     } else {
         None
@@ -111,7 +114,14 @@ pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Res
     {
         return Err(freeze("local-call-binding-preflight-stale"));
     }
+    if rebound.is_some() && homes.as_ref().is_some_and(|rows| rows.contains_key(prepared.group.site())) {
+        return Err(freeze("initializer-expression/home-publication-conflict"));
+    }
     // All checks precede both mutations, with both destination maps borrowed.
+    if let (Some(value), Some(homes)) = (rebound, &mut homes) {
+        homes.insert(prepared.group.site().clone(),
+            LocalCommitV1::ReboundCarrier { owner: prepared.owner, value });
+    }
     if let (Some(packet), Some(homes)) = (home, &mut homes) {
         homes.insert(
             prepared.group.site().clone(),

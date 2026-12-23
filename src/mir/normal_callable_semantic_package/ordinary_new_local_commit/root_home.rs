@@ -158,8 +158,11 @@ impl OrdinaryNewClaimLedgerV1 {
                     return Err(freeze("rebind-expression/dynamic-carrier-source"));
                 }
                 let site = OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());
-                let carrier = *self.rebound_carriers.borrow().get(&site)
-                    .ok_or_else(|| freeze("rebind-expression/packet-missing"))?;
+                let rows = self.local_commits.borrow();
+                let Some(LocalCommitV1::ReboundCarrier { value: carrier, .. }) = rows.get(&site) else {
+                    return Err(freeze("rebind-expression/packet-missing"));
+                };
+                let carrier = *carrier;
                 Ok(Some(HomeCleanupActionV1::dynamic_end(carrier, None)))
             }
             LiveHomeV1::DynamicBranch(source) => {

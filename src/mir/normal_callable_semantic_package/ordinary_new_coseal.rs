@@ -362,9 +362,6 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
     external_call_emissions: RefCell<BTreeMap<OwnedExprSiteV1, external_home_calls::ExternalCallEmissionV1>>,
     external_home_ends: RefCell<BTreeMap<BindingRefV1, (OwnedExprSiteV1, crate::mir::instruction::PluginInvokeV1)>>,
     local_commits: RefCell<BTreeMap<OwnedExprSiteV1, local_commit::LocalCommitV1>>,
-    /// The carrier each lexical rebinding holds, by its written value site.
-    /// Its End is still owed after the emission packets move to the handoff.
-    rebound_carriers: RefCell<BTreeMap<OwnedExprSiteV1, crate::mir::ValueId>>,
     root_validation: RefCell<local_commit::RootNewValidation>,
     main_arguments_source: Option<Rc<MainArgumentsSourceV1>>,
     main_arguments: RefCell<Option<Rc<crate::mir::builder::MainArgumentsEmissionV1>>>,

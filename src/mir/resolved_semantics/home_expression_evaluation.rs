@@ -168,8 +168,13 @@ impl CheckedExpressionEvaluationV1 {
     pub(in crate::mir::resolved_semantics) fn carry_text_literal_v1(&mut self) -> bool {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
-        if !matches!(self.source.nodes(), [node]
-            if matches!(node.source(), Node::Literal(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))) {
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        // A literal root has no children.
+        let text_root = self.source.nodes().first().is_some_and(|root| match root.source() {
+            Node::Literal(literal) => matches!(literal, Literal::String(_)),
+            _ => false,
+        });
+        if !text_root {
             return false;
         }
         self.classes[0] = ExpressionLeafClassV1::Value(Class::Dynamic);

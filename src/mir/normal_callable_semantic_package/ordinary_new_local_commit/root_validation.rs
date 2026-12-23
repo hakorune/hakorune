@@ -582,7 +582,8 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter(|r| r.owner() == owner)
         {
             let bindings = match row {
-                LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_) => {
+                LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_)
+                | LocalCommitV1::ReboundCarrier { .. } => {
                     continue
                 }
                 LocalCommitV1::Shared(row) => row.bindings.as_slice(),

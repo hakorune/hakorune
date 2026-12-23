@@ -559,7 +559,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 | LocalCommitV1::OwnedArray(_)
                 | LocalCommitV1::TextResidence(_)
                 | LocalCommitV1::DynamicCarrierResidence(_)
-                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => None,
+                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_)
+                | LocalCommitV1::ReboundCarrier { .. } => None,
             };
             emission.is_some_and(|emission| {
                 matches!(emission, NewEmissionProgress::RetainedUnavailable { .. })

@@ -420,7 +420,7 @@ pub(super) fn local_birth_relation_v1<'row>(
                 &row.emission,
             )
         }
-        LocalCommitV1::Map(_) | LocalCommitV1::CallReceived(_) | LocalCommitV1::OwnedArray(_) | LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_) | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => return Ok(None),
+        LocalCommitV1::Map(_) | LocalCommitV1::CallReceived(_) | LocalCommitV1::OwnedArray(_) | LocalCommitV1::TextResidence(_) | LocalCommitV1::DynamicCarrierResidence(_) | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) | LocalCommitV1::ReboundCarrier { .. } => return Ok(None),
     };
     let Some(key) = birth_target else {
         if birth_abi.is_some() {
