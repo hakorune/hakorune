@@ -17,6 +17,9 @@ cap=$work/captures; mkdir -p "$cap" "$work/shims" "$work/native"
 [ -n "$C" ] && cp "$C"/hako-issued-* "$cap/" 2>/dev/null
 export PYTHONDONTWRITEBYTECODE=1 HAKO_AOT_FFI_LIB=$N/libhako_llvmc_ffi.so HAKO_TEST_FFI_DIR=$N \
   HAKO_TEST_LIFECYCLE_ARCHIVE=$N/libnyash_lifecycle_kernel.a
+# A test that looks in the Cargo target finds this runtime, not the caller's.
+mkdir -p "$work/target" && ln -s "$N" "$work/target/release"
+export CARGO_TARGET_DIR=$work/target
 ulimit -c 0
 t=lang/c-abi/tests; y=plugins/nyash-json-plugin/c/yyjson
 K=$N/libnyash_kernel.a; A=$N/libnyash_lifecycle_kernel.a
