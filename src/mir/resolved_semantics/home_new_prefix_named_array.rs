@@ -245,13 +245,17 @@ pub(super) fn observe_append<E>(
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
                 let class = if source.append_carrier_producer_v1(&call).is_some() {
                     Class::Dynamic
-                } else if source.appends_integer_v1(&call) {
-                    Class::I64
                 } else {
-                    Class::String
+                    use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
+                    match source.append_scalar_v1(&call) {
+                        Some(Scalar::Integer) => Class::I64,
+                        Some(Scalar::Bool) => Class::Bool,
+                        Some(Scalar::Null) => Class::Null,
+                        None => Class::String,
+                    }
                 };
                 match super::expression_plan::prepare_value_evaluation_v1(
-                    input, plan, class, &call, locals, homes, calls, borrow, None,
+                    input, plan, class, true, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,
                 )? {
                     Ok((evaluation, fields)) if fields.is_empty() => Ok(evaluation),
@@ -386,7 +390,7 @@ fn passive_integer_evaluation<E>(
         return Ok(None);
     }
     let result = super::expression_plan::prepare_value_evaluation_v1(
-        input, plan, ExpressionValueClassV1::I64, call, locals, homes, calls, borrow, None,
+        input, plan, ExpressionValueClassV1::I64, false, call, locals, homes, calls, borrow, None,
         &std::collections::BTreeMap::new(), None, None, &mut |_| None,
     )?;
     Ok(result.ok().and_then(|(evaluation, fields)| {

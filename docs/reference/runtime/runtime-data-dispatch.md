@@ -184,6 +184,9 @@ select an alternate storage backend or decode generic integer/handle carriers.
 | `checked_append_i64_v1` | u64 site, i64 handle, i64 value | Integer append; even a value equal to a handle stays integer |
 | `checked_insert_i64_v1` | u64 site, i64 handle, i64 index, i64 value | Insert an integer at the supplied position and shift the suffix |
 | `checked_append_bool_v1` | u64 site, i64 handle, u32 value | Exactly 0/1 Bool append |
+| `checked_append_null_v1` | u64 site, i64 handle | Append `null` |
+| `checked_set_bool_v1` | u64 site, i64 handle, i64 index, u32 value | Exactly 0/1 Bool write |
+| `checked_set_null_v1` | u64 site, i64 handle, i64 index | Write `null` |
 | `checked_append_f64_v1` | u64 site, i64 handle, double value | F64 append with bit-preserving payload transport |
 | `checked_append_text_v1` | u64 site, i64 handle, strict String operand* | Borrow Static/Owned Text and append an independent canonical String copy |
 | `checked_text_end_v1` | u64 site, i64 handle | Retire an unclaimed Text-only Array residence once, then release its handle |

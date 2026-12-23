@@ -64,12 +64,14 @@ pub(crate) enum NamedArrayHolderUseV1 {
     Value,
 }
 
+use super::callable_source_ledger::CallableScalarKindV1 as ElementScalarV1;
+
 /// How one element value is written: a Text copy, a borrowed Dynamic carrier,
-/// or a plain I64.
+/// or a plain scalar of its own kind.
 struct ElementProofV1 {
     text: bool,
     carrier_producer: Option<SourceExprSiteV1>,
-    integer: bool,
+    scalar: Option<ElementScalarV1>,
 }
 
 impl ElementProofV1 {
@@ -77,9 +79,9 @@ impl ElementProofV1 {
         let proof = proof?;
         let text = proof.is_text();
         let carrier_producer = proof.is_plain_carrier().then(|| proof.producer.clone());
-        let integer = !text && carrier_producer.is_none() && proof.is_integer();
-        (text || carrier_producer.is_some() || integer)
-            .then_some(Self { text, carrier_producer, integer })
+        let scalar = proof.scalar_kind().filter(|_| !text && carrier_producer.is_none());
+        (text || carrier_producer.is_some() || scalar.is_some())
+            .then_some(Self { text, carrier_producer, scalar })
     }
 }
 
@@ -94,8 +96,8 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     pub(super) static_text: Option<Box<str>>,
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
-    /// A plain I64 element: the argument's own proof is an integer.
-    integer: bool,
+    /// A plain scalar element, of the kind the argument's own proof shows.
+    scalar: Option<ElementScalarV1>,
     map_binding: Option<super::BindingRefV1>,
     /// The write's own surface: a Push, or a Set or Insert at `index` (a
     /// method call's argument 0 or an index target's subscript).
@@ -112,7 +114,7 @@ impl NamedArrayAppendSourceV1 {
         Self {
             call, receiver, candidate, kind, producer, index: None, null_candidate: false,
             text_copy: false, static_text: None, has_text_marker: false, carrier_producer: None,
-            integer: false, map_binding: None,
+            scalar: None, map_binding: None,
         }
     }
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -225,7 +227,7 @@ impl NamedArrayAppendOnlySourceV1 {
 
     pub(crate) fn is_value_append(&self) -> bool {
         self.has_appends()
-            && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some() || append.integer)
+            && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some() || append.scalar.is_some())
     }
 
     /// The write row of `call`: its surface and, for Set and Insert, its index.
@@ -233,8 +235,8 @@ impl NamedArrayAppendOnlySourceV1 {
         self.appends.iter().find(|append| append.call() == call)
     }
 
-    pub(crate) fn appends_integer_v1(&self, call: &SourceExprSiteV1) -> bool {
-        self.appends.iter().any(|append| append.call() == call && append.integer)
+    pub(crate) fn append_scalar_v1(&self, call: &SourceExprSiteV1) -> Option<ElementScalarV1> {
+        self.appends.iter().find(|append| append.call() == call)?.scalar
     }
 
     pub(crate) fn is_counted_local_v1(&self) -> bool { self.counted_local }
@@ -389,7 +391,8 @@ impl NamedArrayAppendOnlySourceV1 {
         // some other element is not an I64; an I64 Array keeps its own lane.
         let not_i64 = |site: &SourceExprSiteV1| ledger
             .value_source_at(site, core_result, result_sources)
-            .is_some_and(|proof| proof.is_text() || proof.is_plain_carrier());
+            .is_some_and(|proof| proof.is_text() || proof.is_plain_carrier()
+                || proof.scalar_kind().is_some_and(|kind| kind != ElementScalarV1::Integer));
         let holds_text = construction.literal_elements().into_iter().flatten().any(not_i64)
             || direct_calls().any(|(_, call)| call.arguments().last()
                 .is_some_and(|argument| not_i64(argument.site())))
@@ -437,10 +440,11 @@ impl NamedArrayAppendOnlySourceV1 {
                     Some(super::ResolvedLiteralSourceV1::String(text)) => Some(text.as_ref().into()),
                     _ => None,
                 };
-                let integer = static_text.is_none() && ledger
-                    .value_source_at(element, core_result, result_sources)
-                    .is_some_and(|proof| proof.is_integer());
-                if static_text.is_none() && !integer {
+                let scalar = ElementProofV1::of(
+                    ledger.value_source_at(element, core_result, result_sources).as_ref())
+                    .and_then(|element| element.scalar)
+                    .filter(|_| static_text.is_none());
+                if static_text.is_none() && scalar.is_none() {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
                     });
@@ -448,7 +452,7 @@ impl NamedArrayAppendOnlySourceV1 {
                 appends.push(NamedArrayAppendSourceV1 {
                     text_copy: static_text.is_some(),
                     static_text,
-                    integer,
+                    scalar,
                     ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
                         crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal)
                 });
@@ -547,9 +551,10 @@ impl NamedArrayAppendOnlySourceV1 {
                     let text_copy = has_text_marker || proof.is_some_and(|proof| proof.is_text());
                     let carrier_producer = proof.filter(|proof| proof.is_plain_carrier())
                         .map(|proof| proof.producer.clone());
-                    let integer = local_uses.is_some() && !text_copy && carrier_producer.is_none()
-                        && proof.is_some_and(|proof| proof.is_integer());
-                    if local_uses.is_some() && !text_copy && carrier_producer.is_none() && !integer {
+                    let scalar = ElementProofV1::of(proof)
+                        .and_then(|element| element.scalar)
+                        .filter(|_| local_uses.is_some() && !text_copy && carrier_producer.is_none());
+                    if local_uses.is_some() && !text_copy && carrier_producer.is_none() && scalar.is_none() {
                         return Err(E::ValueSourceMissing {
                             push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
                         });
@@ -560,7 +565,7 @@ impl NamedArrayAppendOnlySourceV1 {
                         None
                     };
                     let null_candidate =
-                        match (text_copy || carrier_producer.is_some() || integer || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
+                        match (text_copy || carrier_producer.is_some() || scalar.is_some() || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
                             (true, _, _) => false,
                             (false, true, None) => true,
                             (false, false, Some(child)) if child.receiver() != call.receiver() => {
@@ -578,7 +583,7 @@ impl NamedArrayAppendOnlySourceV1 {
                         text_copy,
                         has_text_marker,
                         carrier_producer,
-                        integer,
+                        scalar,
                         map_binding,
                         ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), argument.site().clone(),
                             crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall)
@@ -598,7 +603,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     let proof = |operand: &SourceExprSiteV1| ledger
                         .value_source_at(operand, core_result, result_sources);
                     let element = ElementProofV1::of(proof(value.site()).as_ref())
-                        .filter(|element| op == CoreMethodOp::ArraySet || element.integer);
+                        .filter(|element| op == CoreMethodOp::ArraySet || element.scalar == Some(ElementScalarV1::Integer));
                     let Some(element) = element
                         .filter(|_| proof(index.site()).is_some_and(|proof| proof.is_integer()))
                     else {
@@ -610,7 +615,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     appends.push(NamedArrayAppendSourceV1 {
                         text_copy: element.text,
                         carrier_producer: element.carrier_producer,
-                        integer: element.integer,
+                        scalar: element.scalar,
                         index: Some(index.site().clone()),
                         ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), value.site().clone(),
                             kind, crate::mir::ArrayWriteProducerKind::MethodCall)
@@ -705,7 +710,7 @@ impl NamedArrayAppendOnlySourceV1 {
                 appends.push(NamedArrayAppendSourceV1 {
                     text_copy: element.text,
                     carrier_producer: element.carrier_producer,
-                    integer: element.integer,
+                    scalar: element.scalar,
                     index: Some(index),
                     ..NamedArrayAppendSourceV1::write(site, receiver.clone(), assignment.value_site().clone(),
                         crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)

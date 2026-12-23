@@ -340,7 +340,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 values[index] = Some(EvaluatedExpressionValueV1::Operand(Operand::StaticText { utf8: "null".into() }));
                 continue;
             }
-            if !local_result && !frame.operations().iter().any(|loan| {
+            // A root `null` is the whole value Resolve admitted (an Array element).
+            let whole = index == 0 && source.nodes().len() == 1;
+            if !local_result && !whole && !frame.is_compared_null_v1(index) && !frame.operations().iter().any(|loan| {
                 loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
                     .is_some_and(|(_, null)| null == index)
             }) {

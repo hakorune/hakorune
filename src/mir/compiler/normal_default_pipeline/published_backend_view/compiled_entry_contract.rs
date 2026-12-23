@@ -198,12 +198,15 @@ impl CompiledEntryBirthV1 {
     }
 }
 
-/// An issued Array append payload: an I64 scalar, text or a dynamic carrier.
+/// An issued Array append payload: an I64, Bool or null scalar, text or a
+/// dynamic carrier.
 #[derive(Debug, Clone)]
 pub(crate) enum CompiledEntryArrayWriteValueV1 {
     Scalar(ValueId),
     Text(crate::mir::instruction::StringInvokeOperand),
     DynamicCarrier(ValueId),
+    Bool(ValueId),
+    Null(ValueId),
 }
 impl CompiledEntryArrayWriteValueV1 {
     pub(crate) fn operand(&self) -> crate::mir::instruction::ArrayElementWriteValueV1 {
@@ -212,6 +215,8 @@ impl CompiledEntryArrayWriteValueV1 {
             Self::Scalar(value) => Operand::Scalar(*value),
             Self::Text(value) => Operand::Text(value.clone()),
             Self::DynamicCarrier(value) => Operand::DynamicCarrier(*value),
+            Self::Bool(value) => Operand::Bool(*value),
+            Self::Null(value) => Operand::Null(*value),
         }
     }
 }

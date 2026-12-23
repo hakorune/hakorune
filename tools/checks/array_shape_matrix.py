@@ -31,6 +31,7 @@ ARRAYS = {
     'mixed': ['local a = ["p", 1]'],
     'int-push-text': ['local a = [7]', 'a.push("p")'],
     'push-mixed': ['local a = new ArrayBox()', 'a.push("p")', 'a.push(1)'],
+    'bool-null': ['local a = [true, null]'],
 }
 
 BODIES = {
@@ -124,6 +125,12 @@ BODIES = {
     'print-bool-concat': ['print("v=" + true)', 'local b = false', 'print("v=" + b)'],
     'push-bool': ['a.push(true)', 'print(a.get(2))'],
     'push-null': ['a.push(null)', 'print(a.get(2))'],
+    'eq-get-bool': ['if a.get(0) == true { print("y") } else { print("n") }'],
+    'eq-get-null': ['if a.get(1) == null { print("y") } else { print("n") }'],
+    'set-bool': ['a.set(0, false)', 'print(a.get(0))'],
+    'set-null': ['a.set(0, null)', 'print(a.get(0))'],
+    'index-assign-null': ['a[0] = null', 'print(a.get(0))'],
+    'bool-local-element': ['local x = true', 'local b = [x]', 'print(b.get(0))'],
     'second-array': ['local b = [3]', 'print(b.get(0))', 'print(a.get(0))'],
     'arithmetic': ['local x = 1', 'x = x + 1', 'print(x)'],
 }
@@ -133,7 +140,7 @@ ENDS = {'implicit': [], 'return-0': ['return 0'], 'return-length': ['return a.le
 # What `main` holds before an operator statement whose value may be dropped.
 HOLDINGS = {
     'none': [], 'int-local': ['local x = 4'], 'text-local': ['local x = "s"'],
-    'array': ['local a = [1, 2]'], 'map': ['local m = %{ "k" => 1 }'], 'box': ['local b = new B()'],
+    'null-local': ['local n = null'], 'array': ['local a = [1, 2]'], 'map': ['local m = %{ "k" => 1 }'], 'box': ['local b = new B()'],
 }
 
 OPERATORS = {
@@ -142,7 +149,8 @@ OPERATORS = {
     'add-mixed-local': ['local z = 1 + "a"'], 'add-mixed-print': ['print(1 + "a")'],
     'subtract-text': ['"a" - 1'], 'in-if': ['if true { 1 + 2 }'],
     'in-loop': ['local i = 0', 'loop(i < 2) {', '  i = i + 1', '  i + 1', '}'],
-    'on-local': ['local y = 3', 'y + y'], 'then-print': ['1 + 2', 'print("z")'],
+    'on-local': ['local y = 3', 'y + y'], 'print-null-local': ['local z = null', 'print(z)'],
+    'concat-null-local': ['local z = null', 'print("v=" + z)'], 'add-null-local': ['local z = null', 'print(z + 1)'], 'then-print': ['1 + 2', 'print("z")'],
 }
 
 REFUSAL = re.compile(r'\[([a-z][A-Za-z0-9_.:/ -]*/[^\]\n]*|freeze:contract)\](?:\[[^\]\n]*\])*')

@@ -286,7 +286,7 @@ pub(in crate::mir::builder) fn emit_append(
             )?
         };
         let (invoke, continuation) = expression.finish_array_append(
-            builder, array, borrow_carrier, source.appends_integer_v1(), evaluation,
+            builder, array, borrow_carrier, source.append_scalar_v1(), evaluation,
             source.write_surface_v1(), index.as_ref().map(|(_, value, _)| *value),
         )?;
         let function = builder

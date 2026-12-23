@@ -510,6 +510,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
         input,
         source,
         crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String,
+        false,
         purpose_site,
         locals,
         homes,

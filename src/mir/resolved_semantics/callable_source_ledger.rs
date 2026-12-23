@@ -170,6 +170,14 @@ impl CallableValueSourceV1<'_, '_, '_> {
         }
     }
 
+    /// The kind of a proved scalar value.
+    pub(crate) fn scalar_kind(&self) -> Option<CallableScalarKindV1> {
+        match self.result {
+            CallableValueResultV1::Scalar { kind, .. } => Some(kind),
+            _ => None,
+        }
+    }
+
     pub(crate) fn is_null(&self) -> bool {
         matches!(
             self.result,

@@ -42,6 +42,12 @@ pub(super) fn issue<'module>(
                     crate::mir::instruction::ArrayElementWriteValueV1::DynamicCarrier(value) => {
                         CompiledEntryArrayWriteValueV1::DynamicCarrier(*value)
                     }
+                    crate::mir::instruction::ArrayElementWriteValueV1::Bool(value) => {
+                        CompiledEntryArrayWriteValueV1::Bool(*value)
+                    }
+                    crate::mir::instruction::ArrayElementWriteValueV1::Null(value) => {
+                        CompiledEntryArrayWriteValueV1::Null(*value)
+                    }
                 };
                 writes.push(CompiledEntryArrayWriteV1 { function_index: coordinate.0, block: coordinate.1,
                     instruction_index: coordinate.2, site: *site_id, kind: write.kind, producer: write.producer,

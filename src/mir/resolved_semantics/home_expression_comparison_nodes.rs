@@ -267,6 +267,18 @@ impl CheckedExpressionEvaluationV1 {
         core.local_receiver_v1().is_some() && core.source().target().frame_free_read_law_v1().is_none()
     }
 
+    /// A `null` literal that a null comparison reads.
+    pub(crate) fn is_compared_null_v1(&self, node: usize) -> bool {
+        matches!(self.source.nodes()[node].source(), ExpressionNodeSourceV1::Literal(
+                super::super::ResolvedLiteralSourceV1::Null))
+            && self.operations().iter().any(|loan| {
+                self.comparison_plan_v1(loan.node()).ok().flatten().is_some_and(|plan| {
+                    plan.kind() == ComparisonExecutionKindV1::Null
+                        && plan.operands().is_some_and(|operands| operands.contains(&node))
+                })
+            })
+    }
+
     fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
         self.cores.iter().any(|(&call, core)| {
             core.matches_plan(&self.source, call)
@@ -293,7 +305,8 @@ impl CheckedExpressionEvaluationV1 {
                     && core.matches_plan(&self.source, node)
                     && core.scalar_read_result_class_v1().is_some()
             });
-        let owns_comparison_input = matches!(plan.kind(), ComparisonExecutionKindV1::DynamicScalarEquality { .. })
+        let owns_comparison_input = matches!(plan.kind(), ComparisonExecutionKindV1::DynamicScalarEquality { .. }
+            | ComparisonExecutionKindV1::Null)
             && plan.operands()?.iter().any(|node| self.owned_result_nodes().contains(node));
         if !computed_scalar && !owns_comparison_input
             && !matches!(plan.kind(), ComparisonExecutionKindV1::Text)
@@ -369,6 +382,8 @@ impl CheckedExpressionEvaluationV1 {
                                 | ExpressionNodeSourceV1::Literal(
                                     super::super::ResolvedLiteralSourceV1::String(_)
                                         | super::super::ResolvedLiteralSourceV1::Integer(_)
+                                        | super::super::ResolvedLiteralSourceV1::Bool(_)
+                                        | super::super::ResolvedLiteralSourceV1::Null
                                 )
                         )
                     })
@@ -392,7 +407,8 @@ impl CheckedExpressionEvaluationV1 {
             }
             match original.source() {
                 ExpressionNodeSourceV1::Reference(_) | ExpressionNodeSourceV1::Literal(
-                    super::super::ResolvedLiteralSourceV1::Integer(_) | super::super::ResolvedLiteralSourceV1::String(_)) => {},
+                    super::super::ResolvedLiteralSourceV1::Integer(_) | super::super::ResolvedLiteralSourceV1::String(_)
+                        | super::super::ResolvedLiteralSourceV1::Bool(_) | super::super::ResolvedLiteralSourceV1::Null) => {},
                 ExpressionNodeSourceV1::MethodCall
                     if self.cores.get(&node).is_some_and(|core| core.matches_plan(&self.source, node))
                         || allow_dynamic_call && self.calls.iter().any(|call|

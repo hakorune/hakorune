@@ -109,6 +109,10 @@ impl PreparedOwnedArrayConstructionV1 {
         self.named_holder_source().and_then(|holder| holder.literal_element_count_v1())
     }
 
+    pub(crate) fn literal_scalar_v1(&self, index: usize) -> Option<crate::mir::resolved_semantics::CallableScalarKindV1> {
+        self.named_holder_source().and_then(|holder| holder.literal_scalar_v1(index))
+    }
+
     pub(crate) fn literal_static_text_v1(&self, index: usize) -> Option<&str> {
         self.named_holder_source().and_then(|holder| holder.literal_static_text_v1(index))
     }
@@ -297,9 +301,9 @@ impl OwnedArrayAppendSourceLoanV1 {
         self.observed_holder_v1().is_some_and(|holder| holder.has_text_marker_v1(&self.site))
     }
 
-    /// The Resolve holder proved this Append's element a plain I64.
-    pub(crate) fn appends_integer_v1(&self) -> bool {
-        self.observed_holder_v1().is_some_and(|holder| holder.appends_integer_v1(&self.site))
+    /// The kind of plain scalar the Resolve holder proved for this write.
+    pub(crate) fn append_scalar_v1(&self) -> Option<crate::mir::resolved_semantics::CallableScalarKindV1> {
+        self.observed_holder_v1()?.append_scalar_v1(&self.site)
     }
 
     pub(crate) fn borrows_value_carrier_v1(&self) -> bool {

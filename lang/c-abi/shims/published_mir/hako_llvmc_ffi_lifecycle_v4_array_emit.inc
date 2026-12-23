@@ -146,6 +146,8 @@ static void lv4_array_primitive_emit_call(FILE* f, yyjson_val* op, uint32_t b,
   } else if (hako_physical_array_text_write(op)) {
     fprintf(f, "@\"nyash.array.checked_append_text_v1\"(ptr %%frame, i64 %llu, i64 %s, ptr %%strarg%u_0)\n",
         site, array, b);
+  } else if (lv4_is(op, "representation", "null")) {
+    fprintf(f, "@\"nyash.array.checked_append_null_v1\"(ptr %%frame, i64 %llu, i64 %s)\n", site, array);
   } else {
     const char* repr = yyjson_get_str(yyjson_obj_get(op, "representation"));
     const char* lane = lv4_is(op, "representation", "f64") ? "double" :

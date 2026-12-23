@@ -514,6 +514,7 @@ impl super::MirBuilder {
                 let texts: Vec<Option<String>> = (0..element_count)
                     .map(|index| prepared.literal_static_text_v1(index).map(str::to_owned))
                     .collect();
+                let scalars: Vec<_> = (0..element_count).map(|index| prepared.literal_scalar_v1(index)).collect();
                 let sources = sources.into_iter().zip(&texts)
                     .filter_map(|(source, text)| text.is_none().then_some(source))
                     .collect();
@@ -525,11 +526,19 @@ impl super::MirBuilder {
                         sources,
                         Vec::new(),
                     );
-                for (element, text) in elements.into_iter().zip(texts) {
+                for ((element, text), scalar) in elements.into_iter().zip(texts).zip(scalars) {
                     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+                    use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
                     let value = match text {
                         Some(utf8) => Value::Text(StringInvokeOperand::StaticText { utf8 }),
-                        None => Value::Scalar(drive_legacy_expression_v1(self, &mut scoped, element)?),
+                        None => {
+                            let lowered = drive_legacy_expression_v1(self, &mut scoped, element)?;
+                            match scalar {
+                                Some(Scalar::Bool) => Value::Bool(lowered),
+                                Some(Scalar::Null) => Value::Null(lowered),
+                                _ => Value::Scalar(lowered),
+                            }
+                        }
                     };
                     scoped.child_mut().emit_owned_array_literal_append(self, &site, array, value)?;
                 }

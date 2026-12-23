@@ -297,7 +297,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             if let (Node::Literal(Literal::Null), Some(EvaluatedExpressionValueV1::Null(value))) =
                 (node.source(), value)
             {
-                if !(index == 0 && source.root().initializer().is_some()) && !self.frame.operations().iter().any(|loan| {
+                let whole = index == 0 && source.nodes().len() == 1;
+                if !whole && !self.frame.is_compared_null_v1(index) && !(index == 0 && source.root().initializer().is_some()) && !self.frame.operations().iter().any(|loan| {
                     loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
                         .is_some_and(|(_, null)| null == index)
                 }) {
