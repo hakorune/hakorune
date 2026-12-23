@@ -178,9 +178,9 @@
     },
     {
       "evidence": "surface is `Result<T,E>` with `Result::Ok(...)` / `Result::Err(...)`.",
-      "evidence_id": "docs/reference/language/LANGUAGE_REFERENCE_2025.md:949:Result::Err",
+      "evidence_id": "docs/reference/language/LANGUAGE_REFERENCE_2025.md:951:Result::Err",
       "evidence_kind": "result_constructor",
-      "line": 949,
+      "line": 951,
       "source_path": "docs/reference/language/LANGUAGE_REFERENCE_2025.md",
       "token": "Result::Err"
     },
@@ -610,33 +610,33 @@
     },
     {
       "evidence": "- `WeakRef.weak_to_strong()` returns `null` on failure (i.e., `void` / none).",
-      "evidence_id": "docs/reference/language/types.md:444:weak_to_strong",
+      "evidence_id": "docs/reference/language/types.md:447:weak_to_strong",
       "evidence_kind": "weak_upgrade_surface",
-      "line": 444,
+      "line": 447,
       "source_path": "docs/reference/language/types.md",
       "token": "weak_to_strong"
     },
     {
       "evidence": "- constructors use `Type::Variant`, for example `Option::None` and",
-      "evidence_id": "docs/reference/language/types.md:468:Option::None",
+      "evidence_id": "docs/reference/language/types.md:471:Option::None",
       "evidence_kind": "option_constructor",
-      "line": 468,
+      "line": 471,
       "source_path": "docs/reference/language/types.md",
       "token": "Option::None"
     },
     {
       "evidence": "- `Option::None` is not `null`.",
-      "evidence_id": "docs/reference/language/types.md:473:Option::None",
+      "evidence_id": "docs/reference/language/types.md:476:Option::None",
       "evidence_kind": "option_constructor",
-      "line": 473,
+      "line": 476,
       "source_path": "docs/reference/language/types.md",
       "token": "Option::None"
     },
     {
       "evidence": "- `Void` is treated as equal to `BoxRef(VoidBox)` and `BoxRef(MissingBox)` for backward compatibility.",
-      "evidence_id": "docs/reference/language/types.md:668:MissingBox",
+      "evidence_id": "docs/reference/language/types.md:671:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 668,
+      "line": 671,
       "source_path": "docs/reference/language/types.md",
       "token": "MissingBox"
     },
@@ -3412,7 +3412,7 @@
       "backend_policy": "",
       "current_carrier": "BoxRef(MissingBox)",
       "evidence_refs": [
-        "docs/reference/language/types.md:668:MissingBox"
+        "docs/reference/language/types.md:671:MissingBox"
       ],
       "layer": "reference",
       "migration_action": "",
@@ -3518,8 +3518,8 @@
         "docs/reference/language/option.md:66:Option::None",
         "docs/reference/language/quick-reference.md:182:Option::None",
         "docs/reference/language/semantic-kernel.md:50:Option::None",
-        "docs/reference/language/types.md:468:Option::None",
-        "docs/reference/language/types.md:473:Option::None"
+        "docs/reference/language/types.md:471:Option::None",
+        "docs/reference/language/types.md:476:Option::None"
       ],
       "layer": "reference",
       "migration_action": "relation_only",
@@ -3540,7 +3540,7 @@
       "evidence_refs": [
         "docs/reference/language/EBNF.md:865:Result::Err",
         "docs/reference/language/EBNF.md:902:Result::Err",
-        "docs/reference/language/LANGUAGE_REFERENCE_2025.md:949:Result::Err",
+        "docs/reference/language/LANGUAGE_REFERENCE_2025.md:951:Result::Err",
         "docs/reference/language/failure-outcome-relations.md:100:Result::Err",
         "docs/reference/language/failure-outcome-relations.md:103:Result::Err",
         "docs/reference/language/failure-outcome-relations.md:104:Result::Err",
@@ -3586,7 +3586,7 @@
       "current_carrier": "weak_to_strong",
       "evidence_refs": [
         "docs/reference/boxes-system/memory-finalization.md:150:weak_to_strong",
-        "docs/reference/language/types.md:444:weak_to_strong"
+        "docs/reference/language/types.md:447:weak_to_strong"
       ],
       "layer": "reference",
       "migration_action": "",
