@@ -527,6 +527,7 @@ impl LocalCommitV1 {
             Self::Ordinary(row) => &row.original.construction,
             Self::Result(row) => row.construction(),
             Self::Map(_) => panic!("map row has no construction eligibility"),
+            Self::ReboundCarrier { .. } => panic!("a rebound carrier constructs no object"),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_) => {
                 panic!("initializer residence has no object construction eligibility")
             }
