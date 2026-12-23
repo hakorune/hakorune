@@ -199,7 +199,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
 
     fn node_selected(&self, node: usize) -> bool {
         self.comparison.is_none_or(|(root, _)| {
-            node != root
+            (node != root || self.frame.truth_node_v1(root))
                 && self.frame.source().nodes()[node]
                     .site()
                     .node()

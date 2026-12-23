@@ -486,6 +486,7 @@ pub(crate) fn qualify_alias_null_initializer_v1(
         operations: vec![loan].into(),
         owned_results: Box::new([]),
         transferred_inputs: Default::default(),
+        truth_nodes: Default::default(),
     };
     // This evaluation bypasses the shared qualifier, so it checks its own
     // reference coverage once here.

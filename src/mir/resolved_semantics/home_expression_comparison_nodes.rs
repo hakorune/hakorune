@@ -279,7 +279,7 @@ impl CheckedExpressionEvaluationV1 {
             })
     }
 
-    fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
+    pub(super) fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
         self.cores.iter().any(|(&call, core)| {
             core.matches_plan(&self.source, call)
                 && Self::comparison_core_uses_path_read_v1(core)

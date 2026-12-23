@@ -27,6 +27,7 @@ exports::fault::checked_array::tests::dynamic_carrier_array_wire_transfers_exact
 exports::fault::checked_dynamic::borrow::tests::synchronous_borrow_returns_original_tags_and_keeps_the_token_live
 exports::fault::checked_dynamic::tests::borrowed_result_owns_exact_tag_and_text_after_source_end
 exports::fault::checked_dynamic::tests::scalar_equality_borrows_exactly_typed_values_and_refuses_stale_tokens
+exports::fault::checked_dynamic::tests::truthy_reads_each_kind_and_leaves_the_carrier_live
 exports::fault::checked_map::tests::array_and_text_view_faults_are_named_and_parent_remains_endable
 exports::fault::checked_map::tests::array_index_map_then_get_text_borrows_child_bytes_and_consumes_view
 exports::fault::checked_map::tests::borrowed_array_install_keeps_duplicate_map_local_roots_caller_owned

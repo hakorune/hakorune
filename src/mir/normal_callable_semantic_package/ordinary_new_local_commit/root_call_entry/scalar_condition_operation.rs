@@ -178,6 +178,23 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
     values: &[Option<EvaluatedExpressionValueV1>],
     receiver: Option<&crate::mir::builder::ExactLexicalReadV1>,
 ) -> Result<CheckedScalarConditionOperationV1, String> {
+    if frame.truth_node_v1(node) {
+        use crate::mir::instruction::StringInvokeOperand as Operand;
+        if receiver.is_some() || values.len() != frame.source().nodes().len() {
+            return Err(freeze("bool-condition/truth-source"));
+        }
+        let Some(Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier)) = values[node]
+            .as_ref().map(|value| value.as_operand()).transpose()? else {
+            return Err(freeze("bool-condition/truth-operand"));
+        };
+        return Ok(CheckedScalarConditionOperationV1 {
+            direct_observation: None,
+            read: None,
+            operation: Some(InvokeOperation::DynamicTruthy { carrier: *carrier }),
+            direct_integer: None,
+            comparison: None,
+        });
+    }
     let comparison = frame.comparison_plan_v1(node).map_err(freeze)?;
     if let Some(plan) = comparison.filter(|plan| {
         matches!(

@@ -175,6 +175,12 @@ impl ExpressionSourcePlanV1 {
         self.nodes.iter().position(|node| node.site() == unary.operand())
     }
 
+    pub(crate) fn not_operand_node_v1(&self, index: usize) -> Option<usize> {
+        let ExpressionNodeSourceV1::Unary(unary) = self.nodes.get(index)?.source() else { return None; };
+        if !unary.is_not_v1() { return None; }
+        self.nodes.iter().position(|node| node.site() == unary.operand())
+    }
+
     pub(crate) fn nodes(&self) -> &[ExpressionSourceNodeV1] {
         &self.nodes
     }

@@ -41,6 +41,16 @@ DynamicLess(Dynamic, Dynamic|I64):
   outcome     = Normal(TrivialBool) | Fault(TypeError)
   lifecycle   = none
 
+DynamicTruthy(Dynamic):
+  a Dynamic value in a Boolean context: an `if` condition, or an operand of
+  `and`, `or` or `not` inside one (the meaning is types.md section 3)
+  the operand is borrowed; its owner still ends it exactly once, on Fault too
+  outcome     = Normal(TrivialBool) | Fault(TypeError) for null and for a
+                value with no truth
+  lifecycle   = none
+  one runtime owner: `nyash.dynamic.checked_truthy_v1`
+  not yet accepted: a value used this way inside a source Loop
+
 DynamicLess(I64, Dynamic):
   same effect/order/suspension/control/operand law
   outcome     = Normal(TrivialBool) | Fault(TypeError)

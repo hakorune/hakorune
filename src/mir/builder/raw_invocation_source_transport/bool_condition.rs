@@ -214,7 +214,8 @@ impl RawInvocationChildPortV1<'_, '_> {
             .ok_or("[freeze:contract][bool-condition/no-ledger]")?;
         let retained_argument_frames = emission.borrow().retained_argument_frames.clone();
         let (value, proof) = match source.nodes()[index].source() {
-            Node::Binary(_) if frame.comparison_input_children_v1(index).is_some() => {
+            node if frame.evaluation().truth_node_v1(index)
+                || matches!(node, Node::Binary(_)) && frame.comparison_input_children_v1(index).is_some() => {
                 let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
                 physical::emit_scalar_condition_v1(
                     builder,
@@ -531,6 +532,22 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .loan(function, expected, original)
                     .ok_or("[freeze:contract][bool-condition/copy-operand]")?;
                 (value, Proof::Copy { append, operand })
+            }
+            Node::Unary(unary) if unary.is_not_v1() => {
+                let value = self.lower_expression_unobserved_v1(builder, input)?;
+                let child = source.not_operand_node_v1(index)
+                    .ok_or("[freeze:contract][bool-condition/not-source]")?;
+                let expected = emission.borrow().value_at(source.nodes()[child].site())?;
+                let function = builder.function_state.current_function.as_ref()
+                    .ok_or("[freeze:contract][bool-condition/no-function]")?;
+                let append = physical::definition(function, value)?
+                    .ok_or("[freeze:contract][bool-condition/not-writer]")?;
+                let crate::mir::MirInstruction::UnaryOp { operand, .. } = append.1
+                    else { return Err("[freeze:contract][bool-condition/not-writer]".into()) };
+                let operand = builder.function_state.local_ssa_correspondence
+                    .loan(function, expected, operand)
+                    .ok_or("[freeze:contract][bool-condition/not-operand]")?;
+                (value, Proof::Not { append, operand })
             }
             Node::Binary(binary) => {
                 let value = self.lower_expression_unobserved_v1(builder, input)?;

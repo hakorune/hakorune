@@ -172,7 +172,7 @@ impl EmittedBoolConditionProjectionV1 {
         let source = self.frame.source();
         let scalar_inputs = self.frame.scalar_invocation_input_nodes_v1();
         let expected: Vec<_> = self.frame.ordered_nodes().iter().copied().filter(|index|
-            !scalar_inputs.contains(index) && !self.frame.transfers_node(*index) && self.frame.class(*index) != Some(
+            (!scalar_inputs.contains(index) || self.frame.evaluation().truth_node_v1(*index)) && !self.frame.transfers_node(*index) && self.frame.class(*index) != Some(
                 crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Identity)).collect();
         if self
             .nodes
@@ -197,6 +197,19 @@ impl EmittedBoolConditionProjectionV1 {
                     if mapped(binding, finishing)?.is_some() {
                         require_binding(function, binding, finishing)?;
                     }
+                }
+                (Node::Unary(_), BoolConditionValueProofV1::Not { append, operand }) => {
+                    let fail = || freeze("bool-condition/not-source");
+                    let child = source.not_operand_node_v1(node.node).ok_or_else(&fail)?;
+                    let (original, current) = operand.values();
+                    if !matches!(&append.1, MirInstruction::UnaryOp { dst, op: crate::mir::UnaryOp::Not, operand }
+                        if *dst == node.value && *operand == current)
+                        || original != self.node(child)?.value
+                    {
+                        return Err(fail());
+                    }
+                    operand.verify_projected(function, &mut |binding| mapped(binding, finishing))?;
+                    require_binding(function, append, finishing)?;
                 }
                 (Node::Unary(_), BoolConditionValueProofV1::Copy { append, operand }) => {
                     let fail = || freeze("bool-condition/copy-source");
@@ -511,7 +524,7 @@ impl EmittedBoolConditionProjectionV1 {
                     )?;
                 }
                 (
-                    Node::Binary(_) | Node::MethodCall,
+                    original_source,
                     BoolConditionValueProofV1::ScalarInvocation {
                         bindings,
                         input_values,
@@ -524,8 +537,11 @@ impl EmittedBoolConditionProjectionV1 {
                         receiver,
                         ..
                     },
-                ) => {
-                    if let Some(core) = self.frame.evaluation().cores().get(&node.node) {
+                ) if matches!(original_source, Node::Binary(_) | Node::MethodCall)
+                    || self.frame.evaluation().truth_node_v1(node.node) => {
+                    // A truth test's core belongs to its input, not to a receiver here.
+                    if let Some(core) = self.frame.evaluation().cores().get(&node.node)
+                        .filter(|_| !self.frame.evaluation().truth_node_v1(node.node)) {
                         core.field_map()
                             .ok_or_else(|| freeze("expression-core/source-identity"))?
                             .require_receiver_v1(
@@ -715,6 +731,7 @@ impl EmittedBoolConditionProjectionV1 {
                 }
                 BoolConditionValueProofV1::Literal(_)
                 | BoolConditionValueProofV1::Copy { .. }
+                | BoolConditionValueProofV1::Not { .. }
                 | BoolConditionValueProofV1::Reference { .. }
                 | BoolConditionValueProofV1::Field(_)
                 | BoolConditionValueProofV1::FieldArrayCount { .. }

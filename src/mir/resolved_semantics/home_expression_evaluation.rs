@@ -28,10 +28,23 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(super) owned_results: Box<[usize]>,
     pub(in crate::mir::resolved_semantics) scalar_carrier_return: Option<crate::mir::callable_result_representation::NormalReturnValueV1>,
     pub(super) transferred_inputs: BTreeSet<usize>,
+    /// Dynamic values a Boolean context consumes; each is read once as Bool.
+    pub(super) truth_nodes: BTreeSet<usize>,
     /// The root is a Text literal written into a carrier of its own.
     pub(in crate::mir::resolved_semantics) literal_carrier: bool,
 }
 impl CheckedExpressionEvaluationV1 {
+    pub(super) fn boolean_context_dynamic_nodes_v1(&self, logical: &[usize]) -> BTreeSet<usize> {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
+        let operands = logical.iter().filter_map(|node| self.source.nodes()[*node].binary())
+            .flat_map(|binary| [binary.lhs(), binary.rhs()])
+            .filter_map(|site| self.source.nodes().iter().position(|node| node.site() == site));
+        let negated = (0..self.source.nodes().len())
+            .filter_map(|node| self.source.not_operand_node_v1(node));
+        std::iter::once(0).chain(operands).chain(negated)
+            .filter(|node| self.class(*node) == Some(ExpressionLeafClassV1::Value(ExpressionValueClassV1::Dynamic)))
+            .collect()
+    }
     /// The retained source laws, not an emitted opcode, decide whether this
     /// evaluation or its terminal consumer can need a Fault frame.
     pub(crate) fn requires_fault_frame_v1(
@@ -352,6 +365,14 @@ impl CheckedExpressionEvaluationV1 {
     /// field presence. Presence currently requires a passive exact Text leaf:
     /// computed key effects must not move ahead of receiver field evaluation.
     pub(crate) fn scalar_invoke_input_order_v1(&self, root: usize) -> Option<Vec<usize>> {
+        // The truth test borrows the value its own subtree produces.
+        if self.truth_node_v1(root) {
+            let prefix = self.source.nodes().get(root)?.site().node().segments();
+            return Some(self.order.iter().copied().filter(|node| {
+                self.source.nodes()[*node].site().node().segments().starts_with(prefix)
+                    && (!self.transfers_node(*node) || self.is_checked_local_core_receiver_v1(*node))
+            }).collect());
+        }
         if let Some(plan) = self.comparison_plan_v1(root).ok().flatten() {
             if matches!(
                 plan.kind(),
@@ -388,6 +409,9 @@ impl CheckedExpressionEvaluationV1 {
             || !matches!(original.source(), ExpressionNodeSourceV1::Reference(_)
                 | ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::String(_))) { return None; }
         Some(vec![node])
+    }
+    pub(crate) fn truth_node_v1(&self, node: usize) -> bool {
+        self.truth_nodes.contains(&node)
     }
     pub(crate) fn transfers_node(&self, node: usize) -> bool {
         self.transferred_inputs.contains(&node)

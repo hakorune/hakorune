@@ -142,6 +142,7 @@ static int lv4_operation_result(yyjson_val* op) {
   if (lv4_is(op, "kind", "dynamic_invoke") || lv4_is(op, "kind", "dynamic_array_get")) return LV4_DYNAMIC_CARRIER;
   if (lv4_is(op, "kind", "dynamic_carrier_integer") ||
       lv4_is(op, "kind", "dynamic_borrowed_integer")) return LV4_I64;
+  if (lv4_is(op, "kind", "dynamic_truthy")) return LV4_BOOL;
   if (lv4_is(op, "kind", "dynamic_carrier_sub_i64") || lv4_is(op, "kind", "dynamic_add") ||
       lv4_is(op, "kind", "dynamic_materialize_borrowed")) return LV4_DYNAMIC_CARRIER;
   if (lv4_is(op, "kind", "array_owned_get") || lv4_is(op, "kind", "map_field_get_indexed") ||

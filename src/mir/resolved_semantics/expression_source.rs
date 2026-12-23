@@ -96,6 +96,7 @@ impl ResolvedUnaryExpressionSourceV1 {
     }
 
     pub(crate) fn is_explicit_copy_v1(&self) -> bool { self.operator == ResolvedUnaryOperatorV1::Copy }
+    pub(crate) fn is_not_v1(&self) -> bool { self.operator == ResolvedUnaryOperatorV1::Not }
 
     /// The only syntactic test for an explicit `move`; consumers never compare operators.
     pub(crate) fn is_move(&self) -> bool { self.operator == ResolvedUnaryOperatorV1::Move }

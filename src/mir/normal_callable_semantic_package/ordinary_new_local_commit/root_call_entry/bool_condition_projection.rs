@@ -33,6 +33,8 @@ pub(in crate::mir) struct BoolConditionCursorV1 {
 pub(in crate::mir) enum BoolConditionValueProofV1 {
     Literal(Binding),
     Copy { append: Binding, operand: Rc<LocalSsaPhysicalRelationV1> },
+    /// `not` over the truth of its Dynamic operand.
+    Not { append: Binding, operand: Rc<LocalSsaPhysicalRelationV1> },
     Reference {
         read: ExactLexicalReadV1,
         producer: Option<Binding>,

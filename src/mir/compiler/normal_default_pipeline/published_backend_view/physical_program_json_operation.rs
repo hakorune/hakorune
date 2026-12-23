@@ -139,6 +139,10 @@ pub(super) fn encode_invoke(
             json!({"kind":"dynamic_carrier_sub_i64", "carrier":value(carrier), "rhs":value(rhs)}),
             required_site(diagnostic_site, true)?,
         )?,
+        InvokeOperation::DynamicTruthy { carrier } => with_site(
+            json!({"kind":"dynamic_truthy", "carrier":value(carrier)}),
+            required_site(diagnostic_site, true)?,
+        )?,
         InvokeOperation::DynamicCarrierEnd { carrier } => with_site(
             json!({"kind":"dynamic_carrier_end", "carrier":value(carrier)}),
             required_site(diagnostic_site, true)?,

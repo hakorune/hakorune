@@ -8,7 +8,7 @@ use hakorune_runtime::abi::fault_abi_v1::{
 };
 use super::{Diagnostic, FaultFrame, Status};
 use hakorune_runtime::runtime::dynamic_invocation::{
-    self as invocation, DynamicCarrierTokenV1, DynamicInvocationFailureV1, DynamicInvocationValueV1,
+    self as invocation, DynamicCarrierBorrowV1, DynamicCarrierTokenV1, DynamicInvocationFailureV1, DynamicInvocationValueV1,
 };
 use std::{ffi::c_void, mem::size_of};
 
@@ -399,6 +399,35 @@ pub unsafe extern "C" fn is_null(storage: *mut c_void, _site: u64, raw: u64, out
     }
 }
 
+/// Borrow an opaque carrier and publish its truth (types.md "Boolean Context").
+/// This is the only runtime owner of that rule. Null and values with no truth
+/// are a source TypeError; the carrier stays live either way.
+#[export_name = "nyash.dynamic.checked_truthy_v1"]
+pub unsafe extern "C" fn truthy(storage: *mut c_void, site: u64, raw: u64, out: *mut i64) -> u32 {
+    if out.is_null() || !out.is_aligned() {
+        return Status::InvalidContract as u32;
+    }
+    let frame = match unsafe { FaultFrame::borrow_mut(storage) } {
+        Ok(frame) => frame,
+        Err(status) => return status as u32,
+    };
+    let token = match DynamicCarrierTokenV1::from_raw_v1(raw) {
+        Ok(token) => token,
+        Err(_) => return Status::InvalidContract as u32,
+    };
+    let truth = match token.borrow_sync_v1() {
+        Ok(DynamicCarrierBorrowV1::Bool(value)) => value,
+        Ok(DynamicCarrierBorrowV1::Integer(value)) => value != 0,
+        Ok(DynamicCarrierBorrowV1::Text(value)) => !value.as_str().is_empty(),
+        Ok(DynamicCarrierBorrowV1::Null | DynamicCarrierBorrowV1::Unsupported) => {
+            return super::checked_string::comparison_type_error(frame, site)
+        }
+        Err(_) => return Status::InvalidContract as u32,
+    };
+    unsafe { out.write(i64::from(truth)) };
+    Status::Normal as u32
+}
+
 /// Consume one opaque carrier. A second End is a source Fault; malformed
 /// tokens are rejected as invalid physical contracts before table access.
 #[export_name = "nyash.dynamic.checked_end_v1"]
@@ -441,6 +470,25 @@ pub(super) unsafe fn end_array_slot(
 mod tests {
     use super::*;
     use super::super::checked_string::{self as text, Operand as TextOperand, OwnedText};
+
+    #[test]
+    fn truthy_reads_each_kind_and_leaves_the_carrier_live() {
+        let mut frame = FaultFrame::new();
+        let storage = (&mut frame as *mut FaultFrame).cast();
+        let mut token = 0;
+        for (tag, payload, expected) in [(1, 0, 0), (1, 5, 1), (2, 0, 0), (2, 1, 1)] {
+            assert_eq!(unsafe { materialize_borrowed(storage, 7, tag, payload, &mut token) }, 0);
+            let mut out = -1;
+            assert_eq!(unsafe { truthy(storage, 8, token, &mut out) }, 0);
+            assert_eq!(out, expected);
+            assert_eq!(unsafe { end(storage, 9, token) }, 0);
+        }
+        assert_eq!(unsafe { materialize_borrowed(storage, 7, 0, 0, &mut token) }, 0);
+        let mut out = -1;
+        assert_eq!(unsafe { truthy(storage, 8, token, &mut out) }, Status::Fault as u32);
+        assert_eq!(out, -1);
+        assert_eq!(unsafe { end(storage, 9, token) }, 0);
+    }
 
     #[test]
     fn scalar_equality_borrows_exactly_typed_values_and_refuses_stale_tokens() {
