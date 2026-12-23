@@ -275,8 +275,11 @@ impl OrdinaryNewClaimLedgerV1 {
                 || construction.iter().any(|(_, row)| row.has_provider_calls_v1());
         let identity = if !needs_source {
             None
-        } else if self.app_main_identity.is_none() && self.app_main_catalog_key.is_none() {
-            // Only the Script root registers without an App Main declaration.
+        } else if self.root_completion.get().and_then(|row| row.as_ref().ok())
+            .and_then(|completion| completion.implicit_body_end())
+            .is_some_and(|(body, _)| body.kind() == crate::mir::compiler::located::SourceBodyKindV1::Program)
+        {
+            // A Program body is the Script's, whatever declarations exist.
             Some(RootSourceIdentityV1::Script)
         } else {
             if self.app_main_catalog_key.is_none() {
