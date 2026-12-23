@@ -53,10 +53,10 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             ("fault", "normal-value-drift"),
         ] {
             let completed = completed(if mutation == "unit-value" {
-                // A local computed from another stays on the Script route.
-                "local a = 10\nlocal b = a + 1"
+                // A body which holds a Map stays on the Script route.
+                "local m = %{ \"k\" => 1 }\nlocal a = 10\nlocal b = a + 1"
             } else {
-                "local a = 10\nlocal b = a + 1\n30"
+                "local m = %{ \"k\" => 1 }\nlocal a = 10\nlocal b = a + 1\n30"
             });
             let key = completed.root_validation.key().unwrap().to_owned();
             let error = check(completed, artifact, |module| {
@@ -200,7 +200,7 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
             ("void", Unit, true),
             ("local a = void\na", Unit, true),
             ("local a = null\na", Outside, true),
-            ("local a = 10\nlocal b = a + 1\n30", I64, true),
+            ("local m = %{ \"k\" => 1 }\nlocal a = 10\n30", I64, true),
             ("null", Outside, true),
         ] {
             let mut script = completed(source);

@@ -171,22 +171,27 @@ impl RawInvocationChildPortV1<'_, '_> {
         input: ResolvedOwnerLoweringInputV1<'_>,
         completion: Rc<VerifiedFunctionCompletionV1>,
         ledger: Rc<OrdinaryNewClaimLedgerV1>,
+        array_loans: Option<(
+            crate::mir::normal_callable_semantic_package::OwnedArrayLifecycleSourceLoanV1<'_>,
+            Rc<crate::mir::normal_callable_semantic_package::NamedArrayEmissionCollectorV1>,
+        )>,
         execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
     ) -> Result<R, String> {
         ledger.register_new_root(input.owner(), Some(completion))?;
+        let (owned_array_source, named_array_emissions) = array_loans.unzip();
         with_callable_source_scope(
             self,
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::CoveredScriptRoot,
             input,
             None,
             BTreeMap::new(),
             None,
-            None,
+            named_array_emissions,
             ledger,
-            None,
+            owned_array_source,
             |inner, _| {
                 inner.with_source_transport_v1(
-                    RawInvocationSourceTransportV1::script_semantic_root(()),
+                    RawInvocationSourceTransportV1::covered_script_root(()),
                     |inner, ()| execute(builder, inner),
                 )
             },

@@ -16,7 +16,7 @@ use crate::mir::resolved_semantics::{FunctionSyntaxViewV1, SemanticOwnerRootProf
 use super::path::ShadowSourcePathV0;
 use super::script_root_dispatch::dispatch_resolved_script_root_statement;
 use super::script_root_window::{
-    ScriptRootSemanticDispositionV1, VerifiedScriptRootDemandWindowV1,
+    ScriptRootResolvedDemandV1, ScriptRootSemanticDispositionV1, VerifiedScriptRootDemandWindowV1,
 };
 use super::traversal_profile::ShadowTraversalProfileV1;
 
@@ -194,7 +194,25 @@ impl<'ast, 'schema> ShadowRootTraversalInputV1<'ast, 'schema> {
         &self,
         resolver: &mut super::resolver::ShadowResolverV0<'ast, 'schema>,
     ) -> Result<(), super::product::ShadowResolveErrorV0> {
-        if matches!(&self.items, ShadowRootItemsV1::SparseScript { .. } | ShadowRootItemsV1::ScriptStaticTargetObservation { .. }) {
+        // A sparse Script is followed only when every entry is either read by
+        // the walk a function body also uses or runs nothing (a `using`, a
+        // declaration). A diagnostic entry is unread, and root Match and `?`
+        // record no branch, so no flow of values is claimed past them.
+        let followed = match &self.items {
+            ShadowRootItemsV1::SparseScript { window, .. } => window.entries().iter().all(
+                |entry| !matches!(
+                    entry.semantic(),
+                    ScriptRootSemanticDispositionV1::Diagnostic(_)
+                        | ScriptRootSemanticDispositionV1::Resolved(
+                            ScriptRootResolvedDemandV1::MatchControl(_)
+                                | ScriptRootResolvedDemandV1::QMarkPropagation(_),
+                        ),
+                ),
+            ),
+            ShadowRootItemsV1::ScriptStaticTargetObservation { .. } => false,
+            ShadowRootItemsV1::Dense { .. } => true,
+        };
+        if !followed {
             resolver.expression_source.value_flow.unavailable();
         }
         match self.items {

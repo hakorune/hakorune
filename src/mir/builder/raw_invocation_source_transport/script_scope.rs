@@ -35,6 +35,10 @@ impl RawInvocationChildPortV1<'_, '_> {
         builder: &mut MirBuilder,
         source: CanonicalScriptCPreparedLoweringSourceV1<'_>,
         array_holders: &[crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1],
+        array_loans: Option<(
+            crate::mir::normal_callable_semantic_package::OwnedArrayLifecycleSourceLoanV1<'_>,
+            Rc<crate::mir::normal_callable_semantic_package::NamedArrayEmissionCollectorV1>,
+        )>,
         ledger: Option<Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>>,
         tail: Option<crate::mir::builder::program_root_work_plan::ScriptTailV1>,
         execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
@@ -112,7 +116,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         }
         if let (Some(completion), Some(ledger)) = (covered, ledger) {
             let value = self.with_covered_script_root_v1(
-                builder, root_input, Rc::new(completion), ledger, execute,
+                builder, root_input, Rc::new(completion), ledger, array_loans, execute,
             )?;
             return Ok((value, None));
         }

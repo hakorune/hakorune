@@ -3,6 +3,9 @@ use super::*;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::mir::builder) enum RawInvocationRootLineageV1 {
     ScriptRoot,
+    /// The Script root whose body the ledger covers: its calls nested in a
+    /// block are located, as a function body's are.
+    CoveredScriptRoot,
     Main(RawSourceLocatorV1),
     Cataloged(CanonicalSameModuleCallableKeyV1),
     TopLevel(SelectedTopLevelFunctionKeyV1),
@@ -22,7 +25,10 @@ impl RawInvocationRootLineageV1 {
     pub(super) fn allows_bare_function_call_location(&self) -> bool {
         matches!(
             self,
-            Self::Cataloged(_) | Self::TopLevel(_) | Self::InstanceConstructor(_)
+            Self::CoveredScriptRoot
+                | Self::Cataloged(_)
+                | Self::TopLevel(_)
+                | Self::InstanceConstructor(_)
         )
     }
 
@@ -108,6 +114,15 @@ impl<T> RawInvocationSourceTransportV1<T> {
         Self::Located(LocatedRawNodeV1::new(
             node,
             RawInvocationRootLineageV1::ScriptRoot,
+            SourcePathV1::program_body().node(),
+            SourceBodyKindV1::Program,
+        ))
+    }
+
+    pub(in crate::mir::builder) fn covered_script_root(node: T) -> Self {
+        Self::Located(LocatedRawNodeV1::new(
+            node,
+            RawInvocationRootLineageV1::CoveredScriptRoot,
             SourcePathV1::program_body().node(),
             SourceBodyKindV1::Program,
         ))

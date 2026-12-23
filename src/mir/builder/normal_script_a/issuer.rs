@@ -111,19 +111,6 @@ impl CanonicalScriptASourceCapabilityIssuerV1 {
                 ));
             };
             validate_method_shape(site, method, coverage_row)?;
-            let Some(continuation_row) = parts.continuation().row(site) else {
-                return Err(CanonicalScriptAIssueV1::Incomplete(
-                    super::model::CanonicalScriptAIncompleteV1::ContinuationRowMissing(
-                        site.clone(),
-                    ),
-                ));
-            };
-            if continuation_row.owner() != source_owner || continuation_row.call_site() != site {
-                return Err(CanonicalScriptAIssueV1::IntegrityInvalid(
-                    CanonicalScriptAIntegrityInvalidV1::CallSiteMismatch(site.clone()),
-                ));
-            }
-
             match coverage_row.disposition() {
                 VerifiedScriptCallCoverageDispositionV1::QualifiedUnboundOrdinary => {
                     if method.receiver() != ResolvedMethodCallReceiverSourceV1::QualifiedUnbound {
@@ -147,6 +134,18 @@ impl CanonicalScriptASourceCapabilityIssuerV1 {
                             super::model::CanonicalScriptAIncompleteV1::ResultOutsideExactI64(
                                 site.clone(),
                             ),
+                        ));
+                    }
+                    let Some(continuation_row) = parts.continuation().row(site) else {
+                        return Err(CanonicalScriptAIssueV1::Incomplete(
+                            super::model::CanonicalScriptAIncompleteV1::ContinuationRowMissing(
+                                site.clone(),
+                            ),
+                        ));
+                    };
+                    if continuation_row.owner() != source_owner || continuation_row.call_site() != site {
+                        return Err(CanonicalScriptAIssueV1::IntegrityInvalid(
+                            CanonicalScriptAIntegrityInvalidV1::CallSiteMismatch(site.clone()),
                         ));
                     }
                     validate_candidate_terminal(site, continuation_row)?;

@@ -175,6 +175,18 @@ impl RecursiveChildLoweringPortV1
 {
     // A covered Script root's statements arrive here under the callable
     // state, so its checked Print is the same as a declared body's.
+    fn prepare_checked_bool_condition_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>>, String> {
+        self.inner.prepare_checked_bool_condition_v1()
+    }
+    fn lower_checked_bool_condition_v1(&mut self, builder: &mut MirBuilder,
+        frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>, condition: Self::ExpressionInput,
+    ) -> Result<super::ordinary_new_admission::selected::bool_condition::LoweredBoolConditionV1, String> {
+        self.inner.lower_checked_bool_condition_v1(builder, frame, condition)
+    }
+    fn prepare_if_state_observer_v1(&mut self, builder: &MirBuilder)
+        -> Result<Option<Box<dyn super::if_form::IfFormPhysicalObserverV1>>, String> {
+        self.inner.prepare_if_state_observer_v1(builder)
+    }
     fn prepare_checked_print_expression_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>>, String> {
         self.inner.prepare_checked_print_expression_v1()
     }

@@ -172,7 +172,7 @@ fn script_root_completion_covers_prints_of_immutable_values() {
         ("print(true)", 1, true),
         ("print(1 == 1)", 1, true),
         ("local n = null\nprint(n)\nprint(\"v=\" + true)", 2, true),
-        ("local n = 1\nprint(n)", 0, false),
+        ("local n = 1\nprint(n)", 1, true),
         ("local n = null\nprint(\"v=\" + n)", 0, false),
     ] {
         let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
