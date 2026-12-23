@@ -307,5 +307,8 @@ Current gaps, measured on 2026-12-23 with native executables:
 | `print(true)` | shows `1` | refused |
 | `print(1.5)`, `print(null)` | shows `0` | refused |
 | `print(a.get(0))` with `a = ["p"]` | shows `2` | none: shows `p` |
-| the same after `a.set(0, "z")` | not measured | shows a handle number, or refused before `return` |
+| the same after `a.set(0, "z")` | shows a handle number | none: shows `z` |
+| the same after `a = ["q"]` | shows a handle number | refused |
+| `print(a.get(0))` with `a = [true]` | shows `1` | shows `1`, or refused before `return` |
+| the same with `[1.5]` | shows `0` | shows `0`, or refused before `return` |
 | `print("v=" + null)` | none: refused as a type error | none: refused as a type error |
