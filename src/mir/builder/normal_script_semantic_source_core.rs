@@ -84,8 +84,8 @@ impl<'source> ScriptSemanticSourceCoreV1<'source> {
     }
 
     /// The Script root as an owner input over this core's forest and projection.
-    /// Only observations read it until the Script root lowering does.
-    #[cfg(test)]
+    /// The addition law and the observations read it; the Script root
+    /// lowering does not yet.
     pub(super) fn root_input(
         &self,
     ) -> Result<

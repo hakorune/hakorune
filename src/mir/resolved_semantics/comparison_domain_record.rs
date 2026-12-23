@@ -22,7 +22,8 @@ pub(crate) struct ComparisonDomainRecordV1 {
     additions: BTreeMap<SourceExprSiteV1, RefusedAdditionV1>,
 }
 
-/// A `+` whose right side is String while the left side is a fixed other class.
+/// A `+` of String with a fixed class that cannot join it: any other class on
+/// the left, or null on the right.
 pub(crate) type RefusedAdditionV1 = (DynamicOperatorValueClassV1, DynamicOperatorValueClassV1);
 
 impl ComparisonDomainRecordV1 {
@@ -51,8 +52,11 @@ impl ComparisonDomainRecordV1 {
             .filter(|binary| binary.operator() == super::ResolvedBinaryOperatorV1::Add)
             .filter_map(|binary| {
                 use DynamicOperatorValueClassV1 as Class;
-                let (left, right) = (class(binary.lhs())?, class(binary.rhs())?);
-                (right == Class::String && !matches!(left, Class::String | Class::Dynamic))
+                let null_right = matches!(source.literal(binary.rhs()), Some(ResolvedLiteralSourceV1::Null));
+                let left = class(binary.lhs())?;
+                let right = if null_right { Class::Null } else { class(binary.rhs())? };
+                ((right == Class::String && !matches!(left, Class::String | Class::Dynamic))
+                    || (left == Class::String && right == Class::Null))
                     .then(|| (binary.site().clone(), (left, right)))
             })
             .collect();
@@ -84,7 +88,15 @@ fn operand_class_v1(
         return Some(DynamicOperatorValueClassV1::String);
     }
     super::borrowed_integer_comparison::scalar_comparison_class_v1(input, site)
-        .or_else(|| result_class_v1(input, &reaching_definition_v1(input, site)?))
+        .or_else(|| {
+            // An operation written in place has the class its operands give it.
+            let source = input.core().expression_source();
+            if source.binary(site).is_some() || source.unary(site).is_some() {
+                result_class_v1(input, site)
+            } else {
+                result_class_v1(input, &reaching_definition_v1(input, site)?)
+            }
+        })
 }
 
 /// The expression whose value reaches the Local read at `site`; a join or

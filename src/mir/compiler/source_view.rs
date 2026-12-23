@@ -51,8 +51,7 @@ impl<'a> FunctionSourceViewV1<'a> {
     }
 
     /// View the forest's Script root body through the same projection.
-    /// Only observations read it until the Script root lowering does.
-    #[cfg(test)]
+    /// The addition law and the observations read it.
     pub(super) fn for_script_root(
         unit_syntax_root: &'a ASTNode,
         forest: &'a VerifiedSemanticOwnerForestV1,
