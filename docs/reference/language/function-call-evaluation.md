@@ -296,33 +296,75 @@ came from: a literal, a local, an Array element or a call result.
   String addition a missing value stays a TypeError.
 - `print` does not call a source-level `toString` method.
 - An Array, a Map or another Box is shown only where a safe built-in display
-  exists. A record or an enum value has no display yet and is refused.
+  exists. An Array and a Map have none yet; the
+  [next section](#how-an-array-or-a-map-displays) fixes their form. A record or
+  an enum value has no display yet and is refused.
 - An internal handle number, or a `0` that stands for a lost value, is never a
   valid display. A route that cannot keep the kind of the value must refuse.
 
-Current gaps, measured on 2026-12-23 with native executables:
+### How an Array or a Map displays
+
+Decision: accepted (maintainer, 2026-12-24). The content display is built after
+the self-hosting seed. Until then the display of an Array or a Map is an error,
+in `print` and as the right operand of String addition alike:
+
+- A value the source fixes as an Array or a Map (a literal, a type annotation)
+  is refused at compile time.
+- Any other value is checked when it is displayed. An Array or a Map found there
+  is a run-time TypeError Fault. A route that cannot carry the kind of the value
+  that far refuses the program by name before it makes an executable.
+
+The form, once built:
+
+| Value | Text |
+| --- | --- |
+| `["p", 1, true, "true", null, 1.5]` | `["p", 1, true, "true", null, 1.5]` |
+| `[]`, an empty Map | `[]`, `{}` |
+| a Map with the keys `10`, `1` and `"01"` | `{"01": 0, "1": 1, "10": 2}` |
+| an Array that holds itself | `[<cycle>]` |
+
+- Only the outermost Text is written without quotes. Text inside an Array or a
+  Map, and every Map key, is quoted and escaped one fixed way: `\"`, `\\`, `\b`,
+  `\t`, `\n`, `\f`, `\r`, and `\u00xx` in lowercase for the other characters
+  below U+0020. Every other character is written as it is.
+- Numbers and Bools use the display table unchanged, so `1.0` shows `1`.
+- Inside an Array or a Map a missing value shows `null`, also in String
+  addition. Only a missing right operand itself is a TypeError.
+- Map entries are ordered by the UTF-8 bytes of the unescaped public key text,
+  so the same Map always gives the same text.
+- `<cycle>` stands for a container that is being displayed around this point. A
+  container met twice side by side is written twice.
+- Text is never shortened with `...`. Limits on depth and size, and the Fault
+  that reports them, are decided when the display is built.
+- A Box, a record or an enum value inside makes the whole display an error.
+- The display table stays the one owner. The text is complete before anything is
+  written, and no user method runs.
+
+This text is for people to read. It is not JSON and cannot be read back.
+
+Current gaps, measured on 2026-12-24 with native executables:
 
 | Source | Script | `Main.main` |
 | --- | --- | --- |
 | `print(true)`, `print(null)` in a Script the lifecycle route does not cover yet (below) | shows `1`, `0` | shows `true`, `null` |
-| `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `p` |
-| the same after `a.set(0, "z")` | shows `4` | shows `z` |
-| the same after `a = ["q"]` | shows a handle number | refused |
-| a Bool or `null` element of an Array | shows a number | shows `true`, `false`, `null` |
-| a Float element of an Array, in an Array the lifecycle route does not cover | shows a number | refused |
+| a Text, Bool, `null` or Float element of an Array in such a Script | shows a number | shows the element |
+| `print(a.get(0))` after `a = ["q"]` rebinds the Array | shows a handle number | refused |
+| `print(a)` and `"v=" + a` where `a` holds an Array | shows a handle number | shows a handle number |
 | `print(x)` after `x = 2.5`, or after `y = x`, where the local holds a Float | refused | refused |
 | `print(v)` of a Float received as a function argument or result | refused | refused |
 | `[-1.5]`: a negative Float written directly as a literal Array element | refused | refused |
-| `if x` where the local `x` holds a Float such as `2.5` | takes the false branch | takes the false branch |
+| `if x` where the local `x` holds a Float such as `2.5` | refused | refused |
 | `print("v=" + null)` | refused as a static type error | the same |
-| the same through `local n = null` | shows `v=0` | refused as a static type error |
+| the same through `local n = null` | refused as a static type error | the same |
 
 A Float literal, a Float local, `"v=" + 1.5` and a Float element of an Array
 show the same text as any other Float. A Float is pushed, set and assigned into
 an Array with its own kind, and `if a.get(i)` of a Float element is false only
 for `0.0` and `-0.0`.
 
-A Script takes the same lifecycle route as `Main.main` when it ends without a
-tail value and only prints and keeps Integer, Bool, String, Float or `null`
-locals. It does not yet when it has a tail value, holds an Array, a Map or a
-Box, declares a box, computes a local from another, or rebinds a local. Those Scripts keep the older route and the Script column above.
+A Script takes the same lifecycle route as `Main.main` when it has no tail value,
+or a tail that is an Integer literal. It may read, write and alias its Arrays,
+compute and rebind locals, and use `if`. A Script whose tail is another
+expression, or which rebinds an Array local, keeps the older route and the
+Script column above. A `loop` in a Script, and a Script which holds a Map, are
+refused.

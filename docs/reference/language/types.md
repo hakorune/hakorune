@@ -566,7 +566,7 @@ same table and shows a missing value as `null`. The runtime tags display as:
 | Float | Shortest round-trip decimal, never with an exponent: `1.5`, `1` for `1.0`, `-0`, `NaN`, `inf`, `-inf` |
 | Bool | `true` or `false` in lowercase |
 | String | Its contents unchanged |
-| BoxRef | `to_string_box().value` |
+| BoxRef | Only a kind with a safe built-in display, such as a StringBox's contents; [Array and Map](function-call-evaluation.md#how-an-array-or-a-map-displays) have none yet |
 | Future | `to_string_box().value` |
 | WeakBox | `WeakRef(alive)` while its target is usable; otherwise `WeakRef(dead)` |
 
