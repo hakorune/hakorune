@@ -267,6 +267,13 @@ impl CheckedExpressionEvaluationV1 {
             {
                 Operand::NormalBool(value)
             }
+            // A Float literal or a Float Local, from the node's own class.
+            Operand::NormalInteger(value)
+                if self.class(node) == Some(ExpressionLeafClassV1::Value(
+                    crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::F64)) =>
+            {
+                Operand::NormalFloat(value)
+            }
             _ => operand,
         }
     }

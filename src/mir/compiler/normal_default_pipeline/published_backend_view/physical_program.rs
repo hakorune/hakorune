@@ -705,6 +705,7 @@ fn validate_instruction_with_context(
                     | ConstValue::Bool(_)
                     | ConstValue::String(_)
                     | ConstValue::Null
+                    | ConstValue::Float(_)
                     | ConstValue::Void,
                 ..
             } | MirInstruction::BinOp {

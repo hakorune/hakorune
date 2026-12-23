@@ -13,6 +13,8 @@ pub(crate) enum EvaluatedExpressionValueV1 {
     /// A source-qualified non-owning reference or sentinel, never a numeric/String operand.
     BoxReference(EvaluatedBoxReferenceV1),
     Null(ValueId),
+    /// A Float literal or Float Local: carried and displayed, never computed.
+    Float(ValueId),
 }
 impl From<Operand> for EvaluatedExpressionValueV1 {
     fn from(value: Operand) -> Self {
@@ -23,7 +25,7 @@ impl EvaluatedExpressionValueV1 {
     pub(in crate::mir) fn as_operand(&self) -> Result<&Operand, String> {
         match self {
             Self::Operand(value) => Ok(value),
-            Self::Bool(_) | Self::BoxReference(_) | Self::Null(_) => {
+            Self::Bool(_) | Self::BoxReference(_) | Self::Null(_) | Self::Float(_) => {
                 Err(freeze("expression/scalar-continuation-result"))
             }
         }
@@ -36,6 +38,7 @@ impl EvaluatedExpressionValueV1 {
     ) -> Result<Operand, String> {
         let operand = match self {
             Self::Bool(value) => Operand::NormalBool(*value),
+            Self::Float(value) => Operand::NormalFloat(*value),
             Self::Null(_) => Operand::StaticText { utf8: "null".into() },
             _ => frame.display_operand_v1(frame.source().nodes()[0].site(), self.as_operand()?.clone()),
         };
@@ -45,6 +48,7 @@ impl EvaluatedExpressionValueV1 {
     pub(in crate::mir) fn binary_operand_v1(&self) -> Result<Operand, String> {
         match self {
             Self::Bool(value) => Ok(Operand::NormalBool(*value)),
+            Self::Float(value) => Ok(Operand::NormalFloat(*value)),
             _ => self.as_operand().cloned(),
         }
     }
@@ -70,7 +74,7 @@ impl EvaluatedExpressionValueV1 {
     pub(in crate::mir) fn value(&self) -> Option<ValueId> {
         match self {
             Self::Operand(value) => value.value(),
-            Self::Bool(value) | Self::Null(value) => Some(*value),
+            Self::Bool(value) | Self::Null(value) | Self::Float(value) => Some(*value),
             Self::BoxReference(value) => Some(value.value()),
         }
     }
@@ -183,7 +187,7 @@ impl ExpressionReferenceReadV1 {
         if !reference.matches_node(frame.source(), node) {
             return Err(freeze("expression/reference-source-node"));
         }
-        if let Reference::Alias(_) | Reference::Direct(_) = reference {
+        if let Reference::Alias(_) | Reference::Direct(_) | Reference::FloatLocal(_) = reference {
             let (initialized, _) = self
                 .exact_read_v1()
                 .loan_local_initializer_v1(reference.binding())?;

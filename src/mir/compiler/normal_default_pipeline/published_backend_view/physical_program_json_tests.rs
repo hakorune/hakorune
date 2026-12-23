@@ -481,10 +481,11 @@ fn serializer_rejects_nonissued_instruction_vocabulary() {
             None, &BTreeMap::new(), None, &mut PluginWireDeclarations::default()).unwrap(),
             json!({ "op": "keep_alive", "values": values.iter().map(|value| value.0).collect::<Vec<_>>() }));
     }
-    let instruction = MirInstruction::Const {
-        dst: ValueId::new(0),
-        value: ConstValue::Float(1.0),
-    };
+    let float = MirInstruction::Const { dst: ValueId::new(0), value: ConstValue::Float(1.0) };
+    assert_eq!(encode_instruction(None, &float, &BTreeMap::new(), 0, None,
+        None, &BTreeMap::new(), None, &mut PluginWireDeclarations::default()).unwrap(),
+        json!({ "op": "const_f64_bits", "dst": 0, "bits": 1.0_f64.to_bits() }));
+    let instruction = MirInstruction::Load { dst: ValueId::new(0), ptr: ValueId::new(1) };
     assert!(matches!(
         encode_instruction(
             None,

@@ -117,6 +117,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
       if (state[root->origin] != LV4_LIVE) return 0;
       state[root->origin] = 0;
     } else if (lv4_is(ins, "op", "const_i64") || lv4_is(ins, "op", "const_bool") ||
+        lv4_is(ins, "op", "const_f64_bits") ||
         lv4_is(ins, "op", "const_string")) {
       /* Constants carry no lease state. Consumers check their value lanes. */
     } else if (lv4_is(ins, "op", "const_unit")) {
@@ -144,7 +145,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
         if (faulted || !lv4_text_readable(fn, source, state)) return 0;
         continue;
       }
-      if (!source || (source->kind != LV4_I64 && source->kind != LV4_BOOL &&
+      if (!source || (source->kind != LV4_I64 && source->kind != LV4_BOOL && source->kind != LV4_F64 &&
           source->kind != LV4_HANDLE && source->kind != LV4_TAGGED && source->kind != LV4_SLOT_BORROW &&
           source->kind != LV4_BORROWED_OBJECT && source->kind != LV4_MIXED_OBJECT &&
           source->kind != LV4_DYNAMIC_CARRIER)) return 0;

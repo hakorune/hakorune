@@ -152,7 +152,7 @@ fn primitive(literal: Option<&ResolvedLiteralSourceV1>) -> bool {
         Some(
             ResolvedLiteralSourceV1::Integer(_)
                 | ResolvedLiteralSourceV1::Bool(_)
-                | ResolvedLiteralSourceV1::Float
+                | ResolvedLiteralSourceV1::Float(_)
         )
     )
 }

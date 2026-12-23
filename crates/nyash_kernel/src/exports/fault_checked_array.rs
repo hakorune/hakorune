@@ -303,6 +303,7 @@ fn carrier_box(raw: u64) -> Option<Box<dyn hakorune_runtime::box_trait::NyashBox
         Ok(Borrow::Text(text)) => Box::new(StringBox::new(text.as_str())),
         Ok(Borrow::Integer(value)) => Box::new(IntegerBox::new(value)),
         Ok(Borrow::Bool(value)) => Box::new(BoolBox::new(value)),
+        Ok(Borrow::Float(value)) => Box::new(hakorune_runtime::boxes::FloatBox::new(value)),
         Ok(Borrow::Null) => Box::new(NullBox::new()),
         Ok(Borrow::Unsupported) | Err(_) => return None,
     })
@@ -380,6 +381,19 @@ pub unsafe extern "C" fn set_bool(
     };
     indexed_write_result(frame, site, index,
         with_array_box_direct(handle, |array| array.slot_store_bool_result(index, value)),
+        ARRAY_SET_BOUNDS, ARRAY_SET_ELEMENT_MISMATCH)
+}
+
+/// Set a Float at a checked index; the payload is the double itself.
+#[export_name = "nyash.array.checked_set_f64_v1"]
+pub unsafe extern "C" fn set_f64(
+    storage: *mut c_void, site: u64, handle: i64, index: i64, value: f64,
+) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame, Err(status) => return status as u32,
+    };
+    indexed_write_result(frame, site, index,
+        with_array_box_direct(handle, |array| array.slot_store_f64_result(index, value)),
         ARRAY_SET_BOUNDS, ARRAY_SET_ELEMENT_MISMATCH)
 }
 

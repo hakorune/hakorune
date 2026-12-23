@@ -533,5 +533,6 @@ fn reference_kind_name(
         Some(Reference::FiniteEntry { .. }) => "FiniteEntry",
         Some(Reference::Scalar(_)) => "Scalar",
         Some(Reference::Direct(_)) => "Direct",
+        Some(Reference::FloatLocal(_)) => "FloatLocal",
     }
 }

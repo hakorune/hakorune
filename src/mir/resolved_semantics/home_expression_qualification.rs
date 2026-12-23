@@ -33,7 +33,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_valu
     matches!(
         evaluation.root_class(),
         Leaf::Value(Class::String | Class::I64)
-    ) || printed && matches!(evaluation.root_class(), Leaf::Value(Class::Bool | Class::Null))
+    ) || printed && matches!(evaluation.root_class(), Leaf::Value(Class::Bool | Class::Null | Class::F64))
         || evaluation.root_class() == Leaf::Value(Class::Bool)
         && evaluation.source().nodes()[0]
             .binary()

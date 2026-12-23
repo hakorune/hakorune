@@ -75,6 +75,7 @@ pub(super) fn observe<E>(
                 // `print(n)` of a Local that holds the stored null.
                 .or_else(|| (source.nodes()[0].site() == site).then(|| locals.direct_local_read_v1(input.owner(), site, homes))
                     .flatten().filter(|read| read.acquisition.is_none()).map(Reference::Direct))
+                .or_else(|| locals.float_local_read_v1(site).map(Reference::FloatLocal))
         },
         &mut |site| super::field_read::expression_field_read_request(input, &source, site, locals),
         &field_seeds,

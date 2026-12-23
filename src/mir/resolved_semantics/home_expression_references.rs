@@ -23,6 +23,8 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     Scalar(CheckedScalarReferenceV1),
     /// A Local read the prefix proves directly (`DirectLocalReadV1`).
     Direct(DirectLocalReadV1),
+    /// A Float Local read by `print`; `acquisition` is always `None`.
+    FloatLocal(DirectLocalReadV1),
 }
 
 /// Whether an expression node's value comes from a result with a finite set of
@@ -183,7 +185,7 @@ impl CheckedExpressionReferenceV1 {
             Self::LoopDynamic(read) => read.binding(),
             Self::FiniteEntry { read, .. } => read.requirement().binding(),
             Self::Scalar(read) => read.binding(),
-            Self::Direct(read) => read.binding,
+            Self::Direct(read) | Self::FloatLocal(read) => read.binding,
         }
     }
     pub(crate) fn matches_node(&self, source: &Rc<ExpressionSourcePlanV1>, node: usize) -> bool {
@@ -207,6 +209,7 @@ impl CheckedExpressionReferenceV1 {
             Self::NullableResult(frame) => {
                 frame.site().owner() == source.owner() && frame.matches_source()
             }
+            Self::FloatLocal(read) => read.site == *original.site(),
             Self::DynamicInvocationResult(frame) => {
                 frame.is_dynamic_value()
                     && frame.source().owner() == source.owner()
@@ -373,6 +376,7 @@ fn seed_reference_v1(
             }
             Leaf::Value(Class::Dynamic)
         }
+        CheckedExpressionReferenceV1::FloatLocal(_) => Leaf::Value(Class::F64),
         CheckedExpressionReferenceV1::Direct(read) => match &read.acquisition {
             Some(acquisition) if acquisition.owner() == source.owner()
                 && prepared.prior_homes().iter().filter(|home| home.is_stable_binding(read.binding)).count() == 1 =>

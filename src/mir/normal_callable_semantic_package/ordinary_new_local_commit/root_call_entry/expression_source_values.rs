@@ -21,6 +21,7 @@ pub(in crate::mir) fn original_const_matches_v1(
     match (literal, value) {
         (Literal::Integer(expected), crate::mir::ConstValue::Integer(actual)) => expected == actual,
         (Literal::Bool(expected), crate::mir::ConstValue::Bool(actual)) => expected == actual,
+        (Literal::Float(expected), crate::mir::ConstValue::Float(actual)) => *expected == actual.to_bits(),
         (Literal::String(expected), crate::mir::ConstValue::String(actual)) => expected.as_ref() == actual.as_str(),
         (Literal::Null, crate::mir::ConstValue::Null) => true,
         _ => false,
@@ -286,6 +287,17 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 continue;
             }
+            if let (Node::Reference(_), Some(EvaluatedExpressionValueV1::Float(value))) = (node.source(), value) {
+                let read = matches!(self.frame.references().get(&index),
+                    Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::FloatLocal(_)))
+                    .then(|| self.reference_reads.get(&index))
+                    .flatten()
+                    .ok_or_else(|| freeze("expression/reference-source-node"))?;
+                if read.declared_read_value_v1(self.frame, index, context)? != *value {
+                    return Err(freeze("expression/reference-source-node"));
+                }
+                continue;
+            }
             if index == 0
                 && matches!(node.source(), Node::Literal(Literal::Null))
                 && matches!(source.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
@@ -306,10 +318,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 self.require_unique(|row| original_const_at(*value, row) == Some(&crate::mir::ConstValue::Null))?;
                 continue;
             }
-            if let (
-                Node::Literal(literal @ Literal::Bool(_)),
-                Some(EvaluatedExpressionValueV1::Bool(dst)),
-            ) = (node.source(), value)
+            if let (Node::Literal(literal @ Literal::Bool(_)), Some(EvaluatedExpressionValueV1::Bool(dst)))
+                | (Node::Literal(literal @ Literal::Float(_)), Some(EvaluatedExpressionValueV1::Float(dst)))
+                = (node.source(), value)
             {
                 self.require_unique(|row| original_const_matches_v1(literal, *dst, row))?;
                 continue;

@@ -207,6 +207,7 @@ pub(crate) enum CompiledEntryArrayWriteValueV1 {
     DynamicCarrier(ValueId),
     Bool(ValueId),
     Null(ValueId),
+    F64(ValueId),
 }
 impl CompiledEntryArrayWriteValueV1 {
     pub(crate) fn operand(&self) -> crate::mir::instruction::ArrayElementWriteValueV1 {
@@ -217,6 +218,7 @@ impl CompiledEntryArrayWriteValueV1 {
             Self::DynamicCarrier(value) => Operand::DynamicCarrier(*value),
             Self::Bool(value) => Operand::Bool(*value),
             Self::Null(value) => Operand::Null(*value),
+            Self::F64(value) => Operand::F64(*value),
         }
     }
 }

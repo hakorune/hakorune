@@ -463,6 +463,7 @@ fn encode_array_write(
         Payload::DynamicCarrier(carrier) => ("dynamic", json!(value(carrier))),
         Payload::Bool(scalar) => ("bool", json!(value(scalar))),
         Payload::Null(scalar) => ("null", json!(value(scalar))),
+        Payload::F64(scalar) => ("f64", json!(value(scalar))),
         _ => return Err(fault("field-array-write-representation")),
     };
     Ok(match (issued.kind, issued.index) {

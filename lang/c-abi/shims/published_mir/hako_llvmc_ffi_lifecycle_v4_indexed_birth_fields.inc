@@ -204,7 +204,7 @@ static int lv4_birth_parent_unit(const hako_lv4_input* in,
       yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");
       if (lv4_is(ins, "op", "fault_frame_enter") || lv4_is(ins, "op", "keep_alive") ||
           lv4_is(ins, "op", "const_unit") || lv4_is(ins, "op", "const_i64") ||
-          lv4_is(ins, "op", "const_bool")) continue;
+          lv4_is(ins, "op", "const_bool") || lv4_is(ins, "op", "const_f64_bits")) continue;
       if (lv4_is(ins, "op", "add") || lv4_is(ins, "op", "sub") ||
           lv4_is(ins, "op", "mul") || lv4_is(ins, "op", "div") ||
           lv4_is(ins, "op", "mod") || lv4_is(ins, "op", "compare")) {

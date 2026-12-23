@@ -250,6 +250,7 @@ pub(super) fn observe_append<E>(
                     match source.append_scalar_v1(&call) {
                         Some(Scalar::Integer) => Class::I64,
                         Some(Scalar::Bool) => Class::Bool,
+                        Some(Scalar::Float) => Class::F64,
                         Some(Scalar::Null) => Class::Null,
                         None => Class::String,
                     }

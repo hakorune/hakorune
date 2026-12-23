@@ -491,6 +491,10 @@ fn encode_instruction(
         } => json!({ "op": "const_null", "dst": value(dst) }),
         MirInstruction::Const {
             dst,
+            value: ConstValue::Float(float),
+        } => const_f64_bits_row(dst, *float),
+        MirInstruction::Const {
+            dst,
             value: ConstValue::Void,
         } => json!({ "op": "const_unit", "dst": value(dst) }),
         MirInstruction::BinOp { dst, op, lhs, rhs } => {
@@ -756,9 +760,7 @@ fn required_site(site: Option<u64>, required: bool) -> Result<Option<u64>, Strin
 }
 
 /// A float constant as its exact bit pattern: signed zero and NaN payloads
-/// survive the wire. The C reader keeps `const_f64_bits` (fixed native-array
-/// inputs); no Rust route emits it since the Script typed-array root retired.
-#[cfg(test)]
+/// survive the wire.
 fn const_f64_bits_row(dst: &ValueId, float: f64) -> Value {
     json!({ "op": "const_f64_bits", "dst": value(dst), "bits": float.to_bits() })
 }

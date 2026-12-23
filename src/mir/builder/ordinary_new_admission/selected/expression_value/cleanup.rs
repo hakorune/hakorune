@@ -416,6 +416,7 @@ fn finish_continuation(
         expression.value,
         EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(_))
             | EvaluatedExpressionValueV1::Bool(_)
+            | EvaluatedExpressionValueV1::Float(_)
     ) || dynamic_loop_carrier
         && matches!(
             expression.value,
@@ -620,6 +621,7 @@ impl EmittedExpressionValueV1 {
         let value = match (borrow_carrier, scalar, &self.value) {
             (false, Some(Scalar::Bool), EvaluatedExpressionValueV1::Bool(value)) => Value::Bool(*value),
             (false, Some(Scalar::Null), EvaluatedExpressionValueV1::Null(value)) => Value::Null(*value),
+            (false, Some(Scalar::Float), EvaluatedExpressionValueV1::Float(value)) => Value::F64(*value),
             (false, Some(Scalar::Bool), EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value))) => Value::Bool(*value),
             (borrow_carrier, scalar, evaluated) => match (borrow_carrier, scalar,
                 frame.borrowed_carrier_operand_v1(0, evaluated.as_operand()?)) {

@@ -13,6 +13,8 @@ pub(crate) enum ExpressionValueClassV1 {
     Dynamic,
     Bool,
     Null,
+    /// A double that is only carried and displayed; no operator computes it.
+    F64,
     /// Sealed rows exist but no source class is proven: unannotated
     /// parameters, unproven call results, or non-value bindings.
     Opaque,

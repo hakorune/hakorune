@@ -103,7 +103,8 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
         || matches!(operation, InvokeOperation::ArrayElementWrite { kind, producer, index, value, .. }
             if (value.scalar().is_some() || matches!(value,
                     ArrayElementWriteValueV1::Text(StringInvokeOperand::StaticText { .. })
-                        | ArrayElementWriteValueV1::Bool(_) | ArrayElementWriteValueV1::Null(_)))
+                        | ArrayElementWriteValueV1::Bool(_) | ArrayElementWriteValueV1::Null(_)
+                        | ArrayElementWriteValueV1::F64(_)))
                 && value.valid_for(*kind, *producer, *index))
         || matches!(operation, InvokeOperation::String(StringInvokeOperation::Print { value })
             if unmanaged_print_operand(value))
@@ -112,7 +113,7 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
 /// A print of a scalar or static text holds no managed value.
 fn unmanaged_print_operand(value: &StringInvokeOperand) -> bool {
     matches!(value, StringInvokeOperand::NormalInteger(_) | StringInvokeOperand::NormalBool(_)
-        | StringInvokeOperand::StaticText { .. })
+        | StringInvokeOperand::NormalFloat(_) | StringInvokeOperand::StaticText { .. })
 }
 
 /// A closed root's Fault polarity, carried by the one Home walk. A Fault

@@ -1,7 +1,7 @@
 //! Checked C boundary for source-selected ordinary Dynamic invocation.
 //! Provider selection and opaque carrier ownership remain in Nyash runtime.
 use hakorune_runtime::abi::fault_abi_v1::{
-    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1, NYRT_DYNAMIC_TAG_F64_V1,
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
     NYRT_DYNAMIC_TAG_HANDLE_V1,
@@ -47,6 +47,7 @@ pub(super) unsafe fn decode(value: &Operand) -> Result<DynamicInvocationValueV1,
             NYRT_DYNAMIC_TAG_NULL_V1 if value.payload == 0 => Ok(DynamicInvocationValueV1::Null),
             NYRT_DYNAMIC_TAG_I64_V1 => Ok(DynamicInvocationValueV1::Integer(value.payload as i64)),
             NYRT_DYNAMIC_TAG_BOOL_V1 if value.payload <= 1 => Ok(DynamicInvocationValueV1::Bool(value.payload == 1)),
+            NYRT_DYNAMIC_TAG_F64_V1 => Ok(DynamicInvocationValueV1::Float(f64::from_bits(value.payload))),
             BORROWED_TEXT_TAG => unsafe {
                 super::checked_string::dynamic_borrowed_text(value.payload as *const _)
             },
@@ -191,6 +192,27 @@ pub unsafe extern "C" fn scalar_equal(
     let right_dynamic = matches!(right_kind, TAGGED | CARRIER);
     if left_dynamic == right_dynamic { return invalid; }
 
+    // A Float is equal to an Integer only exactly, and never to a Bool.
+    let float = |kind, tag, payload| match unsafe { decode(&Operand { kind, tag, payload }) } {
+        Ok(DynamicInvocationValueV1::Float(value)) => Some(value),
+        Ok(DynamicInvocationValueV1::Carrier(token)) => match token.borrow_sync_v1() {
+            Ok(DynamicCarrierBorrowV1::Float(value)) => Some(value),
+            _ => None,
+        },
+        _ => None,
+    };
+    let (dynamic, other) = if left_dynamic {
+        ((left_kind, left_tag, left_payload), (right_kind, right_payload))
+    } else {
+        ((right_kind, right_tag, right_payload), (left_kind, left_payload))
+    };
+    if dynamic.0 == CARRIER || dynamic.1 == NYRT_DYNAMIC_TAG_F64_V1 {
+        if let Some(value) = float(dynamic.0, dynamic.1, dynamic.2) {
+            return u32::from(other.0 == INTEGER
+                && hakorune_runtime::runtime::semantics::int_float_eq(other.1 as i64, value));
+        }
+    }
+
     let read = |kind, tag, payload| {
         if kind == TAGGED && tag == BORROWED_TEXT_TAG {
             unsafe { super::checked_string::validate_text_operand(payload as *const _) }?;
@@ -297,7 +319,8 @@ pub unsafe extern "C" fn materialize_borrowed(
         Err(status) => return status as u32,
     };
     let published = match tag {
-        NYRT_DYNAMIC_TAG_NULL_V1 | NYRT_DYNAMIC_TAG_I64_V1 | NYRT_DYNAMIC_TAG_BOOL_V1 => {
+        NYRT_DYNAMIC_TAG_NULL_V1 | NYRT_DYNAMIC_TAG_I64_V1 | NYRT_DYNAMIC_TAG_BOOL_V1
+        | NYRT_DYNAMIC_TAG_F64_V1 => {
             let operand = Operand { kind: TAGGED, tag, payload };
             let value = match unsafe { decode(&operand) } {
                 Ok(value) => value,
@@ -417,6 +440,7 @@ pub unsafe extern "C" fn truthy(storage: *mut c_void, site: u64, raw: u64, out: 
     };
     let truth = match token.borrow_sync_v1() {
         Ok(DynamicCarrierBorrowV1::Bool(value)) => value,
+        Ok(DynamicCarrierBorrowV1::Float(value)) => value != 0.0,
         Ok(DynamicCarrierBorrowV1::Integer(value)) => value != 0,
         Ok(DynamicCarrierBorrowV1::Text(value)) => !value.as_str().is_empty(),
         Ok(DynamicCarrierBorrowV1::Null | DynamicCarrierBorrowV1::Unsupported) => {
@@ -488,6 +512,33 @@ mod tests {
         assert_eq!(unsafe { truthy(storage, 8, token, &mut out) }, Status::Fault as u32);
         assert_eq!(out, -1);
         assert_eq!(unsafe { end(storage, 9, token) }, 0);
+    }
+
+    #[test]
+    fn float_tag_keeps_its_bits_and_other_tags_stay_out_of_range() {
+        let mut frame = FaultFrame::new();
+        let storage = (&mut frame as *mut FaultFrame).cast();
+        let mut token = 0;
+        let float = 6;
+        let program = std::ptr::null();
+        for (value, expected) in [(1.5_f64, 1), (0.0, 0), (-0.0, 0), (f64::NAN, 1)] {
+            let bits = value.to_bits();
+            assert_eq!(unsafe { materialize_borrowed(storage, 7, float, bits, &mut token) }, 0);
+            let mut out = -1;
+            assert_eq!(unsafe { truthy(storage, 8, token, &mut out) }, 0);
+            assert_eq!(out, expected);
+            assert_eq!(unsafe { end(storage, 9, token) }, 0);
+        }
+        unsafe {
+            let one = 1.0_f64.to_bits();
+            assert_eq!(scalar_equal(program, TAGGED, float, one, INTEGER, 0, 1), 1);
+            assert_eq!(scalar_equal(program, TAGGED, float, one, BOOL, 0, 1), 0);
+            assert_eq!(scalar_equal(program, INTEGER, 0, 2, TAGGED, float, 2.5_f64.to_bits()), 0);
+            for tag in [7, u32::MAX] {
+                assert_eq!(materialize_borrowed(storage, 7, tag, 0, &mut token), 2);
+                assert_eq!(scalar_equal(program, TAGGED, tag, 0, INTEGER, 0, 0), 2);
+            }
+        }
     }
 
     #[test]

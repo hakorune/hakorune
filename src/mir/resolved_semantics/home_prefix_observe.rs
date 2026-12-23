@@ -205,6 +205,9 @@ impl<'source> PrefixLocalFlow<'source> {
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe(&self, site: &SourceExprSiteV1) -> Option<OrdinaryObservation> {
+        if self.input.core().expression_source().negative_float_immediate(site).is_some() {
+            return Some(OrdinaryObservation::Float);
+        }
         match self.input.core().expression_source().literal(site) {
             Some(ResolvedLiteralSourceV1::Integer(value)) => {
                 return Some(OrdinaryObservation::Integer(*value));
@@ -214,6 +217,10 @@ impl<'source> PrefixLocalFlow<'source> {
             }
             Some(ResolvedLiteralSourceV1::Null) => {
                 return Some(OrdinaryObservation::Null);
+            }
+            // The literal has no value here; the evaluation owns it.
+            Some(ResolvedLiteralSourceV1::Float(_)) => {
+                return Some(OrdinaryObservation::Float);
             }
             _ => {}
         }
@@ -260,6 +267,7 @@ impl<'source> PrefixLocalFlow<'source> {
             StoredLocal::Trivial(kind) => Some(OrdinaryObservation::TrivialLocal(binding, *kind)),
             StoredLocal::BoundValue => Some(OrdinaryObservation::BoundValue(binding)),
             StoredLocal::Null => Some(OrdinaryObservation::Null),
+            StoredLocal::Float => None,
             StoredLocal::Uninitialized => None,
         }
     }
@@ -388,6 +396,18 @@ impl<'source> PrefixLocalFlow<'source> {
             _ => return None,
         };
         Some(super::super::DirectLocalReadV1 { site: site.clone(), binding, acquisition })
+    }
+
+    /// `print(x)` of a Local that holds a Float.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn float_local_read_v1(
+        &self,
+        site: &SourceExprSiteV1,
+    ) -> Option<super::super::DirectLocalReadV1> {
+        let ResolvedLexicalRefV1::Local(binding) = self.input.core().variable_ref(site)? else {
+            return None;
+        };
+        matches!(self.locals.get(&binding)?, StoredLocal::Float)
+            .then(|| super::super::DirectLocalReadV1 { site: site.clone(), binding, acquisition: None })
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn direct_available_home(

@@ -84,14 +84,16 @@ static int lv4_counted_index(const hako_lv4_input* in, hako_lv4_function_index* 
 /* A write whose element is not Text: its Array ends by its handle. */
 static int lv4_array_value_write(yyjson_val* op) {
   return lv4_is(op, "representation", "i64") || lv4_is(op, "representation", "dynamic") ||
-      lv4_is(op, "representation", "bool") || lv4_is(op, "representation", "null");
+      lv4_is(op, "representation", "bool") || lv4_is(op, "representation", "null") ||
+      lv4_is(op, "representation", "f64");
 }
 
-/* A Bool or null element is exactly the value its representation names; neither
- * may reach an integer write. */
+/* A Bool, Float or null element is exactly the value its representation names;
+ * none may reach an integer write. */
 static int lv4_array_scalar_element(yyjson_val* op, const hako_lv4_value* value) {
   if (!value) return 0;
   if (lv4_is(op, "representation", "bool")) return value->kind == LV4_BOOL;
+  if (lv4_is(op, "representation", "f64")) return value->kind == LV4_F64;
   if (lv4_is(op, "representation", "null")) return lv4_is(value->instruction, "op", "const_null");
   return lv4_is(op, "representation", "i64") && value->kind == LV4_I64;
 }

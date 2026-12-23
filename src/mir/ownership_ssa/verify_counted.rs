@@ -45,7 +45,7 @@ pub(super) fn array_access_receiver(instruction: &MirInstruction) -> Option<Valu
                 | InvokeOperation::ArrayElementWrite { receiver: array,
                     value: ArrayElementWriteValueV1::Text(_) | ArrayElementWriteValueV1::DynamicCarrier(_)
                         | ArrayElementWriteValueV1::Scalar(_) | ArrayElementWriteValueV1::Bool(_)
-                        | ArrayElementWriteValueV1::Null(_), .. },
+                        | ArrayElementWriteValueV1::Null(_) | ArrayElementWriteValueV1::F64(_), .. },
             ..
         } => Some(*array),
         _ => None,

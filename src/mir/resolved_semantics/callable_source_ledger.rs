@@ -114,6 +114,7 @@ pub(crate) enum CallableScalarKindV1 {
     Integer,
     Bool,
     Null,
+    Float,
 }
 
 #[derive(Debug)]
@@ -420,11 +421,15 @@ impl<'a> OwnerSourceReadsV1<'a> {
                 Literal::Integer(_) | Literal::TypedInteger { .. } => Scalar::Integer,
                 Literal::Bool(_) => Scalar::Bool,
                 Literal::Null => Scalar::Null,
-                Literal::Float | Literal::Void => return None,
+                Literal::Float(_) => Scalar::Float,
+                Literal::Void => return None,
             };
             return Some(evidence(Result::Scalar { kind, core: None }));
         }
         // The sealed signed immediate is the same constant as an integer literal.
+        if self.negative_float_immediate(site).is_some() {
+            return Some(evidence(Result::Scalar { kind: Scalar::Float, core: None }));
+        }
         if self.negative_integer_immediate(site).is_some() {
             return Some(evidence(Result::Scalar { kind: Scalar::Integer, core: None }));
         }
@@ -552,6 +557,10 @@ impl<'a> OwnerSourceReadsV1<'a> {
 
     pub(crate) fn negative_integer_immediate(&self, site: &SourceExprSiteV1) -> Option<i64> {
         self.core.expression_source().negative_integer_immediate(site)
+    }
+
+    pub(crate) fn negative_float_immediate(&self, site: &SourceExprSiteV1) -> Option<u64> {
+        self.core.expression_source().negative_float_immediate(site)
     }
 
     /// Borrows named-construction syntax without selecting a constructor.

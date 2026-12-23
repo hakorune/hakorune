@@ -536,6 +536,7 @@ impl super::MirBuilder {
                             match scalar {
                                 Some(Scalar::Bool) => Value::Bool(lowered),
                                 Some(Scalar::Null) => Value::Null(lowered),
+                                Some(Scalar::Float) => Value::F64(lowered),
                                 _ => Value::Scalar(lowered),
                             }
                         }

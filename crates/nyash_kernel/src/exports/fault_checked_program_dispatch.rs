@@ -5,7 +5,7 @@ use super::{checked_dynamic as dynamic, FaultFrame, Status};
 use crate::exports::typed_object_store_backend::pin_dispatch_receiver;
 use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_DYNAMIC_TAG_BOOL_V1, NYRT_DYNAMIC_TAG_HANDLE_V1, NYRT_DYNAMIC_TAG_I64_V1,
-    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1, NYRT_DYNAMIC_TAG_F64_V1,
 };
 use hakorune_runtime::runtime::dynamic_invocation::{
     select_unique_provider_v1, DynamicCarrierReservationV1, DynamicInvocationFailureV1 as Failure,
@@ -101,6 +101,7 @@ fn argument_matches(
         (dynamic::INTEGER, 0) | (dynamic::TAGGED, NYRT_DYNAMIC_TAG_I64_V1) => (true, true),
         (dynamic::BOOL, 0) | (dynamic::TAGGED, NYRT_DYNAMIC_TAG_BOOL_V1) if arg.payload <= 1 => (false, true),
         (dynamic::TAGGED, NYRT_DYNAMIC_TAG_NULL_V1) if arg.payload == 0 => (false, true),
+        (dynamic::TAGGED, NYRT_DYNAMIC_TAG_F64_V1) => (false, true),
         (dynamic::TAGGED, dynamic::BORROWED_TEXT_TAG) => {
             unsafe { super::checked_string::validate_text_operand(arg.payload as *const _) }?;
             (false, true)

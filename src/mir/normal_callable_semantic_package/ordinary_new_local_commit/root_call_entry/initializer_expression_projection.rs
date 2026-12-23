@@ -389,6 +389,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             match literal {
                 Literal::String(_) => Operand::TextOperand(self.value()).into(),
                 Literal::Null => EvaluatedExpressionValueV1::Null(self.value()),
+                Literal::Float(_) => EvaluatedExpressionValueV1::Float(self.value()),
                 _ => return Err(freeze("initializer-expression/source-or-result")),
             }
         } else if self.has_dynamic_carrier() {

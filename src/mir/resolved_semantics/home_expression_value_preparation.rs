@@ -166,7 +166,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         };
     if evaluation.root_class() != ExpressionLeafClassV1::Value(expected)
         || (!checked_dynamic
-            && !(element && matches!(expected, ExpressionValueClassV1::Bool | ExpressionValueClassV1::Null))
+            && !(element && matches!(expected, ExpressionValueClassV1::Bool | ExpressionValueClassV1::Null | ExpressionValueClassV1::F64))
             && !crate::mir::resolved_semantics::home_new_prefix::expression_plan::admits_statement_value_v1(
                 &evaluation,
             ))

@@ -101,7 +101,8 @@ impl CheckedInitializerExpressionFrameV1 {
     pub(crate) fn reuses_null_literal_v1(&self) -> bool {
         self.source().root().initializer()
             .is_some_and(|initializer| initializer.declared_type_name().is_none())
-            && matches!(self.plain_literal_v1(), Some(super::super::ResolvedLiteralSourceV1::Null))
+            && matches!(self.plain_literal_v1(), Some(super::super::ResolvedLiteralSourceV1::Null
+                | super::super::ResolvedLiteralSourceV1::Float(_)))
     }
     pub(crate) fn is_i64(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::I64)
@@ -348,7 +349,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
             && !dynamic_owned_root
             && dynamic_alias.is_none()
             && !(declares_text_v1(initializer) && evaluation.has_checked_text_operand_v1())
-            && !bool_root)
+            && !bool_root
+            // A Float root is one literal constant; no operator yields one.
+            && !(classes[0] == Leaf::Value(Class::F64)
+                && matches!(source.nodes()[0].source(), ExpressionNodeSourceV1::Literal(_))))
         || (classes[0] == Leaf::Value(Class::I64)
             && !has_core
             && root_call.is_none()

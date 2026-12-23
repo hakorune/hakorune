@@ -13,11 +13,11 @@ pub(crate) struct ExpressionClassSetV1(u8);
 impl ExpressionClassSetV1 {
     fn bit(class: ExpressionValueClassV1) -> u8 {
         use ExpressionValueClassV1::*;
-        match class { I64 => 1, String => 2, Dynamic => 4, Bool => 8, Null => 16, Opaque => 32, BoxReference => 64 }
+        match class { I64 => 1, String => 2, Dynamic => 4, Bool => 8, Null => 16, Opaque => 32, BoxReference => 64, F64 => 128 }
     }
     pub(crate) fn iter(self) -> impl Iterator<Item = ExpressionValueClassV1> {
         use ExpressionValueClassV1::*;
-        [I64, String, Dynamic, Bool, Null, Opaque, BoxReference].into_iter().filter(move |class| self.0 & Self::bit(*class) != 0)
+        [I64, String, Dynamic, Bool, Null, Opaque, BoxReference, F64].into_iter().filter(move |class| self.0 & Self::bit(*class) != 0)
     }
 }
 
@@ -114,7 +114,8 @@ fn project_expression_subtree_nodes_v1(
                 ResolvedLiteralSourceV1::String(_) => ExpressionValueClassV1::String,
                 ResolvedLiteralSourceV1::Bool(_) => ExpressionValueClassV1::Bool,
                 ResolvedLiteralSourceV1::Null => ExpressionValueClassV1::Null,
-                ResolvedLiteralSourceV1::Float | ResolvedLiteralSourceV1::Void => return None,
+                ResolvedLiteralSourceV1::Float(_) => ExpressionValueClassV1::F64,
+                ResolvedLiteralSourceV1::Void => return None,
             }),
             ExpressionNodeSourceV1::Binary(binary) => {
                 let [lhs, rhs] = binary_children_v1(node.site(), binary)?;

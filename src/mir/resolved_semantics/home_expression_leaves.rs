@@ -568,6 +568,9 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
                     ExpressionLeafProfileV1::BoolCondition | ExpressionLeafProfileV1::BindingRebind
                         | ExpressionLeafProfileV1::LocalInitializer | ExpressionLeafProfileV1::Print
                 ) || source.nodes().iter().enumerate().any(|(parent, _)| source.copy_operand_node_v1(parent) == Some(index)) => {}
+            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Float(_))
+                if matches!(profile, ExpressionLeafProfileV1::LocalInitializer | ExpressionLeafProfileV1::Print
+                    | ExpressionLeafProfileV1::BindingRebind) => {}
             ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null)
                 if matches!(profile, ExpressionLeafProfileV1::BoolCondition | ExpressionLeafProfileV1::LocalInitializer
                     | ExpressionLeafProfileV1::Print) => {}

@@ -204,7 +204,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn terminal_returned_sou
         Some(ResolvedLiteralSourceV1::Null) => {
             return Some(TerminalReturnedSourceV1::NullLiteral);
         }
-        Some(ResolvedLiteralSourceV1::Float) => {
+        Some(ResolvedLiteralSourceV1::Float(_)) => {
             return Some(TerminalReturnedSourceV1::FloatLiteral);
         }
         _ => {}

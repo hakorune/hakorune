@@ -305,18 +305,24 @@ Current gaps, measured on 2026-12-23 with native executables:
 | Source | Script | `Main.main` |
 | --- | --- | --- |
 | `print(true)`, `print(null)` in a Script the lifecycle route does not cover yet (below) | shows `1`, `0` | shows `true`, `null` |
-| `print(1.5)` | shows `0` | refused |
-| `print("v=" + 1.5)` | refused | refused |
 | `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `p` |
 | the same after `a.set(0, "z")` | shows `4` | shows `z` |
 | the same after `a = ["q"]` | shows a handle number | refused |
 | a Bool or `null` element of an Array | shows a number | shows `true`, `false`, `null` |
-| a Float element of an Array | shows a number | refused |
+| a Float element of an Array, in an Array the lifecycle route does not cover | shows a number | refused |
+| `print(x)` after `x = 2.5`, or after `y = x`, where the local holds a Float | refused | refused |
+| `print(v)` of a Float received as a function argument or result | refused | refused |
+| `[-1.5]`: a negative Float written directly as a literal Array element | refused | refused |
+| `if x` where the local `x` holds a Float such as `2.5` | takes the false branch | takes the false branch |
 | `print("v=" + null)` | refused as a static type error | the same |
 | the same through `local n = null` | shows `v=0` | refused as a static type error |
 
+A Float literal, a Float local, `"v=" + 1.5` and a Float element of an Array
+show the same text as any other Float. A Float is pushed, set and assigned into
+an Array with its own kind, and `if a.get(i)` of a Float element is false only
+for `0.0` and `-0.0`.
+
 A Script takes the same lifecycle route as `Main.main` when it ends without a
-tail value and only prints and keeps Integer, Bool, String or `null` locals.
-It does not yet when it has a tail value, holds an Array, a Map or a Box,
-declares a box, computes a local from another, rebinds a local, or holds a
-Float. Those Scripts keep the older route and the Script column above.
+tail value and only prints and keeps Integer, Bool, String, Float or `null`
+locals. It does not yet when it has a tail value, holds an Array, a Map or a
+Box, declares a box, computes a local from another, or rebinds a local. Those Scripts keep the older route and the Script column above.
