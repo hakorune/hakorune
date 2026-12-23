@@ -304,8 +304,7 @@ Current gaps, measured on 2026-12-23 with native executables:
 
 | Source | Script | `Main.main` |
 | --- | --- | --- |
-| `print(true)`, `print(1 == 1)` | shows `1` | shows `true` |
-| `print(null)`, also through a local | shows `0` | shows `null` |
+| `print(true)`, `print(null)` in a Script the lifecycle route does not cover yet (below) | shows `1`, `0` | shows `true`, `null` |
 | `print(1.5)` | shows `0` | refused |
 | `print("v=" + 1.5)` | refused | refused |
 | `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `p` |
@@ -314,3 +313,9 @@ Current gaps, measured on 2026-12-23 with native executables:
 | a Float element of an Array | shows a number | refused |
 | `print("v=" + null)` | refused as a static type error | the same |
 | the same through `local n = null` | shows `v=0` | refused as a static type error |
+
+A Script takes the same lifecycle route as `Main.main` when it ends without a
+tail value and only prints and keeps Integer, Bool, String or `null` locals.
+It does not yet when it has a tail value, holds an Array, a Map or a Box,
+declares a box, computes a local from another, rebinds a local, or holds a
+Float. Those Scripts keep the older route and the Script column above.
