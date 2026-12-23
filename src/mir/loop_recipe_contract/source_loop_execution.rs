@@ -530,7 +530,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                         homes = reaching.into_boxed_slice().into_vec();
                     }
                     output.push(lifecycle);
-                } else if let Some(print) = frame.print_frame() {
+                } else if let Some(print) = frame.print_frame().filter(|print| !print.is_discard()) {
                     // Print only borrows: every acquisition ends with it.
                     output.push(evaluation(input, source, print.evaluation(), &homes, false, &carriers)?);
                 } else { return Err(reject("execution-root-purpose")); }

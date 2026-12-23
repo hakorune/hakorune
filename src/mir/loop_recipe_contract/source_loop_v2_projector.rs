@@ -536,7 +536,7 @@ impl Projector<'_> {
                         }
                         self.schedule.frame(Prefix::BindingRebind { site: prefix_site, frame: Rc::clone(rebind) },
                             block, start..self.recipe.blocks[block.raw() as usize].items.len(), value);
-                    } else if let Some(print) = frame.print_frame() {
+                    } else if let Some(print) = frame.print_frame().filter(|print| !print.is_discard()) {
                         let value = self.evaluation(block, print.evaluation())?;
                         self.schedule.frame(Prefix::PrintExpression { site: prefix_site, frame: Rc::clone(print) },
                             block, start..self.recipe.blocks[block.raw() as usize].items.len(), value);
