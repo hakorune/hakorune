@@ -307,7 +307,7 @@ fn qualified_call_return_issues_call_relation() {
 fn consumed_or_uninitialized_returns_stay_uncovered() {
     for body in [
         "local p = new Page() local m = %{\"h\" => p} return p",
-        "local u local m = %{\"k\" => 1} return u",
+        "local u = null local m = %{\"k\" => 1} return u",
     ] {
         let package = issue(&work_program(body)).expect("package");
         let contract = work_contract(&package);

@@ -336,7 +336,10 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         if resolve_initializers {
             for index in 0..variables.len() {
                 let Some(Some(initial)) = initial_values.get(index) else {
-                    continue;
+                    return Err(ShadowResolveErrorV0::LocalInitializerRequired {
+                        name: variables[index].as_str().into(),
+                        site: path.stmt(),
+                    });
                 };
                 self.resolve_expr(
                     initial,

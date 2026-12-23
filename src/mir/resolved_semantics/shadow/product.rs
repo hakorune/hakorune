@@ -208,6 +208,11 @@ pub(crate) enum ShadowResolveErrorV0 {
         kind: &'static str,
         site: SourceStmtSiteV1,
     },
+    /// Blueprint §23 A29 `decl/local-initializer-required`.
+    LocalInitializerRequired {
+        name: Box<str>,
+        site: SourceStmtSiteV1,
+    },
     /// Blueprint §23 A46 `control/return-at-script-root`.
     ReturnAtScriptRoot {
         site: SourceStmtSiteV1,
@@ -294,6 +299,9 @@ impl ShadowResolveErrorV0 {
     pub(crate) fn table_diagnostic(&self) -> Option<String> {
         if let Self::UnsupportedBareProvider { provider, arity } = self {
             return Some(provider.diagnostic(*arity));
+        }
+        if let Self::LocalInitializerRequired { name, site } = self {
+            return Some(format!("[decl/local-initializer-required] local {name} at {:?}", site.node()));
         }
         if let Self::ReturnAtScriptRoot { site } = self {
             return Some(format!("[control/return-at-script-root] at {:?}", site.node()));

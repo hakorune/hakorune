@@ -44157,16 +44157,13 @@
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_local_fini_no_init_min.hako",
+      "expected_refusal": "decl/local-initializer-required",
       "sha256": "a56f460c9fef1cf1383096ed628eb8652b47db3903b60b522b707c6c3a33ea13",
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
-      "cadence": "every",
-      "expected": {
-        "exit": 0,
-        "program_stdout": "BA"
-      }
+      "coverage_exe": false,
+      "cadence": "every"
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_loop_min.hako",

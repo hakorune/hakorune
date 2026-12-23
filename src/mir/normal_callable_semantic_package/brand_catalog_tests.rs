@@ -9,7 +9,7 @@ fn ordinary_new_claims_match_exact_local_initializers_without_effect_discovery()
     use crate::mir::resolved_semantics::{BindingKindV1, SourceBindingSiteV1};
     for body in [
         "local first = new Page() local second = new Page() return 0",
-        "local unused local scalar = 7 local first = new Page() local second = new Page() return scalar",
+        "local unused = null local scalar = 7 local first = new Page() local second = new Page() return scalar",
     ] {
         let source = format!(
             "box Page {{ birth() {{ }} }} static box Main {{ main() {{ {body} }} }}"
