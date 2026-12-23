@@ -385,8 +385,18 @@ impl NamedArrayAppendOnlySourceV1 {
                     == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
             }
         });
+        // An element read back into the holder is borrowed as a value only when
+        // some other element is not an I64; an I64 Array keeps its own lane.
+        let not_i64 = |site: &SourceExprSiteV1| ledger
+            .value_source_at(site, core_result, result_sources)
+            .is_some_and(|proof| proof.is_text() || proof.is_plain_carrier());
+        let holds_text = construction.literal_elements().into_iter().flatten().any(not_i64)
+            || direct_calls().any(|(_, call)| call.arguments().last()
+                .is_some_and(|argument| not_i64(argument.site())))
+            || body_shape.is_some_and(|shape| shape.assignment_sources().iter()
+                .any(|assignment| not_i64(assignment.value_site())));
         let result_sources = super::CallableValueResultSourcesV1 {
-            array_holder: Some(binding), ..result_sources };
+            array_holder: holds_text.then_some(binding), ..result_sources };
         let original_values: std::collections::BTreeMap<_, _> = direct_calls()
             .filter(|(_, call)| {
                 body_shape.is_some() && named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)

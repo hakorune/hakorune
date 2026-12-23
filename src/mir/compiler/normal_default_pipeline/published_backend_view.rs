@@ -16,6 +16,7 @@ use crate::mir::ssot::callable_key::{
 };
 use crate::mir::{ArrayElementWriteKind, Callee, MirFunction, MirInstruction, MirModule, ValueId};
 
+mod array_text_print;
 mod row_refs;
 pub(crate) use row_refs::{
     PublishedArrayElementReadRef, PublishedArrayElementWriteRef,
@@ -469,6 +470,11 @@ impl<'module> PublishedMirBackendView<'module> {
             || verified.root().map(|root| root as *const _) != self.retained_handoff.map(|root| root as *const _)
         {
             return Err("[freeze:contract][published-final-verification/foreign-module-or-root]".into());
+        }
+        if !self.has_lifecycle_instructions
+            && verified.root().is_some_and(|root| root.script_root().is_none())
+        {
+            array_text_print::refuse_printed_text_element_v1(self.module)?;
         }
         if verified.proves_root() {
             self.final_verified_handoff = self.retained_handoff;
