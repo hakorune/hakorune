@@ -350,7 +350,8 @@ Current gaps, measured on 2026-12-24 with native executables:
 | a Text, Bool, `null` or Float element of an Array in such a Script | shows a number | shows the element |
 | `print(a.get(0))` after `a = ["q"]` rebinds the Array | shows a handle number | refused |
 | `print(a)` and `"v=" + a` where `a` holds an Array, or an element which is an Array | refused | refused |
-| an element read of any Array, in a program where some Array holds an Array | refused when displayed | refused when displayed |
+| an element of an Array which is given Arrays or Maps and no Integer | refused when displayed | refused when displayed |
+| an Array element of an Array which also holds an Integer | shows a number | shows a number |
 | `print(x)` after `x = 2.5`, or after `y = x`, where the local holds a Float | refused | refused |
 | `print(v)` of a Float received as a function argument or result | refused | refused |
 | `[-1.5]`: a negative Float written directly as a literal Array element | refused | refused |
