@@ -174,6 +174,8 @@ mir::array_text_observer_plan::tests::detects_array_get_indexof_found_predicate_
 mir::array_text_observer_plan::tests::keeps_get_dead_when_source_only_feeds_same_slot_const_suffix_store
 mir::backend_capability::float_execution::tests::a_carried_float_is_not_refused
 mir::backend_capability::float_execution::tests::a_float_operand_is_refused_at_its_first_instruction
+mir::backend_capability::float_execution::tests::a_truth_test_of_an_unreadable_static_type_is_refused
+mir::backend_capability::float_execution::tests::a_truth_test_of_bool_integer_or_unknown_is_unchanged
 mir::backend_capability::float_execution::tests::an_integer_module_is_unchanged
 mir::backend_capability::tests::shared_gate_accepts_plain_modules
 mir::basic_block::tests::checked_callout_fault_is_a_successorless_terminal
