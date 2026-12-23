@@ -119,6 +119,11 @@ BODIES = {
     'set-in-if': ['if 1 == 1 { a.set(0, "r") }', 'print(a.get(0))'],
     'set-in-loop': ['local i = 0', 'loop(i < 2) {', '  a.set(i, "r")', '  i = i + 1', '}',
                     'print(a.get(1))'],
+    'print-bool': ['print(true)', 'print(1 == 1)', 'print(a.get(0))'],
+    'print-null': ['print(null)', 'print(a.get(0))'],
+    'print-bool-concat': ['print("v=" + true)', 'local b = false', 'print("v=" + b)'],
+    'push-bool': ['a.push(true)', 'print(a.get(2))'],
+    'push-null': ['a.push(null)', 'print(a.get(2))'],
     'second-array': ['local b = [3]', 'print(b.get(0))', 'print(a.get(0))'],
     'arithmetic': ['local x = 1', 'x = x + 1', 'print(x)'],
 }
