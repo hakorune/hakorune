@@ -25,7 +25,7 @@ box Child from Parent {
     }
     
     override process(x) {  // 明示的オーバーライド
-        local result
+        local result = null
         result = from Parent.process(x)  // 親メソッド呼び出し
         return result + " (Child added: " + me.extra + ")"
     }
@@ -36,7 +36,8 @@ box Child from Parent {
 }
 
 // テスト実行
-local p, c
+local p = null
+local c = null
 p = new Parent("parent value")
 print("Parent getValue: " + p.getValue())
 print("Parent process: " + p.process("test"))

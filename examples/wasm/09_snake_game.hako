@@ -4,14 +4,17 @@
 print("🎮 === Simple Snake Game Demo Starting ===")
 
 // Initialize game components
-local canvas, events, loop, random
+local canvas = null
+local events = null
+local loop = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 600, 400)
 events = new CanvasEventBox("demo-canvas")
 loop = new CanvasLoopBox()
 random = new RandomBox()
 
 // Game configuration
-local gameConfig
+local gameConfig = null
 gameConfig = {
     gridSize: 20,
     gridWidth: 30,  // 600 / 20
@@ -27,7 +30,13 @@ gameConfig = {
 }
 
 // Game state
-local gameState, snake, food, direction, nextDirection, score, highScore
+local gameState = null
+local snake = null
+local food = null
+local direction = null
+local nextDirection = null
+local score = null
+local highScore = null
 gameState = "playing"  // playing, paused, gameover
 score = 0
 highScore = 42  // Demo high score
@@ -54,7 +63,7 @@ direction = "right"
 nextDirection = "right"
 
 // Input handling
-local keys
+local keys = null
 keys = {
     up: false,
     down: false,
@@ -64,9 +73,13 @@ keys = {
 }
 
 // Game mechanics
-local generateFood
+local generateFood = null
 generateFood = function() {
-    local validPositions, x, y, isValidPosition, bodyPart
+    local validPositions = null
+    local x = null
+    local y = null
+    local isValidPosition = null
+    local bodyPart = null
     validPositions = []
     
     // Find all valid positions (not occupied by snake)
@@ -77,7 +90,7 @@ generateFood = function() {
             isValidPosition = true
             
             // Check if position is occupied by snake
-            local i
+            local i = null
             i = 0
             loop(i < snake.body.length()) {
                 bodyPart = snake.body[i]
@@ -98,23 +111,23 @@ generateFood = function() {
     
     // Choose random valid position
     if (validPositions.length() > 0) {
-        local randomIndex
+        local randomIndex = null
         randomIndex = random.randInt(0, validPositions.length() - 1)
-        local newPos
+        local newPos = null
         newPos = validPositions[randomIndex]
         food.x = newPos.x
         food.y = newPos.y
         
         // Randomly choose food type
-        local foodTypes
+        local foodTypes = null
         foodTypes = ["normal", "normal", "normal", "bonus"]  // 75% normal, 25% bonus
         food.type = foodTypes[random.randInt(0, 3)]
     }
 }
 
-local checkCollision
+local checkCollision = null
 checkCollision = function() {
-    local head
+    local head = null
     head = snake.body[0]
     
     // Wall collision
@@ -124,7 +137,8 @@ checkCollision = function() {
     }
     
     // Self collision
-    local i, bodyPart
+    local i = null
+    local bodyPart = null
     i = 1  // Skip head
     loop(i < snake.body.length()) {
         bodyPart = snake.body[i]
@@ -137,7 +151,7 @@ checkCollision = function() {
     return "none"
 }
 
-local updateSnake
+local updateSnake = null
 updateSnake = function() {
     if (gameState != "playing") {
         return
@@ -147,7 +161,8 @@ updateSnake = function() {
     direction = nextDirection
     
     // Calculate new head position
-    local head, newHead
+    local head = null
+    local newHead = null
     head = snake.body[0]
     newHead = {x: head.x, y: head.y}
     
@@ -185,7 +200,7 @@ updateSnake = function() {
     }
     
     // Check collisions
-    local collision
+    local collision = null
     collision = checkCollision()
     if (collision != "none") {
         gameState = "gameover"
@@ -196,7 +211,7 @@ updateSnake = function() {
 }
 
 // Rendering functions
-local drawGrid
+local drawGrid = null
 drawGrid = function() {
     // Background
     canvas.setFillStyle(gameConfig.colors.background)
@@ -206,7 +221,9 @@ drawGrid = function() {
     canvas.setStrokeStyle("#3a4a5c")
     canvas.setLineWidth(1)
     
-    local i, x, y
+    local i = null
+    local x = null
+    local y = null
     // Vertical lines
     i = 0
     loop(i <= gameConfig.gridWidth) {
@@ -229,9 +246,12 @@ drawGrid = function() {
     canvas.strokeRect(0, 0, 600, 400)
 }
 
-local drawSnake
+local drawSnake = null
 drawSnake = function() {
-    local i, bodyPart, x, y
+    local i = null
+    local bodyPart = null
+    local x = null
+    local y = null
     
     i = 0
     loop(i < snake.body.length()) {
@@ -262,9 +282,10 @@ drawSnake = function() {
     }
 }
 
-local drawFood
+local drawFood = null
 drawFood = function() {
-    local x, y
+    local x = null
+    local y = null
     x = food.x * gameConfig.gridSize
     y = food.y * gameConfig.gridSize
     
@@ -283,7 +304,7 @@ drawFood = function() {
     }
 }
 
-local drawHUD
+local drawHUD = null
 drawHUD = function() {
     // Score
     canvas.setFillStyle(gameConfig.colors.text)
@@ -294,7 +315,7 @@ drawHUD = function() {
     canvas.fillText("Length: " + snake.body.length(), 150, 25, "14px Arial", "#95a5a6")
     
     // Speed indicator
-    local speedText
+    local speedText = null
     speedText = "Speed: " + (200 - gameConfig.speed) + "%"
     canvas.fillText(speedText, 250, 25, "14px Arial", "#95a5a6")
     
@@ -306,7 +327,7 @@ drawHUD = function() {
     canvas.fillText("WASD/Arrows: Move | Space: Pause", 10, 385, "12px Arial", "#7f8c8d")
 }
 
-local drawGameOver
+local drawGameOver = null
 drawGameOver = function() {
     // Semi-transparent overlay
     canvas.setFillStyle("rgba(44, 62, 80, 0.9)")
@@ -335,7 +356,7 @@ drawGameOver = function() {
     canvas.fillText("Press R to restart", 235, 280, "14px Arial", "#95a5a6")
 }
 
-local drawPaused
+local drawPaused = null
 drawPaused = function() {
     canvas.setFillStyle("rgba(52, 73, 94, 0.8)")
     canvas.fillRect(200, 180, 200, 80)
@@ -352,7 +373,7 @@ drawPaused = function() {
 }
 
 // Main game render function
-local renderGame
+local renderGame = null
 renderGame = function() {
     drawGrid()
     drawSnake()
@@ -371,10 +392,10 @@ generateFood()
 renderGame()
 
 // Simulate some gameplay for demo
-local demoMoves
+local demoMoves = null
 demoMoves = 0
 
-local simulateGameplay
+local simulateGameplay = null
 simulateGameplay = function() {
     loop(demoMoves < 15 and gameState == "playing") {
         updateSnake()
@@ -410,7 +431,7 @@ print("• Pause/resume functionality")
 print("• High score tracking")
 
 // Show power-up system concept
-local powerUps
+local powerUps = null
 powerUps = [
     {name: "Speed Boost", duration: 5000, effect: "speed"},
     {name: "Invincible", duration: 3000, effect: "invincible"},

@@ -4,7 +4,9 @@
 print("🧮 Testing FloatBox implementation...")
 
 // Basic FloatBox creation
-local f1, f2, result
+local f1 = null
+local f2 = null
+local result = null
 f1 = new FloatBox(3.14)
 f2 = new FloatBox(2.86)
 
@@ -28,7 +30,7 @@ result = f1 - f2
 print("3.14 - 2.86 = " + result.toString())
 
 // Mixed operations with IntegerBox
-local intVal
+local intVal = null
 intVal = 5
 result = f1 + intVal
 print("3.14 + 5 = " + result.toString())

@@ -18,6 +18,6 @@ box Child from Parent {
     }
 }
 
-local c
+local c = null
 c = new Child()
 print("Result: " + c.test())

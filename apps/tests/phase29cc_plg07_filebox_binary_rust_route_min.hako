@@ -5,9 +5,9 @@
 
 static box Main {
   main() {
-    local path
-    local g
-    local probe
+    local path = null
+    local g = null
+    local probe = null
     path = "phase29cc_filebox_binary_payload.bin"
 
     g = new FileBox()

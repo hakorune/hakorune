@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local s
+    local s = null
     s = new StringBox()
     me.console.log("len=", s.length())
     me.console.log("is_empty=", s.is_empty())

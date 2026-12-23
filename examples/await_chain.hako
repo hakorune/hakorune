@@ -2,7 +2,10 @@
 
 static box Main {
     main() {
-        local f1, f2, r1, r2
+        local f1 = null
+        local f2 = null
+        local r1 = null
+        local r2 = null
         
         // Create two futures
         f1 = new FutureBox(10)

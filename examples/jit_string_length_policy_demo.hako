@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local s
+    local s = null
     s = new StringBox("")  // empty string
     // In a real case we'd set content; plugin StringBox.length() is RO path demo
     // For observable behavior, length() on empty should be 0

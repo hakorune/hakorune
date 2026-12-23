@@ -4,12 +4,12 @@
 print("=== P2PBox Callback Demo ===")
 
 // 通信世界を作成
-local world
+local world = null
 world = new IntentBox()
 
 print("\n1. Creating chat nodes...")
-local alice
-local bob
+local alice = null
+local bob = null
 alice = new P2PBox("alice", world)
 bob = new P2PBox("bob", world)
 print("✅ Alice and Bob joined the chat")
@@ -34,7 +34,7 @@ print("✅ Alice's handlers registered")
 print("\n3. Message exchange simulation...")
 
 // チャットメッセージ
-local chatMsg
+local chatMsg = null
 chatMsg = new MapBox()
 chatMsg.set("text", "Hi Bob! How are you?")
 chatMsg.set("timestamp", 1234567890)
@@ -46,7 +46,7 @@ alice.send("typing", true, "bob")
 print("Alice → Bob: [typing...]")
 
 // 画像送信
-local imageMsg
+local imageMsg = null
 imageMsg = new MapBox()
 imageMsg.set("url", "https://example.com/photo.jpg")
 imageMsg.set("caption", "Check out this photo!")
@@ -54,7 +54,7 @@ alice.send("image", imageMsg, "bob")
 print("Alice → Bob: [sent an image]")
 
 // 返信
-local replyMsg
+local replyMsg = null
 replyMsg = new MapBox()
 replyMsg.set("text", "I'm doing great, thanks!")
 replyMsg.set("replyTo", "Hi Bob! How are you?")
@@ -63,7 +63,7 @@ print("Bob → Alice: I'm doing great, thanks!")
 
 print("\n4. Broadcast demo...")
 // 全員への通知
-local announcement
+local announcement = null
 announcement = new MapBox()
 announcement.set("type", "system")
 announcement.set("message", "Welcome to NyaMesh P2P Chat!")
@@ -72,7 +72,7 @@ print("System broadcast: Welcome to NyaMesh P2P Chat!")
 
 print("\n5. Testing message queue...")
 // メッセージキューの処理
-local processed
+local processed = null
 processed = world.processMessages()
 print("Messages in queue: " + processed)
 

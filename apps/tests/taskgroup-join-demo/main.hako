@@ -5,7 +5,8 @@
 // Note: In plugins-only mode, new TaskGroupBox() may be a no-op; this demo
 // focuses on end-of-program joinAll via runner and explicit call safety.
 
-local fut, arr
+local fut = null
+local arr = null
 
 // Prepare a plugin-backed Array and spawn a method via env.future.spawn_instance
 arr = new ArrayBox()
@@ -18,7 +19,7 @@ arr.push(3)
 nowait fut = arr.length()
 
 // Optionally wait with timeout (builder inserts safepoint before/after)
-local r
+local r = null
 r = await fut
 
 // Runner will best-effort join all registered futures at program end

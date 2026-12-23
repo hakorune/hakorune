@@ -8,7 +8,7 @@ static box Main {
             print("{}")
             return 0
         }
-        local j
+        local j = null
         j = args.get(0)
         print(j)
         return 0

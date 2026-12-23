@@ -2,7 +2,7 @@ static box Main {
     main() {
         local left = 2
         local right = 9
-        local result
+        local result = null
         if right > left {
             result = right
         } else {

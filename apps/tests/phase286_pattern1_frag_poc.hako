@@ -4,7 +4,7 @@
 
 static box Main {
     main() {
-        local i
+        local i = null
         i = 0
         loop(i < 3) {
             i = i + 1

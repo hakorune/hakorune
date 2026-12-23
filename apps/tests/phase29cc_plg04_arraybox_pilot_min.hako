@@ -5,8 +5,8 @@
 
 static box Main {
   main() {
-    local arr
-    local got
+    local arr = null
+    local got = null
     arr = new ArrayBox()
     arr.push(3)
     arr.push(4)

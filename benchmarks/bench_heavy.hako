@@ -1,8 +1,21 @@
 // Heavy benchmark - intensive calculations
 static box Main {
     main() {
-        local a, b, c, d, e, f, g, h, i, j
-        local result1, result2, result3, result4, result5
+        local a = null
+        local b = null
+        local c = null
+        local d = null
+        local e = null
+        local f = null
+        local g = null
+        local h = null
+        local i = null
+        local j = null
+        local result1 = null
+        local result2 = null
+        local result3 = null
+        local result4 = null
+        local result5 = null
         
         // Initialize values
         a = 1

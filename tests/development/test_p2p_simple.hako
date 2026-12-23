@@ -2,12 +2,12 @@
 print("=== Simple P2P Test ===")
 
 // Test 1: Create IntentBox
-local msg
+local msg = null
 msg = new IntentBox("test.message", "Hello P2P")
 print("✅ IntentBox created: " + msg.getName())
 
 // Test 2: Create P2PBox
-local node
+local node = null
 node = new P2PBox("test_node", "inprocess") 
 print("✅ P2PBox created: " + node.getNodeId())
 

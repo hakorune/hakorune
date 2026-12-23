@@ -14,8 +14,8 @@
 
 static box Main {
     main() {
-        local x
-        local flag
+        local x = null
+        local flag = null
         x = 1
         flag = 1
         if flag == 1 {

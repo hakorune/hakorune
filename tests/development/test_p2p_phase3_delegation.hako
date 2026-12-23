@@ -1,7 +1,7 @@
 // 🔥 P2PBox Phase 3: デリゲーション・override革命！
 // 目標: P2PBoxデリゲーション実装・Everything is Box哲学の完全実証
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("🔥 Phase 3: デリゲーション・override革命開始！")
 
@@ -24,7 +24,7 @@ box ChatNodeBox from P2PBox {
         console.log("📤 [ChatNode] Sending: " + intent.getName() + " to " + to)
         
         // 履歴に記録
-        local logEntry
+        local logEntry = null
         logEntry = "SENT:" + intent.getName() + ":" + to
         me.chatHistory.push(logEntry)
         me.messageCount = me.messageCount + 1
@@ -35,7 +35,7 @@ box ChatNodeBox from P2PBox {
     
     // 3.3 getNodeId()のoverride - 拡張情報付き
     override getNodeId() {
-        local baseId
+        local baseId = null
         baseId = from P2PBox.getNodeId()
         return "[Chat]" + baseId + "(" + me.messageCount + "msgs)"
     }
@@ -57,8 +57,8 @@ box ChatNodeBox from P2PBox {
 // 3.5 デリゲーション動作テスト
 console.log("\n🚀 3.5 ChatNodeBox作成・動作テスト")
 
-local chatAlice
-local regularBob
+local chatAlice = null
+local regularBob = null
 
 chatAlice = new ChatNodeBox("alice", "inprocess")
 regularBob = new P2PBox("bob", "inprocess")
@@ -70,19 +70,19 @@ console.log("Regular Bob ID: " + regularBob.getNodeId())  // 通常版
 // 3.6 override機能テスト
 console.log("\n🔄 3.6 Override send()メソッドテスト")
 
-local chatMsg1
-local chatMsg2
+local chatMsg1 = null
+local chatMsg2 = null
 
 chatMsg1 = new IntentBox("chat", "Hello from ChatNode!")
 chatMsg2 = new IntentBox("info", "System message")
 
 console.log("送信テスト1:")
-local result1
+local result1 = null
 result1 = chatAlice.send("bob", chatMsg1)  // override版send
 console.log("送信結果: " + result1)
 
 console.log("\n送信テスト2:")
-local result2
+local result2 = null
 result2 = chatAlice.send("bob", chatMsg2)  // override版send
 console.log("送信結果: " + result2)
 
@@ -96,16 +96,16 @@ console.log("更新されたID: " + chatAlice.getNodeId())  // カウント更�
 // 3.8 通常P2PBoxとの比較テスト
 console.log("\n⚖️ 3.8 ChatNodeBox vs 通常P2PBox比較")
 
-local normalMsg
+local normalMsg = null
 normalMsg = new IntentBox("normal", "Normal P2P message")
 
 console.log("通常P2PBox送信:")
-local normalResult
+local normalResult = null
 normalResult = regularBob.send("alice", normalMsg)  // 通常版send
 console.log("通常送信結果: " + normalResult)
 
 console.log("\nChatNodeBox送信:")
-local chatResult
+local chatResult = null
 chatResult = chatAlice.send("bob", normalMsg)  // override版send
 console.log("Chat送信結果: " + chatResult)
 

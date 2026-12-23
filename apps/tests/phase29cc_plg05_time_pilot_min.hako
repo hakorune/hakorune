@@ -5,7 +5,7 @@
 
 static box Main {
   main(args) {
-    local t
+    local t = null
     t = new TimeBox()
     print("time_now=" + t.now())
     return 0

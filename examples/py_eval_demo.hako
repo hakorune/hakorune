@@ -5,7 +5,8 @@
 
 static box Main {
   main() {
-    local py, obj
+    local py = null
+    local obj = null
     py = new PyRuntimeBox()
     // Evaluate simple Python expression and print its string form
     obj = py.eval("'hello' * 3")

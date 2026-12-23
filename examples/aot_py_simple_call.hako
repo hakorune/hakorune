@@ -17,7 +17,7 @@ box PythonCallExample {
     me.abs_func = me.py.eval("abs")
     
     // Call abs(-42) 
-    local neg42
+    local neg42 = null
     neg42 = new IntegerBox(-42)
     me.result = me.py.call(me.abs_func, neg42)
     

@@ -4,7 +4,9 @@
 
 static box Main {
   main() {
-    local py, mod, r
+    local py = null
+    local mod = null
+    local r = null
     py = new PyRuntimeBox()
     mod = py.import("math")
     r = mod.getattrR("sqrt")

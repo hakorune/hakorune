@@ -1,7 +1,14 @@
 // Full math.sqrt with import/getattr/call
 static box Main {
   main() {
-    local py, math, sqrt_func, sixteen, result, console, msg1, msg2
+    local py = null
+    local math = null
+    local sqrt_func = null
+    local sixteen = null
+    local result = null
+    local console = null
+    local msg1 = null
+    local msg2 = null
     
     // Create console
     console = new ConsoleBox()
@@ -14,12 +21,12 @@ static box Main {
     console.log(msg1)
     
     // Import math module
-    local math_name
+    local math_name = null
     math_name = new StringBox("math")
     math = py.import(math_name)
     
     // Get sqrt function
-    local sqrt_name
+    local sqrt_name = null
     sqrt_name = new StringBox("sqrt")
     sqrt_func = py.getattr(math, sqrt_name)
     

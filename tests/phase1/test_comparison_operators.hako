@@ -4,7 +4,13 @@
 print("⚖️ Testing comparison operators implementation...")
 
 // Basic variables for testing
-local f1, f2, i1, i2, s1, s2, result
+local f1 = null
+local f2 = null
+local i1 = null
+local i2 = null
+local s1 = null
+local s2 = null
+local result = null
 
 // Test FloatBox comparisons
 f1 = new FloatBox(3.14)

@@ -4,7 +4,11 @@
 
 static box Main {
   main() {
-    local a, b, c, s, r
+    local a = null
+    local b = null
+    local c = null
+    local s = null
+    local r = null
     a = 3
     b = 5
     // Force boolean value via branch and PHI-like merge

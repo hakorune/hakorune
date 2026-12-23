@@ -14,9 +14,9 @@
 
 static box Main {
     main() {
-        local i
-        local len
-        local count
+        local i = null
+        local len = null
+        local count = null
 
         i = 0
         len = 10

@@ -4,14 +4,21 @@
 print("🕹️ === Mini Pong Game Demo Starting ===")
 
 // Initialize game components
-local canvas, events, loop, random
+local canvas = null
+local events = null
+local loop = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 800, 400)
 events = new CanvasEventBox("demo-canvas")
 loop = new CanvasLoopBox()
 random = new RandomBox()
 
 // Game state
-local gameState, ball, paddle1, paddle2, score
+local gameState = null
+local ball = null
+local paddle1 = null
+local paddle2 = null
+local score = null
 gameState = "playing"  // playing, paused, gameover
 
 // Ball object (Everything is Box philosophy)
@@ -52,7 +59,7 @@ score = {
 }
 
 // Input handling
-local keys
+local keys = null
 keys = {
     w: false,
     s: false,
@@ -61,7 +68,7 @@ keys = {
 }
 
 // Collision detection
-local checkCollision
+local checkCollision = null
 checkCollision = function(ballObj, paddleObj) {
     return (ballObj.x - ballObj.size < paddleObj.x + paddleObj.width and
             ballObj.x + ballObj.size > paddleObj.x and
@@ -70,7 +77,7 @@ checkCollision = function(ballObj, paddleObj) {
 }
 
 // Ball physics update
-local updateBall
+local updateBall = null
 updateBall = function() {
     if (gameState != "playing") {
         return
@@ -116,7 +123,7 @@ updateBall = function() {
 }
 
 // Reset ball to center
-local resetBall
+local resetBall = null
 resetBall = function() {
     ball.x = 400
     ball.y = 200
@@ -129,7 +136,7 @@ resetBall = function() {
 }
 
 // Update paddles
-local updatePaddles
+local updatePaddles = null
 updatePaddles = function() {
     if (gameState != "playing") {
         return
@@ -152,7 +159,7 @@ updatePaddles = function() {
     }
     
     // Simple AI for demo (paddle2 follows ball)
-    local center2
+    local center2 = null
     center2 = paddle2.y + paddle2.height / 2
     if (ball.y < center2 - 10 and paddle2.y > 0) {
         paddle2.y = paddle2.y - paddle2.speed * 0.7  // Slightly slower AI
@@ -162,7 +169,7 @@ updatePaddles = function() {
 }
 
 // Render game
-local renderGame
+local renderGame = null
 renderGame = function() {
     // Clear screen with dark background
     canvas.setFillStyle("#000022")
@@ -218,7 +225,7 @@ renderGame = function() {
 }
 
 // Game loop function
-local gameLoop
+local gameLoop = null
 gameLoop = function() {
     updateBall()
     updatePaddles() 
@@ -230,7 +237,7 @@ canvas.clear()
 renderGame()
 
 // Run a few game frames for demo
-local demoFrames
+local demoFrames = null
 demoFrames = 0
 loop(demoFrames < 20) {
     gameLoop()
@@ -254,11 +261,11 @@ print("• Score tracking, win conditions")
 print("• Real-time collision detection")
 
 // Demo some advanced features
-local ballTrail
+local ballTrail = null
 ballTrail = []
 
 // Add trail effect for demo
-local i
+local i = null
 i = 0
 loop(i < 5) {
     ballTrail.push({
@@ -272,7 +279,7 @@ loop(i < 5) {
 // Draw ball trail
 i = 0
 loop(i < ballTrail.length()) {
-    local trailBall
+    local trailBall = null
     trailBall = ballTrail[i]
     // Note: Alpha blending would be implemented in full version
     canvas.setFillStyle("#666666")
@@ -281,7 +288,7 @@ loop(i < ballTrail.length()) {
 }
 
 // Power-ups concept (for advanced version)
-local powerUps
+local powerUps = null
 powerUps = [
     {name: "Speed Boost", color: "#ffff00", effect: "ball_speed"},
     {name: "Big Paddle", color: "#00ffff", effect: "paddle_size"},

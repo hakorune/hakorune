@@ -4,7 +4,8 @@
 print("⏰ === Clock & Timer Demo Starting ===")
 
 // Initialize components
-local canvas, timer
+local canvas = null
+local timer = null
 canvas = new WebCanvasBox("demo-canvas", 600, 400)
 timer = new TimerBox()
 
@@ -14,9 +15,13 @@ canvas.setFillStyle("#1a1a1a")
 canvas.fillRect(0, 0, 600, 400)
 
 // Function to draw digital clock
-local drawDigitalClock
+local drawDigitalClock = null
 drawDigitalClock = function() {
-    local now, hours, minutes, seconds, timeString
+    local now = null
+    local hours = null
+    local minutes = null
+    local seconds = null
+    local timeString = null
     now = timer.now()
     
     // Convert to readable time (simplified for demo)
@@ -33,9 +38,11 @@ drawDigitalClock = function() {
 }
 
 // Function to draw analog clock
-local drawAnalogClock
+local drawAnalogClock = null
 drawAnalogClock = function() {
-    local centerX, centerY, radius
+    local centerX = null
+    local centerY = null
+    local radius = null
     centerX = 300
     centerY = 250
     radius = 80
@@ -50,7 +57,12 @@ drawAnalogClock = function() {
     canvas.strokeCircle(centerX, centerY, radius)
     
     // Draw hour markers
-    local i, angle, x1, y1, x2, y2
+    local i = null
+    local angle = null
+    local x1 = null
+    local y1 = null
+    local x2 = null
+    local y2 = null
     i = 0
     loop(i < 12) {
         angle = (i * 30) * 3.14159 / 180  // Convert to radians
@@ -72,21 +84,24 @@ drawAnalogClock = function() {
 }
 
 // Timer functionality
-local timerStart, timerElapsed, isTimerRunning
+local timerStart = null
+local timerElapsed = null
+local isTimerRunning = null
 timerStart = 0
 timerElapsed = 0
 isTimerRunning = false
 
-local drawTimer
+local drawTimer = null
 drawTimer = function() {
-    local timerText
+    local timerText = null
     
     if (isTimerRunning) {
         timerElapsed = timer.now() - timerStart
     }
     
     // Format elapsed time
-    local seconds, minutes
+    local seconds = null
+    local minutes = null
     seconds = (timerElapsed / 1000) % 60
     minutes = ((timerElapsed / 1000) / 60) % 60
     
@@ -102,7 +117,7 @@ drawTimer = function() {
 }
 
 // Main drawing function
-local draw
+local draw = null
 draw = function() {
     // Clear canvas
     canvas.setFillStyle("#1a1a1a")
@@ -140,7 +155,7 @@ canvas.setLineWidth(1)
 canvas.strokeRect(10, 10, 580, 380)
 
 // Add some visual flair
-local i
+local i = null
 i = 0
 loop(i < 5) {
     canvas.setFillStyle("#444444")

@@ -11,6 +11,6 @@ box Test {
     }
 }
 
-local t
+local t = null
 t = new Test("Hello init!")
 print(t.getValue())

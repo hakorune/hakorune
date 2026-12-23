@@ -1,7 +1,7 @@
 static box Main {
   main() {
-    local t
-    local n
+    local t = null
+    local n = null
     t = new TimeBox()
     n = t.now()
     return 0

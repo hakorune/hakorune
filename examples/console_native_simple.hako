@@ -4,7 +4,7 @@
 
 static box Main {
   main() {
-    local c
+    local c = null
     c = new ConsoleBox()
     c.println("Hello Nyash Native!")
     return 0

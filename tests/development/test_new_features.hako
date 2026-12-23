@@ -1,22 +1,22 @@
 // 新機能（FloatBox・ArrayBox改良）動作確認
-local console
+local console = null
 console = new ConsoleBox()
 
 console.log("=== New Features Test ===")
 
 // === FloatBox ===
 console.log("=== FloatBox Tests ===")
-local float1
+local float1 = null
 float1 = new FloatBox(3.14159)
 console.log("FloatBox created: " + float1.toString())
 
-local float2
+local float2 = null
 float2 = new FloatBox(2.71828)
 console.log("FloatBox 2 created: " + float2.toString())
 
 // === ArrayBox改良版 ===
 console.log("=== ArrayBox Enhanced Tests ===")
-local arr
+local arr = null
 arr = new ArrayBox()
 
 // 基本操作
@@ -34,13 +34,13 @@ console.log("Item 1: " + arr.get(1))
 console.log("Item 2: " + arr.get(2))
 
 // push/pop operations
-local popped
+local popped = null
 popped = arr.pop()
 console.log("Popped item: " + popped)
 console.log("Array length after pop: " + arr.length())
 
 // 数値配列での試験
-local numArr
+local numArr = null
 numArr = new ArrayBox()
 numArr.push(10)
 numArr.push(20)
@@ -50,7 +50,7 @@ console.log("Number array item 1: " + numArr.get(1))
 
 // === MathBox ===
 console.log("=== MathBox Tests ===")
-local math
+local math = null
 math = new MathBox()
 console.log("Math PI: " + math.pi())
 console.log("Math E: " + math.e())
@@ -58,6 +58,6 @@ console.log("Math random: " + math.random())
 
 // === TimeBox ===
 console.log("=== TimeBox Tests ===")
-local time
+local time = null
 time = new TimeBox()
 console.log("Current time: " + time.toString())

@@ -5,7 +5,7 @@
 
 static box Main {
   main(args) {
-    local p
+    local p = null
     p = new PathBox()
     print("path_join=" + p.join("a", "b"))
     print("path_ext=" + p.extname("a/b/c.txt"))

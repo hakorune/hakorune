@@ -5,10 +5,10 @@
 
 static box Main {
   main() {
-    local s
-    local n
-    local t
-    local m
+    local s = null
+    local n = null
+    local t = null
+    local m = null
     s = new StringBox("abc")
     n = s.length()
     t = s + "de"

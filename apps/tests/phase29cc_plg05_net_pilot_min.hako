@@ -5,7 +5,7 @@
 
 static box Main {
   main(args) {
-    local r
+    local r = null
     r = new ResponseBox()
     r.setHeader("X-Test", "ok")
     r.write("body-123")

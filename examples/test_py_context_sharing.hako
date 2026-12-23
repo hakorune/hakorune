@@ -1,7 +1,8 @@
 // Test context sharing between import and eval
 static box Main {
   main() {
-    local py, r
+    local py = null
+    local r = null
     
     // Create Python runtime
     py = new PyRuntimeBox()

@@ -4,7 +4,7 @@
 # name = user?.profile?.name ?? "guest"
 
 # Canonical form (current Nyash):
-local name
+local name = null
 if user != null and user.profile != null {
     name = user.profile.name
 } else {

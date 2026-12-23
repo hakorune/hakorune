@@ -1,7 +1,7 @@
 box Main {
   func main() {
-    local i;
-    local sum;
+    local i = null;
+    local sum = null;
     i = 0;
     sum = 0;
     loop(i < 3) {
@@ -9,7 +9,7 @@ box Main {
         continue;
       }
       sum = sum + 1;
-      local j;
+      local j = null;
       j = 0;
       loop(j < 2) {
         j = j + 1;

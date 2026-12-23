@@ -8,7 +8,9 @@ static box Main {
     using "tools/pyc/PythonParserNy.hako" as Parser
     using "tools/pyc/PyCompiler.hako" as Compiler
 
-    local json, ir, src
+    local json = null
+    local ir = null
+    local src = null
 
     // Skip echo of source to avoid plugin toString issues
 

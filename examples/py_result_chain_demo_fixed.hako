@@ -15,7 +15,11 @@ box PythonResultExample {
   run() {
     me.console = new ConsoleBox()
     
-    local py, mR, fR, rR, badR
+    local py = null
+    local mR = null
+    local fR = null
+    local rR = null
+    local badR = null
     py = new PyRuntimeBox()
     
     // Use R variants to get Result boxes

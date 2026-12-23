@@ -10,11 +10,11 @@
 
 static box Main {
     sum_def_count(defs) {
-        local sum
+        local sum = null
         sum = 0
-        local i
+        local i = null
         i = 0
-        local len
+        local len = null
         len = 3
 
         loop(i < len) {
@@ -39,7 +39,7 @@ static box Main {
 
     main(args) {
         // Simulated array [empty, "a", "b"] → sum=2
-        local result
+        local result = null
         result = Main.sum_def_count(0)  // dummy arg
         return result
     }

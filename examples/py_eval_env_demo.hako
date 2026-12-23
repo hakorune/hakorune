@@ -6,7 +6,8 @@
 
 static box Main {
   main() {
-    local py, obj
+    local py = null
+    local obj = null
     py = new PyRuntimeBox()
     // Evaluate code from env var (NYASH_PY_EVAL_CODE)
     obj = py.eval()

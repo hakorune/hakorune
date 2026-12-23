@@ -4,14 +4,17 @@
 print("🎨 === Collaborative Drawing Board Demo Starting ===")
 
 // Initialize components
-local canvas, events, timer, random
+local canvas = null
+local events = null
+local timer = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 800, 600)
 events = new CanvasEventBox("demo-canvas")
 timer = new TimerBox()
 random = new RandomBox()
 
 // Drawing application state
-local drawingState
+local drawingState = null
 drawingState = {
     isDrawing: false,
     tool: "brush",  // brush, eraser, line, rectangle, circle, text
@@ -23,7 +26,7 @@ drawingState = {
 }
 
 // User management (simulated multiplayer)
-local users
+local users = null
 users = [
     {id: 1, name: "Alice", color: "#e74c3c", cursor: {x: 100, y: 100}, isActive: true},
     {id: 2, name: "Bob", color: "#3498db", cursor: {x: 200, y: 150}, isActive: true},
@@ -32,7 +35,7 @@ users = [
 ]
 
 // Tool palette
-local tools
+local tools = null
 tools = [
     {name: "brush", icon: "🖌️", size: 3},
     {name: "eraser", icon: "🧽", size: 10},
@@ -43,7 +46,7 @@ tools = [
 ]
 
 // Color palette
-local colorPalette
+local colorPalette = null
 colorPalette = [
     "#000000", "#ffffff", "#e74c3c", "#3498db", "#2ecc71",
     "#f39c12", "#9b59b6", "#1abc9c", "#34495e", "#95a5a6",
@@ -51,14 +54,14 @@ colorPalette = [
 ]
 
 // Drawing functions
-local drawBrushStroke
+local drawBrushStroke = null
 drawBrushStroke = function(x1, y1, x2, y2, color, size) {
     canvas.setStrokeStyle(color)
     canvas.setLineWidth(size)
     canvas.drawLine(x1, y1, x2, y2, color, size)
     
     // Add to history
-    local stroke
+    local stroke = null
     stroke = {
         type: "brush",
         x1: x1, y1: y1, x2: x2, y2: y2,
@@ -68,7 +71,7 @@ drawBrushStroke = function(x1, y1, x2, y2, color, size) {
     drawingState.history.push(stroke)
 }
 
-local drawShape
+local drawShape = null
 drawShape = function(shape, x1, y1, x2, y2, color, size, filled) {
     canvas.setStrokeStyle(color)
     canvas.setLineWidth(size)
@@ -78,7 +81,8 @@ drawShape = function(shape, x1, y1, x2, y2, color, size, filled) {
     }
     
     if (shape == "rectangle") {
-        local width, height
+        local width = null
+        local height = null
         width = x2 - x1
         height = y2 - y1
         
@@ -88,7 +92,9 @@ drawShape = function(shape, x1, y1, x2, y2, color, size, filled) {
             canvas.strokeRect(x1, y1, width, height)
         }
     } else if (shape == "circle") {
-        local centerX, centerY, radius
+        local centerX = null
+        local centerY = null
+        local radius = null
         centerX = (x1 + x2) / 2
         centerY = (y1 + y2) / 2
         radius = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) / 2
@@ -103,7 +109,7 @@ drawShape = function(shape, x1, y1, x2, y2, color, size, filled) {
     }
     
     // Add to history
-    local shapeData
+    local shapeData = null
     shapeData = {
         type: shape,
         x1: x1, y1: y1, x2: x2, y2: y2,
@@ -113,13 +119,13 @@ drawShape = function(shape, x1, y1, x2, y2, color, size, filled) {
     drawingState.history.push(shapeData)
 }
 
-local drawText
+local drawText = null
 drawText = function(text, x, y, color, size) {
     canvas.setFillStyle(color)
     canvas.fillText(text, x, y, size + "px Arial", color)
     
     // Add to history
-    local textData
+    local textData = null
     textData = {
         type: "text",
         text: text, x: x, y: y,
@@ -130,7 +136,7 @@ drawText = function(text, x, y, color, size) {
 }
 
 // UI Drawing functions
-local drawToolbar
+local drawToolbar = null
 drawToolbar = function() {
     // Toolbar background
     canvas.setFillStyle("#f8f9fa")
@@ -143,7 +149,10 @@ drawToolbar = function() {
     canvas.setFillStyle("#495057")
     canvas.fillText("🛠️ Tools", 10, 20, "14px Arial", "#495057")
     
-    local i, tool, x, y
+    local i = null
+    local tool = null
+    local x = null
+    local y = null
     i = 0
     loop(i < tools.length()) {
         tool = tools[i]
@@ -201,15 +210,16 @@ drawToolbar = function() {
     canvas.drawLine(600, 35, 700, 35, "#6c757d", 2)
     
     // Size indicator
-    local sliderPos
+    local sliderPos = null
     sliderPos = 600 + (drawingState.size / 20) * 100
     canvas.setFillStyle("#007bff")
     canvas.fillCircle(sliderPos, 35, 6)
 }
 
-local drawUserCursors
+local drawUserCursors = null
 drawUserCursors = function() {
-    local i, user
+    local i = null
+    local user = null
     i = 0
     loop(i < users.length()) {
         user = users[i]
@@ -234,7 +244,7 @@ drawUserCursors = function() {
     }
 }
 
-local drawUserList
+local drawUserList = null
 drawUserList = function() {
     // Users panel
     canvas.setFillStyle("#f8f9fa")
@@ -245,7 +255,9 @@ drawUserList = function() {
     canvas.setFillStyle("#495057")
     canvas.fillText("👥 Users", 690, 90, "14px Arial", "#495057")
     
-    local i, user, y
+    local i = null
+    local user = null
+    local y = null
     i = 0
     loop(i < users.length()) {
         user = users[i]
@@ -268,7 +280,7 @@ drawUserList = function() {
     }
 }
 
-local drawCanvas
+local drawCanvas = null
 drawCanvas = function() {
     // Canvas area (below toolbar)
     canvas.setFillStyle("#ffffff")
@@ -281,7 +293,7 @@ drawCanvas = function() {
 }
 
 // Main drawing function
-local drawCollaborativeBoard
+local drawCollaborativeBoard = null
 drawCollaborativeBoard = function() {
     // Clear entire canvas
     canvas.clear()
@@ -303,10 +315,11 @@ drawCollaborativeBoard = function() {
 }
 
 // Simulate collaborative drawing
-local simulateCollaborativeActivity
+local simulateCollaborativeActivity = null
 simulateCollaborativeActivity = function() {
     // Simulate user drawing activities
-    local i, user
+    local i = null
+    local user = null
     i = 0
     loop(i < users.length()) {
         user = users[i]
@@ -322,7 +335,10 @@ simulateCollaborativeActivity = function() {
             
             // Occasionally draw something
             if (random.randInt(0, 10) == 0) {
-                local x1, y1, x2, y2
+                local x1 = null
+                local y1 = null
+                local x2 = null
+                local y2 = null
                 x1 = user.cursor.x
                 y1 = user.cursor.y
                 x2 = x1 + random.randInt(-30, 30)
@@ -350,7 +366,7 @@ drawShape("circle", 300, 200, 350, 250, "#2ecc71", 3, false)
 drawShape("rectangle", 400, 180, 500, 280, "#f39c12", 2, false)
 
 // Run simulation
-local simulationFrames
+local simulationFrames = null
 simulationFrames = 0
 loop(simulationFrames < 5) {
     simulateCollaborativeActivity()
@@ -375,7 +391,7 @@ print("• Professional UI with tool palette")
 print("• Color selection and size controls")
 
 // Show P2P concepts (simulated)
-local p2pFeatures
+local p2pFeatures = null
 p2pFeatures = [
     "Real-time stroke synchronization",
     "User presence broadcasting", 
@@ -393,7 +409,7 @@ canvas.strokeRect(500, 300, 200, 120)
 canvas.setFillStyle("#ffffff")
 canvas.fillText("🔗 P2P Features:", 510, 320, "14px Arial", "#ffffff")
 
-local j
+local j = null
 j = 0
 loop(j < 4) {  // Show first 4 features
     canvas.fillText("• " + p2pFeatures[j].substring(0, 15) + "...", 510, 340 + j * 15, "10px Arial", "#ffffff")
@@ -408,7 +424,7 @@ loop(j < p2pFeatures.length()) {
 }
 
 // Performance statistics
-local performanceStats
+local performanceStats = null
 performanceStats = {
     drawCalls: drawingState.history.length(),
     activeConnections: users.filter(function(u) { return u.isActive }).length(),

@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local i
+    local i = null
     i = new IntCellBox()
     i.set(42)
     me.console.log("get()=", i.get())

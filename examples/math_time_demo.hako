@@ -2,12 +2,14 @@
 
 static box Main {
   main() {
-    local m, t, r
+    local m = null
+    local t = null
+    local r = null
     m = new MathBox()
     r = m.sqrt(16)
     t = new TimeBox()
     // print via ConsoleBox
-    local c
+    local c = null
     c = new ConsoleBox()
     c.println("sqrt(16) = " + r.toString())
     c.println("now = " + t.now().toString())

@@ -8,10 +8,10 @@ box User {
     }
 }
 
-local user
+local user = null
 user = new User("Alice", "alice@example.com")
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("User name: " + user.name)
 console.log("User email: " + user.email)

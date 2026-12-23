@@ -13,7 +13,7 @@ static box Main {
     return s.length()
   }
   main() {
-    local s
+    local s = null
     s = new StringBox()
     // Warm up: call len1 once to compile
     return me.len1(s)

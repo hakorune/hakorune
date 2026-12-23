@@ -4,14 +4,22 @@
 print("🎲 === Random Color Generator Demo Starting ===")
 
 // Initialize components
-local canvas, random
+local canvas = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 600, 400)
 random = new RandomBox()
 
 // Color theory functions
-local hslToRgb, rgbToHex, generateHarmoniousColors
+local hslToRgb = null
+local rgbToHex = null
+local generateHarmoniousColors = null
 hslToRgb = function(h, s, l) {
-    local r, g, b, c, x, m
+    local r = null
+    local g = null
+    local b = null
+    local c = null
+    local x = null
+    local m = null
     
     // Normalize values
     h = h / 360
@@ -44,9 +52,9 @@ hslToRgb = function(h, s, l) {
 }
 
 rgbToHex = function(r, g, b) {
-    local toHex
+    local toHex = null
     toHex = function(n) {
-        local hex
+        local hex = null
         hex = n.toString(16)
         if (hex.length() < 2) {
             hex = "0" + hex
@@ -59,7 +67,13 @@ rgbToHex = function(r, g, b) {
 
 // Generate harmonious color schemes
 generateHarmoniousColors = function(baseHue, scheme) {
-    local colors, i, hue, saturation, lightness, rgb, hex
+    local colors = null
+    local i = null
+    local hue = null
+    local saturation = null
+    local lightness = null
+    local rgb = null
+    local hex = null
     colors = []
     
     if (scheme == "monochromatic") {
@@ -75,7 +89,7 @@ generateHarmoniousColors = function(baseHue, scheme) {
         }
     } else if (scheme == "complementary") {
         // Base color and its complement
-        local compHue
+        local compHue = null
         compHue = (baseHue + 180) % 360
         
         rgb = hslToRgb(baseHue, 70, 50)
@@ -100,12 +114,14 @@ generateHarmoniousColors = function(baseHue, scheme) {
         }
     } else if (scheme == "triadic") {
         // Three colors evenly spaced around color wheel
-        local hue1, hue2, hue3
+        local hue1 = null
+        local hue2 = null
+        local hue3 = null
         hue1 = baseHue
         hue2 = (baseHue + 120) % 360
         hue3 = (baseHue + 240) % 360
         
-        local hues
+        local hues = null
         hues = [hue1, hue2, hue3]
         
         i = 0
@@ -129,14 +145,17 @@ generateHarmoniousColors = function(baseHue, scheme) {
 }
 
 // Current palette
-local currentPalette, currentScheme
+local currentPalette = null
+local currentScheme = null
 currentPalette = []
 currentScheme = "monochromatic"
 
 // Generate initial palette
-local generateNewPalette
+local generateNewPalette = null
 generateNewPalette = function() {
-    local baseHue, schemes, scheme
+    local baseHue = null
+    local schemes = null
+    local scheme = null
     baseHue = random.randInt(0, 359)
     schemes = ["monochromatic", "complementary", "triadic"]
     scheme = schemes[random.randInt(0, 2)]
@@ -146,7 +165,7 @@ generateNewPalette = function() {
 }
 
 // Draw palette
-local drawPalette
+local drawPalette = null
 drawPalette = function() {
     // Clear canvas
     canvas.clear()
@@ -161,7 +180,11 @@ drawPalette = function() {
     canvas.fillText("Scheme: " + currentScheme, 200, 60, "18px Arial", "#666666")
     
     // Draw color swatches
-    local i, color, x, y, swatchSize
+    local i = null
+    local color = null
+    local x = null
+    local y = null
+    local swatchSize = null
     swatchSize = 80
     i = 0
     
@@ -195,9 +218,11 @@ drawPalette = function() {
 }
 
 // Export palette function
-local exportPalette
+local exportPalette = null
 exportPalette = function() {
-    local exportText, i, color
+    local exportText = null
+    local i = null
+    local color = null
     exportText = "# " + currentScheme + " Color Palette\n"
     
     i = 0
@@ -226,7 +251,7 @@ print("• HSL color space with harmony algorithms")
 print("• Export functionality for design tools")
 
 // Show some sample operations
-local favoriteColors
+local favoriteColors = null
 favoriteColors = ["#ff6b6b", "#4ecdc4", "#45b7d1", "#96ceb4", "#ffeaa7"]
 
 canvas.setFillStyle("#ffffff")
@@ -237,7 +262,7 @@ canvas.strokeRect(420, 100, 150, 200)
 canvas.setFillStyle("#333333")
 canvas.fillText("Favorites", 450, 125, "16px Arial", "#333333")
 
-local j
+local j = null
 j = 0
 loop(j < favoriteColors.length()) {
     canvas.setFillStyle(favoriteColors[j])

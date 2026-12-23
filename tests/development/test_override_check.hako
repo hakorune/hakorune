@@ -8,13 +8,13 @@ box Parent {
     }
 }
 
-local p
+local p = null
 p = new Parent()
 print("Parent method: " + p.method())
 
 // 同じ名前のメソッドを後から追加しようとする
 function addMethod() {
-    local parent
+    local parent = null
     parent = new Parent()
     // これはGlobalBoxへの追加なので、暗黙オーバーライドチェックが働くはず
 }

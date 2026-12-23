@@ -1,7 +1,11 @@
 // AOT Python math.sqrt minimal - no println
 static box Main {
   main() {
-    local py, math, sqrt_func, sixteen, result
+    local py = null
+    local math = null
+    local sqrt_func = null
+    local sixteen = null
+    local result = null
     
     // Create Python runtime
     py = new PyRuntimeBox()

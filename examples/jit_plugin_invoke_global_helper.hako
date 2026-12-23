@@ -12,7 +12,8 @@ helper(arr) {
 }
 
 main() {
-  local a, debug
+  local a = null
+  local debug = null
   debug = new DebugBox()
   debug.tracePluginCalls(true)
 

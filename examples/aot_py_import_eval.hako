@@ -1,7 +1,11 @@
 // Import then eval
 static box Main {
   main() {
-    local py, math_name, math, code, result
+    local py = null
+    local math_name = null
+    local math = null
+    local code = null
+    local result = null
     
     // Create Python runtime  
     py = new PyRuntimeBox()

@@ -1,6 +1,6 @@
 static box Main {
     main(args) {
-      local x
+      local x = null
       local c = 0
       if c == 1 {
         x = 10

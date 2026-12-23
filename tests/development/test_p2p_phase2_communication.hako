@@ -1,15 +1,15 @@
 // 🌐 P2PBox Phase 2: P2P通信テスト
 // 目標: 同プロセス内P2P通信・ハンドラ登録・メッセージ送受信確認
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("🌐 Phase 2: P2P通信テスト開始")
 
 // 2.1 同プロセス内P2P通信セットアップ
 console.log("\n🔗 2.1 同プロセス内P2P通信セットアップ")
 
-local node_a
-local node_b
+local node_a = null
+local node_b = null
 node_a = new P2PBox("alice", "inprocess")
 node_b = new P2PBox("bob", "inprocess")
 
@@ -21,7 +21,7 @@ console.log("Bob ID: " + node_b.getNodeId())
 console.log("\n📥 2.2 メッセージハンドラ登録テスト")
 
 // 受信カウンタ初期化
-local receivedCount
+local receivedCount = null
 receivedCount = 0
 
 // Bobにメッセージハンドラ登録（chatメッセージ用）
@@ -37,7 +37,7 @@ console.log("予想API: node_b.on(\"chat\", handler_function)")
 // 2.3 基本メッセージ送信テスト（ハンドラなし版）
 console.log("\n📤 2.3 基本メッセージ送信テスト")
 
-local msg
+local msg = null
 msg = new IntentBox("greeting", "Hello from Alice!")
 
 console.log("送信メッセージ作成:")

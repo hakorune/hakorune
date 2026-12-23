@@ -4,26 +4,36 @@
 print("🎵 === Audio Visualizer Demo Starting ===")
 
 // Initialize components
-local canvas, audio, timer
+local canvas = null
+local audio = null
+local timer = null
 canvas = new WebCanvasBox("demo-canvas", 800, 400)
 audio = new AudioBox()
 timer = new TimerBox()
 
 // Visualizer settings
-local visualizerType, barCount, maxBarHeight
+local visualizerType = null
+local barCount = null
+local maxBarHeight = null
 visualizerType = "frequency"  // frequency, waveform, circular
 barCount = 64
 maxBarHeight = 300
 
 // Color scheme
-local colorScheme, currentColors
+local colorScheme = null
+local currentColors = null
 colorScheme = "spectrum"  // spectrum, plasma, ocean, fire
 currentColors = []
 
 // Generate color palette
-local generateColors
+local generateColors = null
 generateColors = function(scheme) {
-    local colors, i, hue, r, g, b
+    local colors = null
+    local i = null
+    local hue = null
+    local r = null
+    local g = null
+    local b = null
     colors = []
     
     if (scheme == "spectrum") {
@@ -36,7 +46,7 @@ generateColors = function(scheme) {
     } else if (scheme == "plasma") {
         i = 0
         loop(i < barCount) {
-            local t
+            local t = null
             t = i / barCount
             r = Math.round(255 * (0.5 + 0.5 * Math.cos(6.28 * (t + 0.0))))
             g = Math.round(255 * (0.5 + 0.5 * Math.cos(6.28 * (t + 0.33))))
@@ -47,7 +57,7 @@ generateColors = function(scheme) {
     } else if (scheme == "ocean") {
         i = 0
         loop(i < barCount) {
-            local intensity
+            local intensity = null
             intensity = i / barCount
             r = Math.round(30 * intensity)
             g = Math.round(100 + 100 * intensity)
@@ -58,7 +68,7 @@ generateColors = function(scheme) {
     } else if (scheme == "fire") {
         i = 0
         loop(i < barCount) {
-            local intensity
+            local intensity = null
             intensity = i / barCount
             r = Math.round(255)
             g = Math.round(255 * intensity)
@@ -75,9 +85,14 @@ generateColors = function(scheme) {
 currentColors = generateColors(colorScheme)
 
 // Drawing functions
-local drawFrequencyBars
+local drawFrequencyBars = null
 drawFrequencyBars = function(frequencyData) {
-    local i, barWidth, barHeight, x, y, color
+    local i = null
+    local barWidth = null
+    local barHeight = null
+    local x = null
+    local y = null
+    local color = null
     barWidth = 800 / barCount
     
     i = 0
@@ -92,7 +107,7 @@ drawFrequencyBars = function(frequencyData) {
         canvas.fillRect(x, y, barWidth - 2, barHeight)
         
         // Add gradient effect
-        local gradient
+        local gradient = null
         gradient = color.replace(")", ", 0.3)")
         if (color.startsWith("hsl")) {
             gradient = color.replace("hsl", "hsla")
@@ -107,9 +122,13 @@ drawFrequencyBars = function(frequencyData) {
     }
 }
 
-local drawWaveform
+local drawWaveform = null
 drawWaveform = function(waveformData) {
-    local i, x, y, prevX, prevY
+    local i = null
+    local x = null
+    local y = null
+    local prevX = null
+    local prevY = null
     
     canvas.setStrokeStyle("#00ff88")
     canvas.setLineWidth(2)
@@ -132,9 +151,18 @@ drawWaveform = function(waveformData) {
     canvas.stroke("#00ff88", 2)
 }
 
-local drawCircularVisualizer
+local drawCircularVisualizer = null
 drawCircularVisualizer = function(frequencyData) {
-    local centerX, centerY, radius, i, angle, barLength, x1, y1, x2, y2
+    local centerX = null
+    local centerY = null
+    local radius = null
+    local i = null
+    local angle = null
+    local barLength = null
+    local x1 = null
+    local y1 = null
+    local x2 = null
+    local y2 = null
     centerX = 400
     centerY = 200
     radius = 80
@@ -149,7 +177,7 @@ drawCircularVisualizer = function(frequencyData) {
         x2 = centerX + Math.cos(angle) * (radius + barLength)
         y2 = centerY + Math.sin(angle) * (radius + barLength)
         
-        local color
+        local color = null
         color = currentColors[i % currentColors.length()]
         canvas.setStrokeStyle(color)
         canvas.setLineWidth(3)
@@ -166,7 +194,7 @@ drawCircularVisualizer = function(frequencyData) {
 }
 
 // Audio generation for demo
-local generateDemoAudio
+local generateDemoAudio = null
 generateDemoAudio = function() {
     // Create some demo tones
     audio.createTone(220, 500)   // A3
@@ -175,14 +203,15 @@ generateDemoAudio = function() {
 }
 
 // Main visualization loop
-local visualize
+local visualize = null
 visualize = function() {
     // Clear canvas
     canvas.setFillStyle("#000015")
     canvas.fillRect(0, 0, 800, 400)
     
     // Get audio data
-    local frequencyData, waveformData
+    local frequencyData = null
+    local waveformData = null
     frequencyData = audio.getFrequencyData()
     waveformData = audio.getWaveformData()
     
@@ -203,7 +232,7 @@ visualize = function() {
     }
     
     // Draw audio status
-    local statusText
+    local statusText = null
     if (audio.isContextRunning()) {
         statusText = "🔊 Audio Active"
     } else {
@@ -245,7 +274,9 @@ print("• Real-time audio processing")
 generateDemoAudio()
 
 // Add some visual enhancements for demo
-local i, x, y
+local i = null
+local x = null
+local y = null
 i = 0
 loop(i < 20) {
     x = (i * 40) % 800
@@ -258,11 +289,11 @@ loop(i < 20) {
 }
 
 // Demo frequency bars with simulated data
-local demoFreqData
+local demoFreqData = null
 demoFreqData = []
 i = 0
 loop(i < barCount) {
-    local value
+    local value = null
     value = 50 + 150 * Math.sin(i * 0.2) * Math.sin(timer.now() * 0.01)
     demoFreqData.push(Math.abs(value))
     i = i + 1

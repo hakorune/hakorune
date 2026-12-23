@@ -8,14 +8,22 @@
 
 static box Main {
   main() {
-    local ITER, timer
+    local ITER = null
+    local timer = null
     ITER = 200000
     timer = new TimerBox()
 
     print("\n=== f64 Micro Bench (ITER=" + ITER + ") ===")
 
     // 1) f64 add/mul loop
-    local i, x, y, z, t0, t1, ms, ops
+    local i = null
+    local x = null
+    local y = null
+    local z = null
+    local t0 = null
+    local t1 = null
+    local ms = null
+    local ops = null
     i = 0
     x = 1.5
     y = 2.25
@@ -31,7 +39,7 @@ static box Main {
     print("[f64_addmul] elapsed_ms=" + ms + ", ops/sec=" + ops)
 
     // 2) f64 compare loop
-    local c
+    local c = null
     i = 0
     x = 10.0
     y = 9.5

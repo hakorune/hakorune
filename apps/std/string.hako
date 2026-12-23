@@ -31,7 +31,9 @@ static box StdStringNy {
   string_index_of(s, sub) {
     if s == null { return -1 }
     if sub == null { return 0 }
-    local n, m, i
+    local n = null
+    local m = null
+    local i = null
     n = s.length()
     m = sub.length()
     if m == 0 { return 0 }

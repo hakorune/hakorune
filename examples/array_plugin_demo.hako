@@ -5,7 +5,8 @@
 
 static box Main {
   main() {
-    local a, i
+    local a = null
+    local i = null
     a = new ArrayBox()
     // push integers 1..5
     i = 1

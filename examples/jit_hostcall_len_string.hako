@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local s
+    local s = null
     s = "abc"
     return s.length()
   }

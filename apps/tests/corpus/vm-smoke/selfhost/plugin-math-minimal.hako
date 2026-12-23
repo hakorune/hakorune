@@ -1,7 +1,7 @@
 static box Main {
   main() {
-    local m
-    local x
+    local m = null
+    local x = null
     m = new MathBox()
     x = m.sqrt(9)
     return 0

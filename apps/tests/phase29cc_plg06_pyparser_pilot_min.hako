@@ -5,8 +5,8 @@
 
 static box Main {
   main(args) {
-    local p
-    local out
+    local p = null
+    local out = null
     p = new PythonParserBox()
     out = p.parse("def f():\n  return 1\n")
     print("pyparser_out=" + out)

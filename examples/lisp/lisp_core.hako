@@ -45,7 +45,7 @@ box ConsBox {
     isConsBox(obj) {
         if obj == NIL { return false }
         // 基本型は除外
-        local i
+        local i = null
         i = 0
         loop(i < 10) {
             if obj == i { return false }
@@ -84,7 +84,7 @@ box SymbolBox {
     
     isSymbolBox(obj) {
         if obj == NIL { return false }
-        local i
+        local i = null
         i = 0
         loop(i < 10) {
             if obj == i { return false }
@@ -114,7 +114,7 @@ function list3(a, b, c) { return cons(a, cons(b, cons(c, NIL))) }
 // ===== LISP基本操作 =====
 function atomP(obj) {
     if obj == NIL { return true }
-    local i
+    local i = null
     i = 0
     loop(i < 10) {
         if obj == i { return true }

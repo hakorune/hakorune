@@ -1,28 +1,28 @@
 // Demo for native build
 print("📦 1. Basic Box Creation:")
 
-local str
+local str = null
 str = new StringBox("Hello, Nyash!")
 print("  StringBox: " + str)
 
-local num
+local num = null
 num = new IntegerBox(42)
 print("  IntegerBox: " + num)
 
-local bool
+local bool = null
 bool = new BoolBox(true)
 print("  BoolBox: " + bool)
 
 print("")
 print("🔄 2. Box Operations:")
 
-local result
+local result = null
 result = new IntegerBox(10) + new IntegerBox(32)
 print("  10 + 32 = " + result)
 
-local hello
+local hello = null
 hello = new StringBox("Hello, ")
-local world
+local world = null
 world = new StringBox("World!")
 result = hello + world
 print("  \"Hello, \" + \"World!\" = " + result)

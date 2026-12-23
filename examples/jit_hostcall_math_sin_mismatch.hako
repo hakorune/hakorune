@@ -3,7 +3,8 @@
 
 static box Main {
   main() {
-    local m, x
+    local m = null
+    local x = null
     m = new MathBox()
     x = 0
     // Int arg; v0 JIT records sig_mismatch and VM executes

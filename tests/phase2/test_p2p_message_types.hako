@@ -4,11 +4,11 @@
 print("=== P2PBox Message Types Test ===")
 
 // 通信世界とノードを作成
-local world
+local world = null
 world = new IntentBox()
 
-local sender
-local receiver
+local sender = null
+local receiver = null
 sender = new P2PBox("sender", world)
 receiver = new P2PBox("receiver", world)
 
@@ -30,7 +30,7 @@ print("\n3. Boolean message test")
 sender.send("bool_msg", true, "receiver")
 
 print("\n4. Null message test")
-local nullValue
+local nullValue = null
 nullValue = new NullBox()
 sender.send("null_msg", nullValue, "receiver")
 
@@ -43,7 +43,7 @@ print("\n5. Array message test (NOT IMPLEMENTED YET)")
 // sender.send("array_msg", arr, "receiver")
 
 print("\n6. Map message test")
-local data
+local data = null
 data = new MapBox()
 data.set("name", "Alice")
 data.set("age", 25)
@@ -51,11 +51,11 @@ data.set("active", true)
 sender.send("map_msg", data, "receiver")
 
 print("\n7. Complex nested data test")
-local complex
+local complex = null
 complex = new MapBox()
 complex.set("type", "user_profile")
 
-local details
+local details = null
 details = new MapBox()
 details.set("username", "alice123")
 details.set("email", "alice@example.com")

@@ -2,7 +2,7 @@
 
 static box Main {
     main() {
-        local value
+        local value = null
         value = 42
         
         // Note: await expects a future, but we'll test with integer

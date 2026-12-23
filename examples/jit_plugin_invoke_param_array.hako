@@ -13,7 +13,7 @@
 
 static box Main {
   main() {
-    local a
+    local a = null
     // Create ArrayBox in VM (this function stays in VM)
     a = new ArrayBox()
     a.push(1)

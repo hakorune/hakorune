@@ -1,11 +1,11 @@
 static box Main {
   main() {
-    local A
+    local A = null
     using "apps/std/array.hako" as A
-    local fails
+    local fails = null
     fails = 0
 
-    local a
+    local a = null
     a = new ArrayBox()
     print("len0=" + A.array_len(a))
 
@@ -15,7 +15,7 @@ static box Main {
     print("len2=" + A.array_len(a))
 
     // pop
-    local v
+    local v = null
     v = A.array_pop(a)
     print("pop1=" + v)
     print("len1=" + A.array_len(a))
@@ -29,7 +29,7 @@ static box Main {
     A.array_push(a, 1)
     A.array_push(a, 2)
     A.array_push(a, 3)
-    local s
+    local s = null
     s = A.array_slice(a, 0, 2)
     print("slice_len1=" + s.length())
     print("s[0]=" + s.get(0))

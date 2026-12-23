@@ -6,7 +6,8 @@
 
 static box Main {
   main() {
-    local a, x
+    local a = null
+    local x = null
     a = new ArrayBox()
     x = "item1"
     

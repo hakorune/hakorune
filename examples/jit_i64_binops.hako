@@ -3,7 +3,9 @@
 
 static box Main {
   main() {
-    local a, b, r
+    local a = null
+    local b = null
+    local r = null
     a = 7
     b = 3
     r = a + b

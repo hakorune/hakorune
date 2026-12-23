@@ -5,9 +5,9 @@ print("=== P2PBox New Architecture Test ===")
 
 // 1. Test IntentBox creation with structured messages
 print("\n1. Testing IntentBox structured messages...")
-local msg1
-local msg2
-local msg3
+local msg1 = null
+local msg2 = null
+local msg3 = null
 
 msg1 = new IntentBox("chat.message", "{ \"text\": \"Hello P2P!\", \"from\": \"alice\" }")
 msg2 = new IntentBox("file.share", "{ \"filename\": \"document.pdf\", \"size\": 1024000 }")
@@ -19,9 +19,9 @@ print("✅ IntentBox 3: " + msg3.getName() + " -> " + msg3.getPayload())
 
 // 2. Test P2PBox creation with InProcess transport
 print("\n2. Testing P2PBox creation...")
-local alice
-local bob
-local charlie
+local alice = null
+local bob = null
+local charlie = null
 
 alice = new P2PBox("alice", "inprocess")
 bob = new P2PBox("bob", "inprocess")
@@ -33,9 +33,9 @@ print("✅ Charlie created: " + charlie.getNodeId() + " (" + charlie.getTranspor
 
 // 3. Test node reachability
 print("\n3. Testing node reachability...")
-local alice_can_reach_bob
-local bob_can_reach_charlie
-local alice_can_reach_nonexistent
+local alice_can_reach_bob = null
+local bob_can_reach_charlie = null
+local alice_can_reach_nonexistent = null
 
 alice_can_reach_bob = alice.isReachable("bob")
 bob_can_reach_charlie = bob.isReachable("charlie")
@@ -47,17 +47,17 @@ print("✅ Alice can reach nonexistent: " + alice_can_reach_nonexistent)
 
 // 4. Test basic message sending
 print("\n4. Testing basic message sending...")
-local result1
-local result2
+local result1 = null
+local result2 = null
 
 // Send chat message from Alice to Bob
-local chat_msg
+local chat_msg = null
 chat_msg = new IntentBox("chat.message", "{ \"text\": \"Hello Bob!\", \"from\": \"alice\" }")
 result1 = alice.send("bob", chat_msg)
 print("✅ Alice -> Bob: " + result1)
 
 // Send file share from Bob to Charlie
-local file_msg
+local file_msg = null
 file_msg = new IntentBox("file.share", "{ \"filename\": \"data.txt\", \"size\": 512 }")
 result2 = bob.send("charlie", file_msg)
 print("✅ Bob -> Charlie: " + result2)
@@ -77,9 +77,9 @@ print("✅ Message 3 type: " + msg3.type())
 
 // 6. Performance test - rapid message sending
 print("\n6. Testing performance...")
-local perf_start_time
-local perf_msg
-local i
+local perf_start_time = null
+local perf_msg = null
+local i = null
 
 perf_start_time = new TimeBox()
 
@@ -90,14 +90,14 @@ loop(i < 10) {
     i = i + 1
 }
 
-local perf_end_time
+local perf_end_time = null
 perf_end_time = new TimeBox()
 print("✅ Sent 10 messages successfully")
 
 // 7. Error handling test - send to nonexistent node
 print("\n7. Testing error handling...")
-local error_msg
-local error_result
+local error_msg = null
+local error_result = null
 
 error_msg = new IntentBox("test.error", "{ \"test\": true }")
 

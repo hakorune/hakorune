@@ -2,7 +2,8 @@
 
 static box Main {
     main() {
-        local arr, value
+        local arr = null
+        local value = null
         arr = new ArrayBox()
         
         // ArrayGet/ArraySet test

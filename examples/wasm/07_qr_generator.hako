@@ -4,13 +4,16 @@
 print("📱 === QR Code Generator Demo Starting ===")
 
 // Initialize components
-local canvas, qr, random
+local canvas = null
+local qr = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 600, 500)
 qr = new QRBox()
 random = new RandomBox()
 
 // QR Generator settings
-local currentType, sampleData
+local currentType = null
+local sampleData = null
 currentType = "url"  // url, text, wifi, contact, email
 sampleData = {
     url: "https://nyash-lang.org",
@@ -21,7 +24,7 @@ sampleData = {
 }
 
 // Customization options
-local qrStyles
+local qrStyles = null
 qrStyles = {
     classic: {fg: "#000000", bg: "#ffffff"},
     modern: {fg: "#2c3e50", bg: "#ecf0f1"},
@@ -31,15 +34,15 @@ qrStyles = {
     sunset: {fg: "#f39c12", bg: "#fff8e1"}
 }
 
-local currentStyle
+local currentStyle = null
 currentStyle = "classic"
 
 // Generate QR code based on type
-local generateQR
+local generateQR = null
 generateQR = function(type) {
     qr.setSize(180, 180)
     
-    local style
+    local style = null
     style = qrStyles[currentStyle]
     qr.setColors(style.fg, style.bg)
     qr.setErrorCorrection("M")
@@ -49,11 +52,11 @@ generateQR = function(type) {
     } else if (type == "text") {
         qr.generate(sampleData.text)
     } else if (type == "wifi") {
-        local wifi
+        local wifi = null
         wifi = sampleData.wifi
         qr.generateWiFi(wifi.ssid, wifi.password, wifi.security)
     } else if (type == "contact") {
-        local contact
+        local contact = null
         contact = sampleData.contact
         qr.generateContact(contact.name, contact.phone, contact.email)
     } else if (type == "email") {
@@ -64,7 +67,7 @@ generateQR = function(type) {
 }
 
 // Draw QR code preview
-local drawQRPreview
+local drawQRPreview = null
 drawQRPreview = function() {
     // Draw QR code area background
     canvas.setFillStyle("#f8f9fa")
@@ -80,7 +83,10 @@ drawQRPreview = function() {
     canvas.fillRect(60, 110, 180, 180)
     
     // Draw QR pattern (simplified)
-    local moduleSize, modules, x, y
+    local moduleSize = null
+    local modules = null
+    local x = null
+    local y = null
     moduleSize = 6
     modules = 25
     
@@ -129,7 +135,7 @@ drawQRPreview = function() {
     }
     
     // Data pattern (simplified based on current type)
-    local dataHash
+    local dataHash = null
     if (currentType == "url") {
         dataHash = 0xA5A5
     } else if (currentType == "text") {
@@ -146,7 +152,7 @@ drawQRPreview = function() {
     loop(y < 17) {
         x = 8
         loop(x < 17) {
-            local bit
+            local bit = null
             bit = (dataHash >> ((x + y) % 16)) & 1
             if (bit == 1) {
                 canvas.fillRect(60 + x * moduleSize, 110 + y * moduleSize, moduleSize, moduleSize)
@@ -158,7 +164,7 @@ drawQRPreview = function() {
 }
 
 // Draw UI elements
-local drawUI
+local drawUI = null
 drawUI = function() {
     // Clear canvas
     canvas.setFillStyle("#ffffff")
@@ -186,7 +192,10 @@ drawUI = function() {
     canvas.fillText("📊 QR Code Info", 320, 125, "16px Arial", "#2c3e50")
     
     // Display current data
-    local dataText, lines, line, y
+    local dataText = null
+    local lines = null
+    local line = null
+    local y = null
     if (currentType == "url") {
         dataText = sampleData.url
     } else if (currentType == "text") {
@@ -211,7 +220,7 @@ drawUI = function() {
     }
     
     y = 170
-    local i
+    local i = null
     i = 0
     loop(i < lines.length()) {
         line = lines[i]
@@ -221,21 +230,26 @@ drawUI = function() {
     }
     
     // QR Info
-    local info
+    local info = null
     info = qr.getInfo()
     canvas.fillText("Size: 180x180px", 320, 220, "12px Arial", "#666666")
     canvas.fillText("Error Correction: M", 320, 235, "12px Arial", "#666666")
     canvas.fillText("Format: PNG", 320, 250, "12px Arial", "#666666")
     
-    local complexity
+    local complexity = null
     complexity = qr.calculateComplexity()
     canvas.fillText("Complexity: " + complexity, 320, 265, "12px Arial", "#666666")
 }
 
 // Color style selector
-local drawStyleSelector
+local drawStyleSelector = null
 drawStyleSelector = function() {
-    local styles, styleNames, i, x, y, style
+    local styles = null
+    local styleNames = null
+    local i = null
+    local x = null
+    local y = null
+    local style = null
     styleNames = ["classic", "modern", "vibrant", "ocean", "forest", "sunset"]
     
     canvas.setFillStyle("#f8f9fa")
@@ -282,9 +296,13 @@ drawStyleSelector = function() {
 }
 
 // Type selector
-local drawTypeSelector
+local drawTypeSelector = null
 drawTypeSelector = function() {
-    local types, typeIcons, i, x, y
+    local types = null
+    local typeIcons = null
+    local i = null
+    local x = null
+    local y = null
     types = ["url", "text", "wifi", "contact", "email"]
     typeIcons = ["🌐", "📝", "📶", "👤", "📧"]
     
@@ -318,7 +336,7 @@ drawTypeSelector = function() {
 }
 
 // Main drawing function
-local drawGenerator
+local drawGenerator = null
 drawGenerator = function() {
     drawUI()
     drawStyleSelector()
@@ -342,9 +360,9 @@ print("• 6 professional color schemes")
 print("• Error correction level: M")
 
 // Show some sample generations
-local types
+local types = null
 types = ["url", "text", "wifi", "contact"]
-local i
+local i = null
 i = 0
 loop(i < types.length()) {
     generateQR(types[i])
@@ -364,9 +382,9 @@ canvas.fillText("• Batch generation", 320, 355, "12px Arial", "#ffffff")
 canvas.fillText("• Logo embedding", 320, 370, "12px Arial", "#ffffff")
 
 // Demo batch generation
-local batchData
+local batchData = null
 batchData = ["Product A", "Product B", "Product C"]
-local batchQRs
+local batchQRs = null
 batchQRs = qr.generateBatch(batchData)
 
 print("🔧 Advanced features demonstrated:")

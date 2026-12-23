@@ -7771,7 +7771,7 @@
     },
     {
       "path": "apps/smokes/jit_aot_any_isempty_string.hako",
-      "sha256": "37bddbbe1e20a66aad3954facc1e99391f4c8afb50a0bb5a29cd78d56669c8ee",
+      "sha256": "ad8626c5d374f75944cee59354e30953666296390fbab32c1b59037f1c904090",
       "groups": [
         "A"
       ],
@@ -7780,7 +7780,7 @@
     },
     {
       "path": "apps/smokes/jit_aot_any_len_string.hako",
-      "sha256": "f20071e84eb712045e31041345dd086511ba35f4c8a3a9081dd3a41b02b91770",
+      "sha256": "2f426f25e2cca51a223c64eadf1531c9db1cef8b2d4827056a4ac42527072cfd",
       "groups": [
         "A"
       ],
@@ -7789,7 +7789,7 @@
     },
     {
       "path": "apps/smokes/jit_aot_arith_branch.hako",
-      "sha256": "fe69e6fc6e088e72589dca0c6a3cb7dcca93a8282746091a5102f80446c89c1b",
+      "sha256": "1fe2c49a52c758e2988bca0b5d718d04b1d3f988b8f40210352ffbaca4eb0d3d",
       "groups": [
         "A"
       ],
@@ -7798,7 +7798,7 @@
     },
     {
       "path": "apps/smokes/jit_aot_map_min.hako",
-      "sha256": "42a3f35f4ce9083dafcf0efcfb2f08be8f23ff08fa0cae29a3e40fc3aaab2654",
+      "sha256": "82ba40e7bfcde9a38be9ebb5126e47c575853f2611fef2dccc44d97ce9cc5d40",
       "groups": [
         "A"
       ],
@@ -7807,7 +7807,7 @@
     },
     {
       "path": "apps/smokes/jit_aot_string_length_smoke.hako",
-      "sha256": "72dae00f6d7325f74c8d86b2e51893d2a31e5ebb6e0df020410a74a9341282d6",
+      "sha256": "6904628b1d5534f2f56ab5b9bdc3faa8a77f1dd8c13465049097a05dd73779be",
       "groups": [
         "A"
       ],
@@ -7816,7 +7816,7 @@
     },
     {
       "path": "apps/smokes/jit_aot_string_min.hako",
-      "sha256": "af94fdcf5909484d1c9fe9e3140a299b67a330ec5736ed0b029959a176e5df2e",
+      "sha256": "b93d0617d5be79cd996f5ca8f739684994c1760a86a8fa35a388081ac145e8b7",
       "groups": [
         "A"
       ],
@@ -7825,7 +7825,7 @@
     },
     {
       "path": "apps/smokes/std/array_len_min.hako",
-      "sha256": "95e8c708e1b60739be52928c420a7f6f23d072b68596f24e77a6baca3f4d68e8",
+      "sha256": "025f43593dd1dae10e0ec7ff1a8f33ca420598df018d4f3c740e6364978f2c79",
       "groups": [
         "A"
       ],
@@ -7834,7 +7834,7 @@
     },
     {
       "path": "apps/smokes/std/array_smoke.hako",
-      "sha256": "73f1b025a549dc98295a366a818e92ccdb90657d6c7647560fb3066b2dfc28f2",
+      "sha256": "66631cfb8a2f835917abcf2260db3a11f06acb9cae32323452b25225927a3d5d",
       "groups": [
         "A"
       ],
@@ -7843,7 +7843,7 @@
     },
     {
       "path": "apps/smokes/std/array_smoke_dbg.hako",
-      "sha256": "5cf82281cf55590a9137f4b34091151f66008bd76adff8c983dc7441b01d8fd8",
+      "sha256": "799f64a9c31c6adec9510a5a93293b77c11eeec8ec7fb3142f273653e2612d52",
       "groups": [
         "A"
       ],
@@ -7852,7 +7852,7 @@
     },
     {
       "path": "apps/smokes/std/string_smoke.hako",
-      "sha256": "4dabe2233795292cd39b122fd3390e06ab00b6ef56868d964901893885b3db66",
+      "sha256": "4f56011e25695b205dc9cc8473786848371c510c4087dbab85649280843c2325",
       "groups": [
         "A"
       ],
@@ -7870,7 +7870,7 @@
     },
     {
       "path": "apps/tests/accum_const_loop_frag_poc.hako",
-      "sha256": "034a4ab441eee2695de98b9bbd35e1d5771d8911491bef9aa09a22d699ec8cb4",
+      "sha256": "5dce62bff69629b7b17fcd545540a2abcf5ae183dc3e4c078516a8654a25b184",
       "groups": [
         "A"
       ],
@@ -7945,7 +7945,7 @@
     },
     {
       "path": "apps/tests/async-await-timeout-fixed/main.hako",
-      "sha256": "ea839718cc835d5552a94a86884d774424e6640ebc4a02d388c5ead988e5075b",
+      "sha256": "18b9047ee8f5d02683ae524baeb4b805357373366ef51faead6ad3e4033601fa",
       "groups": [
         "A"
       ],
@@ -11087,7 +11087,7 @@
     },
     {
       "path": "apps/tests/corpus/audit-s3a/in/r7.hako",
-      "sha256": "cd4d00744b0d74e1a0dc138117216a7c57389174634f963b2173c6ec5ab0d08c",
+      "sha256": "e227faafcbfb9de0901f1ec299242b6382aa99305cfcd1059010ca3a5c26344f",
       "groups": [
         "A"
       ],
@@ -40769,7 +40769,7 @@
     },
     {
       "path": "apps/tests/loop_continue_only_min.hako",
-      "sha256": "b49c53342bac5846af3b6baa05a7220bb5df23976ae5c59100c527f22d67a288",
+      "sha256": "ce34fc21964c47c24d4402fcf1add269f3a777a336e7c5c560f24a947e990ff1",
       "groups": [
         "A"
       ],
@@ -40897,7 +40897,7 @@
     },
     {
       "path": "apps/tests/loop_simple_while_strict_shadow_min.hako",
-      "sha256": "c3c457b88c0acfc22ab90e1a7f0d4589ce9ca01d235a11b0da232a38dede9f03",
+      "sha256": "b0ffd8a492af56074f168f3fe40c7069bdd8eac287ea1ff962c1ca381533ca10",
       "groups": [
         "A"
       ],
@@ -40909,7 +40909,7 @@
     },
     {
       "path": "apps/tests/loop_simple_while_subset_reject_extra_stmt_min.hako",
-      "sha256": "61cd63e30ecfe7e0eac021578e39c5cc63dbce582a0f47cec0df1e06f63b380a",
+      "sha256": "8aacf583923fdd7f4cae9fe998002a3d802227d94eb71e3e526ddeb30a2d9590",
       "groups": [
         "A"
       ],
@@ -41119,7 +41119,7 @@
     },
     {
       "path": "apps/tests/mir-branch-multi/main.hako",
-      "sha256": "f5eee6bad8ad7b264a6597a5c3e798c4cb7745701a67d871aa3b4a4cc8465c84",
+      "sha256": "1ebafe53736ef165bf0623ab27dfb07785009fa7d7b538ba9f4b49c4d9cb5df2",
       "groups": [
         "A"
       ],
@@ -41164,7 +41164,7 @@
     },
     {
       "path": "apps/tests/mir-phi-min/main.hako",
-      "sha256": "35f9116dc1020e5c71dbf438ff6e7fc4b521e55ec4d8ec5eef67a360babaf91e",
+      "sha256": "65c356a913019a8fbd75950fdbe4ede8577045e80ad983f4c5dbfe750259e70f",
       "groups": [
         "A"
       ],
@@ -41173,7 +41173,7 @@
     },
     {
       "path": "apps/tests/mir-phi-two/main.hako",
-      "sha256": "1bf2713414fa2b4d56d1b80769c5c22af6df5da8484fbe1dd498350e253b518c",
+      "sha256": "ca94c21c2d9bbd9ff1c11ce155e4a3e2d6b3e6ef04f44823c5b759ad02b0c453",
       "groups": [
         "A"
       ],
@@ -41191,7 +41191,7 @@
     },
     {
       "path": "apps/tests/mir-store-load/main.hako",
-      "sha256": "e3947e9044b71151ab60eee1842837fd8b15527c18e83385ceba31cad212cbd3",
+      "sha256": "cb65f015b70ffd489fc02e13229f426537c4baf0b9ae0870e464e8ffdd3dde15",
       "groups": [
         "A"
       ],
@@ -41402,7 +41402,7 @@
     },
     {
       "path": "apps/tests/phase100_pinned_local_receiver_min.hako",
-      "sha256": "b69430d80685f342fda3abe0c5ff4ffe145a6b7802696314b06693c27ff8ecd3",
+      "sha256": "ea7a0237793d0726b55c908b8f9d105e920beb250fa8113aa1427e4028ecbd80",
       "groups": [
         "A"
       ],
@@ -41483,7 +41483,7 @@
     },
     {
       "path": "apps/tests/phase113_if_only_partial_assign_min.hako",
-      "sha256": "59ec6a196bc43214a5c2622ec6f3b3ad0aecd6da511e8d70affe3b584ac45aad",
+      "sha256": "506b9eb619cc37a8e3b9f2209136da6c7ad9acbde83e0a89d24f2ffc0b1d8150",
       "groups": [
         "A"
       ],
@@ -41501,7 +41501,7 @@
     },
     {
       "path": "apps/tests/phase115_if_only_call_merge_min.hako",
-      "sha256": "9aea7bbe3b5eb4b63f06f73d80a7f01587374f0d940e84c495f211716f5b448d",
+      "sha256": "84e0a7affde77bf676b065ad86f57a83fd743c92ad17a17e72f9fdf20f7531e3",
       "groups": [
         "A"
       ],
@@ -41510,7 +41510,7 @@
     },
     {
       "path": "apps/tests/phase116_if_only_keep_plus_call_min.hako",
-      "sha256": "be50f615bf51ef93a25d2c383c800b18f9ff8e1f76c1d4ac3ad374b37935b543",
+      "sha256": "9f6e24567ddbb988758ad8d76a38101d5b76fdaa6ec69161762f41dc5b06d8d6",
       "groups": [
         "A"
       ],
@@ -41546,7 +41546,7 @@
     },
     {
       "path": "apps/tests/phase122_if_only_normalized_emit_min.hako",
-      "sha256": "638c311e3b633ff92c71b6d61611ef944a035a65ffcbdf4f5ec3dae54450ab6d",
+      "sha256": "28857926d6e52ee282ed3e25224a51ac00fd90e436d52a7a522a2dcd5fd5224c",
       "groups": [
         "A"
       ],
@@ -41564,7 +41564,7 @@
     },
     {
       "path": "apps/tests/phase124_if_only_return_var_min.hako",
-      "sha256": "6e79e3c598717aa359bb6c6faacb76488443b368e0a827189d52e24c80f867a6",
+      "sha256": "2e02bfe46b586fee542ce2b7472c64bd898d5c4e5bc6e3149c48881e671f888b",
       "groups": [
         "A"
       ],
@@ -41573,7 +41573,7 @@
     },
     {
       "path": "apps/tests/phase125_if_only_return_readonly_input_min.hako",
-      "sha256": "12c4e53b725883e9dafb383f31af8e6d8adfc39fdae9560868dd4b7ea3a8012d",
+      "sha256": "6ab315b3d8fe63237132f4c6a8f7dafc255dfccda6f6a55e214c667f9a4d911d",
       "groups": [
         "A"
       ],
@@ -41582,7 +41582,7 @@
     },
     {
       "path": "apps/tests/phase128_if_only_partial_assign_normalized_min.hako",
-      "sha256": "f8f093481b1f7249b6714f46e312183d8b5d75c14026d1314f0eb50cd2d77b43",
+      "sha256": "a17cc770fc89689d3ab02b99d97b933db53c781702ba00034413a6aaf8e43180",
       "groups": [
         "A"
       ],
@@ -41591,7 +41591,7 @@
     },
     {
       "path": "apps/tests/phase129_if_only_join_k_as_last_min.hako",
-      "sha256": "c39d236b97f0f09a7d40f92bef57d49bbd2d26fc74a88203bdc79e9f12c4e175",
+      "sha256": "ea035808a3961dff25f38b0052c62ad9027a69a5d613bc288ac5789ee0826601",
       "groups": [
         "A"
       ],
@@ -41600,7 +41600,7 @@
     },
     {
       "path": "apps/tests/phase129_if_only_post_if_return_var_min.hako",
-      "sha256": "43991e3f412da907b9eab2436036b8596b2dbf45ca9f637881f0beb601d12e06",
+      "sha256": "4a3f097a93d78f61e38aa8d042278b50e2d15b18b643994c38134c196ddf008e",
       "groups": [
         "A"
       ],
@@ -41609,7 +41609,7 @@
     },
     {
       "path": "apps/tests/phase130_if_only_post_if_add_min.hako",
-      "sha256": "21f0aae0ce4190358dc2af8d2ae3b911e970e8ed446ff605a22265d939e563c1",
+      "sha256": "d2148c1d763639b27b0bc4b94be296e2e0d7acd5ea86610d06b522600136a7ad",
       "groups": [
         "A"
       ],
@@ -41618,7 +41618,7 @@
     },
     {
       "path": "apps/tests/phase131_loop_true_break_once_min.hako",
-      "sha256": "fcdce00a2e27ed6d3674835ef95d6d851e16813ead77a97c468a0146d92b0519",
+      "sha256": "846fe5f4acbe9e8f03c4fb4d43331b454b97691d34a408dcd9330bfc624c48fb",
       "groups": [
         "A"
       ],
@@ -41627,7 +41627,7 @@
     },
     {
       "path": "apps/tests/phase132_loop_true_break_once_post_add_min.hako",
-      "sha256": "1da6de29459a45e8fa4763d29ee70a8d229d664a4fa0b268aa69ca0f90bca030",
+      "sha256": "ca120e89525c306d98cb5cbf4316f7f6a1d38f495d93631a89cde7f1e5672784",
       "groups": [
         "A"
       ],
@@ -41645,7 +41645,7 @@
     },
     {
       "path": "apps/tests/phase132_return_loop_var_min.hako",
-      "sha256": "8ed29ce87bdac6e5279dfc7598c541828f1d1aa353535a878621d01c3fb1978f",
+      "sha256": "875d4febfe6b3d19b437bc018687163fbb9d5c986deab129b85b182a1ca43166",
       "groups": [
         "A"
       ],
@@ -41663,7 +41663,7 @@
     },
     {
       "path": "apps/tests/phase133_loop_true_break_once_post_multi_add_min.hako",
-      "sha256": "26b8d613520bfb7c7d4d368a62649ed32b2adce73297dcd03556f7f7d0cb9d25",
+      "sha256": "b8c44e10a87b4db32db89da24146e2f423114201a995ddf7fdcadd712a715ad1",
       "groups": [
         "A"
       ],
@@ -41672,7 +41672,7 @@
     },
     {
       "path": "apps/tests/phase135_loop_true_break_once_post_empty_return_min.hako",
-      "sha256": "9128f62e0b13e9a20a80f5884381ed5f3d61f55cb6a436a8c340e11bb4df227a",
+      "sha256": "714ac23e87cf743c81c1b0d1920beba596af267c742008b115666e7b8f0c7a97",
       "groups": [
         "A"
       ],
@@ -41681,7 +41681,7 @@
     },
     {
       "path": "apps/tests/phase136_loop_true_break_once_post_return_literal_min.hako",
-      "sha256": "dba174cb13d1c48597b52dc1a9acf89167073d5da18273fd640c637d8efc0900",
+      "sha256": "03b97a2cc68a1788237c928b5f0be67a57a43995139dc36c4592c60959501a6f",
       "groups": [
         "A"
       ],
@@ -41690,7 +41690,7 @@
     },
     {
       "path": "apps/tests/phase136_loop_true_break_once_return_literal_min.hako",
-      "sha256": "7d66b1978ab5430f10660d410a5efbe6a79a4f9a8f4488e05b01c37095c93956",
+      "sha256": "c824420682c8fde0907e18422c86d5925160d01f2f080536ead45dd204340b75",
       "groups": [
         "A"
       ],
@@ -41699,7 +41699,7 @@
     },
     {
       "path": "apps/tests/phase137_loop_true_break_once_post_return_add_min.hako",
-      "sha256": "fe3df95746fa5036f52a4dbd043db546f644beab97a56cf4a0bccdab466ef5e2",
+      "sha256": "3b5ca2e6fced7bbb4c57b1f5c71b193805f1cf262f0c86af6ea6516aec1cbb42",
       "groups": [
         "A"
       ],
@@ -41717,7 +41717,7 @@
     },
     {
       "path": "apps/tests/phase137_loop_true_break_once_return_add_min.hako",
-      "sha256": "7b35620b4f3df194f483724b362edef95a25a7d75ee2380f37e67cd308ccba41",
+      "sha256": "68525610967ba105a8e16de7e78cc3377c862faf0ab36e389b6320a088e7a5d7",
       "groups": [
         "A"
       ],
@@ -41726,7 +41726,7 @@
     },
     {
       "path": "apps/tests/phase139_if_only_post_k_return_add_min.hako",
-      "sha256": "21f96cde81415e7947b21fd4aced1ba2fb2f2e20731864a557e86f172f9c7e64",
+      "sha256": "c3b967a6838f601b00555cf13e60c76ac23c8e7054f7e22d318a6efaa75a73cc",
       "groups": [
         "A"
       ],
@@ -41735,7 +41735,7 @@
     },
     {
       "path": "apps/tests/phase141_p1_if_only_post_k_return_length_min.hako",
-      "sha256": "ba90fba1f9f61fb61bb9a607ee1994f5ba52536455628da63160698895aace3e",
+      "sha256": "a0a966aeaa47cfc5419c854eb9e320d24a89bb7344918f401ae409ff35ea2226",
       "groups": [
         "A"
       ],
@@ -41744,7 +41744,7 @@
     },
     {
       "path": "apps/tests/phase142_loop_stmt_only_then_return_length_min.hako",
-      "sha256": "950227a506e250b36edcc4774dd4aed4009beefcf871d4d0af52ae27f877afbf",
+      "sha256": "00ee153211145df6dca06e1cea11eb168b3b9e4e5d6bbb8feb450a45ae808282",
       "groups": [
         "A"
       ],
@@ -41753,7 +41753,7 @@
     },
     {
       "path": "apps/tests/phase143_loop_true_if_break_min.hako",
-      "sha256": "74cc3693168f7fcb994e396d3180c9f20d262503abf16f73c9db4ed706129faa",
+      "sha256": "640e51e44bf6195612bb2f1df158c35c0532edda0624dfaf8f9f038a295f040f",
       "groups": [
         "A"
       ],
@@ -41762,7 +41762,7 @@
     },
     {
       "path": "apps/tests/phase143_loop_true_if_continue_min.hako",
-      "sha256": "ad2f5ede3149c1b9981e5f049646ce2e76986fb5c53150a9e4e317d9b600fc76",
+      "sha256": "53a9054d1453654ac9878d167f22693faff8487dd57a538b8bcf7a33858f8a58",
       "groups": [
         "A"
       ],
@@ -41789,7 +41789,7 @@
     },
     {
       "path": "apps/tests/phase145_p1_anf_length_min.hako",
-      "sha256": "92b25869adc7319395a9ebd00f013c44cdae743e44ce4e4c6cee0201e595b70f",
+      "sha256": "8d29004639d9fa16d7d56940d4d41199379b20f558d7c0bbf060f30a1ba6a767",
       "groups": [
         "A"
       ],
@@ -41798,7 +41798,7 @@
     },
     {
       "path": "apps/tests/phase145_p2_compound_expr_binop_min.hako",
-      "sha256": "9254e2e1379a168b892f236b1090ebddf32d4ad61fbb23746ae7a9af42e9773a",
+      "sha256": "726ef25b3c279d978317f19aa6fd8f4899f64d352ad5df4118f03174a8b9b678",
       "groups": [
         "A"
       ],
@@ -41807,7 +41807,7 @@
     },
     {
       "path": "apps/tests/phase145_p2_compound_expr_double_intrinsic_min.hako",
-      "sha256": "e9b5dae91de4740ea21d2314c674a02f45d8e7fe43136d001cc694abaaee734b",
+      "sha256": "e8a9cf929c3c8ed5a4262fdaf615e8e8df6995be517550918c913c1769411a0c",
       "groups": [
         "A"
       ],
@@ -41816,7 +41816,7 @@
     },
     {
       "path": "apps/tests/phase146_p0_if_cond_unified_min.hako",
-      "sha256": "ed8efe4374e89788f19fa53950953679e7d55b7278266badceb495aaa86d28ca",
+      "sha256": "242144b19d20606a2d0d023c9faf5989d483dc086e57be44a96a9e05e8c59ea3",
       "groups": [
         "A"
       ],
@@ -41825,7 +41825,7 @@
     },
     {
       "path": "apps/tests/phase146_p1_if_cond_intrinsic_min.hako",
-      "sha256": "77ee499c775624f6bd708b6d65fb614a8514ad200d909a24b63e7cb1b85e7908",
+      "sha256": "af67855f7cb3f708e7246df3c3afaf6ef5644a700faa656717875e8889f6b2f6",
       "groups": [
         "A"
       ],
@@ -41933,7 +41933,7 @@
     },
     {
       "path": "apps/tests/phase1883_nested_minimal.hako",
-      "sha256": "1ce0f178114421ee2782941c8b0320cd5e1f756740c8e3c328b21cba7f5890f4",
+      "sha256": "6e482b0ac45278ebbc6ba539a69cc35a1899315bb71ae54c8cb3866314cbf7f1",
       "groups": [
         "A"
       ],
@@ -41945,7 +41945,7 @@
     },
     {
       "path": "apps/tests/phase190_atoi_impl.hako",
-      "sha256": "31f9ec26476f3adbd79b2ce5f999786d1858e8798df0d9b39072ae3a278b7dc7",
+      "sha256": "eeea64b4b0449f732dfbaa81ac83300df691b676138bfaa7e07edfb56efd7233",
       "groups": [
         "A"
       ],
@@ -41954,7 +41954,7 @@
     },
     {
       "path": "apps/tests/phase190_parse_number_impl.hako",
-      "sha256": "e8d495a1ff1c6a2d500f08489834c5c30936518fb83df922ebd06e6dc82fbc1a",
+      "sha256": "5c9cd4360a90fe6049ab198c9710f868f5a26eeb41f09e49595bd42f4ebd1f2b",
       "groups": [
         "A"
       ],
@@ -41963,7 +41963,7 @@
     },
     {
       "path": "apps/tests/phase191_body_local_atoi.hako",
-      "sha256": "af8ab16bdfe5d35e39d32173e301fb83266ef46176f1ab782d51671d1a57f00e",
+      "sha256": "d15580838fe12d654594adba027eed1ab1f249ba814b5c76e000434ac96c319f",
       "groups": [
         "A"
       ],
@@ -42062,7 +42062,7 @@
     },
     {
       "path": "apps/tests/phase210_match_literal_min.hako",
-      "sha256": "e2372c17a004fa73d437ca401af9f5470f363452cd8267d7e8145ec6ac12ca73",
+      "sha256": "5b124777095405403b8cf8263cd2a472e9c20cee74035f2e86c0e53f31fad032",
       "groups": [
         "A"
       ],
@@ -42071,7 +42071,7 @@
     },
     {
       "path": "apps/tests/phase212_if_sum_min.hako",
-      "sha256": "d0bbe69053c95c9c708513462b64d9f9c1bc4143f9a0450fd60db426ebd32874",
+      "sha256": "31f2927d8897949af1d54992c610574846a63b2f5244934c48cef07dfe29d129",
       "groups": [
         "A"
       ],
@@ -42134,7 +42134,7 @@
     },
     {
       "path": "apps/tests/phase222_if_cond_left_literal_min.hako",
-      "sha256": "8a230a0c64bdc54ec41235e9689aaf7f3b3cb65301ea9ba81c0eefcfc329311b",
+      "sha256": "6f0db748aaed3ebb6ffb6a848115e0a22743709ef765584b993b27ede2340466",
       "groups": [
         "A"
       ],
@@ -42206,7 +42206,7 @@
     },
     {
       "path": "apps/tests/phase258_p0_index_of_string_min.hako",
-      "sha256": "4afdbf9dd1ad6b95f0799c61c7a2f6176c2208b8f839cc02b14f23f9674d46f7",
+      "sha256": "88d3b5d9e5b320d97bfaafcb5ed76a6d158abf0f07f7c29d179397bac746f80c",
       "groups": [
         "A"
       ],
@@ -42296,7 +42296,7 @@
     },
     {
       "path": "apps/tests/phase274_p2_typeop_union_no_fold.hako",
-      "sha256": "8aa24f08962cecf90d1a43ed36acac37d375049ec1d31ec0b50cf41935eaf711",
+      "sha256": "e606d622af036431b34cdb5a96d2e11ef136cee9cfbad5eebc148439edf67aa9",
       "groups": [
         "A"
       ],
@@ -42332,7 +42332,7 @@
     },
     {
       "path": "apps/tests/phase284_p1_return_in_loop_min.hako",
-      "sha256": "92fb5f1ae7c2a0c4a9e033fdc7c750b4ce05595776a0162813fcaf4c72a9200c",
+      "sha256": "b1d4aa1bbf48c98a5e880273ba21bb5b930a1ffb24ff7ef4124b97c05638c59b",
       "groups": [
         "A"
       ],
@@ -42503,7 +42503,7 @@
     },
     {
       "path": "apps/tests/phase286_pattern1_frag_poc.hako",
-      "sha256": "37f4d88638c8a2b95aacccebea27abae3a487dd8da39b438894eafa3db14c366",
+      "sha256": "907c245358e5b694aaac162c6df0fd702106b1aee115a6da6eafc2059cf478fa",
       "groups": [
         "A"
       ],
@@ -42512,7 +42512,7 @@
     },
     {
       "path": "apps/tests/phase286_pattern2_break_no_update_min.hako",
-      "sha256": "7d33c210b82bfcb7ef204107dba6745fd3c81e2663121e13ac63197dfe5a8cbc",
+      "sha256": "ac5dedd605ee5d6b25b91c6d8400155ade36d128a79053080d2816afbb58778e",
       "groups": [
         "A"
       ],
@@ -42521,7 +42521,7 @@
     },
     {
       "path": "apps/tests/phase286_pattern2_frag_poc.hako",
-      "sha256": "6901b2db6d814f19f077053b7957f6a363b7e329e19c2c9430ab009066c47d2b",
+      "sha256": "25c8ce655d3d13fe17a0db23440ba93e334c7576cdfcccdd7506db5599f42239",
       "groups": [
         "A"
       ],
@@ -42530,7 +42530,7 @@
     },
     {
       "path": "apps/tests/phase286_pattern4_frag_poc.hako",
-      "sha256": "df9729e634f7353c631e6a88f66c6713740620c32a582e6be4bedce4192facc4",
+      "sha256": "558700a70489d1d21867ca4ddc1477d6d0f1ba1c5c72fba1169a41a0c8c14467",
       "groups": [
         "A"
       ],
@@ -42557,7 +42557,7 @@
     },
     {
       "path": "apps/tests/phase286_pattern8_plan_poc.hako",
-      "sha256": "c6d6f6bf14bf37c7d2a3a02196a98e7e54ce919b6c356929b589080a9fc84a1d",
+      "sha256": "446edc5588633ddab646838c25840b679ed7f4f2788d450208059926f39e19c2",
       "groups": [
         "A"
       ],
@@ -42566,7 +42566,7 @@
     },
     {
       "path": "apps/tests/phase286_pattern9_frag_poc.hako",
-      "sha256": "8d50ac7e1e477b97d91ea9507efa1570808189d1af8e264e14f5e853326e171c",
+      "sha256": "9c054625f116516439c6346db45a63f1eea6f4b25b74e4e9302cee62ff155422",
       "groups": [
         "A"
       ],
@@ -42901,7 +42901,7 @@
     },
     {
       "path": "apps/tests/phase29ao_pattern1_subset_reject_extra_stmt.hako",
-      "sha256": "d203597800bd4b0772e2f0c11b458e7aea45f207632c63fef99a27a8dc7a86c2",
+      "sha256": "74161604766a40d59e553a5be2bf5fc869984a5b13e3aeef454f1211191cfe85",
       "groups": [
         "A"
       ],
@@ -42910,7 +42910,7 @@
     },
     {
       "path": "apps/tests/phase29ap_pattern4_continue_min.hako",
-      "sha256": "80d707d536bf17510c12d0f43aa99fef8555f1e955ec2137a07000bc72bc5b42",
+      "sha256": "bf737b489deef2045a211eed7982e5b61ba0791f1a68a6355560b994d178542e",
       "groups": [
         "A"
       ],
@@ -45405,7 +45405,7 @@
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_scan_methods_nested_loop_state_machine_min.hako",
-      "sha256": "30f34cfdefb05f96a3c74fa60e4d427471d365db68336a63a5aba143534e9025",
+      "sha256": "443c9945c47ea2a62e30f5e913cddc12525278d81ff96151a3d3052ad1f329c2",
       "groups": [
         "A"
       ],
@@ -46433,7 +46433,7 @@
     },
     {
       "path": "apps/tests/phase29bq_selfhost_local_multibind_cleanup_min.hako",
-      "sha256": "547b455c94d808c141103dae5582bc07ccbcfd38942385d50150be5d9598e44f",
+      "sha256": "d5b4d779bc437afb43049854516051b090ce3b8f8ec4e20a48d3916eae9f1c86",
       "groups": [
         "A"
       ],
@@ -46736,7 +46736,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg03_counterbox_pilot_min.hako",
-      "sha256": "d880bcbf6c55ad2cfc6f632f21194b26b6afea7358b67a8f9982c8f29b8b66b6",
+      "sha256": "233a9bc2841dcafeb08ea4dbadad3df9ed2ca835cd44b121ba746cab9c0ad675",
       "groups": [
         "A"
       ],
@@ -46745,7 +46745,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg04_arraybox_pilot_min.hako",
-      "sha256": "7975e4bab66ed0bf29b5920d9593462e47c97636935ee2c8ce22fddac7c2b89a",
+      "sha256": "b8a8de5b9a669da482ce757ce8477d8e062c238624af174e0e4cf9af3a1b693e",
       "groups": [
         "A"
       ],
@@ -46754,7 +46754,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg04_consolebox_pilot_min.hako",
-      "sha256": "3f1de6995e47690837d850a073f5072e2467b6693a8e71a38c02a1b275144e23",
+      "sha256": "793d0e15b342880cf53f7c42095806fe10d987266b270fec908ee1e0fc78f514",
       "groups": [
         "A"
       ],
@@ -46763,7 +46763,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg04_filebox_pilot_min.hako",
-      "sha256": "184adbc66ff6bc9b1ab85853a1198deaf1f2d6d5cc9f3e642a9baf3128e9cc98",
+      "sha256": "b6ee64e065e1b6979cf1f55084b749b06cc53e520686281c6badba660bb3bfb1",
       "groups": [
         "A"
       ],
@@ -46772,7 +46772,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg04_intcellbox_pilot_min.hako",
-      "sha256": "9e76e6993b9c272aa873fed059cd319cfe79eebf1e116ca46fdd651ba09a2311",
+      "sha256": "36b39effe42a9e5a5471ad332acfd06ea7ce4f700237f5ea9fd9c9eb3b4fff2b",
       "groups": [
         "A"
       ],
@@ -46781,7 +46781,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg04_mapbox_pilot_min.hako",
-      "sha256": "a55c2e3f87571443b03556faaac65f0e89e9c66dd2e521eb4183bb045c0a4f53",
+      "sha256": "5932e4928b0e1fbb7525051ef1ef14d0d6108da8f6aa1c5c3ab4b5328c0f66d6",
       "groups": [
         "A"
       ],
@@ -46790,7 +46790,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg04_stringbox_pilot_min.hako",
-      "sha256": "0614df1ac41f15009eee74a08ccb044be37638b3318d6747f87dfffcd29e2e5f",
+      "sha256": "ff5d3a60a05d34db5283b342a8607682860b05bff8ea26b02403347d1065e1e6",
       "groups": [
         "A"
       ],
@@ -46806,7 +46806,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_encoding_pilot_min.hako",
-      "sha256": "86ed5322798d27f1d32a4e56fd1f71d6f884afc3a303eca69eea36989607e7f3",
+      "sha256": "bdd7ec76c015ea708a68cfe95a319b703b6b96f69f4bd7c70e6d757081b34e61",
       "groups": [
         "A"
       ],
@@ -46815,7 +46815,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_json_pilot_min.hako",
-      "sha256": "864d6af98680130de181915222deef4db251a9047cee795220a015bbbc4eb6f6",
+      "sha256": "4e623814e28f7b18cc2cf86192d8c3ba4497132fe8724b7ca58c6d8cb5ec789a",
       "groups": [
         "A"
       ],
@@ -46824,7 +46824,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_net_pilot_min.hako",
-      "sha256": "1b809cec059ab4b2ac9f6bb145a84d466e56cfd73f30829b86a563bc328172dd",
+      "sha256": "aeaef628bb122d0ab9e9b3d8c3ac965481692f929414dac1edb55f84950e03a0",
       "groups": [
         "A"
       ],
@@ -46833,7 +46833,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_path_pilot_min.hako",
-      "sha256": "ece794822a51170fe2db3c458eaaec95d8a4b46647ffe5eb168791a443065135",
+      "sha256": "971ca084765dc496dbf6644256f7d08da45f4f53dc38f6881e455cf31efa23e5",
       "groups": [
         "A"
       ],
@@ -46842,7 +46842,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_regex_pilot_min.hako",
-      "sha256": "d01b9a77abc30ad87656667d08ac4f5072fead321da3cd7fd64c4b2c48d2b33c",
+      "sha256": "ce5ae4ae494f960a4ae68eeea0202c141c9cc5c13c6c8738cb3746c7df583d25",
       "groups": [
         "A"
       ],
@@ -46851,7 +46851,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_time_pilot_min.hako",
-      "sha256": "50788ed45aa34ef16a6442cfba20e44c47f691221ff060fff81348ee274af34d",
+      "sha256": "6bcf1c55d7333e4c5eca0c3c64b23c2b88d8395f847b2a67abfdfd21c7546a5b",
       "groups": [
         "A"
       ],
@@ -46860,7 +46860,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg05_toml_pilot_min.hako",
-      "sha256": "87a6716c211b4de92be20aef58c634d1eebf0a290293ef4e4d2822ea340ffcee",
+      "sha256": "2fbd3187791547f888ebf6b4322861d94eac8d49b5ad550b47c3196a47fb546d",
       "groups": [
         "A"
       ],
@@ -46869,7 +46869,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg06_egui_pilot_min.hako",
-      "sha256": "f7692e9beceacc5ee9871029ff6680bd7ec8f2fbc83be5c2c0887a926d959288",
+      "sha256": "b652cac708b3308cd97e193c6411c6cee47f3ee10b0541a66662eda0ac69cc70",
       "groups": [
         "A"
       ],
@@ -46878,7 +46878,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg06_pycompiler_pilot_min.hako",
-      "sha256": "3111f844f7f23d9713b7cf508bda6fcd226cb6e564680a921f466bf93dc66cd7",
+      "sha256": "69f745b0c96a3692f833b39fd37dbc55ff63933c4769814cd9c2c2f327f4ce49",
       "groups": [
         "A"
       ],
@@ -46887,7 +46887,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg06_pyparser_pilot_min.hako",
-      "sha256": "2c84668b76479f8b06513582291370905e6b4abefb3db3bdf4eab1c00a46838d",
+      "sha256": "75699383e4c8cc01fd07d58cdccc2b98b5566d91a64332913e8322a58da9bd23",
       "groups": [
         "A"
       ],
@@ -46896,7 +46896,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg06_python_pilot_min.hako",
-      "sha256": "300f08b2475e42841945c91a16efae4cb3d90097163de779f0be6eff2975fcbd",
+      "sha256": "d4e022ba91750ef09fbc2ebee6d46df8d3b116e83cb4bfe113a1bd7984c82bd8",
       "groups": [
         "A"
       ],
@@ -46905,7 +46905,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg07_filebox_binary_hako_route_min.hako",
-      "sha256": "0d9d436d5f72060cd4831d4a6467d5ae04b91c3e1efc591ae849cf18a1ce81e8",
+      "sha256": "3f89e661bf21e3ab0bcf5c626adddadafe4d3a09457010b1c475317597c44fcd",
       "groups": [
         "A"
       ],
@@ -46914,7 +46914,7 @@
     },
     {
       "path": "apps/tests/phase29cc_plg07_filebox_binary_rust_route_min.hako",
-      "sha256": "834a8b3316f9b1ece85685be1458a01bc6c9607aaaf15872ac09fb17be14dfc6",
+      "sha256": "e501e20f4fde95fcfc53322695c85dcc9c26e98a9bc2362252f37f71ff43746f",
       "groups": [
         "A"
       ],
@@ -47932,7 +47932,7 @@
     },
     {
       "path": "apps/tests/string_kernel_ends_with_min.hako",
-      "sha256": "d36a3067897c8d8f71de992cbef4cc24d95b05afb38999babb446a7525a6ea89",
+      "sha256": "19605888a5e5248498e2bf2f2696cb84ec1f5f5a5c3e7dd15ae78e27c6c0f96a",
       "groups": [
         "A"
       ],
@@ -47947,7 +47947,7 @@
     },
     {
       "path": "apps/tests/string_kernel_search_min.hako",
-      "sha256": "26d960e4f0116bb3e7f4d8223d5bdea41d8358758eba4e9abc3b1d4ce48bbd6f",
+      "sha256": "f4566dcb4db58c20d14a6edf96fc6e2dc1ef1cacc18c002dda739638276a939e",
       "groups": [
         "A"
       ],
@@ -47962,7 +47962,7 @@
     },
     {
       "path": "apps/tests/string_kernel_split_once_index_min.hako",
-      "sha256": "bedd0d54d24fb4cc542d3f4a7b9ba47860c3dad623313f87b6a622c4223365e5",
+      "sha256": "ac613f44f04a5eafd7a5fea9d04963ed853be47210586af0b461b5c1e0e5c328",
       "groups": [
         "A"
       ],
@@ -47977,7 +47977,7 @@
     },
     {
       "path": "apps/tests/string_kernel_starts_with_min.hako",
-      "sha256": "bc2d21f903db08ae438f7c2f2d1ee066d4d25629051fd803ee7bc486cf2136de",
+      "sha256": "c46c96e82319680d0e2ff04bc80d691881fb2d40a50a77b2901fff0cf8a59bbd",
       "groups": [
         "A"
       ],
@@ -48064,7 +48064,7 @@
     },
     {
       "path": "apps/tests/test_pattern5b_escape_minimal.hako",
-      "sha256": "18e06bc7de4c0334c2d24f30887425a7ce043278b4e95b1a868fc0e271830a41",
+      "sha256": "e9dcf5e156f81b575718c035546d008fc2225f0088ba76425ce87a3681beef11",
       "groups": [
         "A"
       ],
@@ -48199,7 +48199,7 @@
     },
     {
       "path": "apps/tests/vm-plugin-smoke-counter/main.hako",
-      "sha256": "64ac181a3b1b59466044f99832b09b9965064da978c50d9f42b26dd5f852ec54",
+      "sha256": "ca48b630f3e3a51314fa0cd282deaade633bc79ec420c7cbc9c79515448347eb",
       "groups": [
         "A"
       ],
@@ -48208,7 +48208,7 @@
     },
     {
       "path": "apps/tests/vm-plugin-smoke-filebox/main.hako",
-      "sha256": "67d143b23e9543b90aceee50d6c1e93f4b74a81d8b7c7948481f68450ebaefd0",
+      "sha256": "c0f5234c1d30df45298146d326fe6bbec24195d6aeeaeee83ee88a29b5572a23",
       "groups": [
         "A"
       ],
@@ -53347,7 +53347,7 @@
     },
     {
       "path": "lang/src/shared/backend/llvm_backend_box.hako",
-      "sha256": "eff847451ecaeb9b1a1a9744541e9cabdf247ed8ceab425b7cb3a4acbbbf2ba3",
+      "sha256": "e5d3f0638b800ca5fc2f9d204f328a6ce3f0738a08ae93318983d0699cc36ce8",
       "groups": [
         "B"
       ],
@@ -54259,7 +54259,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/extern_call_handler.hako",
-      "sha256": "44eab9e32b8e0f84525b8e7dcde0fcd3026964b3ea0ab6d4d3733d95da37980e",
+      "sha256": "6528d53be679275dbdccff656e03056c4999bacf4f325f05d71ca527f27e373b",
       "groups": [
         "B"
       ],
@@ -54395,7 +54395,7 @@
     },
     {
       "path": "lang/src/vm/hakorune-vm/module_function_call_handler.hako",
-      "sha256": "b815aa608a13c092c3058de66b7164741576ac79bf552ca0914c27f350384ee1",
+      "sha256": "c8f2d2d5b8434ce870faa11e4287ecc8a9be8a710f90e93053b8d53c5859871f",
       "groups": [
         "B"
       ],
@@ -55530,7 +55530,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/lang_quickref_truthiness_vm.hako",
-      "sha256": "bcb559522579e0e887419364340238342c0fe19903dc92361cf516c99fc40148",
+      "sha256": "8e9791d39d17be848e4f1e69bf2b2ca09de012f153597713ef57d0920ec1ee9f",
       "groups": [
         "A"
       ],
@@ -55700,7 +55700,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/string_concat.hako",
-      "sha256": "d03279bae3428786cfcb138ad78cb9975c43754ed6cf89a6b94e73dae6a27476",
+      "sha256": "ee6993e5369ea3d24fbf18655a06ff1086a5dd2615a8360118d7aec5c7faa5e0",
       "groups": [
         "A"
       ],
@@ -55975,7 +55975,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_break_vm.hako",
-      "sha256": "f957d41ec6140caff3ac041c04edea53c4483842bfcb45f49f62f6a578314736",
+      "sha256": "88681ee38c978c542de110d19082fd46fe581421029349072b77919dca23a57f",
       "groups": [
         "A"
       ],
@@ -55987,7 +55987,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_continue_vm.hako",
-      "sha256": "37d19a7260775510931e0c293f734c54cd66e70f49fd386b2bd2a658bcd71b7d",
+      "sha256": "45268bd71b4fcf9a03f278856d4b1c30ee58f93edfd7dfc966b2c0b3d0c04b02",
       "groups": [
         "A"
       ],
@@ -55999,7 +55999,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_nested_vm.hako",
-      "sha256": "f7c1d4689503fe15fc305ab9d8e5ab3ecd368b0663a80443d52b7a717d463ecd",
+      "sha256": "a9652cb17402853f0b0defcd40db7c706cb2ba8cc037224dbc147d18e7665c0d",
       "groups": [
         "A"
       ],
@@ -56011,7 +56011,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_sum_vm.hako",
-      "sha256": "20656e6b3ef01f4754bb5fa8edef0b48599a9ea9d079e47aa339376972e0b837",
+      "sha256": "df6affcab9edfd3a284e88614142e18fa7b70bc7a1120fc39bd504ceace0efda",
       "groups": [
         "A"
       ],
@@ -56023,7 +56023,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/if_else_phi.hako",
-      "sha256": "94a0b892ec47557a3bc73a2f32c9a14e195c9d165c4cc1978fd6b43e6c2ea243",
+      "sha256": "5b7fb86f94ecc26806214bfe0319811ce827ff005f50593974e58b852f8d889e",
       "groups": [
         "A"
       ],
@@ -56035,7 +56035,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/if_without_else_phi.hako",
-      "sha256": "cf3e488bf325bf4628f947d9ad4fe95b16252e054bd7c4aff0fb09d2f1d6e77b",
+      "sha256": "5a1c71a2346e976ff1021904362c178461710f299deb173fa90c8b1af02318f1",
       "groups": [
         "A"
       ],
@@ -56047,7 +56047,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/var_merge_delta.hako",
-      "sha256": "1d3163bee78f7bc290bb2996c370e636cf2a2347baf14e25e8d4741ac2dc490c",
+      "sha256": "1ae76afcbbb94f9c40636d873816b6daa568b4670063a6b0be50d92e770f1b20",
       "groups": [
         "A"
       ],
@@ -56059,7 +56059,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/break_continue.hako",
-      "sha256": "9691e2438dacc9fd2d8a31fad23915f63649da627e41b93708a3e1d7abdde861",
+      "sha256": "560eaf98ebedc65c4d75317e81f4d92bf48f0ab630121e704acca3f5cc2d60b8",
       "groups": [
         "A"
       ],
@@ -56127,7 +56127,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/variable_assign-1.hako",
-      "sha256": "a180d96e246672f3b3808978f61c74111e754a1ea3b8f074b2155ae8f1038e00",
+      "sha256": "67a51d43f55ac4fdbc8e9e3918a93e5a865f6502c5ff844b2659bd0b93f80a15",
       "groups": [
         "A"
       ],
@@ -56139,7 +56139,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/variable_assign-2.hako",
-      "sha256": "a13bcfa788197f0df7941d52cd7b68f00c726a4b57dab81eee3a713ad153c4d9",
+      "sha256": "ed090c87acd8836bca40c339636ef0fa3f683c7ae5dcc8cd41cfda9cbfddfdda",
       "groups": [
         "A"
       ],
@@ -56151,7 +56151,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/variable_assign-3.hako",
-      "sha256": "6a8c20e7b08c10ff8881a6273c534db8aa44765363ae93bd533a2da34d8e1a1c",
+      "sha256": "ea85ebdaec496e09a044f0fccd1cc333717651daff209c2c8442f68e2d9aaf49",
       "groups": [
         "A"
       ],
@@ -56163,7 +56163,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-1.hako",
-      "sha256": "d80036418c1d2b835cadb431f921f45e85aa9f30fd6ba54412af418d8c16d63f",
+      "sha256": "efee7ba05293ad58aa05362dcbb39f0e47b18b41c54f33bcf60295e231fc102c",
       "groups": [
         "A"
       ],
@@ -56175,7 +56175,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-2.hako",
-      "sha256": "9027cf418b50aec69c71f6bebc8b06775ed392f939b6b36af159adb9ea677d25",
+      "sha256": "d78d72ed8581375897c4523043affb96e35e51e5338f9af15ef1dd59e160322e",
       "groups": [
         "A"
       ],
@@ -56187,7 +56187,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-3.hako",
-      "sha256": "e3cf230a28edf012b7b1b9d1f178f46c1a2d299676bd07f55f9a792a00332bf2",
+      "sha256": "1dda59e6275063ce92212d09b56883c379faca531dea7c44e294e84e9174e7f4",
       "groups": [
         "A"
       ],
@@ -56199,7 +56199,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-4.hako",
-      "sha256": "78bef2f085879895bacdbca6e94456b4ce8f2e530db331d2573c2360568ddbfe",
+      "sha256": "a6c63be21cfaa033092b347c352d49f2c557942ea6b2ecd825e4cd04c1bba948",
       "groups": [
         "A"
       ],
@@ -56722,7 +56722,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare-loop-mixed.hako",
-      "sha256": "707714c66d39b980692b9b070d2d261fc49932707daa128eea4e4bea482537f9",
+      "sha256": "3bf33e8e7627823b2a951c167562d976fffd3d6756dbf096b5a14fd6dec21232",
       "groups": [
         "A"
       ],
@@ -56929,7 +56929,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/filebox-write.hako",
-      "sha256": "fb88ec216b1095b0511f9ab81fd5b424c03a3429044e02e3ae86fb840a0ac421",
+      "sha256": "4789c76dd89e11e92c2503a07402ba3a6a7dc4ff4269d49138431df957666f1e",
       "groups": [
         "A"
       ],
@@ -57749,7 +57749,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_branch_multi_combo2_flow_canary_vm.hako",
-      "sha256": "176531b7caf881b7b8fc1a3c7deffc5872eff8ef832670328317733ac29b85d8",
+      "sha256": "125de446f127bd8795c9e4edc93b56b293849b36a330025c48128374e5764c46",
       "groups": [
         "A"
       ],
@@ -57773,7 +57773,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_multi_incoming3_flow_canary_vm.hako",
-      "sha256": "ddf53610f6c03bb8289d4f4a652e2ca9e985d26acb3cd4c046246834ef97c262",
+      "sha256": "83c1add94e4a8cd6dc2dbaeeb9c87051419ded4ba820bc3e2bc88d41e839a975",
       "groups": [
         "A"
       ],
@@ -57809,7 +57809,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_multi_phi_then_jump_flow_canary_vm.hako",
-      "sha256": "c21bb33bb240077105608a1122a0d5bbd9d4e7bcf0012036932ff5f85bf92ab9",
+      "sha256": "14b2fa8549d720af7f2edda2ff0b201e1e97389562fdf762f3358a6e8006b404",
       "groups": [
         "A"
       ],
@@ -57821,7 +57821,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_nested_branch_sum_flow_canary_vm.hako",
-      "sha256": "f5ab525ebe8c265a0b2894777d754aa1deb688c2890f1c907de00d67e7b1689d",
+      "sha256": "1656451a878d7ebc805d5555a0ca76b621731722b72d213c561f5e2243e3fefd",
       "groups": [
         "A"
       ],
@@ -57845,7 +57845,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_then_jump_combo3_flow_canary_vm.hako",
-      "sha256": "1c787931a3adfd355b65ee08f4fc35d7f3281297c97b73f1d2d012532ccf7b35",
+      "sha256": "956bc8b807fb4a7c0f9ee90f6b4856fc3ed971e66094a05e847354e81ccc9894",
       "groups": [
         "A"
       ],
@@ -57857,7 +57857,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_then_jump_combo4_flow_canary_vm.hako",
-      "sha256": "2fda15680bfc706effe060ef3ad70503c047a76f7c83b368ca956e6f4270839c",
+      "sha256": "bfee334341c10f83653b565e2b9bf2d3b2156ee380503afb8538ee7497727069",
       "groups": [
         "A"
       ],
@@ -57869,7 +57869,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2037/v1_hakovm_phi_then_jump_flow_canary_vm.hako",
-      "sha256": "aa5ead88100211e6a8893aba2ed8149d1c09f5f329de27a5ffa8eeda7381e68e",
+      "sha256": "0c8d0013ba76287f9361c6b5c97268e6b398863ed7a89f9424cc37c527a0e371",
       "groups": [
         "A"
       ],
@@ -57881,7 +57881,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2050/flow_phi2_select_by_pred_rc99_primary_canary_vm.hako",
-      "sha256": "5ace059fdc5a1f29d8f1075aff106c19ae4c56f937a6c02c205e0af87b66eb5c",
+      "sha256": "132c855f26224067a20b0a52c935dd4afed158bc8c5061bfbf6f0e4b5194922d",
       "groups": [
         "A"
       ],
@@ -58475,7 +58475,7 @@
     },
     {
       "path": "apps/tests/phase29bq_strict_nested_loop_guard_accept_min.hako",
-      "sha256": "8e7e7fd6ba98750a792fd6b8b850fa20b17274dcaf6ba02b393d2d0df847b743",
+      "sha256": "b467ed9f92c489ec5549305adbbdd7e5f56a1ab463885d27a676b040b739b38b",
       "groups": [
         "A"
       ],
@@ -58488,7 +58488,7 @@
     },
     {
       "path": "apps/tests/phase29bq_strict_nested_loop_guard_min.hako",
-      "sha256": "b68d58fb0238e72fbb04fc34d5683bb5c93d6de690a6c83a4e1c4544d4423dca",
+      "sha256": "c55b778c149e181e87f87809cf04674e7b8b5c719dbb5135d991588d6ba5b3cc",
       "groups": [
         "A"
       ],
@@ -58514,7 +58514,7 @@
     },
     {
       "path": "examples/console_demo.hako",
-      "sha256": "2fc8e2b00075bf828623f893a7ae56e08b352370cfb09b4c287a7e80dff62598",
+      "sha256": "95175076d3e6222994139a44b1c801ebaa70ee558af334356dd394751dc094e9",
       "groups": [
         "A"
       ],
@@ -58526,7 +58526,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/plugin-filebox-minimal.hako",
-      "sha256": "1a3d2d4ecf0d4775d8918babd6443588ff10738eda7d7c5ff2f5df752e0eb20c",
+      "sha256": "1b2c5987febff1810c40e3a8696adcaade7f668492fb8394ee515721d9420c05",
       "groups": [
         "A"
       ],
@@ -58538,7 +58538,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/plugin-math-minimal.hako",
-      "sha256": "fe1cc79735e0b4e7acba9f8a8a913d9ed43b602cc1fb69af968a2bae5df73755",
+      "sha256": "b3aba700d46e5c86820b6506d4bd8d93879def2f2436c45cbff4ad91e119823b",
       "groups": [
         "A"
       ],
@@ -58550,7 +58550,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/plugin-time-minimal.hako",
-      "sha256": "cd837566f3d1c383ba7bb53ffd5bd28f19352f87cde0daff7841c0a1793a549e",
+      "sha256": "fbf49425acb775cfb14188114323e9bdd289125be7aab3bd6a80044d53037d15",
       "groups": [
         "A"
       ],

@@ -2,7 +2,8 @@
 
 static box Main {
     main() {
-        local x, y
+        local x = null
+        local y = null
         x = 1
         y = 2
         x = x + y

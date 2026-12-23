@@ -11,8 +11,8 @@
 
 static box Main {
     main() {
-        local x
-        local flag
+        local x = null
+        local flag = null
 
         // Case A: flag=1 → x=2 → x=x+3 → 5
         x = 2

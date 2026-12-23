@@ -3,7 +3,8 @@
 
 static box Main {
   main() {
-    local a, b
+    local a = null
+    local b = null
     a = 3
     b = 5
     // Return result of comparison directly (boolean)

@@ -8,11 +8,11 @@ box Helper {
     // このメソッドがJITコンパイルされると、内部的にANYヘルパーが使われる
     getInfo(obj) {
         // JIT内部では nyash.any.length_h が呼ばれる
-        local len
+        local len = null
         len = obj.length()  // Array/Stringなら動作
         
         // JIT内部では nyash.any.is_empty_h が呼ばれる
-        local empty
+        local empty = null
         empty = obj.isEmpty()  // Array/Stringなら動作
         
         return len
@@ -21,18 +21,18 @@ box Helper {
 
 static box Main {
     main() {
-        local H
+        local H = null
         H = new Helper()
         
         // Array での使用
-        local arr
+        local arr = null
         arr = new ArrayBox()
         arr.push("cat")
         arr.push("dog")
         print("Array info: " + H.getInfo(arr))  // 2
         
         // String での使用
-        local str
+        local str = null
         str = new StringBox("Hello")
         print("String info: " + H.getInfo(str))  // 5
         

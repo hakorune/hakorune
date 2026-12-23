@@ -1,7 +1,7 @@
 // JIT AOT smoke: Any.length() on StringBox
 static box Main {
   main() {
-    local s
+    local s = null
     s = new StringBox("abc")
     return s.length()
   }

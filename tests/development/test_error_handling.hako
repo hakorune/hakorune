@@ -1,20 +1,20 @@
 // エラーハンドリング・型安全性テスト
-local console
+local console = null
 console = new ConsoleBox()
 
 console.log("=== Error Handling Tests ===")
 
 // 1. ゼロ除算エラー
 console.log("Testing division by zero...")
-local math
+local math = null
 math = new MathBox()
-local result
+local result = null
 result = math.divide(10, 0)
 console.log("Division result: " + result.toString())
 
 // 2. 存在しないメソッド呼び出し
 console.log("Testing undefined method...")
-local arr
+local arr = null
 arr = new ArrayBox()
 // arr.nonexistentMethod()  // これはコメントアウト
 
@@ -24,9 +24,9 @@ console.log("Testing undefined field...")
 
 // 4. 型変換エラー
 console.log("Testing type conversions...")
-local num
+local num = null
 num = 42
-local float  
+local float = null
 float = new FloatBox(3.14)
 
 // 数値 + 浮動小数点
@@ -41,6 +41,6 @@ console.log("Array item[0]: " + arr.get(0))
 
 // 範囲外アクセス
 console.log("Testing array bounds...")
-local outOfBounds
+local outOfBounds = null
 outOfBounds = arr.get(999)
 console.log("Out of bounds result: " + outOfBounds.toString())

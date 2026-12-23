@@ -10,7 +10,9 @@ box SimpleChild : P2PBox {
     }
 }
 
-local world, child, result
+local world = null
+local child = null
+local result = null
 world = new IntentBox()  
 child = new SimpleChild("test", world)
 result = child.test()

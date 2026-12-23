@@ -4,7 +4,8 @@ static box Main {
   main() {
     console.log("LLVM 11.2 smoke start")
 
-    local arr, x
+    local arr = null
+    local x = null
     arr = new ArrayBox()
     arr.set(0, 42)
     x = arr.get(0)

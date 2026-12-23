@@ -3,7 +3,7 @@
 
 static box Main {
     main() {
-      local y
+      local y = null
       y = 0
 
       {

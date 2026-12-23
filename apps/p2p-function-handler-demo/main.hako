@@ -1,6 +1,8 @@
 // P2PBox + FunctionBox handler demo
 
-local alice, bob, i
+local alice = null
+local bob = null
+local i = null
 
 // create two nodes (inprocess transport)
 alice = new P2PBox("alice", "inprocess")

@@ -5,11 +5,12 @@
 
 static box Main {
   main() {
-    local x, y
+    local x = null
+    local y = null
     x = 1.5
     y = 2.25
     // 1) return f64 add
-    local s
+    local s = null
     s = x + y
     print("sum=" + s)
     // 2) return f64 compare as boolean

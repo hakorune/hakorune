@@ -9,8 +9,8 @@ static box Main {
       if i == 2 { break }
       {
         local j = 0
-        local in_str
-        local esc
+        local in_str = null
+        local esc = null
         loop(j < n) {
           local ch = "x"
           if in_str == 1 {

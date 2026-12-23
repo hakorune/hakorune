@@ -5,9 +5,9 @@
 
 static box Main {
   main(args) {
-    local ui
-    local ev
-    local runret
+    local ui = null
+    local ev = null
+    local runret = null
     ui = new EguiBox()
     ui.open(320, 200, "demo")
     ui.uiLabel("hello")

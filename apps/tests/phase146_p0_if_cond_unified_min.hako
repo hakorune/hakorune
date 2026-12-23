@@ -1,7 +1,7 @@
 // Phase 146 P0: If condition unified lowering (SSOT test)
 static box Main {
     main() {
-        local x
+        local x = null
         x = 5
 
         // Pure condition (Phase 129 baseline via lower_expr_with_scope)

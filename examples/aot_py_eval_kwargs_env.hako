@@ -9,7 +9,8 @@
 
 static box Main {
   main() {
-    local py, r
+    local py = null
+    local r = null
     py = new PyRuntimeBox()
     r = py.eval()  // code is read from NYASH_PY_EVAL_CODE (host side)
     me.console.println(r)

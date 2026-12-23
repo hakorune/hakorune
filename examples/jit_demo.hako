@@ -5,7 +5,9 @@
 // Straight-line integer math + compare + return
 static box Main {
     main() {
-        local a, b, c
+        local a = null
+        local b = null
+        local c = null
         a = 40
         b = 2
         c = a + b  // 42

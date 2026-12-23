@@ -6,7 +6,8 @@
 
 static box Main {
   main() {
-    local py, r
+    local py = null
+    local r = null
     py = new PyRuntimeBox()
     r = py.evalR("1 + 2")
     me.console.println(r)

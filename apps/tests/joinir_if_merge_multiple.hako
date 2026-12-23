@@ -7,9 +7,9 @@
 
 static box IfMergeTest {
     multiple_true() {
-        local x
-        local y
-        local z
+        local x = null
+        local y = null
+        local z = null
 
         if true {
             x = 10
@@ -25,9 +25,9 @@ static box IfMergeTest {
     }
 
     multiple_false() {
-        local x
-        local y
-        local z
+        local x = null
+        local y = null
+        local z = null
 
         if false {
             x = 10
@@ -43,8 +43,8 @@ static box IfMergeTest {
     }
 
     main() {
-        local result_true
-        local result_false
+        local result_true = null
+        local result_false = null
 
         result_true = me.multiple_true()
         result_false = me.multiple_false()

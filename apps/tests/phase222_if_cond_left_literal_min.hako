@@ -15,11 +15,11 @@
 
 static box Main {
     count_valid(data) {
-        local sum
+        local sum = null
         sum = 0
-        local i
+        local i = null
         i = 0
-        local len
+        local len = null
         len = 3
 
         loop(i < len) {
@@ -38,7 +38,7 @@ static box Main {
     }
 
     main(args) {
-        local result
+        local result = null
         result = Main.count_valid(0)  // dummy arg
         return result
     }

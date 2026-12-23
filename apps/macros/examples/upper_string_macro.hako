@@ -4,7 +4,11 @@
 
 static box MacroBoxSpec {
   expand(json, ctx) {
-    local s, out, i, plen, pat
+    local s = null
+    local out = null
+    local i = null
+    local plen = null
+    local pat = null
     s = json
     out = ""
     i = 0
@@ -19,7 +23,9 @@ static box MacroBoxSpec {
         // Skip the pattern (drop the literal prefix UPPER:)
         i = i + plen
         // Uppercase until the closing quote (handle escapes conservatively)
-        local j, ch, up
+        local j = null
+        local ch = null
+        local up = null
         j = i
         loop(j < s.length()) {
           ch = s.substring(j, j + 1)

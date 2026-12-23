@@ -15,7 +15,7 @@ box Animal {
     }
     
     makeSound() {
-        local console
+        local console = null
         console = new ConsoleBox()
         console.log(me.name + " makes " + me.sound)
         return me.sound
@@ -47,11 +47,11 @@ box Dog : Animal {
     // override: 親メソッドをオーバーライド
     makeSound() {
         // 親メソッドを呼び出し
-        local parentSound
+        local parentSound = null
         parentSound = from Animal.makeSound()
         
         // 追加の処理
-        local console
+        local console = null
         console = new ConsoleBox()
         console.log("This is a " + me.breed + " breed!")
         return parentSound
@@ -63,7 +63,7 @@ box Dog : Animal {
     
     // 親のgetNameを呼び出すテスト
     getFullInfo() {
-        local parentName
+        local parentName = null
         parentName = from Animal.getName()
         return parentName + " (" + me.breed + ")"
     }
@@ -78,7 +78,7 @@ static box Main {
         me.console.log("🔥 FromCall Implementation Test Starting...")
         
         // テスト1: デフォルトコンストラクタ
-        local dog1
+        local dog1 = null
         dog1 = new Dog()
         me.console.log("Test 1 - Default Constructor:")
         dog1.makeSound()
@@ -87,7 +87,7 @@ static box Main {
         me.console.log("")
         
         // テスト2: 引数付きコンストラクタ
-        local dog2
+        local dog2 = null
         dog2 = new Dog("Buddy", "Golden Retriever")
         me.console.log("Test 2 - Parameterized Constructor:")
         dog2.makeSound()
@@ -96,7 +96,7 @@ static box Main {
         
         // テスト3: 親メソッド直接呼び出し
         me.console.log("Test 3 - Direct parent method call:")
-        local directAnimal
+        local directAnimal = null
         directAnimal = new Animal("Cat")
         directAnimal.makeSound()
         

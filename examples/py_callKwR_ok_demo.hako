@@ -6,7 +6,10 @@
 
 static box Main {
   main() {
-    local py, bi, dictf, r
+    local py = null
+    local bi = null
+    local dictf = null
+    local r = null
     py = new PyRuntimeBox()
     bi = py.import("builtins")
     dictf = bi.getattr("dict")
@@ -14,7 +17,7 @@ static box Main {
     r = dictf.callKwR("a", 1, "b", 2)
     me.console.println(r) // expect Ok(PyObjectBox(...))
     // For readability, also show string form via .str()
-    local s
+    local s = null
     s = dictf.callKw("a", 1, "b", 2).str()
     me.console.println(s)
     return 0

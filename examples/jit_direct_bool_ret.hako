@@ -5,7 +5,8 @@
 
 static box Main {
   main() {
-    local a, b
+    local a = null
+    local b = null
     a = 3
     b = 5
     return a < b   // expect true

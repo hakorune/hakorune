@@ -1,7 +1,9 @@
 // Medium benchmark - more calculations
 static box Main {
     main() {
-        local sum, temp, i
+        local sum = null
+        local temp = null
+        local i = null
         sum = 0
         i = 1
         

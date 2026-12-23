@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local s
+    local s = null
     s = new JitStatsBox()
     print(s.summary())
     // Also show per-function stats JSON array

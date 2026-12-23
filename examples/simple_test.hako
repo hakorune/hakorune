@@ -2,7 +2,9 @@
 
 static box Main {
     main() {
-        local x, y, result
+        local x = null
+        local y = null
+        local result = null
         x = 10
         y = 20
         result = x + y

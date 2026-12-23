@@ -6,7 +6,7 @@
 static box Main {
   main() {
     // Turn on Counting GC + trace via Box-First path
-    local G
+    local G = null
     G = new GcConfigBox()
     G = G.setFlag("counting", true)
     G = G.setFlag("trace", true)
@@ -16,7 +16,8 @@ static box Main {
     // The historical Cranelift JIT instructions require the archived toolchain.
 
     // Perform some mutating ops to hit write barriers on the VM path
-    local A, M
+    local A = null
+    local M = null
     A = new ArrayBox()
     A.push(1)
     A.set(0, 2)

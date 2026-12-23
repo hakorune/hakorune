@@ -1,7 +1,7 @@
 // Minimal reproduction for ArrayBox.length() fast-path
 static box Main {
   main() {
-    local a
+    local a = null
     a = new ArrayBox()
     // Expect: print 0, return 0
     print(a.length())

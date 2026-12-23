@@ -1,7 +1,7 @@
 static box IfSelectLocalTest {
     main() {
-        local x
-        local cond
+        local x = null
+        local cond = null
         cond = 1
         if cond {
             x = 100

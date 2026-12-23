@@ -2,13 +2,16 @@ static box Main {
     main() {
         print("Hello" + " " + "World")
 
-        local greeting, name, message
+        local greeting = null
+        local name = null
+        local message = null
         greeting = "Hello"
         name = "Nyash"
         message = greeting + ", " + name + "!"
         print(message)
 
-        local num, text
+        local num = null
+        local text = null
         num = 42
         text = "The answer is " + ("" + num)
         print(text)

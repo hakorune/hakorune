@@ -4,6 +4,6 @@ print("Platform: " + "Linux/Windows")
 print("Compiled with Cranelift JIT")
 
 // 簡単な計算も
-local result
+local result = null
 result = 42 * 2
 print("The answer is: " + result)

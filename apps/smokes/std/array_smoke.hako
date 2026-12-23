@@ -1,12 +1,12 @@
 // std.array smoke: len/push/pop/slice
 static box Main {
   main() {
-    local A
+    local A = null
     using "apps/std/array.hako" as A
-    local fails
+    local fails = null
     fails = 0
 
-    local a
+    local a = null
     a = new ArrayBox()
     if A.array_len(a) != 0 { fails = fails + 1 }
 
@@ -22,7 +22,7 @@ static box Main {
     if a.get(2) != 20 { fails = fails + 1 }
 
     // pop
-    local v
+    local v = null
     v = A.array_pop(a)
     if v != 20 { fails = fails + 1 }
     if A.array_len(a) != 2 { fails = fails + 1 }
@@ -39,7 +39,7 @@ static box Main {
     A.array_push(a, 1)
     A.array_push(a, 2)
     A.array_push(a, 3)
-    local s
+    local s = null
     s = A.array_slice(a, 0, 2)
     if s.length() != 2 { fails = fails + 1 }
     if s.get(0) != 1 { fails = fails + 1 }

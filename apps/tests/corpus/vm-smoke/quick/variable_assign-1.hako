@@ -1,4 +1,4 @@
 
-local x
+local x = null
 x = 42
 print(x)

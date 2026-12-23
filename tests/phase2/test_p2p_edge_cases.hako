@@ -4,15 +4,15 @@
 print("=== P2PBox Edge Cases Test ===")
 
 // 基本セットアップ
-local world
+local world = null
 world = new IntentBox()
 
-local node1
+local node1 = null
 node1 = new P2PBox("node1", world)
 
 print("\n1. Testing invalid target send")
 // 存在しないノードへの送信
-local result
+local result = null
 result = node1.send("test", "data", "non_existent_node")
 print("Send to non-existent node: " + result)
 
@@ -38,7 +38,7 @@ print("Self message sent: " + result)
 
 print("\n5. Testing very long intent names")
 // 非常に長いintent名
-local longIntent
+local longIntent = null
 longIntent = "this_is_a_very_long_intent_name_that_tests_the_system_limits_1234567890_abcdefghijklmnopqrstuvwxyz"
 node1.on(longIntent, "long_handler")
 result = node1.send(longIntent, "test", "node1")
@@ -46,17 +46,17 @@ print("Long intent handled: " + result)
 
 print("\n6. Testing special characters in node ID")
 // 特殊文字を含むノードID（新規作成時）
-local specialNode
+local specialNode = null
 specialNode = new P2PBox("node-with-special_chars.123", world)
 print("Special node created: " + specialNode.getNodeId())
 
 print("\n7. Testing rapid fire messages")
 // 高速連続メッセージ送信
-local node2
+local node2 = null
 node2 = new P2PBox("node2", world)
 node2.on("rapid", "rapid_handler")
 
-local i
+local i = null
 i = 0
 loop(i < 10) {
     node1.send("rapid", "Message " + i, "node2")
@@ -66,7 +66,7 @@ print("Sent 10 rapid messages")
 
 print("\n8. Testing null data send")
 // nullデータの送信
-local nullData
+local nullData = null
 nullData = new NullBox()
 result = node1.send("null_test", nullData, "node2")
 print("Null data sent: " + result)

@@ -1,7 +1,7 @@
 static box Main {
     main(args) {
       local c = 1
-      local x
+      local x = null
       if c == 1 {
         x = 10
       } else {

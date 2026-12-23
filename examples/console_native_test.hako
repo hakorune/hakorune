@@ -5,7 +5,7 @@
 
 static box Main {
   greet(name) {
-    local c
+    local c = null
     c = new ConsoleBox()
     c.println("Hello, " + name + "!")
     return 0

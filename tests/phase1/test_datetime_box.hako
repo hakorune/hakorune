@@ -4,7 +4,10 @@
 print("📅 Testing DateTimeBox implementation...")
 
 // Basic DateTimeBox creation
-local now, timestamp_dt, parsed_dt, result
+local now = null
+local timestamp_dt = null
+local parsed_dt = null
+local result = null
 
 // Test 1: Current time creation
 now = new DateTimeBox()

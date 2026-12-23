@@ -12,13 +12,13 @@ box Child from Parent {
     init { }
     
     test() {
-        local result
+        local result = null
         result = from Parent.getValue()
         return result
     }
 }
 
-local c
+local c = null
 c = new Child()
 print("Result: " + c.test())
 
