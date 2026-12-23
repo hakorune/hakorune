@@ -728,15 +728,8 @@ impl NamedArrayAppendOnlySourceV1 {
         if required_read.is_some_and(|read| !reads.iter().any(|row| row.call() == read.site())) {
             return Err(E::UnsupportedUse);
         }
-        if appends.iter().any(|append| append.text_copy)
-            && (appends.iter().any(|append| !append.text_copy && append.carrier_producer.is_none()) || !returned_values.is_empty())
-        {
-            return Err(E::CandidateSource);
-        }
-        // A plain I64 holder keeps one element kind: no Text and no Dynamic
-        // carrier share its storage.
-        if appends.iter().any(|append| append.integer)
-            && appends.iter().any(|append| !append.integer)
+        // Each element keeps its own kind; only a returned Text holder is closed.
+        if appends.iter().any(|append| append.text_copy) && !returned_values.is_empty()
         {
             return Err(E::CandidateSource);
         }

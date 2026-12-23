@@ -97,9 +97,6 @@ static int lv4_counted_array_ends(hako_lv4_function_index* fn) {
       end = LV4_ARRAY_END_MIXED;
     else return 0;
     if (array->array_end < end) array->array_end = end;
-    /* One element class per Array: static Text never shares it with I64. */
-    array->element_classes |= end == LV4_ARRAY_END_TEXT ? 1 :
-        indexed || lv4_is(op, "representation", "i64") ? 2 : 0;
   }
   int changed;
   do {
@@ -122,17 +119,12 @@ static int lv4_counted_array_ends(hako_lv4_function_index* fn) {
         uint32_t id = copy ? lv4_u(ins, "src") : lv4_u(yyjson_arr_get(inputs, j), "value");
         hako_lv4_value* source = lv4_index_value(fn, id);
         if (!lv4_counted_class(source, 0, 0, HAKO_COUNTED_ARRAY)) return 0;
-        unsigned char classes = source->element_classes | value->element_classes;
-        if (source->array_end < value->array_end || source->element_classes != classes) {
-          if (source->array_end < value->array_end) source->array_end = value->array_end;
-          source->element_classes = classes;
+        if (source->array_end < value->array_end) {
+          source->array_end = value->array_end;
           changed = 1;
         }
       }
     }
   } while (changed);
-  /* Every alias's writes have reached its source. */
-  for (size_t i = 0; i < fn->value_count; i++)
-    if (fn->values[i].element_classes == 3) return 0;
   return 1;
 }
