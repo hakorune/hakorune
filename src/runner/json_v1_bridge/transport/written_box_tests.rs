@@ -198,3 +198,53 @@ fn declared_i64_returns_round_trip_with_their_exit_contracts() {
     let (_, lost) = read_again(&serde_json::to_string(&lost).unwrap());
     assert_ne!(lost["Main.f/0"].metadata.return_exit_contract, original["Main.f/0"].metadata.return_exit_contract);
 }
+
+/// Printing Scripts are written in v3 (`string_print`, `string_add`,
+/// `string_end`, computed Integer operands). The saved bytes read again,
+/// agree with the original rows, and write again as the same bytes.
+#[test]
+fn printing_scripts_write_read_and_write_the_same_bytes() {
+    for path in ["examples/jit_arith.hako", "tests/mir_snapshots/basic_arithmetic.hako",
+        "tests/mir_snapshots/string_concat.hako"]
+    {
+        let (_, bytes) = written(path);
+        let (document, decoded) = round_trips(path);
+        let mut module = crate::mir::MirModule::new(
+            document["canonical_transport_v1"]["module_name"].as_str().unwrap().to_owned());
+        let first: Value = serde_json::from_str(&bytes).unwrap();
+        for mut function in decoded.into_values() {
+            // The reader keeps no source path; take the written one back.
+            let row = first["functions"].as_array().unwrap().iter()
+                .find(|row| row["name"] == function.signature.name.as_str()).unwrap();
+            function.metadata.source_file = row["metadata"]["canonical_transport_v1"]["source_file"]
+                .as_str().map(str::to_owned);
+            module.add_function(function);
+        }
+        let output = tempfile::NamedTempFile::new().unwrap();
+        crate::runner::mir_json_emit::emit_mir_json_for_harness(&module, output.path()).unwrap();
+        let again: Value = serde_json::from_str(&std::fs::read_to_string(output.path()).unwrap()).unwrap();
+        assert_eq!(again["functions"], first["functions"], "{path}");
+        assert_eq!(again["canonical_transport_v1"], first["canonical_transport_v1"], "{path}");
+    }
+}
+
+/// An Integer print operand needs a producer: rows that only feed each
+/// other are not one.
+#[test]
+fn a_cycle_of_arithmetic_is_no_integer_operand() {
+    let (_, bytes) = written("tests/mir_snapshots/basic_arithmetic.hako");
+    let mut document: Value = serde_json::from_str(&bytes).unwrap();
+    let mut changed = 0;
+    for function in document["functions"].as_array_mut().unwrap() {
+        for block in function["blocks"].as_array_mut().unwrap() {
+            for row in block["instructions"].as_array_mut().unwrap() {
+                if row["op"] == "binop" {
+                    row["lhs"] = row["dst"].clone();
+                    changed += 1;
+                }
+            }
+        }
+    }
+    assert!(changed > 0);
+    assert!(parse_canonical_document_transport_v1(&document.to_string()).is_err());
+}

@@ -91,7 +91,7 @@ pub(super) fn select(module: &MirModule, reader: ReaderV1) -> TransportV1 {
     }
     if !invokes(module) {
         TransportV1::GENERIC
-    } else if public && (spells_box_operations(module) || has_counted_arrays(module)) {
+    } else if public && (spells_box_operations(module) || has_counted_arrays(module) || prints(module)) {
         TransportV1::BOXES
     } else {
         TransportV1::CANONICAL
@@ -106,6 +106,16 @@ fn spells_box_operations(module: &MirModule) -> bool {
     module.functions.values().flat_map(|function| function.blocks.values()).any(|block| {
         matches!(&block.terminator, Some(MirInstruction::Invoke { operation, .. })
             if super::emitters::boxes::row(operation).is_some())
+    })
+}
+
+/// A module that prints: only v3 spells a String print outside an executable
+/// root, so a public reader gets v3.
+fn prints(module: &MirModule) -> bool {
+    use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
+    module.functions.values().flat_map(|function| function.blocks.values()).any(|block| {
+        matches!(block.terminator, Some(MirInstruction::Invoke {
+            operation: InvokeOperation::String(StringInvokeOperation::Print { .. }), .. }))
     })
 }
 
@@ -165,7 +175,8 @@ pub(super) fn module(
 /// the row's emitter both read it.
 /// - An executable root, v2 or v3: its String operations and local Arrays.
 /// - v1: the Array allocation, share release and checked write.
-/// - v3: its box operations, the same Array rows, and the String print.
+/// - v3: its box operations, the same Array rows, the String print, and the
+///   String add with the end of its result.
 pub(super) fn spelled_operation(
     operation: &crate::mir::instruction::InvokeOperation,
     transport: TransportV1,
@@ -173,7 +184,9 @@ pub(super) fn spelled_operation(
     use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
     match operation {
         InvokeOperation::String(string)
-            if transport.executable() || (transport.boxes() && matches!(string, StringInvokeOperation::Print { .. })) =>
+            if transport.executable() || (transport.boxes() && matches!(string,
+                StringInvokeOperation::Print { .. } | StringInvokeOperation::Add { .. }
+                    | StringInvokeOperation::End { .. })) =>
         {
             crate::mir::public_seed_profile::encode_string_invoke(string)
         }
