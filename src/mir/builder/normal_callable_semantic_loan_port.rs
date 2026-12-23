@@ -39,9 +39,7 @@ mod cataloged_instance_scope;
 mod main_root;
 #[path = "normal_callable_semantic_loan_port/source_scope.rs"]
 mod source_scope;
-#[path = "normal_callable_semantic_loan_port/script_root.rs"]
-mod script_root;
-pub(in crate::mir::builder) use script_root::with_covered_script_root_v1;
+pub(in crate::mir::builder) use root_capture::with_covered_script_root_v1;
 use source_scope::with_selected_source_scope;
 
 pub(super) struct NormalCallableSemanticPackagePortAdapterV1<

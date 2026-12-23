@@ -4,6 +4,7 @@ use super::super::super::super::{
 };
 use super::super::super::{RootHomeExitEntry, RootHomeExitProgress};
 use super::*;
+use super::super::super::RootSourceIdentityV1;
 use crate::mir::normal_callable_semantic_package::{
     OrdinaryNewClaimLedgerV1, RootCallDispositionV1,
 };
@@ -327,7 +328,8 @@ fn lexical_return_finished_lender_preserves_original_coordinates_after_rebind() 
     };
     let source = FinalizedRootSourceHandoffV1 {
         ledger: Rc::clone(&ledger),
-        app_main_identity: ledger.app_main_identity.as_ref().unwrap().clone(),
+        identity: RootSourceIdentityV1::AppMain(
+            ledger.app_main_identity.as_ref().unwrap().clone()),
         owner,
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries: [(exit.clone(), (entry, cleanup))].into(),
@@ -455,7 +457,8 @@ fn finalized_call_visitor_lends_original_return_and_demands_actual_function() {
     };
     let source = FinalizedRootSourceHandoffV1 {
         ledger: Rc::clone(&ledger),
-        app_main_identity: ledger.app_main_identity.as_ref().unwrap().clone(),
+        identity: RootSourceIdentityV1::AppMain(
+            ledger.app_main_identity.as_ref().unwrap().clone()),
         owner,
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries,
