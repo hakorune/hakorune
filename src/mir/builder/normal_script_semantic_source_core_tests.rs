@@ -163,3 +163,26 @@ fn script_root_completion_holds_each_array_until_the_body_end() {
         }
     }
 }
+
+/// The Home walk takes the Script root with no declaration context. It covers
+/// a body to its end exactly when every statement has its evidence.
+#[test]
+fn script_root_completion_covers_prints_of_immutable_values() {
+    for (text, frames, covered) in [
+        ("print(true)", 1, true),
+        ("print(1 == 1)", 1, true),
+        ("local n = null\nprint(n)\nprint(\"v=\" + true)", 2, true),
+        ("local n = 1\nprint(n)", 0, false),
+        ("local n = null\nprint(\"v=\" + n)", 0, false),
+    ] {
+        let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
+        let core = ScriptSemanticSourceCoreV1::seal(&ast, script_forest(&ast), Box::new([])).unwrap();
+        let brands = crate::analysis::brand_program_declaration_catalog::BrandProgramDeclarationCatalogDraftV1::default().seal();
+        let completion = core
+            .root_completion(&crate::parser::ParserOrdinaryBoxSourceCoverageV1::no_boxes_for_test(), &brands)
+            .unwrap();
+        let flow = completion.cleanup().root_flow().unwrap();
+        assert_eq!(flow.expression_plans().len(), frames, "{text}");
+        assert_eq!(flow.first_exit_issue().is_none(), covered, "{text}");
+    }
+}

@@ -113,7 +113,8 @@ impl ScriptSemanticSourceCoreV1<'_> {
         brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
         use crate::mir::resolved_semantics::home_new_prefix::{
-            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, NoScalarFieldSourceV1,
+            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, LocalFieldReadDemandV1,
+            LocalFieldReadRequestV1,
         };
         let refuse = |reason: &str| format!("[freeze:contract][script-root/completion-{reason}]");
         let input = self.root_input().map_err(|_| refuse("input"))?;
@@ -130,7 +131,11 @@ impl ScriptSemanticSourceCoreV1<'_> {
         crate::mir::resolved_control_flow::verify_function_completion_with_new_homes_and_argument_observations_v1::<String>(
             input, None, &Default::default(), std::iter::empty(), None, None,
             &mut |_, _| Ok(false), &mut |_| Ok(false), &mut |_| Ok(None), &Default::default(),
-            &mut NoScalarFieldSourceV1,
+            // A Script has no declared field: an empty batch is answered, any
+            // field read is not.
+            &mut |requests: &[LocalFieldReadRequestV1], _: LocalFieldReadDemandV1| {
+                Ok(requests.is_empty().then(Vec::new))
+            },
             &mut |site, request| Ok(match request {
                 BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) => holders
                     .iter()
